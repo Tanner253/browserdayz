@@ -586,7 +586,13 @@ async function stage() {
   S.bullet.visible = S.trail.visible = false;
   g.s.r.scene.add(S.bullet, S.trail);
 
-  if (CUT === 30) {
+  if (CUT === 31) {
+    // (the thirty-first is "Come play", the figures, a fast roll and the end card, upright: see shots31.ts)
+    const cut = await import('./shots31');
+    shots = cut.buildShots(S);
+    seconds = cut.seconds();
+    ownScore = cut.score;
+  } else if (CUT === 30) {
     // (the thirtieth is "The way down", the card chain to the vault on Level 3, for X: see shots30.ts)
     const cut = await import('./shots30');
     shots = cut.buildShots(S);
