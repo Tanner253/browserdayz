@@ -18,15 +18,22 @@
 // whose fees are shared out (a "sharing config") or go to holders is paid by pump.fun's own
 // machinery and there is nothing here to collect: `state()` says so.
 //
+// Both vaults are the creator's, not the coin's: one collect brings in what every coin the
+// wallet made has had swept so far. What still waits on another coin's curve or pool needs
+// its own sweep first, so `madeBy()` finds every coin the wallet made (the owner, 2026-12-15:
+// "does the autoclaim work for all tokens deployed onthis dev wallet?" ... "Yes, all coins").
+//
 // pump.fun changes its programs often. Nothing below is sent without being tried first
 // (see claim() in payouts.ts): if an account list here has gone stale the try fails, no
 // fee is paid, the page says the claim failed, and payouts carry on from what the treasury
 // already holds.
 
-import { ASSOCIATED_TOKEN_PROGRAM, SYSTEM_PROGRAM, TOKEN_PROGRAM, WRAPPED_SOL, address, openTokenAccount, programAddress, readU64, same, tokenAccount, EMPTY_ACCOUNT_RENT, type Bytes, type Instruction, type Rpc } from './solana.js';
+import { ASSOCIATED_TOKEN_PROGRAM, SYSTEM_PROGRAM, b58, TOKEN_PROGRAM, WRAPPED_SOL, address, openTokenAccount, programAddress, readU64, same, tokenAccount, EMPTY_ACCOUNT_RENT, type Bytes, type Instruction, type Rpc } from './solana.js';
 
 /** the two questions asked of the chain here */
 export type Reader = Pick<Rpc, 'account' | 'tokenBalance'>;
+/** and the two more asked to find every coin a wallet made */
+export type Finder = Pick<Rpc, 'programAccounts' | 'mintsHeldBy'>;
 
 export const PUMP = address('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P');
 export const PUMP_AMM = address('pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA');
@@ -96,47 +103,54 @@ export async function state(rpc: Reader, mint: Bytes): Promise<CoinState> {
 }
 
 /** Curve side: sweep what is waiting into the vault, then the vault to the creator, as SOL. */
-export function claimCurve(payer: Bytes, mint: Bytes, creator: Bytes): Instruction[] {
+export const claimCurve = (payer: Bytes, mint: Bytes, creator: Bytes): Instruction[] => [sweepCurve(payer, mint, creator), collectCurve(creator)];
+
+/** what waits on one coin's curve, into its creator's vault */
+export function sweepCurve(payer: Bytes, mint: Bytes, creator: Bytes): Instruction {
   const curve = programAddress(['bonding-curve', mint], PUMP);
   const vault = programAddress(['creator-vault', creator], PUMP);
   const events = programAddress(['__event_authority'], PUMP);
-  return [
-    {
-      program: PUMP,
-      data: SWEEP_CREATOR_FEE,
-      keys: [
-        { pubkey: payer, signer: true, writable: true },
-        { pubkey: programAddress(['global'], PUMP) },
-        { pubkey: mint },
-        { pubkey: WRAPPED_SOL },
-        { pubkey: TOKEN_PROGRAM },
-        { pubkey: ASSOCIATED_TOKEN_PROGRAM },
-        { pubkey: SYSTEM_PROGRAM },
-        { pubkey: curve, writable: true },
-        { pubkey: tokenAccount(curve, WRAPPED_SOL), writable: true },
-        { pubkey: vault, writable: true },
-        { pubkey: tokenAccount(vault, WRAPPED_SOL), writable: true },
-        { pubkey: events },
-        { pubkey: PUMP },
-      ],
-    },
-    {
-      program: PUMP,
-      data: COLLECT_CREATOR_FEE_V2,
-      keys: [
-        { pubkey: creator, writable: true },
-        { pubkey: tokenAccount(creator, WRAPPED_SOL), writable: true },
-        { pubkey: vault, writable: true },
-        { pubkey: tokenAccount(vault, WRAPPED_SOL), writable: true },
-        { pubkey: WRAPPED_SOL },
-        { pubkey: TOKEN_PROGRAM },
-        { pubkey: ASSOCIATED_TOKEN_PROGRAM },
-        { pubkey: SYSTEM_PROGRAM },
-        { pubkey: events },
-        { pubkey: PUMP },
-      ],
-    },
-  ];
+  return {
+    program: PUMP,
+    data: SWEEP_CREATOR_FEE,
+    keys: [
+      { pubkey: payer, signer: true, writable: true },
+      { pubkey: programAddress(['global'], PUMP) },
+      { pubkey: mint },
+      { pubkey: WRAPPED_SOL },
+      { pubkey: TOKEN_PROGRAM },
+      { pubkey: ASSOCIATED_TOKEN_PROGRAM },
+      { pubkey: SYSTEM_PROGRAM },
+      { pubkey: curve, writable: true },
+      { pubkey: tokenAccount(curve, WRAPPED_SOL), writable: true },
+      { pubkey: vault, writable: true },
+      { pubkey: tokenAccount(vault, WRAPPED_SOL), writable: true },
+      { pubkey: events },
+      { pubkey: PUMP },
+    ],
+  };
+}
+
+/** the creator's whole curve-side vault, every coin's sweeps in it, to the creator as SOL */
+export function collectCurve(creator: Bytes): Instruction {
+  const vault = programAddress(['creator-vault', creator], PUMP);
+  const events = programAddress(['__event_authority'], PUMP);
+  return {
+    program: PUMP,
+    data: COLLECT_CREATOR_FEE_V2,
+    keys: [
+      { pubkey: creator, writable: true },
+      { pubkey: tokenAccount(creator, WRAPPED_SOL), writable: true },
+      { pubkey: vault, writable: true },
+      { pubkey: tokenAccount(vault, WRAPPED_SOL), writable: true },
+      { pubkey: WRAPPED_SOL },
+      { pubkey: TOKEN_PROGRAM },
+      { pubkey: ASSOCIATED_TOKEN_PROGRAM },
+      { pubkey: SYSTEM_PROGRAM },
+      { pubkey: events },
+      { pubkey: PUMP },
+    ],
+  };
 }
 
 /**
@@ -145,29 +159,38 @@ export function claimCurve(payer: Bytes, mint: Bytes, creator: Bytes): Instructi
  * arrives is wrapped SOL: closing that account, which only its owner can do, hands it over
  * as plain SOL (closeTokenAccount in solana.ts).
  */
-export function claimPool(payer: Bytes, creator: Bytes, pool: Bytes, poolQuote: Bytes): Instruction[] {
+export const claimPool = (payer: Bytes, creator: Bytes, pool: Bytes, poolQuote: Bytes): Instruction[] => [sweepPool(payer, creator, pool, poolQuote), ...collectPool(payer, creator)];
+
+/** what waits in one coin's pool, into its creator's vault */
+export function sweepPool(payer: Bytes, creator: Bytes, pool: Bytes, poolQuote: Bytes): Instruction {
+  const authority = programAddress(['creator_vault', creator], PUMP_AMM);
+  const events = programAddress(['__event_authority'], PUMP_AMM);
+  return {
+    program: PUMP_AMM,
+    data: SWEEP_CREATOR_FEE,
+    keys: [
+      { pubkey: payer, signer: true, writable: true },
+      { pubkey: programAddress(['global_config'], PUMP_AMM) },
+      { pubkey: pool, writable: true },
+      { pubkey: WRAPPED_SOL },
+      { pubkey: TOKEN_PROGRAM },
+      { pubkey: poolQuote, writable: true },
+      { pubkey: authority },
+      { pubkey: tokenAccount(authority, WRAPPED_SOL), writable: true },
+      { pubkey: SYSTEM_PROGRAM },
+      { pubkey: ASSOCIATED_TOKEN_PROGRAM },
+      { pubkey: events },
+      { pubkey: PUMP_AMM },
+    ],
+  };
+}
+
+/** the creator's whole pool-side vault to its wrapped-SOL account (opened first if there is none) */
+export function collectPool(payer: Bytes, creator: Bytes): Instruction[] {
   const authority = programAddress(['creator_vault', creator], PUMP_AMM);
   const events = programAddress(['__event_authority'], PUMP_AMM);
   const mine = tokenAccount(creator, WRAPPED_SOL);
   return [
-    {
-      program: PUMP_AMM,
-      data: SWEEP_CREATOR_FEE,
-      keys: [
-        { pubkey: payer, signer: true, writable: true },
-        { pubkey: programAddress(['global_config'], PUMP_AMM) },
-        { pubkey: pool, writable: true },
-        { pubkey: WRAPPED_SOL },
-        { pubkey: TOKEN_PROGRAM },
-        { pubkey: poolQuote, writable: true },
-        { pubkey: authority },
-        { pubkey: tokenAccount(authority, WRAPPED_SOL), writable: true },
-        { pubkey: SYSTEM_PROGRAM },
-        { pubkey: ASSOCIATED_TOKEN_PROGRAM },
-        { pubkey: events },
-        { pubkey: PUMP_AMM },
-      ],
-    },
     openTokenAccount(payer, creator, WRAPPED_SOL),
     {
       program: PUMP_AMM,
@@ -184,4 +207,57 @@ export function claimPool(payer: Bytes, creator: Bytes, pool: Bytes, poolQuote: 
       ],
     },
   ];
+}
+
+export interface Coin {
+  mint: Bytes;
+  /** lamports waiting on its curve and in its pool, not yet swept into the creator's vaults (which `state()` reads) */
+  curve: bigint;
+  pool: bigint;
+  poolAccount: Bytes | null;
+  poolQuote: Bytes | null;
+}
+
+/** a curve's coin never changes: asked once a process */
+const mintOf = new Map<string, Bytes>();
+
+/**
+ * Every coin a wallet made on pump.fun, with what waits on each: two questions of the chain
+ * however many coins, and two more, once, for a curve whose coin is not known yet. Only coins
+ * paired with SOL whose fees are the wallet's own, as `state()` asks of one coin.
+ */
+export async function madeBy(rpc: Finder, creator: Bytes): Promise<Coin[]> {
+  const [curves, pools] = await Promise.all([
+    rpc.programAccounts(PUMP, [[0, Uint8Array.from(CURVE_KIND)], [49, creator]]),
+    rpc.programAccounts(PUMP_AMM, [[0, Uint8Array.from(POOL_KIND)], [211, creator]]),
+  ]);
+  const coins = new Map<string, Coin>();
+  const coin = (mint: Bytes) => {
+    let c = coins.get(b58(mint));
+    if (!c) coins.set(b58(mint), (c = { mint, curve: 0n, pool: 0n, poolAccount: null, poolQuote: null }));
+    return c;
+  };
+  for (const { pubkey, data: p } of pools) {
+    if (p.length < 243) continue;
+    const mint = p.subarray(43, 75);
+    // (only the pool the coin graduated into, at the address pump.fun gives it)
+    if (!same(pubkey, programAddress(['pool', u16le(0), programAddress(['pool-authority', mint], PUMP), mint, WRAPPED_SOL], PUMP_AMM))) continue;
+    mintOf.set(b58(programAddress(['bonding-curve', mint], PUMP)), mint);
+    Object.assign(coin(mint), { pool: p.length >= 287 ? readU64(p, 279) : 0n, poolAccount: pubkey, poolQuote: p.subarray(171, 203) });
+  }
+  const zero = new Uint8Array(32);
+  for (const { pubkey, data: d } of curves) {
+    // (an account older than the fees it keeps has none waiting on it)
+    if (d.length < 133 || d[124] === 1) continue;
+    if (!same(d.subarray(83, 115), WRAPPED_SOL) && !same(d.subarray(83, 115), zero)) continue;
+    const waiting = readU64(d, 125);
+    if (!waiting) continue;
+    let mint = mintOf.get(b58(pubkey));
+    // (a curve holds its own coin: of what it holds, the one whose curve it is)
+    if (!mint) mint = (await rpc.mintsHeldBy(pubkey)).find((m) => same(programAddress(['bonding-curve', m], PUMP), pubkey));
+    if (!mint) continue;
+    mintOf.set(b58(pubkey), mint);
+    coin(mint).curve = waiting;
+  }
+  return [...coins.values()];
 }

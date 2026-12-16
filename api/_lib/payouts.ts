@@ -35,7 +35,7 @@
 
 import { createHash } from 'node:crypto';
 import { EMPTY_ACCOUNT_RENT, Keypair, LAMPORTS, SYSTEM_PROGRAM, TOKEN_2022_PROGRAM, TOKEN_PROGRAM, WRAPPED_SOL, address, b58, closeTokenAccount, computeLimit, computePrice, memo, onCurve, receipt, same, seeded, signed, tokenAccount, transfer, unsigned, type Bytes, type Instruction, type Rpc, type Signed, type Status } from './solana.js';
-import { claimCurve, claimPool, state as coinState, type CoinState } from './pump.js';
+import { collectCurve, collectPool, madeBy, state as coinState, sweepCurve, sweepPool, type Coin, type CoinState } from './pump.js';
 import type { Store } from './store.js';
 import { PAID_BEFORE, PAID_BEFORE_REV } from './paid-before.js';
 
@@ -768,7 +768,7 @@ const says = (r: Row, o: Outcome, day: string) =>
 // ------------------------------------------------------------------ the world it runs in
 
 /** the questions asked of the chain (the real thing is Rpc; the tests bring their own) */
-export type Chain = Pick<Rpc, 'balance' | 'latestBlockhash' | 'blockHeight' | 'send' | 'statuses' | 'simulate' | 'account' | 'tokenBalance' | 'gained' | 'heldMost'> & { steady(): Promise<Pick<Rpc, 'blockHeight' | 'statuses'>> };
+export type Chain = Pick<Rpc, 'balance' | 'latestBlockhash' | 'blockHeight' | 'send' | 'statuses' | 'simulate' | 'account' | 'tokenBalance' | 'gained' | 'heldMost' | 'programAccounts' | 'mintsHeldBy'> & { steady(): Promise<Pick<Rpc, 'blockHeight' | 'statuses'>> };
 
 export interface World {
   cfg: Config;
@@ -779,6 +779,8 @@ export interface World {
   random(): number;
   /** where the coin's rewards stand (pump.ts, unless a test says otherwise) */
   coin?: (rpc: Chain, mint: Bytes) => Promise<CoinState>;
+  /** every coin the treasury made on pump.fun (pump.ts, unless a test says otherwise) */
+  coins?: (rpc: Chain, creator: Bytes) => Promise<Coin[]>;
   /** answers kept for a short while, so that many asking at once is one asking (the real thing has one; the tests mostly do without) */
   memo?: Map<string, { at: number; value: Promise<unknown> }>;
 }
@@ -813,6 +815,8 @@ const FEE_ROOM = 20_000n;
 /** work allowed: a payment with its receipt and note uses about fifteen thousand units (and as much again for each tag more that it pays); a claim, about sixty thousand */
 export const PAY_UNITS = 40_000;
 const CLAIM_UNITS = 250_000;
+/** and each coin more swept in the same transaction */
+const SWEEP_UNITS = 100_000;
 /**
  * How many tags one transaction pays at most. A transaction may be 1232 bytes: with five receipts, the payment and
  * the note naming all five it is 1205, and a sixth receipt does not fit. A wallet with more due is paid in several.
@@ -883,6 +887,19 @@ async function watchAll(w: World, txs: Signed[]): Promise<boolean[]> {
 
 /** where the coin's rewards stand, asked of the chain at most four times a minute (and no staler than what the treasury is seen to hold: the page shows the two side by side) */
 const coin = (w: World) => cached(w, 'coin', 15_000, () => (w.coin ?? coinState)(w.rpc, w.cfg.mint));
+/**
+ * The treasury's other coins, with what waits on each: a heavy question for a node, so asked at
+ * most every ten minutes (and afresh after collecting). A failure is kept too, said, and ZONA
+ * collected alone meanwhile.
+ */
+const others = (w: World, treasury: Bytes) =>
+  cached(w, 'coins', 600_000, async (): Promise<{ coins: Coin[]; problem: string | null }> => {
+    try {
+      return { coins: (await (w.coins ?? madeBy)(w.rpc, treasury)).filter((c) => !same(c.mint, w.cfg.mint)), problem: null };
+    } catch (e) {
+      return { coins: [], problem: `the other coins could not be listed (${plain(e)})` };
+    }
+  });
 const treasuryHolds = (w: World) => cached(w, 'balance', 15_000, () => w.rpc.balance(w.cfg.treasury!));
 
 /**
@@ -1338,17 +1355,23 @@ export async function claim(w: World, whatever = false): Promise<string> {
   if (cfg.mode !== 'on' || !cfg.key || !cfg.treasury) return 'payouts are not on';
   const treasury = cfg.treasury, key = cfg.key;
   const s = await (w.coin ?? coinState)(w.rpc, cfg.mint);
-  if (s.unsupported || !s.creator) return `nothing to collect: ${s.unsupported ?? 'no creator'}`;
+  if (!s.creator) return `nothing to collect: ${s.unsupported ?? 'no creator'}`;
   if (!same(s.creator, treasury)) return `cannot be collected: the coin's rewards go to the wallet that made it (${b58(s.creator)}), and the key given is for a different wallet (${b58(treasury)})`;
+  // every other coin the treasury made too: swept into the same two vaults, collected with ZONA's
+  // (ZONA's own figures hold what is already in the vaults)
+  const { coins: more, problem } = await others(w, treasury);
+  const all: Coin[] = [...(s.unsupported ? [] : [{ mint: cfg.mint, curve: s.curve, pool: s.pool, poolAccount: s.poolAccount, poolQuote: s.poolQuote }]), ...more];
+  if (!all.length) return `nothing to collect: ${s.unsupported}`;
+  const waiting = all.reduce((n, c) => n + c.curve + c.pool, 0n);
   // (less than the fee a few times over is not worth sending for)
   const least = whatever ? 100_000n : cfg.claimAt;
-  if (s.curve + s.pool < least) return `${sol(s.curve + s.pool)} SOL waiting: not enough to collect yet`;
+  if (waiting < least) return `${sol(waiting)} SOL waiting${more.length ? ` on ${all.length} coins` : ''}: not enough to collect yet${problem ? `; ${problem}` : ''}`;
   if (w.now() - (collecting.get(w.store) ?? -Infinity) < 90_000) return 'somebody else is collecting just now';
   collecting.set(w.store, w.now());
 
   const said: string[] = [];
-  const collect = async (from: 'curve' | 'pool', ixs: Instruction[]) => {
-    const todo = [computeLimit(CLAIM_UNITS), computePrice(cfg.bid), ...ixs, memo('ZONA creator rewards')];
+  const collect = async (from: 'curve' | 'pool', ixs: Instruction[], sweeps: number) => {
+    const todo = [computeLimit(CLAIM_UNITS + SWEEP_UNITS * (sweeps - 1)), computePrice(cfg.bid), ...ixs, memo('ZONA creator rewards')];
     const before = await w.rpc.balance(treasury);
     const { blockhash } = await w.rpc.latestBlockhash();
     // tried first, unsigned: sent only if it would go through and would leave the treasury better off
@@ -1375,13 +1398,19 @@ export async function claim(w: World, whatever = false): Promise<string> {
     }
     said.push(`${from}: ${sol(got)} SOL collected`);
   };
+  // (the most first, four coins to a transaction, which is what one holds, and three transactions a side at most: the rest next time)
+  const fours = (side: 'curve' | 'pool') => {
+    const xs = all.filter((c) => c[side] >= 100_000n && (side === 'curve' || (c.poolAccount && c.poolQuote))).sort((a, b) => (b[side] > a[side] ? 1 : b[side] < a[side] ? -1 : 0));
+    return [0, 4, 8].map((i) => xs.slice(i, i + 4)).filter((g) => g.length);
+  };
   try {
-    if (s.curve >= 100_000n) await collect('curve', claimCurve(treasury, cfg.mint, treasury));
+    for (const g of fours('curve')) await collect('curve', [...g.map((c) => sweepCurve(treasury, c.mint, treasury)), collectCurve(treasury)], g.length);
     // (from PumpSwap they arrive as wrapped SOL: the account they arrive in is closed in the same breath, which makes them plain SOL)
-    if (s.pool >= 100_000n && s.poolAccount && s.poolQuote) await collect('pool', [...claimPool(treasury, treasury, s.poolAccount, s.poolQuote), closeTokenAccount(tokenAccount(treasury, WRAPPED_SOL), treasury, treasury)]);
+    for (const g of fours('pool')) await collect('pool', [...g.map((c) => sweepPool(treasury, treasury, c.poolAccount!, c.poolQuote!)), ...collectPool(treasury, treasury), closeTokenAccount(tokenAccount(treasury, WRAPPED_SOL), treasury, treasury)], g.length);
   } finally {
     collecting.delete(w.store);
     w.memo?.delete('coin');
+    w.memo?.delete('coins');
     w.memo?.delete('balance');
   }
   return said.join('; ') || 'nothing worth collecting';
@@ -1656,11 +1685,13 @@ export async function snapshot(w: World): Promise<Snapshot> {
     }
     out.madeTheCoin = !!s.creator && !!treasury && same(s.creator, treasury);
     out.problem ??= await setup(w);
+    // (the treasury's other coins as last listed by the housekeeping: the page never waits on that heavy question)
+    const more = treasury && w.memo?.has('coins') ? (await others(w, treasury)).coins.reduce((n, c) => n + c.curve + c.pool, 0n) : 0n;
     if (s.unsupported) out.waitingNote = s.unsupported;
     else {
-      out.waiting = Number(s.curve + s.pool);
+      out.waiting = Number(s.curve + s.pool + more);
       if (!out.madeTheCoin) out.waitingNote = 'they go to the wallet that made the coin, which is not the treasury: they cannot be collected into it';
-      out.due = cfg.mode === 'on' && out.madeTheCoin && s.curve + s.pool >= cfg.claimAt;
+      out.due = cfg.mode === 'on' && out.madeTheCoin && s.curve + s.pool + more >= cfg.claimAt;
     }
   } catch (e) {
     out.waitingNote = `the chain could not be read (${plain(e)})`;

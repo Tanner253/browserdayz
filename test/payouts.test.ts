@@ -4,7 +4,8 @@
 
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { TOKEN_2022_PROGRAM, address, b58, seeded, signed, tokenAccount } from '../api/_lib/solana';
+import { TOKEN_2022_PROGRAM, address, b58, closeTokenAccount, computeLimit, computePrice, memo, seeded, signed, tokenAccount } from '../api/_lib/solana';
+import { collectCurve, collectPool, sweepCurve, sweepPool } from '../api/_lib/pump';
 import { LOT_MAX, RULES2_FROM, RULES3_FROM, RULES4_FROM, RULES5_FROM, RULES6_FROM, RULES7_FROM, claimIfDue, config, dueOf, editBook, handle, payment, price, readBook, refOf, snapshot, sweep, termsOf, type Book, type Entry, type Outcome } from '../api/_lib/payouts';
 import { record } from '../api/cashin';
 import { show } from '../api/cashins';
@@ -474,6 +475,25 @@ await test('an empty treasury collects its creator rewards first, and then pays'
   // and it was the treasury that collected them, by itself: nothing else moved
   assert.equal(w.chain.balances.size, 3);
   assert.equal(got(w, TREASURY.address), SOL(0.015) + SOL(0.3) - FEE - SOL(0.02) - COST);
+});
+
+await test("the treasury's other coins are swept and collected with ZONA's, four to a transaction", async () => {
+  const w = world(0.015);
+  // (all the rewards are on five other coins: ZONA has none of its own)
+  w.chain.rewards = SOL(0.3);
+  w.coin = async () => ({ ...w.coinState, curve: 0n });
+  const mints = [1, 2, 3, 4, 5].map((n) => address(wallet(700 + n)));
+  w.coins = async () => mints.map((mint) => ({ mint, curve: SOL(0.06), pool: 0n, poolAccount: null, poolQuote: null }));
+  const said = await claimIfDue(w);
+  // the first four and the vault in one transaction; the fifth is swept in a second, which brings nothing more here
+  assert.match(said ?? '', /^curve: 0\.29\d* SOL collected; curve: not sent \(it would bring nothing in\)$/);
+  assert.equal(w.chain.rewards, 0n);
+  assert.ok((await readBook(w.store)).claimedLamports > Number(SOL(0.29)));
+  // and four coins' sweeps, a pool's too, fit in what one transaction may be
+  const four = mints.slice(0, 4);
+  const curveTx = signed(TREASURY, [computeLimit(1), computePrice(1), ...four.map((m) => sweepCurve(TREASURY.publicKey, m, TREASURY.publicKey)), collectCurve(TREASURY.publicKey), memo('ZONA creator rewards')], b58(mints[4]));
+  const poolTx = signed(TREASURY, [computeLimit(1), computePrice(1), ...four.map((m) => sweepPool(TREASURY.publicKey, TREASURY.publicKey, m, mints[4])), ...collectPool(TREASURY.publicKey, TREASURY.publicKey), closeTokenAccount(mints[4], TREASURY.publicKey, TREASURY.publicKey), memo('ZONA creator rewards')], b58(mints[4]));
+  assert.ok(curveTx.wire.length <= 1232 && poolTx.wire.length <= 1232, `${curveTx.wire.length} and ${poolTx.wire.length} bytes`);
 });
 
 await test('nothing to collect and nothing to pay with: the tag waits, and is paid when rewards come', async () => {

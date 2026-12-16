@@ -418,6 +418,22 @@ export class Rpc {
     return r.value ? { data: Uint8Array.from(Buffer.from(r.value.data[0], 'base64')), lamports: BigInt(r.value.lamports), owner: address(r.value.owner) } : null;
   }
 
+  /** A program's accounts whose bytes at each offset are as given, with their contents. */
+  async programAccounts(program: Bytes, match: [number, Bytes][]): Promise<{ pubkey: Bytes; data: Bytes }[]> {
+    const r = await this.call<{ pubkey: string; account: { data: [string, string] } }[]>('getProgramAccounts', [b58(program), { encoding: 'base64', commitment: 'confirmed', filters: match.map(([offset, bytes]) => ({ memcmp: { offset, bytes: b58(bytes) } })) }]);
+    return r.map((a) => ({ pubkey: address(a.pubkey), data: Uint8Array.from(Buffer.from(a.account.data[0], 'base64')) }));
+  }
+
+  /** the coins an address has token accounts for, under either token program */
+  async mintsHeldBy(owner: Bytes): Promise<Bytes[]> {
+    const out: Bytes[] = [];
+    for (const program of [TOKEN_PROGRAM, TOKEN_2022_PROGRAM]) {
+      const r = await this.call<{ value: { account: { data: { parsed: { info: { mint: string } } } } }[] }>('getTokenAccountsByOwner', [b58(owner), { programId: b58(program) }, { encoding: 'jsonParsed', commitment: 'confirmed' }]);
+      for (const a of r.value) out.push(address(a.account.data.parsed.info.mint));
+    }
+    return out;
+  }
+
   /** how many of a token an account holds, in the token's smallest unit (0 if there is no such account) */
   async tokenBalance(account: Bytes): Promise<bigint> {
     const a = await this.account(account);

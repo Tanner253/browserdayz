@@ -204,6 +204,13 @@ export class FakeChain {
   async steady() {
     return this;
   }
+  /** the treasury made no other coin, unless a test gives the world `coins` */
+  async programAccounts() {
+    return [];
+  }
+  async mintsHeldBy() {
+    return [];
+  }
 }
 
 // ------------------------------------------------------------------ a world round it
