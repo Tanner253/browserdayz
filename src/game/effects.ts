@@ -512,8 +512,13 @@ export class Effects {
     pt.spin = puff ? (Math.random() - 0.5) * 0.7 : 0;
   }
 
+  /** a round into the world at a point: whether water over it took it (the water's own to say, src/game/water-play.ts) */
+  onWater: (point: THREE.Vector3) => boolean = () => false;
+
   /** attachTo: moving objects (doors) get their holes parented so they move with them */
   impact(surface: Surface | string, point: THREE.Vector3, normal: THREE.Vector3, decal = true, attachTo?: THREE.Object3D) {
+    // (into the water, and not the bed under it: src/game/water-play.ts)
+    if (this.onWater(point)) return;
     const col = new THREE.Color(SURF_DUST[surface as Surface] ?? 0x777060);
     const n = normal.clone().normalize();
     const rand = () => new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5);
@@ -561,15 +566,28 @@ export class Effects {
     }
   }
 
-  /** A foot coming down in water `depth` deep, the water's surface at `at`: drops thrown up and a ring of spray. */
-  splash(at: THREE.Vector3, depth: number) {
-    const k = Math.min(1, 0.4 + depth), rand = () => (Math.random() - 0.5) * 2;
-    for (let i = 0; i < 8; i++) {
-      this.spawn({ p: at.clone(), v: new THREE.Vector3(rand() * 0.9, 1.4 + Math.random() * 1.6 * k, rand() * 0.9), max: 0.35 + Math.random() * 0.25, size: 0.018, grow: 0, color: new THREE.Color(0.75, 0.8, 0.82), alpha: 0.9, gravity: 9.8, drag: 0.3 });
+  /**
+   * Something gone into the water at its surface, `much` of a splash (a foot's 0.2, a round's or a stone's half, a body's
+   * 1): a crown of drops thrown up and out, a taller few from its middle, and a breath of fine spray that hangs.
+   */
+  splash(at: THREE.Vector3, much: number) {
+    const k = Math.min(1.3, 0.25 + much), rand = () => (Math.random() - 0.5) * 2;
+    const drop = () => new THREE.Color(0.62, 0.68, 0.7).multiplyScalar(0.7 + Math.random() * 0.5);
+    for (let i = 0, n = Math.round(8 + 20 * k); i < n; i++) {
+      const a = Math.random() * Math.PI * 2, out = (0.35 + Math.random() * 0.9) * (0.5 + k);
+      this.spawn({ p: at.clone().add(new THREE.Vector3(Math.cos(a) * 0.05, 0.01, Math.sin(a) * 0.05)), v: new THREE.Vector3(Math.cos(a) * out, (1 + Math.random() * 1.7) * (0.5 + k), Math.sin(a) * out), max: 0.4 + Math.random() * 0.35, size: 0.007 + Math.random() * 0.013, grow: 0, color: drop(), alpha: 0.85, gravity: 9.8, drag: 0.35 });
     }
-    for (let i = 0; i < 3; i++) {
-      this.spawn({ p: at.clone(), v: new THREE.Vector3(rand() * 0.6, 0.25, rand() * 0.6), max: 0.5 + Math.random() * 0.3, size: 0.12 * k, grow: 0.9, color: new THREE.Color(0.7, 0.75, 0.78), alpha: 0.35, gravity: 0, drag: 3 });
+    for (let i = 0, n = Math.round(4 * k); i < n; i++) {
+      this.spawn({ p: at.clone(), v: new THREE.Vector3(rand() * 0.18, (2.4 + Math.random() * 1.6) * k, rand() * 0.18), max: 0.6 + Math.random() * 0.3, size: 0.012 + Math.random() * 0.012, grow: 0, color: drop(), alpha: 0.9, gravity: 9.8, drag: 0.2 });
     }
+    for (let i = 0; i < 2; i++) {
+      this.spawn({ p: at.clone(), v: new THREE.Vector3(rand() * 0.3, 0.5 * k, rand() * 0.3), max: 0.35 + Math.random() * 0.25, size: 0.1 * k, grow: 0.5, color: new THREE.Color(0.62, 0.68, 0.7), alpha: 0.2 * Math.min(1, k), gravity: 1.5, drag: 3 });
+    }
+  }
+
+  /** One drop falling from what has come out of the water. */
+  droplet(at: THREE.Vector3) {
+    this.spawn({ p: at, v: new THREE.Vector3(0, -0.2, 0), max: 0.5, size: 0.007, grow: 0, color: new THREE.Color(0.55, 0.6, 0.62), alpha: 0.8, gravity: 9.8, drag: 0.1 });
   }
 
   /**

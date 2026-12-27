@@ -53,6 +53,7 @@ import { Weapons, type HitInfo } from './weapons';
 import { LootManager, Stash, WorldItem, type ItemTemplate } from './loot';
 import { Grenades } from './grenades';
 import { Throwing } from './throwing';
+import type { WaterPlay } from './water-play';
 import { Garage } from './garage';
 import { Riders } from './riders';
 import { Jeep } from './vehicle';
@@ -312,6 +313,8 @@ export class Game {
   menuOn = true;
   /** the fireplaces: which are alight, and the look and sound of them */
   fires!: Fires;
+  /** what touches the water (src/game/water-play.ts): given once the world's waters are laid (main.ts) */
+  water: WaterPlay | null = null;
   /** what is drawn beside the game and told each frame where the eye is (the west's towns, Kalat, the water: main.ts) */
   readonly beside: ((dt: number, eye: THREE.Vector3, camera: THREE.Camera) => void)[] = [];
   /** and how dark it is under whatever of theirs covers a point, 0 to 1 (the pass's caves), with the bunker's and the cellars' dark */
