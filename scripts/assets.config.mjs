@@ -1972,6 +1972,13 @@ export const MODELS = {
   metal_trash_can: { res: '1k', tex: 1024, budget: 6000, far: 500, tags: ['prop'] },
   old_tyre: { res: '1k', tex: 512, budget: 2880, far: 300, tags: ['prop'] },
   utility_box_01: { res: '1k', tex: 512, budget: 3000, far: 300, tags: ['prop'] },
+  // (what hangs on a building's walls and ceilings: src/world/house/hung.ts, 2026-12-27)
+  exterior_aircon_unit: { res: '1k', tex: 512, budget: 1800, far: 120, tags: ['prop'] },
+  power_box_01: { res: '1k', tex: 512, budget: 1200, far: 90, tags: ['prop'] },
+  industrial_wall_lamp: { res: '1k', tex: 512, budget: 900, far: 90, tags: ['prop'] },
+  pull_chain_light_socket: { res: '1k', tex: 512, budget: 900, far: 40, tags: ['prop'] },
+  rollershutter_door: { res: '1k', tex: 1024, budget: 1200, far: 200, tags: ['prop'] },
+  rollershutter_window_01: { res: '1k', tex: 512, budget: 1200, far: 160, tags: ['prop'] },
   trashbag: { res: '1k', tex: 512, budget: 3000, far: 300, tags: ['prop'] },
   stone_fire_pit: { res: '1k', tex: 1024, budget: 3887, far: 500, tags: ['prop'] },
   wooden_ladder: { res: '1k', tex: 512, budget: 4000, far: 300, tags: ['prop'] },

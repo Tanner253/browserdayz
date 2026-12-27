@@ -500,6 +500,7 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | model | [Digital Wrist Watch](https://polyhaven.com/a/digital_wrist_watch) | Adrian C |
 | model | [Dry Branches Medium 01](https://polyhaven.com/a/dry_branches_medium_01) | Rico Cilliers |
 | model | [Electric Stove](https://polyhaven.com/a/electric_stove) | Kuutti Siitonen |
+| model | [Exterior Aircon Unit](https://polyhaven.com/a/exterior_aircon_unit) | Monsta3D |
 | model | [Fern 02](https://polyhaven.com/a/fern_02) | Rob Tuytel, Rico Cilliers |
 | model | [Fish Knife](https://polyhaven.com/a/fish_knife) | Mateusz Sadek |
 | model | [Fishermans Hat](https://polyhaven.com/a/fishermans_hat) | PierreB3D |
@@ -507,6 +508,7 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | model | [Garden Gloves 01](https://polyhaven.com/a/garden_gloves_01) | Satyaki Mandal |
 | model | [Green Chair 01](https://polyhaven.com/a/GreenChair_01) | Kirill Sannikov |
 | model | [Hatchet](https://polyhaven.com/a/hatchet) | James Ray Cock, Ulan Cabanilla |
+| model | [Industrial Wall Lamp](https://polyhaven.com/a/industrial_wall_lamp) | Kuutti Siitonen |
 | model | [Large Castle Door](https://polyhaven.com/a/large_castle_door) | Tina |
 | model | [Life Jacket](https://polyhaven.com/a/life_jacket) | PierreB3D |
 | model | [Long Life Food](https://polyhaven.com/a/long_life_food) | Mia Pecina Zorko |
@@ -548,11 +550,15 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | model | [Plastic Bottle Gallon](https://polyhaven.com/a/plastic_bottle_gallon) | Rahul Chaudhary |
 | model | [Plastic Thermos](https://polyhaven.com/a/plastic_thermos) | PierreB3D |
 | model | [Portable Generator](https://polyhaven.com/a/portable_generator) | James Ray Cock |
+| model | [Power Box 01](https://polyhaven.com/a/power_box_01) | Rico Cilliers, Yann Kervran |
 | model | [Propane Tank](https://polyhaven.com/a/propane_tank) | Slinc |
+| model | [Pull Chain Light Socket](https://polyhaven.com/a/pull_chain_light_socket) | Josh Dean |
 | model | [Rock Face 01](https://polyhaven.com/a/rock_face_01) | Dario Barresi |
 | model | [Rock Face 02](https://polyhaven.com/a/rock_face_02) | Dario Barresi, Rico Cilliers |
 | model | [Rock Moss Set 01](https://polyhaven.com/a/rock_moss_set_01) | Kless Gyzen |
 | model | [Rock Moss Set 02](https://polyhaven.com/a/rock_moss_set_02) | Kless Gyzen |
+| model | [Rollershutter Door](https://polyhaven.com/a/rollershutter_door) | MP |
+| model | [Rollershutter Window 01](https://polyhaven.com/a/rollershutter_window_01) | MP |
 | model | [Root Cluster 01](https://polyhaven.com/a/root_cluster_01) | Jenelle van Heerden, Rico Cilliers |
 | model | [Rubber Boots](https://polyhaven.com/a/rubber_boots) | L |
 | model | [Russian Food Cans 01](https://polyhaven.com/a/russian_food_cans_01) | Kosan Aziz |
