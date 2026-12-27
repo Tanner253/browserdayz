@@ -46,11 +46,9 @@ export class Shaders {
     this.spent = this.asking = 0;
   }
 
-  /** how many the frame just drawn wanted and did not get, that are still being made */
-  get lacking() {
-    let n = 0;
-    for (const p of this.refused) if (!p.isReady()) n++;
-    return n;
+  /** those the frame just drawn wanted and did not get, that are still being made (the end of what each is known by) */
+  get lacking(): string[] {
+    return [...this.refused].filter((p) => !p.isReady()).map((p) => String((p as Program & { cacheKey?: string }).cacheKey).slice(-48));
   }
 
   private made(p: Program) {
