@@ -4,6 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { LEAN, TOUCH } from './device';
+import { smaller } from './small';
 import { STRIP_OVER, Strips } from './strips';
 import { breathe } from './breathe';
 import { drawnNear, nearModels } from './near-models';
@@ -246,16 +247,38 @@ const sharpPictures = {
  */
 const UNPACK_AHEAD = !TOUCH && typeof createImageBitmap === 'function' && typeof navigator !== 'undefined' && /Chrome\//.test(navigator.userAgent);
 
+/**
+ * The numbers of a shape's bones, and any others kept as plain whole numbers, kept as the shader reads them (2026-12-27).
+ * On Windows the browser makes a shader for the kinds of number it is likely to be given, on threads of its own, and
+ * plain bytes are not among them: it was made again, in the frame a thing was first drawn, with nothing drawn anywhere
+ * until it was done. The same numbers, twelve bytes a point more.
+ */
+function plainNumbers(root: THREE.Object3D) {
+  root.traverse((o) => {
+    const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined;
+    for (const [name, a] of Object.entries(g?.attributes ?? {}) as [string, THREE.BufferAttribute][]) {
+      if (a.normalized || a.array instanceof Float32Array || (a as unknown as { gpuType: number }).gpuType === THREE.IntType) continue;
+      const f = new Float32Array(a.count * a.itemSize);
+      for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) f[i * a.itemSize + c] = a.getComponent(i, c);
+      g!.setAttribute(name, new THREE.BufferAttribute(f, a.itemSize));
+    }
+  });
+}
+
 /** A texture's picture made no bigger than `cap` on a side, before it has gone to the graphics card. */
 async function shrink(t: THREE.Texture, cap: number) {
-  const img = t.image as Picture | undefined;
+  let img = t.image as Picture | undefined;
   const w = img?.width ?? 0, h = img?.height ?? 0;
   if (!img || Math.max(w, h) <= cap || (t as THREE.Texture & { isCompressedTexture?: boolean; isDataTexture?: boolean }).isCompressedTexture || (t as THREE.Texture & { isDataTexture?: boolean }).isDataTexture) return;
   const k = cap / Math.max(w, h);
   const sw = Math.max(1, Math.round(w * k)), sh = Math.max(1, Math.round(h * k));
   let small: Picture | null = null;
   if (typeof ImageBitmap !== 'undefined' && img instanceof ImageBitmap) {
-    try {
+    // (on a thread of its own where there is one: src/core/small.ts)
+    const cut = await smaller(img, sw, sh);
+    if (cut) img = cut;
+    if (cut && cut.width <= sw) small = cut;
+    else try {
       small = await createImageBitmap(img, { resizeWidth: sw, resizeHeight: sh, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
       // (a browser that takes no notice of the sizes hands the picture back as it was)
       if (small.width > sw) small = null;
@@ -272,7 +295,7 @@ async function shrink(t: THREE.Texture, cap: number) {
     ctx.drawImage(img, 0, 0, sw, sh);
     small = c;
   }
-  (img as ImageBitmap).close?.();
+  if (small !== img) (img as ImageBitmap).close?.();
   t.image = small;
   t.needsUpdate = true;
 }
@@ -560,6 +583,7 @@ export class Assets {
       const file = this.bytes(this.leanOf(url)).then((data) =>
         this.turn(async () => {
           const g = await this.gltf.parseAsync(data, '');
+          plainNumbers(g.scene);
           // (what the game does to a model as it comes, whoever asked for it: src/game/finish.ts, the karambit's steel)
           for (const f of this.loaded) f(url, g.scene);
           // (on a phone its pictures are made small before anything is drawn with them: see PHONE_FAR)

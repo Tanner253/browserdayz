@@ -1300,6 +1300,9 @@ export class BigMap {
 
   // ------------------------------------------------------------------ each frame it is open
 
+  /** how wide each word is as it is written: measured once, not for every drawing of the sheet, which is every frame it is walked with */
+  private widths = new Map<string, number>();
+
   /** @param yaw the way the player faces, radians (0 = north, turning left is positive) */
   update(x: number, z: number, yaw: number) {
     if (!this.open || !this.sheet) return;
@@ -1388,10 +1391,14 @@ export class BigMap {
       g.letterSpacing = '0px';
     };
     const measure = (s: string, size: number, weight: number, spacing: number) => {
+      const key = `${weight}|${size * u}|${spacing}|${s}`, had = this.widths.get(key);
+      if (had !== undefined) return had;
       g.font = `${weight} ${Math.round(size * u)}px 'Barlow Condensed', 'Bahnschrift', sans-serif`;
       g.letterSpacing = `${(size * u * spacing).toFixed(1)}px`;
       const w = g.measureText(s).width;
       g.letterSpacing = '0px';
+      if (this.widths.size > 4000) this.widths.clear();
+      this.widths.set(key, w);
       return w;
     };
     // (the scale's bar: a round number of metres, about a hand's width of the picture)

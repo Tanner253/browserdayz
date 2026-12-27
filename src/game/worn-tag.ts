@@ -6,6 +6,7 @@
 // Worn by every survivor alike, carrying a live tag or not: it says nothing about who is worth killing.
 
 import * as THREE from 'three';
+import { nearestAlongZ } from '../core/posed';
 import { polished } from './finish';
 import { proceduralParts } from './procedural';
 
@@ -88,6 +89,12 @@ export class WornTag {
    */
   private front(objs: THREE.Object3D[]): number {
     let z = NaN;
+    // (all of it at once, the body's points worked out once: a ray at a time it was half a second a body)
+    const quick = nearestAlongZ(objs, 0, DOWN.map((dy) => AT.y - dy), -1, 1);
+    if (quick) {
+      for (const q of quick) if (!Number.isNaN(q) && !(q >= z)) z = q;
+      return z;
+    }
     for (const dy of DOWN) {
       this.ray.set(new THREE.Vector3(0, AT.y - dy, -1), new THREE.Vector3(0, 0, 1));
       this.ray.far = 2;
