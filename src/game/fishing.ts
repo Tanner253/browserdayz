@@ -230,7 +230,7 @@ export class Fishing {
     const r = g.remotes.get(by);
     if (!r?.alive) return null;
     const s = this.seen.get(by)!, dx = s.at.x - r.pos.x, dz = s.at.z - r.pos.z, d = Math.hypot(dx, dz) || 1;
-    return _tip.set(r.pos.x + (dx / d) * 1.1, r.pos.y + 2.2, r.pos.z + (dz / d) * 1.1);
+    return _tip.set(r.pos.x + (dx / d) * 0.45, r.pos.y + 2.6, r.pos.z + (dz / d) * 0.45);
   }
 
   update(dt: number) {
