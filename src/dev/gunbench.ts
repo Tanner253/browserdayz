@@ -74,8 +74,10 @@ player.spawn(0, 0.05, 0, 0);
 Avatar.ground = () => 0;
 const inv = new PlayerInventory();
 const fx = new Effects(r.scene, atmo);
+(fx as unknown as { groundKind: (x: number, z: number) => string }).groundKind = (x, z) => (x < -7 && x > -21 && z > -15 && z < -1 ? 'grass' : 'sand');
 const weapons = new Weapons(r.vmScene, r.vmCamera, atmo, player, inv, fx);
 await weapons.load();
+weapons.dressLight();
 weapons.setLook(lookFor('Sable'));
 /** the world's own hour (0 night .. 1 day; low: how near the ground the sun is said to be) */
 let bodies: Avatar[] = [], manual = false;

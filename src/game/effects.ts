@@ -11,7 +11,11 @@ import { snowLift } from '../world/snow';
 import { SNOW, type World } from '../world/worldgen';
 import { AIR_AT, airGlsl, Blasts, type BlastKind } from './blast';
 import { Flames, type Fire } from './flames';
-import { MuzzleFlash, muzzleArt } from './muzzle';
+import { HOLE_OF, HOLE_SIZE, holeArt, type HoleKind } from './marks';
+import { GROUND, strike, type Bit, type Drawn } from './strikes';
+import { KIND_NAMES } from '../world/ground';
+import { CELL, WORLD_NX, WORLD_NZ, WORLD_X0, WORLD_Z0 } from '../world/worldgen';
+import { MuzzleFlash, MuzzleGas, muzzleArt } from './muzzle';
 
 const MAX_P = 600;
 const MAX_DECALS = 160;
@@ -51,8 +55,6 @@ export function smokeTexture() {
     g.putImageData(img, 0, 0);
   });
 }
-
-export type HoleKind = 'masonry' | 'wood' | 'metal' | 'soil';
 
 /**
  * Blood on a surface, four to a sheet: a thrown spatter with fingers running one way, a
@@ -120,117 +122,6 @@ function bloodTexture() {
 const BLOOD_CELL: [number, number][] = [[0, 0.5], [0.5, 0.5], [0, 0], [0.5, 0]];
 export type BloodKind = 0 | 1 | 2 | 3;
 
-/** Procedurally drawn bullet holes, one texture per material family. */
-function holeTexture(kind: HoleKind) {
-  return canvasTex(128, (g, s) => {
-    const c = s / 2;
-    const jag = (r: number, n: number, amp: number) => {
-      g.beginPath();
-      for (let i = 0; i <= n; i++) {
-        const a = (i / n) * Math.PI * 2;
-        const rr = r * (1 + (Math.random() - 0.5) * amp);
-        if (i === 0) g.moveTo(c + Math.cos(a) * rr, c + Math.sin(a) * rr);
-        else g.lineTo(c + Math.cos(a) * rr, c + Math.sin(a) * rr);
-      }
-      g.closePath();
-    };
-    if (kind === 'masonry') {
-      // chipped crater: pale exposed material ring, dark ragged core, hairline cracks
-      jag(s * 0.42, 22, 0.45);
-      g.fillStyle = 'rgba(190,182,166,0.55)';
-      g.fill();
-      jag(s * 0.3, 18, 0.4);
-      g.fillStyle = 'rgba(120,112,100,0.85)';
-      g.fill();
-      jag(s * 0.13, 12, 0.35);
-      g.fillStyle = 'rgba(10,9,8,1)';
-      g.fill();
-      g.strokeStyle = 'rgba(40,36,32,0.7)';
-      g.lineWidth = 1.5;
-      for (let i = 0; i < 6; i++) {
-        let a = Math.random() * Math.PI * 2, r = s * 0.14;
-        g.beginPath();
-        g.moveTo(c + Math.cos(a) * r, c + Math.sin(a) * r);
-        for (let k = 0; k < 4; k++) {
-          a += (Math.random() - 0.5) * 0.5;
-          r += s * 0.07;
-          g.lineTo(c + Math.cos(a) * r, c + Math.sin(a) * r);
-        }
-        g.stroke();
-      }
-    } else if (kind === 'wood') {
-      // splintered: torn fibres along the grain (vertical), dark punched core
-      for (let i = 0; i < 26; i++) {
-        const x = c + (Math.random() - 0.5) * s * 0.32;
-        const len = s * (0.12 + Math.random() * 0.3);
-        g.strokeStyle = `rgba(${200 + Math.random() * 40},${160 + Math.random() * 30},${110 + Math.random() * 30},${0.4 + Math.random() * 0.4})`;
-        g.lineWidth = 1 + Math.random() * 2.5;
-        g.beginPath();
-        g.moveTo(x, c);
-        g.lineTo(x + (Math.random() - 0.5) * 6, c + (Math.random() < 0.5 ? -len : len));
-        g.stroke();
-      }
-      jag(s * 0.11, 12, 0.3);
-      g.fillStyle = 'rgba(14,10,6,1)';
-      g.fill();
-    } else if (kind === 'metal') {
-      // dent with a bright scraped rim and a dark puncture
-      const grd = g.createRadialGradient(c, c, s * 0.05, c, c, s * 0.34);
-      grd.addColorStop(0, 'rgba(20,20,22,1)');
-      grd.addColorStop(0.3, 'rgba(60,60,64,0.95)');
-      grd.addColorStop(0.55, 'rgba(225,225,228,0.85)');
-      grd.addColorStop(0.75, 'rgba(150,150,155,0.45)');
-      grd.addColorStop(1, 'rgba(120,120,125,0)');
-      g.fillStyle = grd;
-      g.fillRect(0, 0, s, s);
-    } else {
-      // soil: dark disturbed blotch with thrown-out clods
-      const grd = g.createRadialGradient(c, c, 0, c, c, s / 2);
-      grd.addColorStop(0, 'rgba(18,14,10,0.95)');
-      grd.addColorStop(0.35, 'rgba(40,32,22,0.7)');
-      grd.addColorStop(1, 'rgba(50,40,28,0)');
-      g.fillStyle = grd;
-      g.fillRect(0, 0, s, s);
-      for (let i = 0; i < 14; i++) {
-        const a = Math.random() * Math.PI * 2, r = s * (0.2 + Math.random() * 0.25);
-        g.fillStyle = 'rgba(30,24,16,0.7)';
-        g.beginPath();
-        g.arc(c + Math.cos(a) * r, c + Math.sin(a) * r, 1.5 + Math.random() * 3, 0, Math.PI * 2);
-        g.fill();
-      }
-    }
-  });
-}
-
-const HOLE_OF: Record<string, HoleKind> = {
-  plaster: 'masonry', concrete: 'masonry', rock: 'masonry', asphalt: 'masonry', glass: 'masonry',
-  wood: 'wood', cloth: 'wood', metal: 'metal', grass: 'soil', dirt: 'soil', gravel: 'soil', foliage: 'soil',
-};
-const HOLE_SIZE: Record<HoleKind, number> = { masonry: 0.085, wood: 0.07, metal: 0.05, soil: 0.13 };
-
-export function flashTexture() {
-  return canvasTex(128, (g, s) => {
-    g.translate(s / 2, s / 2);
-    const grd = g.createRadialGradient(0, 0, 0, 0, 0, s / 2);
-    grd.addColorStop(0, 'rgba(255,250,235,1)');
-    grd.addColorStop(0.15, 'rgba(255,210,120,0.95)');
-    grd.addColorStop(0.45, 'rgba(255,140,40,0.35)');
-    grd.addColorStop(1, 'rgba(255,90,20,0)');
-    g.fillStyle = grd;
-    for (let i = 0; i < 9; i++) {
-      g.rotate((Math.PI * 2) / 9 + Math.random() * 0.2);
-      g.beginPath();
-      g.moveTo(-6, 0);
-      g.lineTo(0, -s / 2 * (0.5 + Math.random() * 0.5));
-      g.lineTo(6, 0);
-      g.fill();
-    }
-    g.beginPath();
-    g.arc(0, 0, s * 0.2, 0, Math.PI * 2);
-    g.fill();
-  });
-}
-
 interface Particle {
   alive: boolean;
   p: THREE.Vector3;
@@ -250,6 +141,11 @@ interface Particle {
   spin: number;
   /** seconds it takes to come to its full strength (0: it is there at once). Smoke that gathers over a fire is not a puff that appears */
   soft: number;
+  /** how it is drawn, seen as a streak over how long, how many times longer than wide, how far the wind has it (see Bit in strikes.ts) */
+  drawn: Drawn;
+  shutter: number;
+  long: number;
+  wind: number;
 }
 
 /**
@@ -286,6 +182,8 @@ export class Effects {
   private addColorAttr: THREE.InstancedBufferAttribute;
   private lookAttr: THREE.InstancedBufferAttribute;
   private addLookAttr: THREE.InstancedBufferAttribute;
+  private goAttr: THREE.InstancedBufferAttribute;
+  private addGoAttr: THREE.InstancedBufferAttribute;
   private decals = new Map<HoleKind, { mesh: THREE.InstancedMesh; idx: number }>();
   private decalMats = new Map<HoleKind, THREE.Material>();
   private attached: THREE.Mesh[] = [];
@@ -316,6 +214,10 @@ export class Effects {
   /** the flames at other people's muzzles: a few, used in turn */
   private flames: MuzzleFlash[] = [];
   private flame = 0;
+  /** the thin smoke a shot leaves, and the sun as it falls on that */
+  private readonly gas: MuzzleGas;
+  private readonly gasSun = new THREE.Color();
+  private readonly atmo: Atmosphere;
   /** whatever is on fire: a campfire, a car (and whatever else is given flames: see Flames) */
   readonly fire: Flames;
   private _m = new THREE.Matrix4();
@@ -323,10 +225,14 @@ export class Effects {
   private _s = new THREE.Vector3();
 
   constructor(private scene: THREE.Scene, atmo: Atmosphere) {
+    this.atmo = atmo;
+    this.gas = new MuzzleGas(72, { uLight: atmo.daylight, uSun: { value: atmo.sunDir }, uSunColor: { value: this.gasSun } });
+    this.gas.mesh.renderOrder = 6;
+    scene.add(this.gas.mesh);
     this.fire = new Flames(scene, atmo);
     this.blasts = new Blasts(scene, atmo, this.fire);
     for (let i = 0; i < MAX_P; i++) {
-      this.particles.push({ alive: false, p: new THREE.Vector3(), v: new THREE.Vector3(), life: 0, max: 1, size: 1, grow: 0, color: new THREE.Color(), alpha: 1, gravity: 0, drag: 0, additive: false, cell: 3, rot: 0, spin: 0, soft: 0 });
+      this.particles.push({ alive: false, p: new THREE.Vector3(), v: new THREE.Vector3(), life: 0, max: 1, size: 1, grow: 0, color: new THREE.Color(), alpha: 1, gravity: 0, drag: 0, additive: false, cell: 3, rot: 0, spin: 0, soft: 0, drawn: 'puff', shutter: 0, long: 1, wind: 0 });
     }
     const quad = new THREE.PlaneGeometry(1, 1);
     // What everything is drawn with until the sheet of puffs has come (and for good, if it never does): the
@@ -345,15 +251,22 @@ export class Effects {
         // (And the air between has them, as it has everything else: a column of smoke across the valley stood as
         // sharp and as dark as one at arm's length, and one in the gas was drawn as if the gas were not there.
         // Reckoned at each puff's middle: see `airGlsl` in blast.ts.)
-        uniforms: { tMap: smoke, uSheet: sheet, uLight: additive ? { value: 1 } : atmo.daylight, fogColor: { value: fog ? fog.color : new THREE.Color() }, fogDensity: atmo.seconds },
+        uniforms: { uSun: { value: atmo.sunDir }, tMap: smoke, uSheet: sheet, uLight: additive ? { value: 1 } : atmo.daylight, fogColor: { value: fog ? fog.color : new THREE.Color() }, fogDensity: atmo.seconds },
         defines: fog ? { USE_FOG: '', FOG_EXP2: '' } : {},
         vertexShader: /* glsl */ `
           attribute vec4 iColor;
-          attribute vec2 iLook;
+          // (its tile and how it is turned; how old it is, 0 to 1; how it is drawn: 0 a puff, 1 dust, 2 a chip)
+          attribute vec4 iLook;
+          // (which way it goes and how far of that is seen as a streak, metres; and how many times longer than wide it is)
+          attribute vec4 iGo;
           uniform float uSheet;
+          uniform vec3 uSun;
           varying vec4 vColor;
           varying vec2 vUv;
           varying vec4 vAir;
+          varying vec4 vKind;
+          varying vec2 vAt;
+          varying vec3 vSun;
           ${airGlsl()}
           void main() {
             // (the sheet is laid out from its top; a picture is read from its foot)
@@ -363,7 +276,20 @@ export class Effects {
             float s = length(instanceMatrix[0].xyz);
             vec4 mv = viewMatrix * vec4(c, 1.0);
             float co = cos(iLook.y), si = sin(iLook.y);
-            mv.xy += vec2(position.x * co - position.y * si, position.x * si + position.y * co) * s;
+            vec2 q = position.xy, went = (viewMatrix * vec4(iGo.xyz, 0.0)).xy;
+            float by = length(went);
+            if (iLook.w > 1.5) {
+              // (a chip turns over as it flies, and is seen edge on twice a turn)
+              q.x *= 0.3 + 0.7 * abs(cos(iLook.y * 1.7));
+              q.y *= iGo.w;
+            }
+            if (by > s * 0.02 && by > 0.0) mv.xy += (went * q.y + vec2(went.y, -went.x) / by * q.x * s) + normalize(went) * q.y * s;
+            else mv.xy += vec2(q.x * co - q.y * si, q.x * si + q.y * co) * s;
+            // (its own light and shade: which way the sun is, as it is seen turned)
+            vec3 toSun = (viewMatrix * vec4(uSun, 0.0)).xyz;
+            vSun = by > s * 0.02 ? toSun : vec3(toSun.x * co + toSun.y * si, toSun.y * co - toSun.x * si, toSun.z);
+            vKind = vec4(iLook.w, iLook.z, iLook.y, iGo.w);
+            vAt = position.xy * 2.0;
             vec3 world = c;
             ${AIR_AT}
             gl_Position = projectionMatrix * mv;
@@ -375,11 +301,28 @@ export class Effects {
           varying vec4 vColor;
           varying vec2 vUv;
           varying vec4 vAir;
+          varying vec4 vKind;
+          varying vec2 vAt;
+          varying vec3 vSun;
           void main() {
             vec4 t = texture2D(tMap, vUv);
-            float a = mix(t.a, t.r, uSheet) * vColor.a;
+            float d = mix(t.a, t.r, uSheet), a = d * vColor.a;
+            vec3 lit = vec3(1.0);
+            if (vKind.x > 1.5) {
+              // a piece of something: a ragged outline of its own, two faces, one of them toward the sun
+              float an = atan(vAt.y, vAt.x), edge = 0.62 + 0.2 * sin(an * 2.0 + vKind.w * 31.0) + 0.14 * sin(an * 5.0 + vKind.w * 77.0), r = length(vAt), w = max(fwidth(r), 0.02);
+              a = (1.0 - smoothstep(edge - w, edge + w, r)) * vColor.a;
+              lit = mix(vec3(0.42, 0.46, 0.55), vec3(1.25, 1.17, 1.02), step(0.0, vAt.x * vSun.x + vAt.y * vSun.y + 0.25 * sin(vKind.z * 2.0)));
+            } else if (vKind.x > 0.5) {
+              // dust: thin places in it open as it ages, till it is threads, and it has a lit side and a shaded one
+              float gone = vKind.y * 0.5;
+              a = smoothstep(gone, gone + 0.8, d) * vColor.a * 1.25;
+              vec3 n = normalize(vec3(vAt * 0.95, sqrt(max(0.08, 1.0 - dot(vAt, vAt)))));
+              float side = clamp(dot(n, vSun) * 0.55 + 0.5 + (0.45 - d) * 0.35, 0.0, 1.0);
+              lit = mix(vec3(0.5, 0.56, 0.68), vec3(1.2, 1.12, 0.98), side);
+            }
             if (a < 0.01) discard;
-            gl_FragColor = vec4(vColor.rgb * uLight * vAir.a${additive ? '' : ' + vAir.rgb'}, a);
+            gl_FragColor = vec4(vColor.rgb * lit * uLight * vAir.a${additive ? '' : ' + vAir.rgb'}, a);
           }`,
         transparent: true,
         depthWrite: false,
@@ -391,33 +334,38 @@ export class Effects {
       m.renderOrder = 5;
       const attr = new THREE.InstancedBufferAttribute(new Float32Array(MAX_P * 4), 4);
       attr.setUsage(THREE.DynamicDrawUsage);
-      const look = new THREE.InstancedBufferAttribute(new Float32Array(MAX_P * 2), 2);
+      const look = new THREE.InstancedBufferAttribute(new Float32Array(MAX_P * 4), 4);
       look.setUsage(THREE.DynamicDrawUsage);
+      const go = new THREE.InstancedBufferAttribute(new Float32Array(MAX_P * 4), 4);
+      go.setUsage(THREE.DynamicDrawUsage);
       m.geometry = quad.clone();
       m.geometry.setAttribute('iColor', attr);
       m.geometry.setAttribute('iLook', look);
+      m.geometry.setAttribute('iGo', go);
       scene.add(m);
-      return { m, attr, look };
+      return { m, attr, look, go };
     };
     const a = mk(false);
     const b = mk(true);
     this.mesh = a.m;
     this.colorAttr = a.attr;
     this.lookAttr = a.look;
+    this.goAttr = a.go;
     this.addMesh = b.m;
     this.addColorAttr = b.attr;
     this.addLookAttr = b.look;
+    this.addGoAttr = b.go;
 
-    for (const kind of ['masonry', 'wood', 'metal', 'soil'] as HoleKind[]) {
+    for (const kind of ['masonry', 'wood', 'metal', 'soil', 'sand'] as HoleKind[]) {
       const dmat = new THREE.MeshStandardMaterial({
-        map: holeTexture(kind),
+        ...holeArt(kind),
         transparent: true,
         depthWrite: false,
         polygonOffset: true,
         polygonOffsetFactor: -4,
         polygonOffsetUnits: -4,
-        roughness: kind === 'metal' ? 0.35 : 0.95,
-        metalness: kind === 'metal' ? 0.8 : 0,
+        roughness: kind === 'metal' ? 0.42 : 0.95,
+        metalness: kind === 'metal' ? 0.6 : 0,
       });
       atmo.register(dmat);
       const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), dmat, MAX_DECALS);
@@ -477,7 +425,7 @@ export class Effects {
     });
   }
 
-  private spawn(o: Partial<Particle> & { p: THREE.Vector3 }) {
+  private readonly spawn = (o: Bit) => {
     let pt = this.particles.find((x) => !x.alive);
     if (!pt) {
       // (None left: the one nearest its end, which is all but faded out, gives up its place. A thing asked for
@@ -504,39 +452,31 @@ export class Effects {
     pt.drag = o.drag ?? 1;
     pt.additive = o.additive ?? false;
     pt.soft = o.soft ?? 0;
+    pt.drawn = o.drawn ?? 'puff';
+    pt.shutter = o.shutter ?? 0;
+    pt.long = o.long ?? 1;
+    pt.wind = o.wind ?? 0;
     // What swells as it goes is smoke or dust, and is drawn as a puff, each its own and turned its own way; what
     // does not (a spark, a chip of stone, a drop) is a dot. A light that swells (a flash) is a dot as well.
-    const puff = pt.grow > 0 && !pt.additive;
+    const puff = pt.grow > 0 && !pt.additive, chip = pt.drawn === 'chip';
     pt.cell = puff ? Math.floor(Math.random() * 3) : 3;
-    pt.rot = puff ? Math.random() * Math.PI * 2 : 0;
-    pt.spin = puff ? (Math.random() - 0.5) * 0.7 : 0;
-  }
+    pt.rot = puff || chip ? Math.random() * Math.PI * 2 : 0;
+    pt.spin = chip ? (Math.random() - 0.5) * 34 : puff ? (Math.random() - 0.5) * (pt.drawn === 'dust' ? 1.8 : 0.7) : 0;
+  };
 
   /** attachTo: moving objects (doors) get their holes parented so they move with them */
   impact(surface: Surface | string, point: THREE.Vector3, normal: THREE.Vector3, decal = true, attachTo?: THREE.Object3D) {
-    const col = new THREE.Color(SURF_DUST[surface as Surface] ?? 0x777060);
     const n = normal.clone().normalize();
-    const rand = () => new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5);
     if (surface === 'flesh') {
       // called with a bare surface and no bullet direction: a burst straight off the body
       this.bleed(point, n.clone().negate(), 0.6);
       return;
     }
-    // dust plume
-    for (let i = 0; i < 6; i++) {
-      this.spawn({ p: point.clone().addScaledVector(n, 0.05), v: n.clone().multiplyScalar(0.8 + Math.random() * 1.6).add(rand().multiplyScalar(0.9)), max: 1.4 + Math.random() * 1.2, size: 0.12, grow: 0.55, color: col.clone().multiplyScalar(1.1), alpha: 0.55, gravity: -0.15, drag: 2.6 });
-    }
-    // debris chips
-    const chips = surface === 'grass' ? 4 : 9;
-    for (let i = 0; i < chips; i++) {
-      this.spawn({ p: point, v: n.clone().multiplyScalar(2 + Math.random() * 3).add(rand().multiplyScalar(3.5)), max: 0.6 + Math.random() * 0.5, size: 0.025, grow: 0, color: col.clone().multiplyScalar(0.55), alpha: 1, gravity: 9.8, drag: 0.4 });
-    }
-    if (surface === 'metal' || surface === 'rock' || surface === 'concrete') {
-      for (let i = 0; i < (surface === 'metal' ? 14 : 5); i++) {
-        this.spawn({ p: point, v: n.clone().multiplyScalar(2).add(rand().multiplyScalar(7)), max: 0.18 + Math.random() * 0.2, size: 0.02, color: new THREE.Color(3.5, 2.0, 0.7), alpha: 1, gravity: 9.8, drag: 0.2, additive: true });
-      }
-    }
-    if (decal && surface !== 'foliage' && surface !== 'glass') this.decal(point, n, HOLE_OF[surface] ?? 'masonry', attachTo);
+    // (the open ground answers as one of four, by the sound of a step on it: what is thrown up is by what lies there)
+    const open = !attachTo && (surface === 'grass' || surface === 'dirt' || surface === 'gravel' || surface === 'rock') ? this.groundKind(point.x, point.z) : null;
+    const what = open ?? surface;
+    strike(this.spawn, what, point, n, point.distanceTo(this.eye));
+    if (decal && surface !== 'foliage' && surface !== 'glass') this.decal(point, n, what === 'sand' ? 'sand' : HOLE_OF[surface] ?? 'masonry', attachTo);
   }
 
   /**
@@ -583,12 +523,12 @@ export class Effects {
     const d = dir.clone().normalize();
     const far = THREE.MathUtils.clamp(point.distanceTo(this.eye) / 22, 1, 4);
     const rand = () => new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5);
-    const red = () => new THREE.Color(0.5 + Math.random() * 0.14, 0.012, 0.008);
+    const red = () => new THREE.Color(0.25 + Math.random() * 0.1, 0.011, 0.008);
     // the puff: hangs at the wound for a moment, then thins
     const mist = self ? 0 : Math.round(3 + power * 4);
     for (let i = 0; i < mist; i++) {
       const out = i % 3 === 0 ? -0.9 : 1.2;
-      this.spawn({ p: point.clone().addScaledVector(d, out > 0 ? 0.12 : -0.05), v: d.clone().multiplyScalar(out * (0.5 + Math.random())).add(rand().multiplyScalar(0.9)), max: 0.42 + Math.random() * 0.28, size: 0.13 * far, grow: (0.4 + power * 0.3) * far, color: red(), alpha: 0.9, gravity: 1.2, drag: 3.2 });
+      this.spawn({ p: point.clone().addScaledVector(d, out > 0 ? 0.12 : -0.05), v: d.clone().multiplyScalar(out * (0.5 + Math.random())).add(rand().multiplyScalar(0.9)), max: 0.34 + Math.random() * 0.3, size: 0.06 * far, grow: (0.3 + power * 0.26) * far, color: red(), alpha: 0.8, gravity: 1.2, drag: 4.4, drawn: 'dust', shutter: 0.03 });
     }
     // drops: most carry on with the bullet, some come back out of the entry
     const drops = Math.round(8 + power * 12);
@@ -596,7 +536,7 @@ export class Effects {
       const back = i % 4 === 0;
       const v = d.clone().multiplyScalar(back ? -(1 + Math.random() * 2) : 2 + Math.random() * 5.5 * power).add(rand().multiplyScalar(back ? 2.4 : 3));
       v.y += 0.8 + Math.random() * 1.4;
-      this.spawn({ p: point.clone().addScaledVector(d, back ? -0.04 : 0.14), v, max: 0.5 + Math.random() * 0.4, size: (0.022 + Math.random() * 0.03) * Math.sqrt(far), grow: 0, color: red().multiplyScalar(0.8), alpha: 1, gravity: 9.8, drag: 0.5 });
+      this.spawn({ p: point.clone().addScaledVector(d, back ? -0.04 : 0.14), v, max: 0.5 + Math.random() * 0.4, size: (0.01 + Math.random() * Math.random() * 0.03) * Math.sqrt(far), grow: 0, color: red().multiplyScalar(0.7), alpha: 1, gravity: 9.8, drag: 0.5, shutter: 0.012 });
     }
     // a fist draws a little blood, not a spray of it
     if (power < 0.4) return;
@@ -646,9 +586,17 @@ export class Effects {
   world(terrain: { surfaceAt(x: number, z: number): 'grass' | 'dirt' | 'rock' | 'gravel' }, world: World) {
     const snowUp = 1 / Math.hypot(1, SNOW.slope);
     this.blasts.groundAt = (x, y, z, up) => (roadLift(world, x, z) > 0 ? 'asphalt' : y + snowLift(world, x, z) > (SNOW.from + SNOW.full) / 2 && up > snowUp ? 'snow' : terrain.surfaceAt(x, z));
+    const kinds = (terrain as { ground?: { top: ArrayLike<number> } | null }).ground;
+    if (kinds) this.groundKind = (x, z) => {
+      const ix = Math.round((x - WORLD_X0) / CELL), iz = Math.round((z - WORLD_Z0) / CELL);
+      return ix < 0 || iz < 0 || ix >= WORLD_NX || iz >= WORLD_NZ || roadLift(world, x, z) > 0 ? null : GROUND[KIND_NAMES[kinds.top[iz * WORLD_NX + ix]]] ?? null;
+    };
     // (and how far the road's own surface stands over the ground that stops a body under it)
     this.blasts.liftAt = (x, z) => roadLift(world, x, z);
   }
+
+  /** what the ground is at a spot, by the names strikes.ts knows (null: not said, or not ground) */
+  groundKind: (x: number, z: number) => string | null = () => null;
 
   /** how far the view is thrown off by blasts just now (radians), for whoever holds the camera: see Blasts.shake */
   get shake() {
@@ -947,7 +895,8 @@ export class Effects {
 
   /** @param flame the flame is drawn here too, this long (somebody else's shot: the player's own gun carries its own) */
   /** @param smoke how much smoke, of what a shot seen from outside gives (1): the one firing is given a good deal less (see tryFire) */
-  muzzle(worldPos: THREE.Vector3, dir: THREE.Vector3, big: boolean, suppressed = false, flame = 0, smoke = 1) {
+  /** @param dark how little other light there is where it goes off (1 at night or down a bunker, 0 in the open at noon, when a shot lights nothing) */
+  muzzle(worldPos: THREE.Vector3, dir: THREE.Vector3, big: boolean, suppressed = false, flame = 0, smoke = 1, dark = 1 - 0.8 * this.atmo.daylight.value) {
     if (!suppressed && flame > 0) {
       const f = this.flames[this.flame++ % this.flames.length];
       if (!f) return;
@@ -960,22 +909,14 @@ export class Effects {
     // (the lamp, unless a blast brighter than a shot has it)
     if (!suppressed && this.blasts.glow.strength < (big ? 45 : 25)) {
       this.flashLight.position.copy(worldPos);
-      this.flashLight.color.set(0xffb060);
+      this.flashLight.color.set(0xffc27a);
       this.flashLight.distance = 14;
-      this.flashLight.intensity = big ? 45 : 25;
-      this.flashT = 0.055;
+      this.flashLight.intensity = (big ? 45 : 25) * (0.07 + 0.93 * dark * dark);
+      this.flashT = 0.045;
       this.lampIs = 'shot';
     }
-    // a little smoke drifting from the muzzle
-    // (thinner: fewer puffs, fainter, shorter lived, and thrown further and faster from the barrel, up out of its line)
-    const n = smoke <= 0 ? 0 : Math.max(1, Math.round((big ? 5 : 3) * smoke)), k = Math.min(1, Math.max(0, smoke));
-    for (let i = 0; i < n; i++) {
-      this.spawn({
-        p: worldPos.clone().addScaledVector(dir, 0.1 + (1 - k) * 0.3),
-        v: dir.clone().multiplyScalar((0.6 + Math.random()) * (1 + (1 - k) * 1.6)).add(new THREE.Vector3(0, 0.25 + (1 - k) * 0.35, 0)),
-        max: (1.2 + Math.random()) * (0.4 + 0.6 * k), size: 0.06, grow: 0.35 * (0.55 + 0.45 * k), color: new THREE.Color(0.75, 0.74, 0.72), alpha: 0.22 * (0.4 + 0.6 * k), gravity: -0.3, drag: 1.8,
-      });
-    }
+    // (its smoke: a jet that is gone in an eighth of a second, and two or three thin parcels the wind has: muzzle.ts)
+    this.gas.puff(worldPos, dir, big ? 0.4 : 0.24, Math.min(1, smoke));
   }
 
   update(dt: number) {
@@ -988,6 +929,8 @@ export class Effects {
     this.blasts.update(dt, this.eye);
     this.fire.update(dt, this.eye);
     for (const f of this.flames) f.update(dt);
+    this.gasSun.copy(this.atmo.sunTint).multiplyScalar(this.atmo.sunNow / 3.4);
+    this.gas.update(dt, this.eye);
     // The lamp. A shot has it for a twentieth of a second; a blast for as long as it is brighter than a shot is,
     // dying away as the blast says, and no shot takes it from a blast that is brighter than the shot.
     const glow = this.blasts.glow, lamp = this.flashLight;
@@ -1009,7 +952,12 @@ export class Effects {
     const ca = this.colorAttr.array as Float32Array;
     const cb = this.addColorAttr.array as Float32Array;
     const la = this.lookAttr.array as Float32Array;
-    const lb = this.addLookAttr.array as Float32Array;
+    const lb = this.addLookAttr.array as Float32Array, ga = this.goAttr.array as Float32Array, gb = this.addGoAttr.array as Float32Array;
+    /** a streak's length and way, and its age and kind, for the shader */
+    const more = (look: Float32Array, go: Float32Array, i: number, pt: Particle, k: number) => {
+      look[i * 4] = pt.cell; look[i * 4 + 1] = pt.rot + pt.spin * (pt.max - pt.life); look[i * 4 + 2] = 1 - k; look[i * 4 + 3] = pt.drawn === 'chip' ? 2 : pt.drawn === 'dust' ? 1 : 0;
+      go[i * 4] = pt.v.x * pt.shutter; go[i * 4 + 1] = pt.v.y * pt.shutter; go[i * 4 + 2] = pt.v.z * pt.shutter; go[i * 4 + 3] = pt.long;
+    };
     for (const pt of this.particles) {
       if (!pt.alive) continue;
       pt.life -= dt;
@@ -1018,40 +966,43 @@ export class Effects {
         continue;
       }
       pt.v.y -= pt.gravity * dt;
-      pt.v.multiplyScalar(Math.exp(-pt.drag * dt));
+      const slow = Math.exp(-pt.drag * dt);
+      pt.v.multiplyScalar(slow);
+      // (its own speed spent, what is left it is the wind's)
+      if (pt.wind) (pt.v.x += WIND.x * pt.wind * (1 - slow)), (pt.v.z += WIND.z * pt.wind * (1 - slow));
       pt.p.addScaledVector(pt.v, dt);
       const k = pt.life / pt.max;
-      const size = pt.size + pt.grow * (1 - k);
+      // (dust swells fast and then hardly: it is thrown, and stops)
+      const size = pt.size + pt.grow * (pt.drawn === 'dust' ? 1 - k * k * k : 1 - k);
       this._m.makeScale(size, size, size).setPosition(pt.p);
       const fade = Math.min(1, k * 2.5) * pt.alpha * (pt.soft > 0 ? Math.min(1, (pt.max - pt.life) / pt.soft) : 1);
       if (pt.additive) {
         this.addMesh.setMatrixAt(na, this._m);
         cb[na * 4] = pt.color.r; cb[na * 4 + 1] = pt.color.g; cb[na * 4 + 2] = pt.color.b; cb[na * 4 + 3] = fade;
-        lb[na * 2] = pt.cell; lb[na * 2 + 1] = pt.rot + pt.spin * (pt.max - pt.life);
+        more(lb, gb, na, pt, k);
         na++;
       } else {
         this.mesh.setMatrixAt(n, this._m);
         ca[n * 4] = pt.color.r; ca[n * 4 + 1] = pt.color.g; ca[n * 4 + 2] = pt.color.b; ca[n * 4 + 3] = fade;
-        la[n * 2] = pt.cell; la[n * 2 + 1] = pt.rot + pt.spin * (pt.max - pt.life);
+        more(la, ga, n, pt, k);
         n++;
       }
     }
     // upload only the live particles (nothing at all when none are alive)
-    const upload = (mesh: THREE.InstancedMesh, color: THREE.InstancedBufferAttribute, look: THREE.InstancedBufferAttribute, count: number) => {
+    const upload = (mesh: THREE.InstancedMesh, color: THREE.InstancedBufferAttribute, look: THREE.InstancedBufferAttribute, go: THREE.InstancedBufferAttribute, count: number) => {
       const was = mesh.count;
       mesh.count = count;
       if (!count && !was) return;
       mesh.instanceMatrix.clearUpdateRanges();
       mesh.instanceMatrix.addUpdateRange(0, count * 16);
       mesh.instanceMatrix.needsUpdate = true;
-      color.clearUpdateRanges();
-      color.addUpdateRange(0, count * 4);
-      color.needsUpdate = true;
-      look.clearUpdateRanges();
-      look.addUpdateRange(0, count * 2);
-      look.needsUpdate = true;
+      for (const at of [color, look, go]) {
+        at.clearUpdateRanges();
+        at.addUpdateRange(0, count * 4);
+        at.needsUpdate = true;
+      }
     };
-    upload(this.mesh, this.colorAttr, this.lookAttr, n);
-    upload(this.addMesh, this.addColorAttr, this.addLookAttr, na);
+    upload(this.mesh, this.colorAttr, this.lookAttr, this.goAttr, n);
+    upload(this.addMesh, this.addColorAttr, this.addLookAttr, this.addGoAttr, na);
   }
 }

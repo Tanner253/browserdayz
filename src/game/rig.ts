@@ -7,6 +7,7 @@
 // movement is asked for by name, and how far through it.
 
 import * as THREE from 'three';
+import { gunLook } from './gun-look';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { HandsOn } from './hands-on';
@@ -97,15 +98,38 @@ export function liftPack<T extends THREE.Material>(mat: T): T {
     // (night sights are a dull dot in daylight, not a lamp)
     if (c.emissiveMap) c.emissiveIntensity = 0.22;
   }
-  // A pack's paint that is marked as seen through (the shotgun's sight is, for its glass: and its suppressor
-  // is painted with the same) is drawn after everything solid and, as it comes, without a word of how far off
-  // it is: the suppressor was drawn through by its own barrel, and by any window behind it. It says how far
-  // off it is like anything else; what is seen through is still seen through.
-  if (c.transparent) {
-    c.depthWrite = true;
-    c.alphaTest = Math.max(c.alphaTest, 0.02);
+  return seenThrough(mat);
+}
+
+/**
+ * A pack's paint that is marked as seen through (the shotgun's sight is, for its glass: and its suppressor
+ * is painted with the same) is drawn after everything solid and, as it comes, without a word of how far off
+ * it is: the suppressor was drawn through by its own barrel, and by any window behind it. It says how far
+ * off it is like anything else; what is seen through is still seen through.
+ */
+function seenThrough<T extends THREE.Material>(mat: T): T {
+  if (mat.transparent) {
+    mat.depthWrite = true;
+    mat.alphaTest = Math.max(mat.alphaTest, 0.02);
   }
   return mat;
+}
+
+/**
+ * A pack's material in the hands, drawn as what it is made of: a scope's glass, the cloth of an arm, or a gun (one shader
+ * for the three: gun-look.ts). Its paint is left as it was painted: what is too dark to be seen is lifted there, where
+ * steel can be told from plastic, and not by a number for each pack as in `liftPack` (still what loot on the ground has).
+ */
+export function gunStuff<T extends THREE.Material>(mat: T): T {
+  const c = mat as unknown as THREE.MeshStandardMaterial, arm = /arm/i.test(mat.name);
+  if (c.metalnessMap) c.metalness = 1;
+  if (c.roughnessMap) c.roughness = 1;
+  if (arm) c.metalness = 0;
+  // (the Desert Eagle is painted as bright bare steel, which in the sun is a white shape: a shade down)
+  if (/^(Slide|MainBody|Magazine)$/.test(mat.name)) c.color.setScalar(0.42);
+  // (night sights are a dull dot in daylight, not a lamp)
+  if (c.emissiveMap) c.emissiveIntensity = 0.22;
+  return gunLook(seenThrough(mat), /lens|scopeglass/i.test(mat.name) && !mat.transparent ? 'glass' : arm ? 'arm' : 'gun');
 }
 
 const _box = new THREE.Box3();
