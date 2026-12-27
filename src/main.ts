@@ -24,6 +24,7 @@ import { ruinLoot, ruinsPlan } from './sim/ruins';
 import { Ocean } from './world/ocean';
 import { Waterways } from './world/water';
 import { WaterPlay } from './game/water-play';
+import { Fishing } from './game/fishing';
 import { behind } from './world/water-behind';
 import { waterAt } from './sim/water';
 import { caveMouths } from './sim/pass';
@@ -333,10 +334,13 @@ async function boot() {
   game.darkBeside.push((x, y, z) => caves.dark(x, y, z));
   // (what touches the water: its rings, splashes, what floats on it. A phone keeps no picture of the world behind it)
   behind.on = !TOUCH;
-  const play = new WaterPlay(game, world.water ?? null, ground);
+  const play = new WaterPlay(game, world.water ?? null, ground), fishing = new Fishing(game, world.water, ground);
   game.beside.push((dt, eye) => {
     behind.next();
-    if (zona()) play.update(dt, eye);
+    if (zona()) {
+      play.update(dt, eye);
+      fishing.update(dt);
+    }
   });
   game.beside.push((dt, eye, camera) => zona() && sea.update(dt, eye, camera));
   if (waters) {

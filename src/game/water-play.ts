@@ -95,7 +95,7 @@ export class WaterPlay {
     if (k.gone > 0.16) {
       k.gone = 0;
       const a = Math.random() * 6.283, off = r * 0.5;
-      this.ripples.stir(pos.x + Math.cos(a) * off, pos.z + Math.sin(a) * off, r * (0.8 + 0.5 * deep), Math.min(0.045, 0.008 + 0.011 * pace) * (0.35 + 0.65 * deep) * much);
+      this.ripples.stir(pos.x + Math.cos(a) * off, pos.z + Math.sin(a) * off, r * (0.6 + 0.3 * deep), Math.min(0.07, 0.014 + 0.018 * pace) * (0.35 + 0.65 * deep) * much);
     } else if (pace < 0.05 && Math.random() < dt * 1.4) {
       // (stood still in it, a body still breathes and shifts)
       this.ripples.stir(pos.x, pos.z, r, 0.004 * much);

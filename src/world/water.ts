@@ -376,12 +376,19 @@ const RIVER_FRAGMENT = /* glsl */ `
     wave( q1, uWave[ 0 ], uSteep.x, foot, s1, r1, crest );
     wave( q1, uWave[ 1 ], uSteep.y, foot, s1, r1, crest );
     wave( q1, uWave[ 2 ], uSteep.z, foot, s1, r1, crest );
+    // (its finest shiver, close by only: it is what breaks the sun up into sparks)
+    if ( dist < 12.0 ) {
+      wave( q0, uWave[ 3 ], uSteep.w, foot, s0, r0, crest );
+      wave( q1, uWave[ 3 ], uSteep.w, foot, s1, r1, crest );
+    } else { r0 += uSteep.w * uSteep.w * 0.11; r1 += uSteep.w * uSteep.w * 0.11; }
     float rough = mix( r1, r0, w0 );
     vec2 run = mix( s1, s0, w0 ) / sqrt( w0 * w0 + ( 1.0 - w0 ) * ( 1.0 - w0 ) );
     // (over stones it stands in small crests that stay where they are, the water running through them)
     vec4 stand = vec4( uWave[ 1 ].xy, uWave[ 1 ].z * 1.6, 0.05 );
     wave( q + run * 0.4, stand, uSteep.y * 1.5 * riffle * smoothstep( 0.2, 0.9, pace ), foot, run, rough, crest );
     float stirs = ( 0.55 + 0.9 * smoothstep( 0.3, 0.7, seam ) ) * ( 0.6 + 0.4 * smoothstep( 0.1, 0.8, pace ) ) * ( 1.0 + 1.1 * riffle + 2.6 * white );
+    // (smooth lanes and rough ones, drawn out along the current and carried down it)
+    stirs *= 0.55 + smoothstep( 0.25, 0.75, texture2D( uWaves, vec2( q.x / 2.1, ( q.y - uTime * 0.85 ) / 27.0 ) ).b );
     run *= stirs;
     rough *= stirs * stirs;
     vec2 slope = run.x * side + run.y * way;

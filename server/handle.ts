@@ -57,6 +57,7 @@ import { landing, tossed } from './throws';
 import { aimWatch, looked } from './aimwatch';
 import { animalHit, animalSkin, animalsHear, herd } from './animals';
 import { chop, keepWear, mine, saw } from './gather';
+import { castLine, reelIn } from './fishing';
 import { craft, enqueue, unqueue } from './craft';
 import { salvage } from './salvage';
 import { learn, useBench } from './learn';
@@ -420,6 +421,10 @@ export function handle(c: Client, m: C2S) {
       return animalHit(c, m);
     case 'askin':
       return animalSkin(c, m);
+    case 'cast':
+      return castLine(c, m);
+    case 'reel':
+      return reelIn(c);
     case 'chop':
       return chop(c, m);
     case 'mine':

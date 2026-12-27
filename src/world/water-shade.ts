@@ -48,16 +48,16 @@ export const SEA_LOOK: WaterLook = {
 };
 export const LAKE_LOOK: WaterLook = {
   absorb: [0.56, 0.235, 0.29], scatter: [0.02, 0.066, 0.052],
-  waves: [[3.6, 0.028, 1.8, 0], [0.95, 0.044, 1.2, 0.54], [0.28, 0.035, 0.66, -0.75], [0.085, 0.016, 0.36, 1.19]],
+  waves: [[3.6, 0.028, 1.8, 0], [0.95, 0.064, 1.2, 0.54], [0.28, 0.08, 0.66, -0.75], [0.085, 0.09, 0.36, 1.19]],
   rough: 0.075, web: [0.55, 0.3, 2], foam: 0.1, weed: 0, dim: 0.4, wet: [0.1, 0.62],
 };
 export const RIVER_LOOK: WaterLook = {
-  absorb: [0.48, 0.27, 0.34], scatter: [0.032, 0.074, 0.052],
-  waves: [[1.6, 0.05, 0.4, 0.5], [0.48, 0.075, 0.3, -0.6], [0.16, 0.06, 0.2, 0.25], [0.055, 0.018, 0.1, 0]],
+  absorb: [0.79, 0.39, 0.53], scatter: [0.025, 0.068, 0.046],
+  waves: [[1.6, 0.075, 0.4, 0.5], [0.48, 0.12, 0.3, -0.6], [0.16, 0.15, 0.2, 0.25], [0.055, 0.15, 0.1, -1.1]],
   rough: 0.095, web: [0.32, 0.38, 1.25], foam: 0.35, weed: 0, dim: 0.5, wet: [0.14, 0.55],
 };
 export const SWAMP_LOOK: WaterLook = {
-  absorb: [0.95, 1.28, 2.1], scatter: [0.036, 0.04, 0.014],
+  absorb: [1.7, 2.3, 3.8], scatter: [0.036, 0.04, 0.014],
   waves: [[1.9, 0.009, 1.05, 0], [0.52, 0.016, 0.78, 0.54], [0.14, 0.012, 0.47, -0.75], [0.05, 0, 0, 0]],
   rough: 0.055, web: [0.5, 0, 1], foam: 0, weed: 0.35, dim: 0.5, wet: [0.18, 0.46],
 };
@@ -107,15 +107,23 @@ export const BEHIND_GLSL = /* glsl */ `
  */
 export const SURF = { apart: 17, pace: 4.2, high: 0.34, reach: 120, breaks: 46, swell: 0.32 };
 export const SEA_GLSL = /* glsl */ `
-  vec3 seaMoves( vec2 p, vec4 here, float t ) {
+  // which breaker a point is under and how far through it, in turns; each its own line, none quite along the shore
+  float surfTurn( vec2 p, vec4 here, float t ) {
     float bend = ( textureLod( uWaves, p * 0.0051, 0.0 ).b - 0.5 ) * 14.0;
-    float phase = ( here.g + bend ) * ${((2 * Math.PI) / SURF.apart).toFixed(5)} + t * ${((2 * Math.PI * SURF.pace) / SURF.apart).toFixed(5)};
+    float turn = ( here.g + bend + t * ${SURF.pace.toFixed(3)} ) / ${SURF.apart.toFixed(3)}, k = floor( turn ), through = sin( ( turn - k ) * 3.14159 );
+    return turn + ( textureLod( uWaves, p * 0.0067 + k * vec2( 0.37, 0.61 ), 0.0 ).b - 0.5 ) * ${(11 / SURF.apart).toFixed(3)} * through * through;
+  }
+  // how much of it stands at this place along its length: a third of a crest does not break at all
+  float surfLine( vec2 p, vec4 here, float turn ) {
+    return 0.12 + 1.05 * smoothstep( 0.34, 0.7, textureLod( uWaves, vec2( dot( p, vec2( -here.a, here.b ) ) * 0.0105 + floor( turn ) * 0.37, 0.13 + floor( turn ) * 0.21 ), 0.0 ).b );
+  }
+  vec3 seaMoves( vec2 p, vec4 here, float t ) {
+    float turn = surfTurn( p, here, t ), phase = turn * 6.28319;
     float inSurf = 1.0 - smoothstep( ${(SURF.reach * 0.5).toFixed(1)}, ${SURF.reach.toFixed(1)}, here.g );
     // (a wave's shape: a steep front and a long back; taller as it feels the ground, lower as it spills)
     float s = sin( phase + 0.45 * sin( phase ) );
     float grow = ( 0.45 + 0.55 * smoothstep( ${SURF.breaks.toFixed(1)}, 14.0, here.g ) ) * ( 0.32 + 0.68 * smoothstep( 0.0, 9.0, here.g ) );
-    // (no two of a kind along its length: gaps in the line of it)
-    float line = 0.45 + 0.9 * textureLod( uWaves, vec2( dot( p, vec2( -here.a, here.b ) ) * 0.009 + floor( phase / 6.2832 ) * 0.37, 0.13 ), 0.0 ).b;
+    float line = surfLine( p, here, turn );
     vec2 q = p * 0.0093 - vec2( t * 0.055, t * 0.01 );
     float swell = ( textureLod( uWaves, q, 0.0 ).b - 0.5 ) * 2.0;
     float high = s * ${SURF.high.toFixed(3)} * grow * line * inSurf + swell * ${SURF.swell.toFixed(3)} * smoothstep( 0.0, 40.0, here.g );
@@ -183,7 +191,7 @@ export const WATER_PARS = /* glsl */ `
     vec2 c = vec2( 1.0 / 256.0, 0.0 );
     float x1 = textureLod( uRipple, uv + c, 0.0 ).r, x0 = textureLod( uRipple, uv - c, 0.0 ).r;
     float z1 = textureLod( uRipple, uv + c.yx, 0.0 ).r, z0 = textureLod( uRipple, uv - c.yx, 0.0 ).r;
-    return vec3( vec2( x1 - x0, z1 - z0 ) / ( 2.0 * c.x / uRippleAt.z ), ( x0 + x1 + z0 + z1 ) * 0.25 ) * in1;
+    return vec3( vec2( x1 - x0, z1 - z0 ) / ( 2.0 * c.x / uRippleAt.z ) * 1.7, ( x0 + x1 + z0 + z1 ) * 0.25 ) * in1;
   }
 
   // Close about what stands in it (a stone, a post, a leg): not where the bed itself comes up.
@@ -247,12 +255,16 @@ export const WATER_MAIN = /* glsl */ `
     if ( uGrab > 0.5 ) {
       float along = dist / mine, through = max( behindAt( uv ) - mine, 0.0 ) * along;
       // (the bent ray down to the bed, or as far as whatever stands close behind: a post is broken at the water line)
-      float t = min( path, through );
+      // (at its very edge it hardly bends at all: the line it meets the ground in stays whole)
+      float here0 = vSea.y - ( cameraPosition.y + rayAt( uv ).y * ( mine + through / along ) );
+      float t = min( path, through ) * mix( 0.25, 1.0, smoothstep( 0.04, 0.22, here0 ) );
       vec4 c = uViewProj * vec4( vSea + down * t, 1.0 );
-      vec2 bent = c.xy / c.w * 0.5 + 0.5;
+      // (eased off toward the picture's own edge, past which nothing is known)
+      vec2 bent = c.xy / c.w * 0.5 + 0.5 - uv, room = mix( uv, 1.0 - uv, step( 0.0, bent ) );
+      bent = uv + clamp( bent * smoothstep( vec2( 0.0 ), vec2( 0.12, 0.42 ), room ), -0.95 * uv, 0.95 * ( 1.0 - uv ) );
       float far = behindAt( bent );
       // (something standing before the water is not seen in it)
-      if ( far < mine - 0.02 || bent.y < 0.0 || bent.x < 0.0 || bent.x > 1.0 ) { bent = uv; far = behindAt( uv ); }
+      if ( far < mine - 0.02 ) { bent = uv; far = behindAt( uv ); }
       vec3 G = cameraPosition + rayAt( bent ) * far;
       thick = clamp( vSea.y - G.y, 0.0, 60.0 );
       path = min( thick / under, max( far - mine, 0.0 ) * along + 0.02 );
@@ -264,8 +276,8 @@ export const WATER_MAIN = /* glsl */ `
       if ( web > 0.004 ) {
         vec2 g = G.xz + uSunDir.xz / max( uSunDir.y, 0.2 ) * thick * 0.7 + slope * 0.6;
         float soft = thick * 1.6, a = textureLod( uWaves, g * uWeb.x + vec2( uTime * 0.021, uTime * 0.013 ), soft ).a, b = textureLod( uWaves, g * uWeb.x * 1.31 + vec2( -uTime * 0.017, uTime * 0.019 ) + 0.37, soft ).a;
-        float n = min( a, b ), lum = dot( bed, vec3( 0.3, 0.6, 0.1 ) ), sunny = smoothstep( 0.05, 0.16, lum / max( dot( uSun, vec3( 0.3, 0.6, 0.1 ) ), 0.05 ) );
-        bed *= 1.0 + web * sunny * ( pow( n, 3.0 ) * 6.0 - 0.7 );
+        float n = min( a, b ), lum = dot( bed, vec3( 0.3, 0.6, 0.1 ) ), sunny = smoothstep( 0.014, 0.04, lum / max( dot( uSun, vec3( 0.3, 0.6, 0.1 ) ), 0.05 ) );
+        bed *= 1.0 + web * sunny * ( pow( n, 2.6 ) * 6.5 - 0.6 );
       }
     }
   #endif
@@ -294,7 +306,7 @@ export const WATER_MAIN = /* glsl */ `
   // the sun's glitter: the share of the waves here that are turned to throw it at the eye
   vec3 H = normalize( V + uSunDir );
   vec2 off = H.xz / max( H.y, 0.05 ) - N.xz / N.y;
-  float s2 = uRough * uRough + 0.00035 + rough;
+  float s2 = uRough * 0.05 + 0.0002 + rough;
   float D = exp( -dot( off, off ) / ( 2.0 * s2 ) ) / ( 6.2832 * s2 * pow( max( H.y, 0.05 ), 4.0 ) );
   float FH = 0.0204 + 0.9796 * pow( 1.0 - max( dot( H, V ), 0.0 ), 5.0 );
   vec3 spark = uSun * min( D * FH / ( 4.0 * max( NoV, 0.12 ) ), 14.0 ) * step( 0.0, uSunDir.y ) * ( 1.0 - still );

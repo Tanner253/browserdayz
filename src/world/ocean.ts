@@ -388,15 +388,17 @@ const FRAGMENT = /* glsl */ `
       // where a breaker has gone over: white on its lip, churn left behind it that thins as it is drawn out, broken into
       // a net, and gaps along its length; and the wash at the water's very edge
       float net = texture2D( uWaves, p * 0.21 + vec2( uTime * 0.03, 0.0 ) ).a * 0.6 + texture2D( uWaves, p * 0.057 - vec2( 0.0, uTime * 0.013 ) ).a * 0.4;
-      float phase = fract( ( fromShore + ( texture2D( uWaves, p * 0.0051 ).b - 0.5 ) * 14.0 ) / ${SURF.apart.toFixed(2)} + uTime * ${(SURF.pace / SURF.apart).toFixed(5)} );
+      float phase = fract( surfTurn( p, here, uTime ) );
       float behindIt = fract( phase - 0.22 );
       float broken = smoothstep( ${(SURF.breaks * 1.15).toFixed(1)}, ${(SURF.breaks * 0.6).toFixed(1)}, fromShore ) * smoothstep( 0.0, 0.18, depth ) * smoothstep( 0.45, 1.0, m.z / max( 0.45 + 0.55 * smoothstep( ${SURF.breaks.toFixed(1)}, 14.0, fromShore ), 0.1 ) + 0.25 );
       float lip = smoothstep( 0.86, 0.985, m.y ), churn = exp( -behindIt * 4.2 );
       float cover = broken * max( lip, churn * 0.62 );
       float edge = ( 1.0 - smoothstep( 0.02, 0.16, depth + m.x ) ) * smoothstep( -0.5, -0.05, depth + 0.35 );
-      cover = max( cover, edge * 0.42 );
+      cover = max( cover, edge * 0.24 );
       cover = max( cover, smoothstep( 0.86, 0.97, big * crest ) * 0.4 * smoothstep( 60.0, 120.0, fromShore ) );
-      foam = smoothstep( 1.0 - cover, 1.25 - cover, net + 0.08 ) * sqrt( cover ) * 0.95;
+      // (never a whole sheet of white: holes in it everywhere, and ragged where a crest gives out)
+      cover *= 0.8;
+      foam = smoothstep( 1.0 - cover, 1.3 - cover, net + 0.06 ) * sqrt( cover ) * mix( 0.7, 0.95, lip * broken );
       foam *= 1.0 - 0.35 * smoothstep( 200.0, 900.0, dist );
       // (what the ground gives as its depth is the still sea's: here it is as the wave stands)
       depth += m.x;

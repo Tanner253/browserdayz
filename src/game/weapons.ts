@@ -2,6 +2,7 @@
 // recoil springs, bolt cycling, reloads), ballistics with gravity + drag simulated
 // in sub-steps against the physics world, zeroing, scope + iron sights, melee.
 
+import { RodInHand } from './rod-in-hand';
 import { LOCK_ITEMS } from '../sim/build/locks';
 import * as THREE from 'three';
 import { assets } from '../core/assets';
@@ -259,6 +260,10 @@ interface VmModel {
   wrist?: THREE.Object3D | null;
   /** something held to strike with: how it stands in the picture and how it is swung */
   melee?: MeleeStyle;
+  /** a fishing rod's blank and tip (src/game/rod-in-hand.ts) */
+  rod?: RodInHand;
+  /** where its left hand lies when it is not on the reel */
+  leftRest?: THREE.Vector3;
   /** what a finish is worn on, where that is not the whole of what is drawn (a knife in the pack's hands: not the hands) */
   worn?: THREE.Object3D;
   grips?: Grips;
@@ -874,6 +879,22 @@ const MELEE_STYLE: Record<string, MeleeStyle> = (() => {
   styles.stone_hatchet = styles.hatchet;
   styles.bone_knife = { ...styles.knife, grip: 0.045 };
   styles.sledgehammer = { ...styles.bat, grip: 0.22 };
+  // (the fishing rods, src/game/fishing.ts: carried up and ahead in both hands, the right at the reel; a cast is the one
+  // stroke of it, drawn back over the shoulder and sent forward to stop high, the line let go as it comes through)
+  const CAST: Stroke = [
+    { at: 0.4, pitch: 58, yaw: -10, by: [0.03, 0.12, 0.07] },
+    { at: 0.6, pitch: -20, yaw: 3, by: [-0.05, 0.09, -0.17] },
+    { at: 0.8, pitch: -12, yaw: 2, by: [-0.05, 0.06, -0.14] },
+  ];
+  styles.fishing_rod = {
+    idle: { p: [0.13, -0.17, -0.44], tip: [-0.2, 0.66, -0.72], edge: [-0.12, -0.75, -0.65] },
+    guard: { p: [0.18, -0.07, -0.4], tip: [-0.97, 0.2, -0.1], edge: [0.05, -0.1, -1] },
+    strokes: [CAST],
+    elbow: [0.34, -0.36, -0.18],
+    two: true,
+    grip: 0.3,
+  };
+  styles.stick_rod = { ...styles.fishing_rod, grip: 0.2 };
   // (the knives, 2026-10-25, the owner: "high quality knives": each as the combat knife, the fist on the middle of its
   // own grip; the karambit's between its ring and its blade)
   styles.hunting_knife = { ...styles.knife, grip: 0.06 };
@@ -953,6 +974,8 @@ function knifeLook(k: number, ring: boolean) {
   };
 }
 /** a stance as a place and a turn: the thing's own up is toward its head, and its edge is on its far side (-z) */
+/** a rod with its line out: low, and toward the float */
+const ROD_OUT: Stance = { p: [0.1, -0.19, -0.44], tip: [-0.06, 0.4, -0.91], edge: [0, -0.9, -0.4] };
 function stanceQuat(s: Stance, out: THREE.Quaternion) {
   _sy.set(...s.tip).normalize();
   _sz.set(...s.edge);
@@ -1908,7 +1931,7 @@ export class Weapons {
     }));
 
     // ---- melee weapons: held upright in the right hand
-    for (const id of ['hatchet', 'machete', 'crowbar', 'bat', 'shovel', 'pitchfork', 'hand_saw', 'felling_axe', 'pickaxe', 'hammer', 'stone_hatchet', 'bone_knife', 'sledgehammer', ...KNIVES]) {
+    for (const id of ['hatchet', 'machete', 'crowbar', 'bat', 'shovel', 'pitchfork', 'hand_saw', 'felling_axe', 'pickaxe', 'hammer', 'stone_hatchet', 'bone_knife', 'sledgehammer', 'fishing_rod', 'stick_rod', ...KNIVES]) {
       const def = ITEMS[id];
       const sc = await assets.model(def.model);
       const root = new THREE.Group();
@@ -1935,6 +1958,7 @@ export class Weapons {
         }
         body.add(mesh);
       }
+      const rod = RodInHand.of(id) ? new RodInHand(id, body.children as THREE.Mesh[], box.min.y) : undefined;
       // Which way the head faces. An axe's edge, a crowbar's claw: the side of the head that
       // stands furthest off the handle leads the swing, away from whoever holds it. Two of the
       // models are drawn the other way round and were held edge-first toward the face.
@@ -1943,7 +1967,7 @@ export class Weapons {
         mesh.rotation.y = Math.PI;
         mesh.position.set(at[0], MELEE_STYLE[id].grip - at[1], at[2]);
       }
-      if (longAxis === 'y' && !at) {
+      if (longAxis === 'y' && !at && !rod) {
         const L = size.y;
         let hx = 0, hz = 0, n = 0, far = -1e9, near = 1e9;
         const each = (fn: (x: number, y: number, z: number) => void) => {
@@ -2037,15 +2061,15 @@ export class Weapons {
         });
         return x0 <= x1 ? new THREE.Vector3((x0 + x1) / 2, h - held, (z0 + z1) / 2) : new THREE.Vector3(0, h - held, 0);
       };
-      const mid = at ? new THREE.Vector3() : handleAt(held);
+      const mid = at || rod ? new THREE.Vector3() : handleAt(held);
       holder.position.set(-mid.x, 0, -mid.z);
       root.updateMatrixWorld(true);
       // (the grips are said in the thing's own space: where the handle is there, at each hand)
-      const inBody = (h: number) => body.worldToLocal(handleAt(h));
+      const inBody = (h: number) => (rod ? new THREE.Vector3(0, h, 0) : body.worldToLocal(handleAt(h)));
       const rightAt = at ? new THREE.Vector3(0, held, 0) : inBody(held), leftAt = inBody(under);
       const flash = mkFlash();
       this.models.set(id, {
-        root, kind: 'melee', flash, body, melee: style,
+        root, kind: 'melee', flash, body, melee: style, rod,
         grips: {
           // (the wrist stands off to the right of the handle and behind it: the palm is what is laid on it)
           // (a fist round the handle: the thumb comes over the fingers, not out along the handle. As production holds it,
@@ -2905,6 +2929,7 @@ export class Weapons {
     if (m.suppressor) m.suppressor.visible = mods.includes('suppressor_9');
     if (m.mag) m.mag.visible = true;
     const c = src.clone();
+    m.rod?.straighten(c);
     [m.scope, m.wrap, m.suppressor, m.mag].forEach((o, i) => o && (o.visible = !!wasVisible[i]));
     return c;
   }
@@ -3385,7 +3410,7 @@ export class Weapons {
         if (this.guardHeld) this.guardHold = 0.12;
         // (and held, swung again while the last blow was work on a tree or a rock: until it falls or breaks, the owner,
         // 2026-10-27, "hold trigger to keep chopping instead of having to click")
-        if ((input.pressed('Mouse0') || (this.keepSwinging && input.held('Mouse0'))) && !this.action && this.fireCooldown <= 0) this.swing(def.melee, camera);
+        if ((input.pressed('Mouse0') || (this.keepSwinging && input.held('Mouse0'))) && !this.action && this.fireCooldown <= 0 && !(m.rod && this.onRod())) this.swing(def.melee, camera);
         if (input.pressed('KeyI') && !this.action && this.sprintT < 0.2 && KNIVES.includes(item.id)) {
           this.start('check', KNIFE_LOOK.dur);
           this.onAct('check', KNIFE_LOOK.dur);
@@ -3997,6 +4022,50 @@ export class Weapons {
     this.start('swing', dur, undefined, { hit: 1, dmg: 0, range: 0, stroke: 0 });
     this.onSwing(dur);
     return true;
+  }
+  /** the left button with a fishing rod in the hands: true when fishing had a use for it (src/game/fishing.ts), and it is no blow */
+  onRod: () => boolean = () => false;
+  /**
+   * What the rod in the hands is at, said each frame by src/game/fishing.ts: a line out, held low toward it; its reel
+   * turning; how hard something pulls (0..1); and the lift of a strike, which dies away by itself.
+   */
+  rod = { out: false, reel: false, pull: 0, lift: 0 };
+  private rodT = 0;
+  private rodPull = 0;
+  private crank = 0;
+  /** the rod swung to throw its line, for `dur` seconds: seen by everybody as a swing is, and hitting nobody */
+  cast(dur: number) {
+    this.start('swing', dur, undefined, { hit: 1, dmg: 0, range: 0, stroke: 0 });
+    this.onSwing(dur);
+  }
+  /** the tip of the rod in the hands, as a place in the world */
+  rodTip(cam: THREE.PerspectiveCamera, out: THREE.Vector3): THREE.Vector3 | null {
+    const m = this.current;
+    if (!m?.rod || !m.body || !m.root.visible) return null;
+    m.root.updateWorldMatrix(true, true);
+    m.body.localToWorld(out.copy(m.rod.tip)).applyMatrix4(this.vmCamera.matrixWorldInverse);
+    return out.copy(this.toWorld(out, cam));
+  }
+  /** a rod as it is fished with (see `rod`): lowered toward its float, the left hand on the crank, the blank bent by the pull */
+  private fish(dt: number, m: VmModel, pos: THREE.Vector3, quat: THREE.Quaternion, busy: boolean) {
+    const r = this.rod, k = 1 - Math.exp(-dt * 7);
+    this.rodT += ((r.out && !busy ? 1 : 0) - this.rodT) * k;
+    this.rodPull += (r.pull - this.rodPull) * (1 - Math.exp(-dt * 14));
+    r.lift = Math.max(0, r.lift - dt * 1.4);
+    if (this.rodT > 0.001) {
+      pos.lerp(_mv.set(0.1, -0.19, -0.44), this.rodT);
+      quat.slerp(stanceQuat(ROD_OUT, _mq2), this.rodT);
+    }
+    const up = THREE.MathUtils.smoothstep(r.lift, 0, 1) * 0.6;
+    if (up > 0) quat.premultiply(_sawQ.setFromAxisAngle(_sawX, up));
+    // (whipped by its own cast: back as it comes forward, over as it stops)
+    const a = this.action, c = a?.name === 'swing' ? a.t / a.dur : 0;
+    m.rod!.bend(this.rodPull + up * 0.5 + (c > 0.36 && c < 0.75 ? 0.35 * Math.sin(((c - 0.36) / 0.39) * Math.PI * 2 + Math.PI) : 0));
+    const left = m.grips?.left;
+    if (!left) return;
+    if (!m.leftRest) m.leftRest = left.pos.clone();
+    if (r.reel) this.crank += dt * 13;
+    left.pos.copy(m.leftRest).lerp(_mv.set(-0.085, m.melee!.grip + 0.035 + Math.sin(this.crank) * 0.03, -0.045 + Math.cos(this.crank) * 0.03), this.rodT * (m.melee!.grip > 0.25 ? 1 : 0));
   }
   /** a saw drawn to and fro over a log, for as long as this is true (`animateMelee`) */
   sawing = false;
@@ -4952,6 +5021,7 @@ export class Weapons {
       pos.addScaledVector(_sawD, s * SAW_STROKE.reach * w);
       elbow.addScaledVector(_sawD, s * SAW_STROKE.reach * w);
     } else this.sawT = 0;
+    if (m.rod) this.fish(dt, m, pos, quat, !!a);
     // looked over (knifeLook): brought in to the middle, turned, and a ring spun round the finger
     const spin = m.body?.getObjectByName('spin');
     if (a?.name === 'check') {
