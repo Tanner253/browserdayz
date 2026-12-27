@@ -61,6 +61,9 @@ export function hutPlan(): Blueprint {
       { id: 'wooden_crate_01', x: 5.3, z: 1.95, rot: 0 },
       // (2026-10-13: a locker, on the pier between the third window and the fourth)
       { id: 'steel_locker', x: 1.16, z: 1.98, rot: Math.PI },
+      // (a stool-high cupboard between each two beds, and the stove that kept them from freezing)
+      ...[-5.15, -3.55, -1.95, -0.35, 1.25].map((x) => ({ id: 'painted_wooden_nightstand', x, z: -2.0, rot: 0 })),
+      { id: 'wood_stove', x: 3.2, z: 0.75, rot: -Math.PI / 2 },
     ],
     loot: [
       [-5.95, 0.48, -0.85], [-4.35, 0.48, -0.85], [-2.75, 0.48, -0.85], [-1.15, 0.48, -0.85], [0.45, 0.48, -0.85], [2.05, 0.48, -0.85],
@@ -113,6 +116,10 @@ export function barracksPlan(): Blueprint {
       // by eye at 6.09, it was 9 cm into the wall in every barracks, "the weapon rack in zstava and pretty much all
       // location slips into the wall", 2026-10-19)
       { id: 'gun_rack', x: 5.98, z: 0.97, rot: -Math.PI / 2 },
+      // (a cupboard between each two beds, the stove at the end of the room, a bench under the window to pull boots on)
+      ...[-4.8, -3.2, -1.6, 0].map((x) => ({ id: 'painted_wooden_nightstand', x, z: -2.76, rot: 0 })),
+      { id: 'wood_stove', x: -5.98, z: 2.66, rot: Math.PI / 2 },
+      { id: 'painted_wooden_bench', x: 1.75, z: 2.76, rot: Math.PI },
     ],
     loot: [
       [5.0, 0.02, 0.3], [4.9, 0.02, -1.6],

@@ -1581,7 +1581,8 @@ export class Buildings {
     // doesnt clip through the ceiling ... on all buildings and the ceilings of all floors", 2026-10-11.)
     // (and on a side with no wall of its own it runs on to the wall that is there: it stopped a wall's width short, and the
     // cathedral's arms and its east end were open to the roof all along the way into them. 2026-12-27, scripts/plan-check.ts)
-    if (bp.roofType !== 'flat' && !bp.whole) addBox(!ours || !homely ? bp.upper?.int ?? bp.int : /^(planks|boards_)/.test(bp.ext) ? 'planks' : 'ceiling', joined.has('left') ? -hw : -hw + T, joined.has('right') ? hw : hw - T, H, H + 0.08, joined.has('back') ? -hd : -hd + T, joined.has('front') ? hd : hd - T, B);
+    // (not over floors of a building of several: their topmost has a slab over it, and the two ceilings flickered)
+    if (bp.roofType !== 'flat' && !bp.whole && !bp.levels) addBox(!ours || !homely ? bp.upper?.int ?? bp.int : /^(planks|boards_)/.test(bp.ext) ? 'planks' : 'ceiling', joined.has('left') ? -hw - 0.01 : -hw + T, joined.has('right') ? hw + 0.01 : hw - T, H, H + 0.08, joined.has('back') ? -hd - 0.01 : -hd + T, joined.has('front') ? hd + 0.01 : hd - T, B);
 
     // walls: of one floor, whose foot is at y0 and which is h high
     // (the openings of a plan redrawn since the map's dice were cast throw dice of their own: see Blueprint.threw)
@@ -2015,7 +2016,8 @@ export class Buildings {
         // what it stands on: posts from the ground to the rail of the highest landing, at its outer corners
         const topY = stops[stops.length - 1] + 0.93;
         for (const z of [-DOOR, DOOR, DOOR + RUN, DOOR + RUN + TURN]) addBox('steel', far - 0.04, far + 0.04, -0.5, z > DOOR ? topY - (stops[stops.length - 1] - stops[stops.length - 2]) / 2 : topY, z - 0.04, z + 0.04, E);
-        const near = o > 0 ? X0 : X1;
+        // (a hair out: in the plane of the concrete the wall stands on, its foot flickered)
+        const near = (o > 0 ? X0 : X1) + o * 0.008;
         addBox('steel', near - 0.04, near + 0.04, -0.5, topY - (stops[stops.length - 1] - stops[stops.length - 2]) / 2, DOOR + RUN + TURN - 0.04, DOOR + RUN + TURN + 0.04, E);
       }
     }
@@ -2125,7 +2127,7 @@ export class Buildings {
         foot = Math.min(foot, heightAt(this.world.heights, at.x, at.z) - at.y - 0.03);
       }
       const stairs = plot.under !== undefined && foot < -STEP_DOWN;
-      addBox('concrete', o.a - 0.22, o.b + 0.22, foot < -STEP_DOWN && !stairs ? -0.14 : foot, -0.012, T / 2, T / 2 + 0.72, o.F, stairs);
+      addBox('concrete', o.a - 0.22, o.b + 0.22, foot < -STEP_DOWN && !stairs ? -0.14 : foot, -0.012, T / 2 - 0.03, T / 2 + 0.72, o.F, stairs);
       // (and from a door the ground has fallen away from, real stairs down to it)
       if (stairs) for (let k = 0, top = -0.25; top > foot; k++, top -= 0.24) addBox('concrete', o.a - 0.22, o.b + 0.22, foot, top, T / 2 + 0.72 + k * 0.3, T / 2 + 1.02 + k * 0.3, o.F);
       // (not a shop's: its board hangs there)
