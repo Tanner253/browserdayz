@@ -9,7 +9,8 @@ import { TAG_HOLD_MIN } from '../sim/items';
 import { arenaBase, serverSays, serverStatus } from '../net/client';
 import type { LobbyInfo } from '../../arena/rules';
 
-export type Mode = 'zona' | 'arena' | 'br';
+import { doorGo, type Mode } from '../core/arcade';
+export { doorGo, type Mode };
 
 const LAST = 'zona-last-game';
 
@@ -123,12 +124,6 @@ export function openDoor(): Promise<Mode> {
 }
 
 /**
- * How a page already built goes to another game as it is (src/game/modes.ts, set once the page is up): `to` a game,
- * `br` the battle royale on a map with its address said (a lobby to go straight into). Unset, a page is loaded.
- */
-export const doorGo: { to: ((m: Mode) => void) | null; br: ((map: number, search: string) => void) | null } = { to: null, br: null };
-
-/**
  * The door over a page already built (the owner, 2026-10-21: "take me to main menu without having to reload
  * everything", and "Shouldn't I be able to switch between all modes without refresh"): this page's own game picked
  * again is only the door gone; another is gone to in place (doorGo).
@@ -141,15 +136,6 @@ export async function doorOver(here: Mode) {
   if (mode === here) return;
   if (doorGo.to) doorGo.to(mode);
   else location.assign(`/${mode === 'br' ? 'battleroyale' : mode}`);
-}
-
-/** this page's game, by its address: /arena or a wager is the Arena, /zona or any switch on the address is the Zone (development and test pages), and the bare site asks (null) */
-export function modeOf(wager: boolean): Mode | null {
-  const path = location.pathname.replace(/\/+$/, '');
-  if (new URLSearchParams(location.search).get('wager') === 'br' || path === '/battleroyale' || path === '/br') return 'br';
-  if (wager || path === '/arena') return 'arena';
-  if (path === '/zona' || location.search.length > 1) return 'zona';
-  return null;
 }
 
 /** how many are in the Arena now (its own count, or, from an arena older than that, everybody in its matches and watching them), and how many matches are being played */

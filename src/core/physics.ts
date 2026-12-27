@@ -2,6 +2,7 @@
 // authoritative server later, so collision results match between client and server.
 
 import RAPIER from '@dimforge/rapier3d-compat';
+import { SolidLater } from './solid-later';
 
 export type Surface = 'grass' | 'dirt' | 'gravel' | 'rock' | 'wood' | 'metal' | 'concrete' | 'asphalt' | 'flesh' | 'foliage' | 'glass' | 'plaster' | 'cloth';
 
@@ -51,6 +52,8 @@ export class Physics {
   world!: RAPIER.World;
   R = RAPIER;
   readonly tags = new Map<number, ColliderTag>();
+  /** what is made solid when it is first wanted: the boulders */
+  readonly later = new SolidLater();
   readonly fixedDt = 1 / 60;
   private acc = 0;
 
@@ -152,6 +155,7 @@ export class Physics {
    */
   private stepWorld() {
     const w = this.world;
+    this.later.fresh.length = 0;
     w.physicsPipeline.step(w.gravity, w.integrationParameters, w.islands, w.broadPhase, w.narrowPhase, w.bodies, w.colliders, w.softBodies, w.impulseJoints, w.multibodyJoints, w.ccdSolver);
   }
 
@@ -162,8 +166,11 @@ export class Physics {
   /** true if an oriented box overlaps any collider in the given groups */
   boxOverlaps(center: { x: number; y: number; z: number }, rotY: number, hx: number, hy: number, hz: number, filterGroups = SOLID_GROUPS) {
     const half = rotY / 2;
+    if (this.later.left) this.later.about(center.x, center.z, Math.hypot(hx, hz));
     const shape = new RAPIER.Cuboid(hx, hy, hz);
-    return this.world.intersectionWithShape(center, { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) }, shape, undefined, filterGroups) !== null;
+    const turn = { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) };
+    if (filterGroups & G_WORLD && this.later.fresh.some((c) => c.intersectsShape(shape, center, turn))) return true;
+    return this.world.intersectionWithShape(center, turn, shape, undefined, filterGroups) !== null;
   }
 
   /**
@@ -180,7 +187,14 @@ export class Physics {
 
   raycast(origin: { x: number; y: number; z: number }, dir: { x: number; y: number; z: number }, maxToi: number, filterGroups = SHOT_GROUPS, exclude?: RAPIER.Collider): { collider: RAPIER.Collider; toi: number; point: { x: number; y: number; z: number }; normal: { x: number; y: number; z: number }; tag: ColliderTag | undefined } | null {
     const ray = new RAPIER.Ray(origin, dir);
-    const hit = this.world.castRayAndGetNormal(ray, maxToi, true, undefined, filterGroups, exclude, undefined);
+    let hit: { collider: RAPIER.Collider; timeOfImpact: number; normal: RAPIER.Vector } | null = this.world.castRayAndGetNormal(ray, maxToi, true, undefined, filterGroups, exclude, undefined);
+    if (this.later.left) this.later.met(origin, dir, hit ? hit.timeOfImpact : maxToi);
+    if (filterGroups & G_WORLD) {
+      for (const c of this.later.fresh) {
+        const h = c === exclude ? null : c.castRayAndGetNormal(ray, hit ? hit.timeOfImpact : maxToi, true);
+        if (h && (!hit || h.timeOfImpact < hit.timeOfImpact)) hit = { collider: c, timeOfImpact: h.timeOfImpact, normal: h.normal };
+      }
+    }
     if (!hit) return null;
     const p = ray.pointAt(hit.timeOfImpact);
     // (the ground where it is open: on through it, as if it were not there)

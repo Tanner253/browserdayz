@@ -2,6 +2,7 @@
 // recoil springs, bolt cycling, reloads), ballistics with gravity + drag simulated
 // in sub-steps against the physics world, zeroing, scope + iron sights, melee.
 
+import { RodInHand } from './rod-in-hand';
 import { LOCK_ITEMS } from '../sim/build/locks';
 import * as THREE from 'three';
 import { assets } from '../core/assets';
@@ -9,7 +10,8 @@ import { physics, SHOT_GROUPS, type Surface } from '../core/physics';
 import { CRACK, audio, type Voice } from '../core/audio';
 import { heardShare, shotHeard } from '../sim/heard';
 import type { Input } from '../core/input';
-import { extractParts, type MeshPart } from '../core/gltf-utils';
+import { Line } from '../core/breathe';
+import { extractPartsSlowly, type MeshPart } from '../core/gltf-utils';
 import { ITEMS, isBag, capacityOf, chambered, fittedOf, handlingOf, hasMod, magFits, magRoom, nextMag, pieceShown, swapMag, type ItemInstance, quietOf, canOf } from '../sim/items';
 import { suppressorGeometry } from './procedural';
 import { type PlayerInventory } from '../sim/inventory';
@@ -261,6 +263,10 @@ interface VmModel {
   wrist?: THREE.Object3D | null;
   /** something held to strike with: how it stands in the picture and how it is swung */
   melee?: MeleeStyle;
+  /** a fishing rod's blank and tip (src/game/rod-in-hand.ts) */
+  rod?: RodInHand;
+  /** where its left hand lies when it is not on the reel */
+  leftRest?: THREE.Vector3;
   /** what a finish is worn on, where that is not the whole of what is drawn (a knife in the pack's hands: not the hands) */
   worn?: THREE.Object3D;
   grips?: Grips;
@@ -876,6 +882,22 @@ const MELEE_STYLE: Record<string, MeleeStyle> = (() => {
   styles.stone_hatchet = styles.hatchet;
   styles.bone_knife = { ...styles.knife, grip: 0.045 };
   styles.sledgehammer = { ...styles.bat, grip: 0.22 };
+  // (the fishing rods, src/game/fishing.ts: carried up and ahead in both hands, the right at the reel; a cast is the one
+  // stroke of it, drawn back over the shoulder and sent forward to stop high, the line let go as it comes through)
+  const CAST: Stroke = [
+    { at: 0.4, pitch: 58, yaw: -10, by: [0.03, 0.12, 0.07] },
+    { at: 0.6, pitch: -20, yaw: 3, by: [-0.05, 0.09, -0.17] },
+    { at: 0.8, pitch: -12, yaw: 2, by: [-0.05, 0.06, -0.14] },
+  ];
+  styles.fishing_rod = {
+    idle: { p: [0.13, -0.17, -0.44], tip: [-0.2, 0.66, -0.72], edge: [-0.12, -0.75, -0.65] },
+    guard: { p: [0.18, -0.07, -0.4], tip: [-0.97, 0.2, -0.1], edge: [0.05, -0.1, -1] },
+    strokes: [CAST],
+    elbow: [0.34, -0.36, -0.18],
+    two: true,
+    grip: 0.3,
+  };
+  styles.stick_rod = { ...styles.fishing_rod, grip: 0.2 };
   // (the knives, 2026-10-25, the owner: "high quality knives": each as the combat knife, the fist on the middle of its
   // own grip; the karambit's between its ring and its blade)
   styles.hunting_knife = { ...styles.knife, grip: 0.06 };
@@ -955,6 +977,8 @@ function knifeLook(k: number, ring: boolean) {
   };
 }
 /** a stance as a place and a turn: the thing's own up is toward its head, and its edge is on its far side (-z) */
+/** a rod with its line out: low, and toward the float */
+const ROD_OUT: Stance = { p: [0.15, -0.18, -0.44], tip: [0.09, 0.45, -0.89], edge: [-0.15, -0.88, -0.44] };
 function stanceQuat(s: Stance, out: THREE.Quaternion) {
   _sy.set(...s.tip).normalize();
   _sz.set(...s.edge);
@@ -1471,8 +1495,8 @@ const packMaterial = (m: THREE.Material) => gunStuff(plainMaterial(m));
  * picture comes with the other model, which is read for that and nothing else.
  */
 async function holoParts(): Promise<MeshPart[]> {
-  const own = extractParts(await assets.model('benelli_m3'), (n) => n === 'sight');
-  const mark = extractParts(await assets.model('holo_sight')).find((p) => /crosshair/i.test((p.material as THREE.Material).name));
+  const own = await extractPartsSlowly(await assets.model('benelli_m3'), (n) => n === 'sight');
+  const mark = (await extractPartsSlowly(await assets.model('holo_sight'))).find((p) => /crosshair/i.test((p.material as THREE.Material).name));
   const box = new THREE.Box3();
   for (const p of own) {
     p.geometry.computeBoundingBox();
@@ -1766,22 +1790,90 @@ export class Weapons {
     this.arms.setLook(look);
   }
 
-  /** @param counted how many of the guns' files have come, of how many, as each comes */
-  async load(counted?: (done: number, total: number) => void) {
-    // (Every gun's file asked for at once, read as they come while the guns below are built one by one: each waited for
-    // the one before it to come down and be read, most of half a minute behind the menu. The packs are those built
-    // below; the guns alone are every one with holds.)
-    const files = [...['sniper', 'smg', 'ak', 'aks74u', 'db12', 'dualsmg', 'mp7a1', 'pitchfork', 'sawnoffs', 'scorpion', 'sniper50', 'knife'].map((p) => `${p}_fp`), ...Object.keys(assets.manifest.models).filter((id) => assets.manifest.models[id].holds)];
-    let came = 0;
-    counted?.(0, files.length);
-    for (const id of files) void assets.gltfOf(id).then(() => counted?.(++came, files.length), () => counted?.(++came, files.length));
-    await this.arms.load();
-    this.vmRoot.add(this.arms.root);
-    const art = await muzzleArt();
-    const mkFlash = () => new MuzzleFlash(art);
+  /** the guns and the things to hit with, each still to be built or built: what it wants built before it, its files, and what builds it */
+  private jobs = new Map<string, { needs: string[]; files: string[]; make: () => Promise<void> }>();
+  private making = new Map<string, Promise<void>>();
+  /** (one at a time, whichever is wanted now before the rest) */
+  private bench = new Line();
+  private begun: Promise<void> | null = null;
+  /** a gun has been built: how it looks in the hands and in somebody else's is got ready (the game's to do), and over when it is */
+  onBuilt: ((id: string) => Promise<void>) | null = null;
+  private shown = new Map<string, Promise<void> | undefined>();
 
+  /** everything of this kind that can be built, in the order it is when nothing is asked for sooner */
+  get all(): string[] {
+    return [...this.jobs.keys()];
+  }
+
+  /** whether it is a gun or a thing to hit with that is not built yet */
+  unbuilt(id: string) {
+    return !this.models.has(id) && (!this.begun || this.jobs.has(id));
+  }
+
+  /**
+   * These built now, ahead of all the rest, and over when they are (2026-12-27: every gun of the forty-four was built
+   * under the loading screen, 25 MB and eight seconds and more of it, for a player who comes in with bare hands).
+   */
+  async need(ids: string[]): Promise<void> {
+    await this.begin();
+    const files = new Set<string>(), look = (id: string) => {
+      const j = this.making.has(id) ? undefined : this.jobs.get(id);
+      j?.needs.forEach(look);
+      j?.files.forEach((f) => files.add(f));
+    };
+    ids.forEach(look);
+    for (const f of files) assets.gltfOf(f).catch(() => {});
+    await Promise.all(ids.map((id) => this.build(id, true)));
+  }
+
+  /** All that are left, one after another and each a little at a time, the files of the next few on their way meanwhile. */
+  async needAll(counted?: (done: number, total: number) => void): Promise<void> {
+    await this.begin();
+    const ids = this.all;
+    for (const [i, id] of ids.entries()) {
+      counted?.(i, ids.length);
+      for (const n of ids.slice(i + 1, i + 4)) if (!this.making.has(n)) for (const f of this.jobs.get(n)!.files) assets.gltfOf(f).catch(() => {});
+      await this.build(id, false).catch((e) => console.error('a gun that could not be built', id, e));
+      await this.shown.get(id);
+    }
+  }
+
+  private build(id: string, first: boolean): Promise<void> {
+    const had = this.making.get(id), job = this.jobs.get(id);
+    if (had || !job) return had ?? Promise.resolve();
+    const made = (async () => {
+      for (const n of job.needs) await this.build(n, first);
+      await this.bench.take(first, job.make);
+      this.shown.set(id, this.onBuilt?.(id));
+      // (asked for in the hands, or on the back, before it was there: put up now)
+      const it = this.currentItem;
+      if (it?.id === id && !this.current) {
+        this.currentItem = null;
+        this.action = null;
+        this.take(it);
+      } else if (this.slung().some(([s]) => s === id)) {
+        this.slungKey = '';
+        this.validate();
+      }
+    })();
+    this.making.set(id, made);
+    return made;
+  }
+
+  private begin() {
+    return (this.begun ??= this.lay());
+  }
+
+  /** The arms, and what builds each gun set down (nothing of a gun is fetched or built here). */
+  private async lay() {
+    const [art] = await Promise.all([muzzleArt(), this.arms.load()]);
+    this.vmRoot.add(this.arms.root);
+    const mkFlash = () => new MuzzleFlash(art);
+    // (The arms of the first gun of each of the two packs are everybody's: those of the rifle, and those of the
+    // submachine gun. Whatever is held in either wants that gun built before it.)
+    const job = (id: string, needs: string[], files: string[], make: () => Promise<unknown>) => void this.jobs.set(id, { needs, files, make: async () => void (await make()) });
     // ---- the guns that come as packs: arms, gun and every movement in one file
-    this.models.set('mosin', await this.packGun({ pack: 'sniper', item: 'mosin', kind: 'rifle', hip: HELD.sniper, flashSize: 0.32, flash: mkFlash() }));
+    job('mosin', [], ['sniper_fp', 'sniper'], async () => this.models.set('mosin', await this.packGun({ pack: 'sniper', item: 'mosin', kind: 'rifle', hip: HELD.sniper, flashSize: 0.32, flash: mkFlash() })));
     // The submachine gun and the three pistols, in the hands that came with the submachine gun (2026-10-11): the
     // AK's maker's, on the AK's arms. As with the AK, the pack's own drawing of its gun is put away and the gun
     // alone is hung on its joints, piece by piece. A pistol is hung there in its place: its frame on the body, its
@@ -1791,78 +1883,88 @@ export class Weapons {
     const smgRide = { base: 'PBody_058', bolt: 'Rif_059', trigger: 'Trigger_060', mag: 'Pmag_061' };
     const smgOwn = ['Object_93', 'Object_94', 'Object_96'];
     const smgSpare: [string, string] = ['Pmag_2_062', smgRide.mag];
-    const mpa = await this.packGun({ pack: 'smg', item: 'mpa', gun: 'smg', kind: 'auto', hip: HELD.smg, flashSize: 0.24, flash: mkFlash(), ownArms: true, square: true, strip: smgOwn, ride: smgRide, spare: smgSpare });
-    mpa.reseat = { body: smgRide.base, L: { shoulder: SMG_SHOULDERS.L }, R: { shoulder: SMG_SHOULDERS.R } };
-    mpa.gait = true;
-    mpa.fast = { body: smgRide.base, to: [smgRide.mag, 'IK_Hand_Cntrl_R_037'] };
-    if (mpa.grips) {
-      mpa.grips.carry = SMG_CARRY.smg;
-      mpa.grips.stand = SMG_STAND;
-    }
-    this.models.set('mpa', mpa);
+    job('mpa', [], ['smg_fp', 'smg'], async () => {
+      const mpa = await this.packGun({ pack: 'smg', item: 'mpa', gun: 'smg', kind: 'auto', hip: HELD.smg, flashSize: 0.24, flash: mkFlash(), ownArms: true, square: true, strip: smgOwn, ride: smgRide, spare: smgSpare });
+      mpa.reseat = { body: smgRide.base, L: { shoulder: SMG_SHOULDERS.L }, R: { shoulder: SMG_SHOULDERS.R } };
+      mpa.gait = true;
+      mpa.fast = { body: smgRide.base, to: [smgRide.mag, 'IK_Hand_Cntrl_R_037'] };
+      if (mpa.grips) {
+        mpa.grips.carry = SMG_CARRY.smg;
+        mpa.grips.stand = SMG_STAND;
+      }
+      this.models.set('mpa', mpa);
+    });
     // The CZ Scorpion (2026-10-17, the weapons pass): a pack on arms of its own, played as it came; the gun alone hung
     // on its joints as the AK's is, the pack's own drawing of it put away.
-    this.models.set('sniper50', await this.packGun({ pack: 'sniper50', item: 'sniper50', gun: 'sniper50', kind: 'rifle', hands: true, hip: HELD.sniper50, flashSize: 0.4, flash: mkFlash(), strip: [], ride: { base: 'base', scope: 'scope', boltrear: 'boltback', bolt: 'bolt', trigger: 'trigger', mag: 'mag', bullet: 'bullet' } }));
+    job('sniper50', ['mpa'], ['sniper50_fp', 'sniper50'], async () => this.models.set('sniper50', await this.packGun({ pack: 'sniper50', item: 'sniper50', gun: 'sniper50', kind: 'rifle', hands: true, hip: HELD.sniper50, flashSize: 0.4, flash: mkFlash(), strip: [], ride: { base: 'base', scope: 'scope', boltrear: 'boltback', bolt: 'bolt', trigger: 'trigger', mag: 'mag', bullet: 'bullet' } })));
     // (the Barrett and the VSSK came with no movements: held in the .50's, on its pieces' nodes; their own bolts stand still, they load themselves)
-    this.models.set('barrett', await this.packGun({ pack: 'sniper50', item: 'barrett', gun: 'barrett', kind: 'rifle', hands: true, hip: HELD.barrett, flashSize: 0.45, flash: mkFlash(), strip: [], ride: { base: 'base', scope: 'scope', mag: 'mag', bolt: 'base', trigger: 'trigger', bipodR: 'base', bipodL: 'base' } }));
+    job('barrett', ['mpa'], ['sniper50_fp', 'barrett'], async () => this.models.set('barrett', await this.packGun({ pack: 'sniper50', item: 'barrett', gun: 'barrett', kind: 'rifle', hands: true, hip: HELD.barrett, flashSize: 0.45, flash: mkFlash(), strip: [], ride: { base: 'base', scope: 'scope', mag: 'mag', bolt: 'base', trigger: 'trigger', bipodR: 'base', bipodL: 'base' } })));
     // (squared to the eye when aimed, its sight's tube along the eye's line: held as the pack holds its own rifle, the
     // tube looked down at a slant, its far end low in its window)
-    this.models.set('m32', await this.packGun({ pack: 'sniper50', item: 'm32', gun: 'm32', kind: 'rifle', hands: true, hip: HELD.m32, flashSize: 0.3, flash: mkFlash(), square: true, strip: [], ride: { base: 'base', cylinder: 'base', sight: 'base', trigger: 'trigger' } }));
-    // (its cylinder stood still, hung on the body: it is turned a chamber on by each shot, 2026-10-17: "the grenade
-    // launcher does not cycle when shot ... no animation")
-    {
-      const m32 = this.models.get('m32')!, parts: THREE.Object3D[] = [];
-      m32.root.traverse((o) => {
-        if (o.name.startsWith('cylinder') && (o as THREE.Mesh).isMesh) parts.push(o);
-      });
-      if (parts.length) m32.drum = { parts, rest: parts.map((p) => p.quaternion.clone()), at: 0, to: 0 };
-    }
-    this.models.set('vssk', await this.packGun({ pack: 'sniper50', item: 'vssk', gun: 'vssk', kind: 'rifle', hands: true, hip: HELD.vssk, flashSize: 0.2, flash: mkFlash(), strip: [], ride: { base: 'base', scope: 'scope', mag: 'mag', bullet: 'mag' } }));
+    job('m32', ['mpa'], ['sniper50_fp', 'm32'], async () => {
+      this.models.set('m32', await this.packGun({ pack: 'sniper50', item: 'm32', gun: 'm32', kind: 'rifle', hands: true, hip: HELD.m32, flashSize: 0.3, flash: mkFlash(), square: true, strip: [], ride: { base: 'base', cylinder: 'base', sight: 'base', trigger: 'trigger' } }));
+      // (its cylinder stood still, hung on the body: it is turned a chamber on by each shot, 2026-10-17: "the grenade
+      // launcher does not cycle when shot ... no animation")
+      {
+        const m32 = this.models.get('m32')!, parts: THREE.Object3D[] = [];
+        m32.root.traverse((o) => {
+          if (o.name.startsWith('cylinder') && (o as THREE.Mesh).isMesh) parts.push(o);
+        });
+        if (parts.length) m32.drum = { parts, rest: parts.map((p) => p.quaternion.clone()), at: 0, to: 0 };
+      }
+    });
+    job('vssk', ['mpa'], ['sniper50_fp', 'vssk'], async () => this.models.set('vssk', await this.packGun({ pack: 'sniper50', item: 'vssk', gun: 'vssk', kind: 'rifle', hands: true, hip: HELD.vssk, flashSize: 0.2, flash: mkFlash(), strip: [], ride: { base: 'base', scope: 'scope', mag: 'mag', bullet: 'mag' } })));
     // (a pair: the right hand's gun on its own nodes, the left's on the _2 nodes; each hand and its gun fire by themselves)
-    this.models.set('dual_smg', await this.packGun({
+    job('dual_smg', ['mpa'], ['dualsmg_fp', 'dualsmg'], async () => this.models.set('dual_smg', await this.packGun({
       pack: 'dualsmg', item: 'dual_smg', gun: 'dualsmg', kind: 'auto', hands: true, hip: HELD.dual_smg, flashSize: 0.22, flash: mkFlash(), strip: [],
       ride: { base: 'base', bolt: 'bolt', trigger: 'trigger', mag: 'mag' },
       twin: { ride: { base: 'base_2', bolt: 'bolt_2', trigger: 'trigger_2', mag: 'mag_2' }, flash: mkFlash(), roots: { L: ['smg2Left', 'L_arm_01'], R: ['smg2Right', 'R_arm_025'] } },
-    }));
-    this.models.set('dual_mac10', await this.packGun({
+    })));
+    job('dual_mac10', ['mpa'], ['dualsmg_fp', 'dualmac'], async () => this.models.set('dual_mac10', await this.packGun({
       pack: 'dualsmg', item: 'dual_mac10', gun: 'dualmac', kind: 'auto', hands: true, hip: HELD.dual_mac10, flashSize: 0.22, flash: mkFlash(), strip: [],
       ride: { base: 'base', bolt: 'bolt', trigger: 'trigger', mag: 'mag', silencer: 'base' },
       twin: { ride: { base: 'base_2', bolt: 'bolt_2', trigger: 'trigger_2', mag: 'mag_2', silencer: 'base_2' }, flash: mkFlash(), roots: { L: ['smg2Left', 'L_arm_01'], R: ['smg2Right', 'R_arm_025'] } },
-    }));
-    this.models.set('dual_sawnoff', await this.packGun({
+    })));
+    job('dual_sawnoff', ['mpa'], ['sawnoffs_fp', 'sawnoffs'], async () => this.models.set('dual_sawnoff', await this.packGun({
       pack: 'sawnoffs', item: 'dual_sawnoff', gun: 'sawnoffs', kind: 'rifle', hands: true, hip: HELD.dual_sawnoff, flashSize: 0.32, flash: mkFlash(), strip: [],
       ride: { base: 'base', trigger: 'trigger1', front: 'front', slug1: 'slug1', slug2: 'slug2' },
       twin: { ride: { base: 'base_2', trigger: 'trigger1_2', front: 'front_2', slug1: 'slug1_2', slug2: 'slug2_2' }, flash: mkFlash(), roots: { L: ['sawnoffL', 'L_arm_01'], R: ['sawnoffR', 'R_arm_025'] } },
-    }));
-    this.models.set('db12', await this.packGun({ pack: 'db12', item: 'db12', gun: 'db12', kind: 'rifle', hands: true, hip: HELD.db12, flashSize: 0.34, flash: mkFlash(), square: true, strip: [], ride: { base: 'stock_049', barrels: 'barrels_050', shells: 'shells_052' } }));
-    this.models.get('db12')!.gait = true;
-    // (it came with no pictures, its one paint a bare colour nearly black: lifted as the dark guns are it was still a
-    // black cut-out. Painted a worn gunmetal here, its own paint and nobody else's: the name is Blender's default.)
-    // (As others see it, out in the sky's light, the same paint was nearly white: there it is darker and gives back less of the sky.)
-    for (const o of [this.models.get('db12')!.root, this.models.get('db12')!.world]) o?.traverse((n) => {
-      const mat = (n as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
-      if (!mat?.isMeshStandardMaterial || mat.map || mat.userData.lifted) return;
-      const theirs = o === this.models.get('db12')!.world;
-      mat.userData.lifted = true;
-      mat.color.setScalar(theirs ? 0.07 : 0.17);
-      mat.metalness = theirs ? 0.5 : 0.55;
-      mat.roughness = Math.max(mat.roughness, 0.48);
-      mat.envMapIntensity = theirs ? 0.7 : 1.4;
+    })));
+    job('db12', ['mpa'], ['db12_fp', 'db12'], async () => {
+      this.models.set('db12', await this.packGun({ pack: 'db12', item: 'db12', gun: 'db12', kind: 'rifle', hands: true, hip: HELD.db12, flashSize: 0.34, flash: mkFlash(), square: true, strip: [], ride: { base: 'stock_049', barrels: 'barrels_050', shells: 'shells_052' } }));
+      this.models.get('db12')!.gait = true;
+      // (it came with no pictures, its one paint a bare colour nearly black: lifted as the dark guns are it was still a
+      // black cut-out. Painted a worn gunmetal here, its own paint and nobody else's: the name is Blender's default.)
+      // (As others see it, out in the sky's light, the same paint was nearly white: there it is darker and gives back less of the sky.)
+      for (const o of [this.models.get('db12')!.root, this.models.get('db12')!.world]) o?.traverse((n) => {
+        const mat = (n as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+        if (!mat?.isMeshStandardMaterial || mat.map || mat.userData.lifted) return;
+        const theirs = o === this.models.get('db12')!.world;
+        mat.userData.lifted = true;
+        mat.color.setScalar(theirs ? 0.07 : 0.17);
+        mat.metalness = theirs ? 0.5 : 0.55;
+        mat.roughness = Math.max(mat.roughness, 0.48);
+        mat.envMapIntensity = theirs ? 0.7 : 1.4;
+      });
     });
     const aksRide = { base: 'wpn_body_068', bolt: 'wpn_zatvor_069', trigger: 'wpn_trigger_070', mag: 'wpn_magazine_072' };
-    this.models.set('aks74u', await this.packGun({ pack: 'aks74u', item: 'aks74u', gun: 'aks74u', kind: 'auto', hands: true, hip: HELD.aks74u, flashSize: 0.3, flash: mkFlash(), square: true, strip: [], ride: aksRide, spare: ['wpn_magazine_2_074', aksRide.mag] }));
+    job('aks74u', ['mpa'], ['aks74u_fp', 'aks74u'], async () => this.models.set('aks74u', await this.packGun({ pack: 'aks74u', item: 'aks74u', gun: 'aks74u', kind: 'auto', hands: true, hip: HELD.aks74u, flashSize: 0.3, flash: mkFlash(), square: true, strip: [], ride: aksRide, spare: ['wpn_magazine_2_074', aksRide.mag] })));
     const mp7Ride = { base: 'body_0161', stock: 'stock_0162', foregrip: 'foregrip_0170', mag: 'mag_0167', bolt: 'bolt_handle_0172', trigger: 'trigger_0164', safety: 'fire_switch_0156', silencer: 'silencer_0173', sightF: 'front_scope_0174', sightR: 'back_scope_0175' };
-    const mp7 = await this.packGun({ pack: 'mp7a1', item: 'mp7a1', gun: 'mp7a1', kind: 'auto', hands: true, hip: HELD.mp7a1, flashSize: 0.22, flash: mkFlash(), square: true, strip: ['scope_0177'], ride: mp7Ride });
-    mp7.gait = true;
-    this.models.set('mp7a1', mp7);
+    job('mp7a1', ['mpa'], ['mp7a1_fp', 'mp7a1'], async () => {
+      const mp7 = await this.packGun({ pack: 'mp7a1', item: 'mp7a1', gun: 'mp7a1', kind: 'auto', hands: true, hip: HELD.mp7a1, flashSize: 0.22, flash: mkFlash(), square: true, strip: ['scope_0177'], ride: mp7Ride });
+      mp7.gait = true;
+      this.models.set('mp7a1', mp7);
+    });
     const scorpRide = { base: 'Weapon_0725', bolt: 'Changing_handle_0726', trigger: 'Trigger_0728', safety: 'Firemode_0727', mag: 'Magazine_0730' };
-    const scorpion = await this.packGun({ pack: 'scorpion', item: 'scorpion', gun: 'scorpion', kind: 'auto', hands: true, hip: HELD.scorpion, flashSize: 0.24, flash: mkFlash(), square: true, strip: ['Object_11', 'Object_19'], ride: scorpRide, spare: ['Magazine_2_0732', scorpRide.mag] });
-    // (its own walk and run, and its own look over the gun on I)
-    scorpion.gait = true;
-    this.models.set('scorpion', scorpion);
-    const smgMark = magMark(extractParts(await assets.model('smg')));
+    job('scorpion', ['mpa'], ['scorpion_fp', 'scorpion'], async () => {
+      const scorpion = await this.packGun({ pack: 'scorpion', item: 'scorpion', gun: 'scorpion', kind: 'auto', hands: true, hip: HELD.scorpion, flashSize: 0.24, flash: mkFlash(), square: true, strip: ['Object_11', 'Object_19'], ride: scorpRide, spare: ['Magazine_2_0732', scorpRide.mag] });
+      // (its own walk and run, and its own look over the gun on I)
+      scorpion.gait = true;
+      this.models.set('scorpion', scorpion);
+    });
     const inSmg = async (item: string, gun: string, flashSize: number, more: Record<string, string> = {}) => {
-      const mark = magMark(extractParts(await assets.model(gun)));
+      const smgMark = magMark(await extractPartsSlowly(await assets.model('smg')));
+      const mark = magMark(await extractPartsSlowly(await assets.model(gun)));
       const set = IN_SMG[item];
       const euler = (t?: [number, number, number]) => new THREE.Euler(...(t ?? [0, 0, 0]));
       const m = await this.packGun({
@@ -1877,54 +1979,75 @@ export class Weapons {
       if (m.grips) m.grips.carry = SMG_CARRY.pistol;
       this.models.set(item, m);
     };
-    await inSmg('m9', 'm9', 0.2, { hammer: smgRide.base, trigger: smgRide.base, stopper: smgRide.base });
-    await inSmg('colt', 'colt_1911', 0.22, { hammer: smgRide.base });
-    await inSmg('deagle', 'desert_eagle', 0.3);
-    await inSmg('flare_gun', 'flare_gun', 0.3);
+    job('m9', ['mpa'], ['smg_fp', 'm9'], () => inSmg('m9', 'm9', 0.2, { hammer: smgRide.base, trigger: smgRide.base, stopper: smgRide.base }));
+    job('colt', ['mpa'], ['smg_fp', 'colt_1911'], () => inSmg('colt', 'colt_1911', 0.22, { hammer: smgRide.base }));
+    job('deagle', ['mpa'], ['smg_fp', 'desert_eagle'], () => inSmg('deagle', 'desert_eagle', 0.3));
+    job('flare_gun', ['mpa'], ['smg_fp', 'flare_gun'], () => inSmg('flare_gun', 'flare_gun', 0.3));
     // And the shotgun, in the rifle's hands: every piece of it rides on the rifle's body (nothing
     // on it moves by itself), in place of the rifle and everything on the rifle.
-    this.models.set('benelli', await this.packGun({
+    job('benelli', ['mosin'], ['sniper_fp', 'benelli_m3'], async () => this.models.set('benelli', await this.packGun({
       pack: 'sniper', item: 'benelli', gun: 'benelli_m3', kind: 'rifle', hip: HELD.sniper, flashSize: 0.34, flash: mkFlash(), nudge: NUDGE.benelli,
       strip: ['base', 'scope', 'glass', 'boltrear', 'bolt', 'cheekrest', 'trigger', 'clip', 'bullet', 'silencer'],
       ride: { base: 'base', sight: 'base', silencer: 'base', forend: 'base' },
-    }));
+    })));
     // The Mosin 91/30 (2026-10-19), in the same hands: its bolt on the rifle's, worked by the rifle's own hand, and its
     // round on the body, seen only as it goes in.
     // (its handle is shorter than the rifle's and lower when it is lifted: the hand that works it is brought down onto it)
-    const mosin = await this.packGun({
-      pack: 'sniper', item: 'mosin9130', gun: 'mosin9130', kind: 'rifle', hip: HELD.sniper, flashSize: 0.32, flash: mkFlash(), nudge: NUDGE.mosin9130, boltFed: true,
-      strip: ['base', 'scope', 'glass', 'boltrear', 'bolt', 'cheekrest', 'trigger', 'clip', 'bullet', 'silencer'],
-      ride: { base: 'base', scope: 'base', trigger: 'trigger', bolt: 'bolt', wrap: 'base', bullet: 'base' },
+    job('mosin9130', ['mosin'], ['sniper_fp', 'mosin9130'], async () => {
+      const mosin = await this.packGun({
+        pack: 'sniper', item: 'mosin9130', gun: 'mosin9130', kind: 'rifle', hip: HELD.sniper, flashSize: 0.32, flash: mkFlash(), nudge: NUDGE.mosin9130, boltFed: true,
+        strip: ['base', 'scope', 'glass', 'boltrear', 'bolt', 'cheekrest', 'trigger', 'clip', 'bullet', 'silencer'],
+        ride: { base: 'base', scope: 'base', trigger: 'trigger', bolt: 'bolt', wrap: 'base', bullet: 'base' },
+      });
+      mosin.boltHand = BOLT_HAND.mosin9130;
+      mosin.rig!.reseat('R', 'base', {});
+      this.models.set('mosin9130', mosin);
     });
-    mosin.boltHand = BOLT_HAND.mosin9130;
-    mosin.rig!.reseat('R', 'base', {});
-    this.models.set('mosin9130', mosin);
 
     // The two assault rifles, in the hands that came with the AK. That pack's gun is drawn on its skeleton with
     // the arms: here it is the rifle alone, in the pieces its joints move, each hung on its joint (so that a part
     // can be put on it and taken off, and the AR-15 held in the same hands the same way), and the pack's own
     // drawing of it is put away. Its second magazine, the fresh one of a reload, is left as the pack draws it.
     const akRide = { base: 'PBody_058', bolt: 'Rif_059', safety: 'Safety_061', trigger: 'Trigger_060', mag: 'Pmag_062' };
-    this.models.set('ak', await this.packGun({ pack: 'ak', item: 'ak', gun: 'ak', kind: 'auto', hip: HELD.ak, flashSize: 0.3, flash: mkFlash(), ownArms: true, square: true, strip: ['Object_97', 'Object_99'], ride: akRide, spare: ['Pmag2_063', akRide.mag] }));
-    this.models.set('ar15', await this.packGun({
+    job('ak', ['mpa'], ['ak_fp', 'ak'], async () => this.models.set('ak', await this.packGun({ pack: 'ak', item: 'ak', gun: 'ak', kind: 'auto', hip: HELD.ak, flashSize: 0.3, flash: mkFlash(), ownArms: true, square: true, strip: ['Object_97', 'Object_99'], ride: akRide, spare: ['Pmag2_063', akRide.mag] })));
+    job('ar15', ['mpa'], ['ak_fp', 'ar15'], async () => this.models.set('ar15', await this.packGun({
       pack: 'ak', item: 'ar15', gun: 'ar15', kind: 'auto', hip: HELD.ak, flashSize: 0.28, flash: mkFlash(), ownArms: true, square: true, strip: ['Object_97', 'Object_99'],
       ride: { base: akRide.base, mag: akRide.mag, brake: akRide.base, silencer: akRide.base, sight: akRide.base, foregrip: akRide.base, light: akRide.base },
       spare: ['Pmag2_063', akRide.mag],
-    }));
+    })));
     // (the 9A-91 the same way, its trigger on the AK's; its stock and butt plate on the body, each on its hinge: STOCKS)
-    this.models.set('a91', await this.packGun({
+    job('a91', ['mpa'], ['ak_fp', 'a91'], async () => this.models.set('a91', await this.packGun({
       pack: 'ak', item: 'a91', gun: 'a91', kind: 'auto', hip: HELD.ak, flashSize: 0.26, flash: mkFlash(), ownArms: true, square: true, strip: ['Object_97', 'Object_99'],
       ride: { base: akRide.base, mag: akRide.mag, trigger: akRide.trigger, silencer: akRide.base, stock: akRide.base, butt: akRide.base },
       spare: ['Pmag2_063', akRide.mag],
-    }));
+    })));
 
+    // (the knives and the pitchfork are held in hands of their own once they are made)
+    const dress = async (id: string, m: VmModel) => {
+      const bladeFp = assets.manifest.models.knife_fp;
+      if (KNIVES.includes(id) && bladeFp?.rig && !MELEE_STYLE[id]?.flip) {
+        const rig = new WeaponRig(await assets.gltfOf('knife_fp'), bladeFp.rig, packMaterial);
+        if (this.sleeves) rig.repaint(/arm/i, this.sleeves);
+        m.worn = hangKnife(rig, m.root);
+        m.root = new THREE.Group();
+        m.root.add(rig.root);
+        m.rig = rig;
+        m.hip = HELD.knife;
+      }
+      if (id === 'pitchfork' && assets.manifest.models.pitchfork_fp?.rig) {
+        const f = await this.packGun({ pack: 'pitchfork', item: 'pitchfork', gun: 'pitchfork', kind: 'rifle', hands: true, hip: HELD.pitchfork, flashSize: 0.01, flash: mkFlash(), strip: [], ride: { base: 'pitchfork' } });
+        m.root = f.root;
+        m.rig = f.rig;
+        m.hip = HELD.pitchfork;
+      }
+    };
     // ---- melee weapons: held upright in the right hand
-    for (const id of ['hatchet', 'machete', 'crowbar', 'bat', 'shovel', 'pitchfork', 'hand_saw', 'felling_axe', 'pickaxe', 'hammer', 'stone_hatchet', 'bone_knife', 'sledgehammer', ...KNIVES]) {
+    for (const id of ['hatchet', 'machete', 'crowbar', 'bat', 'shovel', 'pitchfork', 'hand_saw', 'felling_axe', 'pickaxe', 'hammer', 'stone_hatchet', 'bone_knife', 'sledgehammer', 'fishing_rod', 'stick_rod', ...KNIVES]) job(id, KNIVES.includes(id) ? ['mosin'] : id === 'pitchfork' ? ['mpa'] : [], [ITEMS[id].model, ...(KNIVES.includes(id) ? ['knife_fp'] : id === 'pitchfork' ? ['pitchfork_fp'] : [])], async () => {
       const def = ITEMS[id];
       const sc = await assets.model(def.model);
       const root = new THREE.Group();
       const body = new THREE.Group();
-      const parts = extractParts(sc);
+      const parts = await extractPartsSlowly(sc);
       const box = new THREE.Box3();
       for (const p of parts) {
         p.geometry.computeBoundingBox();
@@ -1946,6 +2069,7 @@ export class Weapons {
         }
         body.add(mesh);
       }
+      const rod = RodInHand.of(id) ? new RodInHand(id, body.children as THREE.Mesh[], box.min.y) : undefined;
       // Which way the head faces. An axe's edge, a crowbar's claw: the side of the head that
       // stands furthest off the handle leads the swing, away from whoever holds it. Two of the
       // models are drawn the other way round and were held edge-first toward the face.
@@ -1954,7 +2078,7 @@ export class Weapons {
         mesh.rotation.y = Math.PI;
         mesh.position.set(at[0], MELEE_STYLE[id].grip - at[1], at[2]);
       }
-      if (longAxis === 'y' && !at) {
+      if (longAxis === 'y' && !at && !rod) {
         const L = size.y;
         let hx = 0, hz = 0, n = 0, far = -1e9, near = 1e9;
         const each = (fn: (x: number, y: number, z: number) => void) => {
@@ -2048,15 +2172,15 @@ export class Weapons {
         });
         return x0 <= x1 ? new THREE.Vector3((x0 + x1) / 2, h - held, (z0 + z1) / 2) : new THREE.Vector3(0, h - held, 0);
       };
-      const mid = at ? new THREE.Vector3() : handleAt(held);
+      const mid = at || rod ? new THREE.Vector3() : handleAt(held);
       holder.position.set(-mid.x, 0, -mid.z);
       root.updateMatrixWorld(true);
       // (the grips are said in the thing's own space: where the handle is there, at each hand)
-      const inBody = (h: number) => body.worldToLocal(handleAt(h));
+      const inBody = (h: number) => (rod ? new THREE.Vector3(0, h, 0) : body.worldToLocal(handleAt(h)));
       const rightAt = at ? new THREE.Vector3(0, held, 0) : inBody(held), leftAt = inBody(under);
       const flash = mkFlash();
-      this.models.set(id, {
-        root, kind: 'melee', flash, body, melee: style,
+      const thing: VmModel = {
+        root, kind: 'melee', flash, body, melee: style, rod,
         grips: {
           // (the wrist stands off to the right of the handle and behind it: the palm is what is laid on it)
           // (a fist round the handle: the thumb comes over the fingers, not out along the handle. As production holds it,
@@ -2069,33 +2193,10 @@ export class Weapons {
         hip: new THREE.Vector3(...MELEE.hip),
         ads: new THREE.Vector3(MELEE.hip[0] - 0.05, MELEE.hip[1] + 0.025, MELEE.hip[2]),
         muzzle: new THREE.Vector3(),
-      });
-    }
-    // ---- the knives, for whoever holds them: the knife's own pack, hands and all, moved by its own animation (see
-    // BLADE), its own knife taken out and ours hung where it held it (each of the four knives, the karambit too: the
-    // owner, 2026-10-25, "high quality knives"). What was made of each just above is still what everybody else sees in
-    // its holder's fist. The pack's arms are the sniper's arms under another paint: they are drawn in the one pair of
-    // sleeves and gloves every gun of that maker's is drawn in, which are the ones on a hatchet too.
-    const bladeFp = assets.manifest.models.knife_fp;
-    for (const id of KNIVES) {
-      const m = this.models.get(id);
-      if (!m || !bladeFp?.rig || MELEE_STYLE[id]?.flip) continue;
-      const rig = new WeaponRig(await assets.gltfOf('knife_fp'), bladeFp.rig, packMaterial);
-      if (this.sleeves) rig.repaint(/arm/i, this.sleeves);
-      m.worn = hangKnife(rig, m.root);
-      m.root = new THREE.Group();
-      m.root.add(rig.root);
-      m.rig = rig;
-      m.hip = HELD.knife;
-    }
-    // ---- the pitchfork, for whoever holds it: its pack's movements in our own arms, the fork hung on its node
-    const fork = this.models.get('pitchfork');
-    if (fork && assets.manifest.models.pitchfork_fp?.rig) {
-      const m = await this.packGun({ pack: 'pitchfork', item: 'pitchfork', gun: 'pitchfork', kind: 'rifle', hands: true, hip: HELD.pitchfork, flashSize: 0.01, flash: mkFlash(), strip: [], ride: { base: 'pitchfork' } });
-      fork.root = m.root;
-      fork.rig = m.rig;
-      fork.hip = HELD.pitchfork;
-    }
+      };
+      await dress(id, thing);
+      this.models.set(id, thing);
+    });
   }
 
   /**
@@ -2154,13 +2255,13 @@ export class Weapons {
       if (this.sleevesOwn) rig.repaint(/arm/i, this.sleevesOwn);
       else if (sleeves) this.sleevesOwn = sleeves;
     } else if (this.sleeves) rig.repaint(/arm/i, this.sleeves);
-    else if (sleeves) this.sleeves = sleeves;
+    else if (sleeves && !o.hands) this.sleeves = sleeves;
     // (the owner, 2026-10-17: "the hands should not change depending on the gun")
     if (o.hands) rig.wear(await assets.gltfOf('smg_fp'), assets.manifest.models.smg_fp.rig!, HELD.smg.clone().sub(o.hip), SMG_SHOULDERS, o.hip, (m) => this.sleevesOwn ?? packMaterial(m));
     const aloneId = o.gun ?? o.pack;
     const holds = assets.manifest.models[aloneId].holds!;
     // the gun alone (x along the barrel, y up): what is seen of it in everybody else's hands
-    const alone = extractParts(await assets.model(aloneId));
+    const alone = await extractPartsSlowly(await assets.model(aloneId));
     const world = new THREE.Group();
     world.rotation.y = Math.PI / 2;
     const span = new THREE.Box3();
@@ -2413,7 +2514,7 @@ export class Weapons {
       const make = async () => {
         const obj = new THREE.Group();
         obj.name = name;
-        for (const p of modelId === 'holo' ? await holoParts() : extractParts(await assets.model(modelId), only ? (n) => only.test(n) : undefined)) {
+        for (const p of modelId === 'holo' ? await holoParts() : await extractPartsSlowly(await assets.model(modelId), only ? (n) => only.test(n) : undefined)) {
           const reticle = /crosshair/i.test((p.material as THREE.Material).name);
           const mesh = new THREE.Mesh(p.geometry, reticle ? reticleMaterial(p.material) : modelId === RED_DOT && (p.material as THREE.Material).transparent ? dotGlass() : packMaterial(p.material));
           mesh.name = reticle ? 'reticle' : name;
@@ -2808,22 +2909,23 @@ export class Weapons {
     return m;
   }
 
-  /** every gun and hand given the light of the place: once, when they are all here */
-  dressLight() {
-    for (const m of this.models.values()) shadeEachOther(m.root);
+  /** a gun and the hands given the light of the place and one another's shadow, when it is here */
+  dressLight(id?: string) {
+    for (const [k, m] of this.models) if (!id || k === id) shadeEachOther(m.root);
     shadeEachOther(this.vmScene);
   }
 
-  /** Compile every viewmodel shader up front so the first equip / first shot never stalls. */
-  precompile(compile: (scene: THREE.Scene, camera: THREE.Camera) => void) {
+  /** Its shaders asked for up front, so that the first time it is in the hands and the first shot never stall. */
+  precompile(id: string, compile: (scene: THREE.Scene, camera: THREE.Camera) => void) {
     const added: THREE.Object3D[] = [];
-    for (const m of this.models.values()) {
+    const m = this.models.get(id);
+    if (m) {
       if (!m.root.parent) {
         this.vmRoot.add(m.root);
         added.push(m.root);
       }
     }
-    this.dressLight();
+    this.dressLight(id);
     const hidden: THREE.Object3D[] = [];
     this.vmScene.traverse((o) => {
       if (!o.visible) {
@@ -2851,6 +2953,7 @@ export class Weapons {
     const out: THREE.Object3D[] = [];
     for (const [id, fitted] of list) {
       const m = this.models.get(id);
+      if (this.unbuilt(id)) void this.need([id]);
       if (m?.kind === 'melee') {
         // A thing to hit with is drawn standing on its handle, and a gun lying along its barrel: laid along the
         // same line as a gun, about its own middle, it is slung as a gun is (left as it stands, it stuck straight
@@ -2923,6 +3026,7 @@ export class Weapons {
     if (m.suppressor) m.suppressor.visible = mods.includes('suppressor_9');
     if (m.mag) m.mag.visible = true;
     const c = src.clone();
+    m.rod?.straighten(c);
     [m.scope, m.wrap, m.suppressor, m.mag].forEach((o, i) => o && (o.visible = !!wasVisible[i]));
     return gunInWorld(c, (p) => this.atmo.register(p));
   }
@@ -3085,6 +3189,7 @@ export class Weapons {
       this.currentItem = next;
       this.going = undefined;
       this.current = next ? this.models.get(next.id) ?? null : null;
+      if (next && this.unbuilt(next.id)) void this.need([next.id]);
       if (this.current) {
         wearFinish(this.current.worn ?? this.current.root, next!.id, finishOn(next));
         this.vmRoot.add(this.current.root);
@@ -3115,6 +3220,7 @@ export class Weapons {
     if (item !== this.currentItem && !(this.action && (item === this.going || item === this.wanted))) {
       if (this.current) this.vmRoot.remove(this.current.root);
       this.current = item ? this.models.get(item.id) ?? null : null;
+      if (item && this.unbuilt(item.id)) void this.need([item.id]);
       this.currentItem = item;
       if (this.current) this.vmRoot.add(this.current.root);
       this.action = null;
@@ -3403,7 +3509,7 @@ export class Weapons {
         if (this.guardHeld) this.guardHold = 0.12;
         // (and held, swung again while the last blow was work on a tree or a rock: until it falls or breaks, the owner,
         // 2026-10-27, "hold trigger to keep chopping instead of having to click")
-        if ((input.pressed('Mouse0') || (this.keepSwinging && input.held('Mouse0'))) && !this.action && this.fireCooldown <= 0) this.swing(def.melee, camera);
+        if ((input.pressed('Mouse0') || (this.keepSwinging && input.held('Mouse0'))) && !this.action && this.fireCooldown <= 0 && !(m.rod && this.onRod())) this.swing(def.melee, camera);
         if (input.pressed('KeyI') && !this.action && this.sprintT < 0.2 && KNIVES.includes(item.id)) {
           this.start('check', KNIFE_LOOK.dur);
           this.onAct('check', KNIFE_LOOK.dur);
@@ -4026,6 +4132,50 @@ export class Weapons {
     this.start('swing', dur, undefined, { hit: 1, dmg: 0, range: 0, stroke: 0 });
     this.onSwing(dur);
     return true;
+  }
+  /** the left button with a fishing rod in the hands: true when fishing had a use for it (src/game/fishing.ts), and it is no blow */
+  onRod: () => boolean = () => false;
+  /**
+   * What the rod in the hands is at, said each frame by src/game/fishing.ts: a line out, held low toward it; its reel
+   * turning; how hard something pulls (0..1); and the lift of a strike, which dies away by itself.
+   */
+  rod = { out: false, reel: false, pull: 0, lift: 0 };
+  private rodT = 0;
+  private rodPull = 0;
+  private crank = 0;
+  /** the rod swung to throw its line, for `dur` seconds: seen by everybody as a swing is, and hitting nobody */
+  cast(dur: number) {
+    this.start('swing', dur, undefined, { hit: 1, dmg: 0, range: 0, stroke: 0 });
+    this.onSwing(dur);
+  }
+  /** the tip of the rod in the hands, as a place in the world */
+  rodTip(cam: THREE.PerspectiveCamera, out: THREE.Vector3): THREE.Vector3 | null {
+    const m = this.current;
+    if (!m?.rod || !m.body || !m.root.visible) return null;
+    m.root.updateWorldMatrix(true, true);
+    m.body.localToWorld(out.copy(m.rod.tip)).applyMatrix4(this.vmCamera.matrixWorldInverse);
+    return out.copy(this.toWorld(out, cam));
+  }
+  /** a rod as it is fished with (see `rod`): lowered toward its float, the left hand on the crank, the blank bent by the pull */
+  private fish(dt: number, m: VmModel, pos: THREE.Vector3, quat: THREE.Quaternion, busy: boolean) {
+    const r = this.rod, k = 1 - Math.exp(-dt * 7);
+    this.rodT += ((r.out && !busy ? 1 : 0) - this.rodT) * k;
+    this.rodPull += (r.pull - this.rodPull) * (1 - Math.exp(-dt * 14));
+    r.lift = Math.max(0, r.lift - dt * 1.4);
+    if (this.rodT > 0.001) {
+      pos.lerp(_mv.set(...ROD_OUT.p), this.rodT);
+      quat.slerp(stanceQuat(ROD_OUT, _mq2), this.rodT);
+    }
+    const up = THREE.MathUtils.smoothstep(r.lift, 0, 1) * 0.6;
+    if (up > 0) quat.premultiply(_sawQ.setFromAxisAngle(_sawX, up));
+    // (whipped by its own cast: back as it comes forward, over as it stops)
+    const a = this.action, c = a?.name === 'swing' ? a.t / a.dur : 0;
+    m.rod!.bend(this.rodPull + up * 0.5 + (c > 0.36 && c < 0.75 ? 0.35 * Math.sin(((c - 0.36) / 0.39) * Math.PI * 2 + Math.PI) : 0));
+    const left = m.grips?.left;
+    if (!left) return;
+    if (!m.leftRest) m.leftRest = left.pos.clone();
+    if (r.reel) this.crank += dt * 13;
+    left.pos.copy(m.leftRest).lerp(_mv.set(-0.085, m.melee!.grip + 0.035 + Math.sin(this.crank) * 0.03, -0.045 + Math.cos(this.crank) * 0.03), this.rodT * (m.melee!.grip > 0.25 ? 1 : 0));
   }
   /** a saw drawn to and fro over a log, for as long as this is true (`animateMelee`) */
   sawing = false;
@@ -5022,6 +5172,7 @@ export class Weapons {
       pos.addScaledVector(_sawD, s * SAW_STROKE.reach * w);
       elbow.addScaledVector(_sawD, s * SAW_STROKE.reach * w);
     } else this.sawT = 0;
+    if (m.rod) this.fish(dt, m, pos, quat, !!a);
     // looked over (knifeLook): brought in to the middle, turned, and a ring spun round the finger
     const spin = m.body?.getObjectByName('spin');
     if (a?.name === 'check') {

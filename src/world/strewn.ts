@@ -53,7 +53,7 @@ const LAYERS: Layer[] = [
 
 /** how much of each lies at every point of the world's net: stones, rocks, bushes, litter; and beside it how red the ground is */
 function densities(world: World, terrain: Terrain): Uint8Array {
-  const W = terrain.ground!.weights, S = world.surface, out = new Uint8Array(NX * NZ * 4), K = KIND_AT, H = world.heights;
+  const W = terrain.ground!.weights, S = world.splat, out = new Uint8Array(NX * NZ * 4), K = KIND_AT, H = world.heights;
   const w = (k: number, i: number) => W[k >> 2][i * 4 + (k & 3)] / 255;
   // (a slow pattern, so that stones lie in drifts with clean ground between them)
   const net = 24, gx = Math.ceil(NX / net) + 2, gz = Math.ceil(NZ / net) + 2, rng = new RNG(4417), slow = Float32Array.from({ length: gx * gz * 2 }, () => rng.next());
@@ -64,12 +64,14 @@ function densities(world: World, terrain: Terrain): Uint8Array {
   for (let iz = 0; iz < NZ; iz++) for (let ix = 0; ix < NX; ix++) {
     const i = iz * NX + ix;
     if (H[i] < SEA_LEVEL + 0.4) continue;
-    const red = w(K.dune, i) + w(K.cracked, i) + w(K.canyon, i) + w(K.grit, i), foot = W[4][i * 4 + 2] / 255, d = drift(ix, iz, 0), e = drift(ix, iz, 1), bare = S[i * 4 + 3] / 255;
+    const red = w(K.dune, i) + w(K.cracked, i) + w(K.canyon, i) + w(K.grit, i), foot = W[4][i * 4 + 2] / 255, d = drift(ix, iz, 0), e = drift(ix, iz, 1);
+    // (the world calls sand bare, as it has no grass on it; what is meant here is ground that people have cleared)
+    const bare = (S[i * 4 + 3] / 255) * (1 - clamp(red, 0, 1));
     const face = w(K.canyon, i) + w(K.rock, i), stony = w(K.grit, i) + w(K.stony, i), flat = 1 - clamp(face * 1.4, 0, 1);
     const lie = 0.25 + 0.95 * smoothstep(0.3, 0.72, d);
     out[i * 4] = 255 * clamp((stony * 0.95 + w(K.cracked, i) * 0.4 + w(K.dune, i) * 0.42 + w(K.trodden, i) * 0.3 + w(K.beach, i) * 0.05 + foot * 0.3) * lie * flat, 0, 1);
     out[i * 4 + 1] = 255 * clamp((stony * 0.7 + w(K.cracked, i) * 0.14 + w(K.dune, i) * 0.17 + foot * (0.35 + 0.5 * red) + face * 0.12) * lie * (1 - 0.75 * bare), 0, 1);
-    out[i * 4 + 2] = 255 * clamp(red * flat * (1 - 0.5 * w(K.cracked, i)) * (0.24 + 0.76 * smoothstep(0.32, 0.7, e) + 0.35 * foot) * (1 - bare), 0, 1);
+    out[i * 4 + 2] = 255 * clamp(red * flat * (1 - 0.5 * w(K.cracked, i)) * (0.1 + 0.7 * smoothstep(0.36, 0.74, e) + 0.35 * foot) * (1 - bare), 0, 1);
     out[i * 4 + 3] = 255 * clamp((w(K.needle, i) + w(K.leaf, i) + w(K.earth, i) * 0.6 + w(K.edge, i) * 0.35 + w(K.moss, i) * 0.4) * (0.3 + 0.8 * d), 0, 1);
   }
   // ---- and none where people have cleared the ground, or built on it
@@ -174,6 +176,7 @@ export class Strewn {
   private view = new THREE.Frustum();
   private pv = new THREE.Matrix4();
   private shown = true;
+  private thin = 1;
   private kit!: Kit;
   private bin!: ArrayBuffer;
   /** for each square of 8 m, the most there is of each channel in it (what is wholly bare is not drawn) */
@@ -234,6 +237,8 @@ export class Strewn {
       }
       this.layers.push({ l, bands, seen: 0 });
     }
+    // (the settings may have been given before there was anything to thin)
+    this.setDensity(this.thin);
     scene.add(this.group);
   }
 
@@ -337,6 +342,16 @@ export class Strewn {
 
   /** the most there is of a sort in a square, 0 to 1, the squares beside it that the map is blended from counted in */
   private thick(x: number, z: number, side: number, c: number) {
+    // (the ground does not change: each square is looked into once, and not in every frame)
+    const known = (this.known[side * 4 + c] ??= new Map()), key = (x - X0) * 16384 + (z - Z0), had = known.get(key);
+    if (had !== undefined) return had;
+    const is = this.thickest(x, z, side, c);
+    known.set(key, is);
+    return is;
+  }
+  private known: Record<number, Map<number, number>> = {};
+
+  private thickest(x: number, z: number, side: number, c: number) {
     const w = Math.ceil(NX / 4), h = Math.ceil(NZ / 4), a = Math.floor((x - X0 - CELL) / 8), b = Math.floor((x + side - X0 + CELL) / 8), e = Math.floor((z - Z0 - CELL) / 8), f = Math.floor((z + side - Z0 + CELL) / 8);
     let most = 0;
     for (let j = Math.max(0, e); j <= Math.min(h - 1, f); j++) for (let i = Math.max(0, a); i <= Math.min(w - 1, b); i++) most = Math.max(most, this.most[(j * w + i) * 4 + c]);
@@ -345,6 +360,7 @@ export class Strewn {
 
   /** how thick it lies, for the settings (1: as dealt) */
   setDensity(k: number) {
+    this.thin = k;
     for (const { bands } of this.layers) for (const b of bands) b.mesh.geometry.setDrawRange(0, Math.floor((b.mesh.geometry.index!.count * Math.min(1, k)) / 3) * 3);
   }
 

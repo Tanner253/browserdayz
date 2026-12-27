@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Atmosphere } from './atmosphere';
+import { weathered } from './weathered';
 
 /** the onion's outline, metres at size 1: [radius, height] from where it sits on the drum to its tip */
 const ONION: [number, number][] = [
@@ -19,7 +20,9 @@ function paints(atmo: Atmosphere) {
   const green = new THREE.MeshStandardMaterial({ color: 0x3f6b58, roughness: 0.48, metalness: 0.55 });
   // (gold that shows as gold under any sky: wholly metal, it was black wherever the sky it gave back was dull)
   const gilt = new THREE.MeshStandardMaterial({ color: 0xd9ac4e, roughness: 0.38, metalness: 0.45 });
-  for (const m of [white, green, gilt]) atmo.register(m);
+  weathered(atmo, white, 'plaster');
+  weathered(atmo, green, 'roof iron');
+  weathered(atmo, gilt, 'gilt');
   return (made = { white, green, gilt });
 }
 

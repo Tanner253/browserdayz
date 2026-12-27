@@ -52,6 +52,10 @@ export class Throwing {
   private winding = false;
   private off = false;
   private flying: Flying[] = [];
+  /** those in the air, for the water they fall in (src/game/water-play.ts) */
+  get air(): readonly { pos: V3 }[] {
+    return this.flying;
+  }
   /** the model of what is being wound up to throw, asked for as the wind-up begins (see `key`) */
   private model: Promise<ItemTemplate> | null = null;
 

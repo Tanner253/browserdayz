@@ -9,6 +9,7 @@ import { SITES } from '../sim/sites';
 import { townPoint } from '../sim/towns';
 import type { Atmosphere } from './atmosphere';
 import type { Line } from './bunker-deep';
+import { weathered } from './weathered';
 
 /** the tank: its middle in the town's frame, half its length and width, its floor and the top of its wall (over the swamp's water at 17.3), and the water full and drained */
 export const TANK = { at: [-4, -15] as [number, number], hx: 5, hz: 3.4, floor: 17.5, top: 19.2, full: 18.9, low: 17.56 };
@@ -25,7 +26,7 @@ export class PumpWorks {
   private turning = new Map<number, number>();
 
   constructor(atmo: Atmosphere, scene: THREE.Scene) {
-    const [cx, cz] = townPoint(BOLOTNAYA, TANK.at[0], TANK.at[1]), T = TANK, reg = (m: THREE.MeshStandardMaterial) => atmo.register(m) as THREE.MeshStandardMaterial;
+    const [cx, cz] = townPoint(BOLOTNAYA, TANK.at[0], TANK.at[1]), T = TANK, reg = (m: THREE.MeshStandardMaterial) => weathered(atmo, m, m.metalness > 0 ? 'steel' : 'concrete');
     this.concrete = reg(new THREE.MeshStandardMaterial({ color: 0xb0b0a8, roughness: 0.9 }));
     const steel = reg(new THREE.MeshStandardMaterial({ color: 0x4a504b, roughness: 0.55, metalness: 0.6 }));
     const red = reg(new THREE.MeshStandardMaterial({ color: 0x9e2c22, roughness: 0.6, metalness: 0.3 }));

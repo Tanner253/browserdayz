@@ -347,6 +347,7 @@ export const onlineMethods = {
     net.on('fire-', (m) => this.fires.remove(m.i));
     net.on('fell', (m) => this.gather.onFell(m));
     net.on('grow', (m) => this.gather.onGrow(m));
+    net.on('line', (m) => this.fishing?.onLine(m));
     net.on('work', (m) => this.gather.onWork(m));
     net.on('wear', (m) => this.gather.onWear(m));
     net.on('saw', (m) => this.gather.onSaw(m));
@@ -408,7 +409,7 @@ export const onlineMethods = {
       this.gearOf.set(m.id, m.g);
       if (this.remotes.get(m.id)) void this.wear(this.remotes.get(m.id)!.avatar, m.g);
     });
-    net.on('back', (m) => this.remotes.get(m.id)?.avatar.setSlung(this.weapons.slungOf(m.b)));
+    net.on('back', (m) => this.slingOn(m.id, m.b));
     net.on('who', (m) => {
       const r = this.remotes.get(m.id);
       if (!r) return;
@@ -904,6 +905,17 @@ export const onlineMethods = {
     }
   },
 
+  /** what another player has slung on the back, as their game says it: with the guns of it built first, any that were not */
+  slingOn(this: Game, id: number, list: [string, string[]][]) {
+    const key = JSON.stringify(list), r = this.remotes.get(id);
+    if (!r) return;
+    r.slungAs = key;
+    const put = () => void (this.remotes.get(id) === r && r.slungAs === key && r.avatar.setSlung(this.weapons.slungOf(list)));
+    const wants = list.map(([w]) => w).filter((w) => this.weapons.unbuilt(w));
+    if (wants.length) void this.weapons.need(wants).then(put);
+    else put();
+  },
+
   /** everyone connected to the server, this player included */
   updateOnline(this: Game) {
     // (the server's own survivors are no players: not counted, src/net/protocol.ts NPC_FROM)
@@ -929,7 +941,7 @@ export const onlineMethods = {
     r.setWeapon(p.w, p.m, p.f);
     void this.wear(r.avatar, this.gearOf.get(p.id) ?? []);
     r.setGhost(!!p.hidden);
-    r.avatar.setSlung(this.weapons.slungOf(p.b ?? []));
+    this.slingOn(p.id, p.b ?? []);
     r.setAlive(p.alive);
     // (they may have been sitting in a jeep since before this game knew of them)
     this.garage.reseat();
