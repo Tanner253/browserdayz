@@ -66,6 +66,9 @@ export function lightsOnlyWhereTheyReach() {
   done = true;
   // (development: `?lightsall`, every light worked out everywhere, as it was)
   if (import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('lightsall')) return;
+  // (three turns the five looks into a shadow's map by a noise of each dot, and a soft edge of shade on a birch was a woven
+  // grid once the picture was brought up sharp. Each look is four of the map's points already: left unturned they cover it)
+  ShaderChunk.shadowmap_pars_fragment = ShaderChunk.shadowmap_pars_fragment.replace('float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;', 'const float phi = 0.6;');
   const csm = (csmModule as unknown as { CSMShader: { lights_fragment_begin: string } }).CSMShader;
   const one = sunOnce(csm.lights_fragment_begin);
   if (one === csm.lights_fragment_begin) { if (import.meta.env.DEV) console.warn('light-reach: the sun\'s lines read otherwise; left as they are'); }

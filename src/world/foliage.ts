@@ -119,6 +119,17 @@ const LEAF_VERTEX = /* glsl */ `
   vSpray = vec4(uv.y, bough, shell, exposure);
 `;
 
+// Close by the leaf's picture is read sharper than its size asks, which gives each needle its edge. Kept up further off it
+// left single leaves between the dots, and a crown at 15 to 40 m ended in hard black specks (the picture is drawn without
+// multisampling as a rule, so nothing softens them after). So the sharpness goes as the leaf grows small, and what its
+// smaller copies lose in cover is given back.
+const LEAF_CUT = THREE.ShaderChunk.map_fragment
+  .replace('vec4 sampledDiffuseColor', `vec2 leafDx = dFdx(vMapUv), leafDy = dFdy(vMapUv);
+  float leafSmall = 0.5 * log2(max(max(dot(leafDx, leafDx), dot(leafDy, leafDy)), 1e-12)) + log2(float(textureSize(map, 0).x));
+  vec4 sampledDiffuseColor`)
+  .replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, -0.82 * (1.0 - clamp(leafSmall - 0.2, 0.0, 1.0)) )')
+  .replace('diffuseColor *= sampledDiffuseColor;', 'sampledDiffuseColor.a *= 1.0 + 0.14 * clamp(leafSmall - 0.4, 0.0, 3.0);\n  diffuseColor *= sampledDiffuseColor;');
+
 const LEAF_PAINT = /* glsl */ `
 vec3 leaf = diffuseColor.rgb;
 leaf.rb += (leaf.gg - leaf.rb) * (vec2(0.05, 0.22) * uPine);
@@ -231,7 +242,7 @@ if (vFolVis < 0.999 && vFolVis <= fract(52.9829189 * fract(dot(gl_FragCoord.xy, 
 
     if (leaf) {
       shader.fragmentShader = thinLight(shader.fragmentShader, true)
-        .replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, -0.82 )'))
+        .replace('#include <map_fragment>', LEAF_CUT)
         .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${LEAF_PAINT}`)
         .replace('#include <normal_fragment_begin>', `${opts.crown ? THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '') : '#include <normal_fragment_begin>'}
 if (laid > 0.0) normal = normalize(normal + viewMatrix[1].xyz * (1.35 * laid));`)

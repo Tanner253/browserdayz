@@ -19,10 +19,10 @@ import { CELL, heightAt, WORLD_NX, WORLD_NZ, WORLD_X0, WORLD_Z0, type Instance, 
 /** a square of ground's side, metres: what is taken in and let go of at one go */
 const SQUARE = 4;
 /** the near shapes give way to the light ones over this stretch; then how far the light ones are seen (they thin out over its last third) */
-const NEAR: [number, number] = TOUCH ? [7, 9] : [13, 16];
+const NEAR: [number, number] = TOUCH ? [7, 9] : [10, 13];
 const REACH = TOUCH ? 24 : 42;
 /** a tuft of grass is one of thousands: its own near shape is asked for only at the feet, and beyond this the ground's blades and paint do for it */
-const TUFT_NEAR: [number, number] = TOUCH ? [4, 6] : [7, 9.5];
+const TUFT_NEAR: [number, number] = TOUCH ? [4, 6] : [5.5, 8];
 const TUFT_REACH = TOUCH ? 14 : 28;
 /** the view a list is made for reaches this much past the eye's on each side, degrees, so that a turn of the head sends nothing */
 const SPARE = 12;
@@ -35,8 +35,8 @@ const SORTS = {
   tuft_c: { size: [1.3, 2.5], tint: 0xc2bf9a, sway: 0.04, near: true, tuft: true },
   seed_a: { size: [1.1, 1.6], tint: 0xd0c8a4, sway: 0.09, near: true, tuft: true },
   seed_b: { size: [1.0, 1.5], tint: 0xcfc6a0, sway: 0.09, near: true, tuft: true },
-  nettle_a: { size: [1.5, 2.1], tint: 0xa9b58e, sway: 0.03 },
-  nettle_b: { size: [1.5, 2.2], tint: 0xa4b088, sway: 0.03 },
+  nettle_a: { size: [1.5, 2.1], tint: 0xa9b58e, sway: 0.03, tuft: true },
+  nettle_b: { size: [1.5, 2.2], tint: 0xa4b088, sway: 0.03, tuft: true },
   weed_a: { size: [0.75, 1.1], tint: 0xa5ac80, sway: 0.03 },
   weed_b: { size: [0.8, 1.2], tint: 0xa2aa7c, sway: 0.03 },
   dandelion_a: { size: [1.0, 1.6], tint: 0xc8cbaa, sway: 0.01, tuft: true },
@@ -49,9 +49,9 @@ const SORTS = {
   twig_b: { size: [0.7, 1.2], tint: 0xa89f90, sway: 0, near: true, lies: true },
   twig_c: { size: [0.7, 1.3], tint: 0xb0a694, sway: 0, near: true, lies: true },
   // a metre of growth on three crossed cards (their pictures are of the ground's own colour already)
-  sward_meadow: { size: [0.62, 0.95], tint: 0xffffff, sway: 0.05, card: true },
-  sward_seed: { size: [0.62, 0.92], tint: 0xffffff, sway: 0.07, card: true },
-  sward_dry: { size: [0.6, 0.92], tint: 0xffffff, sway: 0.07, card: true },
+  sward_meadow: { size: [0.5, 0.98], tint: 0xffffff, sway: 0.05, card: true },
+  sward_seed: { size: [0.55, 0.95], tint: 0xffffff, sway: 0.07, card: true },
+  sward_dry: { size: [0.5, 0.95], tint: 0xffffff, sway: 0.07, card: true },
   sward_wild: { size: [0.66, 0.96], tint: 0xffffff, sway: 0.05, card: true },
 } satisfies Record<string, Sort>;
 type SortName = keyof typeof SORTS;
@@ -204,7 +204,7 @@ export class Undergrowth {
       // (a plant grows up and leans with the ground a little; a branch lies on it, and a metre of meadow is as the ground is)
       if (!s.lies) _n.lerp(_up, s.card ? 0.12 : 0.6).normalize();
       _q.setFromUnitVectors(_up, _n).multiply(_t.setFromAxisAngle(_up, roll() * 6.2831853));
-      _m.compose(_p.set(x, y - (s.card ? 0.035 : s.lies ? 0.01 : 0.015), z), _q, _s.setScalar(size)).toArray(m, m.length);
+      _m.compose(_p.set(x, y - (s.card ? 0.035 : s.lies ? 0.01 : 0.015), z), _q, _s.set(size, size * (s.card ? 0.5 + 0.62 * roll() : 1), size)).toArray(m, m.length);
       sort.push(NAMES.indexOf(name));
     };
     // (by the kind of ground at a quarter of the square at a time: the net is two metres)
