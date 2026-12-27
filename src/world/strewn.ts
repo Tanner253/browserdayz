@@ -169,7 +169,7 @@ ${photo ? /* glsl */ `
 
 export class Strewn {
   readonly group = new THREE.Group();
-  private layers: { l: Layer; bands: { from: number; to: number; mesh: THREE.InstancedMesh; most: number }[]; seen: number }[] = [];
+  private layers: { l: Layer; bands: { from: number; to: number; mesh: THREE.InstancedMesh; most: number }[]; counts: number[]; seen: number }[] = [];
   private map!: Uint8Array;
   private eye = { value: new THREE.Vector3() };
   private box = new THREE.Box3();
@@ -235,7 +235,7 @@ export class Strewn {
         bands.push({ from, to, mesh, most: n });
         from = to;
       }
-      this.layers.push({ l, bands, seen: 0 });
+      this.layers.push({ l, bands, counts: new Array(bands.length).fill(0), seen: 0 });
     }
     // (the settings may have been given before there was anything to thin)
     this.setDensity(this.thin);
@@ -340,17 +340,17 @@ export class Strewn {
     }
   }
 
-  /** the most there is of a sort in a square, 0 to 1, the squares beside it that the map is blended from counted in */
-  private thick(x: number, z: number, side: number, c: number) {
-    // (the ground does not change: each square is looked into once, and not in every frame)
+  /** how high the ground is in the middle of a square, and NaN where none of a sort lies in it (the ground does not change: each is looked into once, and not in every frame) */
+  private lies(x: number, z: number, side: number, c: number) {
     const known = (this.known[side * 4 + c] ??= new Map()), key = (x - X0) * 16384 + (z - Z0), had = known.get(key);
     if (had !== undefined) return had;
-    const is = this.thickest(x, z, side, c);
+    const is = this.thickest(x, z, side, c) ? heightAt(this.world.heights, x + side / 2, z + side / 2) : NaN;
     known.set(key, is);
     return is;
   }
   private known: Record<number, Map<number, number>> = {};
 
+  /** the most there is of a sort in a square, 0 to 1, the squares beside it that the map is blended from counted in */
   private thickest(x: number, z: number, side: number, c: number) {
     const w = Math.ceil(NX / 4), h = Math.ceil(NZ / 4), a = Math.floor((x - X0 - CELL) / 8), b = Math.floor((x + side - X0 + CELL) / 8), e = Math.floor((z - Z0 - CELL) / 8), f = Math.floor((z + side - Z0 + CELL) / 8);
     let most = 0;
@@ -375,24 +375,28 @@ export class Strewn {
     for (const L of this.layers) {
       const { side, pick } = L.l, c = pick.indexOf(1), reach = L.bands[L.bands.length - 1].to;
       let sig = 0;
-      const counts = L.bands.map(() => 0);
+      const { bands, counts } = L;
+      counts.fill(0);
       for (let z = Math.floor((eye.z - reach) / side) * side; z <= eye.z + reach; z += side) for (let x = Math.floor((eye.x - reach) / side) * side; x <= eye.x + reach; x += side) {
-        const dx = Math.max(Math.abs(x + side / 2 - eye.x) - side / 2, 0), dz = Math.max(Math.abs(z + side / 2 - eye.z) - side / 2, 0), near = Math.hypot(dx, dz);
-        if (near > reach || !this.thick(x, z, side, c)) continue;
-        const h = heightAt(this.world.heights, x + side / 2, z + side / 2), far = Math.hypot(Math.abs(x + side / 2 - eye.x) + side / 2, Math.abs(z + side / 2 - eye.z) + side / 2, eye.y - h);
+        const ax = Math.abs(x + side / 2 - eye.x), az = Math.abs(z + side / 2 - eye.z), dx = Math.max(ax - side / 2, 0), dz = Math.max(az - side / 2, 0), near = Math.sqrt(dx * dx + dz * dz);
+        if (near > reach) continue;
+        const h = this.lies(x, z, side, c);
+        if (h !== h) continue;
+        const fx = ax + side / 2, fz = az + side / 2, fy = eye.y - h, far = Math.sqrt(fx * fx + fz * fz + fy * fy);
         this.box.min.set(x - 1, h - side * 1.2, z - 1);
         this.box.max.set(x + side + 1, h + side * 1.2, z + side + 1);
         // (what is behind the eye still throws its shadow into the view)
         if (near > (L.l.shade ?? 0) * 0.5 && !this.view.intersectsBox(this.box)) continue;
-        L.bands.forEach((b, i) => {
-          if (near > b.to || far < b.from || counts[i] >= b.most) return;
+        for (let i = 0; i < bands.length; i++) {
+          const b = bands[i];
+          if (near > b.to || far < b.from || counts[i] >= b.most) continue;
           const a = b.mesh.instanceMatrix.array as Float32Array, o = counts[i]++ * 16;
           a.fill(0, o, o + 16);
           a[o] = a[o + 5] = a[o + 10] = a[o + 15] = 1;
           a[o + 12] = x;
           a[o + 14] = z;
           sig = (Math.imul(sig, 31) + Math.imul(x, 73) + Math.imul(z, 19) + i) | 0;
-        });
+        }
       }
       if (sig === L.seen) continue;
       L.seen = sig;
