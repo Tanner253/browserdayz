@@ -610,7 +610,8 @@ export const dropsMethods = {
     // (the shaders written while the game loaded, for the lamps lit and for the lamps out, are looked over now, behind the menu: see Renderer.lookOver)
     void this.s.r.lookOverAll();
     this.s.atmo.afterBoot();
-    void this.menu.load();
+    // (its scenes are played among what stands about the world)
+    void this.s.veg.rest.then(() => this.menu.load());
     // (the map's sheet printed behind the menu: printed during the loading screen it was a tenth of what the page did there,
     // for a map nobody opens before they are in. The owner, 2026-11-08: "people click off of the game before it even loads")
     this.map.ahead();

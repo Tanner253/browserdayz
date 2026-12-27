@@ -207,6 +207,7 @@ async function boot() {
   assets.onProgress = (d, t) => screen.files(d, t);
   stage('assets');
   await Promise.all([physics.init(), assets.init()]);
+  void assets.ahead();
 
   stage('world');
   await frame();

@@ -3692,10 +3692,14 @@ export class Buildings {
           many.name = m.name;
           scene.add(many);
         });
+        const round = new THREE.Box3().setFromObject(src).getBoundingSphere(new THREE.Sphere());
         for (const sh of list) {
           if (!sh.solid) continue;
-          // what stops a body and a shot is the model itself: every triangle of it, where it stands
-          const verts: number[] = [], index: number[] = [], v = new THREE.Vector3();
+          // what stops a body and a shot is the model itself: every triangle of it, where it stands (made when somebody
+          // is near or a shot passes, as the boulders' are: 0.8 s of the loading screen, src/core/solid-later.ts)
+          const ball = round.clone().applyMatrix4(sh.m);
+          physics.later.add(ball.center, ball.radius, () => {
+          const verts: number[] = [], index: number[] = [], v = new THREE.Vector3(), at = new THREE.Matrix4();
           src.traverse((o) => {
             const m = o as THREE.Mesh;
             if (!m.isMesh) return;
@@ -3709,7 +3713,8 @@ export class Buildings {
             if (ix) for (let i = 0; i < ix.count; i++) index.push(first + ix.getX(i));
             else for (let i = 0; i < pos.count; i++) index.push(first + i);
           });
-          physics.addStatic(physics.R.ColliderDesc.trimesh(new Float32Array(verts), new Uint32Array(index)), sh.solid, { x: 0, y: 0, z: 0 });
+          return physics.addStatic(physics.R.ColliderDesc.trimesh(new Float32Array(verts), new Uint32Array(index)), sh.solid!, { x: 0, y: 0, z: 0 });
+          });
         }
       });
     }
