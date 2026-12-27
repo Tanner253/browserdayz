@@ -10,9 +10,9 @@ import { CUT, arenaCorners, nearArena } from '../../arena/rules';
 import { MAPS as BR_MAPS } from '../../arena/br/rules';
 import { brCorners, brMapOfPage } from './br/cut';
 import { heightAt } from '../world/worldgen';
-import { ArenaMenu } from '../ui/arena-menu';
-import { BrMenu } from '../ui/br/menu';
-import type { Mode } from '../ui/door';
+import type { ArenaMenu } from '../ui/arena-menu';
+import type { BrMenu } from '../ui/br/menu';
+import { ARCADE, type Mode } from '../core/arcade';
 import type { Game } from './game';
 import { freshVitals } from './player';
 
@@ -65,7 +65,9 @@ export class Modes {
     // own breadth of the square.)
     g.s.terrain.shown(mode === 'arena' ? (x0, z0, x1, z1) => nearArena(world, (x0 + x1) / 2, (z0 + z1) / 2, 300 + Math.hypot(x1 - x0, z1 - z0) / 2) : null);
     for (const o of this.zonaOnly) o.visible = mode !== 'arena';
-    if (mode === 'arena') {
+    // (their menus are files of their own, fetched when one of them is gone to: src/core/arcade.ts)
+    if (ARCADE && mode === 'arena') {
+      const { ArenaMenu } = await import('../ui/arena-menu');
       // what stops a body at the arena's edge, over its low wall: as a pane of glass does, a body and not a shot
       const c = arenaCorners(world);
       for (let k = 0; k < 4; k++) {
@@ -78,7 +80,8 @@ export class Modes {
       // (its fort made whole now, not as somebody comes near it)
       if (g.castle) await g.castle.whole();
     }
-    if (mode === 'br') {
+    if (ARCADE && mode === 'br') {
+      const { BrMenu } = await import('../ui/br/menu');
       // the battle royale map's edge: a wall nobody sees and nobody walks through (its own circle of gas is what is seen)
       const c = brCorners(BR_MAPS[brMap]);
       for (let k = 0; k < 4; k++) {

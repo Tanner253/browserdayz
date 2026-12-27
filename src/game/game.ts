@@ -58,7 +58,7 @@ import { Riders } from './riders';
 import { Jeep } from './vehicle';
 import '../sim/vehicles';
 import { HUD } from '../ui/hud';
-import { ArenaHud } from '../ui/arena-hud';
+import type { ArenaHud } from '../ui/arena-hud';
 import type { BrMode } from './br/mode';
 import { Modes } from './modes';
 import '../ui/updates';

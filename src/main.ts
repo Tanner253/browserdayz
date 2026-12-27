@@ -13,9 +13,8 @@ import { Strips } from './core/strips';
 import { physics } from './core/physics';
 import { nearArena } from '../arena/rules';
 import { wagerQuery } from './net/client';
-import { doorGo, doorOver, modeOf, openDoor } from './ui/door';
+import { ARCADE, doorGo, modeOf, zoneAddress } from './core/arcade';
 import { startAds } from './ui/ads';
-import { brMapOfPage } from './game/br/cut';
 import { DEATHS, DIED_AT, LEAN, TOUCH, bootDone, bootStage } from './core/device';
 import { loadGraphics } from './core/settings';
 import { SEA_LEVEL, WORLD_X0, WORLD_Z0, WORLD_Z1, heightAt } from './world/worldgen';
@@ -157,14 +156,19 @@ async function boot() {
     /* no tag: the game goes on */
   }
   // the door: which game, asked before anything is built (src/ui/door.ts); an address that says goes straight in
+  // (with one game to play there is nothing to ask, and nothing is waited for: src/core/arcade.ts)
   let mode = modeOf(!!wagerQuery());
+  if (!ARCADE) {
+    if (/^\/store\/*$/.test(location.pathname)) void import('./ui/store/panel').then((m) => m.openStore());
+    if (location.pathname !== '/zona') zoneAddress();
+  }
   if (!mode) {
     stage('door');
-    mode = await openDoor();
+    mode = await (await import('./ui/door')).openDoor();
     history.replaceState(null, '', `/${mode === 'br' ? 'battleroyale' : mode}${location.hash}`);
   }
   // (the battle royale's map: asked of its server while everything loads, the page cut to it once the world is made)
-  const brMapP = mode === 'br' ? brMapOfPage() : null;
+  const brMapP = ARCADE && mode === 'br' ? import('./game/br/cut').then((m) => m.brMapOfPage()) : null;
   // (the loading screen is the game's own: the Arena's says so)
   if (mode === 'br') {
     (loading.querySelector('.load-title') as HTMLElement).textContent = 'BATTLE ROYALE';
@@ -344,10 +348,11 @@ async function boot() {
   doorGo.to = (m) => void game.modes.switchTo(m);
   doorGo.br = (map, search) => void game.modes.switchTo('br', map, search);
   // (the Zone's own way to the other games: the main menu over the page, src/ui/door.ts)
-  document.querySelector('#hud .sm-arena')?.addEventListener('click', (e) => {
-    e.preventDefault();
-    void doorOver(game.modes.mode);
-  });
+  if (ARCADE)
+    document.querySelector('#hud .sm-arena')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      void import('./ui/door').then((d) => d.doorOver(game.modes.mode));
+    });
   // (development builds only, for the tests and the console: in a player's page it is a trap, see src/net/bait.ts)
   if (!BAITED) (window as unknown as Record<string, unknown>).__game = game;
   if (import.meta.env.DEV) (await import('./dev/harness')).installHarness(game);
