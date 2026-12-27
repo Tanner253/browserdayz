@@ -8,6 +8,7 @@ import { assets } from '../core/assets';
 import { physics } from '../core/physics';
 import type { Atmosphere } from './atmosphere';
 import { inMetres } from './bunker';
+import { weathered } from './weathered';
 import { PILLBOX, postFoot, postYaw, type Post } from '../sim/posts';
 
 const UP = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1);
@@ -28,7 +29,7 @@ export class FieldPosts {
         if (!src.isMesh) return;
         const from = src.material as THREE.MeshStandardMaterial;
         if (!kept.has(from)) {
-          const m = atmo.register(from.clone()) as THREE.MeshStandardMaterial;
+          const m = weathered(atmo, from.clone(), from.name);
           m.side = THREE.DoubleSide;
           kept.set(from, m);
         }

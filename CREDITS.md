@@ -588,6 +588,7 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | texture | [Beige Wall 001](https://polyhaven.com/a/beige_wall_001) | Dimitrios Savva, Rico Cilliers |
 | texture | [Bitumen](https://polyhaven.com/a/bitumen) | Rob Tuytel |
 | texture | [Blue Painted Planks](https://polyhaven.com/a/blue_painted_planks) | Rob Tuytel |
+| texture | [Blue Plaster Weathered](https://polyhaven.com/a/blue_plaster_weathered) | Amal Kumar |
 | texture | [Brown Mud Leaves 01](https://polyhaven.com/a/brown_mud_leaves_01) | Rob Tuytel |
 | texture | [Castle Wall Slates](https://polyhaven.com/a/castle_wall_slates) | Rob Tuytel |
 | texture | [Clay Roof Tiles 02](https://polyhaven.com/a/clay_roof_tiles_02) | Amal Kumar |
@@ -645,6 +646,7 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | texture | [Rocky Trail](https://polyhaven.com/a/rocky_trail) | Amal Kumar |
 | texture | [Roots](https://polyhaven.com/a/roots) | Dario Barresi, Dimitrios Savva |
 | texture | [Rough Plaster Brick 02](https://polyhaven.com/a/rough_plaster_brick_02) | Rob Tuytel |
+| texture | [Rough Plaster Broken](https://polyhaven.com/a/rough_plaster_broken) | Rob Tuytel |
 | texture | [Rusty Corrugated Iron](https://polyhaven.com/a/rusty_corrugated_iron) | Charlotte Baglioni |
 | texture | [Rusty Painted Metal](https://polyhaven.com/a/rusty_painted_metal) | Amal Kumar |
 | texture | [Sand 01](https://polyhaven.com/a/sand_01) | Rob Tuytel |
@@ -653,6 +655,7 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | texture | [Sparse Grass](https://polyhaven.com/a/sparse_grass) | Amal Kumar |
 | texture | [Square Tiled Wall](https://polyhaven.com/a/square_tiled_wall) | Charlotte Baglioni |
 | texture | [Terrazzo Tiles](https://polyhaven.com/a/terrazzo_tiles) | Amal Kumar |
+| texture | [Weathered Brown Planks](https://polyhaven.com/a/weathered_brown_planks) | Dimitrios Savva, Rico Cilliers |
 | texture | [Weathered Plank Siding](https://polyhaven.com/a/weathered_plank_siding) | Dimitrios Savva |
 | texture | [Weathered Planks](https://polyhaven.com/a/weathered_planks) | Dario Barresi, Dimitrios Savva |
 | texture | [White Bricks](https://polyhaven.com/a/white_bricks) | Rob Tuytel |
@@ -660,5 +663,6 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | texture | [Withered Grass](https://polyhaven.com/a/withered_grass) | Charlotte Baglioni |
 | texture | [Wood Floor Worn](https://polyhaven.com/a/wood_floor_worn) | Dimitrios Savva |
 | texture | [Wood Textured Concrete](https://polyhaven.com/a/wood_textured_concrete) | Dimitrios Savva |
+| texture | [Worn Corrugated Iron](https://polyhaven.com/a/worn_corrugated_iron) | Jenelle van Heerden, Dimitrios Savva |
 | texture | [Worn Mossy Plasterwall](https://polyhaven.com/a/worn_mossy_plasterwall) | Amal Kumar |
 | texture | [Worn Tile Floor](https://polyhaven.com/a/worn_tile_floor) | Dimitrios Savva |

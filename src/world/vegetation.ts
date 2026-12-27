@@ -1144,7 +1144,7 @@ export class Vegetation {
               // the world: many of those are indoors, and a bed is not snowed on.)
               // (And on whatever is seated in the ground, a stump and a fallen trunk with the rocks: they lie out
               // of doors and nowhere else. Those are painted where they meet the ground too: see `foot` there.)
-              const fp = foliagePatch(isFern ? { height: 1, sway: 0.05, flutter: 0.01, translucency: 0.25, sunDir: this.atmo.sunDir, sunColor: this.atmo.sunColor, snow: 'leaf' } : how && foot && !blend ? { snow: 'solid', foot: [groundLine(foot, SEAT[how]), SEAT[how].drift] } : {});
+              const fp = foliagePatch(isFern ? { height: 1, sway: 0.05, flutter: 0.01, translucency: 0.25, sunDir: this.atmo.sunDir, sunColor: this.atmo.sunColor, snow: 'leaf' } : how && foot && !blend ? { snow: 'solid', foot: [groundLine(foot, SEAT[how]), SEAT[how].drift] } : blend ? {} : { wear: id });
               setLodFade(fp.lod, fadeIn, fadeOut);
               if (blend) this.atmo.register(m, (sh) => { fp.patch(sh); blend.patch(sh); }, `prop+${blend.key}`);
               else this.atmo.register(m, fp.patch, `${isFern ? 'fern' : how ? 'rock' : 'prop'}`);

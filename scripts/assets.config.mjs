@@ -52,6 +52,12 @@ export const TEXTURES = {
   asphalt_02: { res: '2k', tex: 1024 },
   // (2026-10-12: "we need more texture variations for our hand made buildings so they dont all use the same
   // textures". One plaster was under twelve of the paints. Fetched by themselves with `node scripts/textures.mjs`.)
+  // (2026-12-27, the walls' pass: iron that is really corrugated and worn, boards gone grey, an ochre plaster fallen from its
+  // wall and a limewashed blue one, in place of a flat sheet, near-black siding and one plain plaster painted four ways)
+  worn_corrugated_iron: { res: '2k', tex: 1024 },
+  weathered_brown_planks: { res: '2k', tex: 1024 },
+  rough_plaster_broken: { res: '2k', tex: 1024 },
+  blue_plaster_weathered: { res: '2k', tex: 1024 },
   // walls
   red_brick_03: { res: '2k', tex: 1024 },
   white_bricks: { res: '2k', tex: 1024 },

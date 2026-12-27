@@ -415,6 +415,26 @@
    "diff": "assets/tex/rock_wall_10_diff.webp",
    "nor": "assets/tex/rock_wall_10_nor.webp",
    "arm": "assets/tex/rock_wall_10_arm.webp"
+  },
+  "worn_corrugated_iron": {
+   "diff": "assets/tex/worn_corrugated_iron_diff.webp",
+   "nor": "assets/tex/worn_corrugated_iron_nor.webp",
+   "arm": "assets/tex/worn_corrugated_iron_arm.webp"
+  },
+  "weathered_brown_planks": {
+   "diff": "assets/tex/weathered_brown_planks_diff.webp",
+   "nor": "assets/tex/weathered_brown_planks_nor.webp",
+   "arm": "assets/tex/weathered_brown_planks_arm.webp"
+  },
+  "rough_plaster_broken": {
+   "diff": "assets/tex/rough_plaster_broken_diff.webp",
+   "nor": "assets/tex/rough_plaster_broken_nor.webp",
+   "arm": "assets/tex/rough_plaster_broken_arm.webp"
+  },
+  "blue_plaster_weathered": {
+   "diff": "assets/tex/blue_plaster_weathered_diff.webp",
+   "nor": "assets/tex/blue_plaster_weathered_nor.webp",
+   "arm": "assets/tex/blue_plaster_weathered_arm.webp"
   }
  },
  "models": {

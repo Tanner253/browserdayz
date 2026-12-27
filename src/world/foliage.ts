@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import type { ShaderPatch } from './atmosphere';
 import { SNOW_LIFT, snowUniforms } from './snow';
 import { SNOW } from './worldgen';
+import { weatherProp } from './weathering';
 
 export const wind = {
   uTime: { value: 0 },
@@ -40,6 +41,8 @@ export interface FoliageOpts {
    * its model says: nothing is asked of the ground, and nothing more is drawn.
    */
   foot?: [number, number];
+  /** what it is, for the weather on it (a thing that is neither plant nor stone: src/world/weathering.ts) */
+  wear?: string;
 }
 
 /**
@@ -73,6 +76,7 @@ export function foliagePatch(opts: FoliageOpts): { patch: ShaderPatch; lod: { va
   const foot = opts.foot && opts.snow === 'solid' ? { value: new THREE.Vector2(opts.foot[0], opts.foot[1]) } : null;
   const footPars = foot ? '\nuniform vec2 uFoot;\nvarying float vFolOver;' : '';
 
+  const wear = opts.wear === undefined ? null : weatherProp(opts.wear);
   const patch: ShaderPatch = (shader) => {
     Object.assign(shader.uniforms, wind, { uLod: lod, uFol }, opts.snow ? snowUniforms : null, foot ? { uFoot: foot } : null);
     shader.vertexShader = shader.vertexShader
@@ -161,6 +165,7 @@ varying vec3 vFolOrigin;${footPars}${opts.snow ? SNOW_LIES : ''}`,
 }`,
       );
     }
+    wear?.patch(shader);
     if (trans > 0) {
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <lights_fragment_end>',
