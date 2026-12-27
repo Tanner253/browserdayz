@@ -76,6 +76,7 @@ import { wellSpots, type Well } from '../sim/wells';
 import { Voice } from './voice';
 import { TIERS, tierAround, type Tier } from '../sim/tiers';
 import { hasSlotIcon, iconSig, renderDoll, renderIcons } from '../ui/icons';
+import { QUICK, QUICK_GUNS } from '../core/quick';
 import '../ui/person';
 import { BotCheck } from './botcheck';
 import { Near } from './near';
@@ -573,10 +574,6 @@ export class Game {
     this.effects.world(this.s.terrain, world);
     this.fires = new Fires(world, r.scene, this.effects, atmo);
     this.lamps = new Lamps(r.scene);
-    // (whatever is got ready after the game has loaded is got ready for the lamps lit and for the lamps out)
-    r.lighting = { lit: () => this.lamps.pool.visible, as: (lit) => this.lamps.as(lit) };
-    this.lamps.canLight = (lit) => r.readyToLight(lit);
-    this.lamps.held = (lit) => r.warming(lit);
     this.bunker = new BunkerSite(world, atmo, r.scene, this.s.terrain.lid, (o) => r.ready(o).then(() => r.send(o)));
     this.oldMine = new MineSite(atmo, r.scene);
     this.underground = new Underground({ place: () => this.bunker.place, floors: (eye) => this.bunker.floorsAt(eye), scene: r.scene, terrain: this.s.terrain, veg: this.s.veg, atmo, told: (floors) => {
@@ -1023,22 +1020,15 @@ export class Game {
     // 'preparing graphics' with 0.9 s of work in it), and building the guns is 14 s of that thread's work and nothing
     // of the card's. Begun after the menu was up, they were 17 s of the loading screen by themselves. A phone starts
     // as it did: both at once is more held at a time than has been tried there.)
-    const guns = (TOUCH ? behind : Promise.resolve()).then(() => (performance.mark('guns begun'), this.weapons.load((done, total) => this.readied(`Readying the guns ${done}/${total}`)))).then(() => void performance.mark('guns built'));
+    // (`?quick`: a world to look at, src/core/quick.ts)
+    const guns = QUICK && !QUICK_GUNS ? Promise.resolve() : (TOUCH ? behind : Promise.resolve()).then(() => (performance.mark('guns begun'), this.weapons.load((done, total) => this.readied(`Readying the guns ${done}/${total}`)))).then(() => void performance.mark('guns built'));
     // (a gun that fails is told of where `loaded` waits for them, below: not as a promise nobody has asked after yet)
     guns.catch(() => {});
     this.gunsIn = guns;
-    // (and beside them the world got ready for the lighting it is not lit by, the lamps' (Renderer.warmOther): part of
-    // what Deploy waits for, so that the card's last work on it is done in the menu and never in the game, where it
-    // was six seconds of a game that stood still, the first night)
-    // (Begun only when everything the loading screen waits for is done, at the end of `loaded` below, and the world is
-    // up: begun beside the guns and the range it was the page's thread shared three ways, for a thing nobody waits for,
-    // and the range was 34 s in coming where it is a few by itself; begun before the start's last look at the shaders
-    // (src/main.ts), that waited for these as well. Measured 2026-11-14.)
-    const other = () => behind.then(() => r.warmOther(this.garage.warmers(), !TOUCH));
     // (and the bot check's range and figures, beside the guns: much of it is waiting on the card, which the guns' building on
     // the page goes on through)
     // (on a computer begun at once, as the guns are, above)
-    const ranged = (TOUCH ? behind : Promise.resolve()).then(() => this.range().prepare()).then(() => void performance.mark('range ready'));
+    const ranged = QUICK ? Promise.resolve() : (TOUCH ? behind : Promise.resolve()).then(() => this.range().prepare()).then(() => void performance.mark('range ready'));
     this.weapons.mainCam = r.camera;
     this.weapons.itemModels = this.loot.models;
     // (a gun on the ground lies there with what is fitted to it: the copy of it that is seen in the hands)
@@ -1116,11 +1106,11 @@ export class Game {
     // (asked for a part at a time, then made by the card's workers while the page goes on answering, and counted on
     // the loading screen: all in one, then drawn with at once, it was 25 seconds in which the page answered nothing.
     // The lamps' lighting is got ready behind the menu: see `other`, below.)
-    await r.compileSoftly(null);
-    await r.settle((d, n) => progress(`preparing graphics ${d}/${n}`));
+    if (!QUICK) await r.compileSoftly(null);
+    if (!QUICK) await r.settle((d, n) => progress(`preparing graphics ${d}/${n}`));
     // (And drawn once with each, off the picture: see Renderer.drawAhead. Not on a phone, where the start is as
     // it was: the whole world drawn over before the first frame is more than is asked of one there untried.)
-    if (!TOUCH) await r.drawWorldAhead();
+    if (!TOUCH && !QUICK) await r.drawWorldAhead();
     r.scene.remove(warm);
     // (their pictures are put on the card now, one to a frame's spare time: a car is in sight of where one comes in as often as not)
     void (async () => {
@@ -1153,6 +1143,7 @@ export class Game {
     // out of date (a gun's is drawn from the gun). Deploy pressed meanwhile goes in now.
     this.loaded = guns
       .then(async () => {
+        if (QUICK) return;
         this.weapons.setLook(lookFor(playerName()));
         this.readied('Last touches 1/3');
         performance.mark('touches begun');
@@ -1180,18 +1171,14 @@ export class Game {
       .catch((e) => console.error('what is built behind the menu', e))
       .then(() => {
         this.isLoaded = true;
-        // (The lamps' lighting is got ready from here on, behind the menu, whatever became of the rest: a lamp's light
-        // is held back until it is, see Renderer.readyToLight. Waited for, it was most of a minute of the loading
-        // screen on the dev page.)
-        void other();
         // (and the inventory's first opening got ready behind the menu: see InventoryUI.warm)
-        this.invUI?.warm();
+        if (!QUICK) this.invUI?.warm();
         if (this.wantIn) {
           this.wantIn = false;
           void this.join();
         }
       });
-    const doll = await renderDoll(r.renderer, atmo.envMap, lookFor(playerName()), [], undefined, false, chosen(playerName()).body);
+    const doll = QUICK ? '' : await renderDoll(r.renderer, atmo.envMap, lookFor(playerName()), [], undefined, false, chosen(playerName()).body);
 
     this.hud = new HUD(icons);
     this.hud.adsHere = () => this.modes.mode === 'zona';

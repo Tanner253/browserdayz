@@ -3,6 +3,7 @@
 // scripts/fx.mjs); the rest of the textures are made here. A blast is not made here any more: see blast.ts.
 
 import * as THREE from 'three';
+import { LampLight } from '../core/lamplight';
 import { assets } from '../core/assets';
 import { physics, SOLID_GROUPS, type Surface } from '../core/physics';
 import type { Atmosphere } from '../world/atmosphere';
@@ -142,7 +143,7 @@ export class Effects {
    * whoever asked last, so a shot fired as a drum went up put the drum's light out, and a blast's light was full
    * on for a tenth of a second and then gone between one frame and the next.
    */
-  flashLight: THREE.PointLight;
+  flashLight: LampLight;
   private flashT = 0;
   /** who has the lamp */
   private lampIs: 'shot' | 'blast' | null = null;
@@ -358,8 +359,7 @@ export class Effects {
       scene.add(this.blood);
     }
 
-    this.flashLight = new THREE.PointLight(0xffb060, 0, 14, 2);
-    scene.add(this.flashLight);
+    this.flashLight = new LampLight(0xffb060, 0, 14);
     // (once their pictures are here: nobody shoots before that)
     void muzzleArt().then((art) => {
       for (let i = 0; i < 6; i++) {

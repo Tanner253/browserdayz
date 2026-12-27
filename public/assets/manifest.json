@@ -3,7 +3,22 @@
  "hdri": {
   "background": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_4k.hdr",
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
-  "phone": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_2k.hdr"
+  "phone": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_2k.hdr",
+  "afternoon": {
+   "base": "assets/sky/afternoon.bin",
+   "detail": "assets/sky/afternoon.webp",
+   "sun": [
+    0.71562,
+    0.5,
+    0.48774
+   ],
+   "horizon": [
+    0.43922,
+    0.48184,
+    0.59974
+   ],
+   "level": 0.53292
+  }
  },
  "textures": {
   "leafy_grass": {
@@ -415,6 +430,16 @@
    "diff": "assets/tex/rock_wall_10_diff.webp",
    "nor": "assets/tex/rock_wall_10_nor.webp",
    "arm": "assets/tex/rock_wall_10_arm.webp"
+  },
+  "gravelly_sand": {
+   "diff": "assets/tex/gravelly_sand_diff.webp",
+   "nor": "assets/tex/gravelly_sand_nor.webp",
+   "arm": "assets/tex/gravelly_sand_arm.webp"
+  },
+  "dry_ground_rocks": {
+   "diff": "assets/tex/dry_ground_rocks_diff.webp",
+   "nor": "assets/tex/dry_ground_rocks_nor.webp",
+   "arm": "assets/tex/dry_ground_rocks_arm.webp"
   }
  },
  "models": {
