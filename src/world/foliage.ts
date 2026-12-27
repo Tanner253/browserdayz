@@ -25,6 +25,10 @@ export interface FoliageOpts {
   translucency?: number;
   sunDir?: THREE.Vector3;
   sunColor?: THREE.Color;
+  /** the tree's crown, its model's own measure: its middle (x, y, z) and how far it reaches from its trunk */
+  crown?: [number, number, number, number];
+  /** whose bark or leaf it is: what is laid by kind (moss and lichen on a trunk, how much of a leaf light goes through) is a number in a uniform, never a shader of its own */
+  of?: 'pine' | 'birch' | 'oak' | 'aspen' | 'ash';
   /**
    * Snow on it, where it stands above the snow line (SNOW in the world's generator; 2026-10-13: "snowcapped, with
    * snowy rocks and snowy tees"). 'leaf': boughs and fronds, laden nearly all over, the more the flatter they lie.
