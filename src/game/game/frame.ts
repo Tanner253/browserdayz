@@ -300,6 +300,7 @@ export const frameMethods = {
       this.tagT = 0;
     }
     this.tickZone(dt);
+    physics.later.tick(this.s.r.camera.position);
     physics.step(dt, (h) => {
       this.garage.step(h, moveInput);
       this.down.step(h);

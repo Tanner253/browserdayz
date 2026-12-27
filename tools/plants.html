@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- The low plants (public/assets/plants, scripts/gen-undergrowth.mjs) in rows, near shape in front of far, a hand's breadth (10 cm) to a square: ?k=1.6 their size, ?only=tuft -->
+<meta charset="utf-8" />
+<style>body { margin: 0; background: #7d8a92; font: 13px sans-serif } #t span { position: absolute; color: #fff; text-shadow: 0 0 3px #000 }</style>
+<div id="t"></div>
+<script type="module">
+  import * as THREE from 'three';
+  import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+  import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+  const Q = new URLSearchParams(location.search), k = +(Q.get('k') ?? 1.6);
+  const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  r.setSize(innerWidth, innerHeight); document.body.append(r.domElement);
+  r.toneMapping = THREE.ACESFilmicToneMapping;
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.05, 60);
+  scene.background = new THREE.Color(0x8b8a72);
+  const sun = new THREE.DirectionalLight(0xffe2b8, 4); sun.position.set(-2, 2.4, 2);
+  scene.add(sun, new THREE.HemisphereLight(0xb8ccff, 0x6a6040, 1.6));
+  const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/assets/plants/plants.glb');
+  const map = await new THREE.TextureLoader().loadAsync('/assets/plants/plants.webp'); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 8;
+  const mat = new THREE.MeshStandardMaterial({ map, alphaTest: 0.42, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 1 });
+  mat.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '')); };
+  const names = []; g.scene.traverse((o) => o.isMesh && names.push(o.name || o.parent.name));
+  const sorts = [...new Set(names.map((n) => n.replace(/_\d$/, '')))].filter((n) => n.includes(Q.get('only') ?? '')), cols = Math.ceil(Math.sqrt(sorts.length * 1.6)), labels = [];
+  sorts.forEach((n, i) => {
+    const x = (i % cols) * 1.1, z = Math.floor(i / cols) * 1.5;
+    for (const lod of [0, 1]) {
+      const m = g.scene.getObjectByName(`${n}_${lod}`); if (!m) continue;
+      const o = new THREE.Mesh((m.isMesh ? m : m.children[0]).geometry, mat); m.updateWorldMatrix(true, true); o.applyMatrix4((m.isMesh ? m : m.children[0]).matrixWorld); o.scale.multiplyScalar(k); o.position.multiplyScalar(k); o.position.x += x + lod * 0.5; o.position.z += z; scene.add(o);
+    }
+    labels.push([n, new THREE.Vector3(x + 0.25, 0, z + 0.45)]);
+  });
+  const w = (cols - 1) * 1.1 + 0.5, d = (Math.ceil(sorts.length / cols) - 1) * 1.5, grid = new THREE.GridHelper(20, 200, 0x55523c, 0x77745c); scene.add(grid);
+  cam.position.set(w / 2, 1.6 + d * 0.9, d + 1.6 + w * 0.62); cam.lookAt(w / 2, 0.1, d / 2 + 0.1); cam.updateMatrixWorld();
+  for (const [n, p] of labels) { p.project(cam); const s = document.createElement('span'); s.textContent = n; s.style.left = `${((p.x + 1) / 2) * innerWidth - 20}px`; s.style.top = `${((1 - p.y) / 2) * innerHeight}px`; document.getElementById('t').append(s); }
+  r.render(scene, cam); window.__ready = true;
+</script>

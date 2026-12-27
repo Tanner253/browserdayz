@@ -23,26 +23,18 @@ import { castleLoot, castleProps } from '../sim/castle';
 import { CRATE_KINDS, SEARCHED_KINDS, markInside } from '../sim/storage';
 import { frameToWorld, planBasements, type RoomKind } from '../sim/basements';
 import { buildBasement, roomVolume, type Kit } from './basement-build';
-import { flatsPlan, hospitalLobbyPlan, hospitalPlan, hospitalWingPlan, policeCellsPlan, policeGaragePlan, policeHqPlan } from './big-buildings';
-import * as town from './town-plans';
-import * as zavod from './zavod-plans';
-import * as ozerki from './ozerki-plans';
-import { flooded, painted } from './mokroye-plans';
-import { clearWaysOut, clearWells } from './ways-out';
-import { SUNK_DEPTH, WET_DEPTH } from '../sim/mokroye';
+import { boxGeo } from './box-geo';
+import { beyond, clearWaysOut, clearWells } from './ways-out';
 import { cullBatch, letGoOnPhone } from './batch-cull';
+import { wearPiece, type WearFace, type WearHouse } from './wear-data';
+import { shellSkin } from './shell-skin';
+import { weatherGlass, weatherShell, weatherWall } from './weathering';
+import { blueprint } from './blueprints';
+import { PLATED, SLAB, T, type Blueprint, type Furn, type MatKey, type Side, type Stairs, type Usage, type WallDef, type Well } from './blueprints/types';
 
 /** where the valley begins, going east: x, metres (the green west's east edge, by the big map) */
 const VALLEY_FROM = -700;
 
-
-/** (`Gas` is not a kind of building: it is whatever stands under the gas, whatever else it is. See src/sim/gas.ts.) */
-// (2026-10-13: "a specific type of loot is in specific types of buildings". A building that is FOR something is of
-// that kind and no other: a clinic is not also a house, nor a shop, nor a shed a part of the village. They were,
-// and a clinic's shelves held hats and tins, the shop's held hatchets and Kamenka's hospital held rifles. And a
-// hospital is a kind of its own beside a clinic: "the small medical buildings should lean heavy on bandages and
-// stims and less medkits and the hospital should be medkit abundant and lots of stims".)
-export type Usage = 'Village' | 'Town' | 'Farm' | 'Industrial' | 'Military' | 'Hunting' | 'Medic' | 'Hospital' | 'Police' | 'Shop' | 'Gas' | 'Bunker' | 'First' | 'Lab' | 'Vault' | 'East';
 
 export interface LootPoint {
   x: number;
@@ -155,27 +147,20 @@ const BARREL_LID = 0.032;
 /** furniture whose loot sits on the very top of the model (height taken from the model, not hand-typed) */
 const TOP_SURFACE = new Set(['WoodenTable_01', 'painted_wooden_table', 'electric_stove', 'painted_wooden_cabinet', 'metal_office_desk', 'lab_counter', 'steel_table', 'surgical_trolley']);
 
-export type MatKey =
-  | 'plaster_ext' | 'brick_ext' | 'planks_ext' | 'planks' | 'int_plaster' | 'int_painted'
-  | 'floor_wood' | 'floor_lino' | 'floor_concrete' | 'roof_iron' | 'roof_tiles' | 'concrete' | 'trim' | 'mattress' | 'glass'
-  | 'ceiling' | 'ward_wall' | 'office_wall' | 'tile_wall' | 'steel' | 'bitumen' | 'cell_wall'
-  | 'hosp_ext' | 'ochre_ext' | 'trim_white' | 'plinth' | 'cold_steel' | 'ward_dado' | 'office_dado' | 'tile_dado' | 'cell_dado' | 'lamp'
-  | 'brick_red' | 'brick_white' | 'brick_rough' | 'plaster_grey' | 'plaster_yellow' | 'plaster_green' | 'planks_green' | 'planks_blue' | 'planks_brown'
-  | 'roof_iron_clean' | 'roof_iron_green' | 'roof_iron_red' | 'roof_slate' | 'slab' | 'paving' | 'floor_garage'
-  | 'boards_blue' | 'boards_green' | 'boards_pale' | 'lime_brick' | 'roof_green_paint' | 'church_ochre';
 
-const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?: number; /** its picture lightened so many times (a colour can only darken one) */ gain?: number; metal?: boolean; surface: Surface }> = {
-  plaster_ext: { tex: 'worn_mossy_plasterwall', tile: 3, surface: 'plaster' },
-  brick_ext: { tex: 'red_brick_plaster_patch_02', tile: 2.6, surface: 'concrete' },
-  planks_ext: { tex: 'weathered_plank_siding', tile: 2.4, surface: 'wood' },
+/** (`tile`: metres one picture covers. As big as the wall it was photographed on, by Poly Haven's own measure, since 2026-12-27: at twice that a brick was as long as a forearm.) */
+const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?: number; /** its picture lightened so many times (a colour can only darken one) */ gain?: number; surface: Surface }> = {
+  plaster_ext: { tex: 'worn_mossy_plasterwall', tile: 2.2, surface: 'plaster' },
+  brick_ext: { tex: 'red_brick_plaster_patch_02', tile: 1.5, surface: 'concrete' },
+  planks_ext: { tex: 'weathered_brown_planks', tile: 1.9, surface: 'wood' },
   planks: { tex: 'weathered_planks', tile: 2, surface: 'wood' },
-  int_plaster: { tex: 'damaged_plaster', tile: 2.6, surface: 'plaster' },
+  int_plaster: { tex: 'damaged_plaster', tile: 2.0, surface: 'plaster' },
   int_painted: { tex: 'painted_plaster_wall', tile: 2.4, color: 0xbfb8a0, surface: 'plaster' },
   floor_wood: { tex: 'wood_floor_worn', tile: 2.2, surface: 'wood' },
   floor_lino: { tex: 'old_linoleum_flooring_01', tile: 1.6, surface: 'wood' },
   floor_concrete: { tex: 'concrete_floor_worn_001', tile: 3, surface: 'concrete' },
-  roof_iron: { tex: 'rusty_corrugated_iron', tile: 2, metal: true, surface: 'metal' },
-  roof_tiles: { tex: 'clay_roof_tiles_02', tile: 2.2, surface: 'concrete' },
+  roof_iron: { tex: 'rusty_corrugated_iron', tile: 2, gain: 1.5, surface: 'metal' },
+  roof_tiles: { tex: 'clay_roof_tiles_02', tile: 2.5, surface: 'concrete' },
   concrete: { tex: 'dirty_concrete', tile: 3, surface: 'concrete' },
   trim: { tex: 'weathered_planks', tile: 1.2, color: 0x9a8f7c, surface: 'wood' },
   // (what lies on a bed's springs: old ticking, the colour of it and no more)
@@ -190,7 +175,7 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   // where it is washed down (theatre, morgue, the cells' passage): cold and near white
   tile_wall: { tex: 'painted_plaster_wall', tile: 1.6, color: 0xc4cdcc, surface: 'plaster' },
   // a cell's: grey-blue to the height of a man
-  cell_wall: { tex: 'damaged_plaster', tile: 2.2, color: 0x8f9aa3, surface: 'plaster' },
+  cell_wall: { tex: 'damaged_plaster', tile: 2.0, color: 0x8f9aa3, surface: 'plaster' },
   // bars, vents, a tank, a mast
   // (painted steel: there is no picture of bare plate among the ones the game has)
   steel: { tex: 'painted_plaster_wall', tile: 1.2, color: 0x565d63, surface: 'metal' },
@@ -207,13 +192,13 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   // what stands proud of such a wall, painted white once: bands, the surrounds of windows, pilasters
   trim_white: { tex: 'painted_plaster_wall', tile: 2.2, color: 0xe7e2d2, surface: 'plaster' },
   // the foot of the wall: rendered and painted grey
-  plinth: { tex: 'grey_plaster_02', tile: 2.6, color: 0x9d9b93, surface: 'concrete' },
+  plinth: { tex: 'grey_plaster_02', tile: 1.8, color: 0x9d9b93, surface: 'concrete' },
   // the lower part of an inside wall, in oil paint, to the height of a shoulder: what a ward, an office, a washed-down
   // room and a cell had
   ward_dado: { tex: 'painted_plaster_wall', tile: 2.4, color: 0x6e8f78, surface: 'plaster' },
   office_dado: { tex: 'painted_plaster_wall', tile: 2.4, color: 0x8b7a56, surface: 'plaster' },
   tile_dado: { tex: 'painted_plaster_wall', tile: 1.6, color: 0x93abb0, surface: 'plaster' },
-  cell_dado: { tex: 'damaged_plaster', tile: 2.2, color: 0x596672, surface: 'plaster' },
+  cell_dado: { tex: 'damaged_plaster', tile: 2.0, color: 0x596672, surface: 'plaster' },
   // the casing of the morgue's cold chambers: sheet steel, bare
   cold_steel: { tex: 'painted_plaster_wall', tile: 1.6, color: 0xc4c8ca, surface: 'metal' },
   // the box of a ceiling light, its tubes long dead
@@ -222,34 +207,34 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   // textures". Ten more pictures (scripts/assets.config.mjs), and what a house is faced and roofed with is its own:
   // see SKINS.)
   // brick: new and red, whitewashed, rendered and coming through
-  brick_red: { tex: 'red_brick_03', tile: 2.4, surface: 'concrete' },
-  brick_white: { tex: 'white_bricks', tile: 2.6, surface: 'concrete' },
-  brick_rough: { tex: 'rough_plaster_brick_02', tile: 2.8, surface: 'concrete' },
+  brick_red: { tex: 'red_brick_03', tile: 1.05, surface: 'concrete' },
+  brick_white: { tex: 'white_bricks', tile: 1.7, surface: 'concrete' },
+  brick_rough: { tex: 'rough_plaster_brick_02', tile: 1.7, surface: 'concrete' },
   // plaster: bare, and distempered yellow or green
-  plaster_grey: { tex: 'grey_plaster_02', tile: 3, surface: 'plaster' },
-  // (the two painted ones on the plain plaster: the bare one's stains show through paint as spots)
-  plaster_yellow: { tex: 'painted_plaster_wall', tile: 3, color: 0xf6e3a4, surface: 'plaster' },
-  plaster_green: { tex: 'painted_plaster_wall', tile: 3, color: 0xc3d8b8, surface: 'plaster' },
+  plaster_grey: { tex: 'grey_plaster_02', tile: 2.0, surface: 'plaster' },
+  // (the two painted ones, an ochre plaster that has fallen in plates and an old blue limewash: 2026-12-27)
+  plaster_yellow: { tex: 'rough_plaster_broken', tile: 2.2, gain: 1.15, surface: 'plaster' },
+  plaster_green: { tex: 'blue_plaster_weathered', tile: 2.4, surface: 'plaster' },
   // boards: painted, as a village's houses are
-  planks_green: { tex: 'weathered_plank_siding', tile: 2.4, color: 0x9fb592, surface: 'wood' },
-  planks_blue: { tex: 'weathered_plank_siding', tile: 2.4, color: 0x9db3c4, surface: 'wood' },
-  planks_brown: { tex: 'weathered_plank_siding', tile: 2.4, color: 0xc49a72, surface: 'wood' },
+  planks_green: { tex: 'weathered_brown_planks', tile: 1.9, color: 0x9fbf9a, gain: 1.25, surface: 'wood' },
+  planks_blue: { tex: 'weathered_brown_planks', tile: 1.9, color: 0x93b4cc, gain: 1.3, surface: 'wood' },
+  planks_brown: { tex: 'weathered_brown_planks', tile: 1.9, color: 0xd9b18c, gain: 1.1, surface: 'wood' },
   // (2026-10-16, the new towns' log houses: boards painted as these villages paint them, and a shed's pale ones)
-  boards_blue: { tex: 'blue_painted_planks', tile: 2.4, surface: 'wood' },
-  boards_green: { tex: 'green_rough_planks', tile: 2.4, surface: 'wood' },
-  boards_pale: { tex: 'distressed_painted_planks', tile: 2.4, surface: 'wood' },
+  boards_blue: { tex: 'blue_painted_planks', tile: 1.2, surface: 'wood' },
+  boards_green: { tex: 'green_rough_planks', tile: 1.1, surface: 'wood' },
+  boards_pale: { tex: 'distressed_painted_planks', tile: 1.6, surface: 'wood' },
   // (the monastery's: old limewash, the brick showing where it has fallen. It was white_bricks, which read as grey
   // rubble in the game's light; the owner, 2026-10-23: "its ugly its textures around the walls dont look good")
-  lime_brick: { tex: 'damaged_plaster', tile: 3.4, gain: 1.3, surface: 'plaster' },
+  lime_brick: { tex: 'damaged_plaster', tile: 2.2, gain: 1.3, surface: 'plaster' },
   // sheet iron not yet rusted through: bare, and painted
-  roof_iron_clean: { tex: 'corrugated_iron', tile: 2, metal: true, surface: 'metal' },
-  roof_iron_green: { tex: 'corrugated_iron', tile: 2, color: 0x7f9a7c, metal: true, surface: 'metal' },
-  roof_iron_red: { tex: 'corrugated_iron', tile: 2, color: 0xa3604f, metal: true, surface: 'metal' },
+  roof_iron_clean: { tex: 'worn_corrugated_iron', tile: 1.5, surface: 'metal' },
+  roof_iron_green: { tex: 'worn_corrugated_iron', tile: 1.5, color: 0x86b08a, gain: 1.15, surface: 'metal' },
+  roof_iron_red: { tex: 'worn_corrugated_iron', tile: 1.5, color: 0xc4644c, gain: 1.15, surface: 'metal' },
   // (the cathedral's: ochre limewash, its piers, bands and window surrounds white, as these churches are painted)
   church_ochre: { tex: 'painted_plaster_wall', tile: 3.2, color: 0xeccc8a, surface: 'plaster' },
   // (the monastery's: sheet iron painted green, as these churches' roofs are; bare metal with the sky in it came out black)
-  roof_green_paint: { tex: 'corrugated_iron', tile: 2, color: 0x739f80, surface: 'metal' },
-  roof_slate: { tex: 'grey_roof_tiles_02', tile: 2.2, surface: 'concrete' },
+  roof_green_paint: { tex: 'worn_corrugated_iron', tile: 1.5, color: 0x74ad88, gain: 1.15, surface: 'metal' },
+  roof_slate: { tex: 'grey_roof_tiles_02', tile: 1.9, surface: 'concrete' },
   // the slabs of a wall round a yard; what is laid before a door; a garage's floor
   slab: { tex: 'concrete_panels', tile: 2.5, color: 0xb9b6ad, surface: 'concrete' },
   paving: { tex: 'concrete_tiles_02', tile: 1.6, surface: 'concrete' },
@@ -285,8 +270,6 @@ function reskin(bp: Blueprint, seed: number): Blueprint {
 const DADO = 1.45;
 /** how far under its floor a door's step reaches down to the ground at most */
 const STEP_DOWN = 0.6;
-/** what is big enough, and plain enough, for its picture to be seen coming round again */
-const MACRO = new Set<MatKey>(['plaster_ext', 'brick_ext', 'planks_ext', 'int_plaster', 'int_painted', 'floor_concrete', 'roof_iron', 'roof_tiles', 'concrete', 'ceiling', 'ward_wall', 'office_wall', 'tile_wall', 'cell_wall', 'bitumen', 'hosp_ext', 'ochre_ext', 'plinth', 'ward_dado', 'office_dado', 'tile_dado', 'cell_dado', 'lime_brick', 'church_ochre']);
 /** a slow change of tone by where in the world a thing is (see `material`) */
 export const macroTone = (shader: { vertexShader: string; fragmentShader: string }) => {
   shader.vertexShader = shader.vertexShader
@@ -318,877 +301,17 @@ float macroNoise( vec3 p ) {
     );
 };
 
-export interface Opening {
-  a: number; // start along wall (building-local coordinate on the wall axis)
-  b: number;
-  bottom: number;
-  top: number;
-  /** (`grille`: bars from `bottom` to `top`, as a cell has: a body does not pass, the eye and a shot do) */
-  kind: 'door' | 'window' | 'gap' | 'grille';
-  /** a window boarded up from outside: planks nailed across it, and no glass left in it */
-  boards?: boolean;
-  /** a window with bars over it outside */
-  bars?: boolean;
-  /** it leads into another part of the same building (see Blueprint.joined), not out of doors: no step before it */
-  join?: boolean;
-}
-
-/**
- * What the outside of a building has on it beside its walls: everything that makes a wall a face. All of it stands
- * a hair proud of the wall it is on, and no face of any of it lies in a face of anything else.
- */
-export interface Dress {
-  /** the foot of the wall: how high, and of what */
-  plinth?: { h: number; key: MatKey };
-  /** a band round the building at every floor, and one under the wall round the roof */
-  bands?: MatKey;
-  /** a lintel over every window and a sill under it */
-  trim?: MatKey;
-  /** flat piers up the face, from the plinth to the top: where along each side (the building's own x, or z for its ends), how wide */
-  piers?: { front?: number[]; back?: number[]; left?: number[]; right?: number[]; w: number; key: MatKey };
-  /** inside: which paint has which oil paint under it, to the height of a shoulder */
-  dado?: Partial<Record<MatKey, MatKey>>;
-}
-
-export interface WallDef {
-  side: 'front' | 'back' | 'left' | 'right' | 'inner';
-  from?: [number, number];
-  to?: [number, number];
-  ext: MatKey;
-  int: MatKey;
-  openings: Opening[];
-  /** added after the map's dice were cast: its doors are hung shut and throw none (a door's two throws moved every yard after them) */
-  still?: boolean;
-  /**
-   * Stretches of an outside wall that another part of the same building stands against on this floor (the
-   * building's own measure along the wall): the wall is there, and nothing of its face is put on them.
-   */
-  covered?: [number, number][];
-}
-
-export type Side = 'front' | 'back' | 'left' | 'right';
-
-export interface Furn {
-  id: string;
-  x: number;
-  z: number;
-  rot: number;
-  scale?: number;
-  y?: number;
-  /** a rack (see RACKS): the boards of it that a thing is kept on, counted from the lowest (0) */
-  on?: number[];
-}
-
-/** A floor above the ground one: its own walls, what stands in it and what is found there (heights from its own floor). */
-export interface Upper {
-  h: number;
-  int: MatKey;
-  floor: MatKey;
-  walls: WallDef[];
-  furniture: Furn[];
-  loot: [number, number, number][];
-}
-
-/** A straight flight of stairs along z: x0 to x1 wide, its foot at z = foot on the floor, its head at z = top on the floor above. */
-export interface Stairs {
-  x0: number;
-  x1: number;
-  foot: number;
-  top: number;
-}
-
-/** A floor above the ground one, in a building of several (see Blueprint.levels). */
-export interface Level extends Upper {
-  /** what is kept on this floor, where that is not what the building at large is for */
-  usage?: Usage[];
-}
-
-/**
- * A stairwell, the same on every floor: out from the floor along z to a landing half way up, and back beside
- * the way out to the floor above. `x0`..`x1` is how wide it is (each half flight a little under half of that);
- * `land` is the z at which the flights leave a floor and come to the next, `far` the z of the well's far end,
- * where the landing is. It goes from the ground to the roof, or only as far as the floor numbered `upTo` (1 is
- * the first above the ground).
- */
-export interface Well {
-  x0: number;
-  x1: number;
-  land: number;
-  far: number;
-  upTo?: number;
-}
-
-/** A flat roof that is walked on: a wall round its edge, and a room over the head of each stair. */
-export interface Deck {
-  /** how high the wall round the edge stands over the roof */
-  parapet: number;
-  /** how high the rooms on it are, and their walls (side 'inner': the roof has no sides of its own) */
-  h: number;
-  walls: WallDef[];
-  /** the roof of each of those rooms */
-  roofs: { x0: number; x1: number; z0: number; z1: number }[];
-  /** plain shapes that stand on it (a vent, a tank, a mast): heights from the roof */
-  boxes: { key: MatKey; x0: number; x1: number; y0: number; y1: number; z0: number; z1: number; soft?: boolean }[];
-  furniture: Furn[];
-  loot: [number, number, number][];
-  usage?: Usage[];
-  /** places on it that always hold a thing: which thing, and which of `loot` (by its x and z) */
-  keeps?: { id: string; x: number; z: number }[];
-  /** where the wall round its edge is left out: the way onto another roof beside it, or onto stairs outside */
-  open?: { side: Side; a: number; b: number }[];
-}
-
-/**
- * Stairs of steel outside a wall, for getting out by: a landing at the door of every floor above the ground, and
- * between one landing and the next two half flights that turn on a landing of their own, the lower under the
- * upper. `at`: where along the wall the doors are (the building's own measure); `dir`: which way along the wall
- * the flights run from the doors (1: the way the measure grows); `floors`: how many floors above the ground have
- * a door onto it; `roof`: it goes on up to the roof (whose wall is left open there: see Deck.open).
- */
-export interface Escape {
-  side: Side;
-  at: number;
-  dir: 1 | -1;
-  floors: number;
-  roof?: boolean;
-}
-
-/** Shapes inside a floor that are not walls: bars, a counter, a plinth. Heights from that floor. */
-export interface Fitting { key: MatKey; x0: number; x1: number; y0: number; y1: number; z0: number; z1: number; soft?: boolean; glass?: boolean }
-
-export interface Blueprint {
-  w: number;
-  d: number;
-  h: number;
-  upper?: Upper;
-  stairs?: Stairs;
-  /**
-   * The floors above the ground one, where there are more than one of them (or a roof that is walked on): then
-   * `upper` and `stairs` are not used. With `wells` for the stairs between them and `deck` for the roof.
-   */
-  levels?: Level[];
-  wells?: Well[];
-  deck?: Deck;
-  /** bars, counters and the like: by floor (0 is the ground) */
-  fittings?: { level: number; list: Fitting[] }[];
-  /** what its outside is called over its door: where the board hangs, and what it says */
-  /** (`out`: how far before the wall, when it stands on something built out from it; `size`: how many times the usual board) */
-  sign?: { x: number; y: number; text: string; sub: string; board?: string; ink?: string; out?: number; size?: number };
-  /** what its outside has on it beside its walls (see Dress) */
-  dress?: Dress;
-  /**
-   * The sides it has no wall on, because it is one part of a building of several and another part's wall is there
-   * (2026-10-12: "i dont like the rigid box style we have, can we not come up with more creative layouts?"). A
-   * building that is not one box is several of these stood against one another, their floors at one height: a
-   * wing has no wall where it meets the block it is a wing of, its floors run on to that block's wall, and the way
-   * between the two is a door in that wall (an Opening with `join`).
-   */
-  joined?: Side[];
-  /** stairs of steel outside it (see Escape) */
-  escapes?: Escape[];
-  ext: MatKey;
-  int: MatKey;
-  floor: MatKey;
-  roof: MatKey;
-  roofType: 'gable' | 'shed' | 'flat';
-  /**
-   * Its outside is a model (walls, plinth, roof): none of that is made here, only what a model that is a
-   * shell has not got. The inside faces of its walls, its floor and ceiling, glass, doors, and what stops a body.
-   * `lift`: how far the model's own ground is under the floor. `ridge`, `eave`: how high over the floor the top of
-   * its roof is, in the middle and at its edge, and `out`: how far from the middle that edge is.
-   */
-  shell?: { model: string; lift: number; ridge: number; eave: number; out: number };
-  /**
-   * It is ALL a model's, inside and out: rooms, floors, stairs. Nothing of it is made here but the ground under
-   * it, doors hung in its doorways, and its places for things; what stops a body and a shot is the model's own
-   * triangles (made when it is built). `lift`: how far the model's own ground is under its ground floor.
-   * `floors`: how high each floor is over the ground one (a place for a thing at one of those heights lies on that
-   * floor). `doors`: a leaf hung at [x, y, z] (its hinge, on the sill), turned `rot`, `w` wide and `h` high.
-   */
-  whole?: {
-    model: string; lift: number; surface: Surface; floors: number[]; doors: { x: number; y: number; z: number; rot: number; w: number; h: number }[];
-    /** rooms that stand off the model's own feet (a house on piles): how high, and each one's plan [x0, x1, z0, z1] (see `seatDrop`) */
-    off?: { y: number; rooms: [number, number, number, number][] };
-  };
-  walls: WallDef[];
-  furniture: Furn[];
-  loot: [number, number, number][];
-  usage: Usage[];
-}
-
-const T = 0.2; // wall thickness
-/** a door's `leaf` when it is steel, where a container's is 0 or 1 */
-const PLATED = 2;
-/** how thick the floor between two storeys is */
-const SLAB = 0.2;
-
-const win = (a: number, b: number, bottom = 0.9, top = 2.05): Opening => ({ a, b, bottom, top, kind: 'window' });
-const door = (a: number, b: number, top = 2.1): Opening => ({ a, b, bottom: 0, top, kind: 'door' });
-const gap = (a: number, b: number, top = 2.1): Opening => ({ a, b, bottom: 0, top, kind: 'gap' });
-
-function blueprint(type: BuildingPlot['type'], rng: RNG): Blueprint {
-  const ext = rng.chance(0.5) ? 'plaster_ext' : 'brick_ext';
-  switch (type) {
-    // (the new towns', each drawn up for its place: see src/world/town-plans.ts)
-    case 'cathedral': return town.cathedralPlan();
-    case 'cathedral_arm': return town.cathedralArmPlan();
-    case 'cathedral_apse': return town.cathedralApsePlan();
-    case 'belfry': return town.belfryPlan();
-    case 'cells': return town.cellsPlan();
-    case 'refectory': return town.refectoryPlan();
-    case 'abbot': return town.abbotPlan();
-    case 'tavern': return town.tavernPlan();
-    case 'merchant': return town.merchantPlan();
-    case 'smithy': return town.smithyPlan();
-    case 'izba': return town.izbaPlan(rng);
-    case 'izba_two': return town.izbaTwoPlan(rng);
-    case 'chapel': return town.chapelPlan();
-    case 'sawmill': return town.sawmillPlan();
-    case 'izba_wet': return flooded(town.izbaPlan(rng), WET_DEPTH);
-    case 'barn_sunk': return painted(flooded(blueprint('barn', rng), SUNK_DEPTH), 'boards_pale');
-    case 'boathouse': return ozerki.boathousePlan();
-    case 'smokehouse': return ozerki.smokehousePlan();
-    case 'works_hall': return zavod.hallPlan();
-    case 'works_office': return zavod.officePlan();
-    case 'zavod_flats': return zavod.flatsPlan();
-    case 'house_small':
-      return {
-        w: 8, d: 6.5, h: 2.8, ext, int: 'int_painted', floor: rng.chance(0.5) ? 'floor_wood' : 'floor_lino',
-        roof: rng.chance(0.6) ? 'roof_tiles' : 'roof_iron', roofType: 'gable',
-        walls: [
-          { side: 'front', ext, int: 'int_painted', openings: [door(-2.1, -1.1), win(1.5, 2.6)] },
-          { side: 'back', ext, int: 'int_painted', openings: [win(-2.6, -1.5), win(1.6, 2.7)] },
-          { side: 'left', ext, int: 'int_painted', openings: [win(-0.6, 0.5)] },
-          { side: 'right', ext, int: 'int_painted', openings: [win(-0.3, 0.8)] },
-          { side: 'inner', from: [0.4, -3.05], to: [0.4, 3.05], ext: 'int_plaster', int: 'int_painted', openings: [door(-0.25, 0.7)] },
-          // a closet in the corner of the bedroom, a door on it: room for one to stand in with the door shut
-          { side: 'inner', from: [1.4, -3.05], to: [1.4, -1.95], ext: 'int_plaster', int: 'int_painted', openings: [door(-2.9, -2.1)], still: true },
-          { side: 'inner', from: [0.5, -1.85], to: [1.5, -1.85], ext: 'int_plaster', int: 'int_painted', openings: [] },
-        ],
-        furniture: [
-          { id: 'electric_stove', x: -3.4, z: -2.68, rot: 0 },
-          { id: 'painted_wooden_cabinet', x: -3.45, z: -1.7, rot: Math.PI / 2 },
-          { id: 'WoodenTable_01', x: -1.7, z: -0.5, rot: 0 },
-          { id: 'painted_wooden_chair_01', x: -1.5, z: 0.15, rot: Math.PI },
-          { id: 'painted_wooden_chair_01', x: -2.3, z: -1.2, rot: 0.2 },
-          { id: 'scandinavian_masonry_heater', x: -3.15, z: 2.3, rot: Math.PI / 2 },
-          { id: 'old_bed_frame', x: 3.25, z: -2.0, rot: 0 },
-          { id: 'wooden_bookshelf_worn', x: 3.48, z: 2.2, rot: -Math.PI / 2 },
-          { id: 'Shelf_01', x: 1.0, z: 2.9, rot: Math.PI },
-        ],
-        loot: [
-          [-3.4, 0.88, -2.68], [-3.45, 1.2, -1.7], [-1.9, 0.57, -0.5], [-1.3, 0.57, -0.5],
-          [3.25, 0.48, -1.6], [3.45, 0.56, 2.2], [3.45, 1.02, 2.2], [1.0, 0.44, 2.92], [1.0, 1.24, 2.92],
-          [-0.4, 0.02, 2.2], [2.0, 0.02, 0.5],
-        ],
-        usage: ['Village', 'Town'],
-      };
-    case 'house_brick':
-      return {
-        w: 10.5, d: 7.5, h: 2.9, ext: 'brick_ext', int: 'int_plaster', floor: 'floor_lino',
-        roof: 'roof_iron', roofType: 'gable',
-        walls: [
-          { side: 'front', ext: 'brick_ext', int: 'int_plaster', openings: [win(-4.2, -3.0), door(-0.4, 0.6), win(3.0, 4.2)] },
-          { side: 'back', ext: 'brick_ext', int: 'int_plaster', openings: [win(-4.0, -2.8), win(-0.6, 0.6), door(3.0, 4.0)] },
-          { side: 'left', ext: 'brick_ext', int: 'int_plaster', openings: [win(-0.6, 0.6)] },
-          { side: 'right', ext: 'brick_ext', int: 'int_plaster', openings: [win(0.4, 1.6)] },
-          { side: 'inner', from: [-1.6, -3.55], to: [-1.6, 3.55], ext: 'int_plaster', int: 'int_plaster', openings: [door(0.55, 1.5)] },
-          { side: 'inner', from: [2.0, -3.55], to: [2.0, 3.55], ext: 'int_plaster', int: 'int_plaster', openings: [door(-1.5, -0.55)] },
-          // a closet in the corner of the bedroom, a door on it: room for one to stand in with the door shut
-          { side: 'inner', from: [-2.6, -3.55], to: [-2.6, -2.45], ext: 'int_plaster', int: 'int_plaster', openings: [door(-3.4, -2.6)], still: true },
-          { side: 'inner', from: [-2.7, -2.35], to: [-1.7, -2.35], ext: 'int_plaster', int: 'int_plaster', openings: [] },
-        ],
-        furniture: [
-          { id: 'old_bed_frame', x: -4.5, z: -2.45, rot: 0 },
-          { id: 'painted_wooden_cabinet', x: -2.45, z: 3.2, rot: Math.PI },
-          { id: 'wooden_bookshelf_worn', x: -4.76, z: 2.0, rot: Math.PI / 2 },
-          { id: 'WoodenTable_01', x: 0.2, z: -0.9, rot: 0 },
-          { id: 'painted_wooden_chair_01', x: 0.6, z: -0.25, rot: Math.PI },
-          { id: 'painted_wooden_chair_01', x: -0.4, z: -1.6, rot: 0 },
-          { id: 'Television_01', x: -1.2, z: 2.9, rot: Math.PI * 0.85 },
-          { id: 'Shelf_01', x: 1.3, z: -3.4, rot: 0 },
-          { id: 'electric_stove', x: 4.65, z: -3.18, rot: 0 },
-          { id: 'steel_frame_shelves_01', x: 2.38, z: 2.5, rot: Math.PI / 2, scale: 0.1 },
-          { id: 'scandinavian_masonry_heater', x: 4.35, z: 2.8, rot: -Math.PI / 2 },
-        ],
-        loot: [
-          [-4.5, 0.48, -2.0], [-2.45, 1.2, 3.2], [-4.76, 0.56, 2.0], [-4.76, 1.02, 2.0],
-          [0.0, 0.57, -0.9], [0.5, 0.57, -0.9], [1.3, 0.44, -3.45], [1.3, 1.24, -3.45],
-          [4.65, 0.88, -3.18], [2.4, 0.14, 2.5], [2.4, 0.74, 2.5], [2.4, 1.34, 2.5],
-          [-3.3, 0.02, 0.3], [3.4, 0.02, 0.6],
-        ],
-        usage: ['Village', 'Town'],
-      };
-    case 'barn':
-      return {
-        w: 12, d: 8, h: 4, ext: 'planks_ext', int: 'planks', floor: 'floor_concrete', roof: 'roof_iron', roofType: 'gable',
-        walls: [
-          { side: 'front', ext: 'planks_ext', int: 'planks', openings: [gap(-1.7, 1.7, 3.3)] },
-          { side: 'back', ext: 'planks_ext', int: 'planks', openings: [win(-3, -2, 2.5, 3.3), win(2, 3, 2.5, 3.3)] },
-          { side: 'left', ext: 'planks_ext', int: 'planks', openings: [win(-0.5, 0.5, 2.5, 3.3)] },
-          { side: 'right', ext: 'planks_ext', int: 'planks', openings: [door(-2.6, -1.6)] },
-        ],
-        furniture: [
-          { id: 'steel_frame_shelves_01', x: -4.2, z: -3.5, rot: 0, scale: 0.1 },
-          { id: 'steel_frame_shelves_01', x: 4.2, z: -3.5, rot: 0, scale: 0.1 },
-          { id: 'wooden_crate_01', x: -5.0, z: 2.6, rot: 0.3 },
-          { id: 'wooden_crate_01', x: -4.4, z: 1.5, rot: -0.2 },
-          { id: 'Barrel_01', x: 5.1, z: 3.1, rot: 0 },
-          { id: 'barrel_03', x: 4.3, z: 3.2, rot: 1.2 },
-          { id: 'old_tyre', x: 5.0, z: -0.6, rot: 0, y: 0.08 },
-          ...(rng.chance(0.45) ? [{ id: 'covered_car', x: 0.2, z: 0.4, rot: 0.04 }] : []),
-          // (2026-10-13: a long rack against the back wall, under the high windows, with what was stored on it)
-          { id: 'rack_wide', x: -1.6, z: -3.47, rot: 0, on: [1] },
-        ],
-        loot: [
-          [-4.2, 0.14, -3.5], [-4.2, 0.74, -3.5], [-4.2, 1.34, -3.5], [4.2, 0.14, -3.5], [4.2, 0.74, -3.5], [4.2, 1.34, -3.5],
-          [-5.0, 0.37, 2.6], [-4.4, 0.37, 1.5], [-2.5, 0.02, -1.0], [2.8, 0.02, 1.8],
-        ],
-        usage: ['Farm', 'Industrial'],
-      };
-    case 'townhouse':
-      // The brick block of two floors (a download: `house_interior` in scripts/assets.config.mjs), all of it the
-      // model's: one room a floor in the shape of a cross, a stair that turns on itself, a balcony over the front
-      // door. Measured from its file: floors at 0.18 and 3.474 over its own ground, doorways where the leaves hang.
-      return {
-        w: 11.32, d: 14.6, h: 3.1, ext: 'brick_ext', int: 'int_plaster', floor: 'floor_wood', roof: 'roof_iron', roofType: 'flat',
-        whole: {
-          model: 'house_interior', lift: 0.18, surface: 'concrete', floors: [3.294, 3.302],
-          doors: [
-            // (the front doorway is as wide as a pair of doors: a leaf hung on each jamb)
-            { x: -3.88, y: 0, z: -3.346, rot: -Math.PI / 2, w: 0.915, h: 2.17 },
-            { x: -3.88, y: 0, z: -1.504, rot: Math.PI / 2, w: 0.915, h: 2.17 },
-            // the side door, and the one out onto the balcony
-            { x: 3.873, y: 0, z: 4.956, rot: -Math.PI / 2, w: 1.05, h: 2.17 },
-            { x: -3.88, y: 3.294, z: -4.508, rot: -Math.PI / 2, w: 1.05, h: 2.14 },
-          ],
-        },
-        walls: [],
-        furniture: [
-          { id: 'WoodenTable_01', x: 0.6, z: -5.6, rot: 0 },
-          { id: 'painted_wooden_chair_01', x: 0.2, z: -4.95, rot: Math.PI },
-          { id: 'painted_wooden_chair_01', x: 1.0, z: -6.25, rot: 0 },
-          // ("the white shelves clip through the walls on the 2 store red birck buildings of kamenka", 2026-10-12.
-          // Two things were wrong, both found by rays through the model's own file (assets-src/_wf/me/ray-at.mjs).
-          // A thing is stood by its middle, so a shelf a quarter of a metre deep with its middle at 7.02 had its
-          // back half in a wall whose inner face is at 7.038. And the walls at the two ends are mostly window: the
-          // cabinet stood across one, and the shelf upstairs filled the metre between two, frame to frame. Each is
-          // now against a stretch of wall with nothing in it: the shelf beside the front window, the cabinet on
-          // the side wall of the back room, the shelf upstairs on the other side wall of the room over it.)
-          { id: 'painted_wooden_cabinet', x: -1.9, z: -6.1, rot: Math.PI / 2 },
-          { id: 'Shelf_01', x: -1.68, z: 6.9, rot: Math.PI },
-          // upstairs
-          { id: 'old_bed_frame', x: -1.6, z: -5.95, rot: 0, y: 3.294 },
-          { id: 'old_bed_frame', x: 4.65, z: -4.3, rot: 0, y: 3.294 },
-          { id: 'painted_wooden_cabinet', x: 0.78, z: 6.72, rot: Math.PI, y: 3.294 },
-          { id: 'Shelf_01', x: 3.68, z: -6.2, rot: -Math.PI / 2, y: 3.294 },
-        ],
-        loot: [
-          [0.3, 0.57, -5.6], [0.9, 0.57, -5.6], [-1.9, 1.2, -6.1], [-1.68, 0.44, 6.9], [-1.68, 1.24, 6.9],
-          [2.6, 0.02, -6.3], [-1.4, 0.02, 1.7], [3.1, 0.02, 6.4],
-          [-1.6, 3.774, -5.55], [4.65, 3.774, -3.9], [0.78, 4.494, 6.72], [3.68, 3.734, -6.2], [3.68, 4.534, -6.2],
-          [-3.0, 3.314, -4.8], [0.3, 3.314, 3.1], [3.0, 3.314, 6.3],
-        ],
-        usage: ['Town', 'Village'],
-      };
-    case 'shanty':
-      // The plank house on piles (a download: `shanty_mansion`), all of it the model's: two rooms off the ground
-      // with a way under between them, a floor over the whole, and decks on the roof. Its floors are 0.65, 3.35 and
-      // 6.49 m over its own ground; it stands 0.3 m into the pad, so that the feet of its ramps are on the ground.
-      return {
-        w: 9.82, d: 15.8, h: 2.7, ext: 'planks_ext', int: 'planks', floor: 'floor_wood', roof: 'roof_iron', roofType: 'flat',
-        whole: {
-          model: 'shanty_mansion', lift: 0.3, surface: 'wood', floors: [0.351, 3.052, 2.962, 6.19, 6.08], doors: [],
-          // (the two rooms' undersides, 0.25 m over the feet of its legs and ramps: progress/kamenka-textures/underside.mjs)
-          off: { y: 0.25, rooms: [[-2.88, 4.76, -7.64, -4.08], [-2.88, 4.75, 1.58, 7.9]] },
-        },
-        walls: [],
-        furniture: [],
-        loot: [
-          [-1.9, 0.371, -6.4], [3.6, 0.371, -5.9], [-1.4, 0.371, 3.1], [3.6, 0.371, 4.1],
-          // (measured in the game, a ray down from each: its first floor is boards at two heights nine centimetres apart)
-          [-0.9, 3.072, -6.4], [3.6, 2.982, -3.4], [-1.4, 2.982, -0.4], [3.1, 2.982, -0.9], [2.1, 3.072, 3.6], [3.6, 3.012, 6.6],
-          // (These two lay on the decks on the roof, which nothing leads up to: "spawns loot on the roof but theres
-          // no way to get to the roof", 2026-10-12. They are on the first floor now, where the model's own file says
-          // there is floor at that height and a roof over it: assets-src/_wf/me/floor-at.mjs. Two places still, and
-          // in the same turn, so that every place after them keeps its number.)
-          [3.35, 2.982, -2.15], [-1.4, 2.982, 1.5],
-        ],
-        usage: ['Hunting', 'Industrial'],
-      };
-    case 'tent':
-      // The army's tent (a download: `tent_military`), all of it the model's: canvas on a frame, one room, six
-      // windows, and its doorway in the end that is this building's front. It has no floor but the ground. Cots
-      // down one side, a table and the cases down the other. (Its walls lean in: nothing stands within half a
-      // metre of them.)
-      return {
-        w: 6.3, d: 8.5, h: 2.2, ext: 'planks_ext', int: 'planks', floor: 'floor_wood', roof: 'roof_iron', roofType: 'flat',
-        whole: { model: 'tent_military', lift: 0, surface: 'cloth', floors: [], doors: [] },
-        walls: [],
-        furniture: [
-          { id: 'old_bed_frame', x: -1.55, z: -2.9, rot: 0 },
-          { id: 'old_bed_frame', x: -1.55, z: -0.5, rot: 0 },
-          { id: 'old_bed_frame', x: 1.55, z: -2.9, rot: 0 },
-          { id: 'WoodenTable_01', x: 1.75, z: 0.3, rot: Math.PI / 2 },
-          { id: 'weapons_case', x: 1.5, z: 2.2, rot: 0.25 },
-        ],
-        loot: [
-          [-1.55, 0.5, -2.9], [-1.55, 0.5, -0.5], [1.55, 0.5, -2.9], [1.75, 0.57, 0.0], [1.75, 0.57, 0.6],
-          [0, 0.02, -3.3], [-1.5, 0.02, 1.6], [0.1, 0.02, 0.4],
-        ],
-        usage: ['Military'],
-      };
-    case 'hut': {
-      // The long hut: a room of beds, and at the end the door is in, a lobby with a store room off it under the
-      // one small high window. The openings are the model's own, to the millimetre (see `old_barrack` in
-      // scripts/assets.config.mjs): where its picture of a window was there is a window, and a door where its door was.
-      const four = [win(-5.549, -4.371, 0.833, 2.178), win(-3.1, -1.922, 0.833, 2.178), win(-0.651, 0.527, 0.833, 2.178), win(1.798, 2.977, 0.833, 2.178)];
-      return {
-        w: 13.52, d: 4.96, h: 2.3, ext: 'plaster_ext', int: 'int_plaster', floor: 'floor_wood', roof: 'roof_iron', roofType: 'gable',
-        shell: { model: 'old_barrack', lift: 0.23, ridge: 3.33, eave: 2.22, out: 3.4 },
-        walls: [
-          { side: 'front', ext: 'plaster_ext', int: 'int_plaster', openings: [...four, win(4.248, 5.426, 1.711, 2.178)] },
-          { side: 'back', ext: 'plaster_ext', int: 'int_plaster', openings: [...four, win(4.248, 5.426, 0.833, 2.178)] },
-          { side: 'left', ext: 'plaster_ext', int: 'int_plaster', openings: [] },
-          { side: 'right', ext: 'plaster_ext', int: 'int_plaster', openings: [door(-1.79, -0.913, 2.003)] },
-          { side: 'inner', from: [3.6, -2.28], to: [3.6, 2.28], ext: 'int_plaster', int: 'int_plaster', openings: [door(-0.9, 0.0)] },
-          { side: 'inner', from: [3.7, 0.9], to: [6.56, 0.9], ext: 'int_plaster', int: 'int_plaster', openings: [door(4.0, 4.9)] },
-        ],
-        furniture: [
-          { id: 'old_bed_frame', x: -5.95, z: -1.25, rot: 0 },
-          { id: 'old_bed_frame', x: -4.35, z: -1.25, rot: 0 },
-          { id: 'old_bed_frame', x: -2.75, z: -1.25, rot: 0 },
-          { id: 'old_bed_frame', x: -1.15, z: -1.25, rot: 0 },
-          { id: 'old_bed_frame', x: 0.45, z: -1.25, rot: 0 },
-          { id: 'old_bed_frame', x: 2.05, z: -1.25, rot: 0 },
-          { id: 'painted_wooden_cabinet', x: -6.26, z: 1.2, rot: Math.PI / 2 },
-          { id: 'Shelf_01', x: -3.73, z: 2.14, rot: Math.PI },
-          { id: 'WoodenTable_01', x: -0.9, z: 1.5, rot: 0 },
-          { id: 'painted_wooden_chair_01', x: -1.3, z: 2.02, rot: Math.PI },
-          { id: 'painted_wooden_chair_01', x: -0.5, z: 0.9, rot: 0 },
-          { id: 'weapons_case', x: 2.8, z: 1.9, rot: 0 },
-          // the lobby
-          { id: 'Shelf_01', x: 6.0, z: 0.66, rot: Math.PI },
-          // the store room
-          { id: 'steel_frame_shelves_01', x: 6.29, z: 1.64, rot: -Math.PI / 2, scale: 0.1 },
-          { id: 'wooden_crate_01', x: 5.3, z: 1.95, rot: 0 },
-          // (2026-10-13: a locker, on the pier between the third window and the fourth)
-          { id: 'steel_locker', x: 1.16, z: 1.98, rot: Math.PI },
-        ],
-        loot: [
-          [-5.95, 0.48, -0.85], [-4.35, 0.48, -0.85], [-2.75, 0.48, -0.85], [-1.15, 0.48, -0.85], [0.45, 0.48, -0.85], [2.05, 0.48, -0.85],
-          [-6.26, 1.2, 1.2], [-3.73, 0.44, 2.09], [-3.73, 1.24, 2.09], [-1.2, 0.57, 1.5], [-0.6, 0.57, 1.5],
-          [6.0, 0.44, 0.61], [6.0, 1.24, 0.61],
-          [6.29, 0.14, 1.64], [6.29, 0.74, 1.64], [6.29, 1.34, 1.64],
-          [-2.0, 0.02, 0.3], [1.0, 0.02, 0.9], [-5.0, 0.02, 1.0], [4.6, 0.02, -0.6],
-        ],
-        usage: ['Military', 'Hunting'],
-      };
-    }
-    case 'shed':
-      return {
-        w: 4, d: 3.2, h: 2.4, ext: 'planks_ext', int: 'planks', floor: 'floor_wood', roof: 'roof_iron', roofType: 'shed',
-        walls: [
-          { side: 'front', ext: 'planks_ext', int: 'planks', openings: [door(-0.5, 0.5)] },
-          { side: 'back', ext: 'planks_ext', int: 'planks', openings: [] },
-          { side: 'left', ext: 'planks_ext', int: 'planks', openings: [] },
-          { side: 'right', ext: 'planks_ext', int: 'planks', openings: [win(-0.4, 0.4, 1.0, 1.8)] },
-        ],
-        furniture: [
-          { id: 'Shelf_01', x: -0.9, z: -1.26, rot: 0 },
-          { id: 'wooden_crate_01', x: 1.15, z: -1.0, rot: 0.25 },
-          // (2026-10-13: a rack down the wall that has no window in it)
-          { id: 'rack_small', x: -1.47, z: 0.35, rot: Math.PI / 2, on: [2] },
-        ],
-        loot: [[-0.9, 0.44, -1.3], [-0.9, 1.24, -1.3], [1.15, 0.37, -1.0], [0.6, 0.02, 0.6]],
-        usage: ['Farm', 'Industrial'],
-      };
-    case 'cabin':
-      return {
-        w: 6, d: 5, h: 2.6, ext: 'planks_ext', int: 'planks', floor: 'floor_wood', roof: 'roof_tiles', roofType: 'gable',
-        walls: [
-          { side: 'front', ext: 'planks_ext', int: 'planks', openings: [door(-0.5, 0.5)] },
-          { side: 'back', ext: 'planks_ext', int: 'planks', openings: [win(-1.6, -0.6)] },
-          { side: 'left', ext: 'planks_ext', int: 'planks', openings: [win(-0.5, 0.5)] },
-          { side: 'right', ext: 'planks_ext', int: 'planks', openings: [win(0.2, 1.0)] },
-          // a closet in the back corner, boarded off, a door on it: room for one to stand in with the door shut
-          { side: 'inner', from: [-1.9, -2.3], to: [-1.9, -1.2], ext: 'planks', int: 'planks', openings: [door(-2.15, -1.35)], still: true },
-          { side: 'inner', from: [-2.8, -1.1], to: [-1.8, -1.1], ext: 'planks', int: 'planks', openings: [] },
-        ],
-        furniture: [
-          { id: 'old_bed_frame', x: 2.3, z: -1.3, rot: 0 },
-          { id: 'WoodenTable_01', x: -1.5, z: 1.0, rot: Math.PI / 2 },
-          { id: 'painted_wooden_chair_01', x: -0.8, z: 1.0, rot: -Math.PI / 2 },
-          { id: 'wooden_bookshelf_worn', x: 0.6, z: -2.0, rot: 0 },
-        ],
-        // (the last of them is on the closet's floor)
-        loot: [[2.3, 0.48, -0.9], [-1.5, 0.57, 0.7], [-1.5, 0.57, 1.3], [0.6, 0.56, -2.0], [0.6, 1.02, -2.0], [-2.4, 0.02, -1.75]],
-        usage: ['Hunting'],
-      };
-    case 'flats':
-      // (a block of four flats: see flatsPlan)
-      return flatsPlan(ext, rng.chance(0.6) ? 'roof_tiles' : 'roof_iron', rng.chance(0.5) ? 'floor_wood' : 'floor_lino');
-    case 'hospital':
-      return hospitalPlan();
-    case 'hospital_wing':
-      return hospitalWingPlan();
-    case 'hospital_lobby':
-      return hospitalLobbyPlan();
-    case 'police_hq':
-      return policeHqPlan();
-    case 'police_cells':
-      return policeCellsPlan();
-    case 'police_garage':
-      return policeGaragePlan();
-    case 'police':
-      // lobby with the duty desk, a holding cell on the left, the armoury behind a door on the right
-      return {
-        w: 14, d: 9, h: 3.0, ext: 'brick_ext', int: 'int_painted', floor: 'floor_lino', roof: 'concrete', roofType: 'flat',
-        walls: [
-          { side: 'front', ext: 'brick_ext', int: 'int_painted', openings: [win(-6.0, -4.6), door(-0.6, 0.6), win(4.4, 5.8, 1.5, 2.1)] },
-          { side: 'back', ext: 'brick_ext', int: 'int_painted', openings: [win(-1.4, -0.2, 1.5, 2.1), win(4.4, 5.6, 1.5, 2.1)] },
-          { side: 'left', ext: 'brick_ext', int: 'int_painted', openings: [win(-0.6, 0.6, 1.5, 2.1)] },
-          { side: 'right', ext: 'brick_ext', int: 'int_painted', openings: [] },
-          { side: 'inner', from: [3.0, -4.3], to: [3.0, 4.3], ext: 'int_plaster', int: 'int_plaster', openings: [door(-1.9, -0.9)] },
-          { side: 'inner', from: [-3.2, -4.3], to: [-3.2, 4.3], ext: 'int_plaster', int: 'int_plaster', openings: [door(1.2, 2.2)] },
-        ],
-        furniture: [
-          // lobby
-          { id: 'metal_office_desk', x: -0.2, z: -1.0, rot: 0 },
-          { id: 'SchoolChair_01', x: 0.0, z: -1.9, rot: 0 },
-          { id: 'Shelf_01', x: 1.7, z: -4.17, rot: 0 },
-          { id: 'painted_wooden_cabinet', x: -1.9, z: -3.98, rot: 0 },
-          { id: 'SchoolChair_01', x: -2.6, z: 3.4, rot: Math.PI / 2 },
-          // armoury
-          { id: 'steel_frame_shelves_01', x: 6.5, z: 0.6, rot: Math.PI / 2, scale: 0.1 },
-          { id: 'steel_frame_shelves_01', x: 5.0, z: -4.02, rot: 0, scale: 0.1 },
-          { id: 'weapons_case', x: 4.1, z: 3.75, rot: 0 },
-          { id: 'weapons_case', x: 5.7, z: 3.75, rot: 0.05 },
-          { id: 'metal_office_desk', x: 4.3, z: 0.9, rot: Math.PI / 2 },
-          // holding cell
-          { id: 'old_bed_frame', x: -6.25, z: -3.2, rot: 0 },
-          { id: 'painted_wooden_chair_01', x: -4.0, z: 3.2, rot: 2.4 },
-          // (2026-10-13: the men's lockers, in the hall against the armoury's wall)
-          { id: 'steel_locker', x: 2.6, z: 1.6, rot: -Math.PI / 2 },
-          { id: 'steel_locker', x: 2.6, z: 2.75, rot: -Math.PI / 2 },
-        ],
-        loot: [
-          [-0.7, 0.81, -1.0], [0.3, 0.81, -1.0],
-          [1.7, 0.44, -4.2], [1.7, 1.24, -4.2], [-1.9, 1.2, -3.98],
-          [6.5, 0.14, 0.2], [6.5, 0.14, 1.0], [6.5, 0.74, 0.2], [6.5, 0.74, 1.0], [6.5, 1.34, 0.2], [6.5, 1.34, 1.0],
-          [4.6, 0.14, -4.02], [5.4, 0.14, -4.02], [4.6, 0.74, -4.02], [5.4, 0.74, -4.02], [4.6, 1.34, -4.02], [5.4, 1.34, -4.02],
-          [4.3, 0.81, 0.5], [4.3, 0.81, 1.3],
-          [5.2, 0.02, -1.6], [5.4, 0.02, 2.2], [4.0, 0.02, -2.9],
-          [0.8, 0.02, 2.4], [-1.6, 0.02, 0.8], [-5.2, 0.02, 1.2], [-6.25, 0.48, -3.0],
-        ],
-        usage: ['Police'],
-      };
-    case 'clinic':
-      // A feldsher's post. The waiting room and its desk inside the door; a ward of three beds
-      // through the door on the left; the dispensary, which is where what a wound wants is
-      // kept, behind the desk on the right.
-      return {
-        w: 11, d: 7.5, h: 2.9, ext: 'plaster_ext', int: 'int_painted', floor: 'floor_lino', roof: 'roof_iron', roofType: 'gable',
-        walls: [
-          { side: 'front', ext: 'plaster_ext', int: 'int_painted', openings: [win(-4.5, -3.3), door(1.4, 2.4), win(3.6, 4.8)] },
-          { side: 'back', ext: 'plaster_ext', int: 'int_painted', openings: [win(-4.2, -3.2, 1.45, 2.1), win(-0.9, 0.1)] },
-          { side: 'left', ext: 'plaster_ext', int: 'int_painted', openings: [win(-0.6, 0.6)] },
-          { side: 'right', ext: 'plaster_ext', int: 'int_painted', openings: [win(0.9, 2.1)] },
-          { side: 'inner', from: [-1.2, -3.55], to: [-1.2, 3.55], ext: 'int_plaster', int: 'int_painted', openings: [door(0.4, 1.4)] },
-          { side: 'inner', from: [1.6, -3.55], to: [1.6, -0.8], ext: 'int_plaster', int: 'int_painted', openings: [] },
-          { side: 'inner', from: [1.7, -0.9], to: [5.3, -0.9], ext: 'int_plaster', int: 'int_painted', openings: [door(1.9, 2.9)] },
-        ],
-        furniture: [
-          // ward
-          { id: 'old_bed_frame', x: -4.8, z: -2.5, rot: 0 },
-          { id: 'old_bed_frame', x: -4.8, z: 1.7, rot: 0 },
-          { id: 'old_bed_frame', x: -2.6, z: -2.5, rot: 0 },
-          { id: 'painted_wooden_cabinet', x: -3.7, z: -3.2, rot: 0 },
-          { id: 'Shelf_01', x: -2.2, z: 3.41, rot: Math.PI },
-          { id: 'painted_wooden_chair_01', x: -3.5, z: 0.2, rot: 1.3 },
-          // waiting room
-          { id: 'metal_office_desk', x: 3.9, z: 1.4, rot: 0 },
-          { id: 'SchoolChair_01', x: 3.9, z: 0.4, rot: 0 },
-          { id: 'SchoolChair_01', x: -0.72, z: 2.2, rot: Math.PI / 2 },
-          { id: 'SchoolChair_01', x: -0.72, z: 2.95, rot: Math.PI / 2 },
-          { id: 'wooden_bookshelf_worn', x: 4.98, z: -0.1, rot: -Math.PI / 2 },
-          { id: 'painted_wooden_cabinet', x: 0.85, z: -3.2, rot: 0 },
-          // dispensary
-          { id: 'steel_frame_shelves_01', x: 2.6, z: -3.28, rot: 0, scale: 0.1 },
-          { id: 'steel_frame_shelves_01', x: 3.9, z: -3.28, rot: 0, scale: 0.1 },
-          { id: 'steel_frame_shelves_01', x: 5.03, z: -2.2, rot: -Math.PI / 2, scale: 0.1 },
-        ],
-        loot: [
-          [-4.8, 0.48, -2.1], [-4.8, 0.48, 2.1], [-2.6, 0.48, -2.1], [-3.7, 1.2, -3.2],
-          [-2.2, 0.44, 3.36], [-2.2, 1.24, 3.36],
-          [3.4, 0.81, 1.4], [4.4, 0.81, 1.4], [4.98, 0.56, -0.1], [4.98, 1.02, -0.1], [0.85, 1.2, -3.2],
-          [2.6, 0.14, -3.28], [2.6, 0.74, -3.28], [2.6, 1.34, -3.28], [3.9, 0.14, -3.28], [3.9, 0.74, -3.28], [3.9, 1.34, -3.28],
-          [5.03, 0.14, -2.2], [5.03, 0.74, -2.2], [5.03, 1.34, -2.2],
-          [3.2, 0.02, -2.0], [-3.4, 0.02, 1.2], [0.3, 0.02, 1.8], [0.2, 0.02, -1.8],
-        ],
-        usage: ['Medic'],
-      };
-    case 'store':
-      // The village shop: two wide windows and the door between them, the counter across the
-      // floor with the shelves behind it, and the stock room at the back with its own door out.
-      return {
-        w: 10, d: 7, h: 3.0, ext, int: 'int_painted', floor: 'floor_lino', roof: 'concrete', roofType: 'flat',
-        walls: [
-          { side: 'front', ext, int: 'int_painted', openings: [win(-4.2, -1.9, 0.8, 2.3), door(-0.6, 0.6), win(1.9, 4.2, 0.8, 2.3)] },
-          { side: 'back', ext, int: 'int_plaster', openings: [door(-3.9, -2.9), win(-1.8, -0.8, 1.5, 2.1)] },
-          { side: 'left', ext, int: 'int_painted', openings: [win(0.6, 1.8)] },
-          { side: 'right', ext, int: 'int_painted', openings: [] },
-          { side: 'inner', from: [-4.8, -1.2], to: [4.8, -1.2], ext: 'int_painted', int: 'int_plaster', openings: [door(2.6, 3.6)] },
-        ],
-        furniture: [
-          { id: 'metal_office_desk', x: -1.9, z: 0.3, rot: 0 },
-          { id: 'metal_office_desk', x: 0.15, z: 0.3, rot: 0 },
-          // (2026-10-14: "the white shelves sink into the walls, wherever we use them": a shelf is drawn by its middle, and these
-          // and the shed's, the huts', the clinic's and the barracks' stood with their backs in the wall. Each now clear of it,
-          // its places for things moved with it.)
-          { id: 'Shelf_01', x: -2.4, z: -0.96, rot: 0 },
-          { id: 'Shelf_01', x: -1.3, z: -0.96, rot: 0 },
-          { id: 'Shelf_01', x: -0.2, z: -0.96, rot: 0 },
-          { id: 'Shelf_01', x: 0.9, z: -0.96, rot: 0 },
-          { id: 'steel_frame_shelves_01', x: -4.53, z: -0.4, rot: Math.PI / 2, scale: 0.1 },
-          { id: 'steel_frame_shelves_01', x: 4.53, z: 0.0, rot: -Math.PI / 2, scale: 0.1 },
-          { id: 'steel_frame_shelves_01', x: 4.53, z: 1.3, rot: -Math.PI / 2, scale: 0.1 },
-          { id: 'wooden_bookshelf_worn', x: 2.3, z: 2.1, rot: Math.PI / 2 },
-          { id: 'wooden_crate_01', x: -3.9, z: 2.7, rot: 0.2 },
-          { id: 'cardboard_box_01', x: -2.95, z: 2.85, rot: 0.5 },
-          // stock room
-          { id: 'steel_frame_shelves_01', x: 1.0, z: -3.03, rot: 0, scale: 0.1 },
-          { id: 'steel_frame_shelves_01', x: 2.3, z: -3.03, rot: 0, scale: 0.1 },
-          { id: 'wooden_crate_01', x: 4.1, z: -2.95, rot: 0.1 },
-          { id: 'wooden_crate_01', x: -1.3, z: -2.95, rot: -0.15 },
-          { id: 'cardboard_box_01', x: -0.3, z: -2.9, rot: 0.2 },
-          { id: 'cardboard_box_01', x: -4.4, z: -1.9, rot: 1.4 },
-          // (2026-10-13: a rack in the shop, in the corner by the window, and a long one in the stock room against
-          // the wall the shop's shelves are the other side of, each with goods on it)
-          { id: 'rack_small', x: 4.47, z: 2.62, rot: -Math.PI / 2, on: [1, 2] },
-          { id: 'rack_wide', x: -2.3, z: -1.63, rot: Math.PI, on: [1] },
-        ],
-        loot: [
-          [-2.4, 0.81, 0.3], [-1.4, 0.81, 0.3], [-0.35, 0.81, 0.3], [0.65, 0.81, 0.3],
-          [-2.4, 0.44, -0.9], [-2.4, 1.24, -0.9], [-1.3, 1.24, -0.9], [-0.2, 0.44, -0.9], [0.9, 0.44, -0.9], [0.9, 1.24, -0.9],
-          [-4.53, 0.14, -0.4], [-4.53, 0.74, -0.4], [-4.53, 1.34, -0.4],
-          [4.53, 0.74, 0.0], [4.53, 1.34, 0.0], [4.53, 0.14, 1.3], [4.53, 0.74, 1.3],
-          [2.3, 0.56, 2.1], [2.3, 1.02, 2.1],
-          [1.0, 0.14, -3.03], [1.0, 0.74, -3.03], [2.3, 0.74, -3.03], [2.3, 1.34, -3.03],
-          [-3.0, 0.02, 1.8], [0.6, 0.02, 2.3], [3.5, 0.02, -2.2], [-3.0, 0.02, -2.3],
-        ],
-        // (a shop is its own kind of place as well: food, drink and dressings are kept here before anywhere)
-        usage: ['Shop'],
-      };
-    case 'barracks':
-      // One long room of beds with a table to eat at, and at the end of it, behind a door, the
-      // room where the arms were kept.
-      return {
-        w: 13, d: 6.5, h: 2.8, ext: 'brick_ext', int: 'int_plaster', floor: 'floor_concrete', roof: 'roof_iron', roofType: 'gable',
-        walls: [
-          { side: 'front', ext: 'brick_ext', int: 'int_plaster', openings: [win(-5.4, -4.2), win(-2.7, -1.5), door(-0.5, 0.5), win(1.5, 2.7), win(4.4, 5.6, 1.4, 2.1)] },
-          { side: 'back', ext: 'brick_ext', int: 'int_plaster', openings: [win(-4.9, -3.9, 1.45, 2.1), win(-1.7, -0.7, 1.45, 2.1), win(4.4, 5.4, 1.5, 2.1)] },
-          { side: 'left', ext: 'brick_ext', int: 'int_plaster', openings: [win(-0.5, 0.5)] },
-          { side: 'right', ext: 'brick_ext', int: 'int_plaster', openings: [] },
-          { side: 'inner', from: [3.6, -3.05], to: [3.6, 3.05], ext: 'int_plaster', int: 'int_plaster', openings: [door(0.6, 1.6)] },
-        ],
-        furniture: [
-          { id: 'old_bed_frame', x: -5.6, z: -2.0, rot: 0 },
-          { id: 'old_bed_frame', x: -4.0, z: -2.0, rot: 0 },
-          { id: 'old_bed_frame', x: -2.4, z: -2.0, rot: 0 },
-          { id: 'old_bed_frame', x: -0.8, z: -2.0, rot: 0 },
-          { id: 'old_bed_frame', x: 0.8, z: -2.0, rot: 0 },
-          { id: 'painted_wooden_cabinet', x: 2.5, z: -2.75, rot: 0 },
-          { id: 'Shelf_01', x: -3.45, z: 2.91, rot: Math.PI },
-          { id: 'WoodenTable_01', x: -2.6, z: 1.4, rot: 0 },
-          { id: 'painted_wooden_chair_01', x: -2.9, z: 2.15, rot: Math.PI },
-          { id: 'painted_wooden_chair_01', x: -2.2, z: 0.7, rot: 0 },
-          { id: 'weapons_case', x: -5.95, z: 1.6, rot: Math.PI / 2 },
-          // the arms room
-          { id: 'steel_frame_shelves_01', x: 6.03, z: -2.0, rot: -Math.PI / 2, scale: 0.1 },
-          { id: 'steel_frame_shelves_01', x: 6.03, z: -0.7, rot: -Math.PI / 2, scale: 0.1 },
-          { id: 'metal_office_desk', x: 5.0, z: 2.35, rot: 0 },
-          { id: 'SchoolChair_01', x: 5.0, z: 1.45, rot: 0 },
-          { id: 'weapons_case', x: 4.7, z: -2.75, rot: 0 },
-          { id: 'weapons_case', x: 4.0, z: -1.1, rot: Math.PI / 2 },
-          // (2026-10-13: the men's lockers, at the end of the room of beds, against the wall of the arms room)
-          { id: 'steel_locker', x: 3.2, z: -0.6, rot: -Math.PI / 2 },
-          { id: 'steel_locker', x: 3.2, z: -1.75, rot: -Math.PI / 2 },
-          // (and the arms room's gun rack, on its end wall between the shelves and the desk: "more of the new weapon
-          // lockers ... in military locations", the owner, 2026-10-18. Its back a finger off the plaster, at 6.3: stood
-          // by eye at 6.09, it was 9 cm into the wall in every barracks, "the weapon rack in zstava and pretty much all
-          // location slips into the wall", 2026-10-19)
-          { id: 'gun_rack', x: 5.98, z: 0.97, rot: -Math.PI / 2 },
-        ],
-        loot: [
-          [5.0, 0.02, 0.3], [4.9, 0.02, -1.6],
-          [-5.6, 0.48, -1.6], [-4.0, 0.48, -1.6], [-2.4, 0.48, -1.6], [-0.8, 0.48, -1.6], [0.8, 0.48, -1.6],
-          [2.5, 1.2, -2.75], [-3.45, 0.44, 2.86], [-3.45, 1.24, 2.86], [-2.9, 0.57, 1.4], [-2.3, 0.57, 1.4],
-          [6.03, 0.14, -2.0], [6.03, 0.74, -2.0], [6.03, 1.34, -2.0], [6.03, 0.14, -0.7], [6.03, 0.74, -0.7], [6.03, 1.34, -0.7],
-          [4.5, 0.81, 2.35], [5.5, 0.81, 2.35],
-          [-0.4, 0.02, 1.6], [2.2, 0.02, 0.6], [-4.8, 0.02, 0.2],
-        ],
-        usage: ['Military'],
-      };
-    case 'garage':
-      // A workshop: a bay a car is driven into, a bench and shelves down the other side
-      return {
-        w: 9, d: 7, h: 3.4, ext: 'concrete', int: 'concrete', floor: 'floor_concrete', roof: 'roof_iron', roofType: 'shed',
-        walls: [
-          { side: 'front', ext: 'concrete', int: 'concrete', openings: [gap(-3.7, -0.7, 2.8), door(1.7, 2.7)] },
-          { side: 'back', ext: 'concrete', int: 'concrete', openings: [win(-2.9, -1.9, 1.7, 2.4), win(1.6, 2.6, 1.7, 2.4)] },
-          { side: 'left', ext: 'concrete', int: 'concrete', openings: [win(-0.6, 0.6, 1.7, 2.4)] },
-          { side: 'right', ext: 'concrete', int: 'concrete', openings: [win(1.4, 2.4, 1.7, 2.4)] },
-        ],
-        furniture: [
-          ...(rng.chance(0.45) ? [{ id: 'covered_car', x: -2.2, z: 0.1, rot: 0.03 }] : []),
-          { id: 'metal_office_desk', x: 3.2, z: -2.8, rot: 0 },
-          { id: 'steel_frame_shelves_01', x: 4.03, z: -0.9, rot: -Math.PI / 2, scale: 0.1 },
-          { id: 'steel_frame_shelves_01', x: 4.03, z: 0.35, rot: -Math.PI / 2, scale: 0.1 },
-          { id: 'utility_box_01', x: 0.7, z: -3.05, rot: 0 },
-          { id: 'barrel_03', x: 1.5, z: -2.9, rot: 0.6 },
-          { id: 'Barrel_01', x: -4.0, z: 2.9, rot: 0 },
-          // (two tyres, one on the other)
-          { id: 'old_tyre', x: 3.85, z: 2.75, rot: 0.4, y: 0.08 },
-          { id: 'old_tyre', x: 3.82, z: 2.78, rot: 1.5, y: 0.24 },
-          { id: 'wooden_crate_01', x: 0.3, z: 2.6, rot: 0.2 },
-          { id: 'wooden_ladder', x: -4.05, z: -2.2, rot: Math.PI / 2 },
-          // (2026-10-13: a rack of parts at the back of the bay, between the window and the fuse box)
-          { id: 'rack_small', x: -0.9, z: -2.97, rot: 0, on: [1, 2] },
-        ],
-        loot: [
-          [2.7, 0.81, -2.8], [3.7, 0.81, -2.8],
-          [4.03, 0.14, -0.9], [4.03, 0.74, -0.9], [4.03, 1.34, -0.9], [4.03, 0.14, 0.35], [4.03, 0.74, 0.35], [4.03, 1.34, 0.35],
-          [-0.2, 0.02, -2.5], [1.4, 0.02, 0.8], [3.0, 0.02, 1.6], [-3.9, 0.02, -3.0],
-        ],
-        usage: ['Industrial'],
-      };
-    case 'house_two': {
-      // Two floors: a kitchen and a hall below, the stairs up the right-hand wall from the
-      // front of the hall to a landing at the back, and two rooms above.
-      const floor: MatKey = rng.chance(0.5) ? 'floor_wood' : 'floor_lino';
-      return {
-        w: 9, d: 7, h: 2.8, ext, int: 'int_painted', floor, roof: rng.chance(0.6) ? 'roof_tiles' : 'roof_iron', roofType: 'gable',
-        walls: [
-          { side: 'front', ext, int: 'int_painted', openings: [win(-3.7, -2.6), door(-0.5, 0.5), win(1.4, 2.5)] },
-          { side: 'back', ext, int: 'int_painted', openings: [win(-3.5, -2.4), win(-0.2, 0.9)] },
-          { side: 'left', ext, int: 'int_painted', openings: [win(-0.6, 0.6)] },
-          { side: 'right', ext, int: 'int_painted', openings: [] },
-          { side: 'inner', from: [-0.9, -3.3], to: [-0.9, 3.3], ext: 'int_plaster', int: 'int_painted', openings: [door(0.9, 1.8)] },
-          // The cupboard under the stairs: the corner under the landing, behind the boards the flight ends in, was a
-          // nook open to the hall. A wall across the way into it, with a door: room for one to stand in with it shut.
-          { side: 'inner', from: [3.2, -3.3], to: [3.2, -2.0], ext: 'int_plaster', int: 'int_painted', openings: [door(-3.15, -2.35)], still: true },
-        ],
-        stairs: { x0: 3.3, x1: 4.3, foot: 1.9, top: -2.1 },
-        furniture: [
-          { id: 'electric_stove', x: -3.9, z: -2.95, rot: 0 },
-          { id: 'painted_wooden_cabinet', x: -3.95, z: -1.9, rot: Math.PI / 2 },
-          { id: 'WoodenTable_01', x: -2.7, z: 0.6, rot: 0 },
-          { id: 'painted_wooden_chair_01', x: -2.5, z: 1.25, rot: Math.PI },
-          { id: 'painted_wooden_chair_01', x: -3.3, z: -0.1, rot: 0.2 },
-          { id: 'scandinavian_masonry_heater', x: -1.6, z: -2.6, rot: 0 },
-          { id: 'Shelf_01', x: -4.05, z: 2.4, rot: Math.PI / 2 },
-          { id: 'wooden_bookshelf_worn', x: 1.4, z: -3.0, rot: 0 },
-          { id: 'painted_wooden_cabinet', x: -0.42, z: -1.4, rot: -Math.PI / 2 },
-        ],
-        loot: [
-          [-3.9, 0.88, -2.95], [-3.95, 1.2, -1.9], [-2.9, 0.57, 0.6], [-2.5, 0.57, 0.6], [-4.05, 0.94, 2.4], [-4.05, 1.51, 2.4],
-          // (The one that lay on the hall floor is in the cupboard now. No place is added: what the server keeps
-          // between restarts goes by a place's number, and one more here would renumber every place after it.)
-          [1.4, 0.67, -3.0], [1.4, 1.28, -3.0], [-0.42, 1.2, -1.4], [3.8, 0.02, -2.7], [-2.0, 0.02, 2.6],
-        ],
-        upper: {
-          h: 2.6, int: 'int_painted', floor: 'floor_wood',
-          walls: [
-            { side: 'front', ext, int: 'int_painted', openings: [win(-3.7, -2.6), win(-0.6, 0.5), win(1.5, 2.6)] },
-            { side: 'back', ext, int: 'int_painted', openings: [win(-3.5, -2.4), win(1.3, 2.4)] },
-            { side: 'left', ext, int: 'int_painted', openings: [win(-0.6, 0.6)] },
-            { side: 'right', ext, int: 'int_painted', openings: [win(-0.5, 0.6)] },
-            // (The wall between the two rooms stood at 0.2: in the middle of the window over the front door, which is
-            // from -0.6 to 0.5, and in the back one's frame. It stands clear of both now, a hand's breadth past the
-            // front window's jamb; the back window has moved along its wall, and the near room's things with the wall.)
-            { side: 'inner', from: [0.8, -3.3], to: [0.8, 3.3], ext: 'int_plaster', int: 'int_painted', openings: [door(-3.05, -2.15)] },
-          ],
-          furniture: [
-            // (the far room: a bed in the corner, books, a table to sit at; nothing across the way in from the door)
-            { id: 'old_bed_frame', x: -3.8, z: -2.1, rot: 0 },
-            { id: 'wooden_bookshelf_worn', x: -4.02, z: 1.5, rot: Math.PI / 2 },
-            { id: 'painted_wooden_cabinet', x: -1.5, z: 3.0, rot: Math.PI },
-            { id: 'WoodenTable_01', x: -1.3, z: -0.3, rot: Math.PI / 2 },
-            { id: 'painted_wooden_chair_01', x: -1.95, z: -0.3, rot: Math.PI / 2 },
-            // (the near one, beside the stair well: the bed along the wall, a desk under the window, and room to walk between the bed and the rail)
-            { id: 'old_bed_frame', x: 1.4, z: 0.2, rot: 0 },
-            { id: 'Shelf_01', x: 1.04, z: 1.9, rot: Math.PI / 2 },
-            { id: 'metal_office_desk', x: 2.25, z: 2.8, rot: Math.PI },
-            { id: 'SchoolChair_01', x: 2.25, z: 1.95, rot: 0 },
-          ],
-          loot: [
-            [-3.8, 0.48, -1.7], [-4.02, 0.67, 1.5], [-4.02, 1.28, 1.5], [-1.5, 1.2, 3.0], [-1.3, 0.57, -0.3],
-            [1.4, 0.48, 0.5], [1.04, 0.94, 1.9], [1.04, 1.51, 1.9], [1.85, 0.81, 2.8], [2.65, 0.81, 2.8], [-2.4, 0.02, 1.0], [2.3, 0.02, -0.4], [3.8, 0.02, 2.7],
-          ],
-        },
-        usage: ['Village', 'Town'],
-      };
-    }
-    case 'blockhouse':
-      // (a strong room with no business being looked into: poured walls, firing slits under the roof, and the one door. As many places for things as a guard post, which it replaced)
-      return {
-        w: 6.4, d: 4.4, h: 3, ext: 'concrete', int: 'concrete', floor: 'floor_concrete', roof: 'concrete', roofType: 'flat',
-        walls: [
-          { side: 'front', ext: 'concrete', int: 'concrete', openings: [win(-2.7, -1.5, 2.2, 2.45), door(-0.5, 0.5), win(1.5, 2.7, 2.2, 2.45)] },
-          { side: 'back', ext: 'concrete', int: 'concrete', openings: [win(-0.7, 0.7, 2.2, 2.45)] },
-          { side: 'left', ext: 'concrete', int: 'concrete', openings: [win(-0.7, 0.7, 2.2, 2.45)] },
-          { side: 'right', ext: 'concrete', int: 'concrete', openings: [win(-0.7, 0.7, 2.2, 2.45)] },
-        ],
-        furniture: [
-          { id: 'metal_office_desk', x: -1.6, z: -1.6, rot: 0 },
-          { id: 'SchoolChair_01', x: -1.4, z: -0.7, rot: Math.PI },
-          { id: 'weapons_case', x: 2.3, z: 1.25, rot: Math.PI / 2 },
-          { id: 'Shelf_01', x: -2.85, z: 0.6, rot: Math.PI / 2 },
-        ],
-        loot: [[-2.1, 0.81, -1.6], [-1.1, 0.81, -1.6], [2.3, 0.48, 1.25], [-2.88, 0.44, 0.6], [-2.88, 1.24, 0.6], [0.6, 0.02, -1.2]],
-        usage: ['Military'],
-      };
-    case 'guardpost':
-    default:
-      return {
-        w: 4.4, d: 4.4, h: 2.6, ext: 'concrete', int: 'concrete', floor: 'floor_concrete', roof: 'concrete', roofType: 'flat',
-        walls: [
-          { side: 'front', ext: 'concrete', int: 'concrete', openings: [win(-2.0, -0.8, 1.1, 1.65), door(-0.5, 0.5), win(0.8, 2.0, 1.1, 1.65)] },
-          { side: 'back', ext: 'concrete', int: 'concrete', openings: [win(-1.2, 1.2, 1.1, 1.65)] },
-          { side: 'left', ext: 'concrete', int: 'concrete', openings: [win(-1.2, 1.2, 1.1, 1.65)] },
-          { side: 'right', ext: 'concrete', int: 'concrete', openings: [win(-1.2, 1.2, 1.1, 1.65)] },
-        ],
-        furniture: [
-          { id: 'metal_office_desk', x: 0, z: -1.6, rot: 0 },
-          { id: 'SchoolChair_01', x: 0.2, z: -0.7, rot: Math.PI },
-          { id: 'weapons_case', x: 1.35, z: 1.25, rot: Math.PI / 2 },
-          { id: 'Shelf_01', x: -1.85, z: 0.6, rot: Math.PI / 2 },
-        ],
-        loot: [[-0.5, 0.81, -1.6], [0.5, 0.81, -1.6], [1.35, 0.48, 1.25], [-1.88, 0.44, 0.6], [-1.88, 1.24, 0.6], [-0.6, 0.02, 1.2]],
-        usage: ['Military'],
-      };
-  }
-}
-
 // ------------------------------------------------------------------ geometry helpers
 
 /** Box with UVs in metres (divided by tile), computed in the given frame so tiling is continuous. */
-function boxGeo(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, tile: number, frame: THREE.Matrix4) {
-  const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);
-  g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-  const pos = g.getAttribute('position');
-  const nrm = g.getAttribute('normal');
-  const uv = g.getAttribute('uv');
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-    const nx = Math.abs(nrm.getX(i)), ny = Math.abs(nrm.getY(i));
-    let u: number, v: number;
-    if (ny > 0.5) { u = x; v = z; } else if (nx > 0.5) { u = z; v = y; } else { u = x; v = y; }
-    uv.setXY(i, u / tile, v / tile);
-  }
-  g.applyMatrix4(frame);
-  return g;
+
+/** A piece of boards has its grain along its length, whichever way it lies: a sill's ran across it, as its post's ran up. */
+function grain(g: THREE.BufferGeometry) {
+  const p = (g as THREE.BoxGeometry).parameters, uv = g.getAttribute('uv');
+  if (g.type !== 'BoxGeometry' || uv.count !== 24) return;
+  // (its faces in three's order, four corners each: the sides, the top and foot, the front and back. The picture's boards stand.)
+  const across = [p.depth > p.height, p.width > p.depth, p.width > p.height];
+  for (let i = 0; i < 24; i++) if (across[i >> 3]) uv.setXY(i, uv.getY(i), uv.getX(i));
 }
 
 /**
@@ -1554,6 +677,9 @@ export class Door {
 
 // ------------------------------------------------------------------ system
 
+/** the stuffs seen from over the village, where the menu looks from: asked for at once (one left out of here is only asked for later, as it is drawn) */
+const FROM_THE_AIR = new Set(['old_linoleum_flooring_01', 'painted_plaster_wall', 'red_brick_03', 'wood_floor_worn', 'grey_plaster_02', 'clay_roof_tiles_02', 'white_bricks', 'weathered_plank_siding', 'corrugated_iron', 'grey_roof_tiles_02', 'rough_plaster_brick_02', 'bitumen', 'concrete_panels']);
+
 export class Buildings {
   lootPoints: LootPoint[] = [];
   /** the places on the boards of racks (see RACKS), kept by until every other place has been made: they go last */
@@ -1600,6 +726,7 @@ export class Buildings {
       this.owner = i;
       this.planBuilding(plot);
       this.owner = -1;
+      this.house = this.face = null;
       this.noting = null;
     }
     // (the later towns' places, furniture and doors taken out first: the last made, they go after every other, the
@@ -2056,7 +1183,9 @@ export class Buildings {
     const inBuilding = (x: number, z: number, but: BuildingPlot, margin: number) =>
       this.world.buildings.some((o) => {
         if (o === but) return false;
-        const [w, d] = BUILDING_FOOTPRINT[o.type], dx = x - o.x, dz = z - o.z, c = Math.cos(o.rot), s = Math.sin(o.rot);
+        const [w, d] = BUILDING_FOOTPRINT[o.type], dx = x - o.x, dz = z - o.z;
+        if (beyond(dx, dz, w / 2 + margin, d / 2 + margin)) return false;
+        const c = Math.cos(o.rot), s = Math.sin(o.rot);
         return Math.abs(dx * c - dz * s) < w / 2 + margin && Math.abs(dx * s + dz * c) < d / 2 + margin;
       });
     const lying = this.world.props.filter((q) => !q.far);
@@ -2181,7 +1310,9 @@ export class Buildings {
     const inBuilding = (x: number, z: number, pad: number) =>
       this.world.buildings.some((b) => {
         const [w, d] = BUILDING_FOOTPRINT[b.type];
-        const dx = x - b.x, dz = z - b.z, c = Math.cos(b.rot), s = Math.sin(b.rot);
+        const dx = x - b.x, dz = z - b.z;
+        if (beyond(dx, dz, w / 2 + pad, d / 2 + pad)) return false;
+        const c = Math.cos(b.rot), s = Math.sin(b.rot);
         return Math.abs(dx * c - dz * s) < w / 2 + pad && Math.abs(dx * s + dz * c) < d / 2 + pad;
       });
     // [kind, right, forward] in the site's own frame (forward = the way its doors face)
@@ -2254,7 +1385,14 @@ export class Buildings {
   private piecesOf = new Set<string>();
   private noting: { type: string; x: number; y: number; z: number; rot: number } | null = null;
 
+  /** the building being planned and the wall being laid, for what the weather goes by (src/world/wear-data.ts) */
+  private house: WearHouse | null = null;
+  private face: WearFace | null = null;
+
   private push(key: MatKey, g: THREE.BufferGeometry) {
+    // (on the server nothing is drawn)
+    if (physics.world) wearPiece(g, this.house, this.face);
+    if (key === 'trim' || key === 'planks') grain(g);
     if (this.noting) this.pieces!.push({ ...this.noting, key, geo: g });
     if (!this.geoms.has(key)) this.geoms.set(key, []);
     this.geoms.get(key)!.push({ g, owner: this.owner });
@@ -2366,6 +1504,7 @@ export class Buildings {
     /** how high the walls stand in all: one floor, two with the floor between them, or however many there are */
     const H = bp.levels ? bp.levels.reduce((sum, l) => sum + SLAB + l.h, h) : bp.upper ? h + SLAB + bp.upper.h : h;
     this.interiors.push({ x: plot.x, z: plot.z, hw: hw - T, hd: hd - T, rot: plot.rot, y0: plot.floorY - 0.2, y1: plot.floorY + H });
+    this.house = { inv: B.clone().invert(), hw: hw - T + 0.02, hd: hd - T + 0.02, h: H, tone: ((plot.seed * 0.6180339887) % 1 + 1) % 1 };
 
     // foundation + floor + ceiling
     const surf = (k: MatKey): Surface => (k === 'glass' ? 'glass' : MATS[k].surface);
@@ -2439,6 +1578,8 @@ export class Buildings {
           if (Math.abs(dir.x) > 0.5) return (v - a.x) * Math.sign(dir.x);
           return (v - a.y) * Math.sign(dir.y);
         };
+        // (the weather's: how far under the eave a corner is, whatever floor its wall is of)
+        const face: WearFace = { inv: F.clone().invert(), length: L, height: wd.side === 'inner' ? h : bp.roofType !== 'flat' && (wd.side === 'left' || wd.side === 'right') ? 30 : H - y0, outer: wd.side !== 'inner' };
         const ops = wd.openings
           .map((o) => {
             const p0 = axisCoord(o.a), p1 = axisCoord(o.b);
@@ -2452,11 +1593,13 @@ export class Buildings {
           let from = 0;
           const pl = bp.dress?.plinth;
           const skirt = (to: number) => {
+            this.face = face;
             for (const [p, q] of spans(from, to, cov)) {
               if (q - p <= 0.05) continue;
               if (pl) addBox(pl.key, p, q, -0.1, pl.h, T / 2 + 0.002, T / 2 + 0.055, F, false);
               else addBox('concrete', p, q, -0.1, 0.26, T / 2, T / 2 + 0.04, F, false);
             }
+            this.face = null;
           };
           for (const o of ops) {
             if (o.kind === 'window' || o.kind === 'grille') continue;
@@ -2491,14 +1634,16 @@ export class Buildings {
           const drawn = !(modelled && z1 > 0), e = modelled ? 0.006 : 0;
           // (inside: the half of an outside wall that is the room's, and both halves of a wall between rooms)
           const dado = z1 <= 0 || wd.side === 'inner' ? bp.dress?.dado?.[key] : undefined;
-          const part = (x0: number, x1: number, ya: number, yb: number) => {
+          const part = (x0: number, x1: number, ya: number, yb: number, sill?: number) => {
             if (x1 - x0 < 0.001 || yb - ya < 0.001) return;
+            this.face = { ...face, sill };
             if (drawn && dado && ya < DADO - 0.01) {
               // (one piece of wall in two paints: the lower stands on the floor, the upper on it)
               addBox(dado, x0, x1, ya, Math.min(yb, DADO), z0, z1, F);
               if (yb > DADO) addBox(key, x0, x1, DADO, yb, z0, z1, F);
             } else if (drawn) addBox(key, x0, x1, ya, yb, z0, z1, F);
             else this.collider((x1 - x0) / 2, (yb - ya) / 2, (z1 - z0) / 2, F.clone().multiply(new THREE.Matrix4().makeTranslation((x0 + x1) / 2, (ya + yb) / 2, (z0 + z1) / 2)), surf(key));
+            this.face = null;
           };
           // (A window over a door, in the same stretch of the wall (a church's gable: its door, a tall window over it):
           // taken one at a time, the window's wall was laid from the floor up to its sill, across the doorway, and
@@ -2512,7 +1657,7 @@ export class Buildings {
               const x0 = cuts[k], x1 = cuts[k + 1], open = ops.filter((o) => o.a <= x0 + 1e-6 && o.b >= x1 - 1e-6).map((o): [number, number] => [o.bottom, o.top]).sort((p, q) => p[0] - q[0]);
               let y = 0;
               for (const [ya, yb] of open) {
-                if (ya > y) part(x0, x1, y, ya);
+                if (ya > y) part(x0, x1, y, ya, ya);
                 y = Math.max(y, yb);
               }
               if (y < h) part(x0, x1, y, h);
@@ -2522,7 +1667,7 @@ export class Buildings {
             for (const o of ops) {
               if (o.a > cur) part(cur, o.a - e, 0, h);
               if (o.top < h) part(o.a - e, o.b + e, o.top + e, h);
-              if (o.bottom > 0) part(o.a - e, o.b + e, 0, o.bottom - e);
+              if (o.bottom > 0) part(o.a - e, o.b + e, 0, o.bottom - e, o.bottom);
               cur = o.b + e;
             }
             if (cur < L) part(cur, L, 0, h);
@@ -2951,7 +2096,9 @@ export class Buildings {
       // gable ends
       for (const sx of [1, -1]) {
         const G = B.clone().multiply(new THREE.Matrix4().makeTranslation(sx * (hw - T / 2), H, 0));
+        this.face = { inv: G.clone().multiply(new THREE.Matrix4().makeRotationY((sx * Math.PI) / 2)).invert(), length: 0.01, height: 30, outer: true };
         this.push(bp.ext, prismGeo(hd, rise, T, this.tile(bp.ext), G, [-sx, hd - T, bp.upper ? bp.upper.h : h]));
+        this.face = null;
       }
       // ridge cap
       addBox('trim', -hw - ohL, hw + ohR, H + rise + 0.02, H + rise + 0.14, -0.12, 0.12, B, false);
@@ -3646,7 +2793,7 @@ export class Buildings {
         src.traverse((o) => {
           const m = o as THREE.Mesh;
           if (!m.isMesh) return;
-          const paint = this.paintShell(painted, m.material as THREE.Material);
+          const paint = this.paintShell(painted, m.material as THREE.Material, model);
           if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
           const reach = (mx: THREE.Matrix4) => m.geometry.boundingSphere!.clone().applyMatrix4(mx);
           if (paint.transparent || list.length === 1) {
@@ -3737,7 +2884,7 @@ export class Buildings {
    * the brick house black indoors, where there is no sun and that shade took all the light there was.) One for each
    * paint of the download, however many copies of the model there are.
    */
-  private paintShell(painted: Map<THREE.Material, THREE.Material>, was: THREE.Material): THREE.Material {
+  private paintShell(painted: Map<THREE.Material, THREE.Material>, was: THREE.Material, model: string): THREE.Material {
     let mine = painted.get(was);
     if (mine) return mine;
     const src = was as THREE.MeshStandardMaterial;
@@ -3751,7 +2898,11 @@ export class Buildings {
     made.name = src.name;
     // (which model's pictures these are, for when they are wanted at the size they came: see Assets.sharpen)
     made.userData.hi = src.userData.hi;
-    this.atmo.register(made);
+    const wear = weatherShell(src.name);
+    const brick = model === 'house_interior' ? assets.pbr(MATS.brick_red.tex) : null;
+    const skin = brick && shellSkin(brick.map, brick.normalMap, 1.5);
+    if (skin) this.atmo.register(made, (sh) => { wear.patch(sh); skin.patch(sh); }, `${wear.key}|${skin.key}`);
+    else this.atmo.register(made, wear.patch, wear.key);
     painted.set(was, (mine = made));
     return mine;
   }
@@ -3770,26 +2921,33 @@ export class Buildings {
       m = new THREE.MeshStandardMaterial({ color: 0x1d2622, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.32, depthWrite: false, envMapIntensity: 1.6 });
     } else {
       const def = MATS[key];
-      const t = assets.pbr(def.tex);
+      // (its pictures when it is first drawn with, or once the menu is up, but for what the menu shows, which comes down
+      // while the houses are laid: ten megabytes of rooms the menu waited for and does not show, 2026-12-27)
+      const t = assets.pbr(def.tex, true, !FROM_THE_AIR.has(def.tex));
       m = new THREE.MeshStandardMaterial({
         map: t.map,
         normalMap: t.normalMap,
         roughnessMap: t.armMap,
         aoMap: t.armMap,
-        metalnessMap: def.metal ? t.armMap : null,
-        metalness: def.metal ? 1 : 0,
+        // (none is metal, the irons neither: rust and old zinc and paint are not, and one that is mirrors a dark sky: they were black)
+        metalness: 0,
         roughness: 1,
         color: def.color ?? 0xffffff,
       });
       if (def.gain) (m as THREE.MeshStandardMaterial).color.multiplyScalar(def.gain);
+      const mine = m;
+      m.onBeforeRender = () => {
+        for (const p of [t.map, t.normalMap, t.armMap]) assets.want(p);
+        delete (mine as { onBeforeRender?: unknown }).onBeforeRender;
+      };
     }
     // (Walls, floors and roofs are one picture each, laid over and over: on a wall forty metres long the same stain
     // came round every three, in rows. A slow change of tone across the world, different at every place, is put over
     // the picture: the rows are not seen for it. "we are re-using the same textures too much", 2026-10-11.)
-    const tone = key !== 'glass' && MACRO.has(key);
-    if (own) this.atmo.register(m, (sh) => { if (tone) macroTone(sh); own.patch(sh); }, `${tone ? 'macro' : ''}|${own.key}`);
-    else if (tone) this.atmo.register(m, macroTone, 'macro');
-    else this.atmo.register(m);
+    // (and since 2026-12-27 the weather, on every one of them by one shader: src/world/weathering.ts)
+    const wear = key === 'glass' ? weatherGlass() : weatherWall(key, MATS[key].surface);
+    if (own) this.atmo.register(m, (sh) => { wear.patch(sh); own.patch(sh); }, `${wear.key}|${own.key}`);
+    else this.atmo.register(m, wear.patch, wear.key);
     this.matCache.set(key + apart, m);
     return m;
   }
@@ -3851,6 +3009,8 @@ export class Buildings {
 }
 
 export type { Instance };
+// (the plans were in this file: what else asks for their kinds still asks here)
+export type { Blueprint, Deck, Dress, Escape, Fitting, Furn, Level, MatKey, Opening, Side, Stairs, Upper, Usage, WallDef, Well } from './blueprints/types';
 
 /** a kind of building's blueprint, as planning makes it (for whoever checks one: test/towns.test.ts) */
 export { blueprint as blueprintOf };

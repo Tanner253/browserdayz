@@ -136,6 +136,8 @@ export const interactMethods = {
       }
       // a dead animal at the feet, to gut and skin (src/game/game/hunt.ts)
       if (this.skinPrompt(cam, dir)) return;
+      // (a rod in the hands by water: src/game/fishing.ts)
+      if ((this.prompt = this.fishing?.prompt() ?? null)) return;
       // a fireplace stood beside and looked at
       const fi = this.fires.at(this.player.pos);
       if (fi >= 0) {
@@ -145,7 +147,7 @@ export const interactMethods = {
           const clock = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
           if (meat) {
             // (raw meat carried: it goes on the fire, as many as its stones take)
-            this.prompt = `<kbd>F</kbd>Cook ${Math.min(meat, 4)} raw meat <small>Fire · ${clock} left</small>`;
+            this.prompt = this.rawMeat().every((it) => it.id.startsWith('fish_')) ? `<kbd>F</kbd>Cook ${Math.min(meat, 4)} raw fish <small>Fire · ${clock} left</small>` : `<kbd>F</kbd>Cook ${Math.min(meat, 4)} raw meat <small>Fire · ${clock} left</small>`;
             if (this.input.pressed('KeyF') && !this.hud.chatOpen) this.grill(fi);
           } else if (left > 0) this.prompt = `<small>Fire · ${clock} left · rest beside it to mend</small>`;
           else {

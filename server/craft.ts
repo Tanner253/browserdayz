@@ -7,12 +7,13 @@
 // into rags) is said back by its number; the tools wear a use each; what is made goes into the pockets. Only what the
 // player has learned is made (server/learn.ts), and a bench's recipe only at a bench of its level.
 
-import { LEVEL_NAME, MOST, NEAR, RECIPE, STILL, type Recipe } from '../src/sim/craft/recipes';
+import { LEVEL_NAME, MOST, NEAR, NOT_SOIL, RECIPE, STILL, onSoil, type Recipe } from '../src/sim/craft/recipes';
 import { madeItems, plan, pocketsOf, type Plan } from '../src/sim/craft/plan';
 import { makeItem, ITEMS, type ItemInstance } from '../src/sim/items';
 import type { C2S } from '../src/net/protocol';
 import { clients, send, type Client } from './players';
-import { issue, things } from './index';
+import { issue, things, world } from './index';
+import { waterAt } from '../src/sim/water';
 import { creative, pay } from './build';
 import { use } from './gather';
 import { mayMake, usedBench } from './learn';
@@ -34,6 +35,8 @@ export function craft(c: Client, m: Extract<C2S, { t: 'craft' }>) {
   if (!mayMake(c, r.id)) return void no('You have not learned it');
   const u = Array.isArray(m.u) ? m.u.filter((x): x is string => typeof x === 'string').slice(0, 4) : [];
   if (m.go === 1) {
+    const [x, y, z] = c.pose, ground = (gx: number, gz: number) => world.groundAt(gx, gz);
+    if (r.soil && !onSoil(y, ground(x, z), !!world.water && !!waterAt(world.water, x, z, ground))) return void no(NOT_SOIL);
     const q = plan(r, Number(m.n), pocketsOf(c.inv), u);
     if (typeof q === 'string') {
       doing.delete(c);

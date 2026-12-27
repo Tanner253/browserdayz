@@ -66,7 +66,7 @@ export const itemsMethods = {
     this.toggleInventory(false);
     const dur = Math.max(...meat.map((it) => COOKS[it.id].takes - (it.cook ?? 0))) / kind.speed;
     const near = () => this.fires.left[fi] > 0 && this.fires.at(this.player.pos) === fi;
-    this.use = { label: `Cooking ${meat.length === 1 ? ITEMS[meat[0].id].name : `${meat.length} pieces of meat`} on the fire`, t: 0, dur, sound: null, soundT: 0, valid: near, lost: 'You walked off from the fire', done: () => {
+    this.use = { label: `Cooking ${meat.length === 1 ? ITEMS[meat[0].id].name : meat.every((it) => it.id.startsWith('fish_')) ? `${meat.length} fish` : `${meat.length} pieces of meat`} on the fire`, t: 0, dur, sound: null, soundT: 0, valid: near, lost: 'You walked off from the fire', done: () => {
       if (!near()) return;
       const now = Date.now() / 1000;
       let n = 0;
@@ -76,7 +76,7 @@ export const itemsMethods = {
         it.hot = now + HEAT.keeps;
         n++;
       }
-      if (n) this.hud.note(`Cooked ${n === 1 ? 'one piece' : `${n} pieces`} of meat: eat it hot and it does more good`, 'good');
+      if (n) this.hud.note(meat.every((it) => it.id.startsWith('fish_')) ? 'The fish is cooked: eat it hot and it does more good' : `Cooked ${n === 1 ? 'one piece' : `${n} pieces`} of meat: eat it hot and it does more good`, 'good');
       this.inventoryChanged();
     } };
   },
@@ -296,7 +296,7 @@ export const itemsMethods = {
       if (energy) v.energy = THREE.MathUtils.clamp(v.energy + energy, 0, 100);
       if (water) v.water = THREE.MathUtils.clamp(v.water + water, 0, 100);
       if (health > 0) v.health = Math.min(100, v.health + health);
-      else if (health < 0) this.player.sicken(-health, rotten(item, Date.now() / 1000) || !cookable(item) ? 'rotten food' : 'raw meat');
+      else if (health < 0) this.player.sicken(-health, rotten(item, Date.now() / 1000) || !cookable(item) ? 'rotten food' : item.id.startsWith('fish_') ? 'raw fish' : 'raw meat');
       if (meal && fallsIll(meal.sick, !!v.guard, Math.random())) {
         v.ill = Math.max(v.ill ?? 0, POISON.lasts);
         this.hud.note('Your stomach turns: food poisoning. Charcoal tablets will settle it', 'warn');

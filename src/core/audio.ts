@@ -2715,6 +2715,24 @@ export class AudioEngine {
     o.stop(t + 0.16);
   }
 
+  /** something small going into still water, or pulled under it: the gulp of it, and the drops after. `much` 0..1 */
+  plop(pos: V3, much: number) {
+    if (!this.ready) return;
+    const ctx = this.ctx, t = ctx.currentTime + 0.01, to = this.out(pos, 3.5, 1.1), f0 = 420 - much * 190 + Math.random() * 60;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f0 * 2.7, t + 0.09);
+    this.env(g, t, 0.25 + 0.45 * much, 0.004, 0.11);
+    o.connect(g).connect(to);
+    o.start(t);
+    o.stop(t + 0.2);
+    for (const [at, f, vol, long] of [[0, 900, 0.5, 0.14], [0.05, 2600, 0.22, 0.2]] as const) {
+      const n = this.noise(t + at, long + 0.05), b = this.filter('bandpass', f * (0.9 + Math.random() * 0.2), 1), e = ctx.createGain();
+      this.env(e, t + at, vol * much, 0.005, long);
+      n.connect(b).connect(e).connect(to);
+    }
+  }
+
   /** current finding its way out of something broken: a few cracks, close together */
   spark(pos: V3) {
     if (!this.ready) return;
