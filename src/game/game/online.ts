@@ -68,7 +68,7 @@ export const onlineMethods = {
     // (what the old trader's book held, paid out in scrap once: src/game/camp.ts)
     this.camp.payBook();
     // (a new connection knows nothing of how far this game draws animals: told again, by the next frame)
-    this.animalsAsked = 0;
+    this.sight.animalsAsked = 0;
     // (whether this player's name and wallet are fixed is the server's to say: server/pinned.ts)
     setPinned(w.pinned ?? null);
     // (bought at the store in the last ten minutes: the server is asked to look again, as the store itself asks it
@@ -286,10 +286,10 @@ export const onlineMethods = {
     net.on('i-', (m) => this.horde.remove(m.i));
     net.on('iown', (m) => this.horde.own(m.i, m.to));
     net.on('is', (m) => this.horde.states(m.s, performance.now()));
-    net.on('esp', (m) => (this.espLoot = this.lootWanted ? m.l : []));
+    net.on('esp', (m) => (this.sight.espLoot = this.sight.lootWanted ? m.l : []));
     net.on('aesp', (m) => {
-      this.espAnimals = this.animalsWanted ? (m.r ?? []) : [];
-      this.espZeds = this.infectedWanted ? (m.z ?? []) : [];
+      this.sight.espAnimals = this.sight.animalsWanted ? (m.r ?? []) : [];
+      this.sight.espZeds = this.sight.infectedWanted ? (m.z ?? []) : [];
     });
     net.on('tossed', (m) => this.throwing.seen(m.id, m.o, m.v));
     net.on('ihp', (m) => {
@@ -626,13 +626,13 @@ export const onlineMethods = {
         this.order(`/tp ${x.toFixed(0)} ${z.toFixed(0)}`);
         this.toggleMap(false);
       } : null;
-      if (m.role === 'admin' && this.tint) this.net.send({ t: 'tint', color: this.tint });
+      if (m.role === 'admin' && this.sight.tint) this.net.send({ t: 'tint', color: this.sight.tint });
       // (and the map is an admin's: everybody's dot on it, the box of settings for them, and what a click on one does)
       this.map.setAdmin(m.role === 'admin');
       this.map.onPerson = m.role === 'admin' ? (id, what) => this.mapPerson(id, what) : null;
       if (m.role !== 'admin') {
         this.toggleFreecam(false);
-        this.nightSight = false;
+        this.sight.nightSight = false;
         this.map.setPeople([]);
         if (!m.role) this.toggleAdmin(false);
       }
@@ -650,7 +650,7 @@ export const onlineMethods = {
       if (/^\d+ stashes kept/.test(m.text)) this.hud.note('The stash list is ready: open the admin panel (`) and press "Copy the stash list"', 'info');
     });
     net.on('adm', (m) => {
-      this.admPlayers = new Map(m.players.map((q) => [q.id, q]));
+      this.sight.admPlayers = new Map(m.players.map((q) => [q.id, q]));
       this.adminUI.setLists(m);
       void this.drawHeads(m.players);
       // (and an admin's map shows where everybody is)

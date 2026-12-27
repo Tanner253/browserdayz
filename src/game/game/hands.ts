@@ -174,7 +174,7 @@ export const handsMethods = {
   feedMap(this: Game) {
     if (this.role !== 'admin' || !this.map.open) return;
     const out: MapPerson[] = [];
-    for (const q of this.admPlayers.values()) {
+    for (const q of this.sight.admPlayers.values()) {
       if (q.id === this.net.id) continue;
       const r = q.alive ? this.remotes.get(q.id) : undefined;
       out.push({ id: q.id, name: q.name, x: r ? r.pos.x : q.x, z: r ? r.pos.z : q.z, yaw: r ? r.yaw : q.yaw, dead: !q.alive, faint: !!q.hidden, staff: !!q.role, asleep: !!q.asleep, away: !!q.away, seat: !!q.seat, hp: q.hp, flags: q.flags });
@@ -207,14 +207,14 @@ export const handsMethods = {
 
   setTint(this: Game, color: string | null) {
     // ('off': no tag before the name at all)
-    this.tint = color && /^(off|#[0-9a-f]{6})$/i.test(color) ? color.toLowerCase() : null;
+    this.sight.tint = color && /^(off|#[0-9a-f]{6})$/i.test(color) ? color.toLowerCase() : null;
     try {
-      if (this.tint) localStorage.setItem('zona.adminTint', this.tint);
+      if (this.sight.tint) localStorage.setItem('zona.adminTint', this.sight.tint);
       else localStorage.removeItem('zona.adminTint');
     } catch {
       /* a browser that keeps nothing: it lasts as long as the page does */
     }
-    if (this.online && this.role === 'admin') this.net.send({ t: 'tint', color: this.tint });
+    if (this.online && this.role === 'admin') this.net.send({ t: 'tint', color: this.sight.tint });
     this.adminUI.setSelf(this.adminSelf());
   },
 
@@ -225,12 +225,12 @@ export const handsMethods = {
   },
 
   adminSelf(this: Game): AdminSelf {
-    return { role: this.role, top: this.top, id: this.net?.id ?? 0, ...this.powers, night: this.nightSight, names: this.namesWanted, loot: this.lootWanted, animals: this.animalsWanted, infected: this.infectedWanted, animalsFar: Math.min(this.animalsFar, this.gfx.draw), draw: this.gfx.draw, tint: this.tint, freecam: !!this.freecam, x: Math.round(this.player.pos.x), z: Math.round(this.player.pos.z) };
+    return { role: this.role, top: this.top, id: this.net?.id ?? 0, ...this.powers, night: this.sight.nightSight, names: this.sight.namesWanted, loot: this.sight.lootWanted, animals: this.sight.animalsWanted, infected: this.sight.infectedWanted, animalsFar: Math.min(this.sight.animalsFar, this.gfx.draw), draw: this.gfx.draw, tint: this.sight.tint, freecam: !!this.sight.freecam, x: Math.round(this.player.pos.x), z: Math.round(this.player.pos.z) };
   },
 
   showPowers(this: Game) {
-    const seen = this.watching ? this.remotes.get(this.watching.id)?.name : '';
-    const on = [this.powers.god && 'GOD MODE', this.powers.hidden && 'VANISHED', this.powers.clip && 'NOCLIP', this.powers.weightless && 'WEIGHTLESS', this.powers.endless && 'ENDLESS AMMO', this.powers.bottomless && 'BOTTOMLESS', this.powers.creative && 'CREATIVE', this.freecam && `${seen ? `WATCHING ${seen.toUpperCase()}` : 'FREE CAMERA'}  ·  ${Math.round(this.freeSpeed)} M/S (WHEEL)  ·  H: BODY HERE  ·  K: BACK`].filter(Boolean);
+    const seen = this.sight.watching ? this.remotes.get(this.sight.watching.id)?.name : '';
+    const on = [this.powers.god && 'GOD MODE', this.powers.hidden && 'VANISHED', this.powers.clip && 'NOCLIP', this.powers.weightless && 'WEIGHTLESS', this.powers.endless && 'ENDLESS AMMO', this.powers.bottomless && 'BOTTOMLESS', this.powers.creative && 'CREATIVE', this.sight.freecam && `${seen ? `WATCHING ${seen.toUpperCase()}` : 'FREE CAMERA'}  ·  ${Math.round(this.sight.freeSpeed)} M/S (WHEEL)  ·  H: BODY HERE  ·  K: BACK`].filter(Boolean);
     this.hud.setPowers(on.join('  ·  '));
     // (void inventory: its own mark by the vitals, for as long as it is on)
     this.hud.setVoid(this.powers.voidInv);
@@ -283,16 +283,16 @@ export const handsMethods = {
   },
 
   /** The free camera (K): the view leaves the body where it stands and goes where it is flown. */
-  toggleFreecam(this: Game, on = !this.freecam) {
-    if (on === !!this.freecam || (on && this.role !== 'admin')) return;
+  toggleFreecam(this: Game, on = !this.sight.freecam) {
+    if (on === !!this.sight.freecam || (on && this.role !== 'admin')) return;
     const cam = this.s.r.camera;
     if (on) {
       const e = new THREE.Euler().setFromQuaternion(cam.quaternion, 'YXZ');
-      this.freecam = { pos: cam.position.clone(), yaw: e.y, pitch: e.x };
+      this.sight.freecam = { pos: cam.position.clone(), yaw: e.y, pitch: e.x };
       this.director.third = this.freeView;
     } else {
-      this.freecam = null;
-      this.watching = null;
+      this.sight.freecam = null;
+      this.sight.watching = null;
       this.director.third = this.garage.ride ? this.garage.view : null;
     }
     this.director.shift(0.25);
@@ -308,9 +308,9 @@ export const handsMethods = {
    */
   deleteLooked(this: Game) {
     const cam = this.s.r.camera, dir = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
-    const hit = physics.raycast(cam.position, dir, 120, SHOT_GROUPS, this.freecam ? undefined : this.player.collider);
+    const hit = physics.raycast(cam.position, dir, 120, SHOT_GROUPS, this.sight.freecam ? undefined : this.player.collider);
     // (what the hands could reach is what is meant, when the eye is on something that small)
-    const o = (!this.freecam && (this.focus instanceof WorldItem || this.focus instanceof Stash) ? this.focus : null) ?? hit?.tag?.owner;
+    const o = (!this.sight.freecam && (this.focus instanceof WorldItem || this.focus instanceof Stash) ? this.focus : null) ?? hit?.tag?.owner;
     let line = '';
     if (o instanceof WorldItem) line = `/del item ${o.loot.uid}`;
     else if (o instanceof Stash) line = o.fixed && !o.corpse ? '' : `/del box ${o.uid}`;
@@ -331,7 +331,7 @@ export const handsMethods = {
    */
   adminLook(this: Game): AdminLook | null {
     const cam = this.s.r.camera, dir = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
-    const hit = physics.raycast(cam.position, dir, 300, SHOT_GROUPS, this.freecam ? undefined : this.player.collider);
+    const hit = physics.raycast(cam.position, dir, 300, SHOT_GROUPS, this.sight.freecam ? undefined : this.player.collider);
     if (!hit) return null;
     const o = hit.tag?.owner, body = o instanceof Jeep || o instanceof Infected || o instanceof RemotePlayer || o instanceof Beast;
     // (level enough to stand a thing on, and not somebody or something that moves; if not, a pace and a half short of it)
@@ -351,11 +351,11 @@ export const handsMethods = {
     const r = this.remotes.get(id);
     if (!r || this.role !== 'admin') return;
     this.toggleFreecam(true);
-    if (!this.freecam) return;
-    this.freecam.pos.set(r.pos.x + Math.sin(r.yaw) * 4.5, r.pos.y + 2.6, r.pos.z + Math.cos(r.yaw) * 4.5);
-    this.freecam.yaw = r.yaw;
-    this.freecam.pitch = -0.22;
-    this.watching = { id, last: r.pos.clone() };
+    if (!this.sight.freecam) return;
+    this.sight.freecam.pos.set(r.pos.x + Math.sin(r.yaw) * 4.5, r.pos.y + 2.6, r.pos.z + Math.cos(r.yaw) * 4.5);
+    this.sight.freecam.yaw = r.yaw;
+    this.sight.freecam.pitch = -0.22;
+    this.sight.watching = { id, last: r.pos.clone() };
     this.showPowers();
   },
 
@@ -375,26 +375,26 @@ export const handsMethods = {
    * HUD. (It is left in sight now: see `#hud.hidden` in hud.css.) And it was never on while flying.
    */
   drawNames(this: Game, cam: THREE.PerspectiveCamera) {
-    const names = this.namesWanted, loot = this.lootWanted, animals = this.animalsWanted, infected = this.infectedWanted;
+    const names = this.sight.namesWanted, loot = this.sight.lootWanted, animals = this.sight.animalsWanted, infected = this.sight.infectedWanted;
     if (this.role !== 'admin' || !this.started || (!names && !loot && !animals && !infected)) {
-      if (this.namesOn) this.hud.esp([]);
-      this.namesOn = false;
+      if (this.sight.namesOn) this.hud.esp([]);
+      this.sight.namesOn = false;
       return;
     }
-    this.namesOn = true;
+    this.sight.namesOn = true;
     // (blood and flags come with the panel's lists: asked for every three seconds while this is up)
     const now = performance.now();
-    if (names && this.online && now - this.espAsked > 3000) {
-      this.espAsked = now;
+    if (names && this.online && now - this.sight.espAsked > 3000) {
+      this.sight.espAsked = now;
       this.net.send({ t: 'adm' });
     }
     // (and what lies about the view, every second, from the server alone: server/esp.ts)
-    if (loot && this.online && now - this.lootAsked > 1000) {
-      this.lootAsked = now;
+    if (loot && this.online && now - this.sight.lootAsked > 1000) {
+      this.sight.lootAsked = now;
       this.net.send({ t: 'esp', x: Math.round(cam.position.x), z: Math.round(cam.position.z) });
     }
-    if ((animals || infected) && this.online && now - this.farAsked > 1000) {
-      this.farAsked = now;
+    if ((animals || infected) && this.online && now - this.sight.farAsked > 1000) {
+      this.sight.farAsked = now;
       this.net.send({ t: 'aesp', a: animals, z: infected });
     }
     const out: Parameters<HUD['esp']>[0] = [], v = new THREE.Vector3();
@@ -413,7 +413,7 @@ export const handsMethods = {
     if (loot) {
       const at = new THREE.Vector3(), wide = innerWidth, tall = innerHeight;
       const shown: { l: number; r: number; t: number; b: number; k: number; more: number }[] = [];
-      for (const [x, y, z, what, n, where, inside] of this.espLoot) {
+      for (const [x, y, z, what, n, where, inside] of this.sight.espLoot) {
         const it = ITEMS[what], name = it?.name ?? what, held = HELD_IN[where], k = out.length;
         label(held ? `${held}: ${name}${n > 1 ? ` +${n - 1}` : ''}` : `${name}${n > 1 ? ` ×${n}` : ''}`, at.set(x, y, z), 0.3, held ? 'box' : (it && LOOT_KIND[it.category]) || 'item', `${where === ESP_AT.furniture ? ' · put away' : ''}${inside ? ` · ${inside} inside` : ''}`, 4, 60);
         const q = out[k];
@@ -435,7 +435,7 @@ export const handsMethods = {
         const kind = KINDS[k];
         if (kind) label(kind.name, at.set(x, heightAt(w, x, z), z), dead ? 0.5 : kind.tall + 0.4, dead ? 'dead' : 'beast', `${dead ? ' · down' : bleeds ? ' · bleeding' : ''}`);
       };
-      for (const [i, k, x, z, , mode, marks] of this.espAnimals) {
+      for (const [i, k, x, z, , mode, marks] of this.sight.espAnimals) {
         told.add(i);
         const b = this.wild.beasts.get(i);
         if (b && !b.gone) mark(k, b.x, b.z, b.dead, b.bleeds);
@@ -447,7 +447,7 @@ export const handsMethods = {
     if (infected) {
       const at = new THREE.Vector3(), told = new Set<number>();
       const mark = (x: number, y: number, z: number, down: boolean) => label('Infected', at.set(x, y, z), down ? 0.4 : 1.9, down ? 'dead' : 'zed', down ? ' · down' : '');
-      for (const [i, x, y, z, down] of this.espZeds) {
+      for (const [i, x, y, z, down] of this.sight.espZeds) {
         told.add(i);
         const b = this.horde.all.get(i);
         if (b?.ready) mark(b.pos.x, b.pos.y, b.pos.z, b.dead);
@@ -456,17 +456,17 @@ export const handsMethods = {
       for (const [i, b] of this.horde.all) if (!told.has(i) && b.ready) mark(b.pos.x, b.pos.y, b.pos.z, b.dead);
     }
     if (names) for (const r of this.remotes.values()) {
-      const q = this.admPlayers.get(r.id);
+      const q = this.sight.admPlayers.get(r.id);
       label(r.name, r.pos, r.alive ? 1.95 : 0.5, !r.alive ? 'dead' : r.ghost ? 'ghost' : '', `${r.alive ? (q?.hp !== undefined ? ` · ${Math.round(q.hp)} hp` : '') : ' · dead'}${r.ghost ? ' · vanished' : ''}${q?.flags ? ` · ${q.flags} flags` : ''}`);
     }
     // (their own body, when the view has left it)
-    if (names && this.freecam) label('your body', this.player.pos, 1.95, 'me', '');
+    if (names && this.sight.freecam) label('your body', this.player.pos, 1.95, 'me', '');
     this.hud.esp(out);
   },
 
   /** the free camera flown: as noclip is, but it is the view that goes and the body that stays */
   flyCamera(this: Game, dt: number, input: Input) {
-    const f = this.freecam!, sens = this.player.sensitivity;
+    const f = this.sight.freecam!, sens = this.player.sensitivity;
     f.yaw -= input.mouseDX * sens;
     f.pitch = THREE.MathUtils.clamp(f.pitch - input.mouseDY * sens, -1.55, 1.55);
     const fwd = (input.held('KeyW') ? 1 : 0) - (input.held('KeyS') ? 1 : 0);
@@ -475,11 +475,11 @@ export const handsMethods = {
     // (the wheel: how fast it flies, a third more or less a notch. 2026-10-12: "when im in freecam scrollwheel allows
     // me to adjust my flight speed, so i can fly much faster, if i want". Shift is four times that, Alt a fifth.)
     if (input.wheel !== 0) {
-      this.freeSpeed = THREE.MathUtils.clamp(this.freeSpeed * Math.pow(1.3, -input.wheel), 2, 400);
+      this.sight.freeSpeed = THREE.MathUtils.clamp(this.sight.freeSpeed * Math.pow(1.3, -input.wheel), 2, 400);
       input.wheel = 0;
       this.showPowers();
     }
-    const speed = this.freeSpeed * (input.held('ShiftLeft') ? 4 : input.held('AltLeft') ? 0.2 : 1);
+    const speed = this.sight.freeSpeed * (input.held('ShiftLeft') ? 4 : input.held('AltLeft') ? 0.2 : 1);
     const cp = Math.cos(f.pitch), sy = Math.sin(f.yaw), cy = Math.cos(f.yaw);
     const d = new THREE.Vector3(-sy * cp * fwd + cy * str, Math.sin(f.pitch) * fwd + up, -cy * cp * fwd - sy * str);
     if (d.lengthSq() > 1) d.normalize();

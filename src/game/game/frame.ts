@@ -135,7 +135,7 @@ export const frameMethods = {
     if (this.hud.emotes.isOpen && (!playing || this.player.dead)) this.toggleEmotes(false);
     const panels = this.invUI.isOpen || this.shop.isOpen || this.map.open || this.adminUI.isOpen || this.hud.emotes.isOpen || this.build.locks.padOpen || this.guide.isOpen;
     // (with the view off by itself, the body does nothing: as with a panel open, but that talk can still be typed)
-    const uiOpen = panels || !!this.freecam;
+    const uiOpen = panels || !!this.sight.freecam;
     // Enter opens the chat box, and / opens it with an order begun; while typing the character stands still and the gun stays quiet
     // Typing in the chat, the mouse is let go, to point at what is said and scroll back through it (the owner, 2026-10-16:
     // "when typing in chat the mouse should be unlocked from the character so they can hover over the chat/scroll up");
@@ -207,31 +207,31 @@ export const frameMethods = {
     const sens = aimed < 1 ? aimed * controls().aim : 1;
     if (!uiOpen && playing && !this.wheelOn && !this.build.wheelOpen) p.look(input, sens);
     // (kept with whoever it is watching: it goes as they go, and is flown about them)
-    if (this.freecam && this.watching) {
-      const r = this.remotes.get(this.watching.id);
+    if (this.sight.freecam && this.sight.watching) {
+      const r = this.remotes.get(this.sight.watching.id);
       if (!r) {
-        this.watching = null;
+        this.sight.watching = null;
         this.showPowers();
       } else {
-        this.freecam.pos.add(r.pos).sub(this.watching.last);
-        this.watching.last.copy(r.pos);
+        this.sight.freecam.pos.add(r.pos).sub(this.sight.watching.last);
+        this.sight.watching.last.copy(r.pos);
       }
     }
-    if (this.freecam && !panels && playing && !typing) this.flyCamera(dt, input);
+    if (this.sight.freecam && !panels && playing && !typing) this.flyCamera(dt, input);
     // An admin's map, live while it is open (2026-10-13: "the admin map needs to have LIVE updates"): who is on
     // and how they are is asked of the server once a second, and twice a second every dot is put where this game
     // has that player now. (Not every frame: the sheet is drawn again each time.)
     // (and the corner map too, for an admin with names on, while the sheet is shut: everybody else as a dot)
-    const cornerPeople = !this.map.open && this.role === 'admin' && this.online && this.namesWanted;
+    const cornerPeople = !this.map.open && this.role === 'admin' && this.online && this.sight.namesWanted;
     if (cornerPeople) {
-      if ((this.mapAskT -= dt) <= 0) {
-        this.mapAskT = 1;
+      if ((this.sight.mapAskT -= dt) <= 0) {
+        this.sight.mapAskT = 1;
         this.net.send({ t: 'adm' });
       }
-      if ((this.mapFeedT -= dt) <= 0) {
-        this.mapFeedT = 0.5;
+      if ((this.sight.mapFeedT -= dt) <= 0) {
+        this.sight.mapFeedT = 0.5;
         const out: { x: number; z: number; name: string; dead?: boolean }[] = [];
-        for (const q of this.admPlayers.values()) {
+        for (const q of this.sight.admPlayers.values()) {
           if (q.id === this.net.id) continue;
           const r = q.alive ? this.remotes.get(q.id) : undefined;
           out.push({ x: r ? r.pos.x : q.x, z: r ? r.pos.z : q.z, name: q.name, dead: !q.alive });
@@ -240,12 +240,12 @@ export const frameMethods = {
       }
     } else if (!this.party.marks.length) this.minimap.setPeople([]);
     if (this.map.open && this.role === 'admin' && this.online) {
-      if ((this.mapAskT -= dt) <= 0) {
-        this.mapAskT = 1;
+      if ((this.sight.mapAskT -= dt) <= 0) {
+        this.sight.mapAskT = 1;
         this.net.send({ t: 'adm' });
       }
-      if ((this.mapFeedT -= dt) <= 0) {
-        this.mapFeedT = 0.5;
+      if ((this.sight.mapFeedT -= dt) <= 0) {
+        this.sight.mapFeedT = 0.5;
         this.feedMap();
       }
     }
@@ -518,7 +518,7 @@ export const frameMethods = {
     // the maps and the compass: an admin's corner map with names on shows everybody instead)
     if (this.party.update(this.remotes, cam.position, dt)) {
       const m = this.party.marks;
-      if (!(this.role === 'admin' && this.online && this.namesWanted)) this.minimap.setPeople(m.map((q) => ({ ...q, mate: true })));
+      if (!(this.role === 'admin' && this.online && this.sight.namesWanted)) this.minimap.setPeople(m.map((q) => ({ ...q, mate: true })));
       this.map.setMates(m);
       this.hud.compassMates = m.map((q) => Math.round(THREE.MathUtils.radToDeg(Math.atan2(q.x - p.pos.x, p.pos.z - q.z))));
     }
@@ -641,7 +641,7 @@ export const frameMethods = {
     // the hour: before a game has begun it is always day behind the menu
     const hour = hourAt(this.started ? this.hourNow() : this.menu.hour);
     // (an admin's night vision: what is seen is the day behind the menu; what hour it is, is as it was)
-    const seen = this.nightSight && this.started ? hourAt(DAY.menu) : hour;
+    const seen = this.sight.nightSight && this.started ? hourAt(DAY.menu) : hour;
     atmo.setHour(seen.light, seen.low);
     if (this.started && hour.night !== this.wasNight) {
       if (this.wasNight !== null) this.hud.note(hour.night ? 'Night has fallen' : 'First light', hour.night ? 'warn' : 'good');
@@ -771,10 +771,10 @@ export const frameMethods = {
       r.camera.updateProjectionMatrix();
     }
     // (animals within ANIMALS.told, or an admin's own distance, and never past the draw distance: the server told of it)
-    const reach = Math.min(this.role ? this.animalsFar : ANIMALS.told, this.started ? Math.max(200, this.gfx.draw) : ANIMALS.told);
+    const reach = Math.min(this.role ? this.sight.animalsFar : ANIMALS.told, this.started ? Math.max(200, this.gfx.draw) : ANIMALS.told);
     this.wild.far = reach;
-    if (this.online && this.animalsAsked !== reach) {
-      this.animalsAsked = reach;
+    if (this.online && this.sight.animalsAsked !== reach) {
+      this.sight.animalsAsked = reach;
       this.net.send({ t: 'adist', m: reach });
     }
     r.render(dt);

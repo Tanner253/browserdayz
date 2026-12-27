@@ -558,12 +558,12 @@ export const dropsMethods = {
     // the basements: the bulbs near the eye, and the dark down them
     this.cellars.update(cam.position, this.lamps);
     const { x: cx, y: cy, z: cz } = cam.position;
-    const under = this.nightSight || this.goggles.on ? 0 : Math.max(bunkerDark(this.bunker.place, cx, cy, cz), inMine(cx, cy, cz) ? 0.9 : 0, castleDark(this.s.world.castle, cx, cy, cz, (x, z) => heightAt(this.s.world.surface, x, z)), this.cellars.dark(cx, cy, cz), ...this.darkBeside.map((d) => d(cx, cy, cz)));
+    const under = this.sight.nightSight || this.goggles.on ? 0 : Math.max(bunkerDark(this.bunker.place, cx, cy, cz), inMine(cx, cy, cz) ? 0.9 : 0, castleDark(this.s.world.castle, cx, cy, cz, (x, z) => heightAt(this.s.world.surface, x, z)), this.cellars.dark(cx, cy, cz), ...this.darkBeside.map((d) => d(cx, cy, cz)));
     atmo.cover.ground = { sun: 1 - under, sky: 1 - 0.994 * under };
     // (And it sees indoors as it sees out of doors: "admin night vision should make it day time in buildings as
     // well so i can see in the dark without flashlight", 2026-10-13. Under a roof the day's light is the little
     // that comes in at the windows: a light from nowhere is added there, eased in and out at the door.)
-    const fill = (this.nightSight || this.goggles.on) && this.started ? (this.indoors ? NIGHT_SIGHT.indoors : NIGHT_SIGHT.outdoors) : 0;
+    const fill = (this.sight.nightSight || this.goggles.on) && this.started ? (this.indoors ? NIGHT_SIGHT.indoors : NIGHT_SIGHT.outdoors) : 0;
     atmo.fill.intensity += (fill - atmo.fill.intensity) * Math.min(1, dt * 6);
     this.lamps.update(cam, dt);
     this.weapons.lampSpill.copy(this.lamps.spill);

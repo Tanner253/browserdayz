@@ -34,7 +34,7 @@ import '../sim/emotes';
 import '../sim/save';
 import { Net, playerName, publicId, serverStatus, setPlayerName } from '../net/client';
 import { onLang } from '../i18n';
-import { crateId, type EspRow, type ZedSpot } from '../net/protocol';
+import { crateId } from '../net/protocol';
 import { FURNITURE, storageId } from '../sim/storage';
 import { CARRY_LIMIT, Player } from './player';
 import '../sim/blood';
@@ -67,7 +67,7 @@ import { wants } from '../ui/inv-types';
 import { Minimap } from '../ui/minimap';
 import { BigMap } from '../ui/bigmap';
 import { BURY } from '../sim/stash';
-import { AdminUI, type AdminPlayer } from '../ui/admin-ui';
+import { AdminUI } from '../ui/admin-ui';
 import '../sim/drops';
 import '../sim/airdrop';
 import { Airdrops } from './airdrop';
@@ -84,7 +84,6 @@ import { Perf } from '../core/perf';
 import { loadGraphics, loadMix, type Graphics } from '../core/settings';
 import { Horde, Infected } from './infected';
 import { Beast, Wildlife } from './animals';
-import { ANIMALS, type AnimalRow } from '../sim/animals';
 import { Heli } from './heli';
 import { shotHeard } from '../sim/heard';
 import { INFECTED, INFECTED_GRID, guarded } from '../sim/infected';
@@ -161,6 +160,7 @@ import { frameMethods } from './game/frame';
 import { MyPerks } from './my-perks';
 import { finishLighting, wearFinish, type Finish } from './finish';
 import type { StoredItem } from '../net/protocol';
+import { AdminSight } from './admin-sight';
 
 export const _gasHead = new THREE.Vector3();
 /** how much of the view is left when aiming through a holographic sight (the plain sights leave 0.8 of it): nearer by a third again */
@@ -1569,18 +1569,18 @@ export class Game {
           this.watch(id);
         },
         night: (on) => {
-          this.nightSight = on && this.role === 'admin';
+          this.sight.nightSight = on && this.role === 'admin';
           this.adminUI.setSelf(this.adminSelf());
         },
         tint: (color) => this.setTint(color),
         // (the far sight's switches, the panel's ESP list: each remembered from one day to the next; see `drawNames`)
         esp: (which, on) => {
           on = on && this.role === 'admin';
-          if (which === 'names') this.namesWanted = on;
+          if (which === 'names') this.sight.namesWanted = on;
           // (and what was last seen of it goes with it: not shown again, out of date, when it is next put on)
-          else if (which === 'loot') [this.lootWanted, this.espLoot] = [on, []];
-          else if (which === 'animals') [this.animalsWanted, this.espAnimals] = [on, []];
-          else [this.infectedWanted, this.espZeds] = [on, []];
+          else if (which === 'loot') [this.sight.lootWanted, this.sight.espLoot] = [on, []];
+          else if (which === 'animals') [this.sight.animalsWanted, this.sight.espAnimals] = [on, []];
+          else [this.sight.infectedWanted, this.sight.espZeds] = [on, []];
           try {
             localStorage.setItem(`zona.admin.${which}`, on ? '1' : '0');
           } catch {
@@ -1589,7 +1589,7 @@ export class Game {
           this.adminUI.setSelf(this.adminSelf());
         },
         animalsFar: (m) => {
-          this.animalsFar = m;
+          this.sight.animalsFar = m;
           try {
             localStorage.setItem('zona.admin.animalsFar', String(m));
           } catch {
@@ -1866,8 +1866,8 @@ export class Game {
 
   /** what each player has on that shows, as the server last said: their picture in the panel wears it */
   gearOf = new Map<number, string[]>();
-  /** the lists the panel last had: how much blood each player has is said beside their name in the far view */
-  admPlayers = new Map<number, AdminPlayer>();
+  /** What an admin sees that nobody else does (src/game/admin-sight.ts) */
+  readonly sight = new AdminSight();
   /** a head drawn, for each name and each set of things worn */
   heads = new Map<string, string>();
   headsBusy = false;
@@ -1906,90 +1906,9 @@ export class Game {
   diedAt = 0;
 
   adminUI!: AdminUI;
-  mapAskT = 0;
-  mapFeedT = 0;
-
-  /**
-   * The colour this admin has chosen for the word ADMIN before their name in the chat (null: the rainbow it is by
-   * default). Kept by this browser, and said to the server whenever it says this player is an admin.
-   */
-  tint: string | null = (() => {
-    try {
-      const c = localStorage.getItem('zona.adminTint');
-      return c && /^(off|#[0-9a-f]{6})$/i.test(c) ? c : null;
-    } catch {
-      return null;
-    }
-  })();
-
-  /** an admin's night vision: it is day in this game alone, whatever the hour (the hour itself goes on as it does) */
-  nightSight = false;
   powers = { god: false, hidden: false, clip: false, voidInv: false, voidTag: false, weightless: false, endless: false, bottomless: false, creative: false };
-  /** the view has left the body: where it is, and which way it looks */
-  freecam: { pos: THREE.Vector3; yaw: number; pitch: number } | null = null;
-  /** how fast the free camera flies, metres a second (the wheel changes it) */
-  freeSpeed = 14;
-
-  /** whoever the free camera is kept with as they go: their number, and where they last were */
-  watching: { id: number; last: THREE.Vector3 } | null = null;
-
-  espAsked = 0;
-  /** an admin wants everybody's name shown where they are (the panel's switch; remembered) */
-  namesWanted = (() => {
-    try {
-      return localStorage.getItem('zona.admin.names') === '1';
-    } catch {
-      return false;
-    }
-  })();
-  namesOn = false;
-  /** an admin wants every thing lying about shown where it is (the panel's switch; remembered): see `drawNames` */
-  lootWanted = (() => {
-    try {
-      return localStorage.getItem('zona.admin.loot') === '1';
-    } catch {
-      return false;
-    }
-  })();
-  lootAsked = 0;
-  /** what the server last said lies about the view (server/esp.ts) */
-  espLoot: EspRow[] = [];
-  /** an admin wants every animal on the map shown where it is (the panel's switch; remembered) */
-  animalsWanted = (() => {
-    try {
-      return localStorage.getItem('zona.admin.animals') === '1';
-    } catch {
-      return false;
-    }
-  })();
-  /** and every one of the infected */
-  infectedWanted = (() => {
-    try {
-      return localStorage.getItem('zona.admin.infected') === '1';
-    } catch {
-      return false;
-    }
-  })();
-  /**
-   * How far off an admin has animals drawn, metres (the panel's Animal distance; remembered): ANIMALS.told for
-   * everybody else, and nobody's past their draw distance (2026-10-24: "make it a setting in the admin panel so it is
-   * controlled indepeneently like the render distance is"; "a animal render distance cannot be higher than the main
-   * render distance obviously"). What the server was last asked for on this connection beside it (0: not yet).
-   */
-  animalsFar = (() => {
-    try {
-      return Number(localStorage.getItem('zona.admin.animalsFar')) || ANIMALS.told;
-    } catch {
-      return ANIMALS.told;
-    }
-  })();
-  animalsAsked = 0;
-  farAsked = 0;
-  /** every animal and every one of the infected, as the server last said (server/esp.ts) */
-  espAnimals: AnimalRow[] = [];
-  espZeds: ZedSpot[] = [];
   freeView = (cam: THREE.PerspectiveCamera) => {
-    const f = this.freecam;
+    const f = this.sight.freecam;
     if (!f) return;
     cam.position.copy(f.pos);
     cam.quaternion.setFromEuler(new THREE.Euler(f.pitch, f.yaw, 0, 'YXZ'));
