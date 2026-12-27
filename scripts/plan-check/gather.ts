@@ -113,7 +113,7 @@ export function gather(): { world: World; houses: House[]; b: Buildings; decks: 
       solids: [], drawn: [], things: [], shapes: [], loot: [], doors: [], flights: [], asked: 0, got: 0,
       ground: (x, z) => heightAt(world.heights, plot.x + x * c + z * s, plot.z - x * s + z * c) - plot.floorY,
     };
-    const n = { loot: b.lootPoints.length, rack: any.racked.length, props: world.props.length, doors: b.doorSpecs.length, fl: b.flights.length };
+    const n = { loot: b.lootPoints.length, rack: any.racked.length, props: world.props.length, doors: b.doorSpecs.length, added: any.addedDoors.length, fl: b.flights.length };
     b.pieces!.length = 0;
     lay(plot);
     const at = (x: number, y: number, z: number) => P.set(x, y, z).applyMatrix4(inv).toArray() as V3;
@@ -138,7 +138,7 @@ export function gather(): { world: World; houses: House[]; b: Buildings; decks: 
     const crated = (l: { loot: [number, number, number][]; furniture: Blueprint['furniture'] }) => l.loot.filter(([x, y, z]) => y < 0.1 || !l.furniture.some((f) => CRATE_KINDS.has(f.id) && Math.hypot(f.x - x, f.z - z) < 0.5)).length;
     cur.asked = [bp, bp.upper, ...(bp.levels ?? []), bp.deck].reduce((q, l) => q + (l ? crated(l) : 0), 0);
     cur.got = cur.loot.filter((q) => !q.racked && Math.abs(q.at[0]) < bp.w / 2 && Math.abs(q.at[2]) < bp.d / 2).length;
-    for (const d of b.doorSpecs.slice(n.doors)) {
+    for (const d of [...b.doorSpecs.slice(n.doors), ...any.addedDoors.slice(n.added)]) {
       const m = new THREE.Matrix4().multiplyMatrices(inv, d.m), e = m.elements;
       cur.doors.push({ id: d.id, at: [e[12], e[13], e[14]], dir: [e[0], e[2]], w: d.w, h: d.h });
     }

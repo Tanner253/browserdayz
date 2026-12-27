@@ -1549,7 +1549,7 @@ export class Buildings {
 
     // walls: of one floor, whose foot is at y0 and which is h high
     // (the openings of a plan redrawn since the map's dice were cast throw dice of their own: see Blueprint.threw)
-    const dice = bp.threw === undefined ? rng : new RNG(plot.seed ^ 0x2b7e1);
+    const dice = bp.threw === undefined ? rng : new RNG(plot.seed ^ 0x2b7e1), walled = this.abuts(plot);
     const outside: { F: THREE.Matrix4; a: number; b: number; front: boolean }[] = [];
     const panes: { F: THREE.Matrix4; a: number; b: number; bottom: number; top: number; L: number }[] = [];
     /** @param under how high a wall between two rooms goes, when a floor is laid over it (the outside walls go on up past the floor's edge) */
@@ -1590,7 +1590,10 @@ export class Buildings {
             const p0 = axisCoord(o.a), p1 = axisCoord(o.b);
             return { ...o, a: Math.min(p0, p1), b: Math.max(p0, p1) };
           })
-          .sort((x, y) => x.a - y.a);
+          .sort((x, y) => x.a - y.a)
+          // (no window where the neighbour's gable stands against this one: Pokrov's lanes had rooms that looked onto
+          // boards at arm's length. Its throw of the dice is made all the same, so nothing after it changes)
+          .filter((o) => o.kind !== 'window' || !(wd.side === 'left' ? walled[0] : wd.side === 'right' && walled[1]) || (dice.next(), false));
         const cov = (wd.covered ?? []).map(([p, q]): [number, number] => [Math.min(axisCoord(p), axisCoord(q)), Math.max(axisCoord(p), axisCoord(q))]);
         const hidden = (at: number) => cov.some(([p, q]) => at > p && at < q);
         if (wd.side !== 'inner' && y0 === 0 && !bp.shell) {

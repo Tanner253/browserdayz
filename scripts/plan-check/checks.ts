@@ -237,7 +237,9 @@ export function doorsAndWindows(h: House, near: Box[], others: Box[]): Fault[] {
             if ((q - p) / (b - a) > 0.3 && t.id !== 'old_bed_frame') say('window blocked', `${t.id} stands across ${Math.round(((q - p) / (b - a)) * 100)}% of it`);
           }
         }
-        if (l.side !== 'inner' && !o.join) { const s = -inSide(l), v = onLine(l, a + 0.1, b - 0.1, l.y + o.bottom + 0.1, l.y + o.top - 0.1, s > 0 ? T / 2 + 0.03 : -T / 2 - 0.5, s > 0 ? T / 2 + 0.5 : -T / 2 - 0.03, 'v'); if (others.some((q) => depth(v, q) > 0.02)) say('window blind', 'another building’s wall is before it'); }
+        if (l.side !== 'inner' && !o.join) { const s = -inSide(l), v = onLine(l, a + 0.1, b - 0.1, l.y + o.bottom + 0.1, l.y + o.top - 0.1, s > 0 ? T / 2 + 0.03 : -T / 2 - 0.5, s > 0 ? T / 2 + 0.5 : -T / 2 - 0.03, 'v'); // (where the neighbour stands against it planBuilding leaves the window out, and the wall is whole there)
+          const mid = onLine(l, (a + b) / 2 - 0.05, (a + b) / 2 + 0.05, l.y + (o.bottom + o.top) / 2 - 0.05, l.y + (o.bottom + o.top) / 2 + 0.05, -0.02, 0.02, 'm'), whole = h.solids.some((q) => q.square && q.what !== 'glass' && depth(mid, q) > 0.01 && q.hi[1] - q.lo[1] > 1.5);
+          if (!whole && others.some((q) => depth(v, q) > 0.02)) say('window blind', 'another building’s wall is before it'); }
         continue;
       }
       if (o.bottom > 0.3) continue;

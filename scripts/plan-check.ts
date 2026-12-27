@@ -106,12 +106,14 @@ for (const h of houses) {
   const { faults, walk: w } = look(h), k = kinds.get(h.plot.type) ?? kinds.set(h.plot.type, { h, w, faults, n: 0, said: new Map() }).get(h.plot.type)!;
   k.n++;
   total += faults.length;
-  for (const f of faults) { const key = `${f.kind}: ${f.what}`, s = k.said.get(key); if (s) s.n++; else k.said.set(key, { n: 1, f, id: h.plot.id }); }
+  for (const f of faults) { const key = /cut off|shut room/.test(f.kind) ? `${f.kind}: floor ${f.storey}, about ${f.at[0].toFixed(0)}, ${f.at[2].toFixed(0)}` : `${f.kind}: ${f.what}`, s = k.said.get(key); if (s) s.n++; else k.said.set(key, { n: 1, f, id: h.plot.id }); }
 }
 const sums = new Map<string, number>();
 for (const [type, k] of [...kinds].sort((a, b) => b[1].said.size - a[1].said.size)) {
   console.log(`${type} (${k.n} on the map): ${k.said.size ? `${k.said.size} faults` : 'sound'}`);
-  for (const [what, s] of k.said) { sums.set(s.f.kind, (sums.get(s.f.kind) ?? 0) + 1); console.log(`   ${what}${k.n > 1 ? `  [${s.n} of ${k.n}, ${s.id}]` : ''}`); }
+  for (const s of k.said.values()) {
+    const what = `${s.f.kind}: ${s.f.what}`;
+    sums.set(s.f.kind, (sums.get(s.f.kind) ?? 0) + 1); console.log(`   ${what}${k.n > 1 ? `  [${s.n} of ${k.n}, ${s.id}]` : ''}`); }
   if (flag('--rooms')) for (const r of k.w.list) if (r.area > 0.35) console.log(`   room ${r.no}, floor ${r.storey}, ${r.area.toFixed(1)} m² at ${r.at[0].toFixed(1)}, ${r.at[2].toFixed(1)}: ${r.doors} doors, ${r.windows} windows; ${r.things.join(', ') || 'EMPTY'}`);
 }
 console.log(`\n${[...sums].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(', ') || 'nothing wrong'}: ${[...sums.values()].reduce((a, b) => a + b, 0)} faults of ${kinds.size} kinds, ${total} in the ${[...kinds.values()].reduce((a, k) => a + k.n, 0)} buildings on the map`);
