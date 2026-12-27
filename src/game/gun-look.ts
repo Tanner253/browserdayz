@@ -198,8 +198,8 @@ const finish = /* glsl */ `
     gunPolish = smoothstep(-0.14, 0.19, grain.a + mark.b * 0.36 + oil * 0.15);
     if (uGunFinish == 1.0) {
       // The hood is anodised. Keep the printed ink and recessed controls.
-      // (its paint comes in lifted 2.6 times, and the brown of its scuffs is a colour too: ink is only what is bright)
-      float label = max(smoothstep(0.5, 0.95, gunY), smoothstep(0.55, 0.85, colour) * smoothstep(0.1, 0.22, gunY));
+      // (the brown of its scuffs is a colour too: ink is only what is bright)
+      float label = max(smoothstep(0.32, 0.6, gunY), smoothstep(0.55, 0.85, colour) * smoothstep(0.07, 0.16, gunY));
       float coat = (0.019 + 0.013 * smoothstep(0.001, 0.069, gunY)) * (1.0 + 0.14 * grain.r);
       diffuseColor.rgb = mix(vec3(0.90, 0.96, 1.0) * coat, gunBase, label);
       gunWear = gunSteel = 0.0;
@@ -390,7 +390,8 @@ export function gunLook<T extends THREE.Material>(m: T, stuff: GunStuff): T {
     Object.assign(shader.uniforms, GUN_LIGHT, {
       uStuff: { value: stuff === 'gun' ? 0 : stuff === 'arm' ? 1 : 2 },
       uHandBones: { value: handBones },
-      uGunFinish: { value: /^eotech/i.test(m.name) ? 1 : /^(Slide|MainBody)$/.test(m.name) ? 2 : 0 },
+      // (the holographic sight on every gun is the Benelli's own, and named as its third paint)
+      uGunFinish: { value: /^(eotech|B_M3_S_90_S_3$)/i.test(m.name) ? 1 : /^(Slide|MainBody)$/.test(m.name) ? 2 : 0 },
       uGunInk: { value: (m.userData.ink as number | undefined) ?? 1 },
       uGunDetail: { value: detail ??= makeDetail() },
       uGunCentre: { value: centre },
