@@ -1,23 +1,24 @@
 {
  "generated": "2026-11-02T05:07:15.727Z",
  "hdri": {
-  "background": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_4k.hdr",
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
-  "phone": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_2k.hdr",
   "afternoon": {
    "base": "assets/sky/afternoon.bin",
    "detail": "assets/sky/afternoon.webp",
+   "range": "assets/sky/range.webp",
+   "rangeFrom": -0.2,
+   "rangeTall": 7.2,
    "sun": [
     0.71562,
     0.5,
     0.48774
    ],
    "horizon": [
-    0.43922,
-    0.48184,
+    0.45186,
+    0.51062,
     0.59974
    ],
-   "level": 0.53292
+   "level": 0.56362
   }
  },
  "textures": {

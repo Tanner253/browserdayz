@@ -36,7 +36,8 @@ export interface Manifest {
   /** when the asset pipeline last ran: used to version every asset URL */
   generated?: string;
   /** `phone`: the sky a phone is sent, `background` at half its size each way (scripts/sky-phone.mjs) */
-  hdri: { background: string; env: string; phone?: string; afternoon?: SkyFiles };
+  /** the game's sky (scripts/sky.mjs), and one photograph to light the dev pages by */
+  hdri: { env: string; afternoon?: SkyFiles };
   textures: Record<string, { diff: string; nor: string; arm: string }>;
   models: Record<string, ModelEntry>;
 }

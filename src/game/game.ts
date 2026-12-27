@@ -17,6 +17,7 @@ import type { Terrain } from '../world/terrain';
 import { Barrel, type Vegetation } from '../world/vegetation';
 import { BARREL } from '../sim/barrels';
 import type { Grass } from '../world/grass';
+import type { Strewn } from '../world/strewn';
 import '../world/buildings';
 import type { Buildings } from '../world/buildings';
 import { PLAN, SQUARE_HALF, passPlan, ridgeWall, WORLD_X0, WORLD_X1, WORLD_Z0, WORLD_Z1, bunkerPlace, heightAt, type SiteKind, type World } from '../world/worldgen';
@@ -179,6 +180,8 @@ export interface WorldSystems {
   terrain: Terrain;
   veg: Vegetation;
   grass: Grass;
+  /** stones, bushes and sticks over the ground (none on the sandbox) */
+  strewn?: Strewn;
   buildings: Buildings;
 }
 

@@ -322,7 +322,7 @@ async function boot() {
   void strewn.build(r.scene).then(() => r.ready(strewn.group)).catch((e) => console.error('strewn', e));
 
   stage('game');
-  const game = new Game({ r, world, atmo, terrain, veg, grass, buildings });
+  const game = new Game({ r, world, atmo, terrain, veg, grass, buildings, strewn });
   // (the canyon's rock, solid to the animals when the game is played alone, as the server makes it solid to its own)
   game.wild.rocks = [...caves.pieces, ...outcrops.pieces];
   // (each told where the eye is while it is to be seen: in the Arena none of them is, src/game/modes.ts)
