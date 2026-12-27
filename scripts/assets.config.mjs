@@ -61,6 +61,10 @@ export const TEXTURES = {
   weathered_brown_planks: { res: '2k', tex: 1024 },
   rough_plaster_broken: { res: '2k', tex: 1024 },
   blue_plaster_weathered: { res: '2k', tex: 1024 },
+  // (and for the insides of houses: a damask paper, a wall whose paper has rotted off it, oil paint come away in plates)
+  floral_jacquard: { res: '2k', tex: 1024 },
+  decrepit_wallpaper: { res: '2k', tex: 1024 },
+  peeling_painted_wall: { res: '2k', tex: 1024 },
   // walls
   red_brick_03: { res: '2k', tex: 1024 },
   white_bricks: { res: '2k', tex: 1024 },
@@ -1975,10 +1979,8 @@ export const MODELS = {
   // (what hangs on a building's walls and ceilings: src/world/house/hung.ts, 2026-12-27)
   exterior_aircon_unit: { res: '1k', tex: 512, budget: 1800, far: 120, tags: ['prop'] },
   power_box_01: { res: '1k', tex: 512, budget: 1200, far: 90, tags: ['prop'] },
-  industrial_wall_lamp: { res: '1k', tex: 512, budget: 900, far: 90, tags: ['prop'] },
+  industrial_wall_lamp: { res: '1k', tex: 512, budget: 900, far: 90, dead: true, tags: ['prop'] },
   pull_chain_light_socket: { res: '1k', tex: 512, budget: 900, far: 40, tags: ['prop'] },
-  rollershutter_door: { res: '1k', tex: 1024, budget: 1200, far: 200, tags: ['prop'] },
-  rollershutter_window_01: { res: '1k', tex: 512, budget: 1200, far: 160, tags: ['prop'] },
   trashbag: { res: '1k', tex: 512, budget: 3000, far: 300, tags: ['prop'] },
   stone_fire_pit: { res: '1k', tex: 1024, budget: 3887, far: 500, tags: ['prop'] },
   wooden_ladder: { res: '1k', tex: 512, budget: 4000, far: 300, tags: ['prop'] },

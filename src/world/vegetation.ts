@@ -12,6 +12,7 @@ import { TOUCH } from '../core/device';
 import { physics, type Surface, GLASS_GROUPS } from '../core/physics';
 import { boundsOf, extractParts, groundParts, joinByPaint, type MeshPart } from '../core/gltf-utils';
 import { antiFirefly, SHADOW_FRUSTA, type Atmosphere } from './atmosphere';
+import { hungThings } from './house/hung';
 import { foliagePatch, setLodFade, wind, snowUniforms, SNOW_LIES, SNOW_PAINT } from './foliage';
 import { blendPatch } from './rock-blend';
 import { SEAT, footOf, groundLine, seat, seatKind } from './seat';
@@ -998,6 +999,7 @@ export class Vegetation {
     add(this.world.trees);
     add(this.world.rocks);
     add(this.world.props);
+    add(hungThings);
     // (each tree and rock by its number in the world's lists: the server says which was felled or struck by it)
     const treeNo = new Map(this.world.trees.map((t, i) => [t, i]));
     const rockNo = new Map(this.world.rocks.map((r, i) => [r, i]));
