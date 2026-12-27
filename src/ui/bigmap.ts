@@ -50,8 +50,9 @@ export interface MapLive {
 
 /** metres between the lines of the grid, and between contour lines (every fifth is drawn heavier) */
 const GRID = 100, CONTOUR = 25;
-/** written beside the line past which a tag is worth nothing */
-const NO_TAGS = '◂ NO TAGS';
+/** written beside the line past which a tag is worth nothing; its arrow is drawn, `ARROW` ems of room for it: the map's letters have
+ *  none, and Windows went through its own for one, 40 to 500 ms of a frame (2026-12-27) */
+const NO_TAGS = 'NO TAGS', ARROW = 0.72;
 /** the first column of the grid, counted from the square's corner (its lines are laid from there): the one the world's west edge falls in */
 const COL0 = Math.floor((WORLD_X0 + SQUARE_HALF) / GRID);
 /**
@@ -1317,9 +1318,8 @@ export class BigMap {
   }
 
   /**
-   * The words the map opens with, measured before anybody opens it: 44 ms of the 139 its first opening stood still for
-   * (2026-12-27), most of it one arrow the map's own letters have not got, and Windows is asked who has. The names are
-   * laid once with every place in the middle of the picture, their widths guessed, for the list of what will be asked.
+   * The words the map opens with, measured before anybody opens it, one in a frame's spare time (2026-12-27). The names
+   * are laid once with every place in the middle of the picture, their widths guessed, for the list of what will be asked.
    */
   private async wordsAhead() {
     await document.fonts?.ready;
@@ -1437,7 +1437,7 @@ export class BigMap {
     taken.push([W - 22 * u - bar - 14 * u, Hh - 56 * u, W, Hh]);
     const zly = Math.min(Hh - 30 * u, Math.max(34 * u, sy(220)));
     if (zonaOn) {
-      const b = measure(NO_TAGS, 15, 700, 0.08);
+      const b = measure(NO_TAGS, 15, 700, 0.08) + 15 * u * ARROW;
       taken.push([zx - 9 * u - b - 4 * u, zly - 16 * u, zx + 4 * u, zly + 6 * u]);
     }
     const laid = layNames({ spots: this.spots, regions: REGIONS, gases: this.gases, sx, sy, W, H: Hh, u, k, zoom: this.zoom, touch: TOUCH, names: this.shown.names, taken, measure });
@@ -1704,6 +1704,14 @@ export class BigMap {
       g.textAlign = 'right';
       text(NO_TAGS, zx - 9 * u, zly, 15, '#ff7a62');
       g.textAlign = 'left';
+      const e = 15 * u, ax = zx - 9 * u - measure(NO_TAGS, 15, 700, 0.08) - e * 0.2, ay = zly - e * 0.34;
+      g.beginPath();
+      g.moveTo(ax, ay - e * 0.22);
+      g.lineTo(ax - e * 0.4, ay);
+      g.lineTo(ax, ay + e * 0.22);
+      g.closePath();
+      g.stroke();
+      g.fill();
     }
 
     // you: an arrow pointing the way you face
