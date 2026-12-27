@@ -20,6 +20,8 @@ import { buildWells } from '../world/wells';
 import { buildWorks } from '../world/works';
 import { heightAt, type Instance } from '../world/worldgen';
 import { seatAt, WALL_VIEWS } from './walls-views';
+import { ruinsPlan } from '../sim/ruins';
+import { Ruins } from '../world/ruins';
 
 const q = new URLSearchParams(location.search), W = +(q.get('w') ?? 1600), H = +(q.get('h') ?? 900);
 
@@ -48,6 +50,7 @@ async function main() {
   void buildWells;
   const towns = world.towns?.length ? new Towns(atmo, r.scene, world.towns, buildings, async () => {}, world.buildings) : null;
   await towns?.build();
+  const ruins = world.kalat ? new Ruins(atmo, r.scene, ruinsPlan(world.kalat), async () => {}, (x, z) => heightAt(world.heights, x, z)) : null;
   // the props in reach of the eye, each kind from its own model at its nearest detail
   const stood = new THREE.Group();
   r.scene.add(stood);
@@ -100,6 +103,7 @@ async function main() {
       atmo.setHour(hour, low);
       buildings.update(1 / 60, cam.position);
       towns?.update(cam.position);
+      ruins?.update(cam.position);
       atmo.update();
       terrain.update(cam);
       r.render(1 / 60);

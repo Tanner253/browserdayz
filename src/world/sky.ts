@@ -38,6 +38,11 @@ vec3 skyAt(vec3 d) {
   vec3 low = textureLod(tBase, vec2(u, d.y > -0.0872 ? min(v, 0.5 - 0.5 / ${BASE_H}.0) : v), 0.0).rgb;
   vec3 c = low;
   if (d.y > -0.0872) { vec3 r = textureLod(tDetail, vec2(u, down / (PI * 95.0 / 180.0)), 0.0).rgb; c *= r / max(1.0 - r, 0.02); }
+  // (the clear sky as the eye has it: the photograph was exposed for its clouds, and its blue came out slate, 72 90 107
+  // where the desert the owner set as the standard has 106 140 191; its clouds want half as much again too, or they are
+  // dingy beside it. What lights the ground takes a third of it)
+  float clear = smoothstep(0.12, 0.5, (c.b - c.r) / max(c.b, 1e-4));
+  c *= mix(vec3(1.0), mix(vec3(1.7), vec3(1.95, 2.22, 2.45), clear), uDisc > 0.5 ? 1.0 : 0.3);
   float mu = dot(d, uSun);
   // (the low air warm on the sun's side, as the photograph's noon was not)
   float low1 = 1.0 - smoothstep(0.0, 0.42, abs(d.y)), near = max(mu, 0.0);

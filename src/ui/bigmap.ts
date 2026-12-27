@@ -50,6 +50,8 @@ export interface MapLive {
 
 /** metres between the lines of the grid, and between contour lines (every fifth is drawn heavier) */
 const GRID = 100, CONTOUR = 25;
+/** written beside the line past which a tag is worth nothing */
+const NO_TAGS = '◂ NO TAGS';
 /** the first column of the grid, counted from the square's corner (its lines are laid from there): the one the world's west edge falls in */
 const COL0 = Math.floor((WORLD_X0 + SQUARE_HALF) / GRID);
 /**
@@ -201,7 +203,7 @@ export class BigMap {
     this.next = step > 0 ? WAY[step] : null;
     if (this.next === was) return;
     this.dirty = true;
-    const box = this.root.querySelector<HTMLElement>('.hm-way');
+    const box = this.root.querySelector<HTMLElement>('.hm-down');
     if (!box) return;
     box.hidden = !this.next;
     box.innerHTML = `<b>The way down</b>${WAY.map((w, k) => `<p class="${k < step ? 'done' : k === step ? 'now' : ''}">${w.say}</p>`).join('')}`;
@@ -688,7 +690,7 @@ export class BigMap {
           </div>
           <div class="hm-tip" hidden></div></div>
         <div class="hm-key"></div>
-        <div class="hm-way" hidden></div>
+        <div class="hm-down" hidden></div>
       </div>`;
     this.view = this.root.querySelector('canvas')!;
     this.g = this.view.getContext('2d')!;
@@ -1316,14 +1318,15 @@ export class BigMap {
 
   /**
    * The words the map opens with, measured before anybody opens it: 44 ms of the 139 its first opening stood still for
-   * (2026-12-27). The names are laid once as if it were open, their widths guessed, for the list of what will be asked.
+   * (2026-12-27), most of it one arrow the map's own letters have not got, and Windows is asked who has. The names are
+   * laid once with every place in the middle of the picture, their widths guessed, for the list of what will be asked.
    */
   private async wordsAhead() {
     await document.fonts?.ready;
     const u = Math.min(2, window.devicePixelRatio || 1), W = window.innerWidth * u, H = window.innerHeight * u, zoom = this.zoom || this.farthest(W, H);
-    const k = (Math.min(W, H) / (2 * SQUARE_HALF)) * zoom, asked = new Map<string, [string, number, number, number]>();
+    const k = (Math.min(W, H) / (2 * SQUARE_HALF)) * zoom, asked = new Map<string, [string, number, number, number]>([['', [NO_TAGS, 15, 700, 0.08]]]);
     const measure = (s: string, size: number, weight: number, spacing: number) => (asked.set(`${weight}|${size}|${spacing}|${s}`, [s, size, weight, spacing]), s.length * size * u * 0.5);
-    layNames({ spots: this.spots, regions: REGIONS, gases: this.gases, sx: (x) => W / 2 + (x - this.at.x) * k, sy: (z) => H / 2 + (z - this.at.z) * k, W, H, u, k, zoom, touch: TOUCH, names: this.shown.names, taken: [], measure });
+    layNames({ spots: this.spots, regions: REGIONS, gases: this.gases, sx: () => W / 2, sy: () => H / 2, W, H, u, k, zoom, touch: TOUCH, names: this.shown.names, taken: [], measure });
     for (const [s, size, weight, spacing] of asked.values()) {
       await breathe();
       this.wide(s, size, weight, spacing, u);
@@ -1434,7 +1437,7 @@ export class BigMap {
     taken.push([W - 22 * u - bar - 14 * u, Hh - 56 * u, W, Hh]);
     const zly = Math.min(Hh - 30 * u, Math.max(34 * u, sy(220)));
     if (zonaOn) {
-      const b = measure('◂ NO TAGS', 15, 700, 0.08);
+      const b = measure(NO_TAGS, 15, 700, 0.08);
       taken.push([zx - 9 * u - b - 4 * u, zly - 16 * u, zx + 4 * u, zly + 6 * u]);
     }
     const laid = layNames({ spots: this.spots, regions: REGIONS, gases: this.gases, sx, sy, W, H: Hh, u, k, zoom: this.zoom, touch: TOUCH, names: this.shown.names, taken, measure });
@@ -1699,7 +1702,7 @@ export class BigMap {
     // (no tags west of the line, ever; east of it, only inside the Zona's own line, drawn on the sheet: 2026-10-24)
     if (zonaOn) {
       g.textAlign = 'right';
-      text('◂ NO TAGS', zx - 9 * u, zly, 15, '#ff7a62');
+      text(NO_TAGS, zx - 9 * u, zly, 15, '#ff7a62');
       g.textAlign = 'left';
     }
 

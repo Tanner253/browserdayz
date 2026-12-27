@@ -132,8 +132,8 @@ const WALL = /* glsl */ `
     float grey = wearGrey(c);
     // (warm: the sky's own blue lies on it in the shade, and a neutral grey read as slate. Under a roof it stays brown.)
     vec3 silver = vec3(1.20, 1.0, 0.78) * (sqrt(max(grey, 0.0)) * 0.80 + 0.012);
-    vec3 kept = vec3(1.42, 1.0, 0.62) * (sqrt(max(grey, 0.0)) * 0.42 + 0.004);
-    c = mix(c, inside ? kept : silver, wood * (0.51 + 0.39 * stain.g));
+    vec3 kept = vec3(1.24, 1.0, 0.73) * (sqrt(max(grey, 0.0)) * 0.42 + 0.004);
+    c = mix(c, inside ? kept : silver, wood * (0.60 + 0.21 * stain.g));
   }
 
   if (inside) {
@@ -151,7 +151,9 @@ const WALL = /* glsl */ `
       float border = min(margin.x, margin.y) + 0.25 * (fleck - 0.5);
       float traffic = smoothstep(0.13, 0.94, border) * (0.56 + 0.42 * stain.r);
       c *= mix(vec3(0.58, 0.54, 0.49), vec3(1.0), smoothstep(0.06, 0.58, border));
-      c = mix(c, c * 1.20 + 0.027, traffic * (1.0 - pit));
+      c = mix(c, c * 1.12 + 0.012, traffic * (1.0 - pit));
+      // (a bare floor of concrete is grey with what was carried in: earth trodden to dust, thick along the walls, thin where people walk)
+      if (porous > 0.9) c = mix(c, vec3(0.150, 0.118, 0.083) * (0.62 + 0.76 * fleck), 0.24 + 0.46 * stain.b * (1.0 - 0.6 * traffic));
       roughnessFactor = mix(roughnessFactor, 0.48, traffic * 0.61);
     } else {
       c *= mix(vec3(1.0), vec3(0.96, 0.90, 0.78), max(0.0, -worldN.y) * old);
@@ -181,24 +183,26 @@ const WALL = /* glsl */ `
     chip *= painted * saturate(damage * 1.6 + pit * 0.4);
     vec3 raw = mix(vec3(0.24, 0.185, 0.13), vec3(0.18, 0.132, 0.082), wood);
     c = mix(c, raw * (0.63 + 0.69 * stain.b + 0.51 * wearGrey(c)), chip * 0.85);
-    c *= 1.0 - vec3(0.29, 0.31, 0.34) * saturate(rain + 0.58 * foot * wet * porous);
+    c *= 1.0 - vec3(0.38, 0.41, 0.45) * saturate(rain + 0.58 * foot * wet * porous);
     float salt = smoothstep(-0.05, 0.05, height) * (1.0 - smoothstep(0.05, 0.34, height)) * wet * porous * (1.0 - wood);
     c = mix(c, vec3(0.50, 0.475, 0.41), salt * smoothstep(0.46, 0.80, fleck + 0.3 * (stain.r - 0.5) + 0.25 * pit) * 0.42);
     float growth = wet * porous * smoothstep(0.44, 0.74, fleck + 0.23 * pit + 0.12 * run);
     float moss = growth * saturate(foot + rain * 0.71 + roof * (0.34 + old) * ledge);
     c = mix(c, vec3(0.047, 0.057, 0.024) * (0.71 + stain.g), 0.73 * moss);
-    if (roof > 0.0) {
-      float lichen = smoothstep(0.65, 0.75, fleck + 0.16 * pit + 0.09 * old);
-      c = mix(c, vec3(0.30, 0.31, 0.17), wet * lichen * ledge * 0.51);
-      c *= 1.0 + dry * 0.21;
-    }
     if (iron > 0.0) {
       float oxide = smoothstep(0.62, 0.84, fleck + run * 0.19 + pit * 0.21 + old * 0.12);
       float rust = iron * mix(oxide, 1.0, step(0.99, iron));
-      vec3 scale = vec3(0.184, 0.050, 0.018) * (0.49 + 0.87 * stain.g + 0.29 * run);
+      vec3 scale = vec3(0.152, 0.062, 0.031) * (0.49 + 0.87 * stain.g + 0.29 * run);
       c = mix(c, scale * 0.71 + c * vec3(0.94, 0.78, 0.62), rust);
       metalnessFactor *= (1.0 - rust) * (1.0 - 0.88 * painted);
       roughnessFactor = mix(roughnessFactor, 0.86, rust);
+    }
+    if (roof > 0.0) {
+      // (years of sun: old clay is a dull red-brown, never the orange it was fired; and grey rings of lichen on it)
+      c = mix(c, wearGrey(c) * vec3(1.06, 1.0, 0.91), 0.36);
+      float lichen = smoothstep(0.61, 0.78, fleck + 0.16 * pit + 0.09 * old + 0.17 * (stain.r - 0.5));
+      c = mix(c, vec3(0.285, 0.28, 0.215), (0.35 + 0.65 * wet) * (1.0 - 0.7 * iron) * lichen * ledge * 0.46);
+      c *= 1.0 + dry * 0.21;
     }
     float dust = (0.10 + 0.36 * dry) * ledge * (0.49 + fleck + pit * 0.54);
     dust += splash * (0.37 + 0.26 * dry) + dry * foot * 0.22;

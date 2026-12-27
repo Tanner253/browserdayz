@@ -34,7 +34,7 @@ import { isLogs, outsideWalls } from './house/walls';
 import { hang, hungThings } from './house/hung';
 import { insides, roomPaint, type RoomFace } from './house/insides';
 import { Rooms } from './house/rooms';
-import { canopy, glazing, shutters } from './house/openings';
+import { canopy, glazing, shutters, openSashes } from './house/openings';
 import { roofing } from './house/roofs';
 import { weatherGlass, weatherShell, weatherWall } from './weathering';
 import { blueprint } from './blueprints';
@@ -165,8 +165,8 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   int_plaster: { tex: 'damaged_plaster', tile: 2.0, surface: 'plaster' },
   int_painted: { tex: 'painted_plaster_wall', tile: 2.4, color: 0xbfb8a0, surface: 'plaster' },
   floor_wood: { tex: 'wood_floor_worn', tile: 2.2, surface: 'wood' },
-  floor_lino: { tex: 'old_linoleum_flooring_01', tile: 1.6, surface: 'wood' },
-  floor_concrete: { tex: 'concrete_floor_worn_001', tile: 3, gain: 2.1, surface: 'concrete' },
+  floor_lino: { tex: 'old_linoleum_flooring_01', tile: 1.6, color: 0xd6e2ee, gain: 0.95, surface: 'wood' },
+  floor_concrete: { tex: 'concrete_floor_worn_001', tile: 3, color: 0xfff4e2, gain: 1.7, surface: 'concrete' },
   roof_iron: { tex: 'rusty_corrugated_iron', tile: 2, color: 0xc9e6ff, gain: 2.9, surface: 'metal' },
   roof_tiles: { tex: 'clay_roof_tiles_02', tile: 2.5, gain: 1.3, surface: 'concrete' },
   concrete: { tex: 'dirty_concrete', tile: 3, gain: 1.15, surface: 'concrete' },
@@ -195,8 +195,8 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   // (on the plain painted plaster: the mossy one is dark and green, and it came out the colour of a ditch; the
   // bare grey one is stained in great patches, and a wall of it painted yellow was spotted like a hide)
   hosp_ext: { tex: 'painted_plaster_wall', tile: 3.2, color: 0xfff0b4, surface: 'plaster' },
-  // a police station's: ochre
-  ochre_ext: { tex: 'painted_plaster_wall', tile: 3.2, color: 0xf6bb62, surface: 'plaster' },
+  // a police station's: ochre limewash, forty summers old
+  ochre_ext: { tex: 'painted_plaster_wall', tile: 3.2, color: 0xf0d098, surface: 'plaster' },
   // what stands proud of such a wall, painted white once: bands, the surrounds of windows, pilasters
   trim_white: { tex: 'painted_plaster_wall', tile: 2.2, color: 0xe7e2d2, surface: 'plaster' },
   // the foot of the wall: rendered and painted grey
@@ -222,7 +222,10 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   plaster_grey: { tex: 'grey_plaster_02', tile: 2.0, surface: 'plaster' },
   // (the two painted ones, an ochre plaster that has fallen in plates and an old blue limewash: 2026-12-27)
   plaster_yellow: { tex: 'rough_plaster_broken', tile: 2.2, gain: 1.15, surface: 'plaster' },
-  plaster_green: { tex: 'blue_plaster_weathered', tile: 2.4, surface: 'plaster' },
+  // (the bands down a painted house's corners)
+  limewash: { tex: 'white_rough_plaster', tile: 1.7, color: 0xe6dcc6, surface: 'plaster' },
+  // (limewash the sun has had: a grey that was blue once)
+  plaster_green: { tex: 'blue_plaster_weathered', tile: 2.4, color: 0xece0d6, gain: 1.05, surface: 'plaster' },
   // boards: painted, as a village's houses are
   planks_green: { tex: 'weathered_brown_planks', tile: 1.9, color: 0x9fbf9a, gain: 3.2, surface: 'wood' },
   planks_blue: { tex: 'weathered_brown_planks', tile: 1.9, color: 0x93b4cc, gain: 3.2, surface: 'wood' },
@@ -248,7 +251,7 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   // sheet iron not yet rusted through: bare, and painted
   roof_iron_clean: { tex: 'worn_corrugated_iron', tile: 1.5, surface: 'metal' },
   roof_iron_green: { tex: 'worn_corrugated_iron', tile: 1.5, color: 0x86b08a, gain: 2.1, surface: 'metal' },
-  roof_iron_red: { tex: 'worn_corrugated_iron', tile: 1.5, color: 0xc4644c, gain: 2.6, surface: 'metal' },
+  roof_iron_red: { tex: 'worn_corrugated_iron', tile: 1.5, color: 0xb0705c, gain: 2.3, surface: 'metal' },
   // (the cathedral's: ochre limewash, its piers, bands and window surrounds white, as these churches are painted)
   church_ochre: { tex: 'painted_plaster_wall', tile: 3.2, color: 0xeccc8a, surface: 'plaster' },
   // (the monastery's: sheet iron painted green, as these churches' roofs are; bare metal with the sky in it came out black)
@@ -272,7 +275,7 @@ const SKINS: Partial<Record<MatKey, MatKey[]>> = {
   roof_tiles: ['roof_tiles', 'roof_tiles', 'roof_slate'],
 };
 function reskin(bp: Blueprint, seed: number): Blueprint {
-  if (bp.shell || bp.whole || bp.dress) return bp;
+  if (bp.shell?.model || bp.whole || bp.dress) return bp;
   const dice = new RNG(seed ^ 0x5c1a7), chosen = new Map<MatKey, MatKey>();
   const as = (key: MatKey): MatKey => {
     const list = SKINS[key];
@@ -333,10 +336,11 @@ float macroNoise( vec3 p ) {
 
 /** A piece of boards has its grain along its length, whichever way it lies: a sill's ran across it, as its post's ran up. */
 function grain(g: THREE.BufferGeometry) {
-  const p = (g as THREE.BoxGeometry).parameters, uv = g.getAttribute('uv');
-  if (g.type !== 'BoxGeometry' || uv.count !== 24) return;
+  const uv = g.getAttribute('uv'), box = g.userData.box as [number, number, number] | undefined;
+  if (!box || uv.count !== 24) return;
+  const [width, height, depth] = box;
   // (its faces in three's order, four corners each: the sides, the top and foot, the front and back. The picture's boards stand.)
-  const across = [p.depth > p.height, p.width > p.depth, p.width > p.height];
+  const across = [depth > height, width > depth, width > height];
   for (let i = 0; i < 24; i++) if (across[i >> 3]) uv.setXY(i, uv.getY(i), uv.getX(i));
 }
 
@@ -1537,7 +1541,7 @@ export class Buildings {
     this.house = { inv: B.clone().invert(), hw: hw - T + 0.02, hd: hd - T + 0.02, h: H, tone: ((plot.seed * 0.6180339887) % 1 + 1) % 1 };
 
     // (its outside is ours to dress, src/world/house: not a model's; and only where it is drawn, not on the server)
-    const BI = B.clone().invert(), ours = !bp.whole && !bp.shell && !!physics.world, holes: Hole[] = [], worn: HousePart[] = [], roll = dice(plot.seed ^ 0x3d1b);
+    const BI = B.clone().invert(), ours = !bp.whole && !bp.shell?.model && !!physics.world, holes: Hole[] = [], worn: HousePart[] = [], roll = dice(plot.seed ^ 0x3d1b);
     const homely = /^(house_|cabin|izba|tavern|merchant)/.test(plot.type), painted: MatKey[] = homely ? ['frame_white', 'frame_white', 'frame_blue', 'trim', 'frame_green'] : bp.dress ? ['frame_white'] : ['trim', 'trim', 'frame_white', 'frame_green'];
     const logs = isLogs(plot.type, bp.ext, plot.seed);
     /** what its frames are painted: not what its boards are */
@@ -1558,6 +1562,7 @@ export class Buildings {
       // (all of it is the model's: under it only a pad, for ground that falls away from its foot, as low as the model's own ground)
       addBox('concrete', -hw - 0.04, hw + 0.04, -(plot.under ?? 1.4), -bp.whole.lift - 0.03, -hd - 0.04, hd + 0.04, B);
       this.shells.push({ model: bp.whole.model, m: B.clone().multiply(new THREE.Matrix4().makeTranslation(0, -bp.whole.lift, 0)), solid: bp.whole.surface });
+      if (bp.whole.sashes && physics.world) this.parts.house(B, openSashes(bp.whole.sashes, this.tile('frame_white'), plot.seed));
       bp.whole.doors.forEach((dr, k) => {
         const hinge = B.clone().multiply(new THREE.Matrix4().makeTranslation(dr.x, dr.y, dr.z)).multiply(new THREE.Matrix4().makeRotationY(dr.rot));
         this.doorSpecs.push({ m: hinge, w: dr.w, h: dr.h, id: `${plot.id}_door${k}`, open: rng.chance(0.4), swing: rng.chance(0.5) ? 1 : -1 });
@@ -1643,7 +1648,7 @@ export class Buildings {
         }
         const cov = (wd.covered ?? []).map(([p, q]): [number, number] => [Math.min(axisCoord(p), axisCoord(q)), Math.max(axisCoord(p), axisCoord(q))]);
         const hidden = (at: number) => cov.some(([p, q]) => at > p && at < q);
-        if (wd.side !== 'inner' && y0 === 0 && !bp.shell) {
+        if (wd.side !== 'inner' && y0 === 0 && !bp.shell?.model) {
           // a skirt of concrete where the wall meets the ground, broken at the doors
           let from = 0;
           const pl = bp.dress?.plinth;
@@ -1656,12 +1661,29 @@ export class Buildings {
             }
             this.face = null;
           };
+          // (round the corners with it: a side wall stands between the front one and the back one, and its skirt stopped with
+          // it, a hand short of theirs; and theirs come out as far as its own face does)
+          const ends = wd.side === 'left' ? ['back', 'front'] : wd.side === 'right' ? ['front', 'back'] : wd.side === 'front' ? ['left', 'right'] : ['right', 'left'], beside = wd.side === 'left' || wd.side === 'right';
+          const [e0, e1] = ends.map((q) => (joined.has(q as 'front') ? 0 : beside ? T : pl ? 0.055 : 0.04));
+          from = -e0;
           for (const o of ops) {
             if (o.kind === 'window' || o.kind === 'grille' || o.bottom > 0) continue;
             skirt(o.a);
             from = o.b;
           }
-          skirt(L);
+          skirt(L + e1);
+        }
+        // (The end of a front wall is seen on the house's side: a strip a hand wide, half of it the room's plaster, its picture
+        // begun anew. The side wall's own face is carried over it.)
+        if (ours && (wd.side === 'left' || wd.side === 'right')) {
+          this.face = face;
+          for (const [x0, x1, q] of [[-T, 0, wd.side === 'left' ? 'back' : 'front'], [L, L + T, wd.side === 'left' ? 'front' : 'back']] as const) if (!joined.has(q)) {
+            // (its outward face alone: a box's back, two fingers behind it, threw its shadow through onto it)
+            const g = boxGeo(x0, x1, 0, h, T / 2 - 0.02, T / 2 + 0.003, this.tile(wd.ext), F);
+            g.setIndex(new THREE.BufferAttribute(g.index!.array.slice(24, 30), 1));
+            this.push(wd.ext, g);
+          }
+          this.face = null;
         }
         // (each face of it that looks into a room: its joinery is src/world/house/insides.ts, and in a home each room is
         // papered or painted by itself)
@@ -1696,7 +1718,7 @@ export class Buildings {
         for (const [key, z0, z1] of layers) {
           // (Where the outside is a model's, the outer half of the wall is there to stop a body and is not drawn. And
           // the inner half stands a hair back from each opening: its ends lay in the sides of the model's, and flickered.)
-          const modelled = !!bp.shell && wd.side !== 'inner';
+          const modelled = !!bp.shell?.model && wd.side !== 'inner';
           const drawn = !(modelled && z1 > 0), e = modelled ? 0.006 : 0;
           // (inside: the half of an outside wall that is the room's, and both halves of a wall between rooms)
           const dado = z1 <= 0 || wd.side === 'inner' ? dadoOf?.[key] : undefined;
@@ -1808,7 +1830,9 @@ export class Buildings {
             this.collider((o.b - o.a) / 2, (o.top - o.bottom) / 2, 0.04, F.clone().multiply(c), 'metal', GLASS_GROUPS);
           } else if (o.kind === 'door') {
             const hinge = F.clone().multiply(new THREE.Matrix4().makeTranslation(o.a + fw, 0, 0));
-            const leaf = { ...(plot.type === 'blockhouse' ? { leaf: PLATED } : {}), m: hinge, w: o.b - o.a - fw * 2, h: o.top - fw, id: `${plot.id}_door${this.doorSpecs.length}`, open: wd.still ? false : throws.chance(0.35), swing: wd.still ? 1 : throws.chance(0.5) ? 1 : -1 };
+            // (a door added since throws dice of its own, so that whatever is thrown for after it falls as it always did)
+            const own = o.added ? new RNG(plot.seed ^ Math.round(o.a * 100 + y0 * 977)) : throws;
+            const leaf = { ...(plot.type === 'blockhouse' ? { leaf: PLATED } : {}), m: hinge, w: o.b - o.a - fw * 2, h: o.top - fw, id: `${plot.id}_door${this.doorSpecs.length}`, open: wd.still ? false : own.chance(0.35), swing: wd.still ? 1 : own.chance(0.5) ? 1 : -1 };
             // (a door the plan was given since: it goes after every other on the map, so that none is renumbered)
             if (o.added) this.addedDoors.push({ ...leaf, id: `${plot.id}_door` });
             else this.doorSpecs.push(leaf);
@@ -1911,16 +1935,6 @@ export class Buildings {
         // the one below, and is railed off.
         const headY = n <= ups.length ? storeyY[n] : roofY;
         this.rail(B, wl.x0, wl.land, xm, wl.land, headY, headY, 'steel');
-      }
-
-      // bars, counters, plinths: plain shapes on a floor
-      for (const fl of bp.fittings ?? []) {
-        for (const f of fl.list) {
-          const y = storeyY[fl.level] ?? 0;
-          if (f.glass) this.push('glass', boxGeo(f.x0, f.x1, y + f.y0, y + f.y1, f.z0, f.z1, 1, B));
-          else addBox(f.key, f.x0, f.x1, y + f.y0, y + f.y1, f.z0, f.z1, B, !f.soft);
-          if (f.glass) this.collider((f.x1 - f.x0) / 2, (f.y1 - f.y0) / 2, Math.max(0.04, (f.z1 - f.z0) / 2), B.clone().multiply(new THREE.Matrix4().makeTranslation((f.x0 + f.x1) / 2, y + (f.y0 + f.y1) / 2, (f.z0 + f.z1) / 2)), 'glass', GLASS_GROUPS);
-        }
       }
 
       // What its face has on it (see Dress): a band round it at every floor and under the wall round its roof, and
@@ -2028,6 +2042,17 @@ export class Buildings {
       }
     }
 
+    // bars, counters, plinths: plain shapes on a floor. (Of every building: until 2026-12-27 only those of several floors with
+    // a flat roof had theirs made, and the shop's and the tavern's counters and the log houses' porches were never there)
+    for (const fl of bp.fittings ?? []) {
+      for (const f of fl.list) {
+        const y = storeyY[fl.level] ?? (fl.level && bp.upper ? h + SLAB : 0);
+        if (f.glass) this.push('glass', boxGeo(f.x0, f.x1, y + f.y0, y + f.y1, f.z0, f.z1, 1, B));
+        else addBox(f.key, f.x0, f.x1, y + f.y0, y + f.y1, f.z0, f.z1, B, !f.soft);
+        if (f.glass) this.collider((f.x1 - f.x0) / 2, (f.y1 - f.y0) / 2, Math.max(0.04, (f.z1 - f.z0) / 2), B.clone().multiply(new THREE.Matrix4().makeTranslation((f.x0 + f.x1) / 2, y + (f.y0 + f.y1) / 2, (f.z0 + f.z1) / 2)), 'glass', GLASS_GROUPS);
+      }
+    }
+
     // (a building of one or two floors in a dress of its own: piers up its face and a band under its roof, as the big
     // ones have. Said of the cathedral and never drawn till 2026-10-23, the owner: "the church is missing character")
     if (!bp.levels && bp.dress && (bp.dress.piers || bp.dress.bands)) {
@@ -2058,7 +2083,14 @@ export class Buildings {
       const y1 = h + SLAB;
       const zmin = Math.min(st.top, st.foot), zmax = Math.max(st.top, st.foot), dz = Math.sign(st.top - st.foot);
       // the floor between the two: all of it but the well the stairs come up through
-      const slab = (xa: number, xb: number, za: number, zb: number) => xb - xa > 0.02 && zb - za > 0.02 && addBox(up.floor, xa, xb, h, y1, za, zb, B);
+      // (and under it, in the room below, a ceiling: its boards' own underside was a sauna's)
+      const under: MatKey = /^(planks|boards_)/.test(bp.ext) ? 'planks' : 'ceiling';
+      const slab = (xa: number, xb: number, za: number, zb: number) => {
+        if (xb - xa <= 0.02 || zb - za <= 0.02) return;
+        this.push(up.floor, boxGeo(xa, xb, h + 0.045, y1, za, zb, this.tile(up.floor), B));
+        this.push(under, boxGeo(xa, xb, h, h + 0.045, za, zb, this.tile(under), B));
+        this.collider((xb - xa) / 2, (y1 - h) / 2, (zb - za) / 2, B.clone().multiply(new THREE.Matrix4().makeTranslation((xa + xb) / 2, (h + y1) / 2, (za + zb) / 2)), surf(up.floor));
+      };
       const x0i = -hw + T, x1i = hw - T, z0i = -hd + T, z1i = hd - T;
       slab(x0i, st.x0, z0i, z1i);
       slab(st.x1, x1i, z0i, z1i);
@@ -2094,7 +2126,7 @@ export class Buildings {
     // --- what makes the outside of it a place somebody built
     const lived = plot.type === 'house_small' || plot.type === 'house_brick' || plot.type === 'house_two' || plot.type === 'cabin';
     const at = new THREE.Vector3();
-    const pitch = bp.roofType === 'gable' ? d * (plot.type === 'barn' ? 0.36 : 0.32) : bp.roofType === 'shed' ? 0.55 : 0, lean = Math.atan2(pitch, bp.roofType === 'gable' ? hd : d);
+    const pitch = bp.shell ? bp.shell.ridge - H : bp.roofType === 'gable' ? d * (plot.type === 'barn' ? 0.36 : 0.32) : bp.roofType === 'shed' ? 0.55 : 0, lean = Math.atan2(pitch, bp.roofType === 'gable' ? hd : d);
     // (where a gable stands against a neighbour's, a row's houses wall to wall as Pokrov's lanes are, the roof stops
     // at it: 0.45 m out each, two roofs went through each other where houses stood 0.2 m apart. The owner,
     // 2026-10-23: "the buildings to the south east of pokrov are clipping into each other")
@@ -2135,7 +2167,7 @@ export class Buildings {
       const paint: MatKey = FR === 'frame_white' ? (rq.chance(0.5) ? 'frame_blue' : 'frame_green') : FR;
       for (const p of panes) {
         const wide = Math.min(0.46, (p.b - p.a) / 2) + 0.16;
-        if (p.a - wide < 0.12 || p.b + wide > p.L - 0.12 || panes.some((q) => q !== p && q.F === p.F && q.a < p.b + wide * 2 && q.b > p.a - wide * 2)) continue;
+        if (p.a - wide < 0.12 || p.b + wide > p.L - 0.12 || outside.some((q) => q.F === p.F && q.a - 0.14 < p.b + wide && q.b + 0.14 > p.a - wide) || panes.some((q) => q !== p && q.F === p.F && q.a < p.b + wide * 2 && q.b > p.a - wide * 2)) continue;
         shutters(job, BI.clone().multiply(p.F).multiply(new THREE.Matrix4().makeTranslation((p.a + p.b) / 2, p.bottom, T / 2)), p.b - p.a, p.top - p.bottom, logs ? 0.13 : /^(planks|boards_)/.test(bp.ext) ? 0.05 : 0.006, paint, roll);
       }
     }
@@ -2153,19 +2185,21 @@ export class Buildings {
       this.parts.house(B, worn);
     }
 
-    if (bp.sign) this.signs.push({ m: B.clone().multiply(new THREE.Matrix4().makeTranslation(bp.sign.x, bp.sign.y, hd + 0.03 + (bp.sign.out ?? 0))), text: bp.sign.text, sub: bp.sign.sub, board: bp.sign.board, ink: bp.sign.ink, size: bp.sign.size });
+    // (its boards hang clear of what stands out of the wall over a door: bricks on end, a band)
+    const proudest = ours && /brick/.test(bp.ext) ? 0.085 : 0.05;
+    if (bp.sign) this.signs.push({ m: B.clone().multiply(new THREE.Matrix4().makeTranslation(bp.sign.x, bp.sign.y, hd + proudest + (bp.sign.out ?? 0))), text: bp.sign.text, sub: bp.sign.sub, board: bp.sign.board, ink: bp.sign.ink, size: bp.sign.size });
     if (plot.type === 'police') {
-      this.signs.push({ m: B.clone().multiply(new THREE.Matrix4().makeTranslation(0, 2.55, hd + 0.03)), text: 'ПОЛИЦИЯ', sub: 'POLICE' });
+      this.signs.push({ m: B.clone().multiply(new THREE.Matrix4().makeTranslation(0, 2.55, hd + proudest)), text: 'ПОЛИЦИЯ', sub: 'POLICE' });
     }
     // (over their doors: a clinic's board is white with a red cross's red on it, a shop's is green)
-    if (plot.type === 'clinic') this.signs.push({ m: B.clone().multiply(new THREE.Matrix4().makeTranslation(1.9, 2.5, hd + 0.03)), text: 'МЕДПУНКТ', sub: 'CLINIC', board: '#e4e0d4', ink: '#8c1f1f' });
-    if (plot.type === 'store') this.signs.push({ m: B.clone().multiply(new THREE.Matrix4().makeTranslation(0, 2.64, hd + 0.03)), text: 'МАГАЗИН', sub: 'SHOP', board: '#2f4a33', ink: '#e8ebf0' });
+    if (plot.type === 'clinic') this.signs.push({ m: B.clone().multiply(new THREE.Matrix4().makeTranslation(1.9, 2.5, hd + proudest)), text: 'МЕДПУНКТ', sub: 'CLINIC', board: '#e4e0d4', ink: '#8c1f1f' });
+    if (plot.type === 'store') this.signs.push({ m: B.clone().multiply(new THREE.Matrix4().makeTranslation(0, 2.64, hd + proudest)), text: 'МАГАЗИН', sub: 'SHOP', board: '#2f4a33', ink: '#e8ebf0' });
 
     // roofs
     if (bp.whole) {
       // (the model's)
     } else if (bp.shell) {
-      // The model's. Only what stops a body and a shot: a slab under each slope, and the two ends under them.
+      // What stops a body and a shot, where the model's roof had it: a slab under each slope, and the two ends under them.
       const { ridge, eave, out } = bp.shell;
       const ang = Math.atan2(ridge - eave, out), len = Math.hypot(out, ridge - eave);
       for (const s of [1, -1]) {
@@ -2173,15 +2207,16 @@ export class Buildings {
         this.collider(hw + 0.78, 0.06, len / 2, R.multiply(new THREE.Matrix4().makeTranslation(0, -0.06, (s * len) / 2)), 'metal');
       }
       for (const sx of [1, -1]) this.collider(T / 2, (ridge - H) / 4, hd * 0.7, B.clone().multiply(new THREE.Matrix4().makeTranslation(sx * (hw - T / 2), H + (ridge - H) / 4, 0)), 'plaster');
-      this.shells.push({ model: bp.shell.model, m: B.clone().multiply(new THREE.Matrix4().makeTranslation(0, -bp.shell.lift, 0)) });
-    } else if (bp.roofType === 'gable') {
+      if (bp.shell.model) this.shells.push({ model: bp.shell.model, m: B.clone().multiply(new THREE.Matrix4().makeTranslation(0, -bp.shell.lift, 0)) });
+    }
+    if (bp.roofType === 'gable' && !bp.whole && !bp.shell?.model) {
       const rise = pitch, ang = lean, [ohL, ohR] = over, slopeLen = job.slope;
       for (const s of [1, -1]) {
         const R = B.clone()
           .multiply(new THREE.Matrix4().makeTranslation(0, H + rise + 0.02, 0))
           .multiply(new THREE.Matrix4().makeRotationX(s * ang));
         const z0 = s > 0 ? 0 : -slopeLen, z1 = s > 0 ? slopeLen : 0;
-        addBox(bp.roof, -hw - ohL, hw + ohR, 0, 0.1, z0, z1, R);
+        addBox(bp.roof, -hw - ohL, hw + ohR, 0, 0.1, z0, z1, R, !bp.shell);
       }
       // gable ends
       for (const sx of [1, -1]) {
@@ -2190,6 +2225,8 @@ export class Buildings {
         this.push(bp.ext, prismGeo(hd, rise, T, this.tile(bp.ext), G, [-sx, hd - T, bp.upper ? bp.upper.h : h]));
         this.face = null;
       }
+    } else if (bp.whole || bp.shell) {
+      // (done)
     } else if (bp.roofType === 'shed') {
       // single pitch: highest over the door, falling to the back wall
       const rise = pitch, ang = lean;

@@ -56,7 +56,7 @@ export const LAKE_LOOK: WaterLook = {
 export const RIVER_LOOK: WaterLook = {
   absorb: [0.72, 0.4, 0.52], scatter: [0.03, 0.058, 0.045],
   waves: [[1.6, 0.075, 0.4, 0.5], [0.48, 0.12, 0.3, -0.6], [0.16, 0.13, 0.2, 0.25], [0.055, 0.1, 0.1, -1.1]],
-  rough: 0.095, web: [0.36, 0.22, 1.25], foam: 0.35, weed: 0, dim: 0.5, wet: [0.14, 0.55], silt: 0.85,
+  rough: 0.095, web: [0.36, 0.22, 1.25], foam: 0.35, weed: 0, dim: 0.5, wet: [0.4, 0.6], silt: 0.85,
 };
 export const SWAMP_LOOK: WaterLook = {
   absorb: [1.7, 2.3, 3.8], scatter: [0.036, 0.04, 0.014],
@@ -375,7 +375,7 @@ export function wetMaterial(uniforms: Record<string, THREE.IUniform>, defines: R
         float up = G.y - vSea.y, n = texture2D( uWaves, G.xz * 0.29 ).b * 0.6 + texture2D( uWaves, G.xz * 0.07 ).b * 0.7;
         if ( up < -0.05 || up > uWet.x * 1.6 ) discard;
         // (the plane met far past the ground that hides it is another shore's)
-        float damp = ( 1.0 - smoothstep( uWet.x * 0.25, uWet.x * ( 0.55 + n * 0.75 ), up ) ) * ( 1.0 - smoothstep( ${moves ? '200.0, 280.0' : '45.0, 70.0'}, far ) );
+        float damp = ( 1.0 - smoothstep( 0.0, uWet.x * ( 0.55 + n * 0.75 ), up ) ) * ( 1.0 - smoothstep( ${moves ? '200.0, 280.0' : '45.0, 70.0'}, far ) );
         gl_FragColor = vec4( mix( vec3( 1.0 ), vec3( uWet.y ) * vec3( 0.97, 1.0, 1.02 ), damp ), 1.0 );
       }`,
     transparent: true,

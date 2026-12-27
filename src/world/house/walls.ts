@@ -55,15 +55,36 @@ export function outsideWalls(job: HouseJob): Face[] {
         const S = f.S.clone().multiply(at((c.x0 + c.x1) / 2, c.y0, 0)), w = c.x1 - c.x0, h = c.y1 - c.y0;
         const room = [...f.cuts.filter((q) => q !== c), { x0: f.L / 2 - 0.05, x1: Infinity }, { x0: -Infinity, x1: -f.L / 2 + 0.05 }], right = Math.min(...room.filter((q) => q.x0 >= c.x1).map((q) => q.x0)) - c.x1, left = c.x0 - Math.max(...room.filter((q) => q.x1 <= c.x0).map((q) => q.x1));
         if (/^(barn|sawmill|boathouse)/.test(job.type) && Math.max(left, right) > w * 0.75 && c.y1 + 0.4 < topOf(job, f)) slidDoor(job, S, w, h, right > left ? 1 : -1, Math.max(left, right), boards ? 'planks' : 'planks_ext');
-        else if (/garage/.test(job.type) && c.y1 + 0.45 < topOf(job, f)) rollerDoor(job, S, w, h);
+        else if (/garage|police|fire|depot/.test(job.type) && c.y1 + 0.45 < topOf(job, f)) rollerDoor(job, S, w, h);
       }
     }
     if (SHUT.test(job.type)) shutUp(job, f, boards, brick, logs, roll);
     if (!boards && !job.dressed) plates(job, f, brick, roll);
   }
   if (boards && !logs) corners(job, faces);
+  if (!boards && !brick && !job.dressed) bands(job, faces);
   if (brick && !job.dressed && !/^(works|zavod)/.test(job.type)) brickwork(job, faces);
   return faces;
+}
+
+/** a plastered house's corners: a band laid on thicker down either side of each, whitewashed where the walls are painted */
+function bands(job: HouseJob, faces: Face[]) {
+  const paint: MatKey = /^plaster_(yellow|green|blue)/.test(job.ext) ? 'limewash' : job.ext, tile = job.tile(paint), OUT = 0.024;
+  for (const f of faces) {
+    if (f.against) continue;
+    const long = f.side === 'front' || f.side === 'back', top = topOf(job, f);
+    for (const sx of [-1, 1]) {
+      const end = (f.L / 2) * sx, near = Math.min(1e9, ...f.cuts.map((c) => (sx > 0 ? end - c.x1 : c.x0 - end))), wide = Math.min(0.34, near - 0.14);
+      // (nothing of it where another part of the building stands against that side)
+      const next = faces.find((q) => q.side === (long ? (f.side === 'front') === sx > 0 ? 'right' : 'left' : (f.side === 'right') === sx < 0 ? 'front' : 'back'));
+      if (wide < 0.12 || !next || next.against) continue;
+      const h = long ? (f.side === 'front' ? top : job.H) : job.roofType === 'shed' && next.side === 'front' ? job.H + job.rise - 0.05 : job.H;
+      job.part({
+        paint, shape: `corner band|${paint}|${wide.toFixed(2)}x${h.toFixed(2)}|${sx}|${long}`, at: f.S.clone().multiply(at(end, 0, 0)), far: 150,
+        make: () => new Shape().box(sx > 0 ? -wide : long ? -OUT : 0, sx > 0 ? (long ? OUT : 0) : wide, -0.08, h, -0.01, OUT, tile, { not: long ? 'zy' : sx > 0 ? 'zyX' : 'zyx' }).made(),
+      });
+    }
+  }
 }
 
 /** how far out from its middle a wall goes at a height */
@@ -326,7 +347,7 @@ function windowDress(job: HouseJob, f: Face, c: Cut, boards: boolean, brick: boo
         s.box(-x - W - 0.05, x + W + 0.05, h + 0.13, h + 0.158, -0.02, out + 0.055, tile, { not, along: 'x' });
         // (the sill, and under it the apron)
         s.box(-x - W - 0.03, x + W + 0.03, -0.045, -0.012, -0.11, out + 0.05, tile, { not, along: 'x' });
-        s.box(-x - W + 0.01, x + W - 0.01, -0.17, -0.045, -0.02, out - 0.012, tile, { not, along: 'x' });
+        s.box(-x - W + 0.01, x + W - 0.01, -0.17, -0.045, -0.02, out - 0.012, tile, { not, along: 'x', shift: [0.41, 0.2] });
         if (fancy) {
           // a pediment, and the tooth cut out of the apron's foot
           const g = x + W + 0.03, z = out + 0.01, t = (p: number, q: number): [number, number] => [q / tile, p / tile];
