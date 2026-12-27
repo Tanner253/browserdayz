@@ -49,13 +49,23 @@ function makeDetail() {
 let detail: THREE.DataTexture | undefined;
 
 const varyings = /* glsl */ `
-uniform float uStuff, uGunInk;
+uniform float uStuff, uGunInk, uGunFinish;
+varying vec2 vGlove;
 varying vec3 vGunP, vGunLocalN, vGunAxis;
 `;
 
 const vertex = /* glsl */ `
   vec3 gunScale = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz));
   vGunP = position * gunScale;
+  vGlove = vec2(-1.0, 0.0);
+  #ifdef USE_SKINNING
+    if (uStuff == 1.0 && uHandBones.x >= 0.0) {
+      vec4 l = step(uHandBones.x, skinIndex) * step(skinIndex, vec4(uHandBones.y));
+      vec4 r = step(uHandBones.z, skinIndex) * step(skinIndex, vec4(uHandBones.w));
+      vec4 digits = l * step(uHandBones.x + 0.5, skinIndex) + r * step(uHandBones.z + 0.5, skinIndex);
+      vGlove = vec2(dot(skinWeight, l + r), dot(skinWeight, digits));
+    }
+  #endif
   vec3 localN = normal / max(gunScale, vec3(0.000001));
   vGunLocalN = localN / max(length(localN), 0.000001);
   // (a flat piece is packed with no depth at all: its own z is then nothing, and one NaN blackens the whole bloom)
@@ -138,6 +148,7 @@ const finish = /* glsl */ `
   float gunUp = inverseTransformDirection(nonPerturbedNormal, viewMatrix).y;
   float gunSlope = length(normal - nonPerturbedNormal);
   float gunWear = 0.0, gunFibre = 0.0, gunRim = 0.0, gunSteel = 0.0;
+  float gunLeather = 0.0, gunCrease = 0.0;
   float gunCurve = 0.0, gunFoot = 0.0, gunPolish = 0.0, gunPlastic = 0.0;
   #ifndef FLAT_SHADED
     // Signed change of normal per metre separates a convex lip from a groove.
@@ -185,6 +196,29 @@ const finish = /* glsl */ `
     satin += grain.g * 0.11 + mark.b * 0.065 - oil * 0.081 + dust * 1.8;
     roughnessFactor = clamp(mix(satin, 0.195 + grain.g * 0.065, gunWear), 0.17, 0.88);
     gunPolish = smoothstep(-0.14, 0.19, grain.a + mark.b * 0.36 + oil * 0.15);
+    if (uGunFinish == 1.0) {
+      // The hood is anodised. Keep the printed ink and recessed controls.
+      // (the brown of its scuffs is a colour too: ink is only what is bright)
+      float label = max(smoothstep(0.32, 0.6, gunY), smoothstep(0.55, 0.85, colour) * smoothstep(0.07, 0.16, gunY));
+      float coat = (0.012 + 0.011 * smoothstep(0.001, 0.069, gunY)) * (1.0 + 0.14 * grain.r);
+      diffuseColor.rgb = mix(vec3(0.90, 0.96, 1.0) * coat, gunBase, label);
+      gunWear = gunSteel = 0.0;
+      gunPlastic = 1.0;
+      roughnessFactor = 0.66 + 0.046 * grain.b;
+      metalnessFactor = 0.12;
+      normal = normalize(mix(nonPerturbedNormal, normal, 0.56));
+    } else if (uGunFinish == 2.0) {
+      // The slide is brushed along local X. Keep the hammer recesses dark.
+      float steel = smoothstep(0.004, 0.038, gunY) * (1.0 - paint * 0.78);
+      float brushLine = texture2D(uGunDetail, vGunP.xy * 9.5).g * 0.08 - 0.04 + grain.r * 0.04;
+      vec3 alloy = vec3(0.155, 0.16, 0.168) * (0.81 + 0.36 * smoothstep(0.013, 0.16, gunY) + brushLine);
+      diffuseColor.rgb = mix(diffuseColor.rgb, alloy, steel * 0.87);
+      metalnessFactor = mix(metalnessFactor, 0.76, steel);
+      roughnessFactor = mix(roughnessFactor, 0.465 + brushLine, steel);
+      gunWear *= 0.21;
+      gunPolish *= 0.28;
+      normal = normalize(mix(nonPerturbedNormal, normal, 1.0 - 0.34 * steel));
+    }
     vec3 brush = cross(normal, vGunAxis);
     normal = normalize(normal + brush * grain.g * (0.036 + 0.12 * gunPlastic)
                        + cross(brush, normal) * grain.r * (0.015 + gunPlastic * 0.18));
@@ -194,22 +228,39 @@ const finish = /* glsl */ `
     #else
       vec2 cloth = vGunP.xy + vGunP.z * vec2(0.43, 0.71);
     #endif
-    float canvas = smoothstep(-0.04, 0.15, (gunBase.g - gunBase.r) / (gunY + 0.006));
+    float fingers = smoothstep(0.17, 0.84, vGlove.y);
+    gunLeather = vGlove.x < 0.0 ? smoothstep(18.0, 83.0, gunCurve) : smoothstep(0.14, 0.72, vGlove.x);
+    float closeUp = 1.0 - smoothstep(0.32, 0.47, length(vViewPosition));
     vec4 fibre = texture2D(uGunDetail, cloth * 8.6) - 0.5;
     vec4 dye = texture2D(uGunDetail, cloth * 1.63) - 0.5;
-    float phase = dot(cloth, vec2(5980.0, 3540.0));
-    float twill = sin(phase) * (1.0 - smoothstep(0.95, 3.02, fwidth(phase)));
-    float seam = max(smoothstep(58.0, 325.0, -gunCurve), 1.0 - smoothstep(0.002, 0.022, gunY));
-    gunFibre = (0.58 + fibre.b * 0.33 + dye.b * 0.16 + twill * 0.11) * (1.0 - seam * 0.56);
+    float phase = dot(cloth, vec2(4770.0, 2990.0));
+    float twill = sin(phase) * (1.0 - smoothstep(0.96, 3.05, fwidth(phase))) * closeUp * (1.0 - gunLeather);
+    float hollow = smoothstep(21.0, 158.0, -gunCurve);
+    float groove = 1.0 - smoothstep(0.003, 0.024, gunY);
+    float ridge = smoothstep(0.095, 0.36, gunSlope);
+    gunCrease = max(hollow, groove * (0.57 + 0.43 * ridge));
+    float rub = smoothstep(28.0, 125.0, gunCurve) * gunLeather * (0.53 + 0.47 * fingers);
+    rub *= (1.0 - gunCrease) * (0.82 + dye.b * 0.36);
+    // Stitch across the raised lips already in the normal map.
+    float stitch = 0.0;
+    #if defined(USE_NORMALMAP_TANGENTSPACE)
+      vec2 along = cloth.yx * 1660.0;
+      vec2 dash = smoothstep(vec2(-0.25), vec2(0.5), cos(along)) * (1.0 - smoothstep(vec2(1.2), vec2(3.0), fwidth(along)));
+      float across = smoothstep(-0.08, 0.08, abs(mapN.x) - abs(mapN.y));
+      stitch = mix(dash.y, dash.x, across) * ridge * (1.0 - hollow) * (0.36 + 0.64 * groove);
+    #endif
+    gunFibre = (0.62 + fibre.b * 0.28 + twill * 0.11) * (1.0 - gunCrease * 0.72) * (1.0 - gunLeather * 0.56);
     vec3 clothBase = gunLift(gunBase, gunY, 0.021) * 1.26;
-    float nap = 1.0 + fibre.r * 0.34 + (fibre.b * 0.19 + dye.r * 0.14) * (1.0 - 0.58 * canvas)
-              + twill * (0.074 + 0.053 * canvas);
-    diffuseColor.rgb = clothBase * nap * (1.0 - 0.34 * seam);
+    float pores = fibre.r * 0.39 + fibre.b * 0.15 + dye.r * 0.086;
+    float nap = 1.0 + mix(fibre.r * 0.26 + fibre.b * 0.11, pores, gunLeather) + twill * 0.06;
+    vec3 worn = mix(clothBase, clothBase * 1.19 + vec3(0.023, 0.018, 0.012), rub);
+    diffuseColor.rgb = worn * nap * (1.0 - 0.39 * gunCrease + 0.47 * stitch);
     metalnessFactor = 0.0;
-    roughnessFactor = clamp(0.82 + roughnessFactor * 0.13 + fibre.b * 0.09, 0.79, 1.0);
+    roughnessFactor = clamp(0.89 + fibre.b * 0.083 - gunLeather * 0.21 - rub * 0.13, 0.49, 0.98);
     #if defined(USE_NORMALMAP_TANGENTSPACE)
       vec3 thread = tbn[0] * (0.14 * fibre.r + 0.048 * twill) + tbn[1] * fibre.g * 0.11;
-      if (dot(thread, thread) < 0.25) normal = normalize(normal + thread);
+      if (!any(equal(floatBitsToUint(thread) & 0x7f800000u, uvec3(0x7f800000u))) && dot(thread, thread) < 0.25)
+        normal = normalize(normal + thread);
     #endif
   } else {
     vec3 lens = vGunP - nonPerturbedNormal * dot(vGunP, nonPerturbedNormal);
@@ -250,8 +301,9 @@ const light = /* glsl */ `
     reflectedLight.directDiffuse += gunSunLit * (diffuseColor.rgb * (0.32 * wrap)
       + fuzz * (0.05 + 0.19 * saturate(gunNL)));
     reflectedLight.indirectDiffuse += fuzz * (uGunSky * 0.38 + gunBounce(0.9, gunUp) * 0.47);
-    reflectedLight.directSpecular *= 0.24;
-    reflectedLight.indirectSpecular *= 0.28;
+    reflectedLight.indirectDiffuse *= 1.0 - gunCrease * 0.41;
+    reflectedLight.directSpecular *= (0.24 + 0.37 * gunLeather) * (1.0 - gunCrease * 0.7);
+    reflectedLight.indirectSpecular *= (0.28 + 0.26 * gunLeather) * (1.0 - gunCrease * 0.7);
   } else {
     vec3 mirror = inverseTransformDirection(reflect(-gunV, normal), viewMatrix);
     float sky = smoothstep(-0.08, 0.11, mirror.y);
@@ -305,6 +357,27 @@ function sameMaps(m: THREE.Material) {
 export function gunLook<T extends THREE.Material>(m: T, stuff: GunStuff): T {
   sameMaps(m);
   const centre = new THREE.Vector3(), halfSize = new THREE.Vector3(1, 1, 1);
+  const handBones = new THREE.Vector4(-1, -1, -1, -1);
+  if (stuff === 'arm') {
+    // Each pack keeps a wrist and all its digits together in the skin palette.
+    let seen: THREE.Skeleton | undefined;
+    m.onBeforeRender = (_renderer, _scene, _camera, _geometry, object) => {
+      const sk = (object as THREE.SkinnedMesh).skeleton;
+      if (!sk || seen === sk) return;
+      seen = sk;
+      handBones.set(-1, -1, -1, -1);
+      let slot = 0;
+      sk.bones.forEach((bone, i) => {
+        if (slot >= 4 || !/^(Hand_[LR]|[LR]_wrist)/i.test(bone.name)) return;
+        let last = i;
+        bone.traverse((child) => {
+          if ((child as THREE.Bone).isBone) last = Math.max(last, sk.bones.indexOf(child as THREE.Bone));
+        });
+        handBones.setComponent(slot++, i);
+        handBones.setComponent(slot++, last);
+      });
+    };
+  }
   if (stuff === 'glass') {
     m.onBeforeRender = (_renderer, _scene, _camera, geometry) => {
       if (!geometry.boundingBox) geometry.computeBoundingBox();
@@ -316,12 +389,15 @@ export function gunLook<T extends THREE.Material>(m: T, stuff: GunStuff): T {
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, GUN_LIGHT, {
       uStuff: { value: stuff === 'gun' ? 0 : stuff === 'arm' ? 1 : 2 },
+      uHandBones: { value: handBones },
+      // (the holographic sight on every gun is the Benelli's own, and named as its third paint)
+      uGunFinish: { value: /^(eotech|B_M3_S_90_S_3$)/i.test(m.name) ? 1 : /^(Slide|MainBody)$/.test(m.name) ? 2 : 0 },
       uGunInk: { value: (m.userData.ink as number | undefined) ?? 1 },
       uGunDetail: { value: detail ??= makeDetail() },
       uGunCentre: { value: centre },
       uGunHalfSize: { value: halfSize },
     });
-    shader.vertexShader = varyings + 'uniform vec3 uGunCentre, uGunHalfSize;\n' + shader.vertexShader
+    shader.vertexShader = varyings + 'uniform vec3 uGunCentre, uGunHalfSize; uniform vec4 uHandBones;\n' + shader.vertexShader
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vertex);
     shader.fragmentShader = varyings + shader.fragmentShader
       .replace('#include <envmap_physical_pars_fragment>', pars + environment)

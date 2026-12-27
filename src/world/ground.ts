@@ -88,7 +88,7 @@ export function paintKind(name: KindName, textures: Record<string, { diff: strin
  * The scanned rocks of the canyon country (coast-kit's Namaqualand boulders and cliffs, the mountainside, the rock
  * faces that dress the pass): grey as they came, they are washed with the beds' red to stand in them, not on them.
  */
-export const CANYON_ROCK_TINT: [number, number, number] = [1.28, 0.9, 0.64];
+export const CANYON_ROCK_TINT: [number, number, number] = [1.23, 0.91, 0.71];
 
 /**
  * The moss on a bank's slabs: not a kind of ground with a place of its own, but a picture the paint lays over the
