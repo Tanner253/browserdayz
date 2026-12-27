@@ -5,15 +5,10 @@ import {
   EffectPass,
   type Pass,
   BloomEffect,
-  ToneMappingEffect,
-  ToneMappingMode,
-  VignetteEffect,
-  HueSaturationEffect,
-  BrightnessContrastEffect,
   ChromaticAberrationEffect,
-  NoiseEffect,
-  BlendFunction,
 } from 'postprocessing';
+import { Upscale } from './upscale';
+import { Film } from '../world/daylight';
 import { N8AOPostPass } from 'n8ao';
 import { breathe } from './breathe';
 import { oneDraw } from './one-draw';
@@ -178,10 +173,8 @@ export class Renderer {
   readonly keep: CardKeep;
   composer!: EffectComposer;
   ao!: N8AOPostPass;
-  vignette!: VignetteEffect;
   chroma!: ChromaticAberrationEffect;
-  grade!: HueSaturationEffect;
-  contrast!: BrightnessContrastEffect;
+  grade!: Film;
   bloom!: BloomEffect;
   quality: QualitySettings;
   private vmPass!: RenderPass;
@@ -262,6 +255,9 @@ export class Renderer {
     return this.renderer.capabilities.getMaxAnisotropy();
   }
 
+  private finish!: EffectPass;
+  private up = new Upscale();
+
   private buildComposer() {
     const q = this.quality;
     this.composer = new EffectComposer(this.renderer, {
@@ -302,24 +298,17 @@ export class Renderer {
     this.composer.addPass(this.vmPass);
 
     this.bloom = new BloomEffect({
-      intensity: 0.5,
-      luminanceThreshold: 1.35,
-      luminanceSmoothing: 0.35,
+      intensity: 0.065,
+      luminanceThreshold: 2.4,
+      luminanceSmoothing: 0.4,
       mipmapBlur: true,
       radius: 0.72,
     });
     this.chroma = new ChromaticAberrationEffect({ offset: new THREE.Vector2(0, 0), radialModulation: true, modulationOffset: 0.3 });
-    this.grade = new HueSaturationEffect({ saturation: -0.08, hue: 0 });
-    this.contrast = new BrightnessContrastEffect({ contrast: 0.06, brightness: 0 });
-    this.vignette = new VignetteEffect({ offset: 0.32, darkness: 0.42 });
-    const grain = new NoiseEffect({ blendFunction: BlendFunction.OVERLAY, premultiply: false });
-    grain.blendMode.opacity.value = 0.045;
-    const tone = new ToneMappingEffect({ mode: ToneMappingMode.AGX });
-
-    // (One pass, not two, the library putting the colour fringe first as it did: the second read and wrote the whole
-    // picture again for nothing. The same picture to the last bit; 1.4 to 1.75 ms of the card's frame at 1800x1350, the
-    // crossroads and the hospital's street, 2026-10-15: assets-src/_wf/me/post-merge-ab.js.)
-    this.composer.addPass(new EffectPass(this.camera, this.bloom, this.chroma, tone, this.grade, this.contrast, this.vignette, grain));
+    this.grade = new Film();
+    this.finish = new EffectPass(this.camera, this.bloom, this.chroma, this.grade);
+    this.composer.addPass(this.finish);
+    this.composer.addPass(this.up);
   }
 
   /** a pass laid over the finished picture of the world, before the gun is drawn (the gas: src/world/gas-pass.ts) */
@@ -340,7 +329,9 @@ export class Renderer {
     const w = window.innerWidth;
     const h = window.innerHeight;
     // the screen's own pixels times the share the player chose: never changed behind their back
-    const pr = Math.min(window.devicePixelRatio, 2) * this.quality.renderScale;
+    // (`renderScale` is the world's share of it: the canvas is always the screen's own size, and a world drawn smaller is
+    // brought up to it, along its edges, by src/core/upscale.ts)
+    const own = Math.min(window.devicePixelRatio, 2), pr = own * this.quality.renderScale;
     // The shading of corners is worked out at half the picture's size each way, and spread back over it by depth,
     // once the picture is a big one (2026-10-12). It looks, for each point, at eight places within a metre and a
     // half of it, and for whatever is near the eye those are spread over half the screen: at 5120x1440 it was 6 to
@@ -351,9 +342,18 @@ export class Renderer {
     // it costs little and half of it is coarse.
     const half = this.quality.aoHalfRes || w * h * pr * pr > AO_WHOLE_UP_TO;
     if (this.ao.configuration.halfRes !== half) this.ao.configuration.halfRes = half;
-    this.renderer.setPixelRatio(pr);
+    this.renderer.setPixelRatio(own);
     this.renderer.setSize(w, h, false);
     this.composer.setSize(w, h, false);
+    const less = this.quality.renderScale < 0.995;
+    this.up.enabled = this.up.renderToScreen = less;
+    this.finish.renderToScreen = !less;
+    if (less) {
+      const dw = Math.max(1, Math.round(w * pr)), dh = Math.max(1, Math.round(h * pr));
+      this.composer.inputBuffer.setSize(dw, dh);
+      this.composer.outputBuffer.setSize(dw, dh);
+      for (const pass of this.composer.passes) pass.setSize(dw, dh);
+    }
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.vmCamera.aspect = w / h;

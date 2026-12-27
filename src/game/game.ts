@@ -573,10 +573,6 @@ export class Game {
     this.effects.world(this.s.terrain, world);
     this.fires = new Fires(world, r.scene, this.effects, atmo);
     this.lamps = new Lamps(r.scene);
-    // (whatever is got ready after the game has loaded is got ready for the lamps lit and for the lamps out)
-    r.lighting = { lit: () => this.lamps.pool.visible, as: (lit) => this.lamps.as(lit) };
-    this.lamps.canLight = (lit) => r.readyToLight(lit);
-    this.lamps.held = (lit) => r.warming(lit);
     this.bunker = new BunkerSite(world, atmo, r.scene, this.s.terrain.lid, (o) => r.ready(o).then(() => r.send(o)));
     this.oldMine = new MineSite(atmo, r.scene);
     this.underground = new Underground({ place: () => this.bunker.place, floors: (eye) => this.bunker.floorsAt(eye), scene: r.scene, terrain: this.s.terrain, veg: this.s.veg, atmo, told: (floors) => {
@@ -1027,14 +1023,6 @@ export class Game {
     // (a gun that fails is told of where `loaded` waits for them, below: not as a promise nobody has asked after yet)
     guns.catch(() => {});
     this.gunsIn = guns;
-    // (and beside them the world got ready for the lighting it is not lit by, the lamps' (Renderer.warmOther): part of
-    // what Deploy waits for, so that the card's last work on it is done in the menu and never in the game, where it
-    // was six seconds of a game that stood still, the first night)
-    // (Begun only when everything the loading screen waits for is done, at the end of `loaded` below, and the world is
-    // up: begun beside the guns and the range it was the page's thread shared three ways, for a thing nobody waits for,
-    // and the range was 34 s in coming where it is a few by itself; begun before the start's last look at the shaders
-    // (src/main.ts), that waited for these as well. Measured 2026-11-14.)
-    const other = () => behind.then(() => r.warmOther(this.garage.warmers(), !TOUCH));
     // (and the bot check's range and figures, beside the guns: much of it is waiting on the card, which the guns' building on
     // the page goes on through)
     // (on a computer begun at once, as the guns are, above)
@@ -1180,10 +1168,6 @@ export class Game {
       .catch((e) => console.error('what is built behind the menu', e))
       .then(() => {
         this.isLoaded = true;
-        // (The lamps' lighting is got ready from here on, behind the menu, whatever became of the rest: a lamp's light
-        // is held back until it is, see Renderer.readyToLight. Waited for, it was most of a minute of the loading
-        // screen on the dev page.)
-        void other();
         // (and the inventory's first opening got ready behind the menu: see InventoryUI.warm)
         this.invUI?.warm();
         if (this.wantIn) {
