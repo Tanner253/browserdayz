@@ -14,7 +14,7 @@ export type MatKey =
   | 'plaster_ext' | 'brick_ext' | 'planks_ext' | 'planks' | 'int_plaster' | 'int_painted'
   | 'floor_wood' | 'floor_lino' | 'floor_concrete' | 'roof_iron' | 'roof_tiles' | 'concrete' | 'trim' | 'mattress' | 'glass'
   | 'ceiling' | 'ward_wall' | 'office_wall' | 'tile_wall' | 'steel' | 'bitumen' | 'cell_wall'
-  | 'hosp_ext' | 'ochre_ext' | 'trim_white' | 'plinth' | 'cold_steel' | 'ward_dado' | 'office_dado' | 'tile_dado' | 'cell_dado' | 'lamp'
+  | 'hosp_ext' | 'ochre_ext' | 'trim_white' | 'limewash' | 'plinth' | 'cold_steel' | 'ward_dado' | 'office_dado' | 'tile_dado' | 'cell_dado' | 'lamp'
   | 'brick_red' | 'brick_white' | 'brick_rough' | 'plaster_grey' | 'plaster_yellow' | 'plaster_green' | 'planks_green' | 'planks_blue' | 'planks_brown'
   | 'roof_iron_clean' | 'roof_iron_green' | 'roof_iron_red' | 'roof_slate' | 'slab' | 'paving' | 'floor_garage'
   | 'paper_ochre' | 'paper_green' | 'paper_blue' | 'paper_bare' | 'paint_rose' | 'paint_green'
@@ -202,7 +202,7 @@ export interface Blueprint {
    * `lift`: how far the model's own ground is under the floor. `ridge`, `eave`: how high over the floor the top of
    * its roof is, in the middle and at its edge, and `out`: how far from the middle that edge is.
    */
-  shell?: { model: string; lift: number; ridge: number; eave: number; out: number };
+  shell?: { /** none: its outside is laid as any other building's, in the measures the model had */ model?: string; lift: number; ridge: number; eave: number; out: number };
   /**
    * It is ALL a model's, inside and out: rooms, floors, stairs. Nothing of it is made here but the ground under
    * it, doors hung in its doorways, and its places for things; what stops a body and a shot is the model's own
@@ -214,6 +214,8 @@ export interface Blueprint {
     model: string; lift: number; surface: Surface; floors: number[]; doors: { x: number; y: number; z: number; rot: number; w: number; h: number }[];
     /** rooms that stand off the model's own feet (a house on piles): how high, and each one's plan [x0, x1, z0, z1] (see `seatDrop`) */
     off?: { y: number; rooms: [number, number, number, number][] };
+    /** the holes in its walls where a window was (scripts/model-holes.mjs finds them): which wall, how far out its face is, from and to along it, foot and top over the floor */
+    sashes?: ['front' | 'back' | 'left' | 'right', number, number, number, number, number][];
   };
   /**
    * How many throws of the map's dice its windows (one each) and doors (two) took before it was redrawn (2026-12-27).
