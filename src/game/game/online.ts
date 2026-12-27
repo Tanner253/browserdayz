@@ -107,8 +107,7 @@ export const onlineMethods = {
     // (a helicopter in the air when this game came in: it is where everybody else's game has it)
     for (const f of w.flights ?? []) this.flightBegun(f, true);
     // the fuel drums that are gone at the moment
-    this.drums.fuses.length = this.drums.drumsBack.length = 0;
-    for (const b of this.s.veg.barrels) b?.setThere(!w.barrels?.includes(b.i));
+    this.drums.set(w.barrels);
     for (const [cid, g] of w.racks ?? []) this.racks.show(cid, g);
     this.fires.clear();
     for (const [i, x, y, z] of w.built ?? []) this.fires.add(i, x, y, z, (gx, gz) => heightAt(this.s.world.heights, gx, gz));
@@ -340,7 +339,7 @@ export const onlineMethods = {
       r.call(e, cam().position);
       this.said.set(m.id, { text: e.say, at: performance.now() });
     });
-    net.on('boom', (m) => this.blowBarrel(m.i, false));
+    net.on('boom', (m) => this.drums.blow(m.i, false));
     net.on('barrel+', (m) => this.s.veg.barrels[m.i]?.setThere(true));
     net.on('fire', (m) => this.fires.set(m.i, m.left));
     net.on('fire+', (m) => this.fires.add(m.i, m.x, m.y, m.z, (x, z) => heightAt(this.s.world.heights, x, z)));

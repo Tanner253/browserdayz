@@ -3,9 +3,6 @@
 // Game.prototype as the file loads. Nothing in them was changed but `this: Game` said as the first parameter.)
 
 import { inMine } from '../../sim/mine';
-import { TORCH_LIGHT } from '../../world/mine';
-import { DOOR } from '../../sim/train-line';
-import { inTunnel, stationAt } from '../../sim/train-line';
 import * as THREE from 'three';
 import { fullIfWanted } from '../../core/leave';
 import { physics, SOLID_GROUPS } from '../../core/physics';
@@ -530,25 +527,8 @@ export const dropsMethods = {
     }
     // the bunker: its door, its lamps, and the dark of it (no daylight comes down the stair)
     this.bunker.update(dt, cam.position, (pos, burn, far) => this.lamps.glow(pos, BUNKER_LAMP, burn * (far > 8 ? 1.5 : 0.5), far), (id) => (id === 'strong' ? this.sites.spent('level2') : id === 'vault' ? this.sites.spent('vault') : this.sites.gateOpen(id)), this.sites.going('vault'), (at, far) => this.horde.near(at, far));
-    // (a bar on the inside of the station's door, from the platform: nobody is shut in)
-    {
-      // (to a hand from inside only: nearer the inside of it than the outside, however near it)
-      const { x, y, z } = this.player.pos, far = (q: readonly number[]) => Math.hypot(x - q[0], y - q[1], z - q[2]);
-      this.down.halls[0].doorOpen = this.down.stationGate || (far(DOOR.inside) < 2.8 && far(DOOR.inside) < far(DOOR.outside));
-    }
-    // (the lamp in the goods lift's cab, wherever the cab has got to)
-    if (this.down.lift && this.down.lift.lamp.distanceTo(cam.position) < 16) this.lamps.glow(this.down.lift.lamp, BUNKER_LAMP, 1.6, 9);
-    this.down.pumps.update(dt, cam.position, this.sites.turned('bolotnaya'), this.sites.spent('bolotnaya'));
-    this.down.kupol.update(dt, cam.position, this.sites.turned('kupol'), this.sites.spent('kupol'), (pos, burn, far) => this.lamps.glow(pos, BUNKER_LAMP, burn * 1.6, far));
-    this.down.oldMine.update(dt, cam.position, (pos, burn) => this.lamps.glow(pos, TORCH_LIGHT, burn * 0.8, 8), this.effects.fire, this.sites.gateOpen('mine'));
+    this.down.light(dt, cam.position, this.player.pos);
     this.fires.torch = this.down.oldMine.near;
-    // the train's line: its tunnel, and the halls at its two ends, drawn from either
-    const onTrack = stationAt(cam.position.x, cam.position.y, cam.position.z) !== null || inTunnel(cam.position.x, cam.position.y, cam.position.z), train = this.down.trainCar.state();
-    const stops = (at: { x: number; y: number; z: number }, burn: number) => this.lamps.glow(at as never, BUNKER_LAMP, burn * 1.2, 15);
-    this.down.tunnel.update(cam.position, onTrack, stops);
-    this.down.bolt?.update(dt, this.bunker.open || this.sites.gateOpen('bolt'), cam.position);
-    this.down.escape?.update(dt, this.sites.gateOpen('escape'), cam.position);
-    for (const h of this.down.halls) h.update(dt, cam.position, onTrack, train.stop === h.stop && train.left > 4, stops);
     // (an admin's night vision sees down here as well: "night vision makes bunker darkness go away too", 2026-10-13)
     // the fort: what of it is drawn for where the eye is, its cressets, and the dark under its terrace
     // (a fire basket's light unless the fort says otherwise: its floodlights are white, the wash under its mast red)

@@ -1102,7 +1102,7 @@ export function buildShots(S: Stage): Shot[] {
         fn: () => {
           // (now they can be hurt)
           for (const [i] of they) delete (A(i) as any).hurt;
-          if (drum && drum.there) g.blowBarrel(drum.i, true);
+          if (drum && drum.there) g.drums.blow(drum.i, true);
           else g.explode(dAt, true, 'barrel');
         },
       }],

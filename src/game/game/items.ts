@@ -12,7 +12,6 @@ import { BLADES, bandagesFrom, cuttable } from '../../sim/condition';
 import type { Container } from '../../sim/inventory';
 import { WEAPON_RULES } from '../../sim/combat';
 import { THROWN, fuseLeft, NADE, inHandDamage } from '../../sim/grenades';
-import { BARREL } from '../../sim/barrels';
 import { EMOTE, EMOTE_GAP, SAY_TIME, SAY_RANGE } from '../../sim/emotes';
 import { Radial } from '../../ui/radial';
 import { wheelSlots } from '../../ui/wheel-slots';
@@ -595,38 +594,6 @@ export const itemsMethods = {
   },
 
   /**
-   * A fuel drum goes up.
-   * @param mine set off by this player (a bullet, or a blast of theirs that reached it), who
-   *   tells the server and answers for whoever it reaches
-   */
-  blowBarrel(this: Game, i: number, mine: boolean) {
-    const b = this.s.veg.barrels[i];
-    if (!b?.there) return;
-    b.setThere(false);
-    // (the server has to hear that it went up before it hears who was hurt)
-    if (mine) this.net.send({ t: 'barrel', i });
-    if (!this.online) this.drums.drumsBack.push({ i, t: BARREL.respawn });
-    this.explode(new THREE.Vector3(b.x, b.y + BARREL.centre, b.z), mine, 'barrel', b.collider);
-  },
-
-  updateBarrels(this: Game, dt: number) {
-    for (let k = this.drums.fuses.length - 1; k >= 0; k--) {
-      const f = this.drums.fuses[k];
-      if ((f.t -= dt) > 0) continue;
-      this.drums.fuses.splice(k, 1);
-      this.blowBarrel(f.i, true);
-    }
-    for (let k = this.drums.drumsBack.length - 1; k >= 0; k--) {
-      const f = this.drums.drumsBack[k];
-      const b = this.s.veg.barrels[f.i];
-      // (never stood up round somebody's legs)
-      if ((f.t -= dt) > 0 || Math.hypot(b.x - this.player.pos.x, b.z - this.player.pos.z) < BARREL.clear) continue;
-      this.drums.drumsBack.splice(k, 1);
-      b.setThere(true);
-    }
-  },
-
-  /**
    * Something has gone off somewhere in the world: a grenade (the stick grenade, or the frag), or a fuel drum.
    * @param skip what went up, if it is still standing in the way of its own blast
    * @param inHand a grenade of this player's own that was never thrown: it went off in the hand that held it
@@ -667,13 +634,7 @@ export const itemsMethods = {
       }
     }
     if (!mine) return;
-    // the next drum along goes up a moment later
-    for (const b of this.s.veg.barrels) {
-      if (!b?.there || this.drums.fuses.some((f) => f.i === b.i)) continue;
-      const c = new THREE.Vector3(b.x, b.y + BARREL.centre, b.z);
-      // (the look stops short of the drum's own sides, which are in the way of its middle)
-      if (c.distanceTo(at) < spec.radius * BARREL.chainReach && reach(c, 0.5) > 0) this.drums.fuses.push({ i: b.i, t: BARREL.chainDelay + Math.random() * 0.15 });
-    }
+    this.drums.chain(at, spec.radius, reach);
     // everyone else it reached: reported one by one, like any other hit
     for (const rp of this.remotes.values()) {
       if (!rp.alive || jeep) continue;

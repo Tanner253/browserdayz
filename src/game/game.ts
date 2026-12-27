@@ -101,15 +101,6 @@ import '../sim/injury';
 import { Base28 } from '../trailer/base28';
 import { Goggles } from './goggles';
 import { MINE } from '../sim/mine';
-import { MineSite } from '../world/mine';
-import { KupolInside } from '../world/kupol';
-import { PumpWorks, pumpGround } from '../world/pump-works';
-import { StationHall } from '../world/station';
-import { Tunnel } from '../world/tunnel';
-import { STATIONS, inTunnel, stationAt } from '../sim/train-line';
-import { BoltHole } from './bolt';
-import { GoodsLift } from './lift';
-import { TrainCar } from './train';
 import { Sites } from './sites';
 import { Toys } from './toys';
 import { Traps } from './traps';
@@ -128,8 +119,7 @@ import { Lamps } from './lamps';
 import { BunkerSite, spotKey } from '../world/bunker';
 import { FieldPosts } from '../world/posts';
 import { Cellars } from './cellars';
-import { ESCAPE, bunkerCrates, levelY } from '../sim/bunker';
-import { Underground } from './underground';
+import { bunkerCrates } from '../sim/bunker';
 import { CastleSite } from '../world/castle';
 import { CASTLE_SCALE, inCastle } from '../sim/castle';
 import { WreckFire } from './wreck-fire';
@@ -174,7 +164,7 @@ export const _lampPos = new THREE.Vector3(), _lampDir = new THREE.Vector3();
 /** the colour of a street lamp's light (sodium: warm) */
 export const STREET_LAMP = new THREE.Color(1, 0.72, 0.38);
 /** and of a bunker's lamp (an old bulb in a cage) */
-export const BUNKER_LAMP = new THREE.Color(1, 0.84, 0.58);
+export { BUNKER_LAMP } from './way-down';
 export const _sealedLook = new THREE.Vector3();
 
 export interface WorldSystems {
@@ -448,7 +438,7 @@ export class Game {
   /** the way down's stops (src/game/sites.ts) */
   sites!: Sites;
   /** The way down and what stands along it (src/game/way-down.ts) */
-  readonly down = new WayDown();
+  down!: WayDown;
   /** night vision (src/game/goggles.ts) */
   goggles = new Goggles();
   /** the guns and tools in, to be held */
@@ -543,25 +533,21 @@ export class Game {
     this.fires = new Fires(world, r.scene, this.effects, atmo);
     this.lamps = new Lamps(r.scene);
     this.bunker = new BunkerSite(world, atmo, r.scene, this.s.terrain.lid, (o) => r.ready(o).then(() => r.send(o)));
-    this.down.oldMine = new MineSite(atmo, r.scene);
-    this.down.underground = new Underground({ place: () => this.bunker.place, floors: (eye) => this.bunker.floorsAt(eye), scene: r.scene, terrain: this.s.terrain, veg: this.s.veg, atmo, told: (floors) => {
-      this.horde.floors = floors;
-      this.loot.offFloor = floors && ((y) => this.horde.offFloor(y));
-    } });
-    this.down.kupol = new KupolInside(atmo, r.scene);
-    pumpGround((x, z) => heightAt(world.heights, x, z));
-    this.down.pumps = new PumpWorks(atmo, r.scene);
-    this.down.tunnel = new Tunnel(atmo, r.scene);
-    this.down.trainCar = new TrainCar(r.scene, () => (Date.now() + this.net.clockOff) / 1000);
-    if (this.bunker.place) this.down.lift = new GoodsLift(r.scene, this.bunker.place, () => (Date.now() + this.net.clockOff) / 1000, atmo.register(new THREE.MeshStandardMaterial({ color: 0x3a3d40, roughness: 0.55, metalness: 0.6 })), (p) => atmo.register(p) as typeof p);
-    if (this.bunker.place) this.down.bolt = new BoltHole(r.scene, this.bunker.place, atmo.register(new THREE.MeshStandardMaterial({ color: 0x3a3d40, roughness: 0.55, metalness: 0.6 })));
-    if (this.bunker.place) this.down.escape = new BoltHole(r.scene, this.bunker.place, atmo.register(new THREE.MeshStandardMaterial({ color: 0x3a3d40, roughness: 0.55, metalness: 0.6 })), ESCAPE, levelY(2), false);
-    this.player.carry = (next) => this.down.trainCar.carry(next) + (this.down.lift?.carry(next) ?? 0);
+    this.down = new WayDown({
+      scene: r.scene, atmo, terrain: this.s.terrain, veg: this.s.veg, bunker: this.bunker,
+      ground: (x, z) => heightAt(world.surface, x, z), bare: (x, z) => heightAt(world.heights, x, z),
+      now: () => (Date.now() + this.net.clockOff) / 1000,
+      sites: () => this.sites, flames: () => this.effects.fire, glow: (at, colour, burn, far) => this.lamps.glow(at, colour, burn, far),
+      told: (floors) => {
+        this.horde.floors = floors;
+        this.loot.offFloor = floors && ((y) => this.horde.offFloor(y));
+      },
+    });
+    this.player.carry = (next) => this.down.carry(next);
     this.director.ride = this.down.trainCar.ride;
     RemotePlayer.wagon = (l, out) => void this.down.trainCar.world(l, out);
     this.player.moverUp = this.down.trainCar.deck;
-    this.down.halls = [new StationHall(atmo, r.scene, STATIONS[0], null, (x, z) => heightAt(world.surface, x, z)), new StationHall(atmo, r.scene, STATIONS[1], 25)];
-    this.darkBeside.push((x, y, z) => (stationAt(x, y, z) ? 0.6 : inTunnel(x, y, z) ? 0.8 : 0));
+    this.darkBeside.push(this.down.dark);
     // (the army's field posts by the western roads: src/world/posts.ts)
     void new FieldPosts(world.posts ?? [], atmo, r.scene);
     this.cellars = new Cellars(r.scene, world.basements ?? []);
@@ -1037,8 +1023,8 @@ export class Game {
     // "explosive barresls seemed to have stopped working". The drum is the one standing where the container does.)
     this.weapons.onStruck = (owner, weapon) => {
       const drum = owner instanceof Stash && owner.kind === BARREL.kind ? this.s.veg.barrels.find((b) => b && Math.abs(b.x - owner.x) < 0.05 && Math.abs(b.z - owner.z) < 0.05) : undefined;
-      if (drum) this.blowBarrel(drum.i, true);
-      else if (owner instanceof Barrel) this.blowBarrel(owner.i, true);
+      if (drum) this.drums.blow(drum.i, true);
+      else if (owner instanceof Barrel) this.drums.blow(owner.i, true);
       else if (owner instanceof Jeep) this.garage.struck(owner, weapon);
     };
     // the bolt, a reload: the same
@@ -1919,7 +1905,10 @@ export class Game {
   /** what the people near have just called out: who, the words, when */
   said = new Map<number, { text: string; at: number }>();
   /** The fuel drums (src/game/drums.ts) */
-  readonly drums = new Drums();
+  readonly drums: Drums = new Drums({
+    all: () => this.s.veg.barrels, feet: () => this.player.pos, online: () => this.online,
+    tell: (i) => this.net.send({ t: 'barrel', i }), boom: (at, mine, skip) => this.explode(at, mine, 'barrel', skip),
+  });
 
   /** a change to a gun's parts that is waiting on the gun coming up into the hands */
   fitting: { gun: ItemInstance; run: () => void; t: number; part?: string } | null = null;
@@ -2101,8 +2090,6 @@ export interface Game {
   throwArc: Methods<typeof itemsMethods>['throwArc'];
   tossCharge: Methods<typeof itemsMethods>['tossCharge'];
   updateSaid: Methods<typeof itemsMethods>['updateSaid'];
-  blowBarrel: Methods<typeof itemsMethods>['blowBarrel'];
-  updateBarrels: Methods<typeof itemsMethods>['updateBarrels'];
   explode: Methods<typeof itemsMethods>['explode'];
   openBox: Methods<typeof itemsMethods>['openBox'];
   unloadWeapon: Methods<typeof itemsMethods>['unloadWeapon'];

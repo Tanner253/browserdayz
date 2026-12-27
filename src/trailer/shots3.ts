@@ -906,7 +906,7 @@ export function buildShots(S: Stage): Shot[] {
       cues: [
         { at: 0.3, fn: () => S.tap('Mouse0', 60) },
         // (the story needs it to go up: if the round found something else on the way, it goes up all the same)
-        { at: 0.62, fn: () => { if (drum.there) g.blowBarrel(drum.i, true); } },
+        { at: 0.62, fn: () => { if (drum.there) g.drums.blow(drum.i, true); } },
         { at: 1.1, fn: () => two.forEach((id) => { if (A(id).alive) A(id).die(drumDir.clone().negate()); }) },
       ],
       rate: (t) => (wentUp < 0 ? 0.4 : lerp(0.16, 1, ease((t - wentUp - 0.25) / 1.5))),
@@ -1587,7 +1587,7 @@ export function buildShots(S: Stage): Shot[] {
           : kind === 'nade'
             ? [{ at: 0.02, fn: () => g.grenades.throw(P(at.x + Math.cos(ang) * 5, at.z + Math.sin(ang) * 5, 1.4), new THREE.Vector3(-Math.cos(ang) * 6.5, 1.6, -Math.sin(ang) * 6.5), 0.5, true) }]
             : kind === 'drum'
-              ? [{ at: 0.3, fn: () => g.blowBarrel(drum.i, true) }]
+              ? [{ at: 0.3, fn: () => g.drums.blow(drum.i, true) }]
               : kind === 'head'
                 ? [{ at: 0.16, fn: () => one().fireAt(two().head(), 0) }]
                 : kind === 'back'
