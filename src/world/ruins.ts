@@ -3,8 +3,9 @@
 //
 // It is big and it is far from everything, so it costs nothing until somebody goes to it:
 //   - What stops a body is made at once (a shot from half a kilometre off must stop on it).
-//   - From far off the whole town is ONE thing to draw: its walls as plain blocks, its floors and its big heaps,
-//     painted with the colour its pictures come to and with no picture at all. A few thousand triangles.
+//   - From far off the whole town is ONE thing to draw (src/world/ruins-far.ts): its walls as blocks broken along
+//     their tops, its floors and its big heaps, painted with the colour its pictures come to; and within DRESS metres,
+//     where courses can be told, with the pictures themselves, by the near walls' own paint.
 //   - The first time the eye comes within COME metres of any of it, its pictures are asked for (for the first time:
 //     somebody who never comes never fetches them), its real shape is worked out a piece at a time, and all of it
 //     is got ready off the picture in the spare of frames (shaders, pictures onto the card, a first drawing).
@@ -17,11 +18,14 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { assets } from '../core/assets';
 import { GLASS_GROUPS, physics } from '../core/physics';
 import type { Atmosphere } from './atmosphere';
-import { hash, ruinAt, ruinFloor, ruinFoot, type Paint, type Piece, type Place, type V3 } from '../sim/ruins';
+import { ruinAt, ruinFloor, ruinFoot, type Piece, type Place } from '../sim/ruins';
 import { BRIGHT, PAINTS, ruinShapeInTurns, ruinSolids, type Seat, type Solid, type Stuff } from './ruins-shape';
+import { RuinsFar } from './ruins-far';
 import { weathered } from './weathered';
 import { weatherShell } from './weathering';
 
+/** how near the eye comes before the far walls are laid with their pictures: a course of stone is a point of the screen at about this far, metres */
+export const DRESS = 1100;
 /** how near the eye comes to any of it before its pictures are asked for and its real shape made; how far it goes before the far one is drawn again; and how far off a piece's small things and timber are drawn. Metres, from the edge of a piece. */
 export const COME = 380, GO = 440, NEAR = 110;
 /** the town in full let go of this far past GO, metres: its shapes and paints off the graphics card, its pictures left to
@@ -83,7 +87,7 @@ export class Ruins {
    */
   constructor(private atmo: Atmosphere, scene: THREE.Scene, plan: Stood[], private ready: Ready = async () => {}, ground?: (x: number, z: number) => number) {
     this.group.name = 'ruins';
-    const pos: number[] = [], nor: number[] = [], col: number[] = [];
+    const far = new RuinsFar();
     for (const { piece, place } of plan) {
       // (each stands on the map's ground as it lies under it, so what lies about one is laid for that one: a floor of its own holds what is on it, and over nothing it comes down to the ground)
       const seat: Seat | undefined = ground && ((x, z, y) => {
@@ -96,22 +100,20 @@ export class Ruins {
       for (const s of solids) this.solid(s, place);
       this.count.solids += solids.length;
       // (what is drawn of it from far off: not the houses nor the remnants of the bank's wall, which are a metre high)
-      if (piece !== 'honeycomb' && !piece.startsWith('stu')) for (const s of solids) if (s.far) this.farShape(s, place, pos, nor, col);
+      if (piece !== 'honeycomb' && !piece.startsWith('stu')) for (const s of solids) far.add(s, place);
       const mx = foot.reduce((a, q) => a + q[0], 0) / foot.length, mz = foot.reduce((a, q) => a + q[1], 0) / foot.length;
       this.pieces.push({ piece, place, seat, key, mid: new THREE.Vector3(...ruinAt(place, mx, mz)), reach: Math.max(...foot.map((q) => Math.hypot(q[0] - mx, q[1] - mz))), detail: [] });
     }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    const { shape: g, pictured } = far.made();
+    this.pictured = pictured;
     g.computeBoundingSphere();
     this.far = new THREE.Mesh(g, atmo.register(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 })));
     this.far.name = 'ruins from far';
     this.far.receiveShadow = true;
     this.far.matrixAutoUpdate = false;
     this.group.add(this.far);
-    this.count.farTriangles = pos.length / 9;
-    this.count.farBytes = pos.length * 4 * 3;
+    this.count.farTriangles = far.triangles;
+    for (const q of Object.values(g.attributes)) this.count.farBytes += (q.array as Float32Array).byteLength;
     scene.add(this.group);
   }
 
@@ -129,57 +131,18 @@ export class Ruins {
     if (desc) physics.addStaticQuat(desc, s.ground, { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0, w: 1 }, undefined, groups);
   }
 
-  /** a thing that stops a body, as it is drawn from far off: a wall's block (its sides of stone, its top of what its heart is), a floor, a ramp's top, a heap */
-  private farShape(s: Solid, p: Place, pos: number[], nor: number[], col: number[]) {
-    const tone = (paint: Paint, k: number): V3 => {
-      const P = PAINTS[paint], t = 0.86 + 0.2 * hash(Math.round(k * 7), pos.length, 3);
-      return [P.mean[0] * P.tint[0] * t, P.mean[1] * P.tint[1] * t, P.mean[2] * P.tint[2] * t];
-    };
-    const tri = (a: V3, b: V3, c: V3, paint: Paint) => {
-      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(n[0], n[1], n[2]) || 1, t = tone(paint, a[0] + a[2]);
-      for (const q of [a, b, c]) {
-        pos.push(q[0], q[1], q[2]);
-        nor.push(n[0] / l, n[1] / l, n[2] / l);
-        col.push(t[0], t[1], t[2]);
-      }
-    };
-    const at = (x: number, y: number, z: number) => ruinAt(p, x, z, y);
-    if (s.k === 'box') {
-      const c = Math.cos(s.yaw), sn = Math.sin(s.yaw);
-      const corner = (i: number, j: number, k: number) => at(s.x + i * s.hx * c + k * s.hz * sn, s.y + j * s.hy, s.z - i * s.hx * sn + k * s.hz * c);
-      const ring: [number, number][] = [[-1, -1], [-1, 1], [1, 1], [1, -1]];
-      ring.forEach(([i, k], n) => {
-        const [i2, k2] = ring[(n + 1) % 4], a = corner(i, -1, k), b = corner(i2, -1, k2), b2 = corner(i2, 1, k2), a2 = corner(i, 1, k);
-        tri(a, b, b2, s.far!);
-        tri(a, b2, a2, s.far!);
-      });
-      const top = ring.map(([i, k]) => corner(i, 1, k)), cap = s.far === 'stone' ? 'core' : s.far!;
-      tri(top[0], top[1], top[2], cap);
-      tri(top[0], top[2], top[3], cap);
-    } else if (s.k === 'sheet') {
-      for (let i = 0; i < s.index.length; i += 3) {
-        const [a, b, c] = [0, 1, 2].map((k) => at(s.verts[s.index[i + k] * 3], s.verts[s.index[i + k] * 3 + 1], s.verts[s.index[i + k] * 3 + 2]));
-        tri(a, b, c, s.far!);
-      }
-    } else {
-      // (a slab: the four corners of its top come first, in order round it; whichever way round, it is seen from above)
-      const q = [0, 1, 2, 3].map((k) => at(s.pts[k * 3], s.pts[k * 3 + 1], s.pts[k * 3 + 2]));
-      const up = (q[1][2] - q[0][2]) * (q[2][0] - q[0][0]) - (q[1][0] - q[0][0]) * (q[2][2] - q[0][2]) > 0, [a, b, c, d] = up ? q : [q[3], q[2], q[1], q[0]];
-      tri(a, b, c, s.far!);
-      tri(a, c, d, s.far!);
-    }
-  }
-
-  /** Its pictures asked for, its real shape made, and all of it got ready off the picture: then, in one frame, it is in the world and the far one is out of it. */
-  private async come() {
-    const t0 = performance.now(), pause = () => new Promise<void>((r) => setTimeout(r, 0));
+  /** the paints of it, made once and kept: the near walls and the far ones wear the same */
+  private mats: Record<Stuff, THREE.MeshStandardMaterial> | null = null;
+  private pictures: THREE.Texture[] = [];
+  private paints() {
+    if (this.mats) return this.mats;
     const stone = assets.pbr(PAINTS.stone.tex), wood = assets.pbr(PAINTS.timber.tex), e = assets.manifest.textures[PAINTS.earth.tex];
     // (of the earth, its colour and its grain: the third picture of the set, where it shines, is not fetched)
     const earth = assets.texture(e.diff, { srgb: true, repeat: true }), earthN = assets.texture(e.nor, { repeat: true });
-    const mats: Record<Stuff, THREE.MeshStandardMaterial> = {
+    const mats = (this.mats = {
       masonry: new THREE.MeshStandardMaterial({ map: stone.map, normalMap: stone.normalMap, roughnessMap: stone.armMap, aoMap: stone.armMap, metalness: 0, roughness: 1, vertexColors: true }),
       timber: new THREE.MeshStandardMaterial({ map: wood.map, normalMap: wood.normalMap, roughnessMap: wood.armMap, metalness: 0, roughness: 1, vertexColors: true }),
-    };
+    });
     for (const m of Object.values(mats)) m.color.setScalar(BRIGHT);
     // (the stone's joints are deep, and the whole of their shade laid on it left a wall in shadow near black)
     mats.masonry.aoMapIntensity = 0.5;
@@ -187,6 +150,32 @@ export class Ruins {
     const wear = weatherShell('masonry'), stones = twoPictures(earth, earthN);
     this.atmo.register(mats.masonry, (sh) => { wear.patch(sh); stones(sh); }, `${wear.key}|ruins-masonry`);
     weathered(this.atmo, mats.timber, 'timber');
+    this.pictures = [stone.map, stone.normalMap, stone.armMap, earth, earthN];
+    return mats;
+  }
+
+  private pictured: THREE.BufferAttribute | null;
+  /** The far walls laid with the town's own pictures, got ready off the picture first and put on in one frame. */
+  private async dress() {
+    const colour = this.pictured!, g = this.far.geometry, masonry = this.paints().masonry;
+    this.pictured = null;
+    await assets.idle();
+    const next = new THREE.BufferGeometry();
+    for (const k of ['position', 'normal', 'uv']) next.setAttribute(k, g.getAttribute(k));
+    next.setAttribute('color', colour);
+    next.boundingSphere = g.boundingSphere;
+    const stand = new THREE.Mesh(next, masonry);
+    stand.matrixAutoUpdate = false;
+    stand.receiveShadow = true;
+    await this.ready(stand);
+    this.far.geometry = next;
+    this.far.material = masonry;
+  }
+
+  /** Its pictures asked for, its real shape made, and all of it got ready off the picture: then, in one frame, it is in the world and the far one is out of it. */
+  private async come() {
+    const t0 = performance.now(), pause = () => new Promise<void>((r) => setTimeout(r, 0));
+    const mats = this.paints();
     const full = new THREE.Group(), small: THREE.BufferGeometry[][] = [[], []];
     full.name = 'ruins in full';
     const mesh = (geo: THREE.BufferGeometry, stuff: Stuff, into: THREE.Object3D) => {
@@ -224,7 +213,7 @@ export class Ruins {
     });
     full.updateMatrixWorld(true);
     await assets.idle();
-    for (const t of [stone.map, stone.normalMap, stone.armMap, earth, earthN]) {
+    for (const t of this.pictures) {
       const i = t.image as { width?: number; height?: number } | null;
       this.count.pictures += ((i?.width || 1024) * (i?.height || 1024) * 4 * 4) / 3;
     }
@@ -240,6 +229,7 @@ export class Ruins {
   update(eye: { x: number; z: number }) {
     let nearest = Infinity;
     for (const q of this.pieces) nearest = Math.min(nearest, Math.hypot(q.mid.x - eye.x, q.mid.z - eye.z) - q.reach);
+    if (this.pictured && nearest < DRESS) void this.dress().catch((err) => console.error(err));
     if (this.state === 'far' && nearest < COME) {
       this.state = 'coming';
       void this.come().catch((err) => {
@@ -251,14 +241,10 @@ export class Ruins {
     if (this.state === 'away' && nearest > GO + LET_GO) {
       const full = this.full;
       this.group.remove(full);
-      const paints = new Set<THREE.Material>();
       full.traverse((o) => {
         const m = o as THREE.Mesh;
-        if (!m.isMesh) return;
-        m.geometry.dispose();
-        for (const mat of Array.isArray(m.material) ? m.material : [m.material]) paints.add(mat);
+        if (m.isMesh) m.geometry.dispose();
       });
-      for (const mat of paints) mat.dispose();
       for (const q of this.pieces) q.detail.length = 0;
       this.full = null;
       this.state = 'far';

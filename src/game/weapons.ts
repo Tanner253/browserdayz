@@ -19,6 +19,7 @@ import type { Atmosphere } from '../world/atmosphere';
 import type { Player } from './player';
 import type { Effects } from './effects';
 import { MuzzleFlash, muzzleArt } from './muzzle';
+import type { Crowns } from './crowns';
 import { WeaponRig, gunInWorld, gunStuff } from './rig';
 import { Breath, aimHandShadow, caseShape, groundGlow, handShadow, shadeEachOther, wander } from './weapon-feel';
 import { GUN_LIGHT, gunLook } from './gun-look';
@@ -1558,6 +1559,9 @@ export class Weapons {
   private rise = new THREE.Vector2();
   private adsT = 0;
   private sprintT = 0;
+  /** the trees of the world, for their shade on the hands (game.ts gives them) */
+  crowns: Crowns | null = null;
+  private readonly leaves = { sun: 1, sky: 1 };
   /** seconds for which a trigger pulled on the run is remembered: the shot goes when the gun has come up */
   private wantShot = 0;
   private airT = 0;
@@ -2186,7 +2190,8 @@ export class Weapons {
           // (a fist round the handle: the thumb comes over the fingers, not out along the handle. As production holds it,
           // in both persons, the fingers and the elbows: the owner, 2026-10-25, "the hands and fingers and tool positioning
           // is bad and our prod is better")
-          right: { pos: rightAt.add(new THREE.Vector3(MELEE.wrist[0], MELEE.wrist[1], MELEE.wrist[2])), fingers: new THREE.Vector3(-0.2, -0.3, -1), palm: new THREE.Vector3(-1, 0, 0), curl: MELEE.curl, thumb: 0.9, tuck: 0.9, shoulder: !!style.rest, ready: KNIVES.includes(id) },
+          // (a rod is carried up before the chest: hung down as a tool is, two metres of it went into the ground)
+          right: { pos: rightAt.add(new THREE.Vector3(MELEE.wrist[0], MELEE.wrist[1], MELEE.wrist[2])), fingers: new THREE.Vector3(-0.2, -0.3, -1), palm: new THREE.Vector3(-1, 0, 0), curl: MELEE.curl, thumb: 0.9, raise: !!rod, tuck: 0.9, shoulder: !!style.rest, ready: KNIVES.includes(id) },
           left: style.two ? { pos: leftAt.add(new THREE.Vector3(-MELEE.wrist[0], MELEE.wrist[1], MELEE.wrist[2])), fingers: new THREE.Vector3(0.2, -0.3, -1), palm: new THREE.Vector3(1, 0, 0), curl: MELEE.curl, thumb: 0.9, tuck: 0.9 } : null,
         },
         // high enough that the fist on the handle is in the picture, not only the head
@@ -4608,12 +4613,15 @@ export class Weapons {
     const eye = camera.position;
     const sunBlocked = physics.raycast(eye, this.atmo.sunDir, 120, SHOT_GROUPS, p.collider) !== null;
     const roof = physics.raycast(eye, { x: 0, y: 1, z: 0 }, 30, SHOT_GROUPS, p.collider) !== null;
-    this.sunVis += ((sunBlocked ? 0.06 : 1) - this.sunVis) * (1 - Math.exp(-8 * dt));
-    this.skyVis += ((roof ? 0.35 : 1) - this.skyVis) * (1 - Math.exp(-4 * dt));
+    const leaves = this.crowns?.through(eye, this.atmo.sunDir, this.leaves) ?? this.leaves;
+    this.sunVis += ((sunBlocked ? 0.06 : 0.06 + 0.94 * leaves.sun) - this.sunVis) * (1 - Math.exp(-8 * dt));
+    this.skyVis += ((roof ? 0.35 : leaves.sky) - this.skyVis) * (1 - Math.exp(-4 * dt));
     // (the hands and the gun are lit by the hour's light as the world is, and by what is over the eye)
     this.sunLight.intensity = this.atmo.sunNow * this.sunVis;
     this.sunLight.color.copy(this.atmo.sunTint);
     aimHandShadow(this.sunLight, this.atmo.sunDir, camera.quaternion);
+    // (indoors and at night there is no sun on them to be shaded from, and nothing is drawn for it)
+    this.sunLight.shadow.autoUpdate = this.sunLight.intensity > 0.25;
     this.resting.step(dt, 0.5 * Math.min(1, this.breath.winded));
     this.vmScene.environmentIntensity = this.atmo.skyNow * this.skyVis;
     // (and what the shading of a gun is told of the place: the sun, how open the sky is, what comes up off the ground)

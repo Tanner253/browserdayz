@@ -1,7 +1,9 @@
 import { canyonBedsGlsl } from './canyon-beds';
-import { KIND_AT, KIND_NAMES, SNOW_GROUND } from './ground';
+import { KIND_AT, KIND_NAMES, PASTURE_SATURATION, SNOW_GROUND } from './ground';
 import { BELT, FORT_SNOW, RUTS, SNOW_LIFT } from './snow';
 import { SNOW } from './worldgen';
+
+const TUSSOCK_RELIEF = 0.85;
 
 // Shift adjoining copies of a scan to avoid rows of identical stones (groundTap).
 export const GROUND_PARS = /* glsl */ `
@@ -154,7 +156,16 @@ void groundKind(int i, vec3 P, vec3 dx, vec3 dy, vec3 N, vec3 side, float nearKe
       c = mix(c, nc, nearKeep);
       r = mix(r, nr, nearKeep);
     }
-    if (farBlend > 0.0) {
+    // The tuft field supplies the middle scale in pasture. Keep the larger scan
+    // on distant hills once the little clumps have fallen below a pixel.
+    if (i <= ${KIND_AT.edge}) {
+      if (nearKeep < 1.0) {
+        float scale = lay.x * lay.y;
+        vec2 coord = tRot(uv, 0.9) * scale;
+        vec4 distant = textureGrad(tColour, vec3(coord, float(i)), tRot(gx, 0.9) * scale, tRot(gy, 0.9) * scale);
+        c = mix(c, distant, 0.68 * (1.0 - nearKeep));
+      }
+    } else if (farBlend > 0.0) {
       float wide = lay.x * lay.y;
       vec4 fc; vec3 fr;
       // (turned, but the canyon's rock on a face: its beds turned would run aslant across every riser, in teeth)
@@ -217,7 +228,7 @@ float sediment = wE.a * desert;
 float woods = clamp(dot(wB, vec4(1.0)) + wA.a, 0.0, 1.0);
 float meadow = clamp(wA.r + wA.g + wA.b, 0.0, 1.0);
 float fringe = min(1.0, 5.0 * woods * meadow);
-float tussock = (macro2.r - 0.5) * 0.78 + (macro2.b - 0.5) * 0.42 + (macro.g - 0.5) * 0.38;
+float pasture = min(1.0, meadow + wA.a);
 
 float camDist = length(vTerrainPos - cameraPosition);
 vec3 dP3x = dFdx(vTerrainPos);
@@ -243,13 +254,27 @@ kindW[4] = wB.r; kindW[5] = wB.g; kindW[6] = wB.b; kindW[7] = wB.a;
 kindW[8] = wC.r; kindW[9] = wC.g; kindW[10] = wC.b; kindW[11] = wC.a;
 kindW[12] = wD.r; kindW[13] = wD.g; kindW[14] = wD.b; kindW[15] = wD.a;
 kindW[16] = wE.r; kindW[17] = wE.g;
-// Break up the edge between litter and grass below the two-metre map spacing.
-if (fringe > 0.0) {
-  float shift = clamp(tussock * fringe, -0.48, 0.48);
-  for (int k = 0; k < 8; k++) kindW[k] *= k < 3 ? 1.0 + shift : 1.0 - shift;
+// The stems lie with the wind. At grazing angles preserve the streaks between
+// clumps, then fade their relief before the distant hills can shimmer.
+vec2 flowUV = windUV * vec2(0.009, 0.052) + (macro.rg - 0.5) * 0.14;
+vec2 flowX = dFdx(flowUV), flowY = dFdy(flowUV);
+float footprint2 = max(dot(flowX, flowX), dot(flowY, flowY));
+float keep = mix(1.0, inversesqrt(max(1.0, 1600.0 * footprint2)), pasture);
+flowX *= keep;
+flowY *= keep;
+vec4 windField = textureGrad(tMacro, flowUV, flowX, flowY);
+float tuft = dot(windField.rgb - 0.5, vec3(0.58, 0.36, 0.56));
+float tussock = tuft + dot(macro2.rgb - 0.5, vec3(0.4, 0.58, 0.34));
+if (pasture > 0.0) {
+  // Fine dry stalks cross the drainage contours, with litter showing through in the gaps.
+  float shift = clamp(tussock * 1.45 + 0.55 * (macro.g - 0.5), -0.62, 0.62);
+  kindW[0] *= 1.0 - shift;
+  kindW[1] *= 1.0 - 0.55 * abs(shift);
+  kindW[2] *= 1.0 + 1.45 * shift;
+  kindW[3] *= 1.0 - shift * fringe;
+  kindW[GROUND_TRODDEN] *= 1.0 + 0.7 * shift * meadow;
 }
 // Sand collects in the lee. Exposed gravel follows long broken swaths across the wind.
-vec4 windField = texture2D(tMacro, windUV * vec2(0.009, 0.052) + (macro.rg - 0.5) * 0.14);
 float drift = (windField.r - 0.5) * 0.67 + (macro.g - 0.5) * 0.24 + (macro2.b - 0.5) * 0.18;
 float flats = clamp(wD.r + wD.a + wE.g, 0.0, 1.0) * (1.0 - smoothstep(0.035, 0.19, 1.0 - gN.y));
 float basin = (macro3.a - 0.5) * 0.88 + (macro3.r - 0.5) * 0.52 + bankFoot * 0.63;
@@ -326,11 +351,30 @@ for (int s = 0; s < 3; s++) {
 }
 // The map holds broad changes in drainage. Break them up with the grain of the surface.
 float damp = clamp(bankFoot * 0.84 + wD.b + woods * canopy * 0.34 + wA.r * 0.23, 0.0, 1.0);
-float crown = smoothstep(0.25, 0.76, macro3.g * 0.3 + macro.r * 0.7 + tussock + 0.36 * (wA.b - wA.r) - 0.45 * bankFoot);
-vec3 field = mix(vec3(0.63, 0.83, 0.77), vec3(1.26, 1.08, 0.89), crown);
-tAlb.rgb *= mix(vec3(1.0), field, meadow + 0.68 * wA.a);
+if (pasture > 0.0) {
+  float luma = dot(tAlb.rgb, vec3(0.25, 0.65, 0.1));
+  vec3 hay = mix(vec3(luma), tAlb.rgb, ${PASTURE_SATURATION.toFixed(3)});
+  float crown = smoothstep(-0.23, 0.35, tussock + 0.44 * (macro.r - 0.5) + 0.34 * (wA.b - wA.r) - bankFoot * 0.44);
+  hay *= mix(vec3(0.81, 0.87, 0.85), vec3(1.12, 1.06, 1.02), crown);
+  float standing = smoothstep(22.0, 52.0, camDist) * (1.0 - smoothstep(115.0, 240.0, camDist));
+  #ifdef ATMO_SUN_DIR
+    if (standing > 0.0) {
+      vec2 sun = normalize(ATMO_SUN_DIR.xz);
+      vec2 stepSun = vec2(dot(sun, airFlow), dot(sun, acrossFlow)) * vec2(0.009, 0.052) * 0.34;
+      vec3 nextTuft = textureGrad(tMacro, flowUV + stepSun, flowX, flowY).rgb;
+      float relief = dot(windField.rgb - nextTuft, vec3(0.58, 0.36, 0.56));
+      float seed = smoothstep(0.08, 0.35, tuft) * crown;
+      float shade = clamp(0.85 * relief + 0.33 * tuft + 0.17 * seed, -0.39, 0.44);
+      hay *= 1.0 + ${TUSSOCK_RELIEF.toFixed(3)} * standing * shade;
+    }
+  #endif
+  tAlb.rgb = mix(tAlb.rgb, hay, pasture);
+}
 float moss = smoothstep(0.48, 0.79, macro2.g + 0.42 * bankFoot - 0.25 * tussock);
-tAlb.rgb *= mix(vec3(1.0), vec3(0.68, 1.14, 0.84), moss * woods * (1.0 - 0.6 * canopy));
+tAlb.rgb *= mix(vec3(1.0), vec3(0.84, 1.04, 0.91), moss * woods * (1.0 - 0.6 * canopy));
+// Grey chips on a bank, warm gravel on level yards. Canyon scree has its own layer.
+float bankStone = wC.g * smoothstep(0.015, 0.12, 1.0 - gN.y) * (1.0 - desert);
+tAlb.rgb *= mix(vec3(1.0), vec3(0.73, 0.92, 1.25), bankStone);
 tAlb.rgb *= 1.0 + 0.34 * (macro3.r - 0.5) + 0.26 * (macro.g - 0.5) + 0.16 * (macro2.b - 0.5);
 tAlb.rgb *= 1.0 + kindW[GROUND_TRODDEN] * (0.12 + 0.34 * drift);
 float wash = sediment * clamp(0.42 + 0.53 * bankFoot + 0.39 * wE.g + drift, 0.0, 1.0);
@@ -397,7 +441,8 @@ float iceGlint = 0.0;
     belt = (hollow * BELT_HOLLOW - gN.z * BELT_NORTH + (macro2.r - 0.5) * BELT_PATCHY) * (1.0 - smoothstep(4.0, 12.0, lifted - SNOW_FULL)) * smoothstep(0.0, 10.0, place.x);
   }
   float lies = smoothstep(SNOW_FROM, SNOW_FULL, lifted + ragged + belt) * smoothstep(SNOW_STEEP - 0.07 - place.y, SNOW_STEEP + 0.05 - place.y, gN.y);
-  float thin = lies * (0.82 + 0.18 * smoothstep(0.0, 0.5, lies) * (1.0 - 0.5 * tAO * (1.0 - lies)));
+  float thin = lies;
+  float frostGrain = 0.0;
   vec3 snow = uSnowIs.rgb * (0.96 + 0.06 * macro2.g);
   vec3 snowLean = vec3(0.0);
   if (lies > 0.0) {
@@ -417,9 +462,7 @@ float iceGlint = 0.0;
     float n = floor(l);
     // (its picture: the two slopes of its relief, how bright against its own mean, how open to the sky)
     vec4 sn = mix(textureGrad(tSnow, uv + sin(vec2(3.0, 7.0) * n + 4.1), gx, gy), textureGrad(tSnow, uv + sin(vec2(3.0, 7.0) * (n + 1.0) + 4.1), gx, gy), smoothstep(0.3, 0.7, l - n));
-    float wear = (tAlb.a - 0.68) * 0.44 + (macro2.b - 0.5) * 0.47 + (0.5 - sn.b) * 0.32;
-    float edge = smoothstep(0.05, 0.87, lies - wear * (4.0 * lies * (1.0 - lies)));
-    thin = mix(thin, edge, close);
+    frostGrain = (sn.b - 0.5) * close;
     // Let the light colour the shade. Cap the scan's steepest grooves in grazing sun.
     snow *= 1.0 + close * ((sn.b - 0.5) * 0.105 - (1.0 - sn.a) * 0.035);
     vec2 crystal = sn.rg * 2.0 - 1.0;
@@ -429,7 +472,16 @@ float iceGlint = 0.0;
     float glint = abs(fract(sn.b * 6.0 + sn.r * 9.0 + dot(eye, vec3(2.2, 1.5, 1.9))) - 0.5);
     iceGlint = (1.0 - smoothstep(0.005, 0.043, glint)) * smoothstep(0.51, 0.68, sn.b) * closeGrain * uDaylight;
   }
-  // (what a place's snow has of its own: how its face leans, and how much of the ground shows dark and wet through it)
+  // Snow settles in the spaces between tufts first. Use the same boundary when
+  // the close snow scan fades out, so the hillside doesn't turn into a gradient.
+  if (lies > 0.0 && lies < 1.0) {
+    float pocket = 0.38 * bankFoot + 0.85 * (0.78 - tAO) - 0.74 * tussock + 0.32 * frostGrain;
+    float cover = lies + pocket * (4.0 * lies * (1.0 - lies));
+    float width = 0.105 + 0.18 * farBlend;
+    thin = smoothstep(0.48 - width, 0.48 + width, cover);
+    float spent = smoothstep(0.0, 0.22, lies) * pasture;
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.24, 0.65, 0.11))) * vec3(0.71, 0.67, 0.6), spent * 0.72);
+  }
   vec3 placeLean = vec3(0.0);
   float wet = 0.0;
   // THE WAYS to the fort (RUTS in src/world/snow.ts). A way that is driven has two ruts: in each wheel's line the

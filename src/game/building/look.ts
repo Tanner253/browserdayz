@@ -300,9 +300,10 @@ export function paintsOf(atmo: Atmosphere | null): THREE.MeshStandardMaterial[] 
   if (paints) return paints;
   paints = [
     new THREE.MeshStandardMaterial({ map: lattice(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.92, name: 'build-frame' }),
-    pbr('weathered_planks', { name: 'build-wood' }),
+    // (each picture brought up to the share of light the real thing gives back, as the buildings' are: MATS in src/world/buildings.ts)
+    pbr('weathered_planks', { color: new THREE.Color().setScalar(1.6), name: 'build-wood' }),
     pbr('castle_wall_slates', { name: 'build-stone' }),
-    pbr('rusty_corrugated_iron', { metalnessMap: assets.pbr('rusty_corrugated_iron').armMap, metalness: 1, name: 'build-metal' }),
+    pbr('rusty_corrugated_iron', { color: new THREE.Color().setScalar(3.3), name: 'build-metal' }),
     // (the armoured tier: welded plates of dark steel, the progression plan's fifth. Its picture's steel is all metal:
     // drawn so it mirrored the sky and went black under a dull one, so a little under half as much)
     pbr('metal_plate_02', { metalnessMap: assets.pbr('metal_plate_02').armMap, metalness: 0.45, name: 'build-armour' }),
