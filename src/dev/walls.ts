@@ -1,0 +1,112 @@
+// WHAT IS BUILT, BY ITSELF (2026-12-27): the real light, ground, houses, roads, bridges and yard props of the map, and
+// nothing else (no forest, loot, people or game), so that a change to a wall's paint is seen in half a minute and not two.
+//   /tools/walls.html?views=small,brick&w=1600&h=900[&hour=0.36]      window.walls(name) stands the eye at a view and draws it
+// The eyes are in a building's own frame (its front +z): WALL_VIEWS. Taken by assets-src/_wf/me/play.mjs with
+// progress/up/walls-shot.js; PLAY_GL=swiftshader PLAY_NOWAIT=1 draws it on the processor, with no card to wait for.
+import * as THREE from 'three';
+import { assets } from '../core/assets';
+import { physics } from '../core/physics';
+import { Renderer } from '../core/renderer';
+import { extractParts, groundParts, joinByPaint } from '../core/gltf-utils';
+import { Atmosphere } from '../world/atmosphere';
+import { Buildings, CONTAINER, paintBlue } from '../world/buildings';
+import { foliagePatch } from '../world/foliage';
+import { loadWorld } from '../world/load-world';
+import { buildRoad } from '../world/road';
+import { Terrain } from '../world/terrain';
+import { Towns } from '../world/towns';
+import { setLand } from '../world/wear-data';
+import { buildWells } from '../world/wells';
+import { buildWorks } from '../world/works';
+import { heightAt, type Instance } from '../world/worldgen';
+import { seatAt, WALL_VIEWS } from './walls-views';
+
+const q = new URLSearchParams(location.search), W = +(q.get('w') ?? 1600), H = +(q.get('h') ?? 900);
+
+async function main() {
+  const canvas = document.createElement('canvas');
+  canvas.id = 'game';
+  document.body.style.margin = '0';
+  document.body.append(canvas);
+  canvas.style.cssText = `width:${W}px;height:${H}px;display:block`;
+  const worldReady = loadWorld(), r = new Renderer(canvas);
+  assets.maxAnisotropy = Math.min(16, r.maxAnisotropy);
+  assets.usePacked(r.renderer);
+  await Promise.all([physics.init(), assets.init()]);
+  const world = await worldReady, atmo = new Atmosphere(r.renderer, r.scene, r.camera);
+  await atmo.init();
+  const terrain = new Terrain(world, atmo);
+  await terrain.build(r.scene);
+  if (terrain.ground) setLand(terrain.heightTex, terrain.ground.top);
+  const buildings = new Buildings(world, atmo);
+  buildings.plan();
+  terrain.openWells(world.basements ?? []);
+  buildings.multiDraw = r.renderer.extensions.has('WEBGL_multi_draw');
+  buildings.build(r.scene);
+  buildRoad(world, atmo, r.scene);
+  buildWorks(world, atmo, r.scene);
+  void buildWells;
+  const towns = world.towns?.length ? new Towns(atmo, r.scene, world.towns, buildings, async () => {}, world.buildings) : null;
+  await towns?.build();
+  // the props in reach of the eye, each kind from its own model at its nearest detail
+  const stood = new THREE.Group();
+  r.scene.add(stood);
+  const paints = new Map<string, { geometry: THREE.BufferGeometry; material: THREE.Material }[]>();
+  const props = async (x: number, z: number, reach: number) => {
+    stood.clear();
+    const kinds = new Map<string, Instance[]>();
+    for (const p of world.props) if (Math.hypot(p.x - x, p.z - z) < reach) kinds.set(p.kind, [...(kinds.get(p.kind) ?? []), p]);
+    for (const [kind, list] of kinds) {
+      const id = kind.split(/[@#]/)[0];
+      try {
+        if (!paints.has(kind)) {
+          const model = await assets.model(id), child = kind.includes('#') ? model.children[+kind.split('#')[1] % model.children.length].name : null;
+          const parts = extractParts(model, child === null ? undefined : (n) => n === child);
+          if (kind === CONTAINER.blue) for (const p of parts) paintBlue(p.geometry);
+          groundParts(parts);
+          paints.set(kind, joinByPaint(parts).map((p) => {
+            const m = (p.material as THREE.MeshStandardMaterial).clone();
+            atmo.register(m, foliagePatch({ wear: id }).patch, 'prop');
+            return { geometry: p.geometry, material: m };
+          }));
+        }
+        const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
+        for (const p of paints.get(kind)!) {
+          const im = new THREE.InstancedMesh(p.geometry, p.material, list.length);
+          list.forEach((it, i) => im.setMatrixAt(i, M.compose(new THREE.Vector3(it.x, it.y, it.z), Q.setFromAxisAngle(UP, it.rot), new THREE.Vector3().setScalar(it.scale))));
+          im.castShadow = im.receiveShadow = true;
+          im.frustumCulled = false;
+          stood.add(im);
+        }
+      } catch (e) {
+        console.log('no prop', kind, String(e));
+      }
+    }
+  };
+  r.scene.traverse((o) => o.updateMatrix());
+  const hour = +(q.get('light') ?? 1), low = +(q.get('low') ?? 0);
+  (window as unknown as { walls: unknown }).walls = async (name: string) => {
+    const v = seatAt(world, WALL_VIEWS[name]), cam = r.camera, t0 = performance.now();
+    cam.position.set(v.x, v.y ?? heightAt(world.heights, v.x, v.z) + 1.7, v.z);
+    cam.lookAt(v.lx, v.ly, v.lz);
+    cam.fov = 75;
+    cam.aspect = W / H;
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld(true);
+    await props(v.x, v.z, 60);
+    stood.updateMatrixWorld(true);
+    // (a few frames: the pictures come, the shadows settle, the towns' near copies are made)
+    for (let i = 0; i < 6; i++) {
+      atmo.setHour(hour, low);
+      buildings.update(1 / 60, cam.position);
+      towns?.update(cam.position);
+      atmo.update();
+      terrain.update(cam);
+      r.render(1 / 60);
+      await new Promise((k) => setTimeout(k, i < 3 ? 250 : 20));
+    }
+    return `${name} ${Math.round(performance.now() - t0)} ms, ${r.renderer.info.programs?.length} programs`;
+  };
+  (window as unknown as { wallsUp: boolean }).wallsUp = true;
+}
+void main().catch((e) => ((window as unknown as { wallsUp: string }).wallsUp = `failed: ${e?.stack ?? e}`));

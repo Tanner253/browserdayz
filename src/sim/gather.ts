@@ -90,7 +90,9 @@ export const SAW = {
 /** how many uses a tool has in it, pristine to ruined: a blow, a log sawn (each use takes 1/life of its condition) */
 export const TOOL_LIFE: Record<string, number> = { hatchet: 450, felling_axe: 650, pickaxe: 500, hand_saw: 70, hammer: 400,
   // (crafting's: the stone hatchet made by hand, the sledgehammer, and the blades that cut clothes into rags)
-  stone_hatchet: 150, sledgehammer: 900, bone_knife: 120, knife: 400, machete: 450 };
+  stone_hatchet: 150, sledgehammer: 900, bone_knife: 120, knife: 400, machete: 450,
+  // (a use is a fish landed)
+  fishing_rod: 60, stick_rod: 15 };
 /** what nails a base up and takes it down: the building hammer (Rust's), base building's second step */
 export const HAMMERS: Record<string, number> = { hammer: 1 };
 

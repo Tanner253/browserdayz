@@ -189,6 +189,8 @@ export class Beast implements Damageable {
   private fall = 0;
   private dripT = 0;
   private poseT = 0;
+  /** how long it goes without being posed while out of view: each its own, or every animal about was posed in the same frame, twice a second */
+  private readonly rests = 0.4 + Math.random() * 0.25;
   private meshes: THREE.Mesh[] = [];
   /** its bounds are worked out (see `bounds`) */
   private bounded = false;
@@ -360,7 +362,7 @@ export class Beast implements Damageable {
     this.poseT += dt;
     SEEN.center.set(this.x, y + this.kind.tall * 0.5, this.z);
     SEEN.radius = this.kind.len + 12;
-    const inView = !view || view.intersectsSphere(SEEN), every = inView ? 0 : 0.5;
+    const inView = !view || view.intersectsSphere(SEEN), every = inView ? 0 : this.rests;
     if (this.poseT >= every || (inView && !this.wasInView)) {
       this.mixer!.update(this.poseT);
       this.poseT = 0;

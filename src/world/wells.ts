@@ -8,6 +8,7 @@ import { assets } from '../core/assets';
 import { physics } from '../core/physics';
 import { WELL, type Well } from '../sim/wells';
 import type { Atmosphere } from './atmosphere';
+import { weathered } from './weathered';
 
 /** a shape's picture laid on it so many times round and so many times up, so that a brick is the size of a brick */
 function tiled<T extends THREE.BufferGeometry>(geo: T, u: number, v: number): T {
@@ -20,13 +21,13 @@ export function buildWells(wells: Well[], atmo: Atmosphere, scene: THREE.Object3
   if (!wells.length) return;
   const of = (tex: string, o: THREE.MeshStandardMaterialParameters = {}) => {
     const t = assets.pbr(tex);
-    return atmo.register(new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughnessMap: t.armMap, aoMap: t.armMap, metalness: 0, ...o })) as THREE.MeshStandardMaterial;
+    return weathered(atmo, new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughnessMap: t.armMap, aoMap: t.armMap, metalness: 0, ...o }), tex);
   };
   const brick = of('red_brick_plaster_patch_02');
   const inside = of('red_brick_plaster_patch_02', { side: THREE.BackSide, color: 0x6f6a62 });
   const stone = of('dirty_concrete');
   const wood = of('weathered_planks');
-  const iron = of('rusty_corrugated_iron', { metalnessMap: assets.pbr('rusty_corrugated_iron').armMap, metalness: 1 });
+  const iron = of('rusty_corrugated_iron');
   const pail = atmo.register(new THREE.MeshStandardMaterial({ color: 0x5a5d5c, roughness: 0.55, metalness: 0.8, side: THREE.DoubleSide })) as THREE.MeshStandardMaterial;
   const rope = atmo.register(new THREE.MeshStandardMaterial({ color: 0x8a7a58, roughness: 1 })) as THREE.MeshStandardMaterial;
   const water = atmo.register(new THREE.MeshStandardMaterial({ color: 0x16242a, roughness: 0.06, metalness: 0.35, envMapIntensity: 1.8 })) as THREE.MeshStandardMaterial;

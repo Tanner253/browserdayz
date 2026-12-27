@@ -20,6 +20,7 @@ import type { LookUniforms } from './look';
 import { assets } from '../core/assets';
 import { INFECTED } from '../sim/infected';
 import { keepBones } from '../core/bones';
+import { quickBounds } from '../core/posed';
 import { WornTag } from './worn-tag';
 import { Wardrobe } from './survivors';
 import type { InfectedMoves } from './infected-moves';
@@ -42,6 +43,7 @@ export type { Gesture, Move, Hold, SeatPose } from './avatar/pose';
 export { GEAR, facepiece, OVER_MASK, placeWorn, WORN, GEAR_SHOWN } from './avatar/gear';
 
 keepBones();
+quickBounds();
 
 /** local player's full body: seen by the shadow cameras always, by the main camera only on the flight in from the menu */
 export const AVATAR_LAYER = 2;
@@ -562,10 +564,8 @@ export class Avatar {
    */
   static onMade: (parts: THREE.Object3D[], kind: string) => Promise<void> = async () => {};
   /**
-   * Something has been put on a body (worn, slung, taken up): it is drawn from this frame, and got ready for the
-   * other lighting behind it, so that the lamps wait for it when they come on or go off (the game sets this:
-   * Renderer.ready). Nothing put on a body was: at the first lamp of a night your own arms, body, knife, lamp and
-   * sight had their shaders made in the one frame, 0.8 to 1.8 s each, six seconds in all (2026-10-18).
+   * Something has been put on a body (worn, slung, taken up): it is drawn from this frame, and its shaders and
+   * pictures got ready behind it (the game sets this: Renderer.ready).
    */
   static onDressed: (parts: THREE.Object3D[]) => void = () => {};
 

@@ -4,6 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { LEAN, TOUCH } from './device';
+import { smaller } from './small';
 import { STRIP_OVER, Strips } from './strips';
 import { breathe } from './breathe';
 import { drawnNear, nearModels } from './near-models';
@@ -36,7 +37,8 @@ export interface Manifest {
   /** when the asset pipeline last ran: used to version every asset URL */
   generated?: string;
   /** `phone`: the sky a phone is sent, `background` at half its size each way (scripts/sky-phone.mjs) */
-  hdri: { background: string; env: string; phone?: string; afternoon?: SkyFiles };
+  /** the game's sky (scripts/sky.mjs), and one photograph to light the dev pages by */
+  hdri: { env: string; afternoon?: SkyFiles };
   textures: Record<string, { diff: string; nor: string; arm: string }>;
   models: Record<string, ModelEntry>;
 }
@@ -245,16 +247,38 @@ const sharpPictures = {
  */
 const UNPACK_AHEAD = !TOUCH && typeof createImageBitmap === 'function' && typeof navigator !== 'undefined' && /Chrome\//.test(navigator.userAgent);
 
+/**
+ * The numbers of a shape's bones, and any others kept as plain whole numbers, kept as the shader reads them (2026-12-27).
+ * On Windows the browser makes a shader for the kinds of number it is likely to be given, on threads of its own, and
+ * plain bytes are not among them: it was made again, in the frame a thing was first drawn, with nothing drawn anywhere
+ * until it was done. The same numbers, twelve bytes a point more.
+ */
+function plainNumbers(root: THREE.Object3D) {
+  root.traverse((o) => {
+    const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined;
+    for (const [name, a] of Object.entries(g?.attributes ?? {}) as [string, THREE.BufferAttribute][]) {
+      if (a.normalized || a.array instanceof Float32Array || (a as unknown as { gpuType: number }).gpuType === THREE.IntType) continue;
+      const f = new Float32Array(a.count * a.itemSize);
+      for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) f[i * a.itemSize + c] = a.getComponent(i, c);
+      g!.setAttribute(name, new THREE.BufferAttribute(f, a.itemSize));
+    }
+  });
+}
+
 /** A texture's picture made no bigger than `cap` on a side, before it has gone to the graphics card. */
 async function shrink(t: THREE.Texture, cap: number) {
-  const img = t.image as Picture | undefined;
+  let img = t.image as Picture | undefined;
   const w = img?.width ?? 0, h = img?.height ?? 0;
   if (!img || Math.max(w, h) <= cap || (t as THREE.Texture & { isCompressedTexture?: boolean; isDataTexture?: boolean }).isCompressedTexture || (t as THREE.Texture & { isDataTexture?: boolean }).isDataTexture) return;
   const k = cap / Math.max(w, h);
   const sw = Math.max(1, Math.round(w * k)), sh = Math.max(1, Math.round(h * k));
   let small: Picture | null = null;
   if (typeof ImageBitmap !== 'undefined' && img instanceof ImageBitmap) {
-    try {
+    // (on a thread of its own where there is one: src/core/small.ts)
+    const cut = await smaller(img, sw, sh);
+    if (cut) img = cut;
+    if (cut && cut.width <= sw) small = cut;
+    else try {
       small = await createImageBitmap(img, { resizeWidth: sw, resizeHeight: sh, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
       // (a browser that takes no notice of the sizes hands the picture back as it was)
       if (small.width > sw) small = null;
@@ -271,7 +295,7 @@ async function shrink(t: THREE.Texture, cap: number) {
     ctx.drawImage(img, 0, 0, sw, sh);
     small = c;
   }
-  (img as ImageBitmap).close?.();
+  if (small !== img) (img as ImageBitmap).close?.();
   t.image = small;
   t.needsUpdate = true;
 }
@@ -438,6 +462,10 @@ export class Assets {
 
   /** The game is up: what was put off is sent for now. */
   up() {
+    // (the walls' pictures ahead of everything else: whoever deploys now is indoors in half a minute)
+    const walls = [...(this.unasked?.values() ?? [])];
+    this.unasked = null;
+    for (const send of walls) send();
     const jobs = this.putOff ?? [];
     this.putOff = null;
     for (const job of jobs) job();
@@ -559,6 +587,7 @@ export class Assets {
       const file = this.bytes(this.leanOf(url)).then((data) =>
         this.turn(async () => {
           const g = await this.gltf.parseAsync(data, '');
+          plainNumbers(g.scene);
           // (what the game does to a model as it comes, whoever asked for it: src/game/finish.ts, the karambit's steel)
           for (const f of this.loaded) f(url, g.scene);
           // (on a phone its pictures are made small before anything is drawn with them: see PHONE_FAR)
@@ -937,10 +966,25 @@ export class Assets {
     return (lod > 0 ? g : this.mark(id, g)).scene;
   }
 
-  texture(rel: string, opts: { srgb?: boolean; repeat?: boolean } = {}): THREE.Texture {
+  /** pictures nothing has been drawn with yet, and how each is sent for (see `pbr`); null once the game is up */
+  private unasked: Map<THREE.Texture, () => void> | null = new Map();
+
+  /** A picture that waited for something to be drawn with it is sent for. */
+  want(t: THREE.Texture | null) {
+    const ask = t && this.unasked?.get(t);
+    if (!ask) return;
+    this.unasked!.delete(t);
+    ask();
+  }
+
+  texture(rel: string, opts: { srgb?: boolean; repeat?: boolean; whenDrawn?: boolean } = {}): THREE.Texture {
     const key = rel + (opts.srgb ? ':s' : '');
     let t = this.textures.get(key);
-    if (t) return t;
+    if (t) {
+      // (somebody else's as well, who may not draw with it as it is: sent for now)
+      if (!opts.whenDrawn) this.want(t);
+      return t;
+    }
     let resolve!: () => void;
     const loaded = new Promise<void>((r) => (resolve = r));
     const made = (t = new THREE.Texture());
@@ -976,8 +1020,12 @@ export class Assets {
         // (asked for again before the ground is left without its picture)
         () => void (go < TRIES - 1 ? setTimeout(() => ask(go + 1), 700 * (go + 1)) : resolve()),
       );
-    ask(0);
-    this.track(loaded, rel.split('/').pop()!);
+    const send = () => {
+      ask(0);
+      void this.track(loaded, rel.split('/').pop()!);
+    };
+    if (opts.whenDrawn && this.unasked) this.unasked.set(made, send);
+    else send();
     if (opts.srgb) t.colorSpace = THREE.SRGBColorSpace;
     if (opts.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = this.maxAnisotropy;
@@ -986,13 +1034,14 @@ export class Assets {
   }
 
   /** PBR set from the manifest: { map, normalMap, armMap } */
-  pbr(id: string, repeat = true) {
+  /** @param whenDrawn sent for when something is first drawn with them (`want`), or as soon as the game is up: a stuff that is not in the menu's view has no business in front of it */
+  pbr(id: string, repeat = true, whenDrawn = false) {
     const e = this.manifest.textures[id];
     if (!e) throw new Error(`unknown texture set ${id}`);
     return {
-      map: this.texture(e.diff, { srgb: true, repeat }),
-      normalMap: this.texture(e.nor, { repeat }),
-      armMap: this.texture(e.arm, { repeat }),
+      map: this.texture(e.diff, { srgb: true, repeat, whenDrawn }),
+      normalMap: this.texture(e.nor, { repeat, whenDrawn }),
+      armMap: this.texture(e.arm, { repeat, whenDrawn }),
     };
   }
 

@@ -92,7 +92,7 @@ export class Lockers {
         if (rule.at) for (const p of parts) p.geometry.translate(-at.x, -at.y, -at.z);
         const meshes = joinByPaint(parts).map((p) => {
           const paint = (p.material as THREE.MeshStandardMaterial).clone();
-          const fp = foliagePatch({});
+          const fp = foliagePatch({ wear: 'locker' });
           setLodFade(fp.lod, null, seen);
           this.atmo.register(paint, fp.patch, 'prop');
           const im = new THREE.InstancedMesh(p.geometry, paint, stood.length);

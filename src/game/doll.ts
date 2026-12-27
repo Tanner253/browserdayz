@@ -74,6 +74,8 @@ export interface DollHost {
   hands(): { id: string; mods: string[] } | null;
   /** a gun, or a thing to hit with, as it is seen in somebody's hands (null: it is neither) */
   held(id: string, mods: string[]): Held | null;
+  /** over when the gun is built, if it was not (Weapons.need) */
+  built(id: string): Promise<void>;
   /** what is slung on the back, said in a line that changes when it does; and the things themselves */
   back(): string;
   slung(): THREE.Object3D[];
@@ -267,6 +269,9 @@ export class Doll {
       await made(flat);
       // (dressed, and with its hands full, before it is ever shown: it is not seen bare first)
       await Promise.all(this.ask());
+      await this.body.wardrobe.ready();
+      await this.body.wardrobe.dressed();
+      await this.dressed();
       this.alive = true;
     } catch (e) {
       if (import.meta.env.DEV) console.warn('the figure in the inventory could not be made: the still picture stays', e);
@@ -377,6 +382,28 @@ export class Doll {
     await this.prime(parts, whole);
     for (const o of parts) for (const m of paints(o)) this.met.add(m);
   }
+
+  /**
+   * Which survivor it is and the clothes on it are put on the body as their files come (src/game/survivors.ts), after
+   * the body was got ready, and nothing got them ready for this room: their two shaders were made in the frame the
+   * inventory was first opened, 660 ms of it (2026-12-27).
+   */
+  private async dressed() {
+    if (this.dressing) return;
+    const fresh: THREE.Object3D[] = [];
+    this.body.root.traverseVisible((o) => {
+      const m = o as THREE.SkinnedMesh;
+      if (m.isSkinnedMesh && !Array.isArray(m.material) && !this.met.has(m.material)) fresh.push(m);
+    });
+    if (!fresh.length) return;
+    this.dressing = true;
+    try {
+      await this.warm(fresh);
+    } finally {
+      this.dressing = false;
+    }
+  }
+  private dressing = false;
 
   /**
    * The pictures of what is to be seen of a thing are put on the card, one to a frame's spare time: those that are
@@ -668,6 +695,7 @@ export class Doll {
       this.plumb = null;
       this.lookOver = -1;
       this.livelyTill = performance.now() + LIVELY;
+      if (hands) await this.h.built(hands.id);
       const held = hands ? (this.h.held(hands.id, hands.mods) ?? (await this.inFist(hands.id))) : null;
       if (!held) return;
       this.paint(held.obj);
@@ -844,6 +872,7 @@ export class Doll {
       if (now - this.askedAt > ASK_SHUT) {
         this.askedAt = now;
         this.ask();
+        void this.dressed();
         this.tend();
       }
       return this.h.shown(false);

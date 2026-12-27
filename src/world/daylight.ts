@@ -24,6 +24,10 @@ void mainImage(const in vec4 src, const in vec2 uv, out vec4 dst) {
   // One gain for all channels keeps the colour of the light through the shoulder.
   float gain = (l + 0.061) / (l * (l + 0.53) + 0.108);
   float grey = l * gain;
+  // Steepen the middle without moving the toe or clipping snow.
+  float contrast = 1.0 + 0.23 * smoothstep(0.055, 0.16, grey) * (grey - 0.255) * (1.0 - grey);
+  gain *= contrast;
+  grey *= contrast;
   vec3 chroma = (rgb * gain - grey) * colour;
   float peak = max(max(chroma.r, chroma.g), chroma.b);
   float headroom = max(1.0 - grey, 0.00001);

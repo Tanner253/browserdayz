@@ -7,7 +7,7 @@
 // rules on this game's own pockets, bases and learned list (kept by the browser).
 
 import * as THREE from 'three';
-import { LEVEL_NAME, MOST, NEAR, RECIPE, STILL, type Level, type Place, type Recipe } from '../sim/craft/recipes';
+import { LEVEL_NAME, MOST, NEAR, NOT_SOIL, RECIPE, STILL, type Level, type Place, type Recipe } from '../sim/craft/recipes';
 import { benchAt, placeNear } from '../sim/craft/places';
 import type { Bases } from '../sim/build/bases';
 import { madeItems, plan, recipeName, recipesFor, type Pockets } from '../sim/craft/plan';
@@ -28,6 +28,8 @@ export interface CraftHost {
   /** a thing carried, by its uid */
   find: (uid: string) => ItemInstance | null;
   me: () => THREE.Vector3;
+  /** stood on open ground, that worms can be dug out of */
+  soil: () => boolean;
   /** the hands at a thing for `dur` seconds (TimedAction): done unless `valid` stops being true */
   begin: (label: string, dur: number, valid: () => boolean, done: () => void, lost: string) => void;
   busy: () => boolean;
@@ -187,12 +189,13 @@ export class Crafting {
     // (creative: the server makes it at once, for nothing)
     if (this.h.creative()) return this.h.send(r.at === 'bench' ? { t: 'cq', r: r.id, n } : { t: 'craft', r: r.id, n, go: 1, u: [] }), true;
     if (this.h.busy()) return void this.h.note('Your hands are busy', 'info'), false;
+    if (r.soil && !this.h.soil()) return void this.h.note(NOT_SOIL, 'warn'), false;
     const q = plan(r, n, this.h.pockets(), u);
     if (typeof q === 'string') return void this.h.note(q, 'warn'), false;
     const from = this.h.me().clone();
     const still = () => Math.hypot(this.h.me().x - from.x, this.h.me().z - from.z) < STILL;
     if (this.h.online()) this.h.send({ t: 'craft', r: r.id, n: q.n, go: 1, u });
-    const label = (this.label = r.id === 'rags' ? 'Cutting clothes into rags' : `Making ${q.n > 1 ? `${q.n} × ` : ''}${recipeName(r)}`);
+    const label = (this.label = r.id === 'rags' ? 'Cutting clothes into rags' : r.id === 'worms' ? 'Digging for worms' : `Making ${q.n > 1 ? `${q.n} × ` : ''}${recipeName(r)}`);
     this.h.begin(label, q.time, still, () => {
       if (!still()) return;
       if (this.h.online()) return void this.h.send({ t: 'craft', r: r.id, n: q.n, go: 2, u });

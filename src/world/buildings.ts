@@ -23,8 +23,12 @@ import { castleLoot, castleProps } from '../sim/castle';
 import { CRATE_KINDS, SEARCHED_KINDS, markInside } from '../sim/storage';
 import { frameToWorld, planBasements, type RoomKind } from '../sim/basements';
 import { buildBasement, roomVolume, type Kit } from './basement-build';
-import { clearWaysOut, clearWells } from './ways-out';
+import { boxGeo } from './box-geo';
+import { beyond, clearWaysOut, clearWells } from './ways-out';
 import { cullBatch, letGoOnPhone } from './batch-cull';
+import { wearPiece, type WearFace, type WearHouse } from './wear-data';
+import { shellSkin } from './shell-skin';
+import { weatherGlass, weatherShell, weatherWall } from './weathering';
 import { blueprint } from './blueprints';
 import { PLATED, SLAB, T, type Blueprint, type Furn, type MatKey, type Side, type Stairs, type Usage, type WallDef, type Well } from './blueprints/types';
 
@@ -144,18 +148,19 @@ const BARREL_LID = 0.032;
 const TOP_SURFACE = new Set(['WoodenTable_01', 'painted_wooden_table', 'electric_stove', 'painted_wooden_cabinet', 'metal_office_desk', 'lab_counter', 'steel_table', 'surgical_trolley']);
 
 
-const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?: number; /** its picture lightened so many times (a colour can only darken one) */ gain?: number; metal?: boolean; surface: Surface }> = {
-  plaster_ext: { tex: 'worn_mossy_plasterwall', tile: 3, surface: 'plaster' },
-  brick_ext: { tex: 'red_brick_plaster_patch_02', tile: 2.6, surface: 'concrete' },
-  planks_ext: { tex: 'weathered_plank_siding', tile: 2.4, surface: 'wood' },
+/** (`tile`: metres one picture covers. As big as the wall it was photographed on, by Poly Haven's own measure, since 2026-12-27: at twice that a brick was as long as a forearm.) */
+const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?: number; /** its picture lightened so many times (a colour can only darken one) */ gain?: number; surface: Surface }> = {
+  plaster_ext: { tex: 'worn_mossy_plasterwall', tile: 2.2, surface: 'plaster' },
+  brick_ext: { tex: 'red_brick_plaster_patch_02', tile: 1.5, surface: 'concrete' },
+  planks_ext: { tex: 'weathered_brown_planks', tile: 1.9, surface: 'wood' },
   planks: { tex: 'weathered_planks', tile: 2, surface: 'wood' },
-  int_plaster: { tex: 'damaged_plaster', tile: 2.6, surface: 'plaster' },
+  int_plaster: { tex: 'damaged_plaster', tile: 2.0, surface: 'plaster' },
   int_painted: { tex: 'painted_plaster_wall', tile: 2.4, color: 0xbfb8a0, surface: 'plaster' },
   floor_wood: { tex: 'wood_floor_worn', tile: 2.2, surface: 'wood' },
   floor_lino: { tex: 'old_linoleum_flooring_01', tile: 1.6, surface: 'wood' },
   floor_concrete: { tex: 'concrete_floor_worn_001', tile: 3, surface: 'concrete' },
-  roof_iron: { tex: 'rusty_corrugated_iron', tile: 2, metal: true, surface: 'metal' },
-  roof_tiles: { tex: 'clay_roof_tiles_02', tile: 2.2, surface: 'concrete' },
+  roof_iron: { tex: 'rusty_corrugated_iron', tile: 2, gain: 1.5, surface: 'metal' },
+  roof_tiles: { tex: 'clay_roof_tiles_02', tile: 2.5, surface: 'concrete' },
   concrete: { tex: 'dirty_concrete', tile: 3, surface: 'concrete' },
   trim: { tex: 'weathered_planks', tile: 1.2, color: 0x9a8f7c, surface: 'wood' },
   // (what lies on a bed's springs: old ticking, the colour of it and no more)
@@ -170,7 +175,7 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   // where it is washed down (theatre, morgue, the cells' passage): cold and near white
   tile_wall: { tex: 'painted_plaster_wall', tile: 1.6, color: 0xc4cdcc, surface: 'plaster' },
   // a cell's: grey-blue to the height of a man
-  cell_wall: { tex: 'damaged_plaster', tile: 2.2, color: 0x8f9aa3, surface: 'plaster' },
+  cell_wall: { tex: 'damaged_plaster', tile: 2.0, color: 0x8f9aa3, surface: 'plaster' },
   // bars, vents, a tank, a mast
   // (painted steel: there is no picture of bare plate among the ones the game has)
   steel: { tex: 'painted_plaster_wall', tile: 1.2, color: 0x565d63, surface: 'metal' },
@@ -187,13 +192,13 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   // what stands proud of such a wall, painted white once: bands, the surrounds of windows, pilasters
   trim_white: { tex: 'painted_plaster_wall', tile: 2.2, color: 0xe7e2d2, surface: 'plaster' },
   // the foot of the wall: rendered and painted grey
-  plinth: { tex: 'grey_plaster_02', tile: 2.6, color: 0x9d9b93, surface: 'concrete' },
+  plinth: { tex: 'grey_plaster_02', tile: 1.8, color: 0x9d9b93, surface: 'concrete' },
   // the lower part of an inside wall, in oil paint, to the height of a shoulder: what a ward, an office, a washed-down
   // room and a cell had
   ward_dado: { tex: 'painted_plaster_wall', tile: 2.4, color: 0x6e8f78, surface: 'plaster' },
   office_dado: { tex: 'painted_plaster_wall', tile: 2.4, color: 0x8b7a56, surface: 'plaster' },
   tile_dado: { tex: 'painted_plaster_wall', tile: 1.6, color: 0x93abb0, surface: 'plaster' },
-  cell_dado: { tex: 'damaged_plaster', tile: 2.2, color: 0x596672, surface: 'plaster' },
+  cell_dado: { tex: 'damaged_plaster', tile: 2.0, color: 0x596672, surface: 'plaster' },
   // the casing of the morgue's cold chambers: sheet steel, bare
   cold_steel: { tex: 'painted_plaster_wall', tile: 1.6, color: 0xc4c8ca, surface: 'metal' },
   // the box of a ceiling light, its tubes long dead
@@ -202,34 +207,34 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   // textures". Ten more pictures (scripts/assets.config.mjs), and what a house is faced and roofed with is its own:
   // see SKINS.)
   // brick: new and red, whitewashed, rendered and coming through
-  brick_red: { tex: 'red_brick_03', tile: 2.4, surface: 'concrete' },
-  brick_white: { tex: 'white_bricks', tile: 2.6, surface: 'concrete' },
-  brick_rough: { tex: 'rough_plaster_brick_02', tile: 2.8, surface: 'concrete' },
+  brick_red: { tex: 'red_brick_03', tile: 1.05, surface: 'concrete' },
+  brick_white: { tex: 'white_bricks', tile: 1.7, surface: 'concrete' },
+  brick_rough: { tex: 'rough_plaster_brick_02', tile: 1.7, surface: 'concrete' },
   // plaster: bare, and distempered yellow or green
-  plaster_grey: { tex: 'grey_plaster_02', tile: 3, surface: 'plaster' },
-  // (the two painted ones on the plain plaster: the bare one's stains show through paint as spots)
-  plaster_yellow: { tex: 'painted_plaster_wall', tile: 3, color: 0xf6e3a4, surface: 'plaster' },
-  plaster_green: { tex: 'painted_plaster_wall', tile: 3, color: 0xc3d8b8, surface: 'plaster' },
+  plaster_grey: { tex: 'grey_plaster_02', tile: 2.0, surface: 'plaster' },
+  // (the two painted ones, an ochre plaster that has fallen in plates and an old blue limewash: 2026-12-27)
+  plaster_yellow: { tex: 'rough_plaster_broken', tile: 2.2, gain: 1.15, surface: 'plaster' },
+  plaster_green: { tex: 'blue_plaster_weathered', tile: 2.4, surface: 'plaster' },
   // boards: painted, as a village's houses are
-  planks_green: { tex: 'weathered_plank_siding', tile: 2.4, color: 0x9fb592, surface: 'wood' },
-  planks_blue: { tex: 'weathered_plank_siding', tile: 2.4, color: 0x9db3c4, surface: 'wood' },
-  planks_brown: { tex: 'weathered_plank_siding', tile: 2.4, color: 0xc49a72, surface: 'wood' },
+  planks_green: { tex: 'weathered_brown_planks', tile: 1.9, color: 0x9fbf9a, gain: 1.25, surface: 'wood' },
+  planks_blue: { tex: 'weathered_brown_planks', tile: 1.9, color: 0x93b4cc, gain: 1.3, surface: 'wood' },
+  planks_brown: { tex: 'weathered_brown_planks', tile: 1.9, color: 0xd9b18c, gain: 1.1, surface: 'wood' },
   // (2026-10-16, the new towns' log houses: boards painted as these villages paint them, and a shed's pale ones)
-  boards_blue: { tex: 'blue_painted_planks', tile: 2.4, surface: 'wood' },
-  boards_green: { tex: 'green_rough_planks', tile: 2.4, surface: 'wood' },
-  boards_pale: { tex: 'distressed_painted_planks', tile: 2.4, surface: 'wood' },
+  boards_blue: { tex: 'blue_painted_planks', tile: 1.2, surface: 'wood' },
+  boards_green: { tex: 'green_rough_planks', tile: 1.1, surface: 'wood' },
+  boards_pale: { tex: 'distressed_painted_planks', tile: 1.6, surface: 'wood' },
   // (the monastery's: old limewash, the brick showing where it has fallen. It was white_bricks, which read as grey
   // rubble in the game's light; the owner, 2026-10-23: "its ugly its textures around the walls dont look good")
-  lime_brick: { tex: 'damaged_plaster', tile: 3.4, gain: 1.3, surface: 'plaster' },
+  lime_brick: { tex: 'damaged_plaster', tile: 2.2, gain: 1.3, surface: 'plaster' },
   // sheet iron not yet rusted through: bare, and painted
-  roof_iron_clean: { tex: 'corrugated_iron', tile: 2, metal: true, surface: 'metal' },
-  roof_iron_green: { tex: 'corrugated_iron', tile: 2, color: 0x7f9a7c, metal: true, surface: 'metal' },
-  roof_iron_red: { tex: 'corrugated_iron', tile: 2, color: 0xa3604f, metal: true, surface: 'metal' },
+  roof_iron_clean: { tex: 'worn_corrugated_iron', tile: 1.5, surface: 'metal' },
+  roof_iron_green: { tex: 'worn_corrugated_iron', tile: 1.5, color: 0x86b08a, gain: 1.15, surface: 'metal' },
+  roof_iron_red: { tex: 'worn_corrugated_iron', tile: 1.5, color: 0xc4644c, gain: 1.15, surface: 'metal' },
   // (the cathedral's: ochre limewash, its piers, bands and window surrounds white, as these churches are painted)
   church_ochre: { tex: 'painted_plaster_wall', tile: 3.2, color: 0xeccc8a, surface: 'plaster' },
   // (the monastery's: sheet iron painted green, as these churches' roofs are; bare metal with the sky in it came out black)
-  roof_green_paint: { tex: 'corrugated_iron', tile: 2, color: 0x739f80, surface: 'metal' },
-  roof_slate: { tex: 'grey_roof_tiles_02', tile: 2.2, surface: 'concrete' },
+  roof_green_paint: { tex: 'worn_corrugated_iron', tile: 1.5, color: 0x74ad88, gain: 1.15, surface: 'metal' },
+  roof_slate: { tex: 'grey_roof_tiles_02', tile: 1.9, surface: 'concrete' },
   // the slabs of a wall round a yard; what is laid before a door; a garage's floor
   slab: { tex: 'concrete_panels', tile: 2.5, color: 0xb9b6ad, surface: 'concrete' },
   paving: { tex: 'concrete_tiles_02', tile: 1.6, surface: 'concrete' },
@@ -265,8 +270,6 @@ function reskin(bp: Blueprint, seed: number): Blueprint {
 const DADO = 1.45;
 /** how far under its floor a door's step reaches down to the ground at most */
 const STEP_DOWN = 0.6;
-/** what is big enough, and plain enough, for its picture to be seen coming round again */
-const MACRO = new Set<MatKey>(['plaster_ext', 'brick_ext', 'planks_ext', 'int_plaster', 'int_painted', 'floor_concrete', 'roof_iron', 'roof_tiles', 'concrete', 'ceiling', 'ward_wall', 'office_wall', 'tile_wall', 'cell_wall', 'bitumen', 'hosp_ext', 'ochre_ext', 'plinth', 'ward_dado', 'office_dado', 'tile_dado', 'cell_dado', 'lime_brick', 'church_ochre']);
 /** a slow change of tone by where in the world a thing is (see `material`) */
 export const macroTone = (shader: { vertexShader: string; fragmentShader: string }) => {
   shader.vertexShader = shader.vertexShader
@@ -301,21 +304,14 @@ float macroNoise( vec3 p ) {
 // ------------------------------------------------------------------ geometry helpers
 
 /** Box with UVs in metres (divided by tile), computed in the given frame so tiling is continuous. */
-function boxGeo(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, tile: number, frame: THREE.Matrix4) {
-  const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);
-  g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-  const pos = g.getAttribute('position');
-  const nrm = g.getAttribute('normal');
-  const uv = g.getAttribute('uv');
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-    const nx = Math.abs(nrm.getX(i)), ny = Math.abs(nrm.getY(i));
-    let u: number, v: number;
-    if (ny > 0.5) { u = x; v = z; } else if (nx > 0.5) { u = z; v = y; } else { u = x; v = y; }
-    uv.setXY(i, u / tile, v / tile);
-  }
-  g.applyMatrix4(frame);
-  return g;
+
+/** A piece of boards has its grain along its length, whichever way it lies: a sill's ran across it, as its post's ran up. */
+function grain(g: THREE.BufferGeometry) {
+  const p = (g as THREE.BoxGeometry).parameters, uv = g.getAttribute('uv');
+  if (g.type !== 'BoxGeometry' || uv.count !== 24) return;
+  // (its faces in three's order, four corners each: the sides, the top and foot, the front and back. The picture's boards stand.)
+  const across = [p.depth > p.height, p.width > p.depth, p.width > p.height];
+  for (let i = 0; i < 24; i++) if (across[i >> 3]) uv.setXY(i, uv.getY(i), uv.getX(i));
 }
 
 /**
@@ -681,6 +677,9 @@ export class Door {
 
 // ------------------------------------------------------------------ system
 
+/** the stuffs seen from over the village, where the menu looks from: asked for at once (one left out of here is only asked for later, as it is drawn) */
+const FROM_THE_AIR = new Set(['old_linoleum_flooring_01', 'painted_plaster_wall', 'red_brick_03', 'wood_floor_worn', 'grey_plaster_02', 'clay_roof_tiles_02', 'white_bricks', 'weathered_plank_siding', 'corrugated_iron', 'grey_roof_tiles_02', 'rough_plaster_brick_02', 'bitumen', 'concrete_panels']);
+
 export class Buildings {
   lootPoints: LootPoint[] = [];
   /** the places on the boards of racks (see RACKS), kept by until every other place has been made: they go last */
@@ -727,6 +726,7 @@ export class Buildings {
       this.owner = i;
       this.planBuilding(plot);
       this.owner = -1;
+      this.house = this.face = null;
       this.noting = null;
     }
     // (the later towns' places, furniture and doors taken out first: the last made, they go after every other, the
@@ -1184,7 +1184,9 @@ export class Buildings {
     const inBuilding = (x: number, z: number, but: BuildingPlot, margin: number) =>
       this.world.buildings.some((o) => {
         if (o === but) return false;
-        const [w, d] = BUILDING_FOOTPRINT[o.type], dx = x - o.x, dz = z - o.z, c = Math.cos(o.rot), s = Math.sin(o.rot);
+        const [w, d] = BUILDING_FOOTPRINT[o.type], dx = x - o.x, dz = z - o.z;
+        if (beyond(dx, dz, w / 2 + margin, d / 2 + margin)) return false;
+        const c = Math.cos(o.rot), s = Math.sin(o.rot);
         return Math.abs(dx * c - dz * s) < w / 2 + margin && Math.abs(dx * s + dz * c) < d / 2 + margin;
       });
     const lying = this.world.props.filter((q) => !q.far);
@@ -1309,7 +1311,9 @@ export class Buildings {
     const inBuilding = (x: number, z: number, pad: number) =>
       this.world.buildings.some((b) => {
         const [w, d] = BUILDING_FOOTPRINT[b.type];
-        const dx = x - b.x, dz = z - b.z, c = Math.cos(b.rot), s = Math.sin(b.rot);
+        const dx = x - b.x, dz = z - b.z;
+        if (beyond(dx, dz, w / 2 + pad, d / 2 + pad)) return false;
+        const c = Math.cos(b.rot), s = Math.sin(b.rot);
         return Math.abs(dx * c - dz * s) < w / 2 + pad && Math.abs(dx * s + dz * c) < d / 2 + pad;
       });
     // [kind, right, forward] in the site's own frame (forward = the way its doors face)
@@ -1382,7 +1386,14 @@ export class Buildings {
   private piecesOf = new Set<string>();
   private noting: { type: string; x: number; y: number; z: number; rot: number } | null = null;
 
+  /** the building being planned and the wall being laid, for what the weather goes by (src/world/wear-data.ts) */
+  private house: WearHouse | null = null;
+  private face: WearFace | null = null;
+
   private push(key: MatKey, g: THREE.BufferGeometry) {
+    // (on the server nothing is drawn)
+    if (physics.world) wearPiece(g, this.house, this.face);
+    if (key === 'trim' || key === 'planks') grain(g);
     if (this.noting) this.pieces!.push({ ...this.noting, key, geo: g });
     if (!this.geoms.has(key)) this.geoms.set(key, []);
     this.geoms.get(key)!.push({ g, owner: this.owner });
@@ -1494,6 +1505,7 @@ export class Buildings {
     /** how high the walls stand in all: one floor, two with the floor between them, or however many there are */
     const H = bp.levels ? bp.levels.reduce((sum, l) => sum + SLAB + l.h, h) : bp.upper ? h + SLAB + bp.upper.h : h;
     this.interiors.push({ x: plot.x, z: plot.z, hw: hw - T, hd: hd - T, rot: plot.rot, y0: plot.floorY - 0.2, y1: plot.floorY + H });
+    this.house = { inv: B.clone().invert(), hw: hw - T + 0.02, hd: hd - T + 0.02, h: H, tone: ((plot.seed * 0.6180339887) % 1 + 1) % 1 };
 
     // foundation + floor + ceiling
     const surf = (k: MatKey): Surface => (k === 'glass' ? 'glass' : MATS[k].surface);
@@ -1571,6 +1583,8 @@ export class Buildings {
           if (Math.abs(dir.x) > 0.5) return (v - a.x) * Math.sign(dir.x);
           return (v - a.y) * Math.sign(dir.y);
         };
+        // (the weather's: how far under the eave a corner is, whatever floor its wall is of)
+        const face: WearFace = { inv: F.clone().invert(), length: L, height: wd.side === 'inner' ? h : bp.roofType !== 'flat' && (wd.side === 'left' || wd.side === 'right') ? 30 : H - y0, outer: wd.side !== 'inner' };
         const ops = wd.openings
           .map((o) => {
             const p0 = axisCoord(o.a), p1 = axisCoord(o.b);
@@ -1584,11 +1598,13 @@ export class Buildings {
           let from = 0;
           const pl = bp.dress?.plinth;
           const skirt = (to: number) => {
+            this.face = face;
             for (const [p, q] of spans(from, to, cov)) {
               if (q - p <= 0.05) continue;
               if (pl) addBox(pl.key, p, q, -0.1, pl.h, T / 2 + 0.002, T / 2 + 0.055, F, false);
               else addBox('concrete', p, q, -0.1, 0.26, T / 2, T / 2 + 0.04, F, false);
             }
+            this.face = null;
           };
           for (const o of ops) {
             if (o.kind === 'window' || o.kind === 'grille' || o.bottom > 0) continue;
@@ -1623,14 +1639,16 @@ export class Buildings {
           const drawn = !(modelled && z1 > 0), e = modelled ? 0.006 : 0;
           // (inside: the half of an outside wall that is the room's, and both halves of a wall between rooms)
           const dado = z1 <= 0 || wd.side === 'inner' ? bp.dress?.dado?.[key] : undefined;
-          const part = (x0: number, x1: number, ya: number, yb: number) => {
+          const part = (x0: number, x1: number, ya: number, yb: number, sill?: number) => {
             if (x1 - x0 < 0.001 || yb - ya < 0.001) return;
+            this.face = { ...face, sill };
             if (drawn && dado && ya < DADO - 0.01) {
               // (one piece of wall in two paints: the lower stands on the floor, the upper on it)
               addBox(dado, x0, x1, ya, Math.min(yb, DADO), z0, z1, F);
               if (yb > DADO) addBox(key, x0, x1, DADO, yb, z0, z1, F);
             } else if (drawn) addBox(key, x0, x1, ya, yb, z0, z1, F);
             else this.collider((x1 - x0) / 2, (yb - ya) / 2, (z1 - z0) / 2, F.clone().multiply(new THREE.Matrix4().makeTranslation((x0 + x1) / 2, (ya + yb) / 2, (z0 + z1) / 2)), surf(key));
+            this.face = null;
           };
           // (A window over a door, in the same stretch of the wall (a church's gable: its door, a tall window over it):
           // taken one at a time, the window's wall was laid from the floor up to its sill, across the doorway, and
@@ -1644,7 +1662,7 @@ export class Buildings {
               const x0 = cuts[k], x1 = cuts[k + 1], open = ops.filter((o) => o.a <= x0 + 1e-6 && o.b >= x1 - 1e-6).map((o): [number, number] => [o.bottom, o.top]).sort((p, q) => p[0] - q[0]);
               let y = 0;
               for (const [ya, yb] of open) {
-                if (ya > y) part(x0, x1, y, ya);
+                if (ya > y) part(x0, x1, y, ya, ya);
                 y = Math.max(y, yb);
               }
               if (y < h) part(x0, x1, y, h);
@@ -1654,7 +1672,7 @@ export class Buildings {
             for (const o of ops) {
               if (o.a > cur) part(cur, o.a - e, 0, h);
               if (o.top < h) part(o.a - e, o.b + e, o.top + e, h);
-              if (o.bottom > 0) part(o.a - e, o.b + e, 0, o.bottom - e);
+              if (o.bottom > 0) part(o.a - e, o.b + e, 0, o.bottom - e, o.bottom);
               cur = o.b + e;
             }
             if (cur < L) part(cur, L, 0, h);
@@ -2086,7 +2104,9 @@ export class Buildings {
       // gable ends
       for (const sx of [1, -1]) {
         const G = B.clone().multiply(new THREE.Matrix4().makeTranslation(sx * (hw - T / 2), H, 0));
+        this.face = { inv: G.clone().multiply(new THREE.Matrix4().makeRotationY((sx * Math.PI) / 2)).invert(), length: 0.01, height: 30, outer: true };
         this.push(bp.ext, prismGeo(hd, rise, T, this.tile(bp.ext), G, [-sx, hd - T, bp.upper ? bp.upper.h : h]));
+        this.face = null;
       }
       // ridge cap
       addBox('trim', -hw - ohL, hw + ohR, H + rise + 0.02, H + rise + 0.14, -0.12, 0.12, B, false);
@@ -2784,7 +2804,7 @@ export class Buildings {
         src.traverse((o) => {
           const m = o as THREE.Mesh;
           if (!m.isMesh) return;
-          const paint = this.paintShell(painted, m.material as THREE.Material);
+          const paint = this.paintShell(painted, m.material as THREE.Material, model);
           if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
           const reach = (mx: THREE.Matrix4) => m.geometry.boundingSphere!.clone().applyMatrix4(mx);
           if (paint.transparent || list.length === 1) {
@@ -2875,7 +2895,7 @@ export class Buildings {
    * the brick house black indoors, where there is no sun and that shade took all the light there was.) One for each
    * paint of the download, however many copies of the model there are.
    */
-  private paintShell(painted: Map<THREE.Material, THREE.Material>, was: THREE.Material): THREE.Material {
+  private paintShell(painted: Map<THREE.Material, THREE.Material>, was: THREE.Material, model: string): THREE.Material {
     let mine = painted.get(was);
     if (mine) return mine;
     const src = was as THREE.MeshStandardMaterial;
@@ -2889,7 +2909,11 @@ export class Buildings {
     made.name = src.name;
     // (which model's pictures these are, for when they are wanted at the size they came: see Assets.sharpen)
     made.userData.hi = src.userData.hi;
-    this.atmo.register(made);
+    const wear = weatherShell(src.name);
+    const brick = model === 'house_interior' ? assets.pbr(MATS.brick_red.tex) : null;
+    const skin = brick && shellSkin(brick.map, brick.normalMap, 1.5);
+    if (skin) this.atmo.register(made, (sh) => { wear.patch(sh); skin.patch(sh); }, `${wear.key}|${skin.key}`);
+    else this.atmo.register(made, wear.patch, wear.key);
     painted.set(was, (mine = made));
     return mine;
   }
@@ -2908,26 +2932,33 @@ export class Buildings {
       m = new THREE.MeshStandardMaterial({ color: 0x1d2622, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.32, depthWrite: false, envMapIntensity: 1.6 });
     } else {
       const def = MATS[key];
-      const t = assets.pbr(def.tex);
+      // (its pictures when it is first drawn with, or once the menu is up, but for what the menu shows, which comes down
+      // while the houses are laid: ten megabytes of rooms the menu waited for and does not show, 2026-12-27)
+      const t = assets.pbr(def.tex, true, !FROM_THE_AIR.has(def.tex));
       m = new THREE.MeshStandardMaterial({
         map: t.map,
         normalMap: t.normalMap,
         roughnessMap: t.armMap,
         aoMap: t.armMap,
-        metalnessMap: def.metal ? t.armMap : null,
-        metalness: def.metal ? 1 : 0,
+        // (none is metal, the irons neither: rust and old zinc and paint are not, and one that is mirrors a dark sky: they were black)
+        metalness: 0,
         roughness: 1,
         color: def.color ?? 0xffffff,
       });
       if (def.gain) (m as THREE.MeshStandardMaterial).color.multiplyScalar(def.gain);
+      const mine = m;
+      m.onBeforeRender = () => {
+        for (const p of [t.map, t.normalMap, t.armMap]) assets.want(p);
+        delete (mine as { onBeforeRender?: unknown }).onBeforeRender;
+      };
     }
     // (Walls, floors and roofs are one picture each, laid over and over: on a wall forty metres long the same stain
     // came round every three, in rows. A slow change of tone across the world, different at every place, is put over
     // the picture: the rows are not seen for it. "we are re-using the same textures too much", 2026-10-11.)
-    const tone = key !== 'glass' && MACRO.has(key);
-    if (own) this.atmo.register(m, (sh) => { if (tone) macroTone(sh); own.patch(sh); }, `${tone ? 'macro' : ''}|${own.key}`);
-    else if (tone) this.atmo.register(m, macroTone, 'macro');
-    else this.atmo.register(m);
+    // (and since 2026-12-27 the weather, on every one of them by one shader: src/world/weathering.ts)
+    const wear = key === 'glass' ? weatherGlass() : weatherWall(key, MATS[key].surface);
+    if (own) this.atmo.register(m, (sh) => { wear.patch(sh); own.patch(sh); }, `${wear.key}|${own.key}`);
+    else this.atmo.register(m, wear.patch, wear.key);
     this.matCache.set(key + apart, m);
     return m;
   }

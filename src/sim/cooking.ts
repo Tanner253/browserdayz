@@ -28,7 +28,7 @@
 //     it is burned. Cooking is done in something: a pot, a pan, or on a stick.
 //   - dayz.wiki.gg/wiki/Food_and_Drink: what a stage is worth. A chicken steak is 62.5 kcal raw, 250 baked, 187.5
 //     boiled and 62.5 burned, with 50, 30, 80 and 0 ml of water: raw is a quarter of cooked, and so is burned,
-//     and burned is dry. (The rows for meat and fish below, which wait for animals and fishing, are those shares.)
+//     and burned is dry. (The rows for meat and fish below are those shares.)
 //   - dayz.wiki.gg/wiki/Fire_Barrel: a closed thing a fire is made in has three places to cook, and what is kept in
 //     it when it is lit is destroyed. dayz.wiki.gg/wiki/Portable_Gas_Stove: a stove takes one pot, and needs no
 //     match.
@@ -284,7 +284,8 @@ export const COOKS: Record<string, Recipe> = {
   // burned it is a quarter and dry. It goes off: raw in forty minutes, cooked in three hours. One item for each
   // animal, with its stage kept on the thing itself, as a tin's is.
   ...Object.fromEntries(['meat_venison', 'meat_bear', 'meat_wolf', 'meat_beef'].map((id) => [id, MEAT])),
-  // fish: { how: 'cook', takes: 40, burns: 45, raw: { energy: 0.3, water: 1.4, health: -6 }, burned: { energy: 0.25, water: 0 } },
+  // Fish (2026-12-27, src/sim/fishing.ts): sooner done than meat, and raw a little less likely to make you ill (DayZ eats it raw)
+  ...Object.fromEntries(['fish_carp', 'fish_mackerel'].map((id) => [id, { ...MEAT, takes: 40, raw: { energy: 0.25, water: 0.25, health: -6, sick: 0.35 } } as Recipe])),
   // And what waits for the pot (boiled, a thing keeps three quarters of its food and gains water; water is made
   // fit to drink): a recipe will say what it has to be cooked in, as a kind says what has to be stood on it.
 };
