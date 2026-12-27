@@ -1,25 +1,40 @@
 import type { Plugin } from 'vite';
 
 const THREE_FILE = /[\\/]three[\\/]build[\\/]three\.module\.js/;
-const WAS = 'doubleSided: material.side === DoubleSide,', IS = 'doubleSided: material.side !== BackSide,';
+
+/** what is written otherwise in three's own file: [as three has it, as it is here] */
+const CHANGES: [string, string][] = [
+  // A thing that shows its front faces only is drawn by the same shader as one that shows both. three writes the two
+  // apart: the second turns a back face's normal to the eye (`gl_FrontFacing`), which for the first is never asked for,
+  // as no back face of it is drawn. So the picture is the same, and a shader is made once where it was made twice: 45 of
+  // the start's 350 (2026-12-27; what is made at the start is what the loading screen waits longest for).
+  ['doubleSided: material.side === DoubleSide,', 'doubleSided: material.side !== BackSide,'],
+  // Before a thing is drawn the game is asked whether its shader may be drawn with yet (`mayDraw`, src/core/shaders.ts).
+  // three draws with a shader the card is still making by standing still until it is made.
+  [
+    'const p_uniforms = program.getUniforms(),\n\t\t\t\tm_uniforms = materialProperties.uniforms;',
+    'if ( _this.mayDraw !== undefined && program.used !== true && _this.mayDraw( program, scene ) === false ) return null;\n\n\t\t\tconst p_uniforms = program.getUniforms(),\n\t\t\t\tm_uniforms = materialProperties.uniforms;',
+  ],
+  ['const program = setProgram( camera, scene, geometry, material, object );', 'const program = setProgram( camera, scene, geometry, material, object );\n\n\t\t\tif ( program === null ) return;'],
+];
 
 /**
- * A thing that shows its front faces only is drawn by the same shader as one that shows both. three writes the two
- * apart: the second turns a back face's normal to the eye (`gl_FrontFacing`), which for the first is never asked for,
- * as no back face of it is drawn. So the picture is the same, and a shader is made once where it was made twice: 45 of
- * the start's 350 (2026-12-27; what is made at the start is what the loading screen waits longest for).
- *
- * Done to three's own file as it is read, for the site as it is built and for the dev page's kept copy alike; and if a
- * new three has that line written otherwise the build stops here and says so.
+ * three.js with those lines written otherwise: done to its own file as it is read, for the site as it is built and for
+ * the dev page's kept copy alike (kept under this plugin's name: a change here needs a new number in it); and if a new
+ * three has one of them written another way the build stops here and says so.
  */
 export function oneShaderBothSides(): Plugin {
   return {
-    name: 'one-shader-both-sides',
+    name: 'three-as-the-game-needs-it-2',
     enforce: 'pre',
     transform(code, id) {
       if (!THREE_FILE.test(id)) return null;
-      if (code.split(WAS).length !== 2) throw new Error('scripts/one-shader.ts: three tells one-sided things from two-sided ones in another way now; look at WebGLPrograms.getParameters');
-      return { code: code.replace(WAS, IS), map: null };
+      let out = code.replace(/\r\n/g, '\n');
+      for (const [was, is] of CHANGES) {
+        if (out.split(was).length !== 2) throw new Error(`scripts/one-shader.ts: three has this written another way now, look at it: ${was.slice(0, 80)}`);
+        out = out.replace(was, () => is);
+      }
+      return { code: out, map: null };
     },
   };
 }

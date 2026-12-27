@@ -31,6 +31,9 @@ export const TEXTURES = {
   anti_slip_concrete: { res: '2k', tex: 1024 },
   // terrain layers
   leafy_grass: { res: '2k', tex: 1024 },
+  // (the desert's open sand and its stony crust, 2026-12-27)
+  gravelly_sand: { res: '2k', tex: 1024 },
+  dry_ground_rocks: { res: '2k', tex: 1024 },
   brown_mud_leaves_01: { res: '2k', tex: 1024 },
   aerial_rocks_02: { res: '2k', tex: 1024 },
   rocks_ground_02: { res: '2k', tex: 1024 },

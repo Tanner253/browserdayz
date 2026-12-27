@@ -9,6 +9,7 @@
 import { ShaderChunk } from 'three';
 // (its typings name it a type only; the module has the object itself)
 import * as csmModule from 'three/addons/csm/CSMShader.js';
+import { LAMPS_LOOP, LAMPS_PARS } from './lamplight';
 
 const POINT = 'dot( pointLight.color, vec3( 1.0 ) ) > 0.0 && ( pointLight.distance <= 0.0 || distance( pointLight.position, geometryPosition ) < pointLight.distance )';
 const SPOT =
@@ -74,5 +75,9 @@ export function lightsOnlyWhereTheyReach() {
     // (a three whose chunk reads otherwise is left as it is: nothing is changed by halves)
     if (now.split('#ifndef LIGHTS_ALL').length === 5) o[k] = now;
     else if (import.meta.env.DEV) console.warn('light-reach: the lights chunk reads otherwise; left as it is');
+    // (and the world's lamps, read from their list: src/core/lamplight.ts. Before the ambient light's part, after every light of three's own)
+    o[k] = o[k].replace('#if defined( RE_IndirectDiffuse )', () => `${LAMPS_LOOP}#if defined( RE_IndirectDiffuse )`);
+    if (import.meta.env.DEV && !o[k].includes('LAMPS_IN_LIST')) console.warn('light-reach: no place for the lamps in the lights chunk');
   }
+  ShaderChunk.lights_pars_begin = LAMPS_PARS + ShaderChunk.lights_pars_begin;
 }
