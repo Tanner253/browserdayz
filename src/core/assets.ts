@@ -442,6 +442,11 @@ export class Assets {
     for (const job of jobs) job();
   }
 
+  /** nothing asked for is still on its way */
+  get quiet() {
+    return this.done === this.pending;
+  }
+
   /** Resolves once every request issued so far has finished. */
   idle(): Promise<void> {
     if (this.done === this.pending) return Promise.resolve();

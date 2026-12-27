@@ -8,6 +8,7 @@ import './ui/hud.css';
 import * as THREE from 'three';
 import { Renderer } from './core/renderer';
 import { assets } from './core/assets';
+import { QUICK } from './core/quick';
 import { Strips } from './core/strips';
 import { physics } from './core/physics';
 import { nearArena } from '../arena/rules';
@@ -348,11 +349,11 @@ async function boot() {
     void doorOver(game.modes.mode);
   });
   stage('last files');
-  await assets.idle();
+  if (!QUICK) await assets.idle();
   // warm up shader programs before revealing the world
   stage('shaders');
-  await r.compileSoftly(null);
-  await r.settle();
+  if (!QUICK) await r.compileSoftly(null);
+  if (!QUICK) await r.settle();
   // (the models are let go once the guns are built too: Game.loaded)
   // (development builds only, for the tests and the console: in a player's page it is a trap, see src/net/bait.ts)
   if (!BAITED) (window as unknown as Record<string, unknown>).__game = game;

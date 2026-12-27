@@ -3,6 +3,7 @@
 // teleport, aim at things. Never loaded in production builds.
 
 import * as THREE from 'three';
+import { assets } from '../core/assets';
 import { physics } from '../core/physics';
 import { heightAt, TOWN } from '../world/worldgen';
 import { HELI, skidGround } from '../sim/heli';
@@ -84,6 +85,18 @@ export function installHarness(g: Game) {
         jobs.push({ until: performance.now() + ms, each, done });
         void pump();
       });
+    },
+    /**
+     * Until what is in sight is all there: its files come, its shaders made, its pictures on the card, and so for half a
+     * second (at most `most` ms). After going to a place in a `?quick` page, whose shaders are made as they are met.
+     */
+    async seen(most = 30000) {
+      const t0 = performance.now(), r = g.s.r;
+      for (let still = 0; still < 5 && performance.now() - t0 < most; ) {
+        await T.run(100);
+        still = r.seen && assets.quiet ? still + 1 : 0;
+      }
+      return Math.round(performance.now() - t0);
     },
     /** hold the hour at a share of the day (0 first light, 0.3 day, 0.72 dusk, 0.85 night), or let the clock run again (null) */
     hour(p: number | null) {
