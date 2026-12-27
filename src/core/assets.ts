@@ -660,7 +660,7 @@ export class Assets {
         await fetch(this.url(at), { priority: 'low' }).then(async (r) => (this.received += (await r.arrayBuffer()).byteLength)).catch(() => {});
       }
     };
-    await Promise.all(Array.from({ length: 12 }, one));
+    await Promise.all(Array.from({ length: 4 }, one));
     try {
       localStorage.setItem('zona.first', __BUILT__);
     } catch {

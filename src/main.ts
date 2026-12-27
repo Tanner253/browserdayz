@@ -216,7 +216,8 @@ async function boot() {
   assets.onProgress = (d, t) => screen.files(d, t);
   stage('assets');
   await listed;
-  void assets.ahead();
+  // (the map's own file first: asked for beside a dozen others it was six seconds late)
+  void worldReady.then(() => assets.ahead(), () => {});
 
   stage('world');
   await frame();
@@ -246,6 +247,9 @@ async function boot() {
   stage('ground');
   const terrain = new Terrain(world, atmo);
   await terrain.build(r.scene);
+  // (the ground's shader takes the card's workers eight seconds and more by itself, and the first picture waited for that
+  // one alone, every other long made, 2026-12-27: asked for now, while nothing but the ground and the sky is in the world)
+  if (!QUICK) void r.compileSoftly([], true, Infinity).catch((e) => console.error('the ground asked for early', e));
   // (what the weather on everything built goes by: how high the ground is, and what it is made of)
   if (terrain.ground) setLand(terrain.heightTex, terrain.ground.top);
   stage('buildings');
@@ -419,11 +423,11 @@ async function boot() {
     const t0 = performance.now(), from = r.shaders.frames, go = () => !document.hidden && performance.now() - t0 < 60_000;
     while ((r.shaders.frames < from + 3 || r.shaders.waiting || !assets.quiet) && go()) {
       await frame();
-      const n = r.shaders.lacking;
-      if (!n) continue;
-      performance.mark(`shaders lacking: ${n} of ${r.renderer.info.programs?.length}`);
+      const lack = r.shaders.lacking;
+      if (!lack.length) continue;
+      performance.mark(`shaders lacking: ${lack.length} of ${r.renderer.info.programs?.length} (${lack.slice(0, 3).join(' | ')})`);
       game.still = true;
-      while (r.shaders.lacking && go()) await new Promise((next) => setTimeout(next, 60));
+      while (r.shaders.lacking.length && go()) await new Promise((next) => setTimeout(next, 60));
       game.still = false;
     }
   }
