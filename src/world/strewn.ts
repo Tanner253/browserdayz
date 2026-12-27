@@ -336,6 +336,16 @@ export class Strewn {
 
   /** the most there is of a sort in a square, 0 to 1, the squares beside it that the map is blended from counted in */
   private thick(x: number, z: number, side: number, c: number) {
+    // (the ground does not change: each square is looked into once, and not in every frame)
+    const known = (this.known[side * 4 + c] ??= new Map()), key = (x - X0) * 16384 + (z - Z0), had = known.get(key);
+    if (had !== undefined) return had;
+    const is = this.thickest(x, z, side, c);
+    known.set(key, is);
+    return is;
+  }
+  private known: Record<number, Map<number, number>> = {};
+
+  private thickest(x: number, z: number, side: number, c: number) {
     const w = Math.ceil(NX / 4), h = Math.ceil(NZ / 4), a = Math.floor((x - X0 - CELL) / 8), b = Math.floor((x + side - X0 + CELL) / 8), e = Math.floor((z - Z0 - CELL) / 8), f = Math.floor((z + side - Z0 + CELL) / 8);
     let most = 0;
     for (let j = Math.max(0, e); j <= Math.min(h - 1, f); j++) for (let i = Math.max(0, a); i <= Math.min(w - 1, b); i++) most = Math.max(most, this.most[(j * w + i) * 4 + c]);

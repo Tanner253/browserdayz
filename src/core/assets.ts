@@ -246,6 +246,24 @@ const sharpPictures = {
  */
 const UNPACK_AHEAD = !TOUCH && typeof createImageBitmap === 'function' && typeof navigator !== 'undefined' && /Chrome\//.test(navigator.userAgent);
 
+/**
+ * The numbers of a shape's bones, and any others kept as plain whole numbers, kept as the shader reads them (2026-12-27).
+ * On Windows the browser makes a shader for the kinds of number it is likely to be given, on threads of its own, and
+ * plain bytes are not among them: it was made again, in the frame a thing was first drawn, with nothing drawn anywhere
+ * until it was done. The same numbers, twelve bytes a point more.
+ */
+function plainNumbers(root: THREE.Object3D) {
+  root.traverse((o) => {
+    const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined;
+    for (const [name, a] of Object.entries(g?.attributes ?? {}) as [string, THREE.BufferAttribute][]) {
+      if (a.normalized || a.array instanceof Float32Array || (a as unknown as { gpuType: number }).gpuType === THREE.IntType) continue;
+      const f = new Float32Array(a.count * a.itemSize);
+      for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) f[i * a.itemSize + c] = a.getComponent(i, c);
+      g!.setAttribute(name, new THREE.BufferAttribute(f, a.itemSize));
+    }
+  });
+}
+
 /** A texture's picture made no bigger than `cap` on a side, before it has gone to the graphics card. */
 async function shrink(t: THREE.Texture, cap: number) {
   let img = t.image as Picture | undefined;
@@ -564,6 +582,7 @@ export class Assets {
       const file = this.bytes(this.leanOf(url)).then((data) =>
         this.turn(async () => {
           const g = await this.gltf.parseAsync(data, '');
+          plainNumbers(g.scene);
           // (what the game does to a model as it comes, whoever asked for it: src/game/finish.ts, the karambit's steel)
           for (const f of this.loaded) f(url, g.scene);
           // (on a phone its pictures are made small before anything is drawn with them: see PHONE_FAR)
