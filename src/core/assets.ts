@@ -8,6 +8,7 @@ import { smaller } from './small';
 import { STRIP_OVER, Strips } from './strips';
 import { breathe } from './breathe';
 import { drawnNear, nearModels } from './near-models';
+import type { SkyFiles } from '../world/sky';
 
 export interface ModelEntry {
   url: string;
@@ -36,7 +37,7 @@ export interface Manifest {
   /** when the asset pipeline last ran: used to version every asset URL */
   generated?: string;
   /** `phone`: the sky a phone is sent, `background` at half its size each way (scripts/sky-phone.mjs) */
-  hdri: { background: string; env: string; phone?: string };
+  hdri: { background: string; env: string; phone?: string; afternoon?: SkyFiles };
   textures: Record<string, { diff: string; nor: string; arm: string }>;
   models: Record<string, ModelEntry>;
 }
@@ -445,6 +446,11 @@ export class Assets {
     const jobs = this.putOff ?? [];
     this.putOff = null;
     for (const job of jobs) job();
+  }
+
+  /** nothing asked for is still on its way */
+  get quiet() {
+    return this.done === this.pending;
   }
 
   /** Resolves once every request issued so far has finished. */
@@ -993,6 +999,11 @@ export class Assets {
       normalMap: this.texture(e.nor, { repeat }),
       armMap: this.texture(e.arm, { repeat }),
     };
+  }
+
+  /** a file as it is */
+  raw(rel: string): Promise<ArrayBuffer> {
+    return this.track(this.bytes(rel), rel.split('/').pop()!);
   }
 
   async image(rel: string): Promise<ImageBitmap> {

@@ -4,24 +4,15 @@
 // bright point a lit lamp is from far off. A light switched on in the dark is seen from
 // across the valley: that is the price of seeing by it.
 //
-// The real lights are a fixed handful that are always there, lit or not: the shaders are
-// written for however many lights the scene holds, and a light that came and went would have
-// every one of them written again, a freeze each time. They are taken out of the scene
-// altogether only while nothing anywhere is lit (by day, mostly), and both states are warmed
-// when the game loads (see `warm`).
+// The real lights are the few nearest, said in the one list every lit shader reads (src/core/lamplight.ts): one
+// lit or put out makes no shader, and none lit costs nothing.
 
 import * as THREE from 'three';
+import { LampLight, sayLamps } from '../core/lamplight';
 import { AIR, AIR_FALL } from '../world/atmosphere';
 
 const SPOTS = 3;
 const POINTS = 5;
-/**
- * How long the real lights stay in the scene after the last lamp said went out of the reckoning, seconds. In or out, the
- * world's lights number differently, and every material in sight takes another shader for it: at 1.5 s, looking round
- * among lit lamps took them in and out every few seconds, five hundred materials changing shader each time (a frame of
- * 15 to 35 ms, and half a millisecond of every frame on average, 2026-10-18). Lit with nothing to light, they cost little.
- */
-const KEEP = 30;
 /** a real light given to another lamp fades out and in again over this, seconds; and it keeps its lamp while that is among
  * the nearest POINTS + KEEP_OVER */
 const SWITCH = 0.35, KEEP_OVER = 2;
@@ -64,16 +55,8 @@ function airLeft(eye: THREE.Vector3, at: THREE.Vector3, d: number, far: number) 
 }
 
 export class Lamps {
-  /** the real lights: in the scene only while something is lit */
-  readonly pool = new THREE.Group();
-  /** whether the world may be lit so (the real lights in it, or out) without a shader made in the frame: the renderer's to say (Renderer.readyToLight) */
-  canLight: (lit: boolean) => boolean = () => true;
-  /** whether it must wait however long, past the usual two and a half seconds (Renderer.warming) */
-  held: (lit: boolean) => boolean = () => false;
-  /** how long the real lights have waited to go in or out (see `update`) */
-  private waited = 0;
-  private spots: THREE.SpotLight[] = [];
-  private points: THREE.PointLight[] = [];
+  private spots: LampLight[] = [];
+  private points: LampLight[] = [];
   /** each real light's lamp (where it stood last frame), and how far up it is faded (0..1): see `update` */
   private kept: (THREE.Vector3 | null)[] = [];
   private keptPower: number[] = [];
@@ -89,26 +72,23 @@ export class Lamps {
   private shafts: THREE.InstancedMesh;
   private shaftPower: THREE.InstancedBufferAttribute;
   private nShafts = 0;
-  /** seconds the real lights are still kept in the scene after the last lamp went out (so that one flickering does not take them in and out) */
-  private keep = 0;
   /** the light of all the lamps on what is at the eye itself: the hands and the gun are lit by it (they are drawn apart from the world) */
   readonly spill = new THREE.Color();
 
   constructor(scene: THREE.Scene) {
     for (let i = 0; i < SPOTS; i++) {
-      const l = new THREE.SpotLight(0xfff0d8, 0, BEAM.reach, BEAM.half, BEAM.soft, 2);
-      l.castShadow = false;
-      this.pool.add(l, l.target);
+      const l = new LampLight(0xfff0d8, 0, BEAM.reach);
+      l.dir = new THREE.Vector3(0, -1, 0);
+      l.angle = BEAM.half;
+      l.penumbra = BEAM.soft;
       this.spots.push(l);
     }
     for (let i = 0; i < POINTS; i++) {
-      const l = new THREE.PointLight(0xffd9a0, 0, 20, 2);
-      l.castShadow = false;
-      this.pool.add(l);
+      const l = new LampLight(0xffd9a0);
       this.points.push(l);
     }
-    this.pool.visible = false;
-    scene.add(this.pool);
+    // (the list of lamps is written as each picture of the world is begun, so that a flash is in the very frame it is fired in)
+    scene.onBeforeRender = (_r, _s, cam) => sayLamps(_v.setFromMatrixPosition(cam.matrixWorld));
 
     // the glare: a soft disc, drawn facing the eye at every lit lamp
     const c = document.createElement('canvas');
@@ -218,19 +198,6 @@ export class Lamps {
   }
 
   /**
-   * The world lit as asked for a moment (the real lights in it, or out of it), with the way back: so that the
-   * shaders of a thing that comes after the game has loaded are written under both lightings (Renderer.ready),
-   * as the world's own were (`warm`).
-   */
-  as(lit: boolean): () => void {
-    const was = this.pool.visible;
-    this.pool.visible = lit;
-    return () => {
-      this.pool.visible = was;
-    };
-  }
-
-  /**
    * This frame, a lamp that throws a beam: a flashlight, a headlight.
    * @param power 1 is a flashlight @param wide 1 is a flashlight's cone
    * @param glare how much of a bright disc it is to whoever looks into it (1: a headlight; 0: none, which is a lamp in
@@ -286,17 +253,6 @@ export class Lamps {
   /** When every lamp lit this frame has been said: the nearest are given the real lights, and all of them their glare. */
   update(cam: THREE.Camera, dt: number) {
     const eye = cam.position;
-    const lit = this.nBeams + this.nGlows + this.nFlares > 0;
-    this.keep = lit ? KEEP : Math.max(0, this.keep - dt);
-    // (the real lights go in or out of the world when its shaders for that are made: see Renderer.readyToLight)
-    // (and two and a half seconds late at most once nothing is being got ready for it: see Renderer.warming)
-    const want = this.keep > 0;
-    if (want === this.pool.visible) this.waited = 0;
-    else if (this.canLight(want) || ((this.waited += dt) > 2.5 && !this.held(want))) {
-      this.pool.visible = want;
-      this.waited = 0;
-    }
-
     const beams = this.beams.slice(0, this.nBeams), glows = this.glows.slice(0, this.nGlows);
     for (const b of beams) b.d2 = b.pos.distanceToSquared(eye);
     for (const w of glows) w.d2 = w.pos.distanceToSquared(eye);
@@ -307,8 +263,7 @@ export class Lamps {
       const b = beams[i];
       if (!b) return void (l.intensity = 0);
       l.position.copy(b.pos);
-      l.target.position.copy(b.pos).add(b.dir);
-      l.target.updateMatrixWorld();
+      l.dir!.copy(b.dir);
       l.intensity = BEAM.power * b.power;
       l.angle = Math.min(1.2, BEAM.half * b.wide);
       l.distance = BEAM.reach * Math.sqrt(b.power);
