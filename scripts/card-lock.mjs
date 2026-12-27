@@ -19,8 +19,16 @@ export async function takeCard(label) {
   // on the look at once: whichever of the two places comes free first. Its frame times mean nothing; a run that measures
   // leaves it unset and waits for the first place, which is no promise that the second is empty.)
   if (process.env.PLAY_SLOTS === '2') {
-    for (;;) {
-      for (const f of [LOCK, LOCK + '2']) if (await takeLock(f, label, 'the graphics card', '', true)) return;
+    // (in turn, by a ticket each: left to chance, one of six that waited stood there for ten minutes)
+    const mine = path.join(LOCK + '.queue', `${Date.now()}-${process.pid}`);
+    fs.mkdirSync(path.dirname(mine), { recursive: true });
+    fs.writeFileSync(mine, label);
+    const off = () => fs.rmSync(mine, { force: true });
+    process.on('exit', off);
+    for (let told = 0; ; ) {
+      const line = fs.readdirSync(path.dirname(mine)).sort((a, b) => parseInt(a) - parseInt(b)).filter((f) => alive(+f.split('-')[1]) || (fs.rmSync(path.join(path.dirname(mine), f), { force: true }), false)), before = line.indexOf(path.basename(mine));
+      if (before <= 0) for (const f of [LOCK, LOCK + '2']) if (await takeLock(f, label, 'the graphics card', '', true)) return off();
+      if (Date.now() - told > 30_000) { told = Date.now(); console.log(`waiting for the graphics card: ${Math.max(0, before)} before this one`); }
       await new Promise((r) => setTimeout(r, 1000));
     }
   }

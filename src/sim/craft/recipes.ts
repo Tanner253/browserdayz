@@ -45,6 +45,8 @@ export interface Recipe {
   at: Place;
   /** a workbench's: the level of bench it needs */
   lv?: Level;
+  /** made standing on open ground, not on a floor (worms are dug out of it) */
+  soil?: true;
   /** seconds each one takes */
   time: number;
   cat: Cat;
@@ -54,6 +56,9 @@ export interface Recipe {
 export const NEAR: Record<Exclude<Place, 'hand'>, number> = { bench: 4, forge: 3 };
 /** how many one hand craft makes at most, one after another in one hold; and how many a bench keeps queued */
 export const MOST = { hand: 10, queue: 5 };
+/** whether somebody whose feet are at `y` stands on the ground itself, `ground` its height there, with no water over it (see `soil`) */
+export const onSoil = (y: number, ground: number, wet: boolean) => !wet && Math.abs(y - ground) < 0.45;
+export const NOT_SOIL = 'Worms are dug out of open ground: stand on some';
 /** how far a player may move during a hand craft, m: they stand still (DayZ) */
 export const STILL = 0.6;
 
@@ -93,6 +98,9 @@ export const RECIPES: Recipe[] = [
   hand('splint', 'splint', 1, [{ id: 'planks', n: 2 }, { id: 'rags', n: 2 }], 5, 'medical'),
   hand('stone_hatchet', 'stone_hatchet', 1, [{ id: 'stone', n: 5 }, { id: 'planks', n: 1 }], 6, 'tools'),
   hand('bone_knife', 'bone_knife', 1, [{ id: 'bones', n: 2 }], 4, 'tools'),
+  // (fishing, src/sim/fishing.ts: the branch is firewood's longest, the line a strand of the rope)
+  hand('stick_rod', 'stick_rod', 1, [{ id: 'firewood', n: 1, name: 'A long stick, out of firewood' }, { id: 'rope', n: 1 }], 6, 'tools'),
+  { ...hand('worms', 'worms', 3, [{ id: ['shovel', ...BLADES], n: 1, keep: true, name: 'A shovel or a blade' }], 6, 'survival'), soil: true },
   hand('gunpowder', 'gunpowder', 0, [{ id: Object.keys(POWDER), n: 10, name: 'Rounds of one kind' }], 5, 'raid', POWDER),
   // ---------------------------------------------------------------- Bench I: iron tools, a bed, a plan, key cutting, the first pistol rounds
   bench(1, 'hammer', 'hammer', 1, [{ id: F, n: 50 }, { id: 'planks', n: 1 }], 10, 'tools'),

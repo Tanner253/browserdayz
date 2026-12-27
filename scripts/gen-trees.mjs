@@ -11,6 +11,7 @@
 // Leaf normals are bent away from the crown centre, which gives foliage soft
 // volumetric shading instead of flat card lighting.
 
+import { bleed } from './bleed.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { Document, NodeIO } from '@gltf-transform/core';
@@ -24,7 +25,7 @@ globalThis.document = { createElementNS: () => ({ addEventListener() {}, removeE
 const { Tree } = await import('@dgreenheck/ez-tree');
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
-const OUT = path.join(ROOT, 'public', 'assets', 'trees');
+const OUT = process.env.TREES_OUT ?? path.join(ROOT, 'public', 'assets', 'trees');
 const EZ = path.join(ROOT, 'node_modules', '@dgreenheck', 'ez-tree', 'src', 'lib', 'assets');
 
 // name, preset, seed, target height (m), bark, leaf texture
@@ -40,6 +41,9 @@ const VARIANTS = [
   ['bush_a', 'Bush 1', 909, 2.2, 'oak', 'ash'],
   ['bush_b', 'Bush 2', 1010, 1.8, 'oak', 'aspen'],
 ];
+
+/** more leaf on the same boughs, by kind (see thicken) */
+const MORE_LEAF = { birch: 0.95, bush: 0.35 };
 
 await MeshoptEncoder.ready;
 await MeshoptSimplifier.ready;
@@ -100,6 +104,94 @@ function thinLeaves(g, quadsPerLeaf, keepEvery, grow) {
   return { pos, nrm, uv, idx };
 }
 
+/**
+ * How far across its card each leaf picture reaches, near its stalk and near its tip: the least four-cornered shape that
+ * leaves all of it inside. A card is mostly air (a sixth to a quarter of it is leaf), every bit of that air is a pixel
+ * worked out to be thrown away, and a wood is ten such cards deep: cut to this, pine draws 0.72 of what it did, birch
+ * 0.46, oak 0.61, ash 0.55, and nothing seen is different.
+ */
+async function outline(leaf) {
+  const S = 256, data = await sharp(path.join(EZ, 'leaves', `${leaf}_color.png`)).resize(S, S).ensureAlpha().raw().toBuffer();
+  const left = [], right = [];
+  let y0 = S, y1 = 0;
+  for (let y = 0; y < S; y++) {
+    let l = Infinity, r = -Infinity;
+    for (let x = 0; x < S; x++) if (data[(y * S + x) * 4 + 3] > 60) { l = Math.min(l, x); r = Math.max(r, x + 1); }
+    left.push(S / 2 - l + 2);
+    right.push(r - S / 2 + 2);
+    if (r > 0) { y0 = Math.min(y0, y); y1 = y + 1; }
+  }
+  const side = (reach) => {
+    let best = null;
+    for (let top = 0; top <= S / 2; top += 2) for (let foot = 0; foot <= S / 2; foot += 2) {
+      if (best && top + foot >= best[0] + best[1]) continue;
+      let ok = true;
+      for (let y = y0; y < y1 && ok; y++) ok = reach[y] === -Infinity || top + ((foot - top) * (y + 0.5 - y0)) / (y1 - y0) >= reach[y];
+      if (ok) best = [top, foot];
+    }
+    return best.map((v) => v / S);
+  };
+  const l = side(left), r = side(right);
+  // (as the cards are laid: across from 0 to 1, up from the stalk at 0 to the tip at 1)
+  return { foot: 1 - y1 / S, tip: 1 - y0 / S, l: [0.5 - l[1], 0.5 - l[0]], r: [0.5 + r[1], 0.5 + r[0]] };
+}
+const OUTLINE = {};
+for (const leaf of ['pine', 'aspen', 'oak', 'ash']) OUTLINE[leaf] = await outline(leaf);
+
+/** every card of leaves cut to its picture's own outline: the same four corners brought in, picture and place together */
+function trim(g, o) {
+  const at = (v0, u, v, src, size, out, d) => {
+    // (the corners by their place in the picture, whichever way round the card was laid)
+    let sum = 0;
+    const w = [];
+    for (let c = 0; c < 4; c++) { const cu = g.uv[(v0 + c) * 2], cv = g.uv[(v0 + c) * 2 + 1], k = (cu > 0.5 ? u : 1 - u) * (cv > 0.5 ? v : 1 - v); w.push(k); sum += k; }
+    for (let k = 0; k < size; k++) out[d + k] = w.reduce((n, q, c) => n + q * src[(v0 + c) * size + k], 0) / sum;
+  };
+  const pos = new Float32Array(g.pos.length), nrm = new Float32Array(g.nrm.length), uv = new Float32Array(g.uv.length);
+  for (let v0 = 0; v0 < g.pos.length / 3; v0 += 4) for (let c = 0; c < 4; c++) {
+    const across = g.uv[(v0 + c) * 2] > 0.5 ? 1 : 0, up = g.uv[(v0 + c) * 2 + 1] > 0.5 ? 1 : 0;
+    const v = up ? o.tip : o.foot, u = (across ? o.r : o.l)[up];
+    at(v0, u, v, g.pos, 3, pos, (v0 + c) * 3);
+    at(v0, u, v, g.nrm, 3, nrm, (v0 + c) * 3);
+    uv[(v0 + c) * 2] = u;
+    uv[(v0 + c) * 2 + 1] = v;
+  }
+  return { pos, nrm, uv, idx: g.idx };
+}
+
+/**
+ * More leaf on the same boughs: `share` of the cards (0 to 1) laid a second time from their own stalk, turned about the
+ * upright and a little smaller, so that the crown fills and its outline stays. (The birches stood as poles with yellow
+ * specks on them: a leaf picture is a sixth of its card, and there were 528 cards to a tree.)
+ */
+function thicken(g, quadsPerLeaf, share) {
+  const n = 4 * quadsPerLeaf, leaves = g.pos.length / 3 / n, more = [];
+  for (let l = 0; l < leaves; l++) if ((Math.sin(l * 12.9898) * 43758.5453) % 1 + 1 > 2 - share || ((Math.sin(l * 12.9898) * 43758.5453) % 1 + 1) % 1 < share) more.push(l);
+  const total = leaves + more.length, pos = new Float32Array(total * n * 3), nrm = new Float32Array(pos.length), uv = new Float32Array(total * n * 2), idx = new Uint32Array(total * quadsPerLeaf * 6);
+  pos.set(g.pos); nrm.set(g.nrm); uv.set(g.uv);
+  more.forEach((l, k) => {
+    const s0 = l * n, d0 = (leaves + k) * n, a = 1.2 + 1.9 * Math.abs(Math.sin(l * 7.31)), c = Math.cos(a) * 0.92, s = Math.sin(a) * 0.92;
+    const o = [0, 1, 2].map((q) => (g.pos[(s0 + 1) * 3 + q] + g.pos[(s0 + 2) * 3 + q]) / 2);
+    for (let v = 0; v < n; v++) {
+      const i = (s0 + v) * 3, d = (d0 + v) * 3, x = g.pos[i] - o[0], z = g.pos[i + 2] - o[2];
+      pos[d] = o[0] + x * c + z * s; pos[d + 1] = o[1] + (g.pos[i + 1] - o[1]) * 0.92; pos[d + 2] = o[2] - x * s + z * c;
+      nrm.set(g.nrm.subarray(i, i + 3), d);
+      uv.set(g.uv.subarray((s0 + v) * 2, (s0 + v) * 2 + 2), (d0 + v) * 2);
+    }
+  });
+  for (let q = 0; q < total * quadsPerLeaf; q++) idx.set([0, 1, 2, 0, 2, 3].map((k) => q * 4 + k), q * 6);
+  return { pos, nrm, uv, idx };
+}
+
+/** the bark with `ratio` of its triangles */
+async function lighterBark(bark, ratio, error) {
+  const d = new Document();
+  addMesh(d, d.createBuffer(), d.createScene(), 'bark', bark);
+  await d.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio, error }));
+  const p = d.getRoot().listMeshes()[0].listPrimitives()[0];
+  return { pos: p.getAttribute('POSITION').getArray(), nrm: p.getAttribute('NORMAL').getArray(), uv: p.getAttribute('TEXCOORD_0').getArray(), idx: Uint32Array.from(p.getIndices().getArray()) };
+}
+
 function addMesh(doc, buffer, scene, name, g) {
   const acc = (type, arr) => doc.createAccessor().setType(type).setArray(arr).setBuffer(buffer);
   const prim = doc
@@ -112,38 +204,12 @@ function addMesh(doc, buffer, scene, name, g) {
   scene.addChild(doc.createNode(name).setMesh(mesh));
 }
 
-async function writeTree(file, bark, leaves, barkRatio) {
-  const doc = new Document();
-  const buffer = doc.createBuffer();
-  const scene = doc.createScene();
-  addMesh(doc, buffer, scene, 'bark', bark);
-  addMesh(doc, buffer, scene, 'leaves', leaves);
-  // simplify() would also collapse leaf cards, so only weld + simplify the bark node.
-  if (barkRatio < 1) {
-    const barkDoc = new Document();
-    const bb = barkDoc.createBuffer();
-    const bs = barkDoc.createScene();
-    addMesh(barkDoc, bb, bs, 'bark', bark);
-    await barkDoc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: barkRatio, error: 0.01 }));
-    const p = barkDoc.getRoot().listMeshes()[0].listPrimitives()[0];
-    const g = {
-      pos: p.getAttribute('POSITION').getArray(),
-      nrm: p.getAttribute('NORMAL').getArray(),
-      uv: p.getAttribute('TEXCOORD_0').getArray(),
-      idx: Uint32Array.from(p.getIndices().getArray()),
-    };
-    const doc2 = new Document();
-    const b2 = doc2.createBuffer();
-    const s2 = doc2.createScene();
-    addMesh(doc2, b2, s2, 'bark', g);
-    addMesh(doc2, b2, s2, 'leaves', leaves);
-    await doc2.transform(meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
-    await io.write(file, doc2);
-    return g.idx.length / 3;
-  }
+/** @param parts the meshes by name: what a tree is drawn with at one distance (and, with the lighter copy, what its shadow is drawn with) */
+async function writeTree(file, parts) {
+  const doc = new Document(), buffer = doc.createBuffer(), scene = doc.createScene();
+  for (const [name, g] of Object.entries(parts)) addMesh(doc, buffer, scene, name, g);
   await doc.transform(meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
   await io.write(file, doc);
-  return bark.idx.length / 3;
 }
 
 const meta = {};
@@ -157,14 +223,23 @@ for (const [name, preset, seed, height, barkType, leafType] of VARIANTS) {
   const bb = lg.boundingBox;
   const scale = height / bb.max.y;
   const bark = geomArrays(tree.branchesMesh.geometry, scale);
-  const leaves = geomArrays(lg, scale);
+  let leaves = geomArrays(lg, scale);
   const center = [((bb.min.x + bb.max.x) / 2) * scale, ((bb.min.y + bb.max.y) / 2) * scale, ((bb.min.z + bb.max.z) / 2) * scale];
   bendLeafNormals(leaves, center, 0.75);
 
   const quadsPerLeaf = tree.options.leaves.billboard === 'double' ? 2 : 1;
-  const lod0Bark = await writeTree(path.join(OUT, `${name}.glb`), bark, leaves, 1);
-  const leaves1 = thinLeaves(leaves, quadsPerLeaf, 3, 1.55);
-  const lod1Bark = await writeTree(path.join(OUT, `${name}_lod1.glb`), bark, leaves1, 0.18);
+  const more = MORE_LEAF[name.split('_')[0]] ?? 0;
+  if (more) leaves = thicken(leaves, quadsPerLeaf, more);
+  const cut = (g) => trim(g, OUTLINE[leafType]);
+  // (thinned and grown before they are cut: both go by the card's own stalk edge)
+  const leaves0 = cut(leaves), leaves1 = cut(thinLeaves(leaves, quadsPerLeaf, 3, 1.55));
+  // THE SHADOW'S OWN TREE: a shadow is drawn up to three times over, once for each of the sun's maps, and on the ground
+  // a bough's outline is lost in the next one's. An eighth of the leaves, grown to cover for the rest, and the trunk and
+  // main boughs.
+  const shadeLeaves = cut(thinLeaves(leaves, quadsPerLeaf, 7, 2.2)), bark1 = await lighterBark(bark, 0.18, 0.01), shadeBark = await lighterBark(bark, 0.05, 0.03);
+  await writeTree(path.join(OUT, `${name}.glb`), { bark, leaves: leaves0 });
+  await writeTree(path.join(OUT, `${name}_lod1.glb`), { bark: bark1, leaves: leaves1, shade_bark: shadeBark, shade_leaves: shadeLeaves });
+  const lod0Bark = bark.idx.length / 3, lod1Bark = bark1.idx.length / 3, shade = (shadeBark.idx.length + shadeLeaves.idx.length) / 3;
 
   const radius = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) * scale * 0.5;
   // trunk radius at the base, for the physics collider
@@ -182,17 +257,35 @@ for (const [name, preset, seed, height, barkType, leafType] of VARIANTS) {
     bark: barkType,
     leaf: leafType,
     alphaTest: tree.options.leaves.alphaTest,
-    tris: { lod0: lod0Bark + leaves.idx.length / 3, lod1: lod1Bark + leaves1.idx.length / 3 },
+    tris: { lod0: lod0Bark + leaves.idx.length / 3, lod1: lod1Bark + leaves1.idx.length / 3, shade },
   };
-  console.log(`${name.padEnd(8)} ${preset.padEnd(13)} h=${height}m r=${radius.toFixed(1)}m trunk=${trunk.toFixed(2)}m tris lod0=${meta[name].tris.lod0} lod1=${meta[name].tris.lod1}`);
+  console.log(`${name.padEnd(8)} ${preset.padEnd(13)} h=${height}m r=${radius.toFixed(1)}m trunk=${trunk.toFixed(2)}m tris lod0=${meta[name].tris.lod0} lod1=${meta[name].tris.lod1} shade=${shade}`);
 }
 
 // Leaf cards (RGBA) and birch bark, re-encoded as webp.
+/** the aspen's leaves were photographed in October: brought back to the end of summer, green going gold at the edges of a spray, the yellowest still gold */
+async function lateSummer(file) {
+  const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i] / 255, g = data[i + 1] / 255, b = data[i + 2] / 255, hi = Math.max(r, g, b), lo = Math.min(r, g, b), sat = hi ? (hi - lo) / hi : 0;
+    if (sat < 0.25) continue;
+    // (how far from yellow toward orange it was says how far from green toward gold it goes; brown twigs, dark and orange, stay)
+    const hue = hi === r ? (60 * (g - b)) / (hi - lo) : 60 * (2 + (b - r) / (hi - lo)), leaf = Math.min(1, Math.max(0, (hi - 0.38) / 0.25));
+    const h = hue + leaf * (Math.min(1, Math.max(0, (hue - 27) / 16)) * 30 + 16), v = hi * (1 - 0.3 * leaf), s = sat * (1 - 0.22 * leaf), f = (n) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+    data[i] = f(5) * 255; data[i + 1] = f(3) * 255; data[i + 2] = f(1) * 255;
+  }
+  return sharp(data, { raw: info });
+}
 for (const leaf of ['pine', 'aspen', 'oak', 'ash']) {
-  await sharp(path.join(EZ, 'leaves', `${leaf}_color.png`)).webp({ quality: 90, alphaQuality: 100 }).toFile(path.join(OUT, `leaf_${leaf}.webp`));
+  const file = path.join(EZ, 'leaves', `${leaf}_color.png`);
+  const { data, info } = await (leaf === 'aspen' ? await lateSummer(file) : sharp(file)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  // (aspen and oak were photographed on white, and each leaf kept a white rim of it: a birch far off was a cloud of pale
+  // specks. A needle is hardly a pixel wide and never quite solid, so a pine keeps more of its own)
+  bleed(data, info.width, leaf === 'pine' ? 130 : 235);
+  await sharp(data, { raw: info }).webp({ quality: 90, alphaQuality: 100, exact: true }).toFile(path.join(OUT, `leaf_${leaf}.webp`));
 }
 for (const map of ['color', 'normal', 'roughness', 'ao']) {
-  await sharp(path.join(EZ, 'bark', `birch_${map}_1k.jpg`)).webp({ quality: 88 }).toFile(path.join(OUT, `birch_${map}.webp`));
+  await sharp(path.join(EZ, 'bark', `birch_${map}_1k.jpg`)).webp({ quality: map === 'color' ? 88 : 76 }).toFile(path.join(OUT, `birch_${map}.webp`));
 }
 
 await fs.writeFile(path.join(OUT, 'trees.json'), JSON.stringify(meta, null, 1));

@@ -32,6 +32,10 @@ const RADIUS = 0.06;
 
 export class Grenades {
   private list: Flying[] = [];
+  /** those in the air or lying about, for the water they fall in (src/game/water-play.ts) */
+  get air(): readonly { pos: THREE.Vector3 }[] {
+    return this.list;
+  }
   /** it went off: where, whether it was the local player's, and which grenade it was */
   onExplode: (at: THREE.Vector3, mine: boolean, id: string) => void = () => {};
   /** a flare, each frame of its climb */

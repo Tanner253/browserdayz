@@ -8,35 +8,21 @@ import { CONTAINER, paintBlue } from './buildings';
 import { isSearchable } from '../sim/storage';
 import { spotKey } from './bunker';
 import { assets, type TreeEntry } from '../core/assets';
-import { TOUCH } from '../core/device';
 import { physics, type Surface, GLASS_GROUPS } from '../core/physics';
 import { boundsOf, extractParts, groundParts, joinByPaint, type MeshPart } from '../core/gltf-utils';
-import { antiFirefly, SHADOW_FRUSTA, type Atmosphere } from './atmosphere';
+import { antiFirefly, type Atmosphere } from './atmosphere';
 import { hungThings } from './house/hung';
-import { foliagePatch, setLodFade, wind, snowUniforms, SNOW_LIES, SNOW_PAINT } from './foliage';
+import { foliagePatch, setLodFade, wind } from './foliage';
 import { blendPatch } from './rock-blend';
 import { SEAT, footOf, groundLine, seat, seatKind } from './seat';
 import { heightAt, type Instance, type World } from './worldgen';
-import { Cells, boxInside } from './cells';
+import { LodSet, footY, sets as lodSets, turnOf } from './lod-set';
+import { HANDOVER, Impostors } from './tree-cards';
 import { BARREL } from '../sim/barrels';
 import { HUNG } from '../sim/crates';
 import { FIRE } from '../sim/fires';
 import { rockOf } from '../sim/gather';
 import { RockRef, TreeRef } from './felling';
-
-interface Level {
-  meshes: THREE.InstancedMesh[];
-  near: number; // fade-in starts
-  nearFull: number; // fully visible
-  farFull: number; // starts fading out
-  far: number; // gone
-  count: number;
-}
-
-interface LodSetOpts {
-  cullRadius: number;
-  shadowRadius: number;
-}
 
 /**
  * Some Poly Haven files ship several versions of a prop side by side (a clean and a
@@ -133,42 +119,15 @@ const THIN = new Set(['ward_curtain', 'screen_curtain']);
  */
 const SOLID_DEPTH: Record<string, [number, number]> = { body_lockers: [-1.5, 0.47], painted_wooden_shelves: [0, 0.37], sofa_02: [-0.48, 0.34] };
 
-/**
- * Where a tree's simpler model gives way to its baked card, metres. It was 115-130, which from
- * a yard in the woods kept five or six hundred models on screen, over a million triangles
- * most of them smaller than a pixel. Past 85 m a card cannot be told from the model, and
- * handing over there took 3-11 % off the frame wherever a wood is in view.
- */
-const HANDOVER: [number, number] = [85, 100];
-
-const _m = new THREE.Matrix4();
-const _q = new THREE.Quaternion();
-const _s = new THREE.Vector3();
-const _p = new THREE.Vector3();
-const _sphere = new THREE.Sphere();
-const _box = new THREE.Box3();
-const _span = new Int32Array(4);
 const _turn = new THREE.Quaternion();
 /** degrees the view the far trees and the cards are kept for reaches past the eye's on each side (see Vegetation.update) */
 const VIEW_SPARE = 10;
-/** a thing of some set shown or hidden since the sets were last gone through (see LodSet.show) */
-let stale = false;
-const UP = new THREE.Vector3(0, 1, 0);
-
-/** One kind of object (tree variant, rock, prop) drawn as instanced LOD levels. */
-/**
- * Things whose model stands on edge and which lie flat in the world: a tyre left in a yard
- * lies on its side. (They were always set down at half a tyre's thickness above the ground,
- * which is where one lying down has its middle, and then drawn standing up, half sunk.)
- */
-const LAID_FLAT = new Set(['old_tyre']);
-const _onItsSide = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
 /**
  * What stands on wheels lies to the ground under them. (Set down level on a slope a car had one end in the
  * bank and a wheel at the other a foot in the air: four of the eleven that stand out of doors.)
  */
 const ON_ITS_WHEELS = new Set(['covered_car']);
-const _lean = new THREE.Quaternion(), _leanE = new THREE.Euler();
+
 /** how a thing `hx` by `hz` (half its width and length, its own measure) lies on the ground at its four sides */
 function leanOn(world: World, it: Instance, hx: number, hz: number): [number, number, number] | undefined {
   // (only what was put on the ground: a car on a floor stays as the floor is)
@@ -193,707 +152,6 @@ function pointsOf(parts: { geometry: THREE.BufferGeometry }[]): Float32Array {
   for (const a of all) { out.set(a, o); o += a.length; }
   return out;
 }
-/** how a thing is turned as it is drawn: about, and laid to the ground if it is (what stops a body at it is turned the same) */
-function turnOf(it: Instance): THREE.Quaternion {
-  const q = new THREE.Quaternion().setFromAxisAngle(UP, it.rot);
-  return it.lean ? q.multiply(_lean.setFromEuler(_leanE.set(it.lean[0], 0, it.lean[1]))) : q;
-}
-/** the height its lowest point is drawn at: where it was seated, or where the plan has it */
-const footY = (it: Instance) => (it.lean ? it.lean[2] : it.y);
-
-class LodSet {
-  levels: Level[] = [];
-  matrices: Float32Array;
-  pos: Float32Array;
-  scale: Float32Array;
-  n: number;
-
-  // scratch space for sorting the visible instances nearest-first
-  private order: Uint32Array;
-  private dist: Float32Array;
-  /** the levels each thing shown is in (see update) */
-  private masks: Uint8Array;
-  /** per-instance draw distance */
-  private far: Float32Array;
-  // what is on the GPU now: which instances at which level, how many, and where the camera was
-  private sig = 0;
-  private shown = 0;
-  private at = new THREE.Vector3(Infinity, 0, 0);
-
-  /** @param name what this is (tree or prop kind): shows up in profiles */
-  constructor(public instances: Instance[], private opts: LodSetOpts, public name = '') {
-    this.n = instances.length;
-    this.order = new Uint32Array(this.n);
-    this.dist = new Float32Array(this.n);
-    this.masks = new Uint8Array(this.n);
-    this.matrices = new Float32Array(this.n * 16);
-    this.pos = new Float32Array(this.n * 3);
-    this.scale = new Float32Array(this.n);
-    this.far = new Float32Array(this.n);
-    const flat = LAID_FLAT.has(name.split(/[#@]/)[0]);
-    instances.forEach((it, i) => {
-      this.far[i] = it.far ?? Infinity;
-      _q.setFromAxisAngle(UP, it.rot);
-      if (flat) _q.multiply(_onItsSide);
-      if (it.lean) _q.multiply(_lean.setFromEuler(_leanE.set(it.lean[0], 0, it.lean[1])));
-      _s.setScalar(it.scale);
-      _p.set(it.x, it.lean ? it.lean[2] : it.y, it.z);
-      _m.compose(_p, _q, _s);
-      _m.toArray(this.matrices, i * 16);
-      this.pos.set([it.x, it.y, it.z], i * 3);
-      this.scale[i] = it.scale;
-    });
-    this.cells = this.allCells = new Cells(this.pos, this.n, 48, this.scale);
-  }
-
-  /** the squares gone through: of every instance, or of those `only` keeps (see `sub`) */
-  private cells: Cells;
-  private allCells: Cells;
-  /** each kept instance's own number, where `cells` is of those `only` keeps */
-  private sub: Uint32Array | null = null;
-
-  /**
-   * How far across the ground the nearest of these is from the eye, metres (Infinity past `within`): for their pictures
-   * to be put on the card before the first of them is shown (see Renderer.lookAhead). A set has nothing in it till one
-   * comes within its reach: coming into a town, every kind of thing in it was shown, and its pictures sent, at once.
-   */
-  nearest(eye: THREE.Vector3, within: number) {
-    // (asked for each of the set's lists in turn, by the same eye: worked out once)
-    const k = this.asked;
-    if (k[0] === eye.x && k[1] === eye.z && k[2] === within) return k[3];
-    k[0] = eye.x;
-    k[1] = eye.z;
-    k[2] = within;
-    return (k[3] = this.nearestNow(eye, within));
-  }
-  private asked = [NaN, NaN, NaN, NaN];
-
-  private nearestNow(eye: THREE.Vector3, within: number) {
-    const c = this.cells;
-    let best = within * within;
-    c.span(eye.x, eye.z, within, _span);
-    for (let cz = _span[2]; cz <= _span[3]; cz++) for (let cx = _span[0]; cx <= _span[1]; cx++) {
-      const k = cz * c.w + cx;
-      if (c.start[k] !== c.start[k + 1]) best = Math.min(best, c.near2(k, eye.x, eye.z));
-    }
-    return best < within * within ? Math.sqrt(best) : Infinity;
-  }
-
-  addLevel(scene: THREE.Scene, parts: { geometry: THREE.BufferGeometry; material: THREE.Material }[], near: number, nearFull: number, farFull: number, far: number, castShadow: boolean, shadowOnly = false) {
-    const meshes = parts.map((p) => {
-      const im = new THREE.InstancedMesh(p.geometry, p.material, Math.max(1, this.n));
-      im.count = 0;
-      im.frustumCulled = false;
-      im.castShadow = castShadow;
-      if (shadowOnly) {
-        // in the shadow maps and not in the view: three asks this of every pass it draws
-        im.frustumCulled = true;
-        im.intersectsFrustum = (f) => SHADOW_FRUSTA.has(f);
-      }
-      im.receiveShadow = true;
-      im.matrixAutoUpdate = false;
-      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      // Nearest detail level is drawn first, the terrain last: whatever ends up hidden behind
-      // closer trees is rejected by the depth test before its (expensive) shading runs.
-      im.renderOrder = -10 + this.levels.length;
-      im.name = `${this.name}:${this.levels.length}${shadowOnly ? 's' : ''}`;
-      im.userData.nearest = (eye: THREE.Vector3, within: number) => this.nearest(eye, within);
-      scene.add(im);
-      return im;
-    });
-    this.levels.push({ meshes, near, nearFull, farFull, far, count: 0 });
-  }
-
-  /** level distances changed (graphics option): redo the buffers on the next update */
-  invalidate() {
-    this.at.x = Infinity;
-  }
-
-  /** only those standing where `area` says are drawn (null: all of them): a game played on part of the map, src/game/modes.ts */
-  only(area: ((x: number, z: number) => boolean) | null) {
-    // (the squares made again of those kept alone: the forest round the fort is not gone through tree by tree to be
-    // passed over, every frame)
-    if (!area) {
-      this.cells = this.allCells;
-      this.sub = null;
-    } else {
-      const keep: number[] = [];
-      this.instances.forEach((it, i) => area(it.x, it.z) && keep.push(i));
-      const pos = new Float32Array(keep.length * 3), scale = new Float32Array(keep.length);
-      keep.forEach((i, k) => {
-        pos.set(this.pos.subarray(i * 3, i * 3 + 3), k * 3);
-        scale[k] = this.scale[i];
-      });
-      this.sub = Uint32Array.from(keep);
-      this.cells = new Cells(pos, keep.length, 48, scale);
-    }
-    stale = true;
-    this.invalidate();
-  }
-
-  /** take one of them out of the world, or put it back */
-  show(i: number, on: boolean) {
-    if (on) this.taken.delete(i);
-    else this.taken.add(i);
-    this.far[i] = on ? this.instances[i].far ?? Infinity : -1;
-    // (and gone through again on the next frame, however still the eye: see Vegetation.update)
-    stale = true;
-    this.invalidate();
-  }
-
-  private taken = new Set<number>();
-  /** which of them stand on a floor of the bunker, found the first time it is asked */
-  private onFloors: number[] | null = null;
-  /** nothing of this set is drawn: the eye is shut in under the ground (see Vegetation.under) */
-  dark = false;
-
-  /** only what stands on a floor in sight is drawn (null: all of it) */
-  floors(seen: ((floor: number) => boolean) | null) {
-    this.onFloors ??= this.instances.flatMap((it, i) => (it.floor ? [i] : []));
-    for (const i of this.onFloors) {
-      if (this.taken.has(i)) continue;
-      this.far[i] = !seen || seen(this.instances[i].floor!) ? this.instances[i].far ?? Infinity : -1;
-    }
-    if (this.onFloors.length) {
-      stale = true;
-      this.invalidate();
-    }
-  }
-
-  update(cam: THREE.Vector3, frustum: THREE.Frustum) {
-    if (this.dark) {
-      for (const l of this.levels) for (const m of l.meshes) m.visible = false;
-      return;
-    }
-    const { cullRadius, shadowRadius } = this.opts;
-    const { order, dist, masks, levels, cells } = this;
-    let m = 0;
-    let sig = 0;
-    // (Within the shadows' reach a thing is kept out of view for its shadow, but only in the levels that cast one. A
-    // tree's full and middle copies cast none (its lighter copy's own list does), and every full tree within 34 m was
-    // drawn behind the eye too: 260k triangles at the worst forest spot, 2026-10-21, the owner: "we need to reduce
-    // triangles".)
-    let casts = 0;
-    for (let l = 0; l < levels.length; l++) if (levels[l].meshes[0]?.castShadow) casts |= 1 << l;
-    // (nothing beyond the farthest level is drawn: only the squares within it are looked into, see Cells)
-    let reach = 0;
-    for (const l of levels) reach = Math.max(reach, l.far);
-    cells.span(cam.x, cam.z, reach, _span);
-    for (let cz = _span[2]; cz <= _span[3]; cz++) for (let cx = _span[0]; cx <= _span[1]; cx++) {
-      const k = cz * cells.w + cx, e = cells.start[k + 1];
-      if (cells.start[k] === e) continue;
-      const near2 = cells.near2(k, cam.x, cam.z);
-      if (near2 > reach * reach) continue;
-      // (a square all of whose things are past the shadows' reach and out of view: each of them would fail the view's test below)
-      if (near2 > shadowRadius * shadowRadius) {
-        const b = k * 7, r = cullRadius * cells.box[b + 6];
-        _box.min.set(cells.box[b] - r, cells.box[b + 2] - r, cells.box[b + 4] - r);
-        _box.max.set(cells.box[b + 1] + r, cells.box[b + 3] + 1.5 * r, cells.box[b + 5] + r);
-        if (!frustum.intersectsBox(_box)) continue;
-      }
-      for (let j = cells.start[k]; j < e; j++) {
-        const i = this.sub ? this.sub[cells.idx[j]] : cells.idx[j];
-        const x = this.pos[i * 3], y = this.pos[i * 3 + 1], z = this.pos[i * 3 + 2];
-        const dx = x - cam.x, dy = y - cam.y, dz = z - cam.z;
-        const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (d > this.far[i]) continue;
-        let mask = 0;
-        for (let l = 0; l < levels.length; l++) if (d >= levels[l].near && d <= levels[l].far) mask |= 1 << l;
-        if (!mask) continue;
-        if ((mask & ~casts) || d > shadowRadius) {
-          _sphere.center.set(x, y + cullRadius * this.scale[i] * 0.5, z);
-          _sphere.radius = cullRadius * this.scale[i];
-          if (!frustum.intersectsSphere(_sphere)) {
-            if (d > shadowRadius) continue;
-            mask &= casts;
-            if (!mask) continue;
-          }
-        }
-        dist[i] = d;
-        masks[i] = mask;
-        order[m++] = i;
-        sig = (Math.imul(sig, 31) + i * 8 + mask) | 0;
-      }
-    }
-    // The same instances at the same detail levels as last time, and the camera has barely
-    // moved: what is on the GPU is still right, so nothing is sorted, copied or uploaded.
-    if (sig === this.sig && m === this.shown && this.at.distanceToSquared(cam) < 6.25) return;
-    this.sig = sig;
-    this.shown = m;
-    this.at.copy(cam);
-    for (const l of levels) l.count = 0;
-    // nearest first: each instance's leaves hide the ones drawn after it (see renderOrder above)
-    if (m > 1) order.subarray(0, m).sort((a, b) => dist[a] - dist[b]);
-    for (let k0 = 0; k0 < m; k0++) {
-      const i = order[k0];
-      for (let li = 0; li < levels.length; li++) {
-        const l = levels[li];
-        if (!((masks[i] >> li) & 1)) continue;
-        const off = l.count * 16;
-        const src = this.matrices;
-        const so = i * 16;
-        for (const m of l.meshes) {
-          const dst = m.instanceMatrix.array as Float32Array;
-          for (let k = 0; k < 16; k++) dst[off + k] = src[so + k];
-        }
-        l.count++;
-      }
-    }
-    for (const l of this.levels) {
-      for (const m of l.meshes) {
-        m.count = l.count;
-        // (a set with nothing in it draws nothing, and was still made ready to be drawn on every frame and for every shadow: a few hundred of them)
-        m.visible = l.count > 0;
-        if (l.count) {
-          m.instanceMatrix.clearUpdateRanges();
-          m.instanceMatrix.addUpdateRange(0, l.count * 16);
-          m.instanceMatrix.needsUpdate = true;
-        }
-      }
-    }
-  }
-}
-
-// ------------------------------------------------------------------ impostors
-
-const FRAMES = 8;
-/**
- * On a phone each frame is half the size each way. Drawn with four samples a pixel, the whole atlas was 300 MB on the
- * card while it was made, at the very moment iPhones closed the page (their start reports, 2026-10-22: most deaths at
- * "forest"; a player: "I get 'a problem occured' on ios"). A card is drawn 130 m off and more, under a hundred
- * pixels tall on a phone's screen: a frame of 192 is more than it has room to show.
- */
-const CARD_K = TOUCH ? 0.5 : 1;
-const FRAME_W = 256 * CARD_K;
-const FRAME_H = 384 * CARD_K;
-
-/** A picture drawn with several samples a pixel, copied texel for texel to one without them (its mipmaps made again as
- * three makes them, from the same level), and the first let go of. */
-function unsampled(renderer: THREE.WebGLRenderer, from: THREE.WebGLRenderTarget): THREE.WebGLRenderTarget {
-  const f = from.texture;
-  const to = new THREE.WebGLRenderTarget(from.width, from.height, { type: f.type, format: f.format as THREE.PixelFormat, depthBuffer: false, generateMipmaps: f.generateMipmaps, minFilter: f.minFilter, magFilter: f.magFilter, wrapS: f.wrapS, wrapT: f.wrapT, colorSpace: f.colorSpace as THREE.ColorSpace, anisotropy: f.anisotropy });
-  const copy = new THREE.RawShaderMaterial({
-    glslVersion: THREE.GLSL3,
-    uniforms: { map: { value: f } },
-    vertexShader: 'in vec3 position; void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: 'precision highp float; precision highp sampler2D; uniform sampler2D map; out vec4 o; void main() { o = texelFetch(map, ivec2(gl_FragCoord.xy), 0); }',
-    depthTest: false,
-    depthWrite: false,
-    blending: THREE.NoBlending,
-  });
-  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), copy);
-  quad.frustumCulled = false;
-  const was = renderer.getRenderTarget();
-  renderer.setRenderTarget(to);
-  renderer.render(quad, new THREE.OrthographicCamera());
-  renderer.setRenderTarget(was);
-  copy.dispose();
-  quad.geometry.dispose();
-  from.dispose();
-  return to;
-}
-/**
- * SNOW ON A TREE'S CARD. A card is a picture of the tree in leaf, lit as it stood at noon; where snow lies the
- * tree itself is white (foliagePatch lays snow on its boughs), and its card was left almost as green as it was
- * photographed, so that a wood in the snow was green from far off and turned white tree by tree as somebody walked
- * up to it. The ruling (2026-10-13): "A tree standing where snow lies shows snow from far as it does from near".
- * So the card's snow is laid as the model's is and lit as the picture is lit:
- *   laid  – on a leaf, the share of it the model lays (its own sum is the patches' 0.5 to 0.92, which the card
- *           has too, times 0.65 to 1 by how a bough faces: this is the middle of that); none on the trunk
- *   light – a point of the picture is as bright as the leaf there is in itself times the light that fell on it.
- *           Snow is laid in that same light: so many times the picture's own brightness there (one over how
- *           bright a leaf is in itself)
- *   most  – and never reckoned brighter than this: a glint on a needle is not a floodlight on the snow
- *   cold  – a picture's brightness says how much light fell and not of what colour. Half the light on a bough in
- *           a wood is the sky's, and snow shows it where a green needle does not: the card's snow is this much
- *           bluer than its paint (so much taken from the red, so much put on the blue)
- * `light` and `cold` are MEASURED, not reckoned. At the fort, in three looks along its track, one frozen moment of
- * each was drawn three ways: with no trees, with the handover pushed out so that the trees 68 to 125 m off were
- * models, and pulled in so that the same trees were cards. On the 82,000 points of the screen where a tree stood
- * in both and had changed hands, the models were (126, 131, 139) of 255 on the mean with 22% of their points
- * pale; the cards as they had been, (62, 70, 61) and 2%. Of twenty-five pairs tried, light 28 and cold 0.12 came
- * nearest: (124, 129, 135) and 19%. Measured again in two of those looks on the shader as it stands: the cards
- * within 2 of 255 of the models on the mean, and 2 in a hundred fewer of their points pale. (What it does not
- * match: the darkest tenth of a card's points are darker than the model's, 66 of 255 against 96. A bough in deep
- * shade is lit by the sky, and the picture has it dark.)
- * One number serves every kind of tree: it was measured on the pines and birches that stand there.
- */
-const CARD_SNOW = { laid: 0.82, light: 28, most: 3, cold: 0.12 };
-
-interface ImpostorVariant {
-  row: number;
-  w: number;
-  h: number;
-}
-
-class Impostors {
-  mesh!: THREE.Mesh;
-  geo!: THREE.InstancedBufferGeometry;
-  iPos!: THREE.InstancedBufferAttribute;
-  iVar!: THREE.InstancedBufferAttribute;
-  variants = new Map<string, ImpostorVariant>();
-  atlas!: THREE.WebGLRenderTarget;
-  private all: { x: number; y: number; z: number; s: number; v: number; r: number }[] = [];
-  /** every card, wherever it stands: `all` is those drawn (see `only`) */
-  private full: { x: number; y: number; z: number; s: number; v: number; r: number }[] = [];
-  material!: THREE.ShaderMaterial;
-  /** how much of the day's light there is (the atmosphere's own figure, once the cards have been photographed) */
-  private daylight: { value: number } = { value: 1 };
-  /** the seconds gone by, as the fog's own lines take them (see Atmosphere.seconds): the atmosphere's own number */
-  private seconds: { value: number } = { value: 0 };
-
-  bake(renderer: THREE.WebGLRenderer, atmo: Atmosphere, kinds: { name: string; parts: MeshPart[]; entry: TreeEntry }[]) {
-    this.daylight = atmo.daylight;
-    this.seconds = atmo.seconds;
-    const rows = kinds.length;
-    this.atlas = new THREE.WebGLRenderTarget(FRAME_W * FRAMES, FRAME_H * rows, {
-      type: THREE.HalfFloatType,
-      samples: 4,
-      generateMipmaps: true,
-      minFilter: THREE.LinearMipmapLinearFilter,
-      magFilter: THREE.LinearFilter,
-    });
-    const scene = new THREE.Scene();
-    scene.environment = atmo.envMap;
-    scene.environmentIntensity = 0.9;
-    const sun = new THREE.DirectionalLight(atmo.sunColor, atmo.sunIntensity);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048 * CARD_K, 2048 * CARD_K);
-    sun.shadow.bias = -0.0004;
-    sun.shadow.normalBias = 0.03;
-    scene.add(sun, sun.target);
-    const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
-
-    const prevTarget = renderer.getRenderTarget();
-    const prevClear = renderer.getClearColor(new THREE.Color());
-    const prevAlpha = renderer.getClearAlpha();
-    const prevAuto = renderer.autoClear;
-    renderer.autoClear = false;
-    renderer.setRenderTarget(this.atlas);
-    renderer.setClearColor(0x1b2416, 0);
-    renderer.clear(true, true, true);
-
-    kinds.forEach((k, row) => {
-      const meshes = k.parts.map((p) => new THREE.Mesh(p.geometry, p.material));
-      meshes.forEach((m) => {
-        m.castShadow = m.receiveShadow = true;
-        scene.add(m);
-      });
-      const aspect = FRAME_W / FRAME_H;
-      const w = Math.max(k.entry.radius * 2.1, k.entry.height * 1.04 * aspect);
-      const h = w / aspect;
-      this.variants.set(k.name, { row, w, h });
-      // light shadow frustum around this tree
-      const R = Math.max(k.entry.radius, k.entry.height) * 1.2;
-      sun.position.copy(atmo.sunDir).multiplyScalar(R * 3).add(new THREE.Vector3(0, k.entry.height / 2, 0));
-      sun.target.position.set(0, k.entry.height / 2, 0);
-      Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 0.1, far: R * 6 });
-      sun.shadow.camera.updateProjectionMatrix();
-      sun.shadow.needsUpdate = true;
-
-      for (let f = 0; f < FRAMES; f++) {
-        const a = (f / FRAMES) * Math.PI * 2;
-        cam.left = -w / 2;
-        cam.right = w / 2;
-        cam.top = h / 2;
-        cam.bottom = -h / 2;
-        cam.position.set(Math.sin(a) * 60, h / 2, Math.cos(a) * 60);
-        cam.lookAt(0, h / 2, 0);
-        cam.updateProjectionMatrix();
-        cam.updateMatrixWorld();
-        const vx = f * FRAME_W;
-        const vy = (rows - 1 - row) * FRAME_H;
-        this.atlas.viewport.set(vx, vy, FRAME_W, FRAME_H);
-        this.atlas.scissor.set(vx, vy, FRAME_W, FRAME_H);
-        this.atlas.scissorTest = true;
-        renderer.setRenderTarget(this.atlas);
-        renderer.render(scene, cam);
-      }
-      meshes.forEach((m) => scene.remove(m));
-    });
-    this.atlas.scissorTest = false;
-    this.atlas.viewport.set(0, 0, this.atlas.width, this.atlas.height);
-    renderer.setRenderTarget(prevTarget);
-    renderer.setClearColor(prevClear, prevAlpha);
-    renderer.autoClear = prevAuto;
-    sun.shadow.dispose();
-    // (Drawn with four samples a pixel, once; what the cards are drawn with after is its resolved picture. The four
-    // samples, 300 MB in half floats at 2048x3072, were kept on the card the whole game: counted by what the card was
-    // given, 2026-10-20, the owner asking what fills it. The picture is copied as it is to one without them.)
-    if (!(import.meta.env.DEV && (globalThis as { __atlasAsWas?: boolean }).__atlasAsWas)) this.atlas = unsampled(renderer, this.atlas);
-  }
-
-  build(scene: THREE.Scene, trees: Instance[], rows: number) {
-    for (const t of trees) {
-      const v = this.variants.get(t.kind);
-      if (!v) continue;
-      this.cardOf.set(t, this.full.length);
-      // (the card stands where the tree it is a picture of is seated)
-      this.full.push({ x: t.x, y: footY(t), z: t.z, s: t.scale, v: v.row, r: t.rot });
-    }
-    this.all = this.full;
-    this.index();
-    const quad = new THREE.PlaneGeometry(1, 1);
-    quad.translate(0, 0.5, 0);
-    this.geo = new THREE.InstancedBufferGeometry();
-    this.geo.index = quad.index;
-    this.geo.setAttribute('position', quad.getAttribute('position'));
-    this.geo.setAttribute('uv', quad.getAttribute('uv'));
-    this.iPos = new THREE.InstancedBufferAttribute(new Float32Array(this.all.length * 4), 4);
-    this.iVar = new THREE.InstancedBufferAttribute(new Float32Array(this.all.length), 1);
-    this.iPos.setUsage(THREE.DynamicDrawUsage);
-    this.iVar.setUsage(THREE.DynamicDrawUsage);
-    this.geo.setAttribute('iPos', this.iPos);
-    this.geo.setAttribute('iVar', this.iVar);
-    this.geo.instanceCount = 0;
-
-    const info: THREE.Vector4[] = [];
-    for (const v of this.variants.values()) info[v.row] = new THREE.Vector4(v.w, v.h, v.row, 0);
-    const fog = scene.fog as THREE.FogExp2;
-    this.material = new THREE.ShaderMaterial({
-      uniforms: {
-        tAtlas: { value: this.atlas.texture },
-        uInfo: { value: info },
-        uRows: { value: rows },
-        uFade: { value: new THREE.Vector2(...HANDOVER) },
-        fogColor: { value: fog.color },
-        fogDensity: this.seconds,
-        // (the cards were photographed by day: at night they are turned down with the rest)
-        uDaylight: this.daylight,
-        // (where snow lies by place and not by height, src/world/snow.ts: a tree's card is told what the tree is)
-        ...snowUniforms,
-        // (and how its snow is laid and lit: see CARD_SNOW)
-        uCardSnow: { value: new THREE.Vector4(CARD_SNOW.laid, CARD_SNOW.light, CARD_SNOW.most, CARD_SNOW.cold) },
-      },
-      defines: { NV: rows, USE_FOG: '', FOG_EXP2: '' },
-      vertexShader: IMPOSTOR_VS,
-      fragmentShader: IMPOSTOR_FS,
-      alphaToCoverage: true,
-    });
-    this.mesh = new THREE.Mesh(this.geo, this.material);
-    this.mesh.frustumCulled = false;
-    this.mesh.matrixAutoUpdate = false;
-    scene.add(this.mesh);
-  }
-
-  /** the squares and the packed lists of the cards drawn (`all`) */
-  private index() {
-    this.cells = new Cells(this.all.flatMap((t) => [t.x, t.y, t.z]), this.all.length, 64, this.all.map((t) => t.s));
-    // every card as it goes into the buffers, square by square (see `update`)
-    this.packPos = new Float32Array(this.all.length * 4);
-    this.packVar = new Float32Array(this.all.length);
-    this.all.forEach((_, j) => {
-      const t = this.all[this.cells.idx[j]];
-      this.packPos.set([t.x, t.y, t.z, t.s], j * 4);
-      this.packVar[j] = t.v;
-    });
-    this.order = new Int32Array(this.all.length + this.cells.w * this.cells.h);
-    this.packedAt = null;
-    // (and the buffers written again on the next frame, whatever it draws)
-    this.sig = NaN;
-  }
-
-  /** only the cards of trees standing where `area` says (null: all of them): see LodSet.only */
-  only(area: ((x: number, z: number) => boolean) | null) {
-    if (!this.full.length) return;
-    this.all = area ? this.full.filter((t) => area(t.x, t.z)) : this.full;
-    this.index();
-  }
-
-  /** each tree's card, by the tree */
-  private cardOf = new Map<Instance, number>();
-  /**
-   * A felled tree's card is drawn at no size (and at its own again when it stands): only its number is changed in what
-   * is sent to the card, never the squares made again (src/world/felling.ts).
-   */
-  hide(t: Instance, down: boolean) {
-    const k = this.cardOf.get(t);
-    if (k === undefined || !this.cells) return;
-    const card = this.full[k];
-    card.s = down ? 0 : t.scale;
-    // (where each card is in the packed lists, worked out once: a player coming in to a server with hundreds of trees
-    // down would otherwise go through every card for each of them)
-    if (!this.packedAt) {
-      this.packedAt = new Map();
-      for (let j = 0; j < this.all.length; j++) this.packedAt.set(this.all[this.cells.idx[j]], j);
-    }
-    const j = this.packedAt.get(card);
-    if (j !== undefined) this.packPos[j * 4 + 3] = card.s;
-    this.sig = NaN;
-  }
-  private packedAt: Map<object, number> | null = null;
-
-  private sig = 0;
-  private cells!: Cells;
-  /** the cards' places and kinds in the order of `cells.idx`: a square's are a run of them */
-  private packPos!: Float32Array;
-  private packVar!: Float32Array;
-  /** what a frame draws, in order: a square whole (~its number), or one card (its place in the packed lists) */
-  private order!: Int32Array;
-
-  /** from how far off the cards are drawn (they come in between the two) */
-  reach(from: number, full: number) {
-    (this.material.uniforms.uFade.value as THREE.Vector2).set(from, full);
-  }
-
-  private isShut = false;
-  /** none of them drawn: see Vegetation.under */
-  shut(on: boolean) {
-    this.isShut = on;
-    this.mesh.visible = !on;
-  }
-
-  update(cam: THREE.Vector3, frustum: THREE.Frustum, near: number) {
-    if (this.isShut) return;
-    let n = 0, m = 0;
-    let sig = 0;
-    const { all, cells, order, packPos, packVar } = this;
-    if (!cells) return;
-    // (Square by square, see Cells: a square wholly out of view is passed over, one wholly in it needs no tree's own
-    // test of the view, nor of the eye's nearness when the whole square is past it, and goes into the buffers whole.
-    // What is to be drawn is known before anything is written: standing still, nothing is.)
-    for (let k = 0; k < cells.w * cells.h; k++) {
-      const s = cells.start[k], e = cells.start[k + 1];
-      if (s === e) continue;
-      const b = k * 7, r = 14 * cells.box[b + 6];
-      _box.min.set(cells.box[b] - r, cells.box[b + 2] + 8 - r, cells.box[b + 4] - r);
-      _box.max.set(cells.box[b + 1] + r, cells.box[b + 3] + 8 + r, cells.box[b + 5] + r);
-      if (!frustum.intersectsBox(_box)) continue;
-      const inView = boxInside(frustum, _box);
-      const dy = Math.max(cells.box[b + 2] - cam.y, 0, cam.y - cells.box[b + 3]);
-      const past = cells.near2(k, cam.x, cam.z) + dy * dy >= near * near;
-      if (inView && past) {
-        order[m++] = ~k;
-        n += e - s;
-        sig = (Math.imul(sig, 31) + ~k) | 0;
-        continue;
-      }
-      for (let j = s; j < e; j++) {
-        const t = all[cells.idx[j]];
-        // (the same measure the model fades by: from the eye to the foot of the tree)
-        if (!past) {
-          const dx = t.x - cam.x, dy = t.y - cam.y, dz = t.z - cam.z;
-          if (dx * dx + dy * dy + dz * dz < near * near) continue;
-        }
-        if (!inView) {
-          _sphere.center.set(t.x, t.y + 8, t.z);
-          _sphere.radius = 14 * t.s;
-          if (!frustum.intersectsSphere(_sphere)) continue;
-        }
-        order[m++] = j;
-        n++;
-        sig = (Math.imul(sig, 31) + j) | 0;
-      }
-    }
-    // the same trees as last frame, in the same order: the buffers are already right
-    if (sig === this.sig && n === this.geo.instanceCount) return;
-    const p = this.iPos.array as Float32Array, v = this.iVar.array as Float32Array;
-    let w = 0;
-    for (let q = 0; q < m; q++) {
-      const o = order[q];
-      if (o < 0) {
-        const s = cells.start[~o], e = cells.start[~o + 1];
-        p.set(packPos.subarray(s * 4, e * 4), w * 4);
-        v.set(packVar.subarray(s, e), w);
-        w += e - s;
-      } else {
-        p[w * 4] = packPos[o * 4];
-        p[w * 4 + 1] = packPos[o * 4 + 1];
-        p[w * 4 + 2] = packPos[o * 4 + 2];
-        p[w * 4 + 3] = packPos[o * 4 + 3];
-        v[w++] = packVar[o];
-      }
-    }
-    this.sig = sig;
-    this.geo.instanceCount = n;
-    this.iPos.clearUpdateRanges();
-    this.iPos.addUpdateRange(0, n * 4);
-    this.iPos.needsUpdate = true;
-    this.iVar.clearUpdateRanges();
-    this.iVar.addUpdateRange(0, n);
-    this.iVar.needsUpdate = true;
-  }
-}
-
-const IMPOSTOR_VS = /* glsl */ `
-attribute vec4 iPos;
-attribute float iVar;
-uniform vec4 uInfo[NV];
-uniform float uRows;
-varying vec2 vUv;
-varying float vFrame;
-varying float vRow;
-varying float vDist;
-varying float vSnow;
-varying vec3 vCard;
-varying vec3 vFogWorldPos;
-${SNOW_LIES}
-void main() {
-  vec4 info = uInfo[int(iVar + 0.5)];
-  vec3 base = iPos.xyz;
-  vSnow = snowLies(base);
-  // (where on the card a point is, metres across from its middle and up from its foot; and a number of the tree's own)
-  vCard = vec3(position.x * info.x * iPos.w, position.y * info.y * iPos.w, mod(dot(base.xz, vec2(0.71, 1.13)), 6.2831853));
-  vec3 toCam = cameraPosition - base;
-  vec3 flatDir = normalize(vec3(toCam.x, 0.0, toCam.z) + vec3(1e-5, 0.0, 0.0));
-  vec3 right = vec3(flatDir.z, 0.0, -flatDir.x);
-  float ang = atan(flatDir.x, flatDir.z);
-  vFrame = mod(ang / 6.2831853 * ${FRAMES}.0 + ${FRAMES}.0, ${FRAMES}.0);
-  vec3 wp = base + right * position.x * info.x * iPos.w + vec3(0.0, position.y * info.y * iPos.w, 0.0);
-  // nudge toward the camera so the card doesn't sink into slopes
-  wp += flatDir * 1.5;
-  vUv = uv;
-  vRow = info.z;
-  vDist = length(toCam);
-  vFogWorldPos = wp;
-  gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
-}`;
-
-const IMPOSTOR_FS = /* glsl */ `
-uniform sampler2D tAtlas;
-uniform float uRows;
-uniform vec2 uFade;
-uniform float uDaylight;
-// (a card's snow: how much of a leaf it is laid on, how many times the picture's own brightness it is lit by, the most that is reckoned, and how much bluer than that the light is)
-uniform vec4 uCardSnow;
-varying vec2 vUv;
-varying float vFrame;
-varying float vRow;
-varying float vDist;
-varying float vSnow;
-varying vec3 vCard;
-#include <fog_pars_fragment>
-vec4 frameSample(float f) {
-  float fi = mod(floor(f), ${FRAMES}.0);
-  vec2 uv = vec2((fi + clamp(vUv.x, 0.004, 0.996)) / ${FRAMES}.0, (uRows - 1.0 - vRow + vUv.y) / uRows);
-  return texture2D(tAtlas, uv);
-}
-void main() {
-  float t = fract(vFrame);
-  vec4 a = frameSample(vFrame);
-  vec4 b = frameSample(vFrame + 1.0);
-  vec4 c = mix(a, b, smoothstep(0.25, 0.75, t));
-  float fade = smoothstep(uFade.x, uFade.y, vDist);
-  float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  // the model dissolves over the same stretch by the same pattern (see foliagePatch): the card
-  // takes just the pixels it gives up, so the two never leave a hole or draw twice
-  if (c.a < 0.45 || (fade < 0.999 && ign < 1.0 - fade)) discard;
-  // Snow on it, as on the tree it is a picture of (see CARD_SNOW): on its leaves, in patches of the grain the
-  // model's own snow lies in, and none on its trunk, which is told from a leaf by being redder than it is green.
-  // (The patches are fixed to the card, and each tree has its own: laid by where in the world a point of the card
-  // is, as the model's are, they would creep over the boughs as the card turned to face whoever walked past.) The
-  // picture is of a lit tree, so the snow is lit as the tree was: where a bough stood in the sun the snow on it is
-  // bright, and under the boughs it is in their shade. A card with no snow on it is the picture and nothing else.
-  if (vSnow > 0.0) {
-    float lit = dot(c.rgb, vec3(0.3, 0.59, 0.11));
-    float leaf = smoothstep(-0.04, 0.08, (c.g - c.r) / max(lit, 1e-4));
-    float patchy = 0.5 + 0.5 * sin(vCard.x * 3.1 + vCard.y * 5.3 + vCard.z) * sin(vCard.x * 2.7 - vCard.y * 4.1 + vCard.z * 1.7);
-    vec3 cold = vec3(1.0 - uCardSnow.w, 1.0 - 0.2 * uCardSnow.w, 1.0 + uCardSnow.w);
-    c.rgb = mix(c.rgb, ${SNOW_PAINT} * cold * min(lit * uCardSnow.y, uCardSnow.z), vSnow * mix(0.5, 0.92, patchy) * uCardSnow.x * leaf);
-  }
-  gl_FragColor = vec4(c.rgb * uDaylight, 1.0);
-  #include <fog_fragment>
-}`;
 
 // ------------------------------------------------------------------ system
 
@@ -958,11 +216,14 @@ export class Vegetation {
       metalness: 0,
       alphaToCoverage: true,
     });
-    const barkP = foliagePatch({ height: entry.height, sway: sway * 0.6, snow: 'solid', foot: [SEAT.tree.more, SEAT.tree.drift] });
+    const crown: [number, number, number, number] = [entry.center[0], entry.center[1], entry.center[2], entry.radius];
+    const barkP = foliagePatch({ height: entry.height, sway: sway * 0.6, snow: 'solid', foot: [SEAT.tree.more, SEAT.tree.drift], crown, of: entry.bark });
     const leafP = foliagePatch({
       height: entry.height,
       sway,
       snow: 'leaf',
+      crown,
+      of: entry.leaf,
       flutter: entry.leaf === 'pine' ? 0.012 : 0.03,
       translucency: 0.32,
       sunDir: this.atmo.sunDir,
@@ -1022,7 +283,9 @@ export class Vegetation {
       const geo = (g: typeof g0, name: string) => extractParts(g.scene, (n) => n === name)[0].geometry;
       const lod0 = { bark: geo(g0, 'bark'), leaves: geo(g0, 'leaves') };
       const lod1 = { bark: geo(g1, 'bark'), leaves: geo(g1, 'leaves') };
-      for (const g of [lod0.bark, lod0.leaves, lod1.bark, lod1.leaves]) g.computeBoundingSphere();
+      // (what its shadow is drawn with: an eighth of the leaves, see gen-trees.mjs)
+      const shade = { bark: geo(g1, 'shade_bark'), leaves: geo(g1, 'shade_leaves') };
+      for (const g of [lod0.bark, lod0.leaves, lod1.bark, lod1.leaves, shade.bark, shade.leaves]) g.computeBoundingSphere();
 
       const m0 = this.treeMaterials(e, true, sway);
       const m1 = this.treeMaterials(e, true, sway);
@@ -1043,13 +306,11 @@ export class Vegetation {
       setLodFade(m1.barkLod, base, mid);
       setLodFade(m1.leafLod, base, mid);
       const simple = [{ geometry: lod1.bark, material: m1.bark }, { geometry: lod1.leaves, material: m1.leaves }];
-      // Shadows come from the simpler model, drawn into the shadow maps and nowhere else: from
-      // the foot of the tree (the full-detail canopy would cost several times as much to draw
-      // there a second time) out to 130 m, well past where a tree has become its card, so the
-      // ground under a far wood stays shaded.
+      // Shadows come from a model of their own, drawn into the shadow maps and nowhere else: from the foot of the tree
+      // out to 130 m, well past where a tree has become its card, so the ground under a far wood stays shaded.
       set.addLevel(scene, [{ geometry: lod0.bark, material: m0.bark }, { geometry: lod0.leaves, material: m0.leaves }], 0, 0, base[0], base[1], false);
       set.addLevel(scene, simple, base[0], base[1], mid[0], mid[1], false);
-      set.addLevel(scene, simple, 0, 0, out[0], out[1], true, true);
+      set.addLevel(scene, [{ geometry: shade.bark, material: m1.bark }, { geometry: shade.leaves, material: m1.leaves }], 0, 0, out[0], out[1], true, true);
       this.detail.push({ set, full: [m0.barkLod, m0.leafLod], simple: [m1.barkLod, m1.leafLod], base, mid });
       if (!isBush) {
         const bm = this.treeMaterials(e, false, 0);
@@ -1174,18 +435,23 @@ export class Vegetation {
             const src = (p1 ?? p0)[0].geometry;
             const posAttr = src.getAttribute('position');
             const idxAttr = src.getIndex();
+            const far = src.boundingSphere ?? (src.computeBoundingSphere(), src.boundingSphere!), reach = far.center.length() + far.radius;
             for (const it of instances) {
               if (it.scale * size.y < 0.35) continue;
-              const verts = new Float32Array(posAttr.count * 3);
-              for (let v = 0; v < posAttr.count; v++) {
-                verts[v * 3] = posAttr.getX(v) * it.scale;
-                verts[v * 3 + 1] = posAttr.getY(v) * it.scale;
-                verts[v * 3 + 2] = posAttr.getZ(v) * it.scale;
-              }
-              const indices = idxAttr ? new Uint32Array(idxAttr.array) : new Uint32Array(posAttr.count).map((_, i) => i);
-              // (a boulder a pickaxe breaks stone off is told by its number: src/sim/gather.ts)
-              const no = rockOf(it) ? rockNo.get(it) : undefined;
-              physics.addStaticQuat(physics.R.ColliderDesc.trimesh(verts, indices), 'rock', { x: it.x, y: footY(it), z: it.z }, turnOf(it), no === undefined ? undefined : new RockRef(no));
+              // (made solid when somebody is near or a shot passes: src/core/solid-later.ts)
+              const y = footY(it);
+              physics.later.add({ x: it.x, y, z: it.z }, reach * it.scale, () => {
+                const verts = new Float32Array(posAttr.count * 3);
+                for (let v = 0; v < posAttr.count; v++) {
+                  verts[v * 3] = posAttr.getX(v) * it.scale;
+                  verts[v * 3 + 1] = posAttr.getY(v) * it.scale;
+                  verts[v * 3 + 2] = posAttr.getZ(v) * it.scale;
+                }
+                const indices = idxAttr ? new Uint32Array(idxAttr.array) : new Uint32Array(posAttr.count).map((_, i) => i);
+                // (a boulder a pickaxe breaks stone off is told by its number: src/sim/gather.ts)
+                const no = rockOf(it) ? rockNo.get(it) : undefined;
+                return physics.addStaticQuat(physics.R.ColliderDesc.trimesh(verts, indices), 'rock', { x: it.x, y, z: it.z }, turnOf(it), no === undefined ? undefined : new RockRef(no));
+              });
             }
           } else if (SOLID[id]) {
             const [surface, shrink] = SOLID[id];
@@ -1315,7 +581,7 @@ export class Vegetation {
       s.floors(seen);
     }
     this.impostors.shut(!!seen);
-    stale = true;
+    lodSets.stale = true;
   }
   private outdoors: Set<string> | null = null;
 
@@ -1335,9 +601,9 @@ export class Vegetation {
     const exact = import.meta.env.DEV && !!(globalThis as { __vegExact?: boolean }).__vegExact;
     const turned = exact ? 0.0063 : THREE.MathUtils.degToRad(VIEW_SPARE - 1);
     camera.getWorldQuaternion(_turn);
-    if (!always && !stale && this.since < 0.5 && cam.distanceToSquared(this.lastAt) < 0.0625 && _turn.angleTo(this.lastTurn) < turned && p.fov === this.lastFov && p.aspect === this.lastAspect) return;
+    if (!always && !lodSets.stale && this.since < 0.5 && cam.distanceToSquared(this.lastAt) < 0.0625 && _turn.angleTo(this.lastTurn) < turned && p.fov === this.lastFov && p.aspect === this.lastAspect) return;
     this.since = 0;
-    stale = false;
+    lodSets.stale = false;
     this.lastAt.copy(cam);
     this.lastTurn.copy(_turn);
     this.lastFov = p.fov;

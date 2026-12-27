@@ -5,67 +5,26 @@
 //   water.update(dt, camera.position, camera);                                        // each frame
 //   water.reach = drawDistance;
 //
-// A lake is the sea's own surface (src/world/ocean.ts) over the lake's box, in a calmer look (LAKE): coloured by the
-// depth of the ground under it, small waves lapping its shore, and nothing past its outline. A river is a ribbon laid
-// along its middle line at its water's height, in pieces of RIVER.piece metres (each out of view or out of reach is
-// not drawn), a little wider than its water so that its edge is where the bank comes up through it. On it: ripples
-// carried downstream at the river's own pace (faster where it falls), foam along its banks and white water where it
-// falls in steps, the sky and the sun on it, the haze over it; and where it runs into a lake or the sea it thins away
-// into that water, so that the two meet without a seam.
+// A lake is the sea's own surface (src/world/ocean.ts) over the lake's box, in a calmer look, coloured by the depth of
+// the ground under it, and nothing past its outline. A river is a ribbon laid along its middle line at its water's
+// height, in pieces of RIVER.piece metres (each out of view or out of reach is not drawn), a little wider than its water
+// so that its edge is where the bank comes up through it; what is on it runs down it at the river's own pace, faster in
+// its middle and where it falls; and where it runs into a lake or the sea it thins away into that water, so that the two
+// meet without a seam. How they all look is src/world/water-shade.ts.
+//
+// What touches the water is told here (`stir`): the rings run out from it (src/world/ripples.ts).
 
 import * as THREE from 'three';
 import type { Atmosphere } from './atmosphere';
-import { Ocean, ROOMS_GLSL, roomsFor, sharedWaves, skyOf, type OceanLook } from './ocean';
+import { Ocean, ROOMS_GLSL, roomsFor, sharedWaves, skyOf } from './ocean';
+import { LAKE_LOOK, RIVER_LOOK, SWAMP_LOOK, WATER_MAIN, WATER_PARS, lookOf, wetMaterial } from './water-shade';
+import { behind } from './water-behind';
 import { WADE, inside, type River, type WaterRoom, type Waters } from '../sim/water';
-
-/** A lake's look: calmer water than the sea's, greener and murkier, waves only lapping at its edge. */
-export const LAKE: Partial<OceanLook> = {
-  layers: [
-    [9, 0, 0.5, 1],
-    [3.1, 0.7, 0.3, 0.6],
-    [31, -0.4, 0.9, 0.5],
-  ],
-  slope: 0.14,
-  shallow: [0.06, 0.15, 0.11],
-  deep: [0.008, 0.03, 0.03],
-  murk: 0.42,
-  foamDepth: 0.3,
-  surf: { apart: 2.6, pace: 0.45, steep: 0.035, reach: 9, breaks: 4 },
-  solid: 6,
-  dim: 0.35,
-  wash: 1.6,
-  shallowFoam: 0.02,
-  wet: 0.25,
-};
-
-/**
- * A swamp's look. The investor, 2026-10-16, of the lake test over a village's meadow: "a swamp area would be cool", and
- * of that picture: "the image attached is really good vibe for what a swamp might look like". So it is that lake's
- * look (its small waves, its foam lines at the water's edge and round what stands in it) made murkier and browner,
- * stiller, with duckweed drifting and gathering at the walls; the meadow's own grass stands up through it, and a low
- * mist lies over it at dusk and dawn (SWAMP_MIST).
- */
-export const SWAMP: Partial<OceanLook> = {
-  ...LAKE,
-  slope: 0.09,
-  shallow: [0.075, 0.08, 0.04],
-  deep: [0.02, 0.028, 0.014],
-  murk: 0.75,
-  weed: 0.35,
-  // (its scum a thin broken line round what stands out of it, brown and green: white, from 25 m up a swamp's many
-  // shallow edges were sheets of it, snow (the polish survey, 2026-10-16))
-  foam: 0.55,
-  wash: 0.8,
-  shallowFoam: 0,
-  wet: 0.12,
-  foamTint: [0.42, 0.4, 0.29],
-  dim: 0.45,
-};
 
 /** The mist on a swamp: its sheets' heights over the water and how thick each is, at its thickest (dusk and dawn). */
 export const SWAMP_MIST = { sheets: [0.25, 0.7, 1.3], thick: [0.55, 0.4, 0.22], day: 0.1 };
 
-/** A river's look and how it is laid. */
+/** How a river is laid (its look is RIVER_LOOK, src/world/water-shade.ts). */
 export const RIVER = {
   /** metres between the points it is laid through along its way, and how many across it */
   step: 3,
@@ -76,11 +35,6 @@ export const RIVER = {
   piece: 150,
   /** metres over which it thins away into a lake or the sea it runs into */
   fade: 28,
-  shallow: [0.07, 0.13, 0.09] as [number, number, number],
-  deep: [0.012, 0.035, 0.03] as [number, number, number],
-  murk: 0.55,
-  /** the steepest its ripples are, and how much steeper where it falls */
-  slope: 0.2,
   /** a fall of this share (metres in a metre) and more is white water */
   white: 0.09,
 };
@@ -88,9 +42,10 @@ export const RIVER = {
 export class Waterways {
   readonly group = new THREE.Group();
   readonly lakes: Ocean[] = [];
-  private pieces: { mesh: THREE.Mesh; c: THREE.Vector3; r: number }[] = [];
+  private pieces: { mesh: THREE.Mesh; wet?: THREE.Mesh; c: THREE.Vector3; r: number }[] = [];
   private mists: THREE.ShaderMaterial[] = [];
   private material: THREE.ShaderMaterial;
+  private wet: THREE.ShaderMaterial;
   private time = 0;
   private reachNow = Infinity;
 
@@ -110,7 +65,7 @@ export class Waterways {
           tile: 128,
           cell: 2,
           depthAt: (x, z) => (inside(lake.outline, x, z) ? lake.level - ground(x, z) : -1),
-          look: { ...(lake.swamp ? SWAMP : LAKE), cut: true },
+          look: { ...(lake.swamp ? SWAMP_LOOK : LAKE_LOOK), cut: true },
           rooms: waters.rooms,
         }),
       );
@@ -119,6 +74,8 @@ export class Waterways {
     const fog = scene.fog as THREE.FogExp2 | null, w = sharedWaves();
     this.material = new THREE.ShaderMaterial({
       uniforms: {
+        // (its waves run up it as the water carries them down: they stand nearly still, as a stream's do)
+        ...lookOf(RIVER_LOOK, [0, -1]),
         uWaves: { value: w.tex },
         uTime: { value: 0 },
         uSunDir: { value: atmo.sunDir },
@@ -130,7 +87,7 @@ export class Waterways {
       },
       defines: fog ? { USE_FOG: '', FOG_EXP2: '' } : {},
       vertexShader: RIVER_VERTEX,
-      fragmentShader: riverFragment(w.slope),
+      fragmentShader: RIVER_FRAGMENT,
       transparent: true,
       premultipliedAlpha: true,
       depthWrite: true,
@@ -141,15 +98,22 @@ export class Waterways {
       polygonOffsetUnits: -2,
     });
     skyOf(atmo, this.material);
+    this.wet = wetMaterial(this.material.uniforms, {}, RIVER_VERTEX, false);
     const into = (x: number, z: number, y: number) =>
       (o.seaLevel !== undefined && y <= o.seaLevel + 0.3) || waters.lakes.some((l) => Math.abs(l.level - y) < 0.4 && inside(l.outline, x, z));
     for (const river of waters.rivers) for (const piece of riverPieces(river, ground, into)) {
       const mesh = new THREE.Mesh(piece, this.material);
       mesh.name = `river ${river.name ?? ''}`;
       mesh.matrixAutoUpdate = false;
+      behind.watch(mesh);
       this.group.add(mesh);
       piece.computeBoundingSphere();
-      this.pieces.push({ mesh, c: piece.boundingSphere!.center, r: piece.boundingSphere!.radius });
+      const wet = new THREE.Mesh(piece, this.wet);
+      wet.matrixAutoUpdate = false;
+      wet.renderOrder = 1;
+      wet.name = 'wet bank';
+      this.group.add(wet);
+      this.pieces.push({ mesh, wet, c: piece.boundingSphere!.center, r: piece.boundingSphere!.radius });
     }
     this.group.name = 'rivers';
     scene.add(this.group);
@@ -262,14 +226,22 @@ export class Waterways {
       m.uniforms.uTime.value = this.time % 3600;
       m.uniforms.uMist.value = thick;
     }
-    for (const p of this.pieces) p.mesh.visible = p.c.distanceTo(eye) - p.r < this.reachNow;
+    for (const p of this.pieces) {
+      const far = p.c.distanceTo(eye) - p.r;
+      p.mesh.visible = far < this.reachNow;
+      if (p.wet) p.wet.visible = far < 70 && behind.inSight;
+    }
   }
 
   dispose() {
     for (const l of this.lakes) l.dispose();
     this.group.removeFromParent();
-    for (const p of this.pieces) p.mesh.geometry.dispose();
+    for (const p of this.pieces) {
+      behind.forget(p.mesh);
+      p.mesh.geometry.dispose();
+    }
     this.material.dispose();
+    this.wet.dispose();
     for (const m of this.mists) m.dispose();
   }
 }
@@ -349,15 +321,17 @@ export function riverPieces(river: River, ground: (x: number, z: number) => numb
 }
 
 const RIVER_VERTEX = /* glsl */ `
-  #include <fog_pars_vertex>
+  #ifdef USE_FOG
+    varying vec3 vFogWorldPos;
+  #endif
   attribute vec3 aFlow;
   attribute vec4 aWater;
-  varying vec3 vRiver;
+  varying vec3 vSea;
   varying vec2 vUv;
   varying vec3 vFlow;
   varying vec4 vWater;
   void main() {
-    vRiver = position;
+    vSea = position;
     vUv = uv;
     vFlow = aFlow;
     vWater = aWater;
@@ -367,93 +341,66 @@ const RIVER_VERTEX = /* glsl */ `
     gl_Position = projectionMatrix * viewMatrix * vec4( position, 1.0 );
   }`;
 
-const v3 = (v: [number, number, number]) => `vec3(${v.map((n) => n.toFixed(5)).join(', ')})`;
-
-/** @param most the slope the wave picture's 127 stands for */
-function riverFragment(most: number) {
-  return /* glsl */ `
-  uniform sampler2D uWaves;
-  uniform float uTime;
-  uniform vec3 uSunDir;
-  uniform vec3 uSun;
-  uniform float uSky;
-  varying vec3 vRiver;
+const RIVER_FRAGMENT = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vFlow;
   varying vec4 vWater;
-  #ifdef SEA_SKY
-    uniform sampler2D envMap;
-    #include <cube_uv_reflection_fragment>
-  #endif
-  #include <fog_pars_fragment>
-  #ifndef USE_FOG
-    uniform vec3 fogColor;
-  #endif
+  ${WATER_PARS}
 
   void main() {
-    vec3 toEye = cameraPosition - vRiver;
+    float depth = vWater.x, white = vWater.y, shown = vWater.z, width = vWater.w;
+    // (nothing where the bank is over it)
+    if ( depth < -0.3 ) discard;
+    vec3 toEye = cameraPosition - vSea;
     float dist = length( toEye );
     vec3 V = toEye / max( dist, 1e-4 );
-    float distant = smoothstep( 30.0, 600.0, dist );
-    float depth = vWater.x, white = vWater.y, shown = vWater.z, width = vWater.w;
-    vec2 way = normalize( vFlow.xy ), side = vec2( -way.y, way.x );
-    float pace = vFlow.z;
-    // where on it, in metres: across it and along it
+    vec2 p = vSea.xz, way = normalize( vFlow.xy ), side = vec2( -way.y, way.x );
+    float foot = dist * uPix / max( V.y, 0.12 );
+    // where on it, in metres: across it and along it; and how fast it runs here: its middle faster than its banks, in
+    // threads that wander down it (\`seam\`), smoother in one and rougher in the next
     vec2 q = vec2( vUv.x * width * 0.5, vUv.y );
+    float u = min( abs( vUv.x ), 1.0 ), seam = texture2D( uWaves, vec2( q.x * 0.085, q.y * 0.012 - uTime * 0.006 ) ).b;
+    float pace = vFlow.z * ( 1.15 - 0.85 * u * u ) * ( 0.7 + 0.6 * seam );
+    float riffle = smoothstep( 0.02, 0.1, depth ) * ( 1.0 - smoothstep( 0.18, 0.42, depth ) ) * ( 0.4 + 0.6 * u );
 
-    // ripples carried downstream at its pace, two sizes, one a little faster; rougher where it falls
-    vec4 r1 = texture2D( uWaves, vec2( q.x, q.y - pace * uTime ) / 5.5 );
-    vec4 r2 = texture2D( uWaves, vec2( q.x * 1.3 + 0.37, q.y - pace * 1.35 * uTime ) / 2.1 );
-    vec2 s = ( ( r1.rg * 2.0 - 1.0 ) * 0.6 + ( r2.rg * 2.0 - 1.0 ) * 0.4 * ( 1.0 - 0.7 * distant ) ) * ${(RIVER.slope / most).toFixed(6)};
-    s *= ( 0.5 + 0.5 * smoothstep( 0.0, 1.2, depth ) ) * ( 1.0 + 1.6 * white );
-    vec2 sw = s.x * side + s.y * way;
-    vec3 N = normalize( vec3( -sw.x, 1.0, -sw.y ) );
+    // What is on the water is carried down it. It runs at another pace at every point, so that carried on for ever the
+    // picture would be drawn out to threads: it is carried for a few seconds and begun again, twice over, the one
+    // fading in as the other fades out.
+    float turn = uTime / 3.4 + seam * 0.8, f0 = fract( turn ), f1 = fract( turn + 0.5 ), w0 = 1.0 - abs( f0 * 2.0 - 1.0 );
+    vec2 q0 = q - vec2( 0.0, pace * 3.4 * ( f0 - 0.5 ) ) + floor( turn ) * vec2( 1.37, 2.91 ), q1 = q - vec2( 0.0, pace * 3.4 * ( f1 - 0.5 ) ) + floor( turn + 0.5 ) * vec2( 2.13, 1.71 );
+    vec2 s0 = vec2( 0.0 ), s1 = vec2( 0.0 );
+    float r0 = 0.0, r1 = 0.0, crest = 0.0, still = 0.0, lift = 0.0, weed = 0.0;
+    wave( q0, uWave[ 0 ], uSteep.x, foot, s0, r0, crest );
+    wave( q0, uWave[ 1 ], uSteep.y, foot, s0, r0, crest );
+    wave( q0, uWave[ 2 ], uSteep.z, foot, s0, r0, crest );
+    wave( q1, uWave[ 0 ], uSteep.x, foot, s1, r1, crest );
+    wave( q1, uWave[ 1 ], uSteep.y, foot, s1, r1, crest );
+    wave( q1, uWave[ 2 ], uSteep.z, foot, s1, r1, crest );
+    // (its finest shiver, close by only: it is what breaks the sun up into sparks)
+    if ( dist < 12.0 ) {
+      wave( q0, uWave[ 3 ], uSteep.w, foot, s0, r0, crest );
+      wave( q1, uWave[ 3 ], uSteep.w, foot, s1, r1, crest );
+    } else { r0 += uSteep.w * uSteep.w * 0.11; r1 += uSteep.w * uSteep.w * 0.11; }
+    float rough = mix( r1, r0, w0 );
+    vec2 run = mix( s1, s0, w0 ) / sqrt( w0 * w0 + ( 1.0 - w0 ) * ( 1.0 - w0 ) );
+    // (over stones it stands in small crests that stay where they are, the water running through them)
+    vec4 stand = vec4( uWave[ 1 ].xy, uWave[ 1 ].z * 1.6, 0.05 );
+    wave( q + run * 0.4, stand, uSteep.y * 1.5 * riffle * smoothstep( 0.2, 0.9, pace ), foot, run, rough, crest );
+    float stirs = ( 0.55 + 0.9 * smoothstep( 0.3, 0.7, seam ) ) * ( 0.6 + 0.4 * smoothstep( 0.1, 0.8, pace ) ) * ( 1.0 + 1.1 * riffle + 2.6 * white );
+    // (smooth lanes and rough ones, drawn out along the current and carried down it)
+    stirs *= 0.55 + smoothstep( 0.25, 0.75, texture2D( uWaves, vec2( q.x / 2.1, ( q.y - uTime * 0.85 ) / 27.0 ) ).b );
+    run *= stirs;
+    rough *= stirs * stirs;
+    vec2 slope = run.x * side + run.y * way;
 
-    float NdV = max( dot( N, V ), 0.0 );
-    float F = 0.02 + 0.98 * pow( 1.0 - NdV, 5.0 );
-    vec3 R = reflect( -V, N );
-    R.y = abs( R.y );
-    #ifdef SEA_SKY
-      vec3 sky = textureCubeUV( envMap, R, 0.12 + 0.3 * distant ).rgb * uSky;
-    #else
-      vec3 sky = fogColor * mix( 1.0, 0.75, R.y );
-    #endif
-    // (low down, what a river shows is its banks, not the sky: they are not in the sky's picture, so its low sky is dimmed)
-    sky *= 0.35 + 0.65 * smoothstep( 0.0, 0.6, R.y );
-    float tight = mix( 1100.0, 90.0, distant );
-    float glint = pow( max( dot( R, uSunDir ), 0.0 ), tight ) * ( tight + 2.0 ) * 0.159;
-    vec3 spec = uSun * min( glint * F, 12.0 ) * step( 0.0, uSunDir.y );
+    // White only where it falls, in streaks drawn out downstream, and in the lee of what stands in it; and a few
+    // bubbles riding the threads of the current, which show it running even to somebody standing still
+    float net = mix( texture2D( uWaves, vec2( q1.x, q1.y * 0.35 ) * 0.55 ).a, texture2D( uWaves, vec2( q0.x, q0.y * 0.35 ) * 0.55 ).a, w0 );
+    float cover = white * 0.62 + collar( depth, dist ) * smoothstep( 0.15, 0.9, pace ) * 0.5;
+    float foam = smoothstep( 1.0 - cover, 1.25 - cover, net ) * sqrt( cover ) * 0.9;
+    float fleck = mix( texture2D( uWaves, q1 * 0.83 ).a, texture2D( uWaves, q0 * 0.83 ).a, w0 ) * smoothstep( 0.6, 0.75, seam );
+    foam = max( foam, smoothstep( 0.93, 0.99, fleck ) * uFoam * ( 1.0 - lost( foot, 0.83 * 3.0 ) ) ) * smoothstep( 0.0, 0.05, depth );
 
-    // the water itself: brown-green in the shallows, dark where deep, lit by the hour
-    vec3 tint = mix( ${v3(RIVER.shallow)}, ${v3(RIVER.deep)}, 1.0 - exp( -max( depth, 0.0 ) * 0.5 ) );
-    vec3 body = tint * ( fogColor * 0.9 + uSun * max( uSunDir.y, 0.0 ) * 0.12 );
-    float murk = 1.0 - exp( -max( depth, 0.0 ) / max( V.y, 0.06 ) * ${RIVER.murk.toFixed(3)} );
-
-    // foam: along the banks where it runs shallow over the stones, and white where it falls, carried downstream
-    float net = texture2D( uWaves, vec2( q.x, q.y - pace * 1.1 * uTime ) / 1.7 ).a * 0.6 + r1.a * 0.4;
-    float bank = 1.0 - smoothstep( 0.0, 0.22, depth );
-    // (white water in streaks along the way it runs, not a sheet: the net drawn out downstream)
-    float streak = texture2D( uWaves, vec2( q.x * 0.9, ( q.y - pace * 1.6 * uTime ) * 0.22 ) / 1.7 ).a;
-    float cover = bank * 0.65 + white * ( 0.2 + 0.5 * streak );
-    float foam = smoothstep( 1.0 - cover, 1.2 - cover, net ) * sqrt( cover ) * 0.85 * smoothstep( -0.05, 0.04, depth ) * ( 1.0 - 0.5 * distant );
-    vec3 froth = vec3( 0.74, 0.77, 0.76 ) * ( fogColor * 1.1 + uSun * max( uSunDir.y, 0.0 ) * 0.4 );
-
-    vec3 col = F * sky + spec + ( 1.0 - F ) * murk * body;
-    float a = F + ( 1.0 - F ) * murk;
-    col = mix( col, froth, foam );
-    a = mix( a, 1.0, foam );
-    // (thinning away into the lake or the sea it runs into; and nothing where the bank is over it)
-    col *= shown;
-    a *= shown;
-    if ( depth < -0.3 ) discard;
-
-    #ifdef USE_FOG
-      vec3 rd = -V;
-      float fogAmt = atmoFogAmount( cameraPosition, rd, dist );
-      col = col * ( 1.0 - fogAmt ) + atmoFogColor( rd ) * fogAmt * a;
-    #endif
-    gl_FragColor = vec4( clamp( col, 0.0, 32.0 ), clamp( a, 0.0, 1.0 ) );
-    if ( any( isnan( gl_FragColor ) ) ) gl_FragColor = vec4( 0.0 );
+    ${WATER_MAIN}
     #include <colorspace_fragment>
   }`;
-}

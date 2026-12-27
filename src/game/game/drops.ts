@@ -431,7 +431,7 @@ export const dropsMethods = {
   /** Graphics options from the Esc menu: applied at once, nothing needs a reload. */
   applyGraphics(this: Game, g: Graphics) {
     this.gfx = g;
-    const { r, atmo, veg, grass, buildings } = this.s;
+    const { r, atmo, veg, grass, buildings, strewn } = this.s;
     buildings.setDrawDistance(g.draw);
     r.applyQuality({ renderScale: g.scale, msaa: g.msaa, ao: g.ao !== 'off', aoHalfRes: g.ao === 'half' });
     // shadow map size per cascade, and how far from the camera shadows are drawn
@@ -448,6 +448,7 @@ export const dropsMethods = {
     const [detail, density] = { low: [0.45, 0.4], medium: [0.7, 0.5], high: [0.75, 0.5] }[g.foliage];
     veg.setDetail(detail);
     grass.setDensity(density);
+    strewn?.setDensity({ low: 0.35, medium: 0.7, high: 1 }[g.foliage]);
     grass.setShown(g.grass);
     audio.setVolume(g.volume);
   },
@@ -604,6 +605,9 @@ export const dropsMethods = {
    * everything behind it is played live. See src/game/menu-scenes.ts.)
    */
   afterBoot(this: Game) {
+    // (whatever of the world was put off because nobody starts by it, sent for ahead of the guns)
+    assets.up();
+    void this.buildRest();
     // (the shaders written while the game loaded, for the lamps lit and for the lamps out, are looked over now, behind the menu: see Renderer.lookOver)
     void this.s.r.lookOverAll();
     this.s.atmo.afterBoot();
@@ -611,8 +615,6 @@ export const dropsMethods = {
     // (the map's sheet printed behind the menu: printed during the loading screen it was a tenth of what the page did there,
     // for a map nobody opens before they are in. The owner, 2026-11-08: "people click off of the game before it even loads")
     this.map.ahead();
-    // (and whatever of the world was put off because nobody starts by it)
-    assets.up();
   },
 
   start(this: Game) {
@@ -621,6 +623,7 @@ export const dropsMethods = {
     let due = 0;
     const loop = (t: number) => {
       requestAnimationFrame(loop);
+      if (this.still) return;
       const limit = this.gfx.fpsLimit;
       if (limit > 0) {
         // frame limit: skip display refreshes until the next frame is due (1 ms of slack,

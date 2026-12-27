@@ -384,6 +384,16 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Changes made: Made at its true size; thinned for the rooms of the bunker; textures capped at 1024; geometry compressed.
 - "paper stack" made for ZONA with Higgsfield (image to 3D).
   Changes made: Made at its true size; thinned for the rooms of the bunker; textures capped at 1024; geometry compressed.
+- "Dry Branches Medium 01" (https://polyhaven.com/a/dry_branches_medium_01) by Poly Haven: CC0
+  Changes made: One branch of the set, stood thick end down and scaled to 1.75 m (scripts/stick-rod.mjs); textures re-encoded as WebP; geometry compressed.
+- "Carp" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Laid on its side, 46 cm long; textures re-encoded as WebP at 1024; geometry compressed.
+- "Mackerel" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Laid on its side, 34 cm long; textures re-encoded as WebP at 1024; geometry compressed.
+- "Earthworms" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Scaled to 10 cm across; textures re-encoded as WebP at 512; geometry compressed.
+- "Fishing float" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Scaled to 13 cm tall; textures re-encoded as WebP at 512; geometry compressed.
 - "Uaz-469" (https://skfb.ly/6x8RE) by Yo.Ri is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
   Changes made: Scaled to metres and turned to face the way the game drives; each wheel re-centred on its own middle; textures re-encoded as WebP; geometry compressed.
 - This work is based on "Crouch To Prone" (https://sketchfab.com/3d-models/crouch-to-prone-2f89619f6b994a61a7fa68be73085913) by TarkovMarck (https://sketchfab.com/Marck_TK) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

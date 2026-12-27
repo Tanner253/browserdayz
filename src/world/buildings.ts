@@ -23,7 +23,8 @@ import { castleLoot, castleProps } from '../sim/castle';
 import { CRATE_KINDS, SEARCHED_KINDS, markInside } from '../sim/storage';
 import { frameToWorld, planBasements, type RoomKind } from '../sim/basements';
 import { buildBasement, roomVolume, type Kit } from './basement-build';
-import { clearWaysOut, clearWells } from './ways-out';
+import { boxGeo } from './box-geo';
+import { beyond, clearWaysOut, clearWells } from './ways-out';
 import { cullBatch, letGoOnPhone } from './batch-cull';
 import { wearPiece, type WearFace, type WearHouse } from './wear-data';
 import { shellSkin } from './shell-skin';
@@ -329,22 +330,6 @@ float macroNoise( vec3 p ) {
 // ------------------------------------------------------------------ geometry helpers
 
 /** Box with UVs in metres (divided by tile), computed in the given frame so tiling is continuous. */
-function boxGeo(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, tile: number, frame: THREE.Matrix4) {
-  const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);
-  g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-  const pos = g.getAttribute('position');
-  const nrm = g.getAttribute('normal');
-  const uv = g.getAttribute('uv');
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-    const nx = Math.abs(nrm.getX(i)), ny = Math.abs(nrm.getY(i));
-    let u: number, v: number;
-    if (ny > 0.5) { u = x; v = z; } else if (nx > 0.5) { u = z; v = y; } else { u = x; v = y; }
-    uv.setXY(i, u / tile, v / tile);
-  }
-  g.applyMatrix4(frame);
-  return g;
-}
 
 /** A piece of boards has its grain along its length, whichever way it lies: a sill's ran across it, as its post's ran up. */
 function grain(g: THREE.BufferGeometry) {
@@ -717,6 +702,9 @@ export class Door {
 }
 
 // ------------------------------------------------------------------ system
+
+/** the stuffs seen from over the village, where the menu looks from: asked for at once (one left out of here is only asked for later, as it is drawn) */
+const FROM_THE_AIR = new Set(['old_linoleum_flooring_01', 'painted_plaster_wall', 'red_brick_03', 'wood_floor_worn', 'grey_plaster_02', 'clay_roof_tiles_02', 'white_bricks', 'weathered_plank_siding', 'corrugated_iron', 'grey_roof_tiles_02', 'rough_plaster_brick_02', 'bitumen', 'concrete_panels']);
 
 export class Buildings {
   lootPoints: LootPoint[] = [];
@@ -1223,7 +1211,9 @@ export class Buildings {
     const inBuilding = (x: number, z: number, but: BuildingPlot, margin: number) =>
       this.world.buildings.some((o) => {
         if (o === but) return false;
-        const [w, d] = BUILDING_FOOTPRINT[o.type], dx = x - o.x, dz = z - o.z, c = Math.cos(o.rot), s = Math.sin(o.rot);
+        const [w, d] = BUILDING_FOOTPRINT[o.type], dx = x - o.x, dz = z - o.z;
+        if (beyond(dx, dz, w / 2 + margin, d / 2 + margin)) return false;
+        const c = Math.cos(o.rot), s = Math.sin(o.rot);
         return Math.abs(dx * c - dz * s) < w / 2 + margin && Math.abs(dx * s + dz * c) < d / 2 + margin;
       });
     const lying = this.world.props.filter((q) => !q.far);
@@ -1348,7 +1338,9 @@ export class Buildings {
     const inBuilding = (x: number, z: number, pad: number) =>
       this.world.buildings.some((b) => {
         const [w, d] = BUILDING_FOOTPRINT[b.type];
-        const dx = x - b.x, dz = z - b.z, c = Math.cos(b.rot), s = Math.sin(b.rot);
+        const dx = x - b.x, dz = z - b.z;
+        if (beyond(dx, dz, w / 2 + pad, d / 2 + pad)) return false;
+        const c = Math.cos(b.rot), s = Math.sin(b.rot);
         return Math.abs(dx * c - dz * s) < w / 2 + pad && Math.abs(dx * s + dz * c) < d / 2 + pad;
       });
     // [kind, right, forward] in the site's own frame (forward = the way its doors face)
@@ -2986,7 +2978,9 @@ export class Buildings {
       m = new THREE.MeshStandardMaterial({ color: 0x1d2622, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.32, depthWrite: false, envMapIntensity: 1.6 });
     } else {
       const def = MATS[key];
-      const t = assets.pbr(def.tex);
+      // (its pictures when it is first drawn with, or once the menu is up, but for what the menu shows, which comes down
+      // while the houses are laid: ten megabytes of rooms the menu waited for and does not show, 2026-12-27)
+      const t = assets.pbr(def.tex, true, !FROM_THE_AIR.has(def.tex));
       m = new THREE.MeshStandardMaterial({
         map: t.map,
         normalMap: t.normalMap,
@@ -2998,6 +2992,11 @@ export class Buildings {
         color: def.color ?? 0xffffff,
       });
       if (def.gain) (m as THREE.MeshStandardMaterial).color.multiplyScalar(def.gain);
+      const mine = m;
+      m.onBeforeRender = () => {
+        for (const p of [t.map, t.normalMap, t.armMap]) assets.want(p);
+        delete (mine as { onBeforeRender?: unknown }).onBeforeRender;
+      };
     }
     // (Walls, floors and roofs are one picture each, laid over and over: on a wall forty metres long the same stain
     // came round every three, in rows. A slow change of tone across the world, different at every place, is put over
