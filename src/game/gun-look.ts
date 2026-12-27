@@ -200,7 +200,7 @@ const finish = /* glsl */ `
       // The hood is anodised. Keep the printed ink and recessed controls.
       // (the brown of its scuffs is a colour too: ink is only what is bright)
       float label = max(smoothstep(0.32, 0.6, gunY), smoothstep(0.55, 0.85, colour) * smoothstep(0.07, 0.16, gunY));
-      float coat = (0.019 + 0.013 * smoothstep(0.001, 0.069, gunY)) * (1.0 + 0.14 * grain.r);
+      float coat = (0.012 + 0.011 * smoothstep(0.001, 0.069, gunY)) * (1.0 + 0.14 * grain.r);
       diffuseColor.rgb = mix(vec3(0.90, 0.96, 1.0) * coat, gunBase, label);
       gunWear = gunSteel = 0.0;
       gunPlastic = 1.0;
