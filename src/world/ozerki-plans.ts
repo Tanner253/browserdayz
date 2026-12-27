@@ -26,6 +26,9 @@ export function boathousePlan(): Blueprint {
       { side: 'right', ext: 'boards_pale', int: 'planks', openings: [] },
     ],
     furniture: g.furniture, loot: g.loot,
+    // (steps down from its door, for the one that stands at a bank and not on a pier: at Ust'ye the door was over a metre
+    // up and nobody could get in. On a pier they are under its boards)
+    fittings: [{ level: 0, list: [0, 1, 2, 3].map((k) => ({ key: 'planks' as const, x0: -0.85, x1: 0.85, y0: -1.9, y1: -0.13 - k * 0.26, z0: k ? HD + 0.5 + k * 0.33 : HD + 0.12, z1: HD + 0.83 + k * 0.33 })) }],
     usage: ['Hunting'],
   };
 }
