@@ -7,6 +7,7 @@
 //   &who=2                         the figure in the middle one of the survivors' bodies (default 0)
 //   &ui=hud                        the hot bar at the foot of the screen, as in play
 //   &open=rack                     a Weapon Rack open beside them, a rifle and a pistol in its bays
+//   &ui=play, menu, pause, dead, map, ...  every other screen of the game: src/dev/sandbox-screens.ts
 //   &ui=settings                   Settings, Controls, the controller on and its buttons to be put on others (&pad=xbox)
 //   &ui=wheel                      the wheel on T (src/ui/radial.ts) by itself: window.wheel is it, to be pointed by a script
 //   &craft=1                       and the things crafting is made of in the pockets: dragged onto each other they open
@@ -25,6 +26,7 @@ import { STORE } from '../sim/build/upkeep';
 import { PIECES } from '../sim/build/pieces';
 import '../ui/style.css';
 import '../ui/hud.css';
+import '../ui/buttons.css';
 import { InventoryUI, type InvActions } from '../ui/inventory-ui';
 import { fitScreen, hotbarCells, type HotbarEntry } from '../ui/hud';
 import { Radial } from '../ui/radial';
@@ -60,7 +62,7 @@ const kitOf = (name: string | null) => KITS.find((k) => k.id === name) ?? KITS[0
  * the screen asked for, drawn over the sandbox; resolves once its pictures are in
  * @param renderer, env the sandbox's, for the survivor's picture in the middle of the inventory (the live figure is the game's)
  */
-export async function stageScreen(q: URLSearchParams, renderer: THREE.WebGLRenderer, env: THREE.Texture | null): Promise<Record<string, unknown>> {
+export async function stageScreen(q: URLSearchParams, renderer: THREE.WebGLRenderer | null, env: THREE.Texture | null): Promise<Record<string, unknown>> {
   const touch = q.get('touch') === '1';
   document.body.classList.toggle('touch', touch);
   // (the page scaled to the window as the game scales it)
@@ -93,6 +95,11 @@ export async function stageScreen(q: URLSearchParams, renderer: THREE.WebGLRende
   }
 
   const shown: Record<string, unknown> = { kit: kit.id };
+  // (the rest of the game's screens: the HUD in play, the menu, the map, a counter, ...: src/dev/sandbox-screens.ts)
+  if (await (await import('./sandbox-screens')).gameScreen(q.get('ui') ?? '', q, icons, entries(inv), ui)) {
+    await pictures(ui);
+    return shown;
+  }
   // (&ui=void: an admin whose void inventory is on, as the server says: the mark by the vitals, and the panel's switch)
   if (q.get('ui') === 'void') {
     await import('../ui/hud.css');
@@ -124,7 +131,7 @@ export async function stageScreen(q: URLSearchParams, renderer: THREE.WebGLRende
     return shown;
   }
   // (the portraits a list of people shows: src/dev/sandbox-heads.ts)
-  if (q.get('ui') === 'heads' && env) return { ...shown, ...(await (await import('./sandbox-heads')).stageHeads(q, renderer, env, ui)) };
+  if (q.get('ui') === 'heads' && env && renderer) return { ...shown, ...(await (await import('./sandbox-heads')).stageHeads(q, renderer, env, ui)) };
   if (q.get('ui') === 'wheel') {
     const hud = document.createElement('div');
     hud.id = 'hud';
@@ -133,6 +140,13 @@ export async function stageScreen(q: URLSearchParams, renderer: THREE.WebGLRende
     wheel.set(wheelEntries(wheelSlots()));
     hud.appendChild(wheel.el);
     (window as unknown as { wheel: Radial }).wheel = wheel;
+    // (&open=1: come out, a wedge pointed at, as it is with T held)
+    if (q.get('open')) {
+      const at: [number, number] = [0.5, -0.32];
+      wheel.open();
+      wheel.point(wheel.pickAt(at), at);
+      wheel.hub(wheelEntries(wheelSlots())[Math.max(0, wheel.pickAt(at))]?.label ?? '', '');
+    }
     return shown;
   }
   if (q.get('ui') === 'hud') {
@@ -261,7 +275,7 @@ export async function stageScreen(q: URLSearchParams, renderer: THREE.WebGLRende
   });
   // (the survivor, as the inventory shows them until the live figure is ready: the game's still picture, wearing the kit)
   // (the figure as the game draws it still: one of the survivors' bodies, &who=0..3, the first unsaid)
-  if (env) screen.doll = await renderDoll(renderer, env, lookFor('Stage'), Object.values(inv.slots).flatMap((it) => (it ? [wornKey(it)] : [])), undefined, false, +(q.get('who') ?? 0));
+  if (env && renderer) screen.doll = await renderDoll(renderer, env, lookFor('Stage'), Object.values(inv.slots).flatMap((it) => (it ? [wornKey(it)] : [])), undefined, false, +(q.get('who') ?? 0));
   screen.open(vicinity, opened ?? body, freshVitals());
   if (claim) {
     const panel = document.createElement('div');
