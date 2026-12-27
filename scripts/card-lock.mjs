@@ -15,11 +15,20 @@ const read = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } cat
 /** waits until no other headless run holds the card, then holds it until this process ends */
 export async function takeCard(label) {
   if (process.env.PLAY_LOCK === '0') return;
+  // (PLAY_SLOTS=2: a run that only takes pictures may share the card with one other, 2026-12-27, several hands at work
+  // on the look at once: whichever of the two places comes free first. Its frame times mean nothing; a run that measures
+  // leaves it unset and waits for the first place, which is no promise that the second is empty.)
+  if (process.env.PLAY_SLOTS === '2') {
+    for (;;) {
+      for (const f of [LOCK, LOCK + '2']) if (await takeLock(f, label, 'the graphics card', '', true)) return;
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  }
   return takeLock(LOCK, label, 'the graphics card', ' (PLAY_LOCK=0 runs alongside)');
 }
 
 /** the same wait for any one-at-a-time thing (test-all: two suites at once share ports and hang) */
-export async function takeLock(LOCK, label, what, hint = '') {
+export async function takeLock(LOCK, label, what, hint = '', once = false) {
   let told = 0;
   for (;;) {
     const at = Date.now();
@@ -30,7 +39,7 @@ export async function takeLock(LOCK, label, what, hint = '') {
         if (held?.pid === process.pid) fs.writeFileSync(LOCK, JSON.stringify({ ...held, at: Date.now() }));
       }, BEAT_MS).unref();
       process.on('exit', () => { if (read(LOCK)?.pid === process.pid) try { fs.rmSync(LOCK); } catch { /* gone */ } });
-      return;
+      return true;
     } catch (e) {
       if (e.code !== 'EEXIST') throw e;
     }
@@ -42,6 +51,7 @@ export async function takeLock(LOCK, label, what, hint = '') {
       if (JSON.stringify(read(LOCK)) === JSON.stringify(held)) try { fs.rmSync(LOCK); } catch { /* taken already */ }
       continue;
     }
+    if (once) return false;
     if (held && at - told > 30_000) {
       told = at;
       console.log(`waiting for ${what}: ${held.label} (pid ${held.pid}) has had it ${Math.round((at - held.since) / 1000)} s${hint}`);
