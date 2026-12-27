@@ -201,7 +201,7 @@ export class BigMap {
     this.next = step > 0 ? WAY[step] : null;
     if (this.next === was) return;
     this.dirty = true;
-    const box = this.root.querySelector<HTMLElement>('.hm-way');
+    const box = this.root.querySelector<HTMLElement>('.hm-down');
     if (!box) return;
     box.hidden = !this.next;
     box.innerHTML = `<b>The way down</b>${WAY.map((w, k) => `<p class="${k < step ? 'done' : k === step ? 'now' : ''}">${w.say}</p>`).join('')}`;
@@ -688,7 +688,7 @@ export class BigMap {
           </div>
           <div class="hm-tip" hidden></div></div>
         <div class="hm-key"></div>
-        <div class="hm-way" hidden></div>
+        <div class="hm-down" hidden></div>
       </div>`;
     this.view = this.root.querySelector('canvas')!;
     this.g = this.view.getContext('2d')!;

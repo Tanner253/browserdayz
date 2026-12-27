@@ -1,0 +1,169 @@
+/* What lies over the eyes: a scope, a hit, blood on the glass, the gas and a mask. (Part of ../hud.css, which says their order.) */
+
+.hud-scope {
+  position: absolute;
+  inset: 0;
+  /* the scope ring is sized against the real window, not the scaled HUD */
+  zoom: calc(1 / var(--ui-zoom, 1));
+  display: none;
+  background: radial-gradient(circle at 50% 50%, transparent 0, transparent 38vmin, #000 38.3vmin);
+}
+.hud-scope.show { display: block; animation: scope-in 0.16s ease-out; }
+/* (the eyepiece's black at the eye, then the view in it: no cut from the rifle coming up to the ring) */
+@keyframes scope-in { from { opacity: 0; } }
+.hud-scope svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 77vmin;
+  height: 77vmin;
+  transform: translate(-50%, -50%);
+}
+
+.hud-damage {
+  position: absolute;
+  inset: 0;
+  opacity: var(--hurt, 0);
+  background: radial-gradient(ellipse at center, transparent 45%, rgba(120, 0, 0, 0.55) 100%);
+}
+/* (near death the edges beat, 0.35 over the flash of a hit, by 0.15 either way, once in 1.9 s: run by the card) */
+.hud-damage.low { animation: hurtlow 1.885s infinite; }
+@keyframes hurtlow {
+  0% { opacity: min(1, calc(var(--hurt, 0) + 0.35)); animation-timing-function: ease-out; }
+  25% { opacity: min(1, calc(var(--hurt, 0) + 0.5)); animation-timing-function: ease-in; }
+  50% { opacity: min(1, calc(var(--hurt, 0) + 0.35)); animation-timing-function: ease-out; }
+  75% { opacity: min(1, calc(var(--hurt, 0) + 0.2)); animation-timing-function: ease-in; }
+  100% { opacity: min(1, calc(var(--hurt, 0) + 0.35)); }
+}
+/* An open wound. Blood lands on the glass and runs; the edges of the view beat, faintly for a wound in a limb and
+   plainly for three in the body; and a line over the hotbar says what to press. (How bad it is and how long there
+   is, which that line also said, the badge beside the blood says now: the end of this file.) */
+.hud-bleedfx {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.5s;
+  background:
+    radial-gradient(ellipse at 50% 50%, transparent 62%, rgba(120, 0, 0, 0.36) 100%),
+    radial-gradient(circle at 0% 100%, rgba(100, 0, 0, 0.4), transparent 30%),
+    radial-gradient(circle at 100% 100%, rgba(100, 0, 0, 0.4), transparent 30%);
+}
+/* (a layer of its own only while it beats: as one always, over the whole screen and the game's picture under it, it cost
+   every frame, hurt or not, the fps players lost with the fight-stutter fix of 2026-10-17) */
+.hud-bleedfx.show { animation: bleedfx 1.15s ease-in-out infinite; will-change: opacity; }
+.hud-bleedfx.show[data-lvl="1"] { animation-name: bleedfx1; animation-duration: 1.5s; }
+.hud-bleedfx.show[data-lvl="3"] { animation-duration: 0.85s; }
+@keyframes bleedfx { 0%, 100% { opacity: 0.3; } 10% { opacity: 0.85; } 26% { opacity: 0.45; } 38% { opacity: 0.75; } 60% { opacity: 0.3; } }
+@keyframes bleedfx1 { 0%, 100% { opacity: 0.12; } 12% { opacity: 0.42; } 40% { opacity: 0.2; } }
+.hud-blooddrops { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.hud-blooddrops i {
+  position: absolute;
+  opacity: 0;
+  background: center / contain no-repeat;
+  transform: rotate(var(--turn)) scaleX(var(--flip));
+}
+.hud-blooddrops i.on { animation: blooddrop var(--life) cubic-bezier(0.25, 0, 0.6, 1) forwards; will-change: transform, opacity; }
+/* (it lands, spreads a little, hangs, and runs down the glass as it thins) */
+@keyframes blooddrop {
+  0% { opacity: 0; transform: translateY(0) rotate(var(--turn)) scale(calc(0.4 * var(--flip)), 0.4); }
+  4% { opacity: 0.95; transform: translateY(0) rotate(var(--turn)) scale(calc(1.06 * var(--flip)), 1.06); }
+  10% { transform: translateY(0) rotate(var(--turn)) scale(var(--flip), 1); }
+  55% { opacity: 0.88; }
+  100% { opacity: 0; transform: translateY(var(--run)) rotate(var(--turn)) scale(calc(0.97 * var(--flip)), 1.12); }
+}
+.hud-bleed {
+  position: absolute;
+  left: 50%;
+  bottom: 118px;
+  transform: translateX(-50%);
+  display: none;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 16px 8px 13px;
+  white-space: nowrap;
+  font-size: var(--t3);
+  color: #ffdcd5;
+  background: rgba(46, 8, 5, 0.86);
+  border-left: 0;
+  text-shadow: none;
+  isolation: isolate;
+  border-radius: var(--radius);
+  font-weight: 500;
+}
+/* (its beat is the brighter red laid over it and faded in and out, which the card does by itself: the colour itself
+   beating was the page drawn again every frame of a wound, 2026-10-18) */
+.hud-bleed::before { content: ''; position: absolute; inset: 0; z-index: -1; background: rgba(128, 22, 14, 0.85); opacity: 0; animation: bleedline 1.15s ease-in-out infinite; border-radius: var(--radius); }
+.hud-bleed.show { display: flex; }
+.hud-bleed svg { width: 22px; height: 22px; color: #ff5a44; flex: none; animation: pulse 0.9s infinite; }
+/* little blood and no wound: the same line, calmer */
+.hud-bleed.low { animation: none; background: var(--panel-2); color: var(--ink); }
+.hud-bleed.low svg { animation: none; color: var(--danger); }
+.hud-bleed kbd {
+  margin-right: 8px;
+  color: #2a0805;
+  background: #ffc9bf;
+  border-color: transparent;
+}
+@keyframes bleedline { 0%, 100% { opacity: 0; } 10% { opacity: 1; } 38% { opacity: 0.7; } }
+
+.hud-hitdir {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 300px;
+  height: 300px;
+  opacity: 0;
+}
+.hud-hitdir i {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 110px;
+  height: 26px;
+  margin-left: -55px;
+  border-radius: 55px 55px 0 0 / 26px 26px 0 0;
+  background: radial-gradient(ellipse at 50% 100%, transparent 55%, rgba(255, 60, 40, 0.85) 62%, transparent 100%);
+}
+.hud-hitdir.show { animation: hitdir 1.1s ease-out forwards; }
+@keyframes hitdir { 0% { opacity: 1; } 60% { opacity: 0.8; } 100% { opacity: 0; } }
+
+/* binoculars: the scope's dark surround, without its reticle */
+.hud-scope.glass svg g { display: none; }
+.hud-scope .ret { display: none; }
+.hud-scope[data-ret='pu'] .ret-pu, .hud-scope[data-ret='mildot'] .ret-mildot, .hud-scope[data-ret='pso'] .ret-pso, .hud-scope[data-ret='elcan'] .ret-elcan { display: inline; }
+.hud-scope.glass[data-ret] .ret { display: none; }
+/* the range and the turn under the ring, in the black: bright on it, to be read at a glance */
+/* the breath to hold, under the readout: a bar that empties while it is held, and the key (src/game/weapons.ts BREATH).
+   Held, the ring opens a touch: the scope "focuses" (the owner: "to make the reticle focus") */
+.hud-scope .scope-breath { position: absolute; left: 50%; top: calc(50% + 44.5vmin); transform: translateX(-50%); display: flex; gap: 1.6vmin; align-items: center; font: 500 2.3vmin/1 var(--font); font-variant-numeric: tabular-nums; color: var(--ink-dim); letter-spacing: 0.04em; text-transform: uppercase; }
+.hud-scope .scope-breath i { width: 16vmin; height: 0.5vmin; background: linear-gradient(90deg, #c9f5a4 calc(var(--left, 1) * 100%), rgba(var(--ink-rgb), 0.2) 0); }
+.hud-scope.glass .scope-breath { display: none; }
+.hud-scope.steady { background: radial-gradient(circle at 50% 50%, transparent 0, transparent 39.2vmin, #000 39.5vmin); }
+.hud-scope .scope-read {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 40vmin);
+  transform: translateX(-50%);
+  display: flex;
+  gap: 3vmin;
+  align-items: baseline;
+  font: 600 3.6vmin/1 var(--font);
+  font-variant-numeric: tabular-nums;
+  color: #c9f5a4;
+  text-shadow: none;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.hud-scope .scope-read .sr-zoom { color: #e8e4d8; font-size: 2.6vmin; }
+.hud-scope.glass .scope-read { display: none; }
+
+/* the gas: green in at the edges of the eyes as the lungs fill with it (what is being breathed is a badge beside the survivor's health: the end of this file) */
+.hud-gas { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 50%, rgba(150, 170, 40, 0) 28%, rgba(120, 140, 28, 0.42) 68%, rgba(64, 78, 12, 0.85) 100%); }
+/* a gas mask from inside: the world through its two round eyepieces, their rims dark at the corners of the eyes */
+.hud-mask { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.4s; background: #060806;
+  -webkit-mask-image: radial-gradient(ellipse 36% 56% at 30% 50%, transparent 70%, #000 100%), radial-gradient(ellipse 36% 56% at 70% 50%, transparent 70%, #000 100%);
+  mask-image: radial-gradient(ellipse 36% 56% at 30% 50%, transparent 70%, #000 100%), radial-gradient(ellipse 36% 56% at 70% 50%, transparent 70%, #000 100%);
+  -webkit-mask-composite: source-in; mask-composite: intersect; }
+.hud-mask.on { opacity: 0.86; }
+/* (what is felt lies on the view and under the words: over them it tinted the ammunition and the chat past reading) */
+.hud-damage, .hud-bleedfx, .hud-blooddrops { z-index: -1; }

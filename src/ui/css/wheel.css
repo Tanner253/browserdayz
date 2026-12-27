@@ -1,0 +1,130 @@
+/* The wheel (hold T), and any other like it. (Part of ../hud.css, which says their order.) */
+
+/* A radial menu (src/ui/radial.ts): the wheel on T, and any other. It opens out of the middle with its wedges coming one
+   after another; the one pointed at is lit, stands out from the rest, and the bar round the rim turns to it; what is
+   chosen flashes as the wheel goes (the owner, 2026-10-24: "clean smooth animations and responsive fresh feedback").
+   Its size is its own box's (--d, set by whoever places it). */
+.radial {
+  --d: 420px;
+  width: var(--d);
+  height: var(--d);
+  opacity: 0;
+  transform: scale(0.86);
+  transition: opacity 0.12s ease-out, transform 0.12s ease-out;
+  pointer-events: none;
+}
+.radial.show { opacity: 1; transform: none; transition: opacity 0.14s ease-out, transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.25); }
+/* (going with a choice: a breath while the chosen one flashes, then out; hud.ts and radial.ts wait GONE for it) */
+.radial.closing.picked { transform: scale(1.04); transition: opacity 0.2s 0.1s ease-in, transform 0.3s ease-out; }
+.radial-svg, .radial svg { width: 100%; height: 100%; overflow: visible; }
+/* (an SVG's own box is placed at its origin, which is the wheel's middle: so that is where things turn and grow from) */
+.radial g {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  opacity: 0;
+  transform: scale(0.82);
+  transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.2), opacity 0.12s ease-out;
+}
+/* (each wedge comes out a little after the one before it, round the wheel) */
+.radial.show g { opacity: 1; transform: none; transition-delay: calc(var(--i, 0) * 9ms); }
+.radial g { color: var(--ink); }
+.radial .radial-wedge { fill: rgba(var(--dark-rgb), 0.74); stroke: var(--line); stroke-width: 1; transition: fill 0.09s ease-out, stroke 0.09s; }
+/* an icon drawn as strokes (radial.ts ICONS): in the colour of its words */
+.radial-ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: stroke 0.09s; }
+/* (a picture of a thing, on a light disc so that a dark one reads on a dark wedge) */
+.radial-pic { fill: rgba(var(--ink-rgb), 0.16); stroke: none; }
+.radial g.on .radial-pic { fill: rgba(var(--ink-rgb), 0.5); }
+.radial text {
+  fill: var(--ink);
+  font: 600 15px var(--font);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  text-anchor: middle;
+  dominant-baseline: central;
+  transition: fill 0.09s;
+}
+.radial g.keeps { color: var(--ink-dim); }
+.radial g.keeps text { fill: var(--ink-dim); font-style: italic; }
+.radial g.dim { opacity: 0.4; }
+.radial.closing g.chosen { opacity: 1; }
+.radial g.held { color: var(--accent); }
+.radial g.held .radial-wedge { stroke: var(--accent); stroke-width: 2; }
+.radial g.held text { fill: var(--accent); }
+/* the one pointed at: lit, and out from the others towards the rim */
+.radial.show g.on, .radial.closing g.on { transform: translate(var(--ox), var(--oy)) scale(1.02); transition-delay: 0s; }
+.radial g.on { color: var(--on-accent); }
+.radial g.on .radial-wedge { fill: var(--accent); stroke: #fbeec6; stroke-width: 1.5; }
+.radial g.on text { fill: var(--on-accent); }
+/* Cancel, always the bottom of the outer ring: red when pointed at */
+.radial g.cancel .radial-wedge { fill: rgba(44, 17, 14, 0.8); }
+.radial g.cancel.on { color: #fff1ec; }
+.radial g.cancel.on .radial-wedge { fill: #b8493a; stroke: #f0b2a4; }
+.radial g.cancel.on text { fill: #fff1ec; }
+.radial.on-cancel .radial-bar { stroke: #d86a58; }
+/* the one chosen: a flash of light as the wheel goes */
+.radial g.chosen .radial-wedge { animation: radial-chosen 0.3s ease-out; }
+.radial g.cancel.chosen .radial-wedge { animation: none; }
+@keyframes radial-chosen { 0% { fill: #fff6d8; } 100% { fill: var(--accent); } }
+/* the bar round the rim: turned to whichever is lit, the short way round */
+.radial-bar {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  transform-box: view-box;
+  transform-origin: 0 0;
+  transform: rotate(var(--turn, 0deg));
+  opacity: 0;
+  transition: transform 0.13s cubic-bezier(0.25, 0.8, 0.3, 1), opacity 0.1s;
+}
+.radial.picked .radial-bar { opacity: 1; }
+.radial-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5);
+  /* --x and --y: where the pointer is from the middle, -1..1; it goes out over the rings, so that which ring is picked can be seen */
+  transform: translate(calc(var(--x, 0) * var(--d) * 0.466), calc(var(--y, 0) * var(--d) * 0.466));
+  transition: transform 0.05s linear;
+}
+/* (the hub has the wedges' own dark behind it: over a bright sky its words could not be read) */
+.radial::before { content: ''; position: absolute; left: 50%; top: 50%; width: calc(var(--d) * 0.222); height: calc(var(--d) * 0.222); margin: calc(var(--d) * -0.111) 0 0 calc(var(--d) * -0.111); border-radius: 50%; background: rgba(var(--dark-rgb), 0.72); }
+/* (the words in it grow with the wheel) */
+.radial-hub {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--d) * 0.2);
+  margin-left: calc(var(--d) * -0.1);
+  transform: translateY(calc(var(--d) * 0.018));
+  white-space: nowrap;
+  text-align: center;
+  text-transform: uppercase;
+  text-shadow: var(--shade);
+  line-height: 1.15;
+}
+.radial-hub b { display: block; font-size: calc(var(--d) * 0.025); letter-spacing: 0.06em; color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
+.radial-hub b.pop { animation: radial-pop 0.16s ease-out; }
+@keyframes radial-pop {
+  0% { opacity: 0.2; transform: translateY(4px) scale(0.92); }
+  100% { opacity: 1; transform: none; }
+}
+.radial-hub span { display: block; font-size: calc(var(--d) * 0.017); letter-spacing: 0.08em; color: var(--ink-dim); }
+/* a line under the wheel for what does not fit in its hub (the building plan's costs), one line, never over the wedges */
+.radial-foot { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 8px); white-space: nowrap; font-size: calc(var(--d) * 0.024); letter-spacing: 0.05em; color: var(--ink); text-shadow: 0 1px 3px #000c; pointer-events: none; }
+.radial-foot:empty { display: none; }
+
+/* the wheel (hold T): what to call out, and what to do with the body */
+.hud-wheel {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  /* a good third of the height of the screen, whatever the screen */
+  --d: clamp(380px, 58vh, 640px);
+  margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
+}
