@@ -194,6 +194,8 @@ async function boot() {
   // visit (src/world/load-world.ts; from the performance branch of 2026-10-15). Where a worker cannot be had, the
   // page makes it a stage at a time, as it did.
   const worldReady = loadWorld();
+  // (the lists of files and the physics asked for before the page is busy making the renderer)
+  const listed = Promise.all([physics.init(), assets.init()]);
   rush(true);
   stage('renderer');
   // (a phone starts at its own settings: at the renderer's full ones, the whole start was drawn into buffers of four
@@ -213,7 +215,8 @@ async function boot() {
   assets.strips = new Strips(r.renderer);
   assets.onProgress = (d, t) => screen.files(d, t);
   stage('assets');
-  await Promise.all([physics.init(), assets.init()]);
+  await listed;
+  void assets.ahead();
 
   stage('world');
   await frame();
@@ -410,7 +413,20 @@ async function boot() {
   // (what the first picture shows is all there: its files here, its shaders made. Ten seconds of it at most was too few: the menu came
   // up with no ground under the village, 2026-12-27. A minute is for a card that never says)
   stage('the first picture');
-  if (!QUICK) for (const t0 = performance.now(), from = r.shaders.frames; (r.shaders.frames < from + 3 || r.shaders.waiting || !assets.quiet) && !document.hidden && performance.now() - t0 < 60_000; ) await frame();
+  // (One frame, and then none until what it lacked is made: drawn over and over meanwhile, the village kept the processor from
+  // the card's own workers, who were making the shaders it waited for)
+  if (!QUICK) {
+    const t0 = performance.now(), from = r.shaders.frames, go = () => !document.hidden && performance.now() - t0 < 60_000;
+    while ((r.shaders.frames < from + 3 || r.shaders.waiting || !assets.quiet) && go()) {
+      await frame();
+      const n = r.shaders.lacking;
+      if (!n) continue;
+      performance.mark(`shaders lacking: ${n} of ${r.renderer.info.programs?.length}`);
+      game.still = true;
+      while (r.shaders.lacking && go()) await new Promise((next) => setTimeout(next, 60));
+      game.still = false;
+    }
+  }
   r.shaders.unhurried = false;
   rush(false);
   game.afterBoot();

@@ -16,6 +16,16 @@ const CHANGES: [string, string][] = [
     'if ( _this.mayDraw !== undefined && program.used !== true && _this.mayDraw( program, scene ) === false ) return null;\n\n\t\t\tconst p_uniforms = program.getUniforms(),\n\t\t\t\tm_uniforms = materialProperties.uniforms;',
   ],
   ['const program = setProgram( camera, scene, geometry, material, object );', 'const program = setProgram( camera, scene, geometry, material, object );\n\n\t\t\tif ( program === null ) return;'],
+  // The world is gone through once for what throws a shadow, and each of the sun's maps then draws from that list. three
+  // goes through the whole of it again for every map, two thousand things for three hundred (2026-12-27: the longest of
+  // its own functions in a frame of the village). The same things, in the same order.
+  ['\t\tconst typeChanged = _previousType !== this.type;\n', '\t\tconst typeChanged = _previousType !== this.type;\n\t\tlet casters = null;\n'],
+  ['\t\t\t\trenderObject( scene, camera, shadowCamera, light, this.type );\n', '\t\t\t\tif ( casters === null ) gatherCasters( scene, camera, this.type, casters = [] );\n\n\t\t\t\tfor ( let k = 0; k < casters.length; k ++ ) renderObject( casters[ k ], camera, shadowCamera, light, this.type );\n'],
+  [
+    '\tfunction renderObject( object, camera, shadowCamera, light, type ) {\n\n\t\tif ( object.visible === false ) return;\n\n\t\tconst visible = object.layers.test( camera.layers );\n\n\t\tif ( visible && ( object.isMesh || object.isLine || object.isPoints ) ) {\n',
+    '\tfunction gatherCasters( object, camera, type, into ) {\n\n\t\tif ( object.visible === false ) return;\n\n\t\tif ( ( object.castShadow || ( object.receiveShadow && type === VSMShadowMap ) ) && ( object.isMesh || object.isLine || object.isPoints ) && object.layers.test( camera.layers ) ) into.push( object );\n\n\t\tconst children = object.children;\n\n\t\tfor ( let i = 0, l = children.length; i < l; i ++ ) gatherCasters( children[ i ], camera, type, into );\n\n\t}\n\n\tfunction renderObject( object, camera, shadowCamera, light, type ) {\n\n\t\t{\n',
+  ],
+  ['\t\tconst children = object.children;\n\n\t\tfor ( let i = 0, l = children.length; i < l; i ++ ) {\n\n\t\t\trenderObject( children[ i ], camera, shadowCamera, light, type );\n\n\t\t}\n', ''],
 ];
 
 /**
@@ -25,7 +35,7 @@ const CHANGES: [string, string][] = [
  */
 export function oneShaderBothSides(): Plugin {
   return {
-    name: 'three-as-the-game-needs-it-2',
+    name: 'three-as-the-game-needs-it-3',
     enforce: 'pre',
     transform(code, id) {
       if (!THREE_FILE.test(id)) return null;

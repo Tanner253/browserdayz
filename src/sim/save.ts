@@ -48,10 +48,3 @@ export function writeSave(d: SaveData) {
   }
 }
 
-export function clearSave() {
-  try {
-    localStorage.removeItem(KEY);
-  } catch {
-    /* ignore */
-  }
-}

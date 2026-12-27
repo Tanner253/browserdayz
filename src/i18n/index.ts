@@ -61,8 +61,6 @@ export function tr(text: string): string {
   }
   return out;
 }
-/** A string of the code's own, for what never reaches the page's text (a canvas): `t('{0} left', n)`. */
-export const t = (text: string, ...parts: (string | number)[]) => tr(text).replace(/\{(\d+)\}/g, (_, i) => String(parts[Number(i)] ?? ''));
 
 const held = (n: Node) => !n.parentElement || n.parentElement.closest('[data-raw],script,style,textarea') !== null;
 /** A word with two meanings in English has a line for each ('Back|slot'), and the element it stands in says which (data-sense). */

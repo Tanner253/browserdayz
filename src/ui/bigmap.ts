@@ -911,8 +911,7 @@ export class BigMap {
   }
 
   /** how far off it can be put: 1 is the square (the map as it was, where it opens), less the whole world, the ground west of the square in it */
-  private farthest() {
-    const W = this.view.width, H = this.view.height;
+  private farthest(W = this.view.width, H = this.view.height) {
     return Math.min(1, Math.min(W / (WORLD_X1 - WORLD_X0), H / (WORLD_Z1 - WORLD_Z0)) / (Math.min(W, H) / (2 * SQUARE_HALF)));
   }
 
@@ -1036,7 +1035,7 @@ export class BigMap {
         this.sheet = step.value;
         this.press = null;
         this.dirty = true;
-        return;
+        return void this.wordsAhead();
       }
     })();
   }
@@ -1303,6 +1302,34 @@ export class BigMap {
   /** how wide each word is as it is written: measured once, not for every drawing of the sheet, which is every frame it is walked with */
   private widths = new Map<string, number>();
 
+  private wide(s: string, size: number, weight: number, spacing: number, u: number) {
+    const key = `${weight}|${size * u}|${spacing}|${s}`, had = this.widths.get(key), g = this.g;
+    if (had !== undefined) return had;
+    g.font = `${weight} ${Math.round(size * u)}px 'Barlow Condensed', 'Bahnschrift', sans-serif`;
+    g.letterSpacing = `${(size * u * spacing).toFixed(1)}px`;
+    const w = g.measureText(s).width;
+    g.letterSpacing = '0px';
+    if (this.widths.size > 4000) this.widths.clear();
+    this.widths.set(key, w);
+    return w;
+  }
+
+  /**
+   * The words the map opens with, measured before anybody opens it: 44 ms of the 139 its first opening stood still for
+   * (2026-12-27). The names are laid once as if it were open, their widths guessed, for the list of what will be asked.
+   */
+  private async wordsAhead() {
+    await document.fonts?.ready;
+    const u = Math.min(2, window.devicePixelRatio || 1), W = window.innerWidth * u, H = window.innerHeight * u, zoom = this.zoom || this.farthest(W, H);
+    const k = (Math.min(W, H) / (2 * SQUARE_HALF)) * zoom, asked = new Map<string, [string, number, number, number]>();
+    const measure = (s: string, size: number, weight: number, spacing: number) => (asked.set(`${weight}|${size}|${spacing}|${s}`, [s, size, weight, spacing]), s.length * size * u * 0.5);
+    layNames({ spots: this.spots, regions: REGIONS, gases: this.gases, sx: (x) => W / 2 + (x - this.at.x) * k, sy: (z) => H / 2 + (z - this.at.z) * k, W, H, u, k, zoom, touch: TOUCH, names: this.shown.names, taken: [], measure });
+    for (const [s, size, weight, spacing] of asked.values()) {
+      await breathe();
+      this.wide(s, size, weight, spacing, u);
+    }
+  }
+
   /** @param yaw the way the player faces, radians (0 = north, turning left is positive) */
   update(x: number, z: number, yaw: number) {
     if (!this.open || !this.sheet) return;
@@ -1390,17 +1417,7 @@ export class BigMap {
       g.fillText(s, px, py);
       g.letterSpacing = '0px';
     };
-    const measure = (s: string, size: number, weight: number, spacing: number) => {
-      const key = `${weight}|${size * u}|${spacing}|${s}`, had = this.widths.get(key);
-      if (had !== undefined) return had;
-      g.font = `${weight} ${Math.round(size * u)}px 'Barlow Condensed', 'Bahnschrift', sans-serif`;
-      g.letterSpacing = `${(size * u * spacing).toFixed(1)}px`;
-      const w = g.measureText(s).width;
-      g.letterSpacing = '0px';
-      if (this.widths.size > 4000) this.widths.clear();
-      this.widths.set(key, w);
-      return w;
-    };
+    const measure = (s: string, size: number, weight: number, spacing: number) => this.wide(s, size, weight, spacing, u);
     // (the scale's bar: a round number of metres, about a hand's width of the picture)
     const want = (170 * u) / k, metres = [10, 20, 50, 100, 200, 500, 1000].reduce((p, q) => (Math.abs(q - want) < Math.abs(p - want) ? q : p)), bar = metres * k;
     // Where every name goes, none on another nor under what is over the sheet (layNames): the title, the compass, the

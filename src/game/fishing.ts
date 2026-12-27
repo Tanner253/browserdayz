@@ -17,6 +17,8 @@ import type { Game } from './game';
 
 /** seconds a throw takes (the float leaves the rod LEAVES of the way through it), and the winding in of a line */
 const THROW = 1.05, LEAVES = 0.52, WIND = 1.1;
+/** a fish fights: longer to wind in than a bare float, and it hangs at the tip a moment to be looked at */
+const FIGHT = 2.2, HANGS = 1.1;
 /** points along a line drawn, and how much of a float stands under the water */
 // (the float is drawn half as big again as it is: at eight metres its orange tip was three pixels)
 const POINTS = 20, DRAUGHT = 0.085, BIG = 1.6;
@@ -46,7 +48,7 @@ export class Fishing {
   private float: THREE.Object3D | null = null;
   private reelT = 0;
   private time = 0;
-  private stuff = new THREE.LineBasicMaterial({ color: 0xcfd3cc, transparent: true, opacity: 0.6 });
+  private stuff = new THREE.LineBasicMaterial({ color: 0x9da199, transparent: true, opacity: 0.8 });
 
   constructor(private g: Game, private waters: Waters | undefined, private ground: (x: number, z: number) => number) {
     g.fishing = this;
@@ -228,7 +230,7 @@ export class Fishing {
     const r = g.remotes.get(by);
     if (!r?.alive) return null;
     const s = this.seen.get(by)!, dx = s.at.x - r.pos.x, dz = s.at.z - r.pos.z, d = Math.hypot(dx, dz) || 1;
-    return _tip.set(r.pos.x + (dx / d) * 1.1, r.pos.y + 2.2, r.pos.z + (dz / d) * 1.1);
+    return _tip.set(r.pos.x + (dx / d) * 0.45, r.pos.y + 2.6, r.pos.z + (dz / d) * 0.45);
   }
 
   update(dt: number) {
@@ -252,7 +254,7 @@ export class Fishing {
     }
     const own = this.seen.get(this.me);
     rod.out = !!own && own.k !== 'wait';
-    rod.reel = own?.k === 'in';
+    rod.reel = own?.k === 'in' && own.t < (own.fish ? FIGHT : WIND);
     rod.pull = !own ? 0 : own.k === 'bite' ? 0.28 + 0.16 * Math.sin(this.time * 17) : own.k === 'in' ? (own.fish ? 0.62 + 0.16 * Math.sin(this.time * 11) : 0.16) : own.k === 'lie' ? 0.03 : 0;
     if (rod.reel && (this.reelT -= dt) < 0) {
       this.reelT = 0.055;
@@ -299,7 +301,7 @@ export class Fishing {
       }
     } else {
       // wound in: across the water first, and up to the rod at the end
-      const k = Math.min(1, s.t / WIND), e = k * k * (3 - 2 * k);
+      const wind = s.fish ? FIGHT : WIND, k = Math.min(1, s.t / wind), e = k * k * (3 - 2 * k);
       s.now.lerpVectors(s.from, tip, e);
       if (e < 0.75) s.now.y = s.at.y + (s.fish ? 0.02 : -0.02) + Math.max(0, e - 0.5) * (tip.y - s.at.y) * 2 * (e - 0.5);
       if ((s.gulp += dt) > 0.12 && e < 0.7) {
@@ -313,7 +315,7 @@ export class Fishing {
         const swim = e < 0.7 ? 1 : 0;
         s.fish.rotation.set(swim * 1.2, Math.atan2(tip.x - s.now.x, tip.z - s.now.z), Math.sin(this.time * 24) * 0.3, 'YXZ');
       }
-      if (k >= 1 && s.t > WIND + (s.fish ? 0.55 : 0)) return this.forget(by);
+      if (k >= 1 && s.t > wind + (s.fish ? HANGS : 0)) return this.forget(by);
     }
     s.float.position.copy(s.now);
     // the line, slack between the tip and the float and lying on the water where it would hang through it

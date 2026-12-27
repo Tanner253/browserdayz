@@ -35,11 +35,11 @@ import '../sim/emotes';
 import '../sim/save';
 import { Net, playerName, publicId, serverStatus, setPlayerName } from '../net/client';
 import { onLang } from '../i18n';
-import { crateId, type EspRow, type ZedSpot } from '../net/protocol';
+import { crateId } from '../net/protocol';
 import { FURNITURE, storageId } from '../sim/storage';
 import { CARRY_LIMIT, Player } from './player';
 import '../sim/blood';
-import { Avatar, AVATAR_LAYER, type Hold } from './avatar';
+import { Avatar, AVATAR_LAYER } from './avatar';
 import { lookFor } from './look';
 import { chosen, choose } from './survivors';
 import { Doll } from './doll';
@@ -71,7 +71,7 @@ import { wants } from '../ui/inv-types';
 import { Minimap } from '../ui/minimap';
 import { BigMap } from '../ui/bigmap';
 import { BURY } from '../sim/stash';
-import { AdminUI, type AdminPlayer } from '../ui/admin-ui';
+import { AdminUI } from '../ui/admin-ui';
 import '../sim/drops';
 import '../sim/airdrop';
 import { Airdrops } from './airdrop';
@@ -80,6 +80,7 @@ import { wellSpots, type Well } from '../sim/wells';
 import { Voice } from './voice';
 import { TIERS, tierAround, type Tier } from '../sim/tiers';
 import { hasSlotIcon, iconSig, renderDoll, renderIcons } from '../ui/icons';
+import { keptIcons } from '../ui/icon-pack';
 import { QUICK, QUICK_GUNS } from '../core/quick';
 import '../ui/person';
 import { BotCheck } from './botcheck';
@@ -88,7 +89,6 @@ import { Perf } from '../core/perf';
 import { loadGraphics, loadMix, type Graphics } from '../core/settings';
 import { Horde, Infected } from './infected';
 import { Beast, Wildlife } from './animals';
-import { ANIMALS, type AnimalRow } from '../sim/animals';
 import { Heli } from './heli';
 import { shotHeard } from '../sim/heard';
 import { INFECTED, INFECTED_GRID, guarded } from '../sim/infected';
@@ -106,15 +106,6 @@ import '../sim/injury';
 import { Base28 } from '../trailer/base28';
 import { Goggles } from './goggles';
 import { MINE } from '../sim/mine';
-import { MineSite } from '../world/mine';
-import { KupolInside } from '../world/kupol';
-import { PumpWorks, pumpGround } from '../world/pump-works';
-import { StationHall } from '../world/station';
-import { Tunnel } from '../world/tunnel';
-import { STATIONS, inTunnel, stationAt } from '../sim/train-line';
-import { BoltHole } from './bolt';
-import { GoodsLift } from './lift';
-import { TrainCar } from './train';
 import { Sites } from './sites';
 import { Toys } from './toys';
 import { Traps } from './traps';
@@ -133,8 +124,7 @@ import { Lamps } from './lamps';
 import { BunkerSite, spotKey } from '../world/bunker';
 import { FieldPosts } from '../world/posts';
 import { Cellars } from './cellars';
-import { ESCAPE, bunkerCrates, levelY } from '../sim/bunker';
-import { Underground } from './underground';
+import { bunkerCrates } from '../sim/bunker';
 import { CastleSite } from '../world/castle';
 import { CASTLE_SCALE, inCastle } from '../sim/castle';
 import { WreckFire } from './wreck-fire';
@@ -164,7 +154,13 @@ import { interactMethods } from './game/interact';
 import { frameMethods } from './game/frame';
 import { MyPerks } from './my-perks';
 import { finishLighting, wearFinish, type Finish } from './finish';
-import type { StoredItem } from '../net/protocol';
+import { AdminSight } from './admin-sight';
+import { WayDown } from './way-down';
+import { GestureState } from './gesture-state';
+import { Drums } from './drums';
+import { Faces } from './faces';
+import { About } from './about';
+import { Supply } from './supply';
 
 export const _gasHead = new THREE.Vector3();
 /** how much of the view is left when aiming through a holographic sight (the plain sights leave 0.8 of it): nearer by a third again */
@@ -173,8 +169,8 @@ export const _lampPos = new THREE.Vector3(), _lampDir = new THREE.Vector3();
 /** the colour of a street lamp's light (sodium: warm) */
 export const STREET_LAMP = new THREE.Color(1, 0.72, 0.38);
 /** and of a bunker's lamp (an old bulb in a cage) */
-export const BUNKER_LAMP = new THREE.Color(1, 0.84, 0.58);
-export const _sealed = new THREE.Vector3(), _sealedDir = new THREE.Vector3(), _sealedLook = new THREE.Vector3();
+export { BUNKER_LAMP } from './way-down';
+export const _sealedLook = new THREE.Vector3();
 
 export interface WorldSystems {
   r: Renderer;
@@ -428,24 +424,14 @@ export class Game {
   prompt: string | null = null;
   /** where on screen the thing the prompt is about sits (fractions of the screen) */
   mark: [number, number] | null = null;
-  /**
-   * Supply drops standing in the world (see src/sim/drops.ts): the crate, when it is due to
-   * be cleared away (performance clock, ms), and its column of smoke.
-   */
-  drops = new Map<string, { stash: Stash; until: number; at: THREE.Vector3; smoke: { owed: number }; quiet?: boolean; wreck?: { obj: THREE.Object3D; solid: unknown[] } }>();
-  /** playing alone: game time the next one is due (-1 until the clock is first read) */
-  nextDrop = -1;
-  /** the helicopters in the air with a supply drop, and the crates coming down (src/game/airdrop.ts) */
-  airdrops!: Airdrops;
+  /** Supply drops (src/game/supply.ts) */
+  readonly supply = new Supply();
   /** your party: who is in it, and the dot over each of them (./party.ts) */
   party!: Party;
   /** the page's own title: the tab shows the place in the line, and "your turn", over it */
   title = document.title;
-  /** times at which the open inventory should look again at what lies on the ground (see drop) */
-  vicinityDue: number[] = [];
-  vicinityT = 0;
-  vicinitySig = '';
-  peekT = 0;
+  /** What lies about the player (src/game/about.ts) */
+  readonly about = new About();
   saveDue: ReturnType<typeof setTimeout> | null = null;
   /** the pockets were closed but the mouse is not the game's yet: one click and it is */
   awaitClick = false;
@@ -462,23 +448,8 @@ export class Game {
   toys!: Toys;
   /** the way down's stops (src/game/sites.ts) */
   sites!: Sites;
-  /** the Old Mine's drifts (src/world/mine.ts) */
-  oldMine!: MineSite;
-  underground!: Underground;
-  /** inside the Kupol's dome (src/world/kupol.ts) */
-  kupol!: KupolInside;
-  /** Bolotnaya's valves and settling tank (src/world/pump-works.ts) */
-  pumps!: PumpWorks;
-  /** the car on the line (src/game/train.ts) */
-  trainCar!: TrainCar;
-  tunnel!: Tunnel;
-  lift: GoodsLift | null = null;
-  bolt: BoltHole | null = null;
-  /** the door at the foot of the Kupol's stair, opened by the purple card */
-  stationGate = false;
-  /** the hatch of Level 3's way out, in the generator hall's floor */
-  escape: BoltHole | null = null;
-  halls!: StationHall[];
+  /** The way down and what stands along it (src/game/way-down.ts) */
+  down!: WayDown;
   /** night vision (src/game/goggles.ts) */
   goggles = new Goggles();
   /** the guns and tools in, to be held */
@@ -493,10 +464,6 @@ export class Game {
   wells: Well[] = [];
   /** how hungry and how thirsty the player was last said to be: each is said once as it gets worse */
   wanting = [0, 0];
-  /** the radio a call has been made on and not yet answered */
-  radio: ItemInstance | null = null;
-  /** drops called down and not yet landed: where, when they land, and the smoke that marks the place meanwhile */
-  calls: { at: THREE.Vector3; until: number; smoke: { owed: number } }[] = [];
   shop!: ShopUI;
   /** the death screen's Report (src/ui/report.ts) */
   report!: ReportForm;
@@ -509,14 +476,6 @@ export class Game {
   /** houses, cars and the like painted with their own pictures when the eye is near them (see near.ts) */
   near!: Near;
   openStash: Stash | null = null;
-  /**
-   * What lies within reach that holds things, opened with the pockets (see Game.openLying): waiting on the server's
-   * word, this player's to go through, or somebody else's; and what of each was last told to the server.
-   */
-  lying = new Map<string, 'wait' | 'mine' | 'busy'>();
-  lyingSent = new Map<string, StoredItem[]>();
-  /** when each crate near was last asked what is in it (peekNear) */
-  peekedAt = new Map<string, number>();
   indoors = false;
   inForest = false;
   deathInfo = '';
@@ -575,6 +534,8 @@ export class Game {
 
   async init(progress: (label: string) => void) {
     const { r, atmo, buildings, veg, world } = this.s;
+    // (asked for here, where the page is busy and the line is not)
+    const iconsIn = keptIcons();
     await this.avatar.load(atmo, AVATAR_LAYER, true, lookFor(playerName()));
     r.scene.add(this.avatar.root, this.avatar.fpRoot);
     for (const l of atmo.csm.lights) l.shadow.camera.layers.enable(AVATAR_LAYER);
@@ -585,25 +546,21 @@ export class Game {
     this.fires = new Fires(world, r.scene, this.effects, atmo);
     this.lamps = new Lamps(r.scene);
     this.bunker = new BunkerSite(world, atmo, r.scene, this.s.terrain.lid, (o) => r.ready(o).then(() => r.send(o)));
-    this.oldMine = new MineSite(atmo, r.scene);
-    this.underground = new Underground({ place: () => this.bunker.place, floors: (eye) => this.bunker.floorsAt(eye), scene: r.scene, terrain: this.s.terrain, veg: this.s.veg, atmo, told: (floors) => {
-      this.horde.floors = floors;
-      this.loot.offFloor = floors && ((y) => this.horde.offFloor(y));
-    } });
-    this.kupol = new KupolInside(atmo, r.scene);
-    pumpGround((x, z) => heightAt(world.heights, x, z));
-    this.pumps = new PumpWorks(atmo, r.scene);
-    this.tunnel = new Tunnel(atmo, r.scene);
-    this.trainCar = new TrainCar(r.scene, () => (Date.now() + this.net.clockOff) / 1000);
-    if (this.bunker.place) this.lift = new GoodsLift(r.scene, this.bunker.place, () => (Date.now() + this.net.clockOff) / 1000, atmo.register(new THREE.MeshStandardMaterial({ color: 0x3a3d40, roughness: 0.55, metalness: 0.6 })), (p) => atmo.register(p) as typeof p);
-    if (this.bunker.place) this.bolt = new BoltHole(r.scene, this.bunker.place, atmo.register(new THREE.MeshStandardMaterial({ color: 0x3a3d40, roughness: 0.55, metalness: 0.6 })));
-    if (this.bunker.place) this.escape = new BoltHole(r.scene, this.bunker.place, atmo.register(new THREE.MeshStandardMaterial({ color: 0x3a3d40, roughness: 0.55, metalness: 0.6 })), ESCAPE, levelY(2), false);
-    this.player.carry = (next) => this.trainCar.carry(next) + (this.lift?.carry(next) ?? 0);
-    this.director.ride = this.trainCar.ride;
-    RemotePlayer.wagon = (l, out) => void this.trainCar.world(l, out);
-    this.player.moverUp = this.trainCar.deck;
-    this.halls = [new StationHall(atmo, r.scene, STATIONS[0], null, (x, z) => heightAt(world.surface, x, z)), new StationHall(atmo, r.scene, STATIONS[1], 25)];
-    this.darkBeside.push((x, y, z) => (stationAt(x, y, z) ? 0.6 : inTunnel(x, y, z) ? 0.8 : 0));
+    this.down = new WayDown({
+      scene: r.scene, atmo, terrain: this.s.terrain, veg: this.s.veg, bunker: this.bunker,
+      ground: (x, z) => heightAt(world.surface, x, z), bare: (x, z) => heightAt(world.heights, x, z),
+      now: () => (Date.now() + this.net.clockOff) / 1000,
+      sites: () => this.sites, flames: () => this.effects.fire, glow: (at, colour, burn, far) => this.lamps.glow(at, colour, burn, far),
+      told: (floors) => {
+        this.horde.floors = floors;
+        this.loot.offFloor = floors && ((y) => this.horde.offFloor(y));
+      },
+    });
+    this.player.carry = (next) => this.down.carry(next);
+    this.director.ride = this.down.trainCar.ride;
+    RemotePlayer.wagon = (l, out) => void this.down.trainCar.world(l, out);
+    this.player.moverUp = this.down.trainCar.deck;
+    this.darkBeside.push(this.down.dark);
     // (the army's field posts by the western roads: src/world/posts.ts)
     void new FieldPosts(world.posts ?? [], atmo, r.scene);
     this.cellars = new Cellars(r.scene, world.basements ?? []);
@@ -644,7 +601,7 @@ export class Game {
     // (the torch's model at hand for everybody else's fist, which is made at once when one is held: makeHeld)
     void this.loot.models.get('torch').then((t) => (this.torchModel = t), () => {});
     this.party = new Party(r.scene);
-    this.airdrops = new Airdrops(r.scene, {
+    this.supply.airdrops = new Airdrops(r.scene, {
       // (the crate that comes down is the crate that stands there after: the same model, as big)
       crate: async () => {
         const o = (await this.loot.models.get('stash_kit')).group.clone();
@@ -736,7 +693,7 @@ export class Game {
         o.rotation.y = 0.5;
         this.s.r.scene.add(o);
         return o;
-      }, bunker: () => this.bunker.place, power: (on) => this.bunker.setPower(on), sealed: (open) => this.bunker.setSealed(open), stationDoor: (open) => void (this.stationGate = open), bolted: () => this.bolt?.note(this.player.pos, this.bunker.open || this.sites.gateOpen('bolt')) ?? null, cab: () => this.lift?.cabFor(this.player.pos) ?? null, scene: r.scene, line: () => this.trainCar.line(this.player.pos), has: (id) => this.inv.count(id) > 0,
+      }, bunker: () => this.bunker.place, power: (on) => this.bunker.setPower(on), sealed: (open) => this.bunker.setSealed(open), stationDoor: (open) => void (this.down.stationGate = open), bolted: () => this.down.bolt?.note(this.player.pos, this.bunker.open || this.sites.gateOpen('bolt')) ?? null, cab: () => this.down.lift?.cabFor(this.player.pos) ?? null, scene: r.scene, line: () => this.down.trainCar.line(this.player.pos), has: (id) => this.inv.count(id) > 0,
       doorAt: (i) => {
         const p = this.s.buildings.doors[i]?.pivot.position;
         return p ? [p.x, p.z] : null;
@@ -931,9 +888,9 @@ export class Game {
       },
       impact: (surface, at, normal) => this.effects.impact(surface, at, normal, false),
     });
-    if (this.bolt) this.build.ladders.fixed.push(...this.bolt.lines);
+    if (this.down.bolt) this.build.ladders.fixed.push(...this.down.bolt.lines);
     if (this.bunker.works) this.build.ladders.fixed.push(...this.bunker.works.ladders);
-    this.build.ladders.fixed.push(this.kupol.ladder, this.pumps.ladder);
+    this.build.ladders.fixed.push(this.down.kupol.ladder, this.down.pumps.ladder);
     this.forges = new ForgeView({
       scene: r.scene,
       online: () => this.online,
@@ -1097,8 +1054,8 @@ export class Game {
     // "explosive barresls seemed to have stopped working". The drum is the one standing where the container does.)
     this.weapons.onStruck = (owner, weapon) => {
       const drum = owner instanceof Stash && owner.kind === BARREL.kind ? this.s.veg.barrels.find((b) => b && Math.abs(b.x - owner.x) < 0.05 && Math.abs(b.z - owner.z) < 0.05) : undefined;
-      if (drum) this.blowBarrel(drum.i, true);
-      else if (owner instanceof Barrel) this.blowBarrel(owner.i, true);
+      if (drum) this.drums.blow(drum.i, true);
+      else if (owner instanceof Barrel) this.drums.blow(owner.i, true);
       else if (owner instanceof Jeep) this.garage.struck(owner, weapon);
     };
     // the bolt, a reload: the same
@@ -1129,24 +1086,25 @@ export class Game {
     // screen, 21 of its 64 s. The menu's first picture asks for what it wants itself, and the screen waits for that
     // alone (src/main.ts, src/core/shaders.ts); the rest are made behind the menu: `buildRest`.)
     progress('rendering icons');
-    // The pictures of things are kept from the build (public/assets/icons: `npm run icons`), one small file each,
-    // fetched when it is first shown. Any whose thing has changed since it was made is made here, as all were.
-    const keptIcons = (await fetch(assets.url('assets/icons/index.json')).then((res) => (res.ok ? res.json() : {})).catch(() => ({}))) as Record<string, string>;
+    // The pictures of things are kept from the build (public/assets/icons: `npm run icons`), in one file
+    // (src/ui/icon-pack.ts). Any whose thing has changed since it was made is made here, as all were.
+    const kept = await iconsIn;
     const icons: Record<string, string> = {};
     const stale: string[] = [];
     for (const id of Object.keys(ITEMS)) {
       const sig = iconSig(id);
       // (what is worn has two: one for a pocket, one for the place it is worn in. Both are kept or both are made.)
-      if (keptIcons[id] === sig && (!hasSlotIcon(id) || keptIcons[`slot:${id}`] === sig)) {
-        icons[id] = assets.url(`assets/icons/${id}.webp`);
-        if (hasSlotIcon(id)) icons[`slot:${id}`] = assets.url(`assets/icons/slot-${id}.webp`);
+      const own = kept[id], worn = hasSlotIcon(id) ? kept[`slot:${id}`] : undefined;
+      if (own?.sig === sig && (!hasSlotIcon(id) || worn?.sig === sig)) {
+        icons[id] = own.url;
+        if (worn) icons[`slot:${id}`] = worn.url;
       } else {
         stale.push(id);
         // (meanwhile the picture on disk, of the thing as it was, and not an empty cell: the new one waits on its
         // model, and the guns' come down behind the menu. 2026-10-19, after the texture caps left every gun's picture
         // out of date: "lots of missing icons...")
-        if (keptIcons[id]) icons[id] = assets.url(`assets/icons/${id}.webp`);
-        if (hasSlotIcon(id) && keptIcons[`slot:${id}`]) icons[`slot:${id}`] = assets.url(`assets/icons/slot-${id}.webp`);
+        if (own) icons[id] = own.url;
+        if (worn) icons[`slot:${id}`] = worn.url;
       }
     }
     if (stale.length && import.meta.env.DEV) console.info(`${stale.length} item pictures are not kept, or are of what has changed: made here (npm run icons makes them again): ${stale.slice(0, 12).join(', ')}${stale.length > 12 ? '…' : ''}`);
@@ -1165,14 +1123,20 @@ export class Game {
       })
       .catch((e) => console.error('what is built behind the menu', e))
       .then(() => {
+        // (the menu is up from here; the way in is open when everything that stands in the world does: Vegetation.rest)
+        this.readyText = 'Setting out the last of the furniture';
+        return void veg.rest.then(() => this.open());
+      });
+    this.open = () => {
         this.isLoaded = true;
+        performance.mark('the way in is open');
         // (and the inventory's first opening got ready behind the menu: see InventoryUI.warm)
         if (!QUICK) this.invUI?.warm();
         if (this.wantIn) {
           this.wantIn = false;
           void this.join();
         }
-      });
+      };
     // Everything nobody waits for, begun once the menu is up and done a few milliseconds of a frame at a time: the
     // world's shaders, each drawn with once off the picture (see Renderer.drawAhead; not on a phone); the cars'; every
     // other gun; and any picture of a thing that is out of date.
@@ -1180,6 +1144,8 @@ export class Game {
       this.buildRest = async () => {
         if (QUICK) return done();
         try {
+          // (with the shaders of what is set out behind the menu: whoever goes in may be put down beside it)
+          await veg.rest;
           await r.compileSoftly([], true);
           if (!TOUCH) await r.drawWorldAhead(4);
           performance.mark('world got ready');
@@ -1236,7 +1202,7 @@ export class Game {
         this.dropItem(item);
         // it lands a moment later: the list of what lies about is read again then, and once more
         // after it has settled (left to the five-second tick, a dropped thing seemed to vanish)
-        this.vicinityDue = [performance.now() + 150, performance.now() + 700];
+        this.about.vicinityDue = [performance.now() + 150, performance.now() + 700];
       },
       use: (item) => this.useItem(item),
       open: (item) => this.openBox(item),
@@ -1260,7 +1226,7 @@ export class Game {
         if (f?.gun === gun && f.part) return f.part;
         return this.inv.held() === gun ? this.weapons.goingIn() : null;
       },
-      lying: (uid) => this.lying.get(uid) ?? null,
+      lying: (uid) => this.about.lying.get(uid) ?? null,
       changed: () => this.inventoryChanged(),
       sound: (k) => audio.ui(k),
       note: (text) => this.hud.note(text, 'info'),
@@ -1588,18 +1554,18 @@ export class Game {
           this.watch(id);
         },
         night: (on) => {
-          this.nightSight = on && this.role === 'admin';
+          this.sight.nightSight = on && this.role === 'admin';
           this.adminUI.setSelf(this.adminSelf());
         },
         tint: (color) => this.setTint(color),
         // (the far sight's switches, the panel's ESP list: each remembered from one day to the next; see `drawNames`)
         esp: (which, on) => {
           on = on && this.role === 'admin';
-          if (which === 'names') this.namesWanted = on;
+          if (which === 'names') this.sight.namesWanted = on;
           // (and what was last seen of it goes with it: not shown again, out of date, when it is next put on)
-          else if (which === 'loot') [this.lootWanted, this.espLoot] = [on, []];
-          else if (which === 'animals') [this.animalsWanted, this.espAnimals] = [on, []];
-          else [this.infectedWanted, this.espZeds] = [on, []];
+          else if (which === 'loot') [this.sight.lootWanted, this.sight.espLoot] = [on, []];
+          else if (which === 'animals') [this.sight.animalsWanted, this.sight.espAnimals] = [on, []];
+          else [this.sight.infectedWanted, this.sight.espZeds] = [on, []];
           try {
             localStorage.setItem(`zona.admin.${which}`, on ? '1' : '0');
           } catch {
@@ -1608,7 +1574,7 @@ export class Game {
           this.adminUI.setSelf(this.adminSelf());
         },
         animalsFar: (m) => {
-          this.animalsFar = m;
+          this.sight.animalsFar = m;
           try {
             localStorage.setItem('zona.admin.animalsFar', String(m));
           } catch {
@@ -1837,6 +1803,8 @@ export class Game {
    */
   loaded!: Promise<void>;
   isLoaded = false;
+  /** everything one could walk into stands: Deploy goes in, or what was pressed before now does */
+  private open: () => void = () => {};
   /** how far what is built behind the menu has got, counted, for whoever presses Deploy before it is done */
   readyText = 'Readying the guns';
   /** told of each count while the loading screen is up (src/main.ts) */
@@ -1884,18 +1852,10 @@ export class Game {
     // (the saw as everybody else sees it is laid as it is for the eye, by the bar of its handle: GRIP_AT in weapons.ts)
     return def?.melee ? { obj, grips, kind: 'melee' as const } : null;
   };
-
-  backKey = '';
-
-  /** what each player has on that shows, as the server last said: their picture in the panel wears it */
-  gearOf = new Map<number, string[]>();
-  /** the lists the panel last had: how much blood each player has is said beside their name in the far view */
-  admPlayers = new Map<number, AdminPlayer>();
-  /** a head drawn, for each name and each set of things worn */
-  heads = new Map<string, string>();
-  headsBusy = false;
-
-  portraitN = 0;
+  /** How everybody is dressed, as their games said it, and the pictures of them made from it (the panel's heads, the portrait) (src/game/faces.ts) */
+  readonly faces = new Faces();
+  /** What an admin sees that nobody else does (src/game/admin-sight.ts) */
+  readonly sight = new AdminSight();
   /** the survivor in the inventory window, alive (null until the game has loaded that far) */
   doll: Doll | null = null;
   /** Emotes' survivor, made when first wanted */
@@ -1904,7 +1864,6 @@ export class Game {
   };
   /** a second of it for Emotes, made the first time that is opened (see `emoteDoll`) */
   private emoteFig: Doll | null = null;
-  gearKey = '';
 
   /** the stashes whose models are still on their way, by their number: what is said of one meanwhile is not lost */
   stashComing = new Map<string, Stash>();
@@ -1929,90 +1888,9 @@ export class Game {
   diedAt = 0;
 
   adminUI!: AdminUI;
-  mapAskT = 0;
-  mapFeedT = 0;
-
-  /**
-   * The colour this admin has chosen for the word ADMIN before their name in the chat (null: the rainbow it is by
-   * default). Kept by this browser, and said to the server whenever it says this player is an admin.
-   */
-  tint: string | null = (() => {
-    try {
-      const c = localStorage.getItem('zona.adminTint');
-      return c && /^(off|#[0-9a-f]{6})$/i.test(c) ? c : null;
-    } catch {
-      return null;
-    }
-  })();
-
-  /** an admin's night vision: it is day in this game alone, whatever the hour (the hour itself goes on as it does) */
-  nightSight = false;
   powers = { god: false, hidden: false, clip: false, voidInv: false, voidTag: false, weightless: false, endless: false, bottomless: false, creative: false };
-  /** the view has left the body: where it is, and which way it looks */
-  freecam: { pos: THREE.Vector3; yaw: number; pitch: number } | null = null;
-  /** how fast the free camera flies, metres a second (the wheel changes it) */
-  freeSpeed = 14;
-
-  /** whoever the free camera is kept with as they go: their number, and where they last were */
-  watching: { id: number; last: THREE.Vector3 } | null = null;
-
-  espAsked = 0;
-  /** an admin wants everybody's name shown where they are (the panel's switch; remembered) */
-  namesWanted = (() => {
-    try {
-      return localStorage.getItem('zona.admin.names') === '1';
-    } catch {
-      return false;
-    }
-  })();
-  namesOn = false;
-  /** an admin wants every thing lying about shown where it is (the panel's switch; remembered): see `drawNames` */
-  lootWanted = (() => {
-    try {
-      return localStorage.getItem('zona.admin.loot') === '1';
-    } catch {
-      return false;
-    }
-  })();
-  lootAsked = 0;
-  /** what the server last said lies about the view (server/esp.ts) */
-  espLoot: EspRow[] = [];
-  /** an admin wants every animal on the map shown where it is (the panel's switch; remembered) */
-  animalsWanted = (() => {
-    try {
-      return localStorage.getItem('zona.admin.animals') === '1';
-    } catch {
-      return false;
-    }
-  })();
-  /** and every one of the infected */
-  infectedWanted = (() => {
-    try {
-      return localStorage.getItem('zona.admin.infected') === '1';
-    } catch {
-      return false;
-    }
-  })();
-  /**
-   * How far off an admin has animals drawn, metres (the panel's Animal distance; remembered): ANIMALS.told for
-   * everybody else, and nobody's past their draw distance (2026-10-24: "make it a setting in the admin panel so it is
-   * controlled indepeneently like the render distance is"; "a animal render distance cannot be higher than the main
-   * render distance obviously"). What the server was last asked for on this connection beside it (0: not yet).
-   */
-  animalsFar = (() => {
-    try {
-      return Number(localStorage.getItem('zona.admin.animalsFar')) || ANIMALS.told;
-    } catch {
-      return ANIMALS.told;
-    }
-  })();
-  animalsAsked = 0;
-  farAsked = 0;
-  /** every animal and every one of the infected, as the server last said (server/esp.ts) */
-  espAnimals: AnimalRow[] = [];
-  espZeds: ZedSpot[] = [];
   freeView = (cam: THREE.PerspectiveCamera) => {
-    const f = this.freecam;
+    const f = this.sight.freecam;
     if (!f) return;
     cam.position.copy(f.pos);
     cam.quaternion.setFromEuler(new THREE.Euler(f.pitch, f.yaw, 0, 'YXZ'));
@@ -2059,26 +1937,15 @@ export class Game {
    *          or never down at all (Throw, chosen in the pockets): it is thrown the moment the pin is out.
    */
   cook: { item: ItemInstance; id: string; t: number; live: number; button: boolean } | null = null;
-
-  // --- the wheel (hold T, see src/sim/emotes.ts)
-  wheelOn = false;
-  wheelAt = new THREE.Vector2();
-  wheelSince = 0;
-  /** what a tap of T on its own repeats, and when we last called anything out */
-  lastCall = 'hey';
-  calledAt = -1e9;
-  /** what the body is keeping up (a dance, hands up), and until when the arms are busy with a call */
-  hold: Hold | null = null;
-  /** with `hold` 'dance': which of the emote pack's movements is danced (null: the body's own dance) */
-  danced: string | null = null;
-  armsUntil = 0;
+  /** The wheel of gestures and calls, and what the body was last told to do by it (src/game/gesture-state.ts) */
+  readonly gesture = new GestureState();
   /** what the people near have just called out: who, the words, when */
   said = new Map<number, { text: string; at: number }>();
-
-  // fuel drums (see src/sim/barrels.ts): the ones a blast of ours has reached and that are about
-  // to go up, and, playing alone, the ones that are gone and when each is stood up again
-  fuses: { i: number; t: number }[] = [];
-  drumsBack: { i: number; t: number }[] = [];
+  /** The fuel drums (src/game/drums.ts) */
+  readonly drums: Drums = new Drums({
+    all: () => this.s.veg.barrels, feet: () => this.player.pos, online: () => this.online,
+    tell: (i) => this.net.send({ t: 'barrel', i }), boom: (at, mine, skip) => this.explode(at, mine, 'barrel', skip),
+  });
 
   /** a change to a gun's parts that is waiting on the gun coming up into the hands */
   fitting: { gun: ItemInstance; run: () => void; t: number; part?: string } | null = null;
@@ -2261,8 +2128,6 @@ export interface Game {
   throwArc: Methods<typeof itemsMethods>['throwArc'];
   tossCharge: Methods<typeof itemsMethods>['tossCharge'];
   updateSaid: Methods<typeof itemsMethods>['updateSaid'];
-  blowBarrel: Methods<typeof itemsMethods>['blowBarrel'];
-  updateBarrels: Methods<typeof itemsMethods>['updateBarrels'];
   explode: Methods<typeof itemsMethods>['explode'];
   openBox: Methods<typeof itemsMethods>['openBox'];
   unloadWeapon: Methods<typeof itemsMethods>['unloadWeapon'];

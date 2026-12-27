@@ -63,8 +63,6 @@ export function mayPass(lock: Lock | undefined, pid: string, keys: number[] = []
 /** whether somebody may work the lock itself (lock, unlock, change its code, cut a key): whoever it lets in */
 export const mayWorkLock = (lock: Lock, pid: string, keys: number[] = []) => lock.who.includes(pid) || (lock.k === 'key' && lock.key !== undefined && keys.includes(lock.key));
 
-/** a lock as a game is told it: [kind (0 code, 1 key), locked, who] */
-export type SaidLock = [0 | 1, 0 | 1, string[]];
 /** and as the save keeps it: with its code, or its keys' number */
 export type KeptLock = [0 | 1, 0 | 1, string[], string?, number?];
 

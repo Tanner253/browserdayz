@@ -3,7 +3,7 @@
 // the way it faces (a wall's outside), +x along it, y up from its foot (a floor-like piece: down from its top).
 // Built cheap by design: a wall is one box, a doorway three.
 
-import { CELL, FLOOR_T, FOUND, FREE, PIECES, STOREY, WALL_T } from './pieces';
+import { CELL, FLOOR_T, FOUND, FREE, STOREY, WALL_T } from './pieces';
 
 export type Solid = (
   /** a box: its middle and its size */
@@ -451,5 +451,3 @@ export function shapeOf(kind: string): Shape {
   return s;
 }
 
-/** every kind has its shape (a test's word) */
-export const SHAPED = () => Object.keys(PIECES).every((k) => !!SHAPES[k]);

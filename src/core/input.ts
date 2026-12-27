@@ -4,7 +4,6 @@
 export class Input {
   private down = new Set<string>();
   private pressedSet = new Set<string>();
-  private releasedSet = new Set<string>();
   /** presses latched until a fixed simulation step consumes them */
   private fixedSet = new Set<string>();
   mouseDX = 0;
@@ -61,12 +60,10 @@ export class Input {
       const k = this.named(e.code);
       if (!k) return;
       this.down.delete(k);
-      this.releasedSet.add(k);
     });
     // (the owner, 2026-10-25: "when i tab out of my browser then click back into the game my inputs are being
     // disconnected ... when i refresh and reload all the functionality comes back")
     const away = () => {
-      for (const k of this.down) this.releasedSet.add(k);
       this.down.clear();
       this.mouseDX = this.mouseDY = 0;
       this.onLetGo();
@@ -102,7 +99,6 @@ export class Input {
       const k = this.named(`Mouse${e.button}`);
       if (!k) return;
       this.down.delete(k);
-      this.releasedSet.add(k);
     });
     window.addEventListener('mousemove', (e) => {
       // standard FPS mouse: only a captured (pointer-locked) mouse aims
@@ -122,14 +118,12 @@ export class Input {
 
   /** let go of every held key (a text field is taking the keyboard) */
   releaseAll() {
-    for (const k of this.down) this.releasedSet.add(k);
     this.down.clear();
   }
 
   private setLocked(locked: boolean) {
     this.locked = locked;
     if (!locked) {
-      for (const k of this.down) if (k.startsWith('Mouse')) this.releasedSet.add(k);
       for (const k of [...this.down]) if (k.startsWith('Mouse')) this.down.delete(k);
     }
     this.onLockChange(locked);
@@ -181,10 +175,6 @@ export class Input {
     this.fixedSet.clear();
   }
 
-  released(code: string) {
-    return this.releasedSet.has(code);
-  }
-
   /** Programmatic input for automated testing (window.__game.input.simulate) */
   simulate(code: string, isDown: boolean) {
     if (isDown) {
@@ -193,13 +183,11 @@ export class Input {
       this.fixedSet.add(code);
     } else {
       this.down.delete(code);
-      this.releasedSet.add(code);
     }
   }
 
   endFrame() {
     this.pressedSet.clear();
-    this.releasedSet.clear();
     this.mouseDX = 0;
     this.mouseDY = 0;
     this.wheel = 0;
