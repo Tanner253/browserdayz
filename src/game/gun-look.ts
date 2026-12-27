@@ -49,7 +49,7 @@ function makeDetail() {
 let detail: THREE.DataTexture | undefined;
 
 const varyings = /* glsl */ `
-uniform float uStuff;
+uniform float uStuff, uGunInk;
 varying vec3 vGunP, vGunLocalN, vGunAxis;
 `;
 
@@ -131,6 +131,8 @@ const finish = /* glsl */ `
   vec3 gunSunLit = vec3(0.0);
   vec3 gunV = normalize(vViewPosition);
   vec3 gunBase = diffuseColor.rgb;
+  // (a pack whose steel is painted near white is blacked here, and its wood left red)
+  gunBase *= mix(uGunInk, 1.0, smoothstep(0.22, 0.5, 1.0 + max3(-gunBase) / (0.004 + max3(gunBase))));
   float gunY = gunValue(gunBase);
   float gunUp = inverseTransformDirection(nonPerturbedNormal, viewMatrix).y;
   float gunSlope = length(normal - nonPerturbedNormal);
@@ -313,6 +315,7 @@ export function gunLook<T extends THREE.Material>(m: T, stuff: GunStuff): T {
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, GUN_LIGHT, {
       uStuff: { value: stuff === 'gun' ? 0 : stuff === 'arm' ? 1 : 2 },
+      uGunInk: { value: (m.userData.ink as number | undefined) ?? 1 },
       uGunDetail: { value: detail ??= makeDetail() },
       uGunCentre: { value: centre },
       uGunHalfSize: { value: halfSize },

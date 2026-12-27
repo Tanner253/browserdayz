@@ -129,6 +129,8 @@ export function gunStuff<T extends THREE.Material>(mat: T): T {
   if (arm) c.metalness = 0;
   // (the Desert Eagle is painted as bright bare steel, which in the sun is a white shape: a shade down)
   if (/^(Slide|MainBody|Magazine)$/.test(mat.name)) c.color.setScalar(0.42);
+  // (the short Kalashnikov's steel is painted a pale grey, which in the sun was unglazed china: blacked, its wood left)
+  if (/^aks74u$/.test(mat.name)) c.userData.ink = 0.09;
   // (night sights are a dull dot in daylight, not a lamp)
   if (c.emissiveMap) c.emissiveIntensity = 0.22;
   return gunLook(seenThrough(mat), /lens|scopeglass/i.test(mat.name) && !mat.transparent ? 'glass' : arm ? 'arm' : 'gun');
