@@ -17,6 +17,8 @@ export type MatKey =
   | 'hosp_ext' | 'ochre_ext' | 'trim_white' | 'plinth' | 'cold_steel' | 'ward_dado' | 'office_dado' | 'tile_dado' | 'cell_dado' | 'lamp'
   | 'brick_red' | 'brick_white' | 'brick_rough' | 'plaster_grey' | 'plaster_yellow' | 'plaster_green' | 'planks_green' | 'planks_blue' | 'planks_brown'
   | 'roof_iron_clean' | 'roof_iron_green' | 'roof_iron_red' | 'roof_slate' | 'slab' | 'paving' | 'floor_garage'
+  | 'paper_ochre' | 'paper_green' | 'paper_blue' | 'paper_bare' | 'paint_rose' | 'paint_green'
+  | 'frame_white' | 'frame_blue' | 'frame_green'
   | 'boards_blue' | 'boards_green' | 'boards_pale' | 'lime_brick' | 'roof_green_paint' | 'church_ochre';
 
 export interface Opening {

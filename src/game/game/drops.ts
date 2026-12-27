@@ -3,9 +3,6 @@
 // Game.prototype as the file loads. Nothing in them was changed but `this: Game` said as the first parameter.)
 
 import { inMine } from '../../sim/mine';
-import { TORCH_LIGHT } from '../../world/mine';
-import { DOOR } from '../../sim/train-line';
-import { inTunnel, stationAt } from '../../sim/train-line';
 import * as THREE from 'three';
 import { fullIfWanted } from '../../core/leave';
 import { physics, SOLID_GROUPS } from '../../core/physics';
@@ -55,14 +52,14 @@ export const dropsMethods = {
    * @param fill playing alone: nobody else holds what is inside, so it is packed here
    */
   async addDrop(this: Game, d: DropInfo, fill = false) {
-    if (this.drops.has(d.uid)) return;
+    if (this.supply.drops.has(d.uid)) return;
     const stash = new Stash(d.uid, d.x, d.y, d.z, d.rot, d.heli ? CRASH.w : DROP.w, d.heli ? CRASH.h : DROP.h, d.heli ? CRASH.label : d.site ?? DROP.label);
     if (fill) {
       if (d.heli) fillCrash(stash.container);
       else fillDrop(stash.container);
       stash.known = true;
     }
-    this.drops.set(d.uid, { stash, until: performance.now() + d.left * 1000, at: new THREE.Vector3(d.x, d.y, d.z), smoke: { owed: 0 }, quiet: !!d.site });
+    this.supply.drops.set(d.uid, { stash, until: performance.now() + d.left * 1000, at: new THREE.Vector3(d.x, d.y, d.z), smoke: { owed: 0 }, quiet: !!d.site });
     this.markDrops();
     const where = describeSpot(this.s.world, d.x, d.z);
     const mins = Math.max(1, Math.round(d.left / 60));
@@ -81,15 +78,15 @@ export const dropsMethods = {
     // came after a `return` in the helicopter's case, and there was a wreck, smoke, a mark on the map and
     // nothing to open.)
     await this.loot.addDrop(stash);
-    this.airdrops.stood(d.uid);
+    this.supply.airdrops.stood(d.uid);
     // (cleared away while its crate was still being fetched)
-    if (this.drops.get(d.uid)?.stash !== stash) this.loot.removeStash(stash);
+    if (this.supply.drops.get(d.uid)?.stash !== stash) this.loot.removeStash(stash);
   },
 
   /** The wreck of the helicopter whose cargo a drop is: beside the cargo, lying to the ground, solid. */
   async layWreck(this: Game, d: DropInfo) {
     const model = (await assets.model('heli_wreck')).clone();
-    const entry = this.drops.get(d.uid);
+    const entry = this.supply.drops.get(d.uid);
     if (!entry) return;
     const H = this.s.world.heights;
     const x = d.x + Math.cos(d.rot) * CRASH.beside, z = d.z - Math.sin(d.rot) * CRASH.beside;
@@ -110,7 +107,7 @@ export const dropsMethods = {
     });
     // (got ready to be drawn first, as the one on the crest is: see src/world/crest.ts)
     await this.s.r.ready(model).catch(() => {});
-    if (this.drops.get(d.uid) !== entry) return;
+    if (this.supply.drops.get(d.uid) !== entry) return;
     this.s.r.scene.add(model);
     // its body, as two boxes: the cabin and the tail boom
     const solid = [
@@ -124,9 +121,9 @@ export const dropsMethods = {
   },
 
   removeDrop(this: Game, uid: string) {
-    const d = this.drops.get(uid);
+    const d = this.supply.drops.get(uid);
     if (!d) return;
-    this.drops.delete(uid);
+    this.supply.drops.delete(uid);
     if (d.wreck) {
       d.wreck.obj.removeFromParent();
       for (const c of d.wreck.solid) physics.world.removeCollider(c as never, false);
@@ -140,16 +137,16 @@ export const dropsMethods = {
   /** Playing alone: the same clock the server keeps (see tickDrops in server/index.ts). */
   tickDrops(this: Game) {
     const t = this.economy.time;
-    for (const [uid, d] of this.drops) {
+    for (const [uid, d] of this.supply.drops) {
       const s = d.stash;
       if (s.container.items.length) s.emptiedAt = -1;
       else if (s.emptiedAt < 0) s.emptiedAt = t;
       const done = performance.now() > d.until || (s.emptiedAt >= 0 && t - s.emptiedAt > DROP.linger);
       if (done && this.openStash !== s) this.removeDrop(uid);
     }
-    if (this.nextDrop < 0) this.nextDrop = t + DROP.first;
-    else if (t >= this.nextDrop && !this.drops.size && !this.airdrops.list().some((l) => l.t < l.T.land)) {
-      this.nextDrop = t + DROP.every;
+    if (this.supply.nextDrop < 0) this.supply.nextDrop = t + DROP.first;
+    else if (t >= this.supply.nextDrop && !this.supply.drops.size && !this.supply.airdrops.list().some((l) => l.t < l.T.land)) {
+      this.supply.nextDrop = t + DROP.every;
       const at = pickDropSite(this.s.world);
       if (at) this.flightBegun(planFlight((x, z) => heightAt(this.s.world.heights, x, z), at, `drop-${newUid()}`));
     }
@@ -231,7 +228,7 @@ export const dropsMethods = {
       this.sendT = this.sendT > 2 / SEND_HZ ? 0 : this.sendT - 1 / SEND_HZ;
       // (what is in the hands, as everybody else is shown it: a gun, a thing to hit with, or a torch, lit or not)
       const torch = this.inv.held()?.id === 'torch' ? this.inv.held() : null, it = this.weapons.equippedItem ?? torch;
-      const flags =(p.crouched ? F_CROUCH : 0) | (p.sprinting ? F_SPRINT : 0) | (this.weapons.aiming ? F_AIM : 0) | (p.grounded ? F_GROUND : 0) | (p.dead ? F_DEAD : 0) | (p.vitals.bleeding ? F_BLEED : 0) | (p.lean > 0.3 ? F_LEAN_R : p.lean < -0.3 ? F_LEAN_L : 0) | (this.hold === 'dance' ? F_DANCE : 0) | (this.hold === 'sit' ? F_SIT : 0) | (p.prone ? F_PRONE : 0) | (this.hold === 'surrender' ? F_SURRENDER : 0) | (this.garage.ride ? F_SEAT : 0) | (this.weapons.guarding ? F_GUARD : 0) | (p.vitals.broken ? F_LIMP : 0) | ((this.lit || this.build.torches.lit) && !this.garage.ride ? F_LIGHT : 0) | (this.hold === 'dance' && this.danced ? (EMOTE[this.danced]?.n ?? 0) << EMOTE_SHIFT : 0);
+      const flags =(p.crouched ? F_CROUCH : 0) | (p.sprinting ? F_SPRINT : 0) | (this.weapons.aiming ? F_AIM : 0) | (p.grounded ? F_GROUND : 0) | (p.dead ? F_DEAD : 0) | (p.vitals.bleeding ? F_BLEED : 0) | (p.lean > 0.3 ? F_LEAN_R : p.lean < -0.3 ? F_LEAN_L : 0) | (this.gesture.hold === 'dance' ? F_DANCE : 0) | (this.gesture.hold === 'sit' ? F_SIT : 0) | (p.prone ? F_PRONE : 0) | (this.gesture.hold === 'surrender' ? F_SURRENDER : 0) | (this.garage.ride ? F_SEAT : 0) | (this.weapons.guarding ? F_GUARD : 0) | (p.vitals.broken ? F_LIMP : 0) | ((this.lit || this.build.torches.lit) && !this.garage.ride ? F_LIGHT : 0) | (this.gesture.hold === 'dance' && this.gesture.danced ? (EMOTE[this.gesture.danced]?.n ?? 0) << EMOTE_SHIFT : 0);
       // With the pockets open (or the map, or a panel) the mouse is free and the head is not steered: it was told
       // to the server turned exactly as it had been, report after report. The server takes a body that goes to
       // and fro with its head held like a statue's for one walked by a program (`gaitCheck`), and put a player
@@ -241,7 +238,7 @@ export const dropsMethods = {
       // pockets is not a statue's: it is told with the hair's sway it has, a twelfth of a degree, which nobody
       // can see. (The server's rule is being changed to mind what a player DOES: this is for until that is live.)
       const sway = this.input.uiMode ? Math.sin(performance.now() / 700) * 0.0015 : 0;
-      const pose: Pose = [p.pos.x, p.pos.y, p.pos.z, p.yaw + sway, p.pitch, flags], wagon = this.trainCar.aboard(p.pos);
+      const pose: Pose = [p.pos.x, p.pos.y, p.pos.z, p.yaw + sway, p.pitch, flags], wagon = this.down.trainCar.aboard(p.pos);
       this.net.send({ t: 's', p: pose, w: it?.id ?? null, m: fittedOf(it), n: Math.round(performance.now()), ...(it?.finish ? { u: it.uid } : {}), ...(wagon ? { a: wagon } : {}) });
     }
     // the server keeps a copy of what we carry so it can leave a body with our gear on it
@@ -531,25 +528,8 @@ export const dropsMethods = {
     }
     // the bunker: its door, its lamps, and the dark of it (no daylight comes down the stair)
     this.bunker.update(dt, cam.position, (pos, burn, far) => this.lamps.glow(pos, BUNKER_LAMP, burn * (far > 8 ? 1.5 : 0.5), far), (id) => (id === 'strong' ? this.sites.spent('level2') : id === 'vault' ? this.sites.spent('vault') : this.sites.gateOpen(id)), this.sites.going('vault'), (at, far) => this.horde.near(at, far));
-    // (a bar on the inside of the station's door, from the platform: nobody is shut in)
-    {
-      // (to a hand from inside only: nearer the inside of it than the outside, however near it)
-      const { x, y, z } = this.player.pos, far = (q: readonly number[]) => Math.hypot(x - q[0], y - q[1], z - q[2]);
-      this.halls[0].doorOpen = this.stationGate || (far(DOOR.inside) < 2.8 && far(DOOR.inside) < far(DOOR.outside));
-    }
-    // (the lamp in the goods lift's cab, wherever the cab has got to)
-    if (this.lift && this.lift.lamp.distanceTo(cam.position) < 16) this.lamps.glow(this.lift.lamp, BUNKER_LAMP, 1.6, 9);
-    this.pumps.update(dt, cam.position, this.sites.turned('bolotnaya'), this.sites.spent('bolotnaya'));
-    this.kupol.update(dt, cam.position, this.sites.turned('kupol'), this.sites.spent('kupol'), (pos, burn, far) => this.lamps.glow(pos, BUNKER_LAMP, burn * 1.6, far));
-    this.oldMine.update(dt, cam.position, (pos, burn) => this.lamps.glow(pos, TORCH_LIGHT, burn * 0.8, 8), this.effects.fire, this.sites.gateOpen('mine'));
-    this.fires.torch = this.oldMine.near;
-    // the train's line: its tunnel, and the halls at its two ends, drawn from either
-    const onTrack = stationAt(cam.position.x, cam.position.y, cam.position.z) !== null || inTunnel(cam.position.x, cam.position.y, cam.position.z), train = this.trainCar.state();
-    const stops = (at: { x: number; y: number; z: number }, burn: number) => this.lamps.glow(at as never, BUNKER_LAMP, burn * 1.2, 15);
-    this.tunnel.update(cam.position, onTrack, stops);
-    this.bolt?.update(dt, this.bunker.open || this.sites.gateOpen('bolt'), cam.position);
-    this.escape?.update(dt, this.sites.gateOpen('escape'), cam.position);
-    for (const h of this.halls) h.update(dt, cam.position, onTrack, train.stop === h.stop && train.left > 4, stops);
+    this.down.light(dt, cam.position, this.player.pos);
+    this.fires.torch = this.down.oldMine.near;
     // (an admin's night vision sees down here as well: "night vision makes bunker darkness go away too", 2026-10-13)
     // the fort: what of it is drawn for where the eye is, its cressets, and the dark under its terrace
     // (a fire basket's light unless the fort says otherwise: its floodlights are white, the wash under its mast red)
@@ -559,12 +539,12 @@ export const dropsMethods = {
     // the basements: the bulbs near the eye, and the dark down them
     this.cellars.update(cam.position, this.lamps);
     const { x: cx, y: cy, z: cz } = cam.position;
-    const under = this.nightSight || this.goggles.on ? 0 : Math.max(bunkerDark(this.bunker.place, cx, cy, cz), inMine(cx, cy, cz) ? 0.9 : 0, castleDark(this.s.world.castle, cx, cy, cz, (x, z) => heightAt(this.s.world.surface, x, z)), this.cellars.dark(cx, cy, cz), ...this.darkBeside.map((d) => d(cx, cy, cz)));
+    const under = this.sight.nightSight || this.goggles.on ? 0 : Math.max(bunkerDark(this.bunker.place, cx, cy, cz), inMine(cx, cy, cz) ? 0.9 : 0, castleDark(this.s.world.castle, cx, cy, cz, (x, z) => heightAt(this.s.world.surface, x, z)), this.cellars.dark(cx, cy, cz), ...this.darkBeside.map((d) => d(cx, cy, cz)));
     atmo.cover.ground = { sun: 1 - under, sky: 1 - 0.994 * under };
     // (And it sees indoors as it sees out of doors: "admin night vision should make it day time in buildings as
     // well so i can see in the dark without flashlight", 2026-10-13. Under a roof the day's light is the little
     // that comes in at the windows: a light from nowhere is added there, eased in and out at the door.)
-    const fill = (this.nightSight || this.goggles.on) && this.started ? (this.indoors ? NIGHT_SIGHT.indoors : NIGHT_SIGHT.outdoors) : 0;
+    const fill = (this.sight.nightSight || this.goggles.on) && this.started ? (this.indoors ? NIGHT_SIGHT.indoors : NIGHT_SIGHT.outdoors) : 0;
     atmo.fill.intensity += (fill - atmo.fill.intensity) * Math.min(1, dt * 6);
     this.lamps.update(cam, dt);
     this.weapons.lampSpill.copy(this.lamps.spill);
@@ -611,7 +591,8 @@ export const dropsMethods = {
     // (the shaders written while the game loaded, for the lamps lit and for the lamps out, are looked over now, behind the menu: see Renderer.lookOver)
     void this.s.r.lookOverAll();
     this.s.atmo.afterBoot();
-    void this.menu.load();
+    // (its scenes are played among what stands about the world)
+    void this.s.veg.rest.then(() => this.menu.load());
     // (the map's sheet printed behind the menu: printed during the loading screen it was a tenth of what the page did there,
     // for a map nobody opens before they are in. The owner, 2026-11-08: "people click off of the game before it even loads")
     this.map.ahead();

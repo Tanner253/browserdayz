@@ -272,11 +272,6 @@ export class Voice {
     p.ear.port.postMessage(pcm, [pcm.buffer]);
   }
 
-  /** How each speaker's sound is going (for whoever is looking for a fault: `__game.voice.report()` in the console). */
-  report() {
-    return [...this.peers].map(([id, p]) => ({ id, ...p.state, pieces: p.frames }));
-  }
-
   private drop(id: number) {
     const p = this.peers.get(id);
     if (!p) return;

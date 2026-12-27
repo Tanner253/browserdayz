@@ -55,8 +55,8 @@ export const LAKE_LOOK: WaterLook = {
 };
 export const RIVER_LOOK: WaterLook = {
   absorb: [0.72, 0.4, 0.52], scatter: [0.03, 0.058, 0.045],
-  waves: [[1.6, 0.075, 0.4, 0.5], [0.48, 0.12, 0.3, -0.6], [0.16, 0.15, 0.2, 0.25], [0.055, 0.15, 0.1, -1.1]],
-  rough: 0.095, web: [0.32, 0.38, 1.25], foam: 0.35, weed: 0, dim: 0.5, wet: [0.14, 0.55], silt: 0.85,
+  waves: [[1.6, 0.075, 0.4, 0.5], [0.48, 0.12, 0.3, -0.6], [0.16, 0.13, 0.2, 0.25], [0.055, 0.1, 0.1, -1.1]],
+  rough: 0.095, web: [0.36, 0.22, 1.25], foam: 0.35, weed: 0, dim: 0.5, wet: [0.14, 0.55], silt: 0.85,
 };
 export const SWAMP_LOOK: WaterLook = {
   absorb: [1.7, 2.3, 3.8], scatter: [0.036, 0.04, 0.014],
@@ -274,7 +274,7 @@ export const WATER_MAIN = /* glsl */ `
       touch = smoothstep( 0.0, 0.035, thick );
       bed = min( textureLod( uScene, bent, 0.0 ).rgb, vec3( 12.0 ) );
       // (its bed is silt and gravel, whatever grows on the bank)
-      bed = mix( bed, dot( bed, vec3( 0.3, 0.6, 0.1 ) ) * vec3( 1.2, 1.0, 0.76 ), uWet.z * smoothstep( 0.0, 0.3, thick ) );
+      bed = mix( bed, dot( bed, vec3( 0.3, 0.6, 0.1 ) ) * vec3( 0.86, 0.74, 0.57 ), uWet.z * smoothstep( 0.0, 0.3, thick ) );
       // (the sun's web: two nets of light drifting across each other, bright where both are, laid along the sun's own
       // way down; only where the bed is sunlit, and none by the moon)
       float web = uWeb.y * smoothstep( 0.03, 0.2, thick ) * ( 1.0 - smoothstep( 0.35 * uWeb.z, uWeb.z, thick ) ) * smoothstep( 0.1, 0.5, uSunDir.y ) * ( 1.0 - smoothstep( 14.0, 45.0, dist ) );
@@ -304,7 +304,9 @@ export const WATER_MAIN = /* glsl */ `
     // (looked down into it mirrors a fortieth: the bank is not walked to for that)
     float worth = smoothstep( 0.035, 0.06, F );
     if ( uGrab > 0.5 && worth > 0.0 ) {
-      vec4 seen = mirrored( vSea + vec3( 0.0, 0.02, 0.0 ), R, dist );
+      // (far off a wave is thinner than a point of the screen, and the far bank came up in hard dashes: calmer there)
+      vec3 calm = normalize( mix( R, vec3( -V.x, abs( V.y ) + 0.004, -V.z ), 0.6 * smoothstep( 18.0, 80.0, dist ) ) );
+      vec4 seen = mirrored( vSea + vec3( 0.0, 0.02, 0.0 ), calm, dist );
       sky = mix( sky, seen.rgb, seen.a * worth );
     }
   #endif

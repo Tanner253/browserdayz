@@ -322,7 +322,7 @@ export function weatherWall(key: MatKey, surface: Surface): Wear {
   const wood = surface === 'wood', metal = surface === 'metal', plaster = surface === 'plaster';
   const roof = key.startsWith('roof_') || key === 'bitumen';
   const floor = key.startsWith('floor_');
-  const painted = plaster || /^(boards_|planks_(green|blue|brown)|brick_white|plinth|steel|roof_(green_paint|iron_(red|green)))/.test(key);
+  const painted = plaster || /^(boards_|frame_|planks_(green|blue|brown)|brick_white|plinth|steel|roof_(green_paint|iron_(red|green)))/.test(key);
   const block = key.includes('brick') || key === 'slab';
   const porosity = metal ? 0.26 : wood ? 0.70 : 0.96;
   const oxide = key === 'roof_iron' ? 1 : metal ? (roof ? 0.72 : 0.39) : 0;

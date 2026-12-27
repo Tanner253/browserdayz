@@ -117,7 +117,7 @@ ok('no thing there was is worn anywhere else than it was', () => {
     tracksuit_jacket: 'top', beanie: 'head', ushanka: 'head', hip_pack: 'belt', balaclava: 'face', field_bag: 'back', tactical_jacket: 'top',
     combat_shirt: 'top', combat_trousers: 'legs', beret: 'head', military_belt: 'belt', assault_pack: 'back', winter_boots: 'feet', ghillie_hood: 'head',
     // (and the tools of base building, on the back as every long thing is)
-    felling_axe: 'long', pickaxe: 'long', sledgehammer: 'long',
+    felling_axe: 'long', pickaxe: 'long', sledgehammer: 'long', fishing_rod: 'long', stick_rod: 'long',
   };
   const now = Object.fromEntries(Object.values(ITEMS).filter((d) => d.slot && !CLOTHES.some(([, id]) => id === d.id)).map((d) => [d.id, d.slot]));
   assert.deepEqual(now, was);

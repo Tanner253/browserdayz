@@ -1,5 +1,7 @@
 /** when this build of the site was made (vite.config.ts) */
 declare const __BUILT__: string;
+/** where the pictures of things are (scripts/icon-pack.ts) */
+declare const __ICONS__: string;
 
 declare module 'n8ao' {
   import type { Pass } from 'postprocessing';

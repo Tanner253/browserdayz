@@ -38,7 +38,7 @@ await T.wait(2600);
 out.cardAfter = g.inv.count('card_blue');
 out.phase = g.sites.state.get('stolovaya');
 out.promptAfter = g.prompt;
-out.drops = [...g.drops.values()].map((d) => [d.stash.label ?? '', +d.at.x.toFixed(1), +d.at.y.toFixed(1), +d.at.z.toFixed(1)]);
+out.drops = [...g.supply.drops.values()].map((d) => [d.stash.label ?? '', +d.at.x.toFixed(1), +d.at.y.toFixed(1), +d.at.z.toFixed(1)]);
 const doors = g.s.buildings.doors, near = doors.filter((d) => Math.hypot(d.pivot.position.x + 2562.6, d.pivot.position.z - 365.85) < 3);
 out.door = near.map((d) => d.open);
 face(-2560.3, 365.4);
