@@ -30,7 +30,9 @@ const NIGHT = { sun: 0.1, sky: 0.09, back: 0.06, amb: 0.085 };
 const MOON = new THREE.Color(0.6, 0.72, 1.0);
 const LOW_SUN = new THREE.Color(1.0, 0.56, 0.3);
 const NIGHT_AIR = new THREE.Color(0.018, 0.026, 0.046);
-// A wall sees half the lower hemisphere. Upward-facing ground sees none of it.
+// Light scattered off nearby sunlit soil reaches even a level surface in shade.
+const SHADE_RETURN = 0.34;
+const SKY_FILL = new THREE.Color(0xb4d5ff).lerp(new THREE.Color(1.38, 1.02, 0.66), SHADE_RETURN);
 const GROUND_BOUNCE = 2.65;
 
 export type ShaderPatch = (shader: THREE.WebGLProgramParametersWithUniforms) => void;
@@ -145,7 +147,7 @@ export function ranked<T extends THREE.Material>(m: T): T {
 export class Atmosphere {
   sunDir = new THREE.Vector3(0.4, 0.7, 0.3).normalize();
   sunColor = new THREE.Color(1.16, 0.98, 0.74);
-  private readonly bounce = new THREE.HemisphereLight(0xb4d5ff, new THREE.Color(1, 0.92, 0.85).multiplyScalar(GROUND_BOUNCE), 0);
+  private readonly bounce = new THREE.HemisphereLight(SKY_FILL, new THREE.Color(1, 0.92, 0.85).multiplyScalar(GROUND_BOUNCE), 0);
   private skyGain = 1;
   sunIntensity = 3.4;
   fogColor = new THREE.Color(0.62, 0.68, 0.74);
