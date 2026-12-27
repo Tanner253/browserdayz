@@ -19,8 +19,6 @@ type Listen = { on(t: string, h: (m: never) => void): void };
 
 const _v = new THREE.Vector3(), _f = new THREE.Vector3();
 
-/** whether this page is in the battle royale (its address: `?wager=br`, the arena's door with the battle royale's word) */
-export const brPage = () => new URLSearchParams(location.search).get('wager') === 'br';
 
 export class BrMode {
   look: BrLook;

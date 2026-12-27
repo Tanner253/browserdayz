@@ -2,11 +2,9 @@
 // (Methods of Game cut out of game.ts whole on 2026-10-14, so that they can be read and worked on alone: put back on
 // Game.prototype as the file loads. Nothing in them was changed but `this: Game` said as the first parameter.)
 
-import { doorOver } from '../../ui/door';
+import { ARCADE, brPage } from '../../core/arcade';
 import { audio } from '../../core/audio';
 import { wagerQuery, watching } from '../../net/client';
-import { ArenaHud } from '../../ui/arena-hud';
-import { BrMode, brPage } from '../br/mode';
 import { reloadPage } from '../../core/leave';
 import { heightAt, inPlay } from '../../world/worldgen';
 import { basementUnder } from '../../sim/basements';
@@ -65,17 +63,21 @@ export const enterMethods = {
     this.player.keepAlive = !!wagerQuery();
     // (the battle royale rides on the arena's door, `?wager=br`, with its own mode in place of the Arena's screen)
     // (made once a page and put on again after: src/game/modes.ts)
-    if (brPage() && !this.br) {
+    if (ARCADE && brPage() && !this.br) {
+      const { BrMode } = await import('../br/mode');
+      if (gone()) return;
       if (this.brKept) this.brKept.attach();
       this.br = this.brKept ??= new BrMode(this);
     }
-    else if (wagerQuery() && !this.arenaHud && !brPage()) {
+    else if (ARCADE && wagerQuery() && !this.arenaHud && !brPage()) {
+      const { ArenaHud } = await import('../../ui/arena-hud');
+      if (gone()) return;
       this.arenaHud = new ArenaHud(this.hud.root, watching(), new URLSearchParams(location.search).get('wager') === 'practice');
       this.weapons.freeReload = true;
       // (over: the Arena's menu again, as the page is, for another; or the main menu over it, src/ui/door.ts)
       this.arenaHud.onGo = (again) => {
         this.toArena();
-        if (!again) void doorOver('arena');
+        if (!again) void import('../../ui/door').then((d) => d.doorOver('arena'));
       };
     }
     this.net.onQueue = (pos, of, max) => {

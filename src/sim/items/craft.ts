@@ -11,7 +11,9 @@ import { PILES } from '../craft/materials';
 
 /** what is only ever made, smelted or salvaged: never found lying about (the plan: 'Found, never made' is the other way round) */
 export const MADE_ONLY = [
-  'rags', 'rope', 'gunpowder', 'metal_frags', 'iron_bar', 'coal', 'stone_hatchet', 'bone_knife', 'sledgehammer', 'satchel',
+  'rags', 'rope', 'gunpowder', 'metal_frags', 'iron_bar', 'coal', 'stone_hatchet', 'bone_knife', 'sledgehammer', 'satchel', 'stick_rod', 'worms',
+  // (and what is only caught: src/sim/fishing.ts)
+  'fish_carp', 'fish_mackerel',
   // (what is set down from the hands, and the doors: made at the crafting screen, never found; the sleeping bag is found)
   ...Object.values(PLACED).filter((id) => id !== 'sleeping_bag' && id !== 'torch'),
 ];

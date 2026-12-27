@@ -8,6 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { physics } from '../core/physics';
 import type { Atmosphere } from './atmosphere';
 import type { Solid, World } from './worldgen';
+import { weathered } from './weathered';
 
 /** a picture to wrap round one of them, made once */
 function painted(w: number, h: number, draw: (g: CanvasRenderingContext2D, rnd: () => number) => void, seed: number): THREE.CanvasTexture {
@@ -112,7 +113,7 @@ function tankPaint(seed: number) {
 
 export function buildWorks(world: World, atmo: Atmosphere, scene: THREE.Object3D) {
   if (!world.solids.length) return;
-  const mat = (m: THREE.MeshStandardMaterial) => atmo.register(m) as THREE.MeshStandardMaterial;
+  const mat = (m: THREE.MeshStandardMaterial) => weathered(atmo, m, m.metalness > 0 ? 'steel' : 'concrete');
   const brick = mat(new THREE.MeshStandardMaterial({ map: stackPaint(), roughness: 0.93, metalness: 0 }));
   const concrete = mat(new THREE.MeshStandardMaterial({ color: 0x7d7a70, roughness: 0.95 }));
   const dark = mat(new THREE.MeshStandardMaterial({ color: 0x1c1b19, roughness: 0.9 }));

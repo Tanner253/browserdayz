@@ -104,7 +104,9 @@ import type { KeptBase, KeptClaim, KeptPiece } from '../sim/build/bases';
 // (78, 2026-10-30: the language a page reads ('lang', and on 'hello'), a line's `orig` and `mid` and its late translation 'chatx')
 // (79, 2026-10-31: traps ('trap', 'untrap', 'traps', 'trapok', 'trapback', 'trapgo'); a flare is launched by anybody with the gun)
 // (80, 2026-10-31: the way down's stops ('site', 'siteok'; `sites` on 'welcome'))
-export const PROTOCOL = 81;
+// (82, 2026-12-27: fishing: a line thrown and brought in ('cast', 'reel'), and where each lies, its bite and what came on it
+// ('line'). A server of 81 hears no cast, and a page of 81 has no rod to throw and no picture of one.)
+export const PROTOCOL = 82;
 
 /** a player's day at the trader camp (src/sim/camp.ts) */
 export interface TradeDay {
@@ -393,6 +395,9 @@ export type C2S =
   | { t: 'ahit'; i: number; zone: HitZone; w: string; dist: number; sup: boolean; n?: number; p?: number }
   /** kneeling at a body to gut and skin it (go 1), and done (go 2) */
   | { t: 'askin'; i: number; go: 1 | 2 }
+  /** a line thrown from the rod `u` to (x, z) on the water; and brought in (src/sim/fishing.ts, server/fishing.ts) */
+  | { t: 'cast'; u: string; x: number; z: number }
+  | { t: 'reel' }
   /** a blow that landed on tree `i` (world.trees) or rock `i` (world.rocks) with the tool whose uid is `u` (src/sim/gather.ts) */
   | { t: 'chop'; i: number; u: string }
   | { t: 'mine'; i: number; u: string }
@@ -539,6 +544,8 @@ export type S2C =
   | { t: 'barrel+'; i: number }
   /** fireplace number i is alight, with so many seconds of burning left */
   | { t: 'fire'; i: number; left: number }
+  /** a player's line: out, its float at `p`; its float pulled under; and in, with the fish that came on it if one did (to the one who threw it, `why` none did) */
+  | { t: 'line'; by: number; k: 'out' | 'bite' | 'in'; p?: [number, number, number]; fish?: string; why?: string }
   /** tree `i` has been felled by `by`, and falls toward `a` (radians, as a yaw); trees standing again */
   | { t: 'fell'; i: number; a: number; by: number }
   | { t: 'grow'; i: number[] }

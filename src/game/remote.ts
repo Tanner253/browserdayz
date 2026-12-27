@@ -167,6 +167,8 @@ export class RemotePlayer implements Damageable {
    * as an enemy came into sight (the owner: "when i get into a fight i lag a lot").
    */
   static readyHeld: (obj: THREE.Object3D) => Promise<void> = async () => {};
+  /** a gun that is not built yet, built: over when it is (null: it is, or is no gun; see Weapons.need) */
+  static built: (id: string) => Promise<void> | null = () => null;
   /**
    * Gone (they left, or this game did) while the body was still being made: it is let go when it is done, and never
    * put in the world. It was put there all the same, posed by nothing and placed by nothing: a body standing in the
@@ -267,6 +269,8 @@ export class RemotePlayer implements Damageable {
     if (this.snaps.length > 12) this.snaps.shift();
   }
 
+  /** what was last said to be on their back (Game.slingOn) */
+  slungAs = '';
   /** VIP: their dog tag at the breastbone is gold */
   vip = false;
   /** their own tag is round their neck, one a killer could take (as the server says it, server/worn.ts): only then is it drawn */
@@ -289,6 +293,13 @@ export class RemotePlayer implements Damageable {
     this.weapon = id;
     this.mods = mods;
     const h = this.makeHeld(id, mods, finish);
+    // (a gun not built yet in this game: empty hands until it is)
+    if (id && !h)
+      void RemotePlayer.built(id)?.then(() => {
+        if (this.heldKey !== key) return;
+        this.heldKey = '';
+        this.setWeapon(id, mods, f);
+      });
     // (a thing whose model is not here yet, a torch's as the game starts: asked again with the next word of them)
     if (id && !h && id === 'torch') this.heldKey = '';
     const put = () => {

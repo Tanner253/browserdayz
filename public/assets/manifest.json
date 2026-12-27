@@ -1,23 +1,24 @@
 {
- "generated": "2026-11-02T05:07:15.727Z",
+ "generated": "2026-12-27T22:47:29.863Z",
  "hdri": {
-  "background": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_4k.hdr",
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
-  "phone": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_2k.hdr",
   "afternoon": {
    "base": "assets/sky/afternoon.bin",
    "detail": "assets/sky/afternoon.webp",
+   "range": "assets/sky/range.webp",
+   "rangeFrom": -0.2,
+   "rangeTall": 7.2,
    "sun": [
-    0.73626,
-    0.45399,
-    0.50181
+    0.71562,
+    0.5,
+    0.48774
    ],
    "horizon": [
-    0.84976,
-    0.81691,
-    0.73791
+    0.45186,
+    0.51062,
+    0.59974
    ],
-   "level": 0.4785
+   "level": 0.56362
   }
  },
  "textures": {
@@ -430,6 +431,26 @@
    "diff": "assets/tex/rock_wall_10_diff.webp",
    "nor": "assets/tex/rock_wall_10_nor.webp",
    "arm": "assets/tex/rock_wall_10_arm.webp"
+  },
+  "worn_corrugated_iron": {
+   "diff": "assets/tex/worn_corrugated_iron_diff.webp",
+   "nor": "assets/tex/worn_corrugated_iron_nor.webp",
+   "arm": "assets/tex/worn_corrugated_iron_arm.webp"
+  },
+  "weathered_brown_planks": {
+   "diff": "assets/tex/weathered_brown_planks_diff.webp",
+   "nor": "assets/tex/weathered_brown_planks_nor.webp",
+   "arm": "assets/tex/weathered_brown_planks_arm.webp"
+  },
+  "rough_plaster_broken": {
+   "diff": "assets/tex/rough_plaster_broken_diff.webp",
+   "nor": "assets/tex/rough_plaster_broken_nor.webp",
+   "arm": "assets/tex/rough_plaster_broken_arm.webp"
+  },
+  "blue_plaster_weathered": {
+   "diff": "assets/tex/blue_plaster_weathered_diff.webp",
+   "nor": "assets/tex/blue_plaster_weathered_nor.webp",
+   "arm": "assets/tex/blue_plaster_weathered_arm.webp"
   },
   "gravelly_sand": {
    "diff": "assets/tex/gravelly_sand_diff.webp",
@@ -15185,6 +15206,277 @@
     0.2,
     0.1987,
     0.1476
+   ],
+   "lods": []
+  },
+  "exterior_aircon_unit": {
+   "url": "assets/models/exterior_aircon_unit.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 549884,
+   "srcTris": 18986,
+   "tris": 1812,
+   "min": [
+    -0.8927,
+    -0.3201,
+    -0.216
+   ],
+   "max": [
+    0.9073,
+    0.6078,
+    0.1582
+   ],
+   "lods": [
+    {
+     "url": "assets/models/exterior_aircon_unit_lod1.glb",
+     "tris": 114
+    }
+   ]
+  },
+  "power_box_01": {
+   "url": "assets/models/power_box_01.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 119788,
+   "srcTris": 21272,
+   "tris": 1072,
+   "min": [
+    -0.2863,
+    -0.2516,
+    -0.0475
+   ],
+   "max": [
+    0.175,
+    0.2516,
+    0.3515
+   ],
+   "lods": [
+    {
+     "url": "assets/models/power_box_01_lod1.glb",
+     "tris": 94
+    }
+   ]
+  },
+  "industrial_wall_lamp": {
+   "url": "assets/models/industrial_wall_lamp.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 223520,
+   "srcTris": 4446,
+   "tris": 898,
+   "min": [
+    -0.1367,
+    -0.215,
+    0
+   ],
+   "max": [
+    0.1367,
+    0.215,
+    0.1404
+   ],
+   "lods": [
+    {
+     "url": "assets/models/industrial_wall_lamp_lod1.glb",
+     "tris": 54
+    }
+   ]
+  },
+  "pull_chain_light_socket": {
+   "url": "assets/models/pull_chain_light_socket.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 150332,
+   "srcTris": 10902,
+   "tris": 898,
+   "min": [
+    -0.0551,
+    -0.1654,
+    -0.0551
+   ],
+   "max": [
+    0.0551,
+    0,
+    0.0551
+   ],
+   "lods": [
+    {
+     "url": "assets/models/pull_chain_light_socket_lod1.glb",
+     "tris": 32
+    }
+   ]
+  },
+  "rollershutter_door": {
+   "url": "assets/models/rollershutter_door.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 462184,
+   "srcTris": 1104,
+   "tris": 1104,
+   "min": [
+    -0.54,
+    0,
+    -0.001
+   ],
+   "max": [
+    2.54,
+    2.4,
+    0.2991
+   ],
+   "lods": [
+    {
+     "url": "assets/models/rollershutter_door_lod1.glb",
+     "tris": 196
+    }
+   ]
+  },
+  "rollershutter_window_01": {
+   "url": "assets/models/rollershutter_window_01.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 122436,
+   "srcTris": 1104,
+   "tris": 1104,
+   "min": [
+    -1.05,
+    0,
+    -0.001
+   ],
+   "max": [
+    4.05,
+    1.8507,
+    0.2991
+   ],
+   "lods": [
+    {
+     "url": "assets/models/rollershutter_window_01_lod1.glb",
+     "tris": 160
+    }
+   ]
+  },
+  "stick_rod": {
+   "url": "assets/models/stick_rod.glb",
+   "tags": [
+    "gear"
+   ],
+   "bytes": 894888,
+   "srcTris": 22057,
+   "tris": 5254,
+   "min": [
+    -0.1274,
+    0,
+    -0.1195
+   ],
+   "max": [
+    0.1274,
+    1.75,
+    0.1195
+   ],
+   "lods": []
+  },
+  "fish_carp": {
+   "url": "assets/models/fish_carp.glb",
+   "tags": [
+    "loot"
+   ],
+   "bytes": 404024,
+   "srcTris": 4986,
+   "tris": 4986,
+   "min": [
+    -0.1105,
+    0,
+    -0.23
+   ],
+   "max": [
+    0.1105,
+    0.1411,
+    0.23
+   ],
+   "lods": [
+    {
+     "url": "assets/models/fish_carp_lod1.glb",
+     "tris": 2256,
+     "far": 2,
+     "of": "404024:1798409860034"
+    }
+   ]
+  },
+  "fish_mackerel": {
+   "url": "assets/models/fish_mackerel.glb",
+   "tags": [
+    "loot"
+   ],
+   "bytes": 352640,
+   "srcTris": 4914,
+   "tris": 4914,
+   "min": [
+    -0.0497,
+    0,
+    -0.17
+   ],
+   "max": [
+    0.0497,
+    0.1161,
+    0.17
+   ],
+   "lods": [
+    {
+     "url": "assets/models/fish_mackerel_lod1.glb",
+     "tris": 1600,
+     "far": 2,
+     "of": "352640:1798409861209"
+    }
+   ]
+  },
+  "worms": {
+   "url": "assets/models/worms.glb",
+   "tags": [
+    "loot"
+   ],
+   "bytes": 172884,
+   "srcTris": 4934,
+   "tris": 4934,
+   "min": [
+    -0.05,
+    0,
+    -0.0436
+   ],
+   "max": [
+    0.05,
+    0.0305,
+    0.0436
+   ],
+   "lods": [
+    {
+     "url": "assets/models/worms_lod1.glb",
+     "tris": 2218,
+     "far": 2,
+     "of": "172884:1798409862200"
+    }
+   ]
+  },
+  "fishing_float": {
+   "url": "assets/models/fishing_float.glb",
+   "tags": [
+    "loot"
+   ],
+   "bytes": 64992,
+   "srcTris": 1496,
+   "tris": 1496,
+   "min": [
+    -0.034,
+    0,
+    -0.034
+   ],
+   "max": [
+    0.034,
+    0.13,
+    0.034
    ],
    "lods": []
   }
