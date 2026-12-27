@@ -50,6 +50,7 @@ import { Dummy } from './character';
 import { CorpseBody, RemotePlayer } from './remote';
 import { CameraDirector } from './camera';
 import { Effects } from './effects';
+import { Crowns } from './crowns';
 import { Weapons, type HitInfo } from './weapons';
 import { LootManager, Stash, WorldItem, type ItemTemplate } from './loot';
 import { Grenades } from './grenades';
@@ -964,6 +965,7 @@ export class Game {
 
     progress('loading weapons');
     this.weapons = new Weapons(r.vmScene, r.vmCamera, atmo, this.player, this.inv, this.effects);
+    this.weapons.crowns = new Crowns(world.trees, assets.trees);
     // (a finish bought at the store, on the gun in the hands and on the body: src/game/finish.ts)
     finishLighting({ register: (m, patch, key) => atmo.register(m, patch, key), daylight: atmo.daylight });
     this.perks.changed = () => {
