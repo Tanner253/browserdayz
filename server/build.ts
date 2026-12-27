@@ -177,13 +177,6 @@ export function sightFor(c: Client) {
   for (const id of d.known) if (!all.bases.has(id)) d.known.delete(id);
 }
 
-/** a game that has come in (again): told nothing yet, and so told afresh */
-export function forgetBases(c: Client) {
-  const d = of(c);
-  d.known.clear();
-  d.owed = [];
-}
-
 // ---- what a player does
 
 export function lay(c: Client, m: Extract<C2S, { t: 'blay' }>) {

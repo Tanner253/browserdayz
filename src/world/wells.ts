@@ -26,8 +26,8 @@ export function buildWells(wells: Well[], atmo: Atmosphere, scene: THREE.Object3
   const brick = of('red_brick_plaster_patch_02');
   const inside = of('red_brick_plaster_patch_02', { side: THREE.BackSide, color: 0x6f6a62 });
   const stone = of('dirty_concrete');
-  const wood = of('weathered_planks');
-  const iron = of('rusty_corrugated_iron');
+  const wood = of('weathered_planks', { color: new THREE.Color().setScalar(1.6) });
+  const iron = of('rusty_corrugated_iron', { color: new THREE.Color().setScalar(3.3) });
   const pail = atmo.register(new THREE.MeshStandardMaterial({ color: 0x5a5d5c, roughness: 0.55, metalness: 0.8, side: THREE.DoubleSide })) as THREE.MeshStandardMaterial;
   const rope = atmo.register(new THREE.MeshStandardMaterial({ color: 0x8a7a58, roughness: 1 })) as THREE.MeshStandardMaterial;
   const water = atmo.register(new THREE.MeshStandardMaterial({ color: 0x16242a, roughness: 0.06, metalness: 0.35, envMapIntensity: 1.8 })) as THREE.MeshStandardMaterial;

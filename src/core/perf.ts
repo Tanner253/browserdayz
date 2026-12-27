@@ -57,10 +57,6 @@ export class Perf {
     });
   }
 
-  get hasGpuTimer() {
-    return !!this.ext;
-  }
-
   /** call at the very start of the frame */
   begin(now: number) {
     if (this.last) this.interval[this.i] = now - this.last;

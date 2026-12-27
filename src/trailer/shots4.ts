@@ -260,7 +260,7 @@ export function buildShots(S: Stage): Shot[] {
     }
     if (g.garage.ride) g.garage.out(false);
     for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyT', 'KeyR', 'ShiftLeft', 'Mouse0', 'Mouse2']) S.key(k, false);
-    if (g.hold) g.setHold(null);
+    if (g.gesture.hold) g.setHold(null);
     if (g.use) {
       g.use = null;
       g.weapons.endUse();
@@ -271,9 +271,9 @@ export function buildShots(S: Stage): Shot[] {
     document.querySelectorAll<HTMLElement>('.tr-gfx, .tr-money, .tr-cursor').forEach((el) => (el.style.display = 'none'));
     document.body.classList.remove('tr-map-big', 'tr-cut3');
     g.hud.setBoard(null);
-    if (g.drops.size) {
+    if (g.supply.drops.size) {
       S.mute = true;
-      for (const uid of [...g.drops.keys()]) g.removeDrop(uid);
+      for (const uid of [...g.supply.drops.keys()]) g.removeDrop(uid);
       S.mute = false;
     }
     for (const l of theirLamps) l.intensity = 0;
@@ -901,7 +901,7 @@ export function buildShots(S: Stage): Shot[] {
         if (t > 1.3 && t < 2.35) {
           pick = Math.min(1, pick + 0.045);
           const a = (7 / 8) * Math.PI * 2;
-          g.wheelAt.set(Math.sin(a) * 0.82 * ease(pick), -Math.cos(a) * 0.82 * ease(pick));
+          g.gesture.wheelAt.set(Math.sin(a) * 0.82 * ease(pick), -Math.cos(a) * 0.82 * ease(pick));
         }
       },
       cues: [{ at: 0.45, fn: () => A(1).call('friendly') }, { at: 3.05, fn: () => A(1).call('thanks') }],
@@ -1102,7 +1102,7 @@ export function buildShots(S: Stage): Shot[] {
         fn: () => {
           // (now they can be hurt)
           for (const [i] of they) delete (A(i) as any).hurt;
-          if (drum && drum.there) g.blowBarrel(drum.i, true);
+          if (drum && drum.there) g.drums.blow(drum.i, true);
           else g.explode(dAt, true, 'barrel');
         },
       }],

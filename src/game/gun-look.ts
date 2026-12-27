@@ -126,7 +126,8 @@ const lights = THREE.ShaderChunk.lights_fragment_begin.replace(
 
 const finish = /* glsl */ `
   // (a triangle whose picture is one point of it has no way across it, and its mapped normal is no number: one such pixel blackens the whole bloom)
-  if (any(isnan(normal)) || !(dot(normal, normal) > 0.25)) normal = nonPerturbedNormal;
+  // (told by its bits: Direct3D's compiler takes it that nothing is ever not a number, and leaves isnan out)
+  if (any(equal(floatBitsToUint(normal) & 0x7f800000u, uvec3(0x7f800000u))) || dot(normal, normal) < 0.25) normal = nonPerturbedNormal;
   vec3 gunSunView = mat3(viewMatrix) * uGunSun;
   vec3 gunSunLit = vec3(0.0);
   vec3 gunV = normalize(vViewPosition);

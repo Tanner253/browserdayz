@@ -165,7 +165,6 @@ export const KINDS: Kind[] = [
 ];
 
 export const KIND: Record<string, Kind> = Object.fromEntries(KINDS.map((k) => [k.id, k]));
-export const kindNo = (id: string) => KINDS.findIndex((k) => k.id === id);
 
 /**
  * A herd as it lives: which kinds are in it and how many of each, how many such herds there are, how far its ground
