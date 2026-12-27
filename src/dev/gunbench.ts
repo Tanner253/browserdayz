@@ -11,6 +11,7 @@
 //   B.key('Mouse0', true)                                   a button held, or let go
 //   await B.people([...]), await B.infected([...])          bodies stood in a row, facing the eye
 
+import { sayLamps } from '../core/lamplight';
 import * as THREE from 'three';
 import { Renderer } from '../core/renderer';
 import { assets } from '../core/assets';
@@ -82,6 +83,7 @@ weapons.setLook(lookFor('Sable'));
 /** the world's own hour (0 night .. 1 day; low: how near the ground the sun is said to be) */
 let bodies: Avatar[] = [], manual = false;
 const sixtieth = 1 / 60;
+r.scene.onBeforeRender = (_r, _s, cam) => sayLamps(cam.position);
 const step = (n = 1, dt = sixtieth, each?: (k: number) => void) => {
   for (let k = 0; k < n; k++) {
     each?.(k);

@@ -4464,6 +4464,8 @@ export class Weapons {
     this.sunLight.intensity = this.atmo.sunNow * this.sunVis;
     this.sunLight.color.copy(this.atmo.sunTint);
     aimHandShadow(this.sunLight, this.atmo.sunDir, camera.quaternion);
+    // (indoors and at night there is no sun on them to be shaded from, and nothing is drawn for it)
+    this.sunLight.shadow.autoUpdate = this.sunLight.intensity > 0.25;
     this.resting.step(dt, 0.5 * Math.min(1, this.breath.winded));
     this.vmScene.environmentIntensity = this.atmo.skyNow * this.skyVis;
     // (and what the shading of a gun is told of the place: the sun, how open the sky is, what comes up off the ground)
