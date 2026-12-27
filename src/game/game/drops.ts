@@ -622,6 +622,7 @@ export const dropsMethods = {
     let due = 0;
     const loop = (t: number) => {
       requestAnimationFrame(loop);
+      if (this.still) return;
       const limit = this.gfx.fpsLimit;
       if (limit > 0) {
         // frame limit: skip display refreshes until the next frame is due (1 ms of slack,

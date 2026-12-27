@@ -17,6 +17,9 @@ type Box = { min: number[]; max: number[] };
 interface Way { a: V; u: V; n: V; L: number; leaf: number }
 
 /** Every outer door and opening on the ground floor of each building, and each of a model's doors, toward the outside. */
+/** too far off to be in a box reaching so far each way, however it is turned: said without a sine or a cosine (every thing in the world is asked about every building, and that was half a second of the start) */
+export const beyond = (dx: number, dz: number, hw: number, hd: number) => dx * dx + dz * dz > hw * hw + hd * hd + 1e-3;
+
 export function waysOf(plot: BuildingPlot, bp: Blueprint): Way[] {
   const c = Math.cos(plot.rot), s = Math.sin(plot.rot);
   const W = (x: number, z: number): V => [plot.x + x * c + z * s, plot.z - x * s + z * c], R = (x: number, z: number): V => [x * c + z * s, -x * s + z * c];
@@ -67,7 +70,9 @@ export function clearWaysOut(world: World, planOf: (plot: BuildingPlot) => Bluep
   const ways: Way[] = [];
   for (const plot of world.buildings) if (plot.type !== 'tower') ways.push(...waysOf(plot, planOf(plot)));
   const inBuilding = (x: number, z: number, m = -0.05) => world.buildings.some((o) => {
-    const [w, d] = BUILDING_FOOTPRINT[o.type] ?? [0, 0], dx = x - o.x, dz = z - o.z, c = Math.cos(o.rot), s = Math.sin(o.rot);
+    const [w, d] = BUILDING_FOOTPRINT[o.type] ?? [0, 0], dx = x - o.x, dz = z - o.z;
+    if (beyond(dx, dz, w / 2 + m, d / 2 + m)) return false;
+    const c = Math.cos(o.rot), s = Math.sin(o.rot);
     return Math.abs(dx * c - dz * s) < w / 2 + m && Math.abs(dx * s + dz * c) < d / 2 + m;
   });
   // (by cells of 8 m: the ways near a thing)
@@ -139,7 +144,9 @@ export function clearWells(world: World, boxes: Record<string, Box>, points: Loo
   const frame = (b: (typeof wells)[number], x: number, z: number): V => { const c = Math.cos(b.rot), s = Math.sin(b.rot), dx = x - b.x, dz = z - b.z; return [dx * c - dz * s, dx * s + dz * c]; };
   const back = (b: (typeof wells)[number], lx: number, lz: number): V => { const c = Math.cos(b.rot), s = Math.sin(b.rot); return [lx * c + lz * s, -lx * s + lz * c]; };
   const inBuilding = (x: number, z: number) => world.buildings.some((o) => {
-    const [w, d] = BUILDING_FOOTPRINT[o.type] ?? [0, 0], dx = x - o.x, dz = z - o.z, c = Math.cos(o.rot), s = Math.sin(o.rot);
+    const [w, d] = BUILDING_FOOTPRINT[o.type] ?? [0, 0], dx = x - o.x, dz = z - o.z;
+    if (beyond(dx, dz, w / 2, d / 2)) return false;
+    const c = Math.cos(o.rot), s = Math.sin(o.rot);
     return Math.abs(dx * c - dz * s) < w / 2 && Math.abs(dx * s + dz * c) < d / 2;
   });
   /** the well a thing of reach r at a place is in (out of doors and at the ground, not down in a cellar), if any */

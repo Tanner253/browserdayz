@@ -76,10 +76,27 @@ export function steady(believed: number, seen: number) {
 export const LONG_PIECES: { ms: number; from: string }[] = [];
 let resumed = false, resumedAt = 0, resumedFrom = '';
 
+/** under the loading screen this much is done before the page is let answer, milliseconds */
+const RUSH_MS = 30;
+let rushed = false, answered = 0;
+/** the loading screen is up, or it is gone (src/main.ts): with no frames to keep, what breathes is not held to a frame's share */
+export function rush(on: boolean) {
+  rushed = on;
+}
+
 export function breathe(): Promise<void> | void {
   // (a page nobody is looking at has no frame to keep: the work is done as fast as it can be, as it was. The game
   // loads so in a tab left in the background.)
   if (typeof document !== 'undefined' && document.hidden) return;
+  // (nor has one under the loading screen: the page is let answer now and then, and the work goes on)
+  if (rushed) {
+    if (performance.now() - answered < RUSH_MS) return;
+    return new Promise<void>((go) => {
+      const c = new MessageChannel();
+      c.port1.onmessage = () => ((answered = performance.now()), go());
+      c.port2.postMessage(0);
+    });
+  }
   if (!waiting.length && performance.now() - began < share) return;
   const from = (globalThis as { __breatheWatch?: boolean }).__breatheWatch ? (new Error().stack ?? '') : '';
   return new Promise<void>((go) => {

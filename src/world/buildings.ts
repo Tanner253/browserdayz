@@ -28,7 +28,8 @@ import * as town from './town-plans';
 import * as zavod from './zavod-plans';
 import * as ozerki from './ozerki-plans';
 import { flooded, painted } from './mokroye-plans';
-import { clearWaysOut, clearWells } from './ways-out';
+import { boxGeo } from './box-geo';
+import { beyond, clearWaysOut, clearWells } from './ways-out';
 import { SUNK_DEPTH, WET_DEPTH } from '../sim/mokroye';
 import { cullBatch, letGoOnPhone } from './batch-cull';
 
@@ -1174,22 +1175,6 @@ function blueprint(type: BuildingPlot['type'], rng: RNG): Blueprint {
 // ------------------------------------------------------------------ geometry helpers
 
 /** Box with UVs in metres (divided by tile), computed in the given frame so tiling is continuous. */
-function boxGeo(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, tile: number, frame: THREE.Matrix4) {
-  const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);
-  g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-  const pos = g.getAttribute('position');
-  const nrm = g.getAttribute('normal');
-  const uv = g.getAttribute('uv');
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-    const nx = Math.abs(nrm.getX(i)), ny = Math.abs(nrm.getY(i));
-    let u: number, v: number;
-    if (ny > 0.5) { u = x; v = z; } else if (nx > 0.5) { u = z; v = y; } else { u = x; v = y; }
-    uv.setXY(i, u / tile, v / tile);
-  }
-  g.applyMatrix4(frame);
-  return g;
-}
 
 /**
  * @param paint where the wall's pattern is at the foot of it: `[along, at, up]`, the pattern running `along` (1 or -1)
@@ -2056,7 +2041,9 @@ export class Buildings {
     const inBuilding = (x: number, z: number, but: BuildingPlot, margin: number) =>
       this.world.buildings.some((o) => {
         if (o === but) return false;
-        const [w, d] = BUILDING_FOOTPRINT[o.type], dx = x - o.x, dz = z - o.z, c = Math.cos(o.rot), s = Math.sin(o.rot);
+        const [w, d] = BUILDING_FOOTPRINT[o.type], dx = x - o.x, dz = z - o.z;
+        if (beyond(dx, dz, w / 2 + margin, d / 2 + margin)) return false;
+        const c = Math.cos(o.rot), s = Math.sin(o.rot);
         return Math.abs(dx * c - dz * s) < w / 2 + margin && Math.abs(dx * s + dz * c) < d / 2 + margin;
       });
     const lying = this.world.props.filter((q) => !q.far);
@@ -2181,7 +2168,9 @@ export class Buildings {
     const inBuilding = (x: number, z: number, pad: number) =>
       this.world.buildings.some((b) => {
         const [w, d] = BUILDING_FOOTPRINT[b.type];
-        const dx = x - b.x, dz = z - b.z, c = Math.cos(b.rot), s = Math.sin(b.rot);
+        const dx = x - b.x, dz = z - b.z;
+        if (beyond(dx, dz, w / 2 + pad, d / 2 + pad)) return false;
+        const c = Math.cos(b.rot), s = Math.sin(b.rot);
         return Math.abs(dx * c - dz * s) < w / 2 + pad && Math.abs(dx * s + dz * c) < d / 2 + pad;
       });
     // [kind, right, forward] in the site's own frame (forward = the way its doors face)

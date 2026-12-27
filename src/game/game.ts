@@ -1553,7 +1553,7 @@ export class Game {
         s.tier = t;
       }
       // (the square: where everybody starts, 2026-10-16)
-      this.hud.setMenuMap(this.minimap.poster(), 2 * SQUARE_HALF, spots, atmo.gases);
+      void this.minimap.painted.then(() => this.hud.setMenuMap(this.minimap.poster(), 2 * SQUARE_HALF, spots, atmo.gases));
       // (and the map opened in the game says the same of the same places)
       this.map = new BigMap(world, buildings.lootPoints, spots, atmo.gases, () => this.minimap.live);
       this.map.onClose = () => this.toggleMap(false);
@@ -1848,6 +1848,8 @@ export class Game {
     if (this.wantIn && !this.isLoaded) this.hud?.showStart(true, false, text);
   }
   wantIn = rejoining();
+  /** no frames for now: the loading screen is up and the page's time is for building (src/main.ts) */
+  still = false;
   /** starts what is built behind the menu (called once the menu is shown) */
   buildBehind: () => void = () => {};
   /** starts what nobody waits for (called once the loading screen is gone: `afterBoot`) */

@@ -5,6 +5,7 @@ import './i18n/boot';
 import './ui/style.css';
 import { EMBED } from './core/embed';
 import './ui/hud.css';
+import './ui/buttons.css';
 import * as THREE from 'three';
 import { Renderer } from './core/renderer';
 import { assets } from './core/assets';
@@ -13,6 +14,7 @@ import { Strips } from './core/strips';
 import { physics } from './core/physics';
 import { nearArena } from '../arena/rules';
 import { wagerQuery } from './net/client';
+import { rush } from './core/breathe';
 import { ARCADE, doorGo, modeOf, zoneAddress } from './core/arcade';
 import { startAds } from './ui/ads';
 import { DEATHS, DIED_AT, LEAN, TOUCH, bootDone, bootStage } from './core/device';
@@ -184,6 +186,7 @@ async function boot() {
   // visit (src/world/load-world.ts; from the performance branch of 2026-10-15). Where a worker cannot be had, the
   // page makes it a stage at a time, as it did.
   const worldReady = loadWorld();
+  rush(true);
   stage('renderer');
   // (a phone starts at its own settings: at the renderer's full ones, the whole start was drawn into buffers of four
   // samples a pixel at twice the screen's size, a hundred megabytes more on the card until the game put its own in,
@@ -358,20 +361,29 @@ async function boot() {
   if (import.meta.env.DEV) (await import('./dev/harness')).installHarness(game);
   // (F8: a flight recorded for the tests to fly again: src/dev/flight-record.ts)
   if (import.meta.env.DEV) (await import('./dev/flight-record')).installFlightRecorder(game);
-  game.start();
   // (The guns, built under the loading screen before the menu's own extras (the sky, the films): one loading screen.
   // The owner, 2026-11-08: "i want one loading screen"; built behind the menu they were a second wait after Play. Kept
   // short by their files asked for at once (Weapons.load) and the item pictures made ahead (npm run icons), and counted
   // on the bar as they go (Game.readied), so that a start still at work never stands at 100%.)
   game.onReadied = (text) => stage(text);
+  // (Two frames now and no more until the guns are built. Those ask for every shader the first picture wants, and the
+  // card makes them while the page builds; the hundreds that were drawn behind the loading screen were half of the wait.)
+  game.start();
+  if (!QUICK) {
+    // (a page in a tab behind draws none: it is not waited for)
+    for (const from = r.shaders.frames; r.shaders.frames < from + 2 && !document.hidden; ) await frame();
+    game.still = true;
+  }
   game.buildBehind();
   await game.loaded;
   game.onReadied = null;
-  // (what the first picture shows is all there: its files come, its shaders made. Ten seconds of it at most: a card
-  // that takes longer shows the menu with the last of it still coming)
+  game.still = false;
+  // (what the first picture shows is all there, its shaders made. Ten seconds of it at most was too few: the menu came
+  // up with no ground under the village, 2026-12-27. A minute is for a card that never says)
   stage('the first picture');
-  if (!QUICK) for (const t0 = performance.now(), from = r.shaders.frames; (r.shaders.frames < from + 3 || r.shaders.waiting) && performance.now() - t0 < 10_000; ) await frame();
+  if (!QUICK) for (const t0 = performance.now(), from = r.shaders.frames; (r.shaders.frames < from + 3 || r.shaders.waiting) && !document.hidden && performance.now() - t0 < 60_000; ) await frame();
   r.shaders.unhurried = false;
+  rush(false);
   game.afterBoot();
   // (the Zone's how to play, once, on a browser's first visit; never on this machine's own runs, where every fresh
   // headless browser is a first visit: the owner, "when running locally simply disable the how to play modal")

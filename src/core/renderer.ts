@@ -639,6 +639,8 @@ export class Renderer {
     return new Promise<void>((done) => {
       const job = { left: fresh.length, done };
       for (const e of fresh) (e.low ? this.aheadLow : this.aheadQueue).push({ ...e, job });
+      // (before the game's first frame there is none to wait for: drawn in its first ones)
+      if (!this.shaders.frames) return done();
       // (and never waited on for long, if frames are not coming: it is drawn when they do)
       setTimeout(done, 5000);
     });
@@ -889,6 +891,16 @@ export class Renderer {
    * menu for the one lighting, and in the frame the first lamp was lit for the other.)
    */
   async drawWorldAhead(lit: boolean | null = null, per = WORLD_AHEAD, parts = this.worldParts()) {
+    // (one of each kind of thing, and none whose shaders the frames have drawn with already: the whole world of them,
+    // a few to a frame, was half a minute of a menu at a third of its frames, 2026-12-27)
+    const kinds = new Set<string>();
+    parts = parts.filter((o) => {
+      const k = kindOf(o), m = (o as THREE.Mesh).material;
+      if (!k || kinds.has(k)) return false;
+      kinds.add(k);
+      const ps = programsOf(this.renderer, Array.isArray(m) ? m : [m]);
+      return lit !== null || !ps.length || ps.some((p) => !p.used);
+    });
     await this.lookOver([...((this.renderer.info.programs ?? []) as unknown as Program[])]);
     // (drawn so many at a time, each where it stands: at the start no frame has yet worked out where that is)
     this.scene.updateMatrixWorld();
