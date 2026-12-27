@@ -98,6 +98,8 @@ function worldFile(): Plugin {
 }
 
 export default defineConfig({
+  // (a second copy of the game shares this one's packages and must not share what is made of them: scripts/lane.mjs)
+  ...(process.env.VITE_CACHE ? { cacheDir: process.env.VITE_CACHE } : {}),
   // (when this build of the site was made: the door says how long ago, "last updated 2 h ago", see src/ui/door.ts)
   define: { __BUILT__: JSON.stringify(new Date().toISOString()) },
   plugins: [
