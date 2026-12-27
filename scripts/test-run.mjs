@@ -5,8 +5,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { takeLock } from './card-lock.mjs';
+import { keepWorld } from './kept-world.mjs';
+import { ROOT } from './reads.mjs';
 
-export const ROOT = path.resolve(import.meta.dirname, '..');
+export { ROOT };
 export const LOGS = path.join(os.tmpdir(), 'zona-tests');
 const TIMES = path.join(ROOT, 'node_modules', '.cache', 'zona-tests.json');
 
@@ -24,6 +26,7 @@ export async function ready(label) {
   await takeLock(path.join(os.tmpdir(), 'zona-tests.lock'), ROOT, label);
   fs.rmSync(LOGS, { recursive: true, force: true });
   fs.mkdirSync(LOGS, { recursive: true });
+  await keepWorld();
 }
 
 const tsx = path.join(ROOT, 'node_modules', 'tsx', 'dist', 'cli.mjs');
