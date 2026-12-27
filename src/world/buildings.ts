@@ -924,6 +924,7 @@ export class Buildings {
     markInside(all, this.world.props);
     // (and the later towns' doors after every other door)
     this.doorSpecs.push(...laterDoors);
+    for (const d of this.addedDoors) this.doorSpecs.push({ ...d, id: d.id + this.doorSpecs.length });
   }
   /** the later towns' places for things (LATER_TOWNS), for whoever plans the map to add after every other (main.ts, server/world.ts) */
   laterLoot: LootPoint[] = [];
@@ -1530,9 +1531,13 @@ export class Buildings {
     // (The ceiling under a pitched roof: it stops a body. It was a picture of a ceiling and nothing else, and a jump in
     // a room went up through it into the roof: "ceilings in our buildings need collision so when you jump your camera
     // doesnt clip through the ceiling ... on all buildings and the ceilings of all floors", 2026-10-11.)
-    if (bp.roofType !== 'flat' && !bp.whole) addBox(bp.upper?.int ?? bp.int, -hw + T, hw - T, H, H + 0.08, -hd + T, hd - T, B);
+    // (and on a side with no wall of its own it runs on to the wall that is there: it stopped a wall's width short, and the
+    // cathedral's arms and its east end were open to the roof all along the way into them. 2026-12-27, scripts/plan-check.ts)
+    if (bp.roofType !== 'flat' && !bp.whole) addBox(bp.upper?.int ?? bp.int, joined.has('left') ? -hw : -hw + T, joined.has('right') ? hw : hw - T, H, H + 0.08, joined.has('back') ? -hd : -hd + T, joined.has('front') ? hd : hd - T, B);
 
     // walls: of one floor, whose foot is at y0 and which is h high
+    // (the openings of a plan redrawn since the map's dice were cast throw dice of their own: see Blueprint.threw)
+    const dice = bp.threw === undefined ? rng : new RNG(plot.seed ^ 0x2b7e1);
     const outside: { F: THREE.Matrix4; a: number; b: number; front: boolean }[] = [];
     const panes: { F: THREE.Matrix4; a: number; b: number; bottom: number; top: number; L: number }[] = [];
     /** @param under how high a wall between two rooms goes, when a floor is laid over it (the outside walls go on up past the floor's edge) */
@@ -1586,7 +1591,7 @@ export class Buildings {
             }
           };
           for (const o of ops) {
-            if (o.kind === 'window' || o.kind === 'grille') continue;
+            if (o.kind === 'window' || o.kind === 'grille' || o.bottom > 0) continue;
             skirt(o.a);
             from = o.b;
           }
@@ -1601,7 +1606,7 @@ export class Buildings {
             if (wd.side === 'inner') addBox('trim', from, to, 0, 0.085, T / 2, T / 2 + 0.014, F, false);
           };
           for (const o of ops) {
-            if (o.kind === 'window' || o.kind === 'grille') continue;
+            if (o.kind === 'window' || o.kind === 'grille' || o.bottom > 0) continue;
             board(o.a);
             from = o.b;
           }
@@ -1668,7 +1673,7 @@ export class Buildings {
             addBox('trim', (o.a + o.b) / 2 - 0.025, (o.a + o.b) / 2 + 0.025, o.bottom, o.top, -0.03, 0.03, F, false);
             addBox('trim', o.a, o.b, (o.bottom + o.top) / 2 + 0.15, (o.bottom + o.top) / 2 + 0.2, -0.03, 0.03, F, false);
             // (boarded up: its glass went long ago)
-            if (rng.chance(0.7) && !o.boards) {
+            if (dice.chance(0.7) && !o.boards) {
               this.push('glass', boxGeo(o.a + fw, o.b - fw, o.bottom, o.top - fw, -0.006, 0.006, 1, F));
             }
             if (wd.side !== 'inner' && !hidden((o.a + o.b) / 2)) {
@@ -1713,10 +1718,13 @@ export class Buildings {
             this.collider((o.b - o.a) / 2, (o.top - o.bottom) / 2, 0.04, F.clone().multiply(c), 'metal', GLASS_GROUPS);
           } else if (o.kind === 'door') {
             const hinge = F.clone().multiply(new THREE.Matrix4().makeTranslation(o.a + fw, 0, 0));
-            this.doorSpecs.push({ ...(plot.type === 'blockhouse' ? { leaf: PLATED } : {}), m: hinge, w: o.b - o.a - fw * 2, h: o.top - fw, id: `${plot.id}_door${this.doorSpecs.length}`, open: wd.still ? false : rng.chance(0.35), swing: wd.still ? 1 : rng.chance(0.5) ? 1 : -1 });
+            const leaf = { ...(plot.type === 'blockhouse' ? { leaf: PLATED } : {}), m: hinge, w: o.b - o.a - fw * 2, h: o.top - fw, id: `${plot.id}_door${this.doorSpecs.length}`, open: wd.still ? false : dice.chance(0.35), swing: wd.still ? 1 : dice.chance(0.5) ? 1 : -1 };
+            // (a door the plan was given since: it goes after every other on the map, so that none is renumbered)
+            if (o.added) this.addedDoors.push({ ...leaf, id: `${plot.id}_door` });
+            else this.doorSpecs.push(leaf);
           }
           // (a barn's open front has the same lip as a door)
-          if (o.kind !== 'window' && o.kind !== 'grille' && wd.side !== 'inner' && y0 === 0 && !o.join) {
+          if (o.kind !== 'window' && o.kind !== 'grille' && o.bottom === 0 && wd.side !== 'inner' && y0 === 0 && !o.join) {
             this.doorstep(F, o.a, o.b);
             outside.push({ F, a: o.a, b: o.b, front: wd.side === 'front' });
           }
@@ -2229,6 +2237,7 @@ export class Buildings {
     }
 
     // yard clutter
+    for (let k = 0; k < (bp.threw ?? 0); k++) rng.next();
     const later = this.world.buildings.indexOf(plot) >= this.world.buildings.findIndex((o) => o.type === 'hospital');
     const yard = ['Barrel_01', 'barrel_03', 'wooden_crate_01', 'cardboard_box_01', 'metal_trash_can', 'old_tyre', 'trashbag', 'trashbag', 'cardboard_box_01'];
     const n = plot.type === 'guardpost' || plot.type === 'blockhouse' ? 1 : rng.int(2, 5);
@@ -2476,6 +2485,8 @@ export class Buildings {
 
   /** (`leaf`: it is a container's leaf, of the orange one (0) or the blue (1), and not a door of boards) */
   doorSpecs: { m: THREE.Matrix4; w: number; h: number; id: string; open: boolean; swing: number; leaf?: number }[] = [];
+  /** the doors plans were given since the map's were numbered: hung after every other (see Opening.added) */
+  private addedDoors: Buildings['doorSpecs'] = [];
   /** sign boards to hang (police station): world matrix of the board's centre, facing +z */
   private signs: { m: THREE.Matrix4; text: string; sub: string; board?: string; ink?: string; size?: number }[] = [];
 

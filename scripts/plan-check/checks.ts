@@ -67,7 +67,7 @@ export function openings(h: House): Fault[] {
  */
 export function leaks(h: House, what: 'drawn' | 'solids', others: Box[] = []): Fault[] {
   if (h.bp.whole || (h.bp.shell && what === 'drawn')) return [];
-  const I = inside(h), E = what === 'drawn' ? 0.004 : 0.02;
+  const I = inside(h), E = 0.004, LEAST = what === 'drawn' ? 0 : 0.02;
   const list = [...(what === 'drawn' ? h.drawn.filter((b) => b.square && b.what !== 'glass') : h.solids.filter((b) => b.square && !b.soft)), ...plugs(h), ...others];
   const lo: V3 = [-h.bp.w / 2 - 0.6, 0.02, -h.bp.d / 2 - 0.6], hi: V3 = [h.bp.w / 2 + 0.6, h.H + (h.bp.deck ? h.bp.deck.h + 0.6 : 0.05), h.bp.d / 2 + 0.6];
   const cuts = [0, 1, 2].map((k) => {
@@ -99,7 +99,10 @@ export function leaks(h: House, what: 'drawn' | 'solids', others: Box[] = []): F
       if (seen.has(q)) continue;
       seen.add(q);
       const s: V3 = [X[a + 1] - X[a], Y[b + 1] - Y[b], Z[c + 1] - Z[c]];
-      s[a !== i ? 0 : b !== j ? 1 : 2] = 0;
+      const across = a !== i ? 0 : b !== j ? 1 : 2;
+      // (a slit a body or a round does not go through is nothing to it: a model's walls stand a hair back from its windows)
+      if (s.some((v, n) => n !== across && v < LEAST)) continue;
+      s[across] = 0;
       const m: V3 = [(X[a] + X[a + 1]) / 2, (Y[b] + Y[b + 1]) / 2, (Z[c] + Z[c + 1]) / 2];
       if (a !== i) m[0] = X[Math.max(a, i)]; else if (b !== j) m[1] = Y[Math.max(b, j)]; else m[2] = Z[Math.max(c, k)];
       holes.push({ c: m, s });
@@ -138,13 +141,13 @@ export function walk(h: House, near: Box[] = [], round?: [number, number, number
       if (flat) {
         const dx = x - b.c[0], dz = z - b.c[2], u = Math.abs(dx * b.ax[0][0] + dz * b.ax[0][2]) - (b.square && !isThing ? (b.hi[0] - b.lo[0]) / 2 : b.h[0]), v = Math.abs(dx * b.ax[2][0] + dz * b.ax[2][2]) - (b.square && !isThing ? (b.hi[2] - b.lo[2]) / 2 : b.h[2]);
         const [uu, vv] = b.square && !isThing ? [Math.max(b.lo[0] - x, x - b.hi[0]), Math.max(b.lo[2] - z, z - b.hi[2])] : [u, v];
-        if (uu <= 0 && vv <= 0) tops[k * nx + i].push([b.hi[1], b.lo[1], 0]);
+        if (uu < 1e-4 && vv < 1e-4) tops[k * nx + i].push([b.hi[1], b.lo[1], 0]);
         if (Math.hypot(Math.max(uu, 0), Math.max(vv, 0)) < g) bars[k * nx + i].push([b.lo[1], b.hi[1]]);
       } else {
         // (a slope: how high its top is here; its underside is a hand under that)
         const n = b.ax[1][1] > 0 ? b.ax[1] : (b.ax[1].map((q) => -q) as V3);
         if (n[1] < 0.3) { if (x > b.lo[0] - g && x < b.hi[0] + g && z > b.lo[2] - g && z < b.hi[2] + g) bars[k * nx + i].push([b.lo[1], b.hi[1]]); continue; }
-        if (x < b.lo[0] || x > b.hi[0] || z < b.lo[2] || z > b.hi[2]) continue;
+        if (x < b.lo[0] - 1e-4 || x > b.hi[0] + 1e-4 || z < b.lo[2] - 1e-4 || z > b.hi[2] + 1e-4) continue;
         const y = b.c[1] + (b.h[1] - n[0] * (x - b.c[0]) - n[2] * (z - b.c[2])) / n[1];
         tops[k * nx + i].push([y, y - 0.1, 1]);
         bars[k * nx + i].push([y - 0.12, y]);

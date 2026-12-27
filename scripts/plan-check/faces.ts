@@ -7,6 +7,7 @@ import type { House, V3 } from './gather';
 import { storeyOf, storeys, type Fault, type Walk } from './checks';
 
 const n2 = (v: number) => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2), at3 = (p: V3) => `${n2(p[0])}, ${n2(p[1])}, ${n2(p[2])}`;
+const facing = (n: V3) => { const k = [0, 1, 2].reduce((a, b) => (Math.abs(n[b]) > Math.abs(n[a]) ? b : a), 0); return [n[0] > 0 ? 'right' : 'left', n[1] > 0 ? 'up' : 'down', n[2] > 0 ? 'the front' : 'the back'][k]; };
 interface Shape { key: string; lo: V3; hi: V3; tri: Float64Array; n: Float64Array }
 
 const shapesOf = (h: House): Shape[] => h.shapes.filter((s) => s.key !== 'glass').map(({ key, geo }) => {
@@ -20,11 +21,19 @@ const shapesOf = (h: House): Shape[] => h.shapes.filter((s) => s.key !== 'glass'
   return { key, lo, hi, tri, n };
 });
 
-/** where faces lie over one another within `near` metres, facing one way: those that show */
-export function flicker(h: House, near = 0.01): Fault[] {
-  return overlaps(h.shapes, near).filter((f) => f.shows && f.area > 0.004 && f.at.y > -0.09 && !(f.n.y < -0.9 && f.at.y < 0.05)).map((f) => {
+/** where faces lie over one another within `near` metres, facing one way: those that show, and that somebody can see */
+export function flicker(h: House, by: V3[], far: V3[], shapes: Shape[], near = 0.01): Fault[] {
+  const seen = (eyes: V3[], at: V3, n: V3) => eyes.some((o) => {
+    const d = [at[0] - o[0], at[1] - o[1], at[2] - o[2]] as V3, L = Math.hypot(...d);
+    if (d[0] * n[0] + d[1] * n[1] + d[2] * n[2] > -0.03 * L) return false;
+    const q = first(shapes, o, d.map((v) => v / L) as V3);
+    return !q || q.t > L - 0.03;
+  });
+  // (the card tells three millimetres apart within a room, and not from across a field: what is further apart than that
+  // is let be if it is only seen from near, or if both faces are of one stuff)
+  return overlaps(h.shapes, near).filter((f) => f.shows && f.area > 0.004 && seen(f.gap < 0.003 ? [...by, ...far] : f.a !== f.b ? far : [], f.at.toArray() as V3, f.n.toArray() as V3)).map((f) => {
     const at = f.at.toArray() as V3;
-    return { kind: 'flicker', what: `${f.a} and ${f.b} in one plane at ${at3(at)}, ${f.area.toFixed(3)} m², ${(f.gap * 1000).toFixed(0)} mm apart, facing ${[f.n.x, f.n.y, f.n.z].map((v) => v.toFixed(0)).join(',')}`, at, storey: storeyOf(h, at[1]) };
+    return { kind: 'flicker', what: `${f.a} and ${f.b} in one plane at ${at3(at)}, ${f.area.toFixed(2)} m², ${(f.gap * 1000).toFixed(0)} mm apart, facing ${facing(f.n.toArray() as V3)}`, at, storey: storeyOf(h, at[1]) };
   });
 }
 
@@ -68,9 +77,9 @@ function first(shapes: Shape[], o: V3, d: V3): { t: number; s: Shape; back: bool
 
 const EYE = 1.62, RAYS = 420;
 const WAYS: V3[] = Array.from({ length: RAYS }, (_, i) => { const y = 1 - (2 * (i + 0.5)) / RAYS, r = Math.sqrt(1 - y * y), a = i * 2.399963; return [Math.cos(a) * r, y, Math.sin(a) * r]; });
-/** faces seen from behind from where a player stands */
-export function fromBehind(h: House, w: Walk): Fault[] {
-  const shapes = shapesOf(h), eyes: V3[] = [], step = Math.max(1.3, Math.sqrt(h.bp.w * h.bp.d) / 9);
+/** where a player's eyes can be: in every room and on every landing, round the walls outside, and from a way off */
+function eyesOf(h: House, w: Walk): { by: V3[]; far: V3[] } {
+  const eyes: V3[] = [], step = Math.max(1.3, Math.sqrt(h.bp.w * h.bp.d) / 9);
   storeys(h).forEach((s, k) => {
     const got: V3[] = [];
     for (let j = 0; j < w.nz; j += 2) for (let i = 0; i < w.nx; i += 2) if (w.floors[k][j * w.nx + i] === 2) {
@@ -79,8 +88,17 @@ export function fromBehind(h: House, w: Walk): Fault[] {
     }
     eyes.push(...got);
   });
-  const round = 2 * (h.bp.w + h.bp.d), n = Math.min(40, Math.ceil(round / 2.5));
-  for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; eyes.push([Math.cos(a) * (h.bp.w / 2 + 2.4), EYE, Math.sin(a) * (h.bp.d / 2 + 2.4)]); }
+  const ring = (off: number, y: number, gap: number): V3[] => {
+    const W = h.bp.w / 2 + off, D = h.bp.d / 2 + off, out: V3[] = [], n = Math.ceil((W * 2) / gap), k = Math.ceil((D * 2) / gap);
+    for (let i = 0; i < n; i++) { const x = -W + ((i + 0.5) / n) * 2 * W; out.push([x, y, -D], [x, y, D]); }
+    for (let i = 0; i < k; i++) { const z = -D + ((i + 0.5) / k) * 2 * D; out.push([-W, y, z], [W, y, z]); }
+    return out;
+  };
+  const free = (o: V3) => !h.solids.some((b) => b.square && o.every((v, i) => v > b.lo[i] - 0.02 && v < b.hi[i] + 0.02));
+  return { by: [...eyes, ...ring(1.6, EYE, Math.max(2.4, h.bp.w / 9))].filter(free), far: [...ring(14, EYE, 9), ...ring(14, 7, 9)] };
+}
+/** faces seen from behind from where a player stands */
+export function fromBehind(h: House, eyes: V3[], shapes: Shape[]): Fault[] {
   const seen = new Map<Shape, { n: number; at: V3; from: V3 }>();
   for (const o of eyes) for (const d of WAYS) {
     const q = first(shapes, o, d);
@@ -88,8 +106,13 @@ export function fromBehind(h: House, w: Walk): Fault[] {
     const e = seen.get(q.s);
     if (e) e.n++; else seen.set(q.s, { n: 1, at: [o[0] + d[0] * q.t, o[1] + d[1] * q.t, o[2] + d[2] * q.t], from: o });
   }
-  return [...seen].map(([s, e]) => ({ kind: 'seen from behind', what: `${s.key} ${at3(s.lo)} to ${at3(s.hi)}, by ${e.n} looks, one of them from ${at3(e.from)}`, at: e.at, storey: storeyOf(h, e.at[1]) }));
+  // (one look in thousands through the edge of a stair is nothing a player sees)
+  return [...seen].filter(([, e]) => e.n > 3).map(([s, e]) => ({ kind: 'seen from behind', what: `${s.key} ${at3(s.lo)} to ${at3(s.hi)}, by ${e.n} looks, one of them from ${at3(e.from)}`, at: e.at, storey: storeyOf(h, e.at[1]) }));
 }
-export const faces = (h: House, w: Walk): Fault[] => (h.shapes.length && !h.bp.whole ? [...flicker(h), ...insideOut(h), ...fromBehind(h, w)] : []);
+export function faces(h: House, w: Walk): Fault[] {
+  if (!h.shapes.length || h.bp.whole) return [];
+  const shapes = shapesOf(h), { by, far } = eyesOf(h, w);
+  return [...flicker(h, by, far, shapes), ...insideOut(h), ...fromBehind(h, by, shapes)];
+}
 /** (for the checker's own proof) */
 export const turned = (geo: THREE.BufferGeometry): THREE.BufferGeometry => { const g = geo.clone(), i = g.index!; for (let k = 0; k < i.count; k += 3) { const a = i.getX(k); i.setX(k, i.getX(k + 1)); i.setX(k + 1, a); } return g; };
