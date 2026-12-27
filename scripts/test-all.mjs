@@ -6,11 +6,12 @@
 // uses the public Solana devnet faucet and sends transactions. Logs: <tmp>/zona-tests/<name>.log.
 import fs from 'node:fs';
 import path from 'node:path';
-import { LOGS, ROOT, lastWords, ready, run, tests as all } from './test-run.mjs';
+import { LOGS, ROOT, canRun, lastWords, ready, run, tests as all } from './test-run.mjs';
 
 const JOBS = Number(process.argv[2] ?? process.env.TEST_JOBS ?? 8);
 await ready('the test suite');
-const tests = all();
+const tests = all().filter(canRun), left = all().filter((f) => !canRun(f));
+if (left.length) console.log(`left out here, they need .env.local-server (run them in the main copy): ${left.map((f) => f.replace('.test.ts', '')).join(' ')}`);
 
 // (no two tests may listen on one port: every `NAME = 8nnn` of a test file, by file)
 const ports = new Map();
