@@ -91,6 +91,9 @@ const step = (n = 1, dt = sixtieth, each?: (k: number) => void) => {
       input.consumeFixed();
     });
     physics.world.propagateModifiedBodyPositionsToColliders();
+    // (the body sets this in the game, a foot down at every half turn: there is none here)
+    const pace = Math.hypot(player.vel.x, player.vel.z);
+    if (pace > 0.3) player.stride += dt * Math.PI * (1.1 + 0.36 * pace);
     player.updateCamera(r.camera, dt, 1);
     const fov = weapons.scoped ? weapons.scopeFov(62) : weapons.aiming ? 62 * 0.8 : 62;
     r.camera.fov += (fov - r.camera.fov) * (1 - Math.exp(-12 * dt));

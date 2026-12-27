@@ -11,10 +11,11 @@ import { snowLift } from '../world/snow';
 import { SNOW, type World } from '../world/worldgen';
 import { AIR_AT, airGlsl, Blasts, type BlastKind } from './blast';
 import { Flames, type Fire } from './flames';
-import { HOLE_OF, HOLE_SIZE, holeArt, type HoleKind } from './marks';
+import { HOLE_OF, HOLE_SIZE, bloodArt, holeArt, type HoleKind } from './marks';
 import { GROUND, strike, type Bit, type Drawn } from './strikes';
 import { KIND_NAMES } from '../world/ground';
 import { CELL, WORLD_NX, WORLD_NZ, WORLD_X0, WORLD_Z0 } from '../world/worldgen';
+import { Cases } from './cases';
 import { MuzzleFlash, MuzzleGas, muzzleArt } from './muzzle';
 
 const MAX_P = 600;
@@ -56,68 +57,6 @@ export function smokeTexture() {
   });
 }
 
-/**
- * Blood on a surface, four to a sheet: a thrown spatter with fingers running one way, a
- * round splash, a scatter of drops, and the single drops a wound leaves as its owner walks.
- */
-function bloodTexture() {
-  return canvasTex(512, (g, s) => {
-    const cell = s / 2;
-    const blot = (x: number, y: number, r: number, a: number) => {
-      const grd = g.createRadialGradient(x, y, 0, x, y, r);
-      grd.addColorStop(0, `rgba(70,3,2,${a})`);
-      grd.addColorStop(0.72, `rgba(88,5,3,${a * 0.94})`);
-      grd.addColorStop(1, 'rgba(96,6,4,0)');
-      g.fillStyle = grd;
-      g.beginPath();
-      g.arc(x, y, r, 0, Math.PI * 2);
-      g.fill();
-    };
-    // 0: spatter thrown upward in the cell (the decal is turned so "up" is the way the bullet went)
-    {
-      const cx = cell * 0.5, cy = cell * 0.68;
-      for (let i = 0; i < 9; i++) blot(cx + (Math.random() - 0.5) * 46, cy + (Math.random() - 0.5) * 40, 18 + Math.random() * 22, 0.95);
-      for (let i = 0; i < 26; i++) {
-        const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.5;
-        const len = 30 + Math.random() * 105;
-        // a streak: drops getting smaller the further they flew
-        for (let k = 0; k < 7; k++) {
-          const t = k / 6;
-          blot(cx + Math.cos(a) * len * t, cy + Math.sin(a) * len * t, Math.max(1.4, (1 - t) * (5 + Math.random() * 5)), 0.9);
-        }
-        blot(cx + Math.cos(a) * len * 1.06, cy + Math.sin(a) * len * 1.06, 2 + Math.random() * 4.5, 0.95);
-      }
-    }
-    // 1: a splash where it landed square on
-    {
-      const cx = cell * 1.5, cy = cell * 0.5;
-      for (let i = 0; i < 12; i++) blot(cx + (Math.random() - 0.5) * 70, cy + (Math.random() - 0.5) * 70, 20 + Math.random() * 30, 0.95);
-      for (let i = 0; i < 34; i++) {
-        const a = Math.random() * Math.PI * 2, r = 55 + Math.random() * 62;
-        blot(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 1.5 + Math.random() * 6, 0.92);
-      }
-    }
-    // 2: a scatter of drops
-    {
-      const cx = cell * 0.5, cy = cell * 1.5;
-      for (let i = 0; i < 46; i++) {
-        const a = Math.random() * Math.PI * 2, r = Math.pow(Math.random(), 0.7) * 108;
-        blot(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2 + Math.random() * Math.random() * 15, 0.93);
-      }
-    }
-    // 3: two or three drops fallen straight down
-    {
-      const cx = cell * 1.5, cy = cell * 1.5;
-      blot(cx, cy, 34, 0.96);
-      blot(cx + 52, cy - 34, 15, 0.95);
-      blot(cx - 44, cy + 50, 11, 0.95);
-      for (let i = 0; i < 9; i++) {
-        const a = Math.random() * Math.PI * 2, r = 38 + Math.random() * 30;
-        blot(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2 + Math.random() * 3, 0.9);
-      }
-    }
-  });
-}
 /** which quarter of the blood sheet: [u, v] of its corner */
 const BLOOD_CELL: [number, number][] = [[0, 0.5], [0.5, 0.5], [0, 0], [0.5, 0]];
 export type BloodKind = 0 | 1 | 2 | 3;
@@ -214,6 +153,8 @@ export class Effects {
   /** the flames at other people's muzzles: a few, used in turn */
   private flames: MuzzleFlash[] = [];
   private flame = 0;
+  /** spent cases lying about */
+  readonly cases: Cases;
   /** the thin smoke a shot leaves, and the sun as it falls on that */
   private readonly gas: MuzzleGas;
   private readonly gasSun = new THREE.Color();
@@ -226,6 +167,7 @@ export class Effects {
 
   constructor(private scene: THREE.Scene, atmo: Atmosphere) {
     this.atmo = atmo;
+    this.cases = new Cases(scene, atmo);
     this.gas = new MuzzleGas(72, { uLight: atmo.daylight, uSun: { value: atmo.sunDir }, uSunColor: { value: this.gasSun } });
     this.gas.mesh.renderOrder = 6;
     scene.add(this.gas.mesh);
@@ -381,24 +323,27 @@ export class Effects {
     // blood on the ground and the walls: one sheet of four shapes, each decal shows one
     {
       const bmat = new THREE.MeshStandardMaterial({
-        map: bloodTexture(),
+        ...bloodArt(),
+        normalScale: new THREE.Vector2(0.9, 0.9),
         transparent: true,
         depthWrite: false,
         polygonOffset: true,
         polygonOffsetFactor: -5,
         polygonOffsetUnits: -5,
-        roughness: 0.32,
+        roughness: 0.22,
         metalness: 0,
       });
       const now = this.bloodNow;
       atmo.register(bmat, (shader: { vertexShader: string; fragmentShader: string; uniforms: Record<string, unknown> }) => {
         shader.uniforms.uBloodNow = now;
         shader.vertexShader = shader.vertexShader
-          .replace('#include <common>', '#include <common>\nattribute vec2 iCell;\nattribute float iBorn;\nuniform float uBloodNow;\nvarying float vBloodLeft;')
-          .replace('#include <uv_vertex>', `#include <uv_vertex>\n#ifdef USE_MAP\n  vMapUv = uv * 0.5 + iCell;\n#endif\nvBloodLeft = 1.0 - smoothstep( ${(MARK_LIFE - MARK_FADE).toFixed(1)}, ${MARK_LIFE.toFixed(1)}, uBloodNow - iBorn );`);
+          .replace('#include <common>', '#include <common>\nattribute vec2 iCell;\nattribute float iBorn;\nuniform float uBloodNow;\nvarying float vBloodLeft;\nvarying float vBloodDry;')
+          .replace('#include <uv_vertex>', `#include <uv_vertex>\n#ifdef USE_MAP\n  vMapUv = uv * 0.5 + iCell;\n  vNormalMapUv = vMapUv;\n#endif\nvBloodDry = smoothstep( 6.0, 80.0, uBloodNow - iBorn );\nvBloodLeft = 1.0 - smoothstep( ${(MARK_LIFE - MARK_FADE).toFixed(1)}, ${MARK_LIFE.toFixed(1)}, uBloodNow - iBorn );`);
         shader.fragmentShader = shader.fragmentShader
-          .replace('#include <common>', '#include <common>\nvarying float vBloodLeft;')
-          .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= vBloodLeft;');
+          .replace('#include <common>', '#include <common>\nvarying float vBloodLeft;\nvarying float vBloodDry;')
+          // (wet, it shines; in a minute or so it is brown and dull)
+          .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= vBloodLeft;\ndiffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.55, 0.95, 0.85 ), vBloodDry );')
+          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( roughnessFactor, 0.82, vBloodDry );');
       }, 'blood');
       const geo = new THREE.PlaneGeometry(1, 1);
       this.bloodCell = new THREE.InstancedBufferAttribute(new Float32Array(MAX_BLOOD * 2), 2);
@@ -523,20 +468,20 @@ export class Effects {
     const d = dir.clone().normalize();
     const far = THREE.MathUtils.clamp(point.distanceTo(this.eye) / 22, 1, 4);
     const rand = () => new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5);
-    const red = () => new THREE.Color(0.25 + Math.random() * 0.1, 0.011, 0.008);
+    const red = () => new THREE.Color(0.1 + Math.random() * 0.05, 0.004, 0.003);
     // the puff: hangs at the wound for a moment, then thins
     const mist = self ? 0 : Math.round(3 + power * 4);
     for (let i = 0; i < mist; i++) {
       const out = i % 3 === 0 ? -0.9 : 1.2;
-      this.spawn({ p: point.clone().addScaledVector(d, out > 0 ? 0.12 : -0.05), v: d.clone().multiplyScalar(out * (0.5 + Math.random())).add(rand().multiplyScalar(0.9)), max: 0.34 + Math.random() * 0.3, size: 0.06 * far, grow: (0.3 + power * 0.26) * far, color: red(), alpha: 0.8, gravity: 1.2, drag: 4.4, drawn: 'dust', shutter: 0.03 });
+      this.spawn({ p: point.clone().addScaledVector(d, out > 0 ? 0.12 : -0.05), v: d.clone().multiplyScalar(out * (0.5 + Math.random())).add(rand().multiplyScalar(0.9)), max: 0.2 + Math.random() * 0.22, size: 0.045 * far, grow: (0.3 + power * 0.26) * far, color: red(), alpha: 0.55, gravity: 1.2, drag: 4.4, drawn: 'dust', shutter: 0.03 });
     }
     // drops: most carry on with the bullet, some come back out of the entry
-    const drops = Math.round(8 + power * 12);
+    const drops = Math.round(10 + power * 18);
     for (let i = 0; i < drops; i++) {
       const back = i % 4 === 0;
       const v = d.clone().multiplyScalar(back ? -(1 + Math.random() * 2) : 2 + Math.random() * 5.5 * power).add(rand().multiplyScalar(back ? 2.4 : 3));
       v.y += 0.8 + Math.random() * 1.4;
-      this.spawn({ p: point.clone().addScaledVector(d, back ? -0.04 : 0.14), v, max: 0.5 + Math.random() * 0.4, size: (0.01 + Math.random() * Math.random() * 0.03) * Math.sqrt(far), grow: 0, color: red().multiplyScalar(0.7), alpha: 1, gravity: 9.8, drag: 0.5, shutter: 0.012 });
+      this.spawn({ p: point.clone().addScaledVector(d, back ? -0.04 : 0.14), v, max: 0.5 + Math.random() * 0.4, size: (0.008 + Math.random() * Math.random() * 0.026) * Math.sqrt(far), grow: 0, color: red(), alpha: 1, gravity: 9.8, drag: 0.5, shutter: 0.012 });
     }
     // a fist draws a little blood, not a spray of it
     if (power < 0.4) return;
@@ -931,6 +876,7 @@ export class Effects {
     for (const f of this.flames) f.update(dt);
     this.gasSun.copy(this.atmo.sunTint).multiplyScalar(this.atmo.sunNow / 3.4);
     this.gas.update(dt, this.eye);
+    this.cases.update(dt);
     // The lamp. A shot has it for a twentieth of a second; a blast for as long as it is brighter than a shot is,
     // dying away as the blast says, and no shot takes it from a blast that is brighter than the shot.
     const glow = this.blasts.glow, lamp = this.flashLight;

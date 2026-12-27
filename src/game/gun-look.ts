@@ -56,7 +56,8 @@ varying vec3 vGunP, vGunLocalN, vGunAxis;
 const vertex = /* glsl */ `
   vec3 gunScale = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz));
   vGunP = position * gunScale;
-  vGunLocalN = normalize(normal / max(gunScale, vec3(0.000001)));
+  vec3 localN = normal / max(gunScale, vec3(0.000001));
+  vGunLocalN = localN / max(length(localN), 0.000001);
   // (a flat piece is packed with no depth at all: its own z is then nothing, and one NaN blackens the whole bloom)
   vec3 gunZ = modelViewMatrix[2].xyz;
   if (dot(gunZ, gunZ) < 1.0e-14) gunZ = cross(modelViewMatrix[0].xyz, modelViewMatrix[1].xyz) + vec3(0.0, 0.0, 1.0e-12);
@@ -83,6 +84,15 @@ vec3 gunLift(vec3 colour, float y, float floorY) {
   return colour + mix(vec3(1.0), hue, 0.68) * floorY * open / (1.0 + 13.0 * y);
 }
 
+// Broad reflections lose the ground's colour before they lose their value.
+vec3 gunBounce(float rough, float up) {
+  float y = gunValue(uGunGround);
+  float underside = 1.0 - smoothstep(-0.68, 0.46, up);
+  float tint = mix(0.11, 0.61, underside) * (1.0 - 0.82 * rough);
+  vec3 neutral = vec3(0.955, 0.985, 1.045) * y;
+  return mix(neutral, uGunGround, tint) * mix(0.62, 0.96, underside);
+}
+
 vec4 gunGrain(vec3 p) {
   vec3 w = vGunLocalN * vGunLocalN;
   w *= w;
@@ -97,10 +107,11 @@ vec4 gunGrain(vec3 p) {
 // uGunSky already includes the hour and the roof above the player.
 const environment = THREE.ShaderChunk.envmap_physical_pars_fragment
   .replace('return PI * envMapColor.rgb * envMapIntensity;', `
-    return PI * (envMapColor.rgb * uGunSky + uGunGround * (0.5 - 0.5 * worldNormal.y));`)
+    return PI * (envMapColor.rgb * uGunSky + gunBounce(0.82, worldNormal.y) * (0.5 - 0.5 * worldNormal.y));`)
   .replace('return envMapColor.rgb * envMapIntensity;', `
     float band = 0.045 + roughness * roughness * 0.72;
-    return mix(uGunGround, envMapColor.rgb * uGunSky, smoothstep(-band, band, reflectVec.y));`)
+    float up = (vec4(normal, 0.0) * viewMatrix).y;
+    return mix(gunBounce(roughness, up), envMapColor.rgb * uGunSky, smoothstep(-band, band, reflectVec.y));`)
   .replace('return envMapColor.rgb * envMapIntensity;', 'return envMapColor.rgb * uGunSky;');
 
 // Reuse the PCF result. A second shadow lookup would be especially costly on hands.
@@ -124,11 +135,12 @@ const finish = /* glsl */ `
   float gunUp = inverseTransformDirection(nonPerturbedNormal, viewMatrix).y;
   float gunSlope = length(normal - nonPerturbedNormal);
   float gunWear = 0.0, gunFibre = 0.0, gunRim = 0.0, gunSteel = 0.0;
-  float gunCurve = 0.0;
+  float gunCurve = 0.0, gunFoot = 0.0, gunPolish = 0.0, gunPlastic = 0.0;
   #ifndef FLAT_SHADED
     // Signed change of normal per metre separates a convex lip from a groove.
     vec3 gunDx = -dFdx(vViewPosition), gunDy = -dFdy(vViewPosition);
     vec3 gunNx = dFdx(nonPerturbedNormal), gunNy = dFdy(nonPerturbedNormal);
+    gunFoot = max(length(gunNx), length(gunNy));
     gunCurve = (dot(gunDx, gunNx) + dot(gunDy, gunNy))
              / max(1.0e-9, dot(gunDx, gunDx) + dot(gunDy, gunDy));
   #endif
@@ -145,47 +157,56 @@ const finish = /* glsl */ `
                * smoothstep(0.025, 0.21, (gunBase.r - gunBase.g) / (gunY + 0.015));
     float paint = smoothstep(0.20, 0.58, colour);
     float hard = smoothstep(0.13, 0.77, metalnessFactor);
-    float dull = smoothstep(0.59, 0.91, roughnessFactor);
-    gunSteel = hard * (1.0 - 0.74 * paint) * (1.0 - 0.91 * wood) * (1.0 - 0.48 * dull);
-    float polymer = (1.0 - gunSteel) * (1.0 - wood);
-    float edge = smoothstep(105.0, 490.0, gunCurve);
-    float bevel = smoothstep(0.065, 0.34, gunSlope);
-    float chips = grain.b * 0.32 + mark.b * 0.25 + grain.g * 0.17;
-    float abrasion = edge * 0.74 + bevel * 0.43 + localPeak * 0.55 + chips;
-    gunWear = smoothstep(0.32, 0.99, abrasion) * (0.19 + 0.81 * hard) * (1.0 - wood);
-    gunWear *= 0.48 + 0.52 * smoothstep(0.008, 0.075, gunY);
+    float dull = smoothstep(0.52, 0.85, roughnessFactor);
+    float black = 1.0 - smoothstep(0.025, 0.073, gunY);
+    // Some packs mark the whole receiver metallic, down to the rubber switches.
+    gunSteel = hard * (1.0 - 0.74 * paint) * (1.0 - 0.91 * wood) * (1.0 - (0.39 + 0.31 * black) * dull);
+    gunPlastic = (1.0 - gunSteel) * (1.0 - wood) * (1.0 - 0.65 * paint);
+    float edge = smoothstep(185.0, 620.0, gunCurve);
+    float bevel = smoothstep(0.14, 0.49, gunSlope);
+    float chips = grain.b * 0.46 + mark.b * 0.42 + grain.g * 0.25;
+    float lip = max(edge, bevel * (0.61 + 0.39 * localPeak));
+    // Let chips interrupt the edge. A bright marking alone is still ink.
+    float abrasion = lip + localPeak * 0.36 + chips;
+    gunWear = smoothstep(0.73, 1.04, abrasion) * smoothstep(-0.23, 0.12, chips);
+    gunWear *= (0.06 + 0.94 * hard) * (1.0 - wood) * (0.61 + 0.39 * localPeak);
     float oil = smoothstep(0.02, 0.38, mark.a + grain.a * 0.59 + grain.g * 0.16);
-    float dust = smoothstep(0.08, 0.88, gunUp) * (0.022 + 0.026 * grain.b + 0.018 * mark.a) * (1.0 - oil);
-    vec3 finish = gunLift(gunBase, gunY, mix(0.034, 0.064, gunSteel));
-    finish *= 1.0 + grain.r * (0.09 + polymer * 0.21) + grain.g * gunSteel * 0.19 + mark.b * 0.066;
-    finish = mix(finish, max(finish, vec3(0.39, 0.395, 0.40)), gunWear * 0.82);
-    diffuseColor.rgb = mix(finish, vec3(0.39, 0.30, 0.205), max(0.0, dust));
-    metalnessFactor = mix(0.035 + 0.76 * gunSteel, 0.94, gunWear);
-    float satin = mix(0.48, 0.235, gunSteel) + 0.34 * roughnessFactor - wood * 0.10;
-    satin += grain.g * 0.135 + mark.b * 0.068 - oil * 0.098 + dust * 1.8;
-    roughnessFactor = clamp(mix(satin, 0.22 + grain.g * 0.08, gunWear), 0.19, 0.88);
+    float dust = smoothstep(0.18, 0.95, gunUp) * (0.008 + 0.013 * grain.b + 0.011 * mark.a) * (1.0 - oil);
+    vec3 finish = gunLift(gunBase, gunY, mix(0.017, 0.058, gunSteel));
+    finish *= 1.0 - black * gunPlastic * 0.26;
+    finish *= 1.0 + grain.r * (0.08 + gunPlastic * 0.38) + grain.g * gunSteel * 0.13 + mark.b * 0.054;
+    finish = mix(finish, max(finish, vec3(0.46, 0.47, 0.49)), gunWear);
+    diffuseColor.rgb = mix(finish, vec3(0.34, 0.30, 0.25), max(0.0, dust));
+    metalnessFactor = mix(0.024 + 0.78 * gunSteel, 0.95, gunWear);
+    float satin = mix(0.49, 0.235, gunSteel) + 0.34 * roughnessFactor - wood * 0.10;
+    satin += grain.g * 0.11 + mark.b * 0.065 - oil * 0.081 + dust * 1.8;
+    roughnessFactor = clamp(mix(satin, 0.195 + grain.g * 0.065, gunWear), 0.17, 0.88);
+    gunPolish = smoothstep(-0.14, 0.19, grain.a + mark.b * 0.36 + oil * 0.15);
     vec3 brush = cross(normal, vGunAxis);
-    normal = normalize(normal + brush * grain.g * (0.048 + 0.065 * polymer)
-                       + cross(brush, normal) * grain.r * (0.019 + polymer * 0.095));
+    normal = normalize(normal + brush * grain.g * (0.036 + 0.12 * gunPlastic)
+                       + cross(brush, normal) * grain.r * (0.015 + gunPlastic * 0.18));
   } else if (uStuff < 1.5) {
     #ifdef USE_MAP
       vec2 cloth = vMapUv;
     #else
       vec2 cloth = vGunP.xy + vGunP.z * vec2(0.43, 0.71);
     #endif
-    vec4 fibre = texture2D(uGunDetail, cloth * 7.25) - 0.5;
+    float canvas = smoothstep(-0.04, 0.15, (gunBase.g - gunBase.r) / (gunY + 0.006));
+    vec4 fibre = texture2D(uGunDetail, cloth * 8.6) - 0.5;
     vec4 dye = texture2D(uGunDetail, cloth * 1.63) - 0.5;
-    float phase = dot(cloth, vec2(4650.0, 2790.0));
+    float phase = dot(cloth, vec2(5980.0, 3540.0));
     float twill = sin(phase) * (1.0 - smoothstep(0.95, 3.02, fwidth(phase)));
-    float seam = max(smoothstep(75.0, 380.0, -gunCurve), 1.0 - smoothstep(0.002, 0.022, gunY));
-    gunFibre = (0.77 + fibre.b * 0.49 + dye.b * 0.26 + twill * 0.12) * (1.0 - seam * 0.56);
+    float seam = max(smoothstep(58.0, 325.0, -gunCurve), 1.0 - smoothstep(0.002, 0.022, gunY));
+    gunFibre = (0.58 + fibre.b * 0.33 + dye.b * 0.16 + twill * 0.11) * (1.0 - seam * 0.56);
     vec3 clothBase = gunLift(gunBase, gunY, 0.021) * 1.26;
-    float nap = 1.0 + fibre.r * 0.36 + fibre.b * 0.21 + dye.r * 0.15 + twill * 0.088;
-    diffuseColor.rgb = clothBase * nap * (1.0 - 0.23 * seam);
+    float nap = 1.0 + fibre.r * 0.34 + (fibre.b * 0.19 + dye.r * 0.14) * (1.0 - 0.58 * canvas)
+              + twill * (0.074 + 0.053 * canvas);
+    diffuseColor.rgb = clothBase * nap * (1.0 - 0.34 * seam);
     metalnessFactor = 0.0;
     roughnessFactor = clamp(0.82 + roughnessFactor * 0.13 + fibre.b * 0.09, 0.79, 1.0);
     #if defined(USE_NORMALMAP_TANGENTSPACE)
-      normal = normalize(normal + tbn[0] * (0.16 * fibre.r + 0.047 * twill) + tbn[1] * fibre.g * 0.13);
+      vec3 thread = tbn[0] * (0.14 * fibre.r + 0.048 * twill) + tbn[1] * fibre.g * 0.11;
+      if (dot(thread, thread) < 0.25) normal = normalize(normal + thread);
     #endif
   } else {
     vec3 lens = vGunP - nonPerturbedNormal * dot(vGunP, nonPerturbedNormal);
@@ -202,18 +223,30 @@ const light = /* glsl */ `
   float gunNL = dot(normal, gunSunView);
   float gunGrazing = pow3(1.0 - gunNV);
   if (uStuff < 0.5) {
-    // Brushing spreads the solar highlight along a tube, leaving end caps alone.
+    // A narrow cross-section follows the sun. Only small polished stretches catch it.
     vec3 halfSun = gunSunView + gunV;
     vec3 across = halfSun - vGunAxis * dot(vGunAxis, halfSun);
-    float line = saturate(dot(normal, across) / max(0.001, length(across)));
-    float glint = pow(line, 86.0) * saturate(gunNL) * (0.105 * gunSteel + 0.16 * gunWear);
-    reflectedLight.directSpecular += gunSunLit * glint;
+    vec3 h = halfSun / max(0.001, length(halfSun));
+    vec3 radial = across / max(0.001, length(across));
+    vec3 n = mix(nonPerturbedNormal, normal, 0.42);
+    float tube = smoothstep(11.0, 41.0, gunCurve) * (1.0 - smoothstep(0.13, 0.37, abs(dot(n, vGunAxis))));
+    float width = 0.012 + min(0.044, 0.68 * gunFoot);
+    vec3 delta = n - radial;
+    vec3 facet = normal - h;
+    float band = exp2(-dot(delta, delta) / (width * width)) * tube;
+    float fleck = exp2(-dot(facet, facet) / (0.00053 + width * width));
+    float glint = max(band, fleck) * smoothstep(0.0, 0.29, gunNL);
+    glint *= max(gunWear, gunSteel * (0.14 + 0.86 * gunPolish));
+    reflectedLight.directSpecular += gunSunLit * (1.12 * glint);
+    float matte = gunPlastic * (1.0 - gunWear);
+    reflectedLight.indirectSpecular *= 1.0 - 0.54 * matte;
+    reflectedLight.directSpecular *= 1.0 - 0.37 * matte;
   } else if (uStuff < 1.5) {
     float wrap = saturate((gunNL + 0.42) / 1.42) - saturate(gunNL);
-    vec3 fuzz = mix(diffuseColor.rgb, vec3(0.24, 0.20, 0.15), 0.39) * gunGrazing * gunFibre;
+    vec3 fuzz = mix(diffuseColor.rgb, vec3(0.18, 0.155, 0.12), 0.26) * gunGrazing * gunFibre;
     reflectedLight.directDiffuse += gunSunLit * (diffuseColor.rgb * (0.32 * wrap)
       + fuzz * (0.05 + 0.19 * saturate(gunNL)));
-    reflectedLight.indirectDiffuse += fuzz * (uGunSky * 0.38 + uGunGround * 0.55);
+    reflectedLight.indirectDiffuse += fuzz * (uGunSky * 0.38 + gunBounce(0.9, gunUp) * 0.47);
     reflectedLight.directSpecular *= 0.24;
     reflectedLight.indirectSpecular *= 0.28;
   } else {
@@ -226,18 +259,22 @@ const light = /* glsl */ `
   }
 
   if (max3(uGunFlash) > 0.0) {
-    // The flame has width. Soften its reflection near the bore.
+    // Light from the walls reaches the back of the receiver and the cuffs.
     vec3 toFlash = uGunFlashAt + vViewPosition;
     float d2 = dot(toFlash, toFlash);
-    vec3 L = toFlash * inversesqrt(max(d2, 0.000001));
-    float facing = saturate(dot(normal, L));
+    float invD = inversesqrt(max(d2, 0.000001));
+    vec3 L = toFlash * invD;
+    float radius = min(1.0, 0.10 * invD);
+    float facing = saturate((dot(normal, L) + radius) / (1.0 + radius));
+    float wrap = 0.16 / (1.0 + 6.0 * max(0.0, d2 - 0.16));
+    vec3 flash = uGunFlash * (wrap + 0.65 * facing / (1.0 + 9.0 * d2));
     vec3 H = gunV + L;
     float nh = saturate(dot(normal, H) * inversesqrt(max(dot(H,H), 0.000001)));
-    float shine = pow(nh, mix(88.0, 7.0, roughnessFactor));
-    vec3 flash = uGunFlash * facing / (1.0 + 14.0 * d2);
-    reflectedLight.directDiffuse += flash * diffuseColor.rgb * (0.32 - 0.16 * metalnessFactor);
-    reflectedLight.directSpecular += flash * (shine * (0.026 + metalnessFactor * 0.38)
-      + (gunGrazing * 0.076 + gunWear * 0.17) * metalnessFactor);
+    float shine = pow(nh, mix(74.0, 6.0, max(radius, roughnessFactor)));
+    float edge = max(gunWear, 0.52 * smoothstep(105.0, 480.0, gunCurve));
+    reflectedLight.directDiffuse += flash * diffuseColor.rgb * (0.32 - 0.12 * metalnessFactor);
+    reflectedLight.directSpecular += flash * (facing * shine * (0.018 + metalnessFactor * 0.37)
+      + (0.014 + gunGrazing * 0.056 + edge * 0.14) * metalnessFactor);
   }
 `;
 

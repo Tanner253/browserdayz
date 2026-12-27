@@ -77,31 +77,77 @@ const AT: Record<HoleKind, (x: number, y: number) => Point> = {
 /** how steep the slopes are drawn */
 const STEEP: Record<HoleKind, number> = { masonry: 5.5, wood: 4, metal: 5, soil: 6, sand: 7 };
 
+/** a field of heights as slopes: the picture three reads as a normal map */
+function slopes(h: Float32Array, size: number, k: number) {
+  const nor = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const i = y * size + x, dx = (h[y * size + Math.min(size - 1, x + 1)] - h[y * size + Math.max(0, x - 1)]) * k, dy = (h[Math.min(size - 1, y + 1) * size + x] - h[Math.max(0, y - 1) * size + x]) * k, l = 1 / Math.hypot(dx, dy, 1);
+    nor[i * 4] = Math.round(127.5 - 127.5 * dx * l);
+    nor[i * 4 + 1] = Math.round(127.5 - 127.5 * dy * l);
+    nor[i * 4 + 2] = Math.round(127.5 + 127.5 * l);
+    nor[i * 4 + 3] = 255;
+  }
+  return nor;
+}
+function asTexture(data: Uint8Array, size: number, srgb: boolean) {
+  const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 4;
+  t.needsUpdate = true;
+  return t;
+}
+
+/**
+ * Blood on a surface, four to a sheet: thrown the way the round went (up the picture), a pool, a scatter of drops, and
+ * the few drops a wound leaves as its owner walks. Every drop adds to one depth of blood, so that drops which touch run
+ * together; from the depth come the edge (sharp, drawn in by the grain of what it lies on), the colour (black-red where
+ * it is deep, red and thin at the rim) and the swelling of it that catches the light.
+ */
+export function bloodArt(): { map: THREE.Texture; normalMap: THREE.Texture } {
+  const size = 512, cell = 256, d = new Float32Array(size * size), col = new Uint8Array(size * size * 4), h = new Float32Array(size * size), R = Math.random;
+  // (a drop: where in its quarter, 0 to 1, how big, and drawn out how far along which way)
+  const drop = (q: number, u: number, v: number, r: number, long = 1, a = 0) => {
+    const ox = (q % 2) * cell, oy = (q > 1 ? 0 : 1) * cell, cx = u * cell, cy = v * cell, R0 = r * cell * 1.7, reach = Math.ceil(R0 * long), ca = Math.cos(a), sa = Math.sin(a);
+    for (let y = Math.max(3, Math.floor(cy - reach)); y <= Math.min(cell - 4, cy + reach); y++) for (let x = Math.max(3, Math.floor(cx - reach)); x <= Math.min(cell - 4, cx + reach); x++) {
+      const dx = x - cx, dy = y - cy, along = (dx * ca + dy * sa) / long, across = -dx * sa + dy * ca, k = 1 - (along * along + across * across) / (R0 * R0);
+      if (k > 0) d[(oy + y) * size + ox + x] += k * k;
+    }
+  };
+  for (let i = 0; i < 22; i++) { const a = R() * 6.28, r = 0.12 * R(); drop(0, 0.5 + Math.cos(a) * r * 1.2, 0.27 + Math.sin(a) * r, 0.008 + R() * R() * 0.034, 1 + R(), a); }
+  for (let i = 0; i < 80; i++) {
+    const a = Math.PI / 2 + (R() - 0.5) * (R() < 0.7 ? 1.1 : 3.2), far = 0.05 + 0.6 * R() ** 1.7, r = (0.0025 + 0.012 * R() * R()) * (1.3 - far);
+    // (the further it flew the longer it lies, and it leaves a smaller one ahead of it)
+    drop(0, 0.5 + Math.cos(a) * far, 0.27 + Math.sin(a) * far, r, 1.5 + far * 6, a);
+    drop(0, 0.5 + Math.cos(a) * (far + r * 7), 0.27 + Math.sin(a) * (far + r * 7), r * 0.45);
+  }
+  for (let i = 0; i < 16; i++) drop(1, 0.5 + (R() - 0.5) * 0.4, 0.5 + (R() - 0.5) * 0.4, 0.07 + R() * 0.09);
+  for (let i = 0; i < 16; i++) { const a = R() * 6.28, r = 0.33 + R() * 0.13; drop(1, 0.5 + Math.cos(a) * r, 0.5 + Math.sin(a) * r, 0.003 + R() * R() * 0.014); }
+  for (let i = 0; i < 60; i++) { const a = R() * 6.28, r = 0.44 * R() ** 0.7; drop(2, 0.5 + Math.cos(a) * r, 0.5 + Math.sin(a) * r, 0.003 + R() * R() * R() * 0.045, 1 + R() * 0.7, a); }
+  drop(3, 0.5, 0.5, 0.11); drop(3, 0.7, 0.36, 0.045); drop(3, 0.33, 0.7, 0.036);
+  for (let i = 0; i < 14; i++) { const a = R() * 6.28, r = 0.17 + R() * 0.1; drop(3, 0.5 + Math.cos(a) * r, 0.5 + Math.sin(a) * r, 0.003 + R() * 0.007); }
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const i = y * size + x, raw = d[i];
+    if (raw <= 0) { col[i * 4] = 60; col[i * 4 + 1] = 4; col[i * 4 + 2] = 3; continue; }
+    const v = raw * (0.35 + 1.3 * noise(x * 0.045 + 3, y * 0.045)) * (0.7 + 0.6 * noise(x * 0.13, y * 0.13)) * (0.8 + 0.4 * noise(x * 0.4 + 9, y * 0.4)), deep = step(0.34, 0.85, v), rim = step(0.3, 0.36, v) * (1 - step(0.36, 0.46, v));
+    h[i] = step(0.28, 0.46, v) + 0.12 * deep * noise(x * 0.06 + 5, y * 0.06);
+    const k = mix(1, 0.5, deep) * (1 - 0.35 * rim);
+    // (darker than one would paint it: in full sun anything redder comes out pink)
+    col[i * 4] = Math.round(66 * k); col[i * 4 + 1] = Math.round(4.5 * k); col[i * 4 + 2] = Math.round(3.5 * k);
+    col[i * 4 + 3] = Math.round(255 * step(0.28, 0.32, v) * mix(0.9, 0.985, deep));
+  }
+  return { map: asTexture(col, size, true), normalMap: asTexture(slopes(h, size, 1.1), size, false) };
+}
+
 export function holeArt(kind: HoleKind): { map: THREE.Texture; normalMap: THREE.Texture } {
-  const at = AT[kind], h = new Float32Array(S * S), col = new Uint8Array(S * S * 4), nor = new Uint8Array(S * S * 4);
+  const at = AT[kind], h = new Float32Array(S * S), col = new Uint8Array(S * S * 4);
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const i = y * S + x, u = (x / (S - 1)) * 2 - 1, v = (y / (S - 1)) * 2 - 1, p = at(u, v), edge = 1 - step(0.86, 1, Math.max(Math.abs(u), Math.abs(v)));
     h[i] = p.h;
     for (let c = 0; c < 3; c++) col[i * 4 + c] = Math.round(255 * Math.min(1, Math.max(0, p.c[c])));
     col[i * 4 + 3] = Math.round(255 * Math.min(1, Math.max(0, p.a * edge)));
   }
-  const k = (STEEP[kind] * S) / 144;
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const i = y * S + x, dx = (h[y * S + Math.min(S - 1, x + 1)] - h[y * S + Math.max(0, x - 1)]) * k, dy = (h[Math.min(S - 1, y + 1) * S + x] - h[Math.max(0, y - 1) * S + x]) * k, l = 1 / Math.hypot(dx, dy, 1);
-    nor[i * 4] = Math.round(127.5 - 127.5 * dx * l);
-    nor[i * 4 + 1] = Math.round(127.5 - 127.5 * dy * l);
-    nor[i * 4 + 2] = Math.round(127.5 + 127.5 * l);
-    nor[i * 4 + 3] = 255;
-  }
-  const tex = (data: Uint8Array, srgb: boolean) => {
-    const t = new THREE.DataTexture(data, S, S, THREE.RGBAFormat);
-    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-    t.minFilter = THREE.LinearMipmapLinearFilter;
-    t.magFilter = THREE.LinearFilter;
-    t.generateMipmaps = true;
-    t.anisotropy = 4;
-    t.needsUpdate = true;
-    return t;
-  };
-  return { map: tex(col, true), normalMap: tex(nor, false) };
+  return { map: asTexture(col, S, true), normalMap: asTexture(slopes(h, S, (STEEP[kind] * S) / 144), S, false) };
 }

@@ -46,6 +46,7 @@ varying vec2 vP;
 varying float vRibbon;
 varying float vSide;
 varying float vFar;
+varying vec4 vFork;
 `;
 
 const flashVertex = /* glsl */ `
@@ -60,7 +61,10 @@ void main() {
   float pixel = 2.0 * max(0.0, -bore.z) / (projectionMatrix[1][1] * uHeight);
   float size = uShot.x;
   float late = smoothstep(0.28, 1.0, uShot.z);
-  float radius = size * (0.34 - 0.105 * late);
+  float scale = smoothstep(0.22, 0.29, size);
+  float radius = size * mix(0.231, 0.284, scale) * (1.0 - 0.23 * late);
+  vec2 angle = vec2(0.48, -1.16) + vec2(2.07, -2.29) * fract(uShot.y * vec2(37.3, 71.9));
+  vFork = vec4(cos(angle.x), sin(angle.x), cos(angle.y), sin(angle.y));
   float width = max(radius, 7.5 * pixel);
   vFar = 1.0 - radius / width;
   vSide = smoothstep(0.025, 0.45, span);
@@ -76,7 +80,7 @@ void main() {
   } else {
     vP.x = position.x * 0.54 + 0.515;
     at = bore + axis * (vP.x * size * (1.0 - 0.18 * late));
-    at.xy += across * position.y * size * (0.185 - 0.065 * late);
+    at.xy += across * position.y * size * (0.134 - 0.042 * late);
   }
   gl_Position = projectionMatrix * vec4(at, 1.0);
 }
@@ -85,48 +89,55 @@ void main() {
 const flashFragment = /* glsl */ `
 ${flashPars}
 ${flow}
+
+// Each tongue starts at the bore. The turbulent tip opens up and splits.
+float tongue(vec2 p, vec2 axis, float reach, float width, float bend, float late) {
+  float t = dot(p, axis) / reach;
+  float side = dot(p, vec2(-axis.y, axis.x)) - bend * t * t;
+  float fan = smoothstep(0.0, 0.38, t) * (1.0 - smoothstep(0.36, 1.0, t));
+  float w = width * (0.45 + fan) * (1.0 - 0.36 * late);
+  float end = smoothstep(-0.035, 0.065, t) * (1.0 - smoothstep(0.56, 1.0, t));
+  return end * (1.0 - smoothstep(w * 0.13, w, abs(side)));
+}
+
 void main() {
   vec2 p = vP;
   float age = uShot.z;
-  float late = smoothstep(0.3, 0.95, age);
+  float late = smoothstep(0.28, 0.93, age);
   vec2 seed = vec2(113.0, 71.0) * uShot.y;
-  vec2 q = p * mix(vec2(2.65), vec2(5.1, 2.2), vRibbon);
-  vec4 billow = eddy(q + seed - vec2(age * 1.35, age * 0.36));
-  vec4 tear = eddy(q * 3.9 + seed + billow.rg * 1.48 - age * 2.1);
+  vec2 q = p * mix(vec2(3.8), vec2(5.1, 2.2), vRibbon);
+  vec4 roll = eddy(q + seed - vec2(age * 1.35, age * 0.36));
+  vec4 tear = eddy(q * 3.9 + seed + roll.rg * 1.48 - age * 2.1);
   vec4 sparks = eddy(q * 11.8 + seed + tear.ba * 1.6);
-  vec2 fold = billow.rg * 0.41 + tear.ba * 0.17 + sparks.rg * 0.055;
-  float fuel = 0.62 + billow.b * 0.72 + tear.r * 0.59 + sparks.b * 0.31 - late * 0.33;
-  float core, fire, fringe;
+  vec2 fold = roll.rg * 0.19 + tear.ba * 0.091 + sparks.rg * 0.036;
+  float fuel = clamp(0.91 + roll.b * 0.64 + tear.r * 0.54 + sparks.b * 0.34 - late * 0.18, 0.0, 1.2);
+  float core = 0.0, fire;
   if (vRibbon < 0.5) {
     float r = length(p);
-    float shell = length(p + fold) + billow.a * 0.24 + tear.g * 0.14;
-    // A buckled, split sheet with a long torn lip on one side.
-    float lip = abs(p.y + fold.y + 0.48 * p.x * p.x - 0.16 * p.x);
-    float rag = 1.0 - smoothstep(0.03, 0.28, lip + abs(p.x - 0.19) * 0.24);
-    float skin = 1.0 - smoothstep(0.025, 0.19, abs(shell - 0.38));
-    float pockets = smoothstep(0.33, 0.82, fuel);
-    float hot = 1.0 - smoothstep(0.06, 0.47, shell + late * 0.19);
-    float taper = 1.0 - smoothstep(0.56, 0.96, r);
-    fire = (hot * 0.84 + rag * 1.42 + skin * 0.45) * pockets * taper;
-    fringe = (hot + rag + skin * 0.46) * max(fuel, 0.0) * taper;
-    float bore = r + dot(fold, p) * 0.72 + min(r * 0.46, 0.13) * tear.g;
-    core = 1.0 - smoothstep(0.035, 0.25 + 0.14 * vFar, bore);
-    core += 0.32 * hot * max(0.0, fuel);
+    vec2 jet = p + fold * smoothstep(0.0, 0.53, r);
+    vec2 reach = fract(uShot.y * vec2(13.7, 29.3));
+    float mainJet = tongue(jet, vec2(1.0, 0.0), 0.98, 0.144, 0.21 * (reach.x - 0.5), late);
+    float fork = tongue(jet, vFork.xy, 0.34 + 0.38 * reach.x, 0.111, -0.086, late);
+    float split = tongue(jet, vFork.zw, 0.19 + 0.41 * reach.y, 0.076, 0.063, late);
+    float shred = tongue(jet + 0.5 * fold, vec2(0.94, 0.34), 0.47 + 0.32 * reach.y, 0.046, -0.09, late);
+    fire = max(mainJet, max(0.87 * fork, (0.37 + 0.48 * reach.y) * split));
+    fire = max(fire, 0.72 * shred) * (1.0 - smoothstep(0.78, 0.99, r));
+    // At range the bright root must still hit a few pixels.
+    core = 1.0 - smoothstep(0.009, 0.108 + 0.24 * vFar, r * (1.0 + 0.56 * tear.g - 0.34 * fire));
   } else {
     float x = p.x;
-    float y = abs(p.y + fold.y * (0.45 + x) + billow.a * 0.22 * x);
-    float neck = smoothstep(-0.021, 0.04, x);
-    float tail = 1.0 - smoothstep(0.42, 1.01, x + fold.x * 0.45);
-    float width = (0.15 + 0.39 * smoothstep(0.0, 0.26, x)) * (1.0 - x * 0.84);
-    float mask = neck * tail * vSide * (1.0 - smoothstep(0.72, 0.99, abs(p.y)));
-    float hot = 1.0 - smoothstep(0.01, width + 0.05, y);
-    float shred = 1.0 - smoothstep(0.015, 0.21, abs(y - width * 0.84));
-    fire = (hot + shred * 0.65) * smoothstep(0.19, 0.76, fuel) * mask;
-    fringe = (hot + shred) * max(fuel, 0.0) * mask;
-    core = (1.0 - smoothstep(0.01, 0.26, y + 0.22 * x)) * mask;
+    float y = p.y + fold.y * (0.60 + 1.32 * x);
+    float neck = smoothstep(-0.019, 0.035, x);
+    float tail = 1.0 - smoothstep(0.52, 1.01, x + fold.x * 0.56);
+    float w = (0.13 + 0.23 * smoothstep(0.0, 0.27, x)) * (1.0 - x * 0.87);
+    float jet = 1.0 - smoothstep(0.01, w + 0.035, abs(y));
+    float lip = 1.0 - smoothstep(0.01, 0.14, abs(y - x * (0.84 + roll.a * 0.62)));
+    fire = max(jet, lip * 0.72 * (1.0 - smoothstep(0.2, 0.69, x))) * neck * tail * vSide;
   }
-  vec3 heat = vec3(14.0, 12.4, 9.6) * core + vec3(5.4, 3.95, 2.48) * fire;
-  heat += vec3(1.22, 0.37, 0.048) * fringe;
+  // The scene adds bloom. Leave the thinner fuel below its white shoulder.
+  float body = min(1.0, fire * fuel);
+  vec3 heat = mix(vec3(2.1, 0.49, 0.03), vec3(2.75, 1.5, 0.24), body) * body;
+  heat += vec3(9.4, 8.2, 6.7) * core;
   gl_FragColor = vec4(heat * uShot.w, 1.0);
 }
 `;
@@ -242,17 +253,18 @@ void main() {
   float edge = 1.0 - smoothstep(0.45, 0.99, dot(p,p));
   float front = 1.0 - smoothstep(0.025, 0.23, abs(r - 0.51));
   float strands = roll.a + tear.g * 0.62 + tear.b * 0.27 + thread.b * 0.31;
-  float loose = smoothstep(-0.26, 0.31, strands - age * 0.25);
-  float veil = (1.0 - smoothstep(0.02, 0.92, r)) * loose;
+  float loose = smoothstep(-0.31, 0.34, strands - age * 0.13);
+  float veil = (1.0 - smoothstep(0.08, 0.96, r)) * (0.19 + 0.81 * loose);
   float pressure = ((1.0 - smoothstep(0.1, 0.77, r)) * 0.56 + front * 0.44)
                  * (0.46 + 0.54 * loose);
-  float release = mix(smoothstep(0.0, 0.105, age), 1.0, jet);
-  float fade = (1.0 - smoothstep(0.07, 1.0, age)) * (1.0 - age * 0.52);
+  float release = mix(smoothstep(0.013, 0.061, age), 1.0, jet);
+  float fade = (1.0 - smoothstep(mix(0.27, 0.09, jet), 1.0, age)) * (1.0 - age * 0.27);
   float alpha = mix(veil, pressure, jet) * edge * vState.z * release * fade;
   float light = dot(p + roll.rg * 1.21, vSun.xy) + vSun.z * 0.21 + tear.a * 0.29;
-  vec3 smoke = vec3(0.145, 0.18, 0.24) * uLight
-             + uSunColor * (0.22 + 0.05 * front) * smoothstep(-0.55, 0.61, light);
-  gl_FragColor = vec4(smoke, min(0.28, alpha));
+  // The sun uniform is normalized to noon. Shadowed folds read against pale ground.
+  vec3 smoke = vec3(0.105, 0.134, 0.177) * uLight
+             + uSunColor * (0.61 + 0.14 * front) * smoothstep(-0.38, 0.69, light);
+  gl_FragColor = vec4(smoke, min(0.29, alpha));
 }
 `;
 
@@ -314,9 +326,10 @@ export class MuzzleGas {
       const a = this.pool[this.next++ % this.pool.length];
       a.jet = i === 0;
       a.t = 0;
-      a.life = a.jet ? 0.12 : 0.7 + 0.4 * random();
+      a.life = a.jet ? 0.12 : 0.91 + 0.19 * random();
       a.size = size * (a.jet ? 1 : 0.76 + random() * 0.43);
-      a.strength = strength * (a.jet ? 0.25 : 0.15);
+      // Share one column of smoke between parcels so a third one adds shape.
+      a.strength = strength / (0.66 + strength) * (a.jet ? 0.94 : 1.04 / (count - 1));
       a.seed = random();
       a.at.copy(at);
       a.dir.copy(dir).normalize();

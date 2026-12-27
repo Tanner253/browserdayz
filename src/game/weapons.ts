@@ -1435,7 +1435,7 @@ function frontOf(obj: THREE.Object3D, within = 0.01): THREE.Vector3 | null {
 }
 
 /** how long the flame at the muzzle is, metres */
-const FLAME: Record<GunKind, number> = { pistol: 0.2, rifle: 0.42, auto: 0.3 };
+const FLAME: Record<GunKind, number> = { pistol: 0.25, rifle: 0.58, auto: 0.43 };
 
 /** A pack gun standing in the hands: how much of the pack's own idle sway a full breath uses (see Breath). */
 const IDLE = { part: 0.22 };
@@ -3567,7 +3567,7 @@ export class Weapons {
     // eye, nothing was to be seen through irons or glass.) Less of it down the sights, less again quieted, and a
     // string held open gives a puff to every other shot after its first two. It comes from the end of the can.
     const ahead = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
-    const thin = gun?.auto && this.burst > 2 && this.burst % 2 === 0 ? 0 : (suppressed ? 0.3 : 0.8) * (gun?.auto ? 0.4 : 1) * THREE.MathUtils.lerp(1, 0.5, this.adsT);
+    const thin = gun?.auto && this.burst > 2 && this.burst % 2 === 0 ? 0 : (suppressed ? 0.3 : kind === 'pistol' ? 0.45 : 0.8) * (gun?.auto ? 0.4 : 1) * THREE.MathUtils.lerp(1, 0.5, this.adsT);
     this.fx.muzzle(suppressed ? muzzleWorld.addScaledVector(ahead, kind === 'pistol' ? 0.13 : 0.19) : muzzleWorld, ahead, big || kind === 'auto', suppressed, 0, thin, 1 - this.sunVis * Math.min(1, this.atmo.sunNow / 3.4));
     audio.gunshot(kind === 'auto' ? 'rifle' : kind, undefined, 0, kind === 'auto', suppressed, VOICE[item.id], VOICE[item.id]?.subsonic ? 0 : crackOf(v0));
 
@@ -3593,12 +3593,21 @@ export class Weapons {
       this.slideKick = 1;
       // (a pack throws its own case)
       if (!m.rig || m.brass) this.eject(m, kind === 'rifle');
-      if (!NO_CASE.has(item.id)) audio.shellDrop();
+      if (!NO_CASE.has(item.id)) {
+        audio.shellDrop();
+        this.dropCase(camera, !/^ammo_(9mm|45|50)$/.test(ITEMS[item.id]?.weapon?.ammo ?? ''));
+      }
       if ((item.loaded ?? 0) === 0) this.dry.add(item);
     }
   }
 
   private slideKick = 0;
+  /** the case of one's own shot, on the ground beside one a moment later (see Cases): out of the action, up and to the right */
+  private dropCase(camera: THREE.Camera, long: boolean) {
+    const q = camera.quaternion, up = new THREE.Vector3(0, 1, 0), right = new THREE.Vector3(1, 0, 0).applyQuaternion(q), ahead = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
+    const at = new THREE.Vector3().copy(camera.position).addScaledVector(right, 0.2).addScaledVector(ahead, 0.35).addScaledVector(up, -0.15);
+    this.fx.cases.throw(at, right.multiplyScalar(1.3 + Math.random() * 0.9).addScaledVector(up, 1.2 + Math.random() * 0.7).addScaledVector(ahead, Math.random() * 0.5 - 0.15), long, 0.22);
+  }
   /**
    * How a bare fist is made and how the two are held up (the left's mirrored): which way the
    * hand runs and the palm faces, in the eye's space, and how far each finger and each of
@@ -3636,10 +3645,11 @@ export class Weapons {
     }
     b.mesh.geometry = long ? this.brassGeo.long : this.brassGeo.short;
     // the port is on top of the action, a hand's width behind the weapon's middle
-    b.mesh.position.copy(m.root.position).add(_toCam.set(0.012, long ? 0.062 : 0.068, long ? 0.2 : 0.05).applyEuler(m.root.rotation));
+    b.mesh.position.copy(m.root.position).add(_toCam.set(0.012 + 0.02 * this.adsT, (long ? 0.062 : 0.068) - 0.02 * this.adsT, (long ? 0.2 : 0.05) - (long ? 0.3 : 0.12) * this.adsT).applyEuler(m.root.rotation));
     b.mesh.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
     // up and out to the right, slow enough to be seen leaving
-    b.v.set(0.4 + Math.random() * 0.35, 1.0 + Math.random() * 0.5, -0.15 + Math.random() * 0.25);
+    // (down the sights the port is under the eye: one went up past it as big as a barrel, across the target)
+    b.v.set(0.4 + Math.random() * 0.35 + this.adsT * 0.9, (1.0 + Math.random() * 0.5) * (1 - 0.65 * this.adsT), -0.15 + Math.random() * 0.25 - this.adsT * 0.35);
     b.spin.set(8 + Math.random() * 14, Math.random() * 10, 6 + Math.random() * 12);
     b.life = 0.7;
     this.vmRoot.add(b.mesh);
@@ -4460,7 +4470,9 @@ export class Weapons {
     const lit = m?.twin && m.twin.flash.glow > m.flash.glow ? m.twin.flash : m?.flash;
     GUN_LIGHT.uGunFlash.value.setRGB(0, 0, 0);
     if (lit && lit.glow > 0 && lit.root.parent) {
-      GUN_LIGHT.uGunFlash.value.copy(lit.light);
+      // (in full sun it is hardly to be seen on them; indoors and at night it is all the light there is)
+      const dark = 1 - this.sunVis * Math.min(1, this.atmo.sunNow / 3.4);
+      GUN_LIGHT.uGunFlash.value.copy(lit.light).multiplyScalar(0.05 + 0.4 * dark * dark);
       this.vmCamera.worldToLocal(lit.root.getWorldPosition(GUN_LIGHT.uGunFlashAt.value));
     }
     // (and by the lamps about: down a bunker there is no other light on them)
@@ -4545,6 +4557,15 @@ export class Weapons {
     rot.x += -0.25 * sp;
     rot.y += 0.65 * sp;
     rot.z += 0.35 * sp;
+    // (and it is thrown from side to side with the arms at every stride, down as each foot lands and turning as it goes:
+    // it was carried up there as still as if it were nailed to the eye)
+    const run = sp * amp;
+    pos.x += Math.cos(ph) * 0.02 * step * run;
+    pos.y += (Math.sin(ph * 2 - 0.5) * 0.013 - 0.006) * step * run;
+    pos.z += Math.sin(ph * 2 + 0.6) * 0.008 * run;
+    rot.x += Math.sin(ph * 2 - 1.1) * 0.03 * step * run;
+    rot.y += Math.cos(ph - 0.35) * 0.055 * step * run;
+    rot.z += Math.cos(ph - 0.2) * 0.05 * step * run;
     // sway
     rot.y += sw.x * trail;
     rot.x += sw.y * trail;
