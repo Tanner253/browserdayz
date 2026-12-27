@@ -25,6 +25,9 @@ import { Ruins } from './world/ruins';
 import { ruinLoot, ruinsPlan } from './sim/ruins';
 import { Ocean } from './world/ocean';
 import { Waterways } from './world/water';
+import { WaterPlay } from './game/water-play';
+import { Fishing } from './game/fishing';
+import { behind } from './world/water-behind';
 import { waterAt } from './sim/water';
 import { caveMouths } from './sim/pass';
 import { STATION_MOUTHS } from './sim/train-line';
@@ -43,8 +46,10 @@ import { Atmosphere, SHADOW_FRUSTA } from './world/atmosphere';
 import { installTiny } from './core/tiny';
 import { layBait } from './net/bait';
 import { Terrain } from './world/terrain';
+import { setLand } from './world/wear-data';
 import { Vegetation } from './world/vegetation';
 import { Grass } from './world/grass';
+import { Undergrowth } from './world/undergrowth';
 import { Buildings } from './world/buildings';
 import { buildRoad } from './world/road';
 import { Game } from './game/game';
@@ -149,6 +154,8 @@ async function boot() {
   if (import.meta.env.DEV && new URLSearchParams(location.search).has('sounds')) return (await import('./dev/sounds')).soundsPage();
   // (`?castle`: the fort on the mountain by itself, on a plain ridge, to be looked at and walked)
   if (import.meta.env.DEV && new URLSearchParams(location.search).has('castle')) return (await import('./dev/castle')).castlePage();
+  // (`?water`: the water by itself, in a small valley of its own)
+  if (import.meta.env.DEV && new URLSearchParams(location.search).has('water')) return (await import('./dev/water')).waterPage();
   // (`?post`: the same fort with the army's signals post stood on it, to be looked at)
   if (import.meta.env.DEV && new URLSearchParams(location.search).has('post')) return (await import('./dev/castle-post')).postPage();
   // (Google Ads' tag, on the live site only: src/ui/ads.ts. Never in the game's way: a blocker that has taken its
@@ -237,6 +244,8 @@ async function boot() {
   stage('ground');
   const terrain = new Terrain(world, atmo);
   await terrain.build(r.scene);
+  // (what the weather on everything built goes by: how high the ground is, and what it is made of)
+  if (terrain.ground) setLand(terrain.heightTex, terrain.ground.top);
   stage('buildings');
   const buildings = new Buildings(world, atmo);
   buildings.plan();
@@ -330,23 +339,38 @@ async function boot() {
   void strewn.build(r.scene).then(() => r.ready(strewn.group)).catch((e) => console.error('strewn', e));
 
   stage('game');
-  const game = new Game({ r, world, atmo, terrain, veg, grass, buildings });
+  const game = new Game({ r, world, atmo, terrain, veg, grass, buildings, strewn });
   // (the canyon's rock, solid to the animals when the game is played alone, as the server makes it solid to its own)
   game.wild.rocks = [...caves.pieces, ...outcrops.pieces];
   // (each told where the eye is while it is to be seen: in the Arena none of them is, src/game/modes.ts)
   const zona = () => game.modes.mode !== 'arena';
+  // (what grows low round the eye, come in by itself behind the start: src/world/undergrowth.ts)
+  const under = new Undergrowth(world, terrain, atmo);
+  r.scene.add(under.group);
+  void under.build((o) => r.ready(o));
+  game.beside.push((_dt, eye, camera) => under.update(eye, camera, zona(), game.gfx));
   if (westTowns) game.beside.push((_dt, eye) => zona() && westTowns.update(eye));
   if (kalatRuins) game.beside.push((_dt, eye) => zona() && kalatRuins.update(eye));
   game.beside.push((_dt, eye) => zona() && caves.update(eye));
   game.beside.push((_dt, eye) => zona() && outcrops.update(eye));
   game.beside.push((_dt, eye, camera) => zona() && strewn.update(eye, camera));
   game.darkBeside.push((x, y, z) => caves.dark(x, y, z));
+  // (what touches the water: its rings, splashes, what floats on it. A phone keeps no picture of the world behind it)
+  behind.on = !TOUCH;
+  const play = new WaterPlay(game, world.water ?? null, ground), fishing = new Fishing(game, world.water, ground);
+  game.beside.push((dt, eye) => {
+    behind.next();
+    if (zona()) {
+      play.update(dt, eye);
+      fishing.update(dt);
+    }
+  });
   game.beside.push((dt, eye, camera) => zona() && sea.update(dt, eye, camera));
   if (waters) {
     game.beside.push((dt, eye, camera) => zona() && waters.update(dt, eye, camera));
     const W = world.water!;
     game.player.water = (x, z) => waterAt(W, x, z, ground);
-    game.player.onWade = (x, y, z, depth) => game.effects?.splash(new THREE.Vector3(x, y, z), depth);
+    game.player.onWade = (x, y, z, depth) => play.foot(x, y, z, depth);
   }
   await game.init(stage);
   // (the game the page plays: what of the map is drawn, its edges and its menu; the Arena's fort made whole. Another

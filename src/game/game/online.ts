@@ -347,6 +347,7 @@ export const onlineMethods = {
     net.on('fire-', (m) => this.fires.remove(m.i));
     net.on('fell', (m) => this.gather.onFell(m));
     net.on('grow', (m) => this.gather.onGrow(m));
+    net.on('line', (m) => this.fishing?.onLine(m));
     net.on('work', (m) => this.gather.onWork(m));
     net.on('wear', (m) => this.gather.onWear(m));
     net.on('saw', (m) => this.gather.onSaw(m));

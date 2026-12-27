@@ -431,7 +431,7 @@ export const dropsMethods = {
   /** Graphics options from the Esc menu: applied at once, nothing needs a reload. */
   applyGraphics(this: Game, g: Graphics) {
     this.gfx = g;
-    const { r, atmo, veg, grass, buildings } = this.s;
+    const { r, atmo, veg, grass, buildings, strewn } = this.s;
     buildings.setDrawDistance(g.draw);
     r.applyQuality({ renderScale: g.scale, msaa: g.msaa, ao: g.ao !== 'off', aoHalfRes: g.ao === 'half' });
     // shadow map size per cascade, and how far from the camera shadows are drawn
@@ -448,6 +448,7 @@ export const dropsMethods = {
     const [detail, density] = { low: [0.45, 0.4], medium: [0.7, 0.5], high: [0.75, 0.5] }[g.foliage];
     veg.setDetail(detail);
     grass.setDensity(density);
+    strewn?.setDensity({ low: 0.35, medium: 0.7, high: 1 }[g.foliage]);
     grass.setShown(g.grass);
     audio.setVolume(g.volume);
   },

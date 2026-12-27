@@ -20,6 +20,7 @@ import type { LookUniforms } from './look';
 import { assets } from '../core/assets';
 import { INFECTED } from '../sim/infected';
 import { keepBones } from '../core/bones';
+import { quickBounds } from '../core/posed';
 import { WornTag } from './worn-tag';
 import { Wardrobe } from './survivors';
 import type { InfectedMoves } from './infected-moves';
@@ -42,6 +43,7 @@ export type { Gesture, Move, Hold, SeatPose } from './avatar/pose';
 export { GEAR, facepiece, OVER_MASK, placeWorn, WORN, GEAR_SHOWN } from './avatar/gear';
 
 keepBones();
+quickBounds();
 
 /** local player's full body: seen by the shadow cameras always, by the main camera only on the flight in from the menu */
 export const AVATAR_LAYER = 2;

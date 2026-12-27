@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { loadCharacter, lookPatch, lookUniforms, setLookUniforms, type Look } from './look';
 import { assets } from '../core/assets';
-import { liftPack } from './rig';
+import { gunStuff } from './rig';
 
 /** the weapon pack whose arms these are */
 const ARMS_PACK = 'sniper_fp';
@@ -290,8 +290,7 @@ export class FPArms {
       sm.frustumCulled = false;
       sm.castShadow = false;
       const mat = (sm.material as THREE.MeshStandardMaterial).clone();
-      mat.customProgramCacheKey = () => 'vm';
-      sm.material = liftPack(mat);
+      sm.material = gunStuff(mat);
       this.meshes.push(sm);
     });
     if (!arms) throw new Error(`${ARMS_PACK} has no arms`);

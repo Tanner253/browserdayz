@@ -9,9 +9,8 @@ import * as THREE from 'three';
 import { CSM } from 'three/addons/csm/CSM.js';
 import { GasPass } from './gas-pass';
 import { assets } from '../core/assets';
-import { putSkyTogether } from './sky';
+import { makeSky, type Sky } from './sky';
 import { lampUniforms } from '../core/lamplight';
-import { TOUCH } from '../core/device';
 import { type GasCloud, type GasZone } from '../sim/gas';
 
 /** how thick the air itself is, to look through: three.js's own measure of it (what `FogExp2` is made with) */
@@ -196,7 +195,7 @@ export class Atmosphere {
   readonly gasDomes: THREE.Object3D[] = [];
   gasPass: GasPass | null = null;
   envMap!: THREE.Texture;
-  background!: THREE.Texture;
+  private dome!: Sky;
   csm!: CSM;
   /** whether the sun's three shadow maps are drawn afresh: not for an eye shut in under the ground (src/game/underground.ts) */
   sunShadows(on: boolean) {
@@ -230,23 +229,23 @@ export class Atmosphere {
   }
 
   async init() {
-    // (two small files put together on the card, 230 KB waited for: the photograph was 1.4 MB before the start and 20 after it)
-    const files = assets.manifest.hdri.afternoon!, sky = await putSkyTogether(this.renderer, files, TOUCH ? 512 : 1024);
+    // (three small files, 420 KB waited for: the photograph was 1.4 MB before the start and 20 after it)
+    const files = assets.manifest.hdri.afternoon!;
     this.skyGain = 0.88;
     this.sunDir.set(...files.sun).normalize();
     // Hold the light on level ground whatever height the sun is given.
     this.sunIntensity = 2.48 / Math.max(this.sunDir.y, 0.3);
     this.fogColor.setRGB(...files.horizon).multiplyScalar(this.skyGain).lerp(new THREE.Color(0.38, 0.51, 0.69), 0.68);
+    const sc = this.sunColor, sky = (this.dome = await makeSky(this.renderer, files, this.fogColor.clone().multiplyScalar(1 / this.skyGain), new THREE.Vector3(sc.r * 1.51, sc.g * 1.32, sc.b * 1.03)));
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.envMap = pmrem.fromEquirectangular(sky.light.texture).texture;
     pmrem.dispose();
     sky.light.dispose();
-    this.background = sky.seen;
 
     this.scene.environment = this.envMap;
     this.scene.environmentIntensity = 0.58;
-    this.scene.background = this.background;
-    this.scene.backgroundIntensity = this.skyGain;
+    this.scene.background = null;
+    this.scene.add(sky.dome);
     this.scene.fog = new THREE.FogExp2(this.fogColor.getHex(), AIR);
     (this.scene.fog as THREE.FogExp2).color.copy(this.fogColor);
 
@@ -532,7 +531,9 @@ export class Atmosphere {
       l.color.copy(this.sunTint);
     }
     this.scene.environmentIntensity = this.skyNow;
-    this.scene.backgroundIntensity = h.back;
+    // (a film may put a plain colour behind everything: then the sky is not drawn over it)
+    this.dome.gain.value = h.back;
+    this.dome.dome.visible = !this.scene.background;
     (this.scene.fog as THREE.FogExp2).color.copy(h.air);
     if (this.glow) {
       this.glow.position.copy(this.camera.position);

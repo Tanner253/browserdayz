@@ -27,6 +27,7 @@ import { kitMeshes, stoneLook, type KitOptions } from './kit';
 import { facadePieces, movePieces } from './facade';
 import type { BuildingPlot } from './worldgen';
 import { FACADES } from './zavod-plans';
+import { weathered } from './weathered';
 
 const COME = 320, GO = 380;
 /** a facade's frames are drawn within so many metres (its far copy, panels only, beyond): a frame is some 800 triangles of small parts that no thinning brings down, and at 80 m it is a few pixels */
@@ -84,7 +85,7 @@ export class Towns {
     // such colours, and painted with none they were black. And they are marked as metal: wood is not.)
     m.vertexColors = false;
     if (name.startsWith('pier_')) (m.metalness = 0), (m.metalnessMap = null);
-    return this.atmo.register(m, undefined, `town wall ${name}`) ?? m;
+    return weathered(this.atmo, m, name);
   };
 
   /** a copy let go of: out of the world, and its shapes and paints (made for it alone: kitMeshes) off the card */

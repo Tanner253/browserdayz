@@ -1,39 +1,27 @@
-// THE SEA off the west coast (2026-10-16: "from west to east itll be ocean, beach, desert, plains, mountains"). Not yet
-// laid in the world: the world says where the sea is and how deep (`depthAt`), this draws it.
+// THE SEA off the west coast (2026-10-16: "from west to east itll be ocean, beach, desert, plains, mountains"), and the
+// lakes and the swamp, which are the same water in another look (src/world/water.ts lays them).
 //
 //   const sea = new Ocean(scene, atmo, { seaLevel, x0, x1, z0, z1, depthAt });   // after atmo.init, while loading
 //   sea.update(dt, camera.position, camera);                                       // each frame
 //   sea.reach = drawDistance;                                                      // tiles further off are not drawn
 //
-// What it is: a flat surface at the sea level, laid in tiles of TILE metres (two triangles each), so that a tile out
-// of the view or out of reach is not drawn at all, and what is behind a hill is stopped by the hill before its shader
-// runs (the shallows are drawn after everything solid, see-through; deep water solid and first, so that the sea
-// floor under it is never painted: OCEAN.solid). Its shader, per point of the screen:
-//   waves   three layers of one picture of a wind sea (src/world/ocean-waves.ts), each its own size, way and pace;
-//           the shallows calmer, and the finest layer let go with distance (it is a shimmer there, not waves)
-//   sky     the sky's own light reflected (the same light everything else is lit by: the scene's environment), more
-//           of it the flatter the eye looks across the water, as a real sea is (Fresnel)
-//   sun     the glint, sharp near and spread far off (from far, many small glints are one wide one), as bright as the
-//           hour's sun: the moon's at night
-//   depth   the water is clear: over a sand bar the sand is seen, a little drowned in sea-green; deep water is dark
-//           blue-green, and is seen into less the flatter it is looked across. (The ground under it is the ground,
-//           drawn: the sea is laid over it, see-through by how much water there is in the way.)
-//   foam    at the water's edge, rolling in in lines toward the beach, broken into a net; a few caps out to sea
-//   air     the game's own haze and gas over it (src/world/atmosphere.ts), as over everything else
-//
-//   surf    breakers rolling in to the beach, parallel to it wherever it runs (laid along each point's distance from
-//           the water's edge, ocean-waves.ts shoreField): their faces catch the light, the low sun shows green through
-//           them, they break white near the shore, and the wash runs up the sand as each one comes in
+// Laid in tiles of TILE metres, so that a tile out of the view or out of reach is not drawn at all, and what is behind a
+// hill is stopped by the hill before its shader runs. The shallows are drawn after everything solid, over the picture of
+// it (src/world/water-behind.ts); deep water solid and first, so that the sea floor under it is never painted
+// (OCEAN.solid). What it looks like is src/world/water-shade.ts, one shader for every water. This says what is where:
+// how deep it is and how far from the shore (a picture read once from the world's ground), the rooms standing in it,
+// and the sea's white. The sea's own surface moves (2026-12-27): swell, and breakers coming in along the shore's line
+// (SEA_GLSL), so its tiles near the eye are laid finely; its edge runs up the sand and back with them.
 //
 // It is only to be looked at (the owner, 2026-10-16: "we want pretty water, no need to go into it or swim can put
-// barrier on beach"; the sea's depth in play is for an ocean update later). So NOT DONE, on purpose: wading,
-// swimming, boats, the view from under it (it is drawn from above only). Nor: waves that move the surface itself (no
-// swell on the skyline), the bend of what is seen through the water, shadows on it, lamps lighting it.
+// barrier on beach"): nothing here is a rule. Drawn from above only.
 
 import * as THREE from 'three';
 import type { Atmosphere } from './atmosphere';
 import { depthGrid, oceanTiles, shallowestIn, shoreField, waveMap, type Rect } from './ocean-waves';
 import { keptDry, type WaterRoom } from '../sim/water';
+import { SEA_GLSL, SEA_LOOK, SURF, WATER_MAIN, WATER_PARS, lookOf, wetMaterial, type WaterLook } from './water-shade';
+import { behind } from './water-behind';
 
 export interface OceanOptions extends Rect {
   /** the height of the water's surface */
@@ -54,7 +42,7 @@ export interface OceanOptions extends Rect {
    */
   beyond?: { west?: number; east?: number; north?: number; south?: number };
   /** another look than the sea's (a lake: LAKE in src/world/water.ts), and `cut`: no water where `depthAt` is under -0.4 */
-  look?: Partial<OceanLook> & { cut?: boolean };
+  look?: WaterLook & { cut?: boolean };
   /** the buildings and rooms standing in it (see WaterRoom): none drawn in a dry one, still and dark under a roof */
   rooms?: WaterRoom[];
 }
@@ -99,57 +87,17 @@ export const BEYOND_TILE = 2048;
 /** metres a side of a tile: big enough to be few, small enough that what is out of view is mostly left out */
 export const TILE = 256;
 
-/** The sea's look, in one place. */
+/** What of the sea is not its look (that is SEA_LOOK, src/world/water-shade.ts). */
 export const OCEAN = {
-  /** the way the wind blows (+x is east, toward the land: waves come in from the open sea) */
-  wind: [1, 0.18] as [number, number],
-  /** the three layers of waves: metres to a repeat of the picture, how far round from the wind (radians), metres a second, how much of it */
-  layers: [
-    [23, 0, 1.6, 1],
-    [7.3, 0.62, 0.9, 0.6],
-    [97, -0.35, 3.2, 0.8],
-  ] as [number, number, number, number][],
-  /** the steepest slope of the sea, all three layers at their highest together */
-  slope: 0.42,
-  /** what the water is coloured as it is seen into: in the shallows and in deep water (as light, before the hour's light on it) */
-  shallow: [0.07, 0.22, 0.2] as [number, number, number],
-  deep: [0.004, 0.026, 0.06] as [number, number, number],
-  /** how quickly the water hides what is under it, per metre looked through */
-  murk: 0.3,
-  /** foam: down to how deep at the water's edge */
-  foamDepth: 1.6,
-  /**
-   * The breakers: metres between them, metres a second they come in at, how steep their faces are, how far out from
-   * the water's edge they are seen, and where they break (metres from the edge): as a wind sea comes onto a beach.
-   */
-  surf: { apart: 11, pace: 2.4, steep: 0.16, reach: 90, breaks: 38 },
   /**
    * A tile all of whose water is deeper than this is drawn solid and before the ground: nothing of the sea floor shows
-   * through that much water (looked straight down, 99 parts in 100 of it are hidden), and the floor under it is then
-   * never painted. Filling half the picture with water costs as much whatever the water's shader does (measured
-   * 2026-10-16: a shader of one flat colour cost the same as the whole sea), so this is where the cost is saved.
+   * through that much water, and the floor under it is then never painted. Filling half the picture with water costs as
+   * much whatever the water's shader does (measured 2026-10-16), so this is where the cost is saved.
    */
   solid: 15,
-  /** duckweed and scum on still water, in patches and thickest by the edges (a swamp's: 0 on the sea) */
-  weed: 0,
-  /** how much of the foam there is (a swamp has next to none), and how much the low sky in it is dimmed (what still water in a wood shows low down is its banks, not the sky: they are not in the sky's picture) */
-  foam: 1,
-  dim: 0,
-  /**
-   * The wash at the water's edge: how many metres out from the edge it reaches as each wave arrives (a thin line that
-   * runs up and back). Out to so far, not to so deep: laid by how shallow the water was, on a flat beach it was a band
-   * of white tens of metres wide, snow on the sand (the polish survey, 2026-10-16).
-   */
-  wash: 2.4,
-  /** foam on the shallows as such, out past the wash (a share): little, or a flat is one sheet of it */
-  shallowFoam: 0.03,
-  /** what is seen through thin water near the edge, darkened as wet sand is (a share at the edge, gone six metres out) */
-  wet: 0.35,
-  /** the foam's colour, as a share of white each way (the sea's is white; a swamp's scum is dirty) */
-  foamTint: [1, 1, 1] as [number, number, number],
+  /** the tiles as they are laid, by how far off: so many squares a side within so many metres (the sea's surface moves; past the last it is flat) */
+  fine: [[170, 128], [460, 40], [Infinity, 1]] as [number, number][],
 };
-
-export type OceanLook = typeof OCEAN;
 
 let waves: { tex: THREE.DataTexture; slope: number } | null = null;
 /** The picture every water's waves are drawn from: made once (some 25 ms), the sea, lakes and rivers all reading it. */
@@ -189,8 +137,6 @@ export function skyOf(atmo: Atmosphere, ...mats: THREE.ShaderMaterial[]) {
   return true;
 }
 
-const vec3 = (v: [number, number, number]) => `vec3(${v.map((n) => n.toFixed(5)).join(', ')})`;
-
 export class Ocean {
   /** what it draws: a tile each */
   readonly group = new THREE.Group();
@@ -199,7 +145,10 @@ export class Ocean {
   /** the shallows', seen through; and deep water's, solid (see OCEAN.solid). One set of uniforms between them. */
   readonly material: THREE.ShaderMaterial;
   readonly solid: THREE.ShaderMaterial;
-  private tiles: { mesh: THREE.Mesh; r: Rect; box: THREE.Box3 }[] = [];
+  /** the wet ground just over its edge (see wetMaterial) */
+  readonly wet: THREE.ShaderMaterial;
+  private tiles: { mesh: THREE.Mesh; wet: THREE.Mesh | null; r: Rect; box: THREE.Box3; moves: boolean }[] = [];
+  private squares: THREE.BufferGeometry[] = [];
   private frustum = new THREE.Frustum();
   private seen = new THREE.Matrix4();
   private waves: THREE.DataTexture;
@@ -230,9 +179,10 @@ export class Ocean {
     const w = sharedWaves(o.anisotropy);
     this.waves = w.tex;
 
-    const fog = scene.fog as THREE.FogExp2 | null, L: OceanLook = { ...OCEAN, ...o.look }, rooms = roomsFor(o.rooms, rect, o.seaLevel);
+    const fog = scene.fog as THREE.FogExp2 | null, L: WaterLook = o.look ?? SEA_LOOK, moves = !o.look, rooms = roomsFor(o.rooms, rect, o.seaLevel);
     const uniforms = {
       ...rooms.uniforms,
+      ...lookOf(L),
       uWaves: { value: this.waves },
       uDepth: { value: this.depthTex },
       // (where the depth grid's first point is, less half a cell, and one over its width and length: a point's place in it)
@@ -246,12 +196,13 @@ export class Ocean {
       fogColor: { value: fog ? fog.color : new THREE.Color() },
       fogDensity: atmo.seconds,
     };
+    const sea: Record<string, string> = moves ? { WATER_SEA: '' } : {};
     const made = (solid: boolean) =>
       new THREE.ShaderMaterial({
         uniforms,
-        defines: { ...(fog ? { USE_FOG: '', FOG_EXP2: '' } : {}), ...(solid ? { SEA_SOLID: '' } : {}), ...(o.look?.cut ? { SEA_CUT: '' } : {}), ...rooms.defines },
+        defines: { ...(fog ? { USE_FOG: '', FOG_EXP2: '' } : {}), ...sea, ...(solid ? { WATER_SOLID: '' } : {}), ...(o.look?.cut ? { SEA_CUT: '' } : {}), ...rooms.defines },
         vertexShader: VERTEX,
-        fragmentShader: fragment(w.slope, L),
+        fragmentShader: FRAGMENT,
         transparent: !solid,
         premultipliedAlpha: true,
         depthWrite: true,
@@ -259,10 +210,13 @@ export class Ocean {
       });
     this.material = made(false);
     this.solid = made(true);
+    this.wet = wetMaterial(uniforms, sea, VERTEX, moves);
     this.useSky();
 
-    // one flat square, laid in the plane of the ground; each tile is it, stretched to its own size
-    const square = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    // flat squares, laid in the plane of the ground, of as many pieces as a tile so far off needs; each tile is one of
+    // them, stretched to its own size
+    this.squares = (moves ? OCEAN.fine : [[Infinity, 1]]).map(([, n]) => new THREE.PlaneGeometry(1, 1, n, n).rotateX(-Math.PI / 2));
+    const square = this.squares[this.squares.length - 1];
     // (the open sea past the rectangle: a strip each side it is asked for, the west and east ones the full length)
     const b = o.beyond ?? {}, Z0 = rect.z0 - (b.north ?? 0), Z1 = rect.z1 + (b.south ?? 0);
     const open = [
@@ -271,7 +225,7 @@ export class Ocean {
       b.north && { x0: rect.x0, x1: rect.x1, z0: Z0, z1: rect.z0 },
       b.south && { x0: rect.x0, x1: rect.x1, z0: rect.z1, z1: Z1 },
     ].filter((r): r is Rect => !!r);
-    const laid = [...oceanTiles(rect, o.tile ?? TILE).map((r) => ({ r, solid: shallowestIn(g, r) > L.solid })), ...open.flatMap((s) => oceanTiles(s, BEYOND_TILE).map((r) => ({ r, solid: true })))];
+    const laid = [...oceanTiles(rect, o.tile ?? TILE).map((r) => ({ r, solid: shallowestIn(g, r) > OCEAN.solid })), ...open.flatMap((s) => oceanTiles(s, BEYOND_TILE).map((r) => ({ r, solid: true })))];
     for (const { r, solid } of laid) {
       const mesh = new THREE.Mesh(square, solid ? this.solid : this.material);
       // (deep water before anything else solid: the ground under it is then hidden before it is painted)
@@ -282,7 +236,19 @@ export class Ocean {
       mesh.updateMatrix();
       mesh.name = solid ? 'sea (deep)' : 'sea';
       this.group.add(mesh);
-      this.tiles.push({ mesh, r, box: new THREE.Box3(new THREE.Vector3(r.x0, o.seaLevel - 0.01, r.z0), new THREE.Vector3(r.x1, o.seaLevel + 0.01, r.z1)) });
+      let wet: THREE.Mesh | null = null;
+      if (!solid) {
+        behind.watch(mesh);
+        wet = new THREE.Mesh(square, this.wet);
+        wet.matrixAutoUpdate = false;
+        wet.matrix.copy(mesh.matrix);
+        // (after the water itself: where that lies, its own depth keeps this off it)
+        wet.renderOrder = 1;
+        wet.name = 'wet edge';
+        this.group.add(wet);
+      }
+      const up = moves ? 1.2 : 0.01;
+      this.tiles.push({ mesh, wet, r, moves, box: new THREE.Box3(new THREE.Vector3(r.x0, o.seaLevel - up, r.z0), new THREE.Vector3(r.x1, o.seaLevel + up, r.z1)) });
     }
     this.group.name = 'ocean';
     scene.add(this.group);
@@ -311,23 +277,50 @@ export class Ocean {
       const dx = Math.max(t.r.x0 - eye.x, 0, eye.x - t.r.x1), dz = Math.max(t.r.z0 - eye.z, 0, eye.z - t.r.z1);
       t.mesh.visible = dx * dx + dz * dz < this.reach * this.reach && (!camera || this.frustum.intersectsBox(t.box));
       t.mesh.frustumCulled = !camera;
+      const far = Math.sqrt(dx * dx + dz * dz);
+      if (t.moves) t.mesh.geometry = this.squares[OCEAN.fine.findIndex(([m]) => far < m)];
+      if (!t.wet) continue;
+      t.wet.visible = t.mesh.visible && far < (t.moves ? 280 : 70) && behind.inSight;
+      t.wet.geometry = t.mesh.geometry;
+      t.wet.frustumCulled = false;
     }
   }
 
   dispose() {
     this.group.removeFromParent();
-    this.tiles[0]?.mesh.geometry.dispose();
+    for (const t of this.tiles) behind.forget(t.mesh);
+    for (const g of this.squares) g.dispose();
     this.material.dispose();
     this.solid.dispose();
+    this.wet.dispose();
     this.depthTex.dispose();
   }
 }
 
+/** how far off the sea's surface is let lie flat, metres (from, to): where its tiles get coarse */
+const FLAT = [260, 440];
+
 const VERTEX = /* glsl */ `
-  #include <fog_pars_vertex>
   varying vec3 vSea;
+  #ifdef USE_FOG
+    varying vec3 vFogWorldPos;
+  #endif
+  #ifdef WATER_SEA
+    uniform sampler2D uWaves;
+    uniform sampler2D uDepth;
+    uniform vec4 uDepthMap;
+    uniform float uTime;
+    ${SEA_GLSL}
+  #endif
   void main() {
     vec4 w = modelMatrix * vec4( position, 1.0 );
+    #ifdef WATER_SEA
+      float off = distance( w.xz, cameraPosition.xz );
+      if ( off < ${FLAT[1].toFixed(1)} ) {
+        vec4 here = textureLod( uDepth, ( w.xz - uDepthMap.xy ) * uDepthMap.zw, 0.0 );
+        w.y += seaMoves( w.xz, here, uTime ).x * ( 1.0 - smoothstep( ${FLAT[0].toFixed(1)}, ${FLAT[1].toFixed(1)}, off ) );
+      }
+    #endif
     vSea = w.xyz;
     #ifdef USE_FOG
       vFogWorldPos = w.xyz;
@@ -335,194 +328,94 @@ const VERTEX = /* glsl */ `
     gl_Position = projectionMatrix * viewMatrix * w;
   }`;
 
-/** @param most the slope the wave picture's 127 stands for (ocean-waves.ts waveMap); @param L the look (OCEAN, or a lake's) */
-function fragment(most: number, L: OceanLook) {
-  const wind = new THREE.Vector2(...L.wind).normalize();
-  const layer = ([size, turn, pace]: [number, number, number, number]) => {
-    const d = wind.clone().rotateAround(new THREE.Vector2(), turn);
-    return `seaSlope( p, vec2( ${d.x.toFixed(5)}, ${d.y.toFixed(5)} ), ${(1 / size).toFixed(6)}, ${pace.toFixed(3)}, crest )`;
-  };
-  const [l1, l2, l3] = L.layers, surf = L.surf;
-  // (the three at their highest together are L.slope)
-  const scale = L.slope / (most * (l1[3] + l2[3] + l3[3]));
-  return /* glsl */ `
-  uniform sampler2D uWaves;
+const FRAGMENT = /* glsl */ `
   uniform sampler2D uDepth;
   uniform vec4 uDepthMap;
-  uniform float uTime;
-  uniform vec3 uSunDir;
-  uniform vec3 uSun;
-  uniform float uSky;
-  varying vec3 vSea;
-  #ifdef SEA_SKY
-    uniform sampler2D envMap;
-    #include <cube_uv_reflection_fragment>
-  #endif
-  #include <fog_pars_fragment>
-  #ifndef USE_FOG
-    uniform vec3 fogColor;
-  #endif
+  ${WATER_PARS}
   ${ROOMS_GLSL}
-
-  // One layer of waves: the picture laid along the way it runs, scrolled along it, and its slopes turned back to the
-  // world's. Its crests (how high it is, 0 to 1) are kept as well.
-  vec2 seaSlope( vec2 p, vec2 d, float inv, float pace, inout float crest ) {
-    vec2 side = vec2( -d.y, d.x );
-    vec2 q = vec2( dot( p, d ) - pace * uTime, dot( p, side ) );
-    vec4 t = texture2D( uWaves, q * inv );
-    crest = max( crest, t.b );
-    vec2 s = t.rg * 2.0 - 1.0;
-    return s.x * d + s.y * side;
-  }
+  #ifdef WATER_SEA
+    ${SEA_GLSL}
+  #endif
 
   void main() {
-    vec3 world = vSea;
-    vec3 toEye = cameraPosition - world;
+    vec3 toEye = cameraPosition - vSea;
     float dist = length( toEye );
     vec3 V = toEye / max( dist, 1e-4 );
-    vec2 p = world.xz;
+    vec2 p = vSea.xz;
     vec4 here = texture2D( uDepth, ( p - uDepthMap.xy ) * uDepthMap.zw );
     float depth = here.r, fromShore = here.g;
-    vec2 away = here.ba / max( length( here.ba ), 1e-3 );
-    float distant = smoothstep( 40.0, 900.0, dist );
-
-    // The rooms standing in it: none of it in a dry one; under a roof, still and dark (\`indoor\`); and how near the
-    // nearest wall is, on whichever side of it (\`wall\`: inside, from the wall's inner face, a hand's breadth in).
-    float indoor = 0.0, wall = 1e3;
-    #ifdef SEA_ROOMS
-      for ( int i = 0; i < SEA_ROOMS; i++ ) {
-        float sd = fromRoom( i, p );
-        if ( uRoomB[ i ].z > 0.5 && sd < 0.0 ) discard;
-        if ( uRoomB[ i ].z < 0.5 ) indoor = max( indoor, 1.0 - smoothstep( -0.3, 0.0, sd ) );
-        wall = min( wall, sd >= 0.0 ? sd : max( -sd - 0.22, 0.0 ) );
-      }
-    #endif
-    float atWall = 1.0 - smoothstep( 0.03, 0.45, wall );
-
-    // the waves: calmer in the shallows; the finest let go far off
-    float crest = 0.0, c1 = 0.0, c3 = 0.0;
-    vec2 s = ${layer(l1)} * ${l1[3].toFixed(3)};
-    c1 = crest;
-    s += ${layer(l2)} * ${(l2[3]).toFixed(3)} * ( 1.0 - 0.75 * distant );
-    crest = 0.0;
-    s += ${layer(l3)} * ${l3[3].toFixed(3)};
-    c3 = crest;
-    s *= ${scale.toFixed(6)} * ( 0.4 + 0.6 * smoothstep( 0.0, 3.0, depth ) ) * ( 1.0 - 0.85 * indoor );
-
-    // The breakers: lines a set distance apart coming in to the edge, bent a little along the shore by the swell's own
-    // crests (so no two are straight), steeper and taller as they near it, a long back and a steep face, as a wave has.
-    float inSurf = ( 1.0 - smoothstep( ${(surf.reach * 0.55).toFixed(1)}, ${surf.reach.toFixed(1)}, fromShore ) ) * step( 0.01, fromShore ) * ( 1.0 - 0.8 * distant );
-    float bend = ( texture2D( uWaves, p * 0.0051 ).b - 0.5 ) * 9.0 + ( c3 - 0.5 ) * 2.0;
-    float phase = ( fromShore + bend ) * ${((2 * Math.PI) / surf.apart).toFixed(5)} + uTime * ${((2 * Math.PI * surf.pace) / surf.apart).toFixed(5)};
-    float swell = sin( phase ), lift = 0.55 + 0.45 * ( 1.0 - smoothstep( 4.0, ${surf.breaks.toFixed(1)}, fromShore ) );
-    // (the slope across the line: up its back toward the sea, down its face toward the shore)
-    s += away * cos( phase ) * ( 1.0 + 0.6 * swell ) * ${surf.steep.toFixed(4)} * inSurf * lift;
-    vec3 N = normalize( vec3( -s.x, 1.0, -s.y ) );
-
-    // the sky in it, more of it the flatter it is looked across
-    float NdV = max( dot( N, V ), 0.0 );
-    float F = 0.02 + 0.98 * pow( 1.0 - NdV, 5.0 );
-    vec3 R = reflect( -V, N );
-    // (a ray turned down into the sea by a steep wave is a ray of the sky still: the next wave's face)
-    R.y = abs( R.y );
-    #ifdef SEA_SKY
-      vec3 sky = textureCubeUV( envMap, R, 0.1 + 0.35 * distant ).rgb * uSky;
-    #else
-      vec3 sky = fogColor * mix( 1.0, 0.75, R.y );
-    #endif
-    ${L.dim > 0 ? `sky *= 1.0 - ${L.dim.toFixed(3)} * ( 1.0 - smoothstep( 0.0, 0.6, R.y ) );` : ''}
-    // (under a roof what it shows is the room's dark, not the sky)
-    sky = mix( sky, fogColor * 0.04, indoor );
-
-    // the sun's glint: sharp near, spread far off, never so bright that one point of the screen is a flash
-    float tight = mix( 1400.0, 90.0, distant );
-    float glint = pow( max( dot( R, uSunDir ), 0.0 ), tight ) * ( tight + 2.0 ) * 0.159;
-    vec3 spec = uSun * min( glint * F, 12.0 ) * step( 0.0, uSunDir.y ) * ( 1.0 - indoor );
-
-    // the water itself, as seen into it: sea-green in the shallows, dark blue-green deep, lit by the hour's air and sun
-    float deep = 1.0 - exp( -max( depth, 0.0 ) * 0.12 );
-    vec3 tint = mix( ${vec3(L.shallow)}, ${vec3(L.deep)}, deep );
-    vec3 body = tint * ( fogColor * 0.9 + uSun * max( uSunDir.y, 0.0 ) * 0.12 );
-    // (light through the crest of a wave between the eye and a low sun; and green through a breaker's face, thinnest
-    // just before it breaks)
-    float face = smoothstep( 0.2, 0.95, swell ) * inSurf * lift;
-    body += tint * uSun * pow( max( dot( -V, uSunDir ), 0.0 ), 4.0 ) * ( c3 * 0.08 + face * 0.35 );
-    body += ${vec3([0.02, 0.07, 0.055])} * face * ( fogColor.g + uSun.g * 0.15 );
-    body *= 1.0 - 0.75 * indoor;
-    // how much of what is under it is hidden: by the water looked through to reach the ground
-    float murk = 1.0 - exp( -max( depth, 0.0 ) / max( V.y, 0.06 ) * ${L.murk.toFixed(4)} );
-    #ifdef SEA_SOLID
-      murk = 1.0;
-    #endif
-    // (flood water standing in a room is brown and thick with what it has soaked: the floor seen through it dimly)
-    murk = max( murk, indoor * ( 0.62 + 0.2 * smoothstep( 0.1, 0.6, depth ) ) );
-    body = mix( body, ${vec3([0.05, 0.038, 0.022])} * ( fogColor * 0.5 + 0.02 ), indoor * 0.7 );
-
-    // foam: a line where the water ends, lines of surf rolling in toward it over the shallows (thin: on a flat shore
-    // the shallows are wide, and foam over all of them was a sheet of ice), broken into a net; a few caps far out
-    // (the wash runs further up the sand as each breaker arrives, and drains back)
-    float arrive = 0.5 + 0.5 * sin( bend * ${((2 * Math.PI) / surf.apart).toFixed(5)} + uTime * ${((2 * Math.PI * surf.pace) / surf.apart).toFixed(5)} );
-    // (as deep as the ground rises over the wash's width: on a beach a line some metres wide, on a flat at the water's
-    // level, where it was a sheet of white, next to none. The ground's rise from the depths a cell either way)
-    vec2 cellUV = 1.0 / vec2( textureSize( uDepth, 0 ) );
-    float rise = length( vec2(
-      texture2D( uDepth, ( p - uDepthMap.xy ) * uDepthMap.zw + vec2( cellUV.x, 0.0 ) ).r - texture2D( uDepth, ( p - uDepthMap.xy ) * uDepthMap.zw - vec2( cellUV.x, 0.0 ) ).r,
-      texture2D( uDepth, ( p - uDepthMap.xy ) * uDepthMap.zw + vec2( 0.0, cellUV.y ) ).r - texture2D( uDepth, ( p - uDepthMap.xy ) * uDepthMap.zw - vec2( 0.0, cellUV.y ) ).r
-    ) ) / ( 2.0 * cellUV.x / uDepthMap.z );
-    // (and only by the water's edge, where it meets the ground: not along a channel's banks under a flat's water)
-    float reach = ${L.wash.toFixed(3)} * ( 0.45 + 0.55 * arrive * arrive );
-    float wash = ( 1.0 - smoothstep( 0.0, reach * clamp( rise, 0.002, 1.0 ), depth ) ) * ( 1.0 - smoothstep( 0.0, reach + 2.0, fromShore ) ) * smoothstep( -0.05, 0.02, depth );
-    // (a breaker breaks white along its crest inside the breaking line, and leaves foam behind it as it goes in)
-    // (a wave breaks where the water is about as shallow as it is high, and where the ground rises under it as a beach
-    // does: not over a shoal at the river's mouth a hand's breadth a metre, where its lines ran into a strip of white)
-    float breaking = ( 1.0 - smoothstep( ${(surf.breaks * 0.5).toFixed(1)}, ${surf.breaks.toFixed(1)}, fromShore ) ) * smoothstep( 0.2, 0.45, depth ) * ( 1.0 - smoothstep( 0.9, 1.6, depth ) ) * smoothstep( 0.015, 0.035, rise );
-    // (the crest broken and seen through: streaks along it, gaps, and what it leaves behind thinning away; thinner where
-    // the beach is gentle, where a wave spills rather than plunges. A ribbon of white, it was snow: the polish pass)
-    float steep = smoothstep( 0.02, 0.08, rise );
-    vec2 alongCrest = vec2( -away.y, away.x );
-    float streak = texture2D( uWaves, vec2( dot( p, alongCrest ) * 0.031, dot( p, away ) * 0.19 ) + vec2( uTime * 0.008, 0.0 ) ).a;
-    float crestLine = ( smoothstep( mix( 0.94, 0.86, steep ), 0.985, swell ) + 0.16 * smoothstep( 0.6, 0.95, sin( phase + 0.9 ) ) * smoothstep( 0.0, 0.6, swell + 0.3 ) ) * ( 0.25 + 0.75 * smoothstep( 0.3, 0.75, streak ) );
-    float shallows = 1.0 - smoothstep( 0.2, ${L.foamDepth.toFixed(3)}, depth );
-    float cover = wash * 0.75 + crestLine * breaking * inSurf * 0.55 + shallows * ${L.shallowFoam.toFixed(3)} + smoothstep( 0.82, 0.97, c1 * c3 ) * 0.3 * ( 1.0 - inSurf );
-    // (a line of it where the water meets a wall, as along a shore: thinner indoors, where nothing stirs it)
-    cover = min( 1.0, cover + atWall * ( 0.8 - 0.45 * indoor ) );
-    // (two sizes of the net drifting apart: one alone was a honeycomb)
-    float net = texture2D( uWaves, p * 0.23 + vec2( uTime * 0.04, 0.0 ) ).a * 0.62 + texture2D( uWaves, p * 0.061 - vec2( 0.0, uTime * 0.013 ) ).a * 0.38;
-    float foam = smoothstep( 1.0 - cover, 1.2 - cover, net ) * sqrt( cover ) * 0.85 * smoothstep( -0.05, 0.05, depth ) * ( 1.0 - 0.6 * distant ) * ${L.foam.toFixed(3)};
-    vec3 white = vec3( 0.74, 0.77, 0.79 ) * ${vec3(L.foamTint)} * ( fogColor * 1.1 + uSun * max( uSunDir.y, 0.0 ) * 0.4 ) * ( 1.0 - 0.75 * indoor );
-
-    // laid over what is under it: premultiplied, so that what shows through is what is not covered
-    vec3 col = F * sky + spec + ( 1.0 - F ) * murk * body;
-    float a = F + ( 1.0 - F ) * murk;
-    // (thin water by the edge: what is under it wet and darker, and the sky in it)
-    a += ( 1.0 - a ) * ${L.wet.toFixed(3)} * ( 1.0 - smoothstep( 0.0, 6.0, fromShore ) ) * smoothstep( -0.05, 0.02, depth ) * ( 1.0 - indoor );
-    col = mix( col, white, foam );
-    a = mix( a, 1.0, foam );
-    ${L.weed > 0 ? /* glsl */ `
-    // (duckweed and scum: in drifts the size of a pond, broken into bits, thickest where it is shallowest)
-    float drift = smoothstep( 0.42, 0.72, texture2D( uWaves, p * 0.013 + 0.31 ).b );
-    float bits = texture2D( uWaves, p * 0.37 ).a;
-    // (and against a wall, where it drifts and gathers)
-    float weed = smoothstep( 0.4, 0.75, bits * 0.55 + drift * 0.5 + ( 1.0 - smoothstep( 0.0, 0.5, depth ) ) * 0.35 + atWall * 0.3 ) * ${L.weed.toFixed(3)};
-    weed *= smoothstep( -0.02, 0.03, depth );
-    vec3 green = vec3( 0.05, 0.085, 0.022 ) * ( fogColor * 1.2 + uSun * max( uSunDir.y, 0.0 ) * 0.35 ) * ( 1.0 - 0.75 * indoor );
-    col = mix( col, green, weed );
-    a = mix( a, 1.0, weed );` : ''}
-
-    #ifdef USE_FOG
-      vec3 rd = -V;
-      float fogAmt = atmoFogAmount( cameraPosition, rd, dist );
-      col = col * ( 1.0 - fogAmt ) + atmoFogColor( rd ) * fogAmt * a;
-    #endif
-    #ifdef SEA_SOLID
-      a = 1.0;
-    #endif
     #ifdef SEA_CUT
       // (a lake's box past its shore: the water is not there, whatever the ground)
       if ( depth < -0.4 ) discard;
     #endif
-    gl_FragColor = vec4( clamp( col, 0.0, 32.0 ), clamp( a, 0.0, 1.0 ) );
-    if ( any( isnan( gl_FragColor ) ) ) gl_FragColor = vec4( 0.0 );
+    float foot = dist * uPix / max( V.y, 0.12 );
+
+    // The rooms standing in it: none of it in a dry one; under a roof, still and dark (\`still\`); and how near the
+    // nearest wall is, on whichever side of it (\`wall\`: inside, from the wall's inner face, a hand's breadth in).
+    float still = 0.0, wall = 1e3, shown = 1.0;
+    #ifdef SEA_ROOMS
+      for ( int i = 0; i < SEA_ROOMS; i++ ) {
+        float sd = fromRoom( i, p );
+        if ( uRoomB[ i ].z > 0.5 && sd < 0.0 ) discard;
+        if ( uRoomB[ i ].z < 0.5 ) still = max( still, 1.0 - smoothstep( -0.3, 0.0, sd ) );
+        wall = min( wall, sd >= 0.0 ? sd : max( -sd - 0.22, 0.0 ) );
+      }
+    #endif
+
+    // the waves, four sizes; lying down where it is shallow; and on a lake, sheltered patches nearly smooth
+    vec2 slope = vec2( 0.0 );
+    float rough = 0.0, crest = 0.0, lift = 0.0, big = 0.0;
+    wave( p, uWave[ 0 ], uSteep.x, foot, slope, rough, crest );
+    big = crest;
+    wave( p, uWave[ 1 ], uSteep.y, foot, slope, rough, crest );
+    wave( p, uWave[ 2 ], uSteep.z, foot, slope, rough, crest );
+    wave( p, uWave[ 3 ], uSteep.w, foot, slope, rough, crest );
+    float calm = mix( 0.35, 1.0, smoothstep( 0.35, 0.65, texture2D( uWaves, p * 0.0041 + vec2( uTime * 0.0011, 0.0 ) ).b ) );
+    #ifdef WATER_SEA
+      calm = 0.7 + 0.3 * calm;
+    #endif
+    calm *= ( 0.35 + 0.65 * smoothstep( 0.0, 1.0, depth ) ) * ( 1.0 - 0.9 * still );
+    slope *= calm;
+    rough *= calm * calm;
+
+    float foam = 0.0, weed = 0.0;
+    // (two sizes of the net drifting apart: one alone was a honeycomb)
+    #ifdef WATER_SEA
+      vec3 m = seaMoves( p, here, uTime ), ahead = seaMoves( p + here.ba * 0.7, texture2D( uDepth, ( p + here.ba * 0.7 - uDepthMap.xy ) * uDepthMap.zw ), uTime );
+      float flat1 = 1.0 - smoothstep( ${FLAT[0].toFixed(1)}, ${FLAT[1].toFixed(1)}, dist );
+      slope += here.ba * ( ahead.x - m.x ) / 0.7 * mix( 0.6, 1.0, flat1 );
+      lift = m.z * smoothstep( 0.1, 0.9, m.y ) * 0.5 + big * 0.05;
+      // where a breaker has gone over: white on its lip, churn left behind it that thins as it is drawn out, broken into
+      // a net, and gaps along its length; and the wash at the water's very edge
+      float net = texture2D( uWaves, p * 0.21 + vec2( uTime * 0.03, 0.0 ) ).a * 0.6 + texture2D( uWaves, p * 0.057 - vec2( 0.0, uTime * 0.013 ) ).a * 0.4;
+      float phase = fract( surfTurn( p, here, uTime ) );
+      float behindIt = fract( phase - 0.22 );
+      float broken = smoothstep( ${(SURF.breaks * 1.15).toFixed(1)}, ${(SURF.breaks * 0.6).toFixed(1)}, fromShore ) * smoothstep( 0.0, 0.18, depth ) * smoothstep( 0.45, 1.0, m.z / max( 0.45 + 0.55 * smoothstep( ${SURF.breaks.toFixed(1)}, 14.0, fromShore ), 0.1 ) + 0.25 );
+      float lip = smoothstep( 0.86, 0.985, m.y ), churn = exp( -behindIt * 4.2 );
+      float cover = broken * max( lip, churn * 0.62 );
+      float edge = ( 1.0 - smoothstep( 0.02, 0.16, depth + m.x ) ) * smoothstep( -0.5, -0.05, depth + 0.35 );
+      cover = max( cover, edge * 0.24 );
+      cover = max( cover, smoothstep( 0.86, 0.97, big * crest ) * 0.4 * smoothstep( 60.0, 120.0, fromShore ) );
+      // (never a whole sheet of white: holes in it everywhere, and ragged where a crest gives out)
+      cover *= 0.8;
+      foam = smoothstep( 1.0 - cover, 1.3 - cover, net + 0.06 ) * sqrt( cover ) * mix( 0.7, 0.95, lip * broken );
+      foam *= 1.0 - 0.35 * smoothstep( 200.0, 900.0, dist );
+      // (what the ground gives as its depth is the still sea's: here it is as the wave stands)
+      depth += m.x;
+    #else
+      float net = texture2D( uWaves, p * 0.37 + vec2( uTime * 0.006, 0.0 ) ).a;
+      // (a few dirty bubbles caught against reeds and walls, nothing like a line)
+      float caught = max( 1.0 - smoothstep( 0.0, 0.09, max( depth, 0.0 ) ), 1.0 - smoothstep( 0.02, 0.3, wall ) );
+      foam = uFoam * caught * smoothstep( 0.72, 0.9, net * ( 0.6 + 0.5 * texture2D( uWaves, p * 0.031 ).b ) ) * ( 1.0 - lost( foot, 0.37 * 3.0 ) );
+      if ( uWeed > 0.0 ) {
+        // (duckweed and scum: in drifts the size of a pond, broken into bits, thickest where it is shallowest and by walls)
+        float drift = smoothstep( 0.42, 0.72, texture2D( uWaves, p * 0.013 + 0.31 ).b );
+        weed = smoothstep( 0.52, 0.8, net * 0.55 + drift * 0.5 + ( 1.0 - smoothstep( 0.0, 0.5, depth ) ) * 0.25 + ( 1.0 - smoothstep( 0.03, 0.45, wall ) ) * 0.3 ) * uWeed;
+        crest = texture2D( uWaves, p * 1.9 ).a;
+        slope *= 1.0 - 0.7 * weed;
+      }
+    #endif
+
+    ${WATER_MAIN}
     #include <colorspace_fragment>
   }`;
-}

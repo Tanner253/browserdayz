@@ -136,10 +136,10 @@ const AO_WHOLE_UP_TO = 3.0e6;
  * The sun's shadow maps draw most things with one material of three's own, and three chooses that material's shader
  * again whenever the thing it is drawn on is of another sort than the last one was (one drawn many times over, one
  * with bones, one plain): eighteen times a frame in the street, each a sixtieth of a millisecond, and its program
- * swapped each time. Things drawn many times over, and things with bones, are each given one of their own: the same
+ * swapped each time. Things drawn many times over, things with bones and the buildings' batches are each given one of their own: the same
  * material three's is, so nothing is drawn otherwise (see `sortShadows`).
  */
-const SHADOW_OWN = { many: new THREE.MeshDepthMaterial(), boned: new THREE.MeshDepthMaterial() };
+const SHADOW_OWN = { many: new THREE.MeshDepthMaterial(), boned: new THREE.MeshDepthMaterial(), batch: new THREE.MeshDepthMaterial() };
 /**
  * three works a skeleton's bones out once for each of its own frames, and counts a frame on between its walk over
  * the scene and its drawing of the shadow maps: every body that casts a shadow had its bones worked out twice in the
@@ -870,8 +870,8 @@ export class Renderer {
       if (!m.isMesh || !m.castShadow) return;
       const had = m.customDepthMaterial;
       // (a shadow material the game gave a thing for itself is its own)
-      if (had !== undefined && had !== SHADOW_OWN.many && had !== SHADOW_OWN.boned) return;
-      const own = (m as THREE.InstancedMesh).isInstancedMesh ? SHADOW_OWN.many : (m as THREE.SkinnedMesh).isSkinnedMesh ? SHADOW_OWN.boned : undefined;
+      if (had !== undefined && had !== SHADOW_OWN.many && had !== SHADOW_OWN.boned && had !== SHADOW_OWN.batch) return;
+      const own = (m as THREE.InstancedMesh).isInstancedMesh ? SHADOW_OWN.many : (m as THREE.SkinnedMesh).isSkinnedMesh ? SHADOW_OWN.boned : (m as unknown as { isBatchedMesh?: boolean }).isBatchedMesh ? SHADOW_OWN.batch : undefined;
       m.customDepthMaterial = own && !Array.isArray(m.material) && !shadowOfItsOwn(m.material) ? own : undefined;
     });
   }
