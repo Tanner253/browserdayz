@@ -92,29 +92,34 @@ function steps(): Step[] {
 // Back, Next and the dots pinned at the foot, so nothing moves under the pointer from step to step: the owner,
 // 2026-10-25, "the ui container keeps jumping around as its size is defined by the content within it")
 const CSS = `
-.gd-veil{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:rgba(6,8,8,.72);padding:16px}
-.gd{width:min(760px,100%);height:min(680px,calc(100vh - 32px));background:#121514;color:#e8e6df;border:1px solid #2c332f;border-radius:6px;box-shadow:0 20px 60px rgba(0,0,0,.6);font:14px/1.45 inherit;display:flex;flex-direction:column;overflow:hidden}
-.gd header{display:flex;align-items:center;gap:10px;padding:14px 16px 0;flex:none}
-.gd header b{font-size:18px;letter-spacing:.04em;text-transform:uppercase}
-.gd .gd-tabs{display:flex;gap:6px;margin-left:auto}
-.gd .gd-tabs button,.gd footer button{background:#1d2220;color:#e8e6df;border:1px solid #333b37;border-radius:4px;padding:8px 14px;font:inherit;cursor:pointer;min-height:40px}
-.gd .gd-tabs button.on{background:#c9a24a;color:#111;border-color:#c9a24a}
-.gd .gd-x{background:none;border:0;color:#aaa;font-size:24px;cursor:pointer;min-width:40px;min-height:40px}
-.gd figure{margin:12px 16px 0;aspect-ratio:16/9;max-height:46%;flex:none;background:#0b0c0c;overflow:hidden;border-radius:4px;align-self:center;width:calc(100% - 32px)}
-.gd figure img,.gd figure video{width:100%;height:100%;object-fit:cover;display:block}
-.gd .gd-words{flex:1;min-height:0;overflow:auto;padding:0 16px}
-.gd h3{margin:14px 0 6px;font-size:17px}
-.gd ul{margin:0;padding-left:18px}
-.gd li{margin:6px 0}
-.gd footer{display:flex;align-items:center;gap:10px;padding:12px 16px;flex:none;border-top:1px solid #222826}
-.gd footer label{display:flex;align-items:center;gap:8px;color:#bbb;cursor:pointer;min-height:40px}
-.gd .gd-dots{display:flex;gap:5px;margin-left:auto}
-.gd .gd-dots i{width:7px;height:7px;border-radius:50%;background:#3a423e}
-.gd .gd-dots i.on{background:#c9a24a}
-.gd footer .gd-next{background:#c9a24a;color:#111;border-color:#c9a24a;min-width:84px}
-.gd footer .gd-back{min-width:84px}
-.gd footer .gd-back:disabled{opacity:.35;cursor:default}
-@media (max-width:600px){.gd{height:calc(100vh - 32px)}.gd header{flex-wrap:wrap}.gd .gd-tabs{margin-left:0;order:3;width:100%}.gd .gd-tabs button{flex:1}.gd footer{flex-wrap:wrap}.gd footer label{width:100%}.gd .gd-dots{margin-left:0;flex:1}}
+.gd-veil { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: rgba(var(--dark-rgb), 0.8); padding: 16px; }
+.gd { zoom: max(1, var(--ui-zoom, 1)); width: min(760px, 100%); height: min(680px, calc((100vh - 32px) / max(1, var(--ui-zoom, 1)))); background: var(--panel-solid); color: var(--ink); border: 1px solid var(--line-2); border-radius: var(--radius); box-shadow: var(--lift); font: var(--t3)/1.42 var(--font); display: flex; flex-direction: column; overflow: hidden; }
+.gd header { display: flex; align-items: center; gap: 10px; padding: 12px 14px 0 18px; flex: none; }
+.gd header b { font-size: var(--t6); letter-spacing: var(--ls2); text-transform: uppercase; }
+.gd .gd-tabs { display: flex; gap: 6px; margin-left: auto; }
+.gd .gd-tabs button { background: none; color: var(--ink-dim); border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; font: 600 var(--t4) var(--font); letter-spacing: var(--ls1); cursor: pointer; min-height: 40px; }
+.gd .gd-tabs button:hover { color: var(--ink); }
+.gd .gd-tabs button.on { color: var(--ink); border-color: var(--accent); }
+.gd .gd-x { background: none; border: 0; color: var(--ink-dim); font-size: var(--t6); cursor: pointer; min-width: 40px; min-height: 40px; }
+.gd .gd-x:hover { color: var(--ink); }
+.gd figure { margin: 12px 18px 0; aspect-ratio: 16/9; max-height: 46%; flex: none; background: #0b0c0c; overflow: hidden; border-radius: var(--radius); align-self: center; width: calc(100% - 36px); }
+.gd figure img, .gd figure video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gd .gd-words { flex: 1; min-height: 0; overflow: auto; padding: 0 18px; }
+.gd h3 { margin: 14px 0 6px; font-size: var(--t5); font-weight: 600; }
+.gd ul { margin: 0; padding-left: 18px; font-size: var(--t4); color: rgba(var(--ink-rgb), 0.86); }
+.gd li { margin: 5px 0; }
+.gd footer { display: flex; align-items: center; gap: 10px; padding: 12px 18px; flex: none; border-top: 1px solid var(--line); }
+.gd footer label { display: flex; align-items: center; gap: 8px; color: var(--ink-dim); cursor: pointer; min-height: 40px; }
+.gd footer button { background: var(--fill); color: var(--ink); border: 1px solid var(--line-2); border-radius: var(--radius); padding: 8px 14px; font: 600 var(--t4) var(--font); cursor: pointer; min-height: 40px; }
+.gd footer button:hover { background: var(--fill-2); }
+.gd .gd-dots { display: flex; gap: 6px; margin-left: auto; }
+.gd .gd-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line-2); }
+.gd .gd-dots i.on { background: var(--accent); }
+.gd footer .gd-next { background: var(--accent); color: var(--on-accent); border-color: transparent; min-width: 84px; }
+.gd footer .gd-next:hover { background: var(--accent); filter: brightness(1.08); }
+.gd footer .gd-back { min-width: 84px; }
+.gd footer .gd-back:disabled { opacity: 0.35; cursor: default; }
+@media (max-width: 600px) { .gd { height: calc(100vh - 32px); } .gd header { flex-wrap: wrap; } .gd .gd-tabs { margin-left: 0; order: 3; width: 100%; } .gd .gd-tabs button { flex: 1; } .gd footer { flex-wrap: wrap; } .gd footer label { width: 100%; } .gd .gd-dots { margin-left: 0; flex: 1; } }
 `;
 
 export class Guide {

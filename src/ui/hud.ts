@@ -108,12 +108,19 @@ export interface HotbarEntry {
   dim: boolean;
 }
 
+const half = (px: number) => Math.round(px * 2) / 2;
+
+/** The HUD's own size, in its own pixels (the window over its zoom): kept here, as to ask the page for it is to have it laid out. */
+export const page = { w: 1, h: 1 };
+
 /** The page scaled to the window, so it reads the same on a laptop, a 1440p monitor and a phone (also the sandbox's). */
 export function fitScreen(touch: boolean) {
   const w = window.innerWidth, h = window.innerHeight;
   const css = document.documentElement.style;
   const z = Math.round(Math.max(0.7, Math.min(1.7, h / 860, w / 1400)) * 100) / 100;
   css.setProperty('--ui-zoom', String(z));
+  page.w = w / z;
+  page.h = h / z;
   // dialogs grow with a big screen but never shrink below their designed size...
   css.setProperty('--dialog-zoom', String(touch ? Math.max(0.55, Math.min(1, h / 640, w / 760)) : Math.max(1, z)));
   // ...except on a phone, where they and the inventory have to fit a small screen whole
@@ -691,7 +698,7 @@ export class HUD {
    * shadows in a strip faded at its ends by a mask, and every turn of the view the page drew the masked strip again:
    * hidden in the owner's flight it gave 6% more frames. The same marks, sizes, colours and fade, four pixels a degree.
    */
-  private compass: { ctx: CanvasRenderingContext2D; k: number; ink: string; faint: string; font: string; mono: string } | null = null;
+  private compass: { ctx: CanvasRenderingContext2D; k: number; ink: string; font: string; strip: HTMLCanvasElement | null; fade: CanvasGradient | null } | null = null;
   /** the bearings, whole degrees, of the others in the player's party (src/game/party.ts marks) */
   compassMates: number[] = [];
   private buildCompass() {
@@ -700,7 +707,7 @@ export class HUD {
     c.className = 'hud-compass-canvas';
     strip.replaceWith(c);
     const css = getComputedStyle(this.root), v = (n: string, or: string) => css.getPropertyValue(n).trim() || or;
-    this.compass = { ctx: c.getContext('2d')!, k: 0, ink: v('--ink', '#e9e4d8'), faint: v('--ink-faint', 'rgba(233,228,216,0.45)'), font: v('--font', 'sans-serif'), mono: v('--mono', 'monospace') };
+    this.compass = { ctx: c.getContext('2d')!, k: 0, ink: v('--ink', '#f0ece2'), font: v('--font', 'sans-serif'), strip: null, fade: null };
     // (sharp at whatever the page is zoomed to: measured again when the window changes)
     const fit = () => {
       const r = c.getBoundingClientRect(), k = Math.max(1, (r.width || 420) / 420) * devicePixelRatio;
@@ -708,38 +715,58 @@ export class HUD {
         this.compass.k = k;
         c.width = Math.round(420 * k);
         c.height = Math.round(30 * k);
+        this.compass.strip = this.compass.fade = null;
         this.last.compass = '';
       }
     };
     fit();
     window.addEventListener('resize', fit);
+    // (its letters again once the page's own face has come)
+    document.fonts?.addEventListener('loadingdone', () => {
+      if (this.compass) this.compass.strip = null;
+      this.last.compass = '';
+    });
+  }
+
+  /** the whole round of it, once, with a half turn's width to spare: each turn of the head is then one picture moved */
+  private compassStrip(k: number, ink: string, font: string) {
+    const c = document.createElement('canvas'), g = c.getContext('2d')!;
+    const names: Record<number, string> = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
+    c.width = Math.ceil((360 + 110) * 4 * k);
+    c.height = Math.round(30 * k);
+    g.scale(k, k);
+    g.textAlign = 'center';
+    g.fillStyle = ink;
+    g.shadowColor = 'rgba(0,0,0,0.85)';
+    g.shadowBlur = 3 * k;
+    g.shadowOffsetY = k;
+    for (let d = -60; d <= 420; d += 5) {
+      const at = (d + 55) * 4, n = (d + 360) % 360, name = names[n];
+      if (name) {
+        g.globalAlpha = 1;
+        g.font = `600 ${name.length > 1 ? 13 : 16}px ${font}`;
+        g.fillText(name, at, 18);
+      } else if (n % 15 === 0) {
+        g.globalAlpha = 0.86;
+        g.font = `500 11px ${font}`;
+        g.fillText(String(n), at, 17);
+      } else {
+        g.globalAlpha = 0.62;
+        g.fillRect(at - 0.5, 10, 1, 5);
+      }
+    }
+    return c;
   }
 
   private drawCompass(deg: number) {
     const C = this.compass;
     if (!C) return;
     const { ctx: g, k } = C;
-    const names: Record<number, string> = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
-    g.setTransform(k, 0, 0, k, 0, 0);
+    g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalCompositeOperation = 'source-over';
-    g.clearRect(0, 0, 420, 30);
-    g.textAlign = 'center';
-    g.textBaseline = 'alphabetic';
-    g.shadowColor = '#000';
-    g.shadowBlur = 2 * k;
-    g.shadowOffsetY = 1 * k;
-    for (let d = Math.floor((deg - 55) / 15) * 15; d <= deg + 55; d += 15) {
-      const at = 210 + (d - deg) * 4, n = ((d % 360) + 360) % 360, name = names[n];
-      if (name) {
-        g.font = `600 13px ${C.font}`;
-        g.fillStyle = C.ink;
-        g.fillText(name, at, 18);
-      } else if (n % 45 !== 0) {
-        g.font = `9px ${C.mono}`;
-        g.fillStyle = C.faint;
-        g.fillText(String(n), at, 18);
-      }
-    }
+    g.clearRect(0, 0, g.canvas.width, g.canvas.height);
+    g.drawImage((C.strip ??= this.compassStrip(k, C.ink, C.font)), Math.round((210 - (deg + 55) * 4) * k), 0);
+    g.setTransform(k, 0, 0, k, 0, 0);
     // (the others in the party, whichever way they are: a green dot under the bearing)
     for (const b of this.compassMates) {
       const off = ((((b - deg) % 360) + 540) % 360) - 180;
@@ -750,24 +777,24 @@ export class HUD {
       g.fill();
     }
     // (faded at its ends as the mask did: clear, whole from a quarter in, clear again)
-    g.shadowColor = 'transparent';
+    if (!C.fade) {
+      C.fade = g.createLinearGradient(0, 0, 420, 0);
+      C.fade.addColorStop(0, 'rgba(0,0,0,0)');
+      C.fade.addColorStop(0.25, '#000');
+      C.fade.addColorStop(0.75, '#000');
+      C.fade.addColorStop(1, 'rgba(0,0,0,0)');
+    }
     g.globalCompositeOperation = 'destination-in';
-    const fade = g.createLinearGradient(0, 0, 420, 0);
-    fade.addColorStop(0, 'rgba(0,0,0,0)');
-    fade.addColorStop(0.25, '#000');
-    fade.addColorStop(0.75, '#000');
-    fade.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = fade;
+    g.fillStyle = C.fade;
     g.fillRect(0, 0, 420, 30);
     g.globalCompositeOperation = 'source-over';
   }
 
-  private set(key: string, el: HTMLElement, value: string, prop: 'text' | 'html' | 'hurt' | 'width' = 'text') {
+  private set(key: string, el: HTMLElement, value: string, prop: 'text' | 'html' | 'hurt' = 'text') {
     if (this.last[key] === value) return;
     this.last[key] = value;
     if (prop === 'text') el.textContent = value;
     else if (prop === 'html') el.innerHTML = value;
-    else if (prop === 'width') el.style.width = value;
     else el.style.setProperty('--hurt', value);
   }
   /** when the figures read now and then were last written (see update) */
@@ -827,10 +854,11 @@ export class HUD {
     }
     const said = tr(text);
     if (el.textContent !== said) el.textContent = said;
-    el.style.left = `${at[0] * 100}%`;
-    el.style.top = `${at[1] * 100}%`;
-    const k = Math.min(1, age / 0.12);
-    el.style.setProperty('--k', (k < 1 ? 0.4 + k * 0.75 : 1.15 - Math.min(0.15, (age - 0.12) * 1.2)).toFixed(3));
+    // (moved, not laid out, and only when it has moved half a pixel)
+    const to = `${half(at[0] * page.w)}px ${half(at[1] * page.h)}px`;
+    if (el.dataset.at !== to) el.style.translate = el.dataset.at = to;
+    const k = Math.min(1, age / 0.12), big = (k < 1 ? 0.4 + k * 0.75 : 1.15 - Math.min(0.15, (age - 0.12) * 1.2)).toFixed(3);
+    if (el.dataset.k !== big) el.style.setProperty('--k', (el.dataset.k = big));
   }
 
   private zoneEl: HTMLDivElement | null = null;
@@ -2134,11 +2162,8 @@ export class HUD {
     this.setStance(s.stance ?? null);
     this.toggle(e.mark, 'show', !!s.mark);
     if (s.mark) {
-      const at = `${(s.mark[0] * 100).toFixed(1)}%|${(s.mark[1] * 100).toFixed(1)}%`;
-      if (this.last.mark !== at) {
-        this.last.mark = at;
-        [e.mark.style.left, e.mark.style.top] = at.split('|');
-      }
+      const at = `${half(s.mark[0] * page.w)}px ${half(s.mark[1] * page.h)}px`;
+      if (this.last.mark !== at) e.mark.style.translate = this.last.mark = at;
     }
 
     // The body's state, as DayZ shows it: a symbol each for health, blood, food and water, in the colour of how it
@@ -2182,8 +2207,8 @@ export class HUD {
     if (s.ride && slow) {
       this.set('kmh', e.ride.firstElementChild as HTMLElement, String(Math.round(s.ride.kmh)));
       const [fuel, hp] = [...e.ride.querySelectorAll('i')] as HTMLElement[];
-      this.set('rfuel', fuel, `${Math.round(s.ride.fuel * 100)}%`, 'width');
-      this.set('rhp', hp, `${Math.round(s.ride.hp * 100)}%`, 'width');
+      bar('rfuel', fuel, Math.round(s.ride.fuel * 100) / 100);
+      bar('rhp', hp, Math.round(s.ride.hp * 100) / 100);
       this.toggle(fuel.parentElement!, 'low', s.ride.fuel < 0.15);
       this.toggle(hp.parentElement!, 'low', s.ride.hp < 0.4);
       // the seats, as DayZ shows them: each by what it is and who is in it, this player's own lit, Ctrl and its number to move to it

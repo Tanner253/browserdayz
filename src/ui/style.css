@@ -1,18 +1,4 @@
-:root {
-  --ink: #e9e4d8;
-  --ink-dim: rgba(233, 228, 216, 0.62);
-  --ink-faint: rgba(233, 228, 216, 0.32);
-  --panel: rgba(14, 16, 15, 0.78);
-  --panel-solid: #121413;
-  --line: rgba(233, 228, 216, 0.14);
-  --accent: #c9b27c;
-  --danger: #c4523d;
-  --ok: #8fae6b;
-  --cell: 46px;
-  --font: 'Barlow Condensed', system-ui, sans-serif;
-  --mono: 'JetBrains Mono', ui-monospace, monospace;
-}
-
+@import './tokens.css';
 * {
   box-sizing: border-box;
 }
@@ -30,6 +16,8 @@ body {
   background: #0b0c0c;
   color: var(--ink);
   font-family: var(--font);
+  /* (figures of one width: a count that runs does not shake what stands beside it) */
+  font-variant-numeric: tabular-nums;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -59,12 +47,12 @@ body {
   text-align: center;
   background: #0b0c0c;
 }
-#rotate b { font-size: 26px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
-#rotate span { font-family: var(--mono); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
-#rotate-go { margin-top: 22px; padding: 14px 30px; font-family: var(--font); font-size: 18px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: #121413; background: var(--accent); border: 0; cursor: pointer; }
+#rotate b { font-size: var(--t6); font-weight: 600; letter-spacing: var(--ls3); text-transform: uppercase; }
+#rotate span { font-family: var(--font); font-size: var(--t3); letter-spacing: var(--ls2); text-transform: uppercase; color: var(--ink-dim); }
+#rotate-go { margin-top: 22px; padding: 14px 30px; font-family: var(--font); font-size: var(--t4); font-weight: 600; letter-spacing: var(--ls3); text-transform: uppercase; color: var(--on-accent); background: var(--accent); border: 0; cursor: pointer; }
 #rotate-go[hidden] { display: none; }
-#rotate-hint { max-width: 300px; margin: 6px 0 0; font-size: 15px; line-height: 1.4; color: var(--ink-dim); }
-.rot-links { margin: 26px 0 0; font-size: 16px; color: var(--ink-dim); }
+#rotate-hint { max-width: 300px; margin: 6px 0 0; font-size: var(--t3); line-height: 1.4; color: var(--ink-dim); }
+.rot-links { margin: 26px 0 0; font-size: var(--t4); color: var(--ink-dim); }
 .rot-links a { margin: 0 4px; font-weight: 600; color: var(--accent); }
 .rot-phone { position: relative; width: 52px; height: 92px; margin-bottom: 18px; border: 3px solid var(--ink); border-radius: 11px; animation: rot-phone 2.6s cubic-bezier(0.6, 0, 0.3, 1) infinite; }
 .rot-phone::after { content: ''; position: absolute; left: 50%; bottom: 5px; width: 14px; height: 3px; margin-left: -7px; border-radius: 2px; background: var(--accent); }
@@ -130,18 +118,18 @@ body {
   width: auto;
   height: auto;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 211, 90, 0.3) 0%, rgba(255, 190, 60, 0.12) 36%, rgba(255, 190, 60, 0) 66%);
+  background: radial-gradient(circle, rgba(var(--accent-rgb), 0.3) 0%, rgba(255, 190, 60, 0.12) 36%, rgba(255, 190, 60, 0) 66%);
 }
 .lm-glow { animation: lm-glow 4s ease-in-out infinite; }
 .lm-flash { opacity: 0; animation: lm-flash 1.7s ease-out both; }
 .lm-sign { animation: lm-breath 4s ease-in-out infinite; }
-.lm-ring { color: #ffd35a; filter: drop-shadow(0 8px 26px rgba(0, 0, 0, 0.7)); }
+.lm-ring { color: var(--accent); filter: drop-shadow(0 8px 26px rgba(0, 0, 0, 0.7)); }
 /* (the horns turn about the sign's middle, 264 of its 512 down; the unfurling is listed last, so it wins while it runs) */
 .lm-h0, .lm-h1, .lm-h2 { transform-origin: 50% 51.5625%; animation: lm-lash 12s 0.5s infinite, lm-grow 1.5s backwards; }
 .lm-h1 { animation-delay: 0.56s, 0.12s; }
 .lm-h2 { animation-delay: 0.62s, 0.24s; }
 /* (still while the horns move: it rises from nothing at 4 s, as the breath is at its lowest) */
-.lm-hot { opacity: 0; color: #ffe9a6; filter: drop-shadow(0 0 5px rgba(255, 214, 100, 0.9)) drop-shadow(0 0 16px rgba(255, 190, 60, 0.5)); animation: lm-hot 4s ease-in-out 4s infinite; }
+.lm-hot { opacity: 0; color: #ffe9a6; filter: drop-shadow(0 0 5px rgba(var(--accent-rgb), 0.9)) drop-shadow(0 0 16px rgba(255, 190, 60, 0.5)); animation: lm-hot 4s ease-in-out 4s infinite; }
 .lm-shock {
   position: absolute;
   left: 50%;
@@ -287,13 +275,14 @@ body {
   display: flex;
   justify-content: center;
   white-space: nowrap;
-  padding-left: 0.4em;
-  font-family: var(--mono);
-  font-size: min(11px, 2.2vw);
-  letter-spacing: 0.4em;
+  padding-left: 0.24em;
+  font-family: var(--font);
+  font-size: min(15px, 2.6vw);
+  letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: var(--ink-faint);
+  color: var(--ink-dim);
   margin-top: 4px;
+  font-weight: 500;
 }
 .load-bar {
   margin-top: 46px;
@@ -303,25 +292,26 @@ body {
 }
 .load-fill {
   height: 100%;
-  width: 0;
   background: var(--accent);
-  transition: width 0.25s ease;
+  transition: transform 0.25s ease;
+  transform: scaleX(0);
+  transform-origin: left;
 }
 .load-tip {
   margin: 30px auto 0;
   max-width: min(560px, 86vw);
   min-height: 44px;
-  font-size: 16px;
+  font-size: var(--t4);
   line-height: 1.35;
-  color: var(--ink);
+  color: rgba(var(--ink-rgb), 0.88);
 }
 .load-tip b {
   display: block;
   margin-bottom: 6px;
-  font-family: var(--mono);
-  font-size: 11px;
+  font-family: var(--font);
+  font-size: var(--t3);
   font-weight: 600;
-  letter-spacing: 0.24em;
+  letter-spacing: var(--ls3);
   text-transform: uppercase;
   color: var(--accent);
 }
@@ -331,28 +321,29 @@ body {
 }
 .load-count {
   margin-top: 4px;
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  color: var(--ink-faint, var(--ink-dim));
-  height: 14px;
+  font-family: var(--font);
+  font-size: var(--t3);
+  letter-spacing: var(--ls1);
+  color: var(--ink-dim);
+  height: 18px;
 }
 .load-label {
   margin-top: 12px;
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  color: var(--ink-dim);
-  height: 16px;
+  font-family: var(--font);
+  font-size: var(--t4);
+  letter-spacing: var(--ls1);
+  color: var(--ink);
+  height: 22px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+  font-weight: 500;
 }
 /* what is said when the start goes wrong or goes slowly, and the way out of it */
 .load-help {
   margin-top: 16px;
-  font-family: var(--mono);
-  font-size: 12px;
+  font-family: var(--font);
+  font-size: var(--t2);
   line-height: 1.5;
   color: var(--ink-dim);
 }
@@ -362,14 +353,15 @@ body {
   margin-top: 14px;
   padding: 10px 26px;
   font-family: var(--font);
-  font-size: 16px;
+  font-size: var(--t4);
   font-weight: 600;
-  letter-spacing: 0.2em;
+  letter-spacing: var(--ls3);
   text-transform: uppercase;
-  color: #121413;
+  color: var(--on-accent);
   background: var(--accent);
   border: 0;
   cursor: pointer;
+  border-radius: var(--radius);
 }
 
 /* inside itch.io's page (src/core/embed.ts): nothing that touches SOL */

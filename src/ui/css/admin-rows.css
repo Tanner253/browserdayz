@@ -1,0 +1,7 @@
+/* The admin panel's rows for a report and for what was proved of a player. (Part of ../hud.css.) */
+
+.adm-tr .adm-proof { grid-column: 1 / -1; margin: 4px 0 2px; max-height: 120px; overflow: auto; white-space: pre-wrap; word-break: break-all; font: 10px var(--mono); color: #f0b48a; background: rgba(0, 0, 0, 0.35); padding: 4px 6px; border-radius: 3px; }
+.adm-table.people .adm-tr { grid-template-columns: minmax(160px, 2fr) 120px 110px auto; }
+.adm-report { padding: 8px 10px; border-bottom: 1px solid rgba(var(--ink-rgb), 0.08); display: grid; gap: 4px; }
+.adm-report small { color: var(--ink-dim); }
+.adm-report p { margin: 0; font-style: italic; }

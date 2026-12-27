@@ -1,0 +1,61 @@
+/* What every screen is made of: its inks, its one gold, its materials, its sizes of type, its corners. A screen takes
+   its values from here and has none of its own, so that they all read as one game (the owner, 2026-12-27: "we want
+   everything ti look hyper realistic and consistent across the entire game"). What a screen adds is its layout.
+   (Colours that mean one thing alone stay where they are used: a tier's, a finish's, Discord's.) */
+:root {
+  /* ink, on the dark and over the world. The world is bright (sand, snow): nothing to be read is fainter than half. */
+  --ink-rgb: 240, 236, 226;
+  --ink: rgb(var(--ink-rgb));
+  --ink-dim: rgba(var(--ink-rgb), 0.76);
+  --ink-faint: rgba(var(--ink-rgb), 0.54);
+
+  /* one gold, for what is chosen, what is pressed next and what is earned; and what is written on it */
+  --accent-rgb: 230, 194, 106;
+  --accent: rgb(var(--accent-rgb));
+  --brand: var(--accent);
+  --on-accent: #16130b;
+  --danger-rgb: 224, 92, 70;
+  --danger: rgb(var(--danger-rgb));
+  --ok-rgb: 146, 190, 118;
+  --ok: rgb(var(--ok-rgb));
+  --info-rgb: 134, 184, 226;
+  --info: rgb(var(--info-rgb));
+
+  /* materials: smoked glass over the world, a denser one for what is read, and solid for what stands by itself.
+     No blur behind any of them: over a running game it is made again every frame. */
+  --dark-rgb: 11, 13, 14;
+  --panel: rgba(var(--dark-rgb), 0.62);
+  --panel-2: rgba(var(--dark-rgb), 0.9);
+  --panel-solid: #131617;
+  --fill: rgba(var(--ink-rgb), 0.05);
+  --fill-2: rgba(var(--ink-rgb), 0.11);
+  --line: rgba(var(--ink-rgb), 0.13);
+  --line-2: rgba(var(--ink-rgb), 0.3);
+  --radius: 3px;
+  --lift: 0 18px 48px rgba(0, 0, 0, 0.55);
+  /* words with no panel behind them: a tight dark edge and a soft dark round it, enough on sunlit sand */
+  --shade: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 5px rgba(0, 0, 0, 0.6);
+
+  /* type: one narrow face, eight sizes (and one below them for the marks in a square of the inventory), three spacings. --mono is for what must stand in columns or be copied letter
+     by letter (an address, the performance overlay). */
+  --font: 'Barlow Condensed', 'Roboto Condensed', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --t0: 10.5px;
+  --t1: 12px;
+  --t2: 13px;
+  --t3: 15px;
+  --t4: 17px;
+  --t5: 20px;
+  --t6: 24px;
+  --t7: 30px;
+  --t8: 40px;
+  --ls1: 0.02em;
+  --ls2: 0.05em;
+  --ls3: 0.09em;
+
+  /* motion: quick, and even */
+  --quick: 0.14s ease-out;
+  --ease: 0.24s cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  --cell: 46px;
+}
