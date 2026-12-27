@@ -7,6 +7,7 @@ import zlib from 'node:zlib';
 import { BODY_GRID, heldIn } from '../src/sim/inventory';
 import { type ItemInstance, ITEMS } from '../src/sim/items';
 import type { NewsKept } from '../src/sim/news';
+import type { Pose } from '../src/net/protocol';
 import { BOOT, CORPSE_LIFETIME, LOCAL_ADMIN, RECORD_LIFETIME, WORLD_REV, boxes, economy, issue, log, news, stashItem, things, world, type Box } from './index';
 import { guardStashes } from './stash-guard';
 import { SITE_URL, keepTags, tagTime, takeTags, type TagsKept } from './tags';
@@ -133,6 +134,8 @@ export function remadeUnder(rev: number, x: number, z: number): boolean {
 
 interface Snapshot {
   rev: number;
+  /** each kind of building's plan as this server had it: what is kept in one redrawn since is set clear of its walls (replan.ts) */
+  plans?: Record<string, string>;
   wipe: string;
   chars: [string, Record_][];
   /** what is under the ground */
@@ -186,6 +189,22 @@ function bodies(): KeptBody[] {
 }
 
 /** the kept bodies laid out again, each with the time it had left, and everybody on told of each @returns how many */
+/** What a snapshot keeps in houses redrawn since it was written, set clear of what stands there now (server/replan.ts). */
+function replanned(snap: Snapshot) {
+  const since = world.houses.since(snap.plans, world.groundAt), told = { bodies: 0, things: 0 };
+  if (since.redrawn.size) setTimeout(() => log(`[keep] ${[...since.redrawn].join(', ')} redrawn since: ${told.bodies} characters and ${told.things} things kept in them stood where something stands now, and are set clear of it in the same house`), 0);
+  return {
+    pose: (p: Pose): Pose => {
+      const to = since.body(p[0], p[1], p[2]);
+      return to ? (told.bodies++, [...to, ...p.slice(3)] as unknown as Pose) : p;
+    },
+    things: <V>(list: V): V => (Array.isArray(list) ? (list.map((t) => {
+      const to = t && [t.x, t.y, t.z].every(num) ? since.thing(t.x, t.y, t.z) : null;
+      return to ? (told.things++, { ...t, x: to[0], y: to[1], z: to[2] }) : t;
+    }) as V) : list),
+  };
+}
+
 function layBodies(list: KeptBody[] | undefined, moved: boolean): number {
   let n = 0;
   for (const b of list ?? []) {
@@ -251,7 +270,7 @@ function snapshot(): Snapshot {
   // (no more of them than can be carried: the newest, if it ever came to that)
   const newest = [...chars].sort((a, b) => b[1].leftAt - a[1].leftAt).slice(0, 6000);
   const loose = [...economy.loot.values()].filter((l) => l.keptAt !== undefined).map((l) => ({ item: l.item, x: l.x, y: l.y, z: l.z, rot: l.rot, at: l.keptAt! }));
-  return { rev: WORLD_REV, wipe: WIPE, traps: keepTraps(), chars: newest, stashes: [...boxes.values()].filter((b) => b.kind === 'stash' && b.buried), loose, news: news.keep(), seen: seen.keep(), roster: roster.keep(), reports: reports.keep(), proofs: proofs.keep(), pinned: pinned.keep(), powers: [...POWERS_KEPT], elite: elite.keep(), bodies: bodies(), tags: keepTags(), plates: plating.keep(), bases: keepBases(), learned: keepLearned(), camp: keepCamp() };
+  return { rev: WORLD_REV, plans: world.houses.prints(), wipe: WIPE, traps: keepTraps(), chars: newest, stashes: [...boxes.values()].filter((b) => b.kind === 'stash' && b.buried), loose, news: news.keep(), seen: seen.keep(), roster: roster.keep(), reports: reports.keep(), proofs: proofs.keep(), pinned: pinned.keep(), powers: [...POWERS_KEPT], elite: elite.keep(), bodies: bodies(), tags: keepTags(), plates: plating.keep(), bases: keepBases(), learned: keepLearned(), camp: keepCamp() };
 }
 
 /** What is kept is written to the site. @param final this server's last word @returns whether it was */
@@ -322,12 +341,12 @@ function takeInLate(save: KeptFile) {
   restoreBases(snap.bases);
   restoreLearned(snap.learned);
   restoreCamp(snap.camp);
-  restoreTraps(snap.traps);
+  const moved = snap.rev !== WORLD_REV, now = Date.now(), since = replanned(snap);
+  restoreTraps(since.things(snap.traps));
   takePowers(snap.powers);
   // (from a last word only: see loadKept)
   if (save.final) takeTags(snap.tags);
-  const moved = snap.rev !== WORLD_REV, now = Date.now();
-  layBodies(snap.bodies, moved);
+  layBodies(since.things(snap.bodies), moved);
   const back = new Set([...[...clients.values()].map((c) => keyHash(c.key)), ...[...records.keys()].map((k) => keyHash(k))]);
   const carried = new Set<string>();
   for (const c of clients.values()) for (const it of things(c.inv)) carried.add(it.uid);
@@ -339,7 +358,7 @@ function takeInLate(save: KeptFile) {
       if (had && had.leftAt >= r.leftAt) continue;
       const inv = cleanInventory(r.inv);
       for (const it of things(inv)) issue(it);
-      KEPT.chars.set(k, { pose: r.pose, inv, vitals: r.vitals, alive: true, leftAt: r.leftAt, ...(remadeUnder(snap.rev, r.pose[0], r.pose[2]) || r.afresh ? { afresh: true } : {}), ...(num(r.tagMs) && r.tagMs > 0 ? { tagMs: r.tagMs } : {}) });
+      KEPT.chars.set(k, { pose: since.pose(r.pose), inv, vitals: r.vitals, alive: true, leftAt: r.leftAt, ...(remadeUnder(snap.rev, r.pose[0], r.pose[2]) || r.afresh ? { afresh: true } : {}), ...(num(r.tagMs) && r.tagMs > 0 ? { tagMs: r.tagMs } : {}) });
       chars++;
     } catch {
       /* one that cannot be made sense of is left as this server had them */
@@ -572,13 +591,13 @@ export async function loadKept() {
     }
     if ((snap.wipe ?? '') !== WIPE) KEPT.read = true;
     if ((snap.wipe ?? '') !== WIPE) return open(`what was kept is of the world "${snap.wipe ?? ''}", and this is "${WIPE}": everybody begins afresh`);
-    const moved = snap.rev !== WORLD_REV, now = Date.now();
+    const moved = snap.rev !== WORLD_REV, now = Date.now(), since = replanned(snap);
     // (which guns are plated, before any gun is read: each is read wearing what the record says)
     plating.restore(snap.plates);
     restoreBases(snap.bases);
     restoreLearned(snap.learned);
     restoreCamp(snap.camp);
-    restoreTraps(snap.traps);
+    restoreTraps(since.things(snap.traps));
     let bad = 0;
     for (const [k, r] of snap.chars ?? []) {
       try {
@@ -586,7 +605,7 @@ export async function loadKept() {
         const inv = cleanInventory(r.inv);
         for (const it of things(inv)) issue(it);
         // (the map has been made again since: what they carried is theirs, where they stood may be inside a wall if it was remade there)
-        KEPT.chars.set(k, { pose: r.pose, inv, vitals: r.vitals, alive: true, leftAt: r.leftAt, ...(remadeUnder(snap.rev, r.pose[0], r.pose[2]) || r.afresh ? { afresh: true } : {}), ...(num(r.tagMs) && r.tagMs > 0 ? { tagMs: r.tagMs } : {}) });
+        KEPT.chars.set(k, { pose: since.pose(r.pose), inv, vitals: r.vitals, alive: true, leftAt: r.leftAt, ...(remadeUnder(snap.rev, r.pose[0], r.pose[2]) || r.afresh ? { afresh: true } : {}), ...(num(r.tagMs) && r.tagMs > 0 ? { tagMs: r.tagMs } : {}) });
       } catch {
         // (one character that cannot be made sense of is one character lost, not everybody)
         bad++;
@@ -612,14 +631,14 @@ export async function loadKept() {
       else if (!economy.loot.has(b.cid)) economy.drop(stashItem(box), box.x, box.y, box.z, box.rot).keptAt = box.touchedAt;
       stashes++;
     }
-    for (const l of snap.loose ?? []) {
+    for (const l of since.things(snap.loose) ?? []) {
       const item = cleanItem(l?.item);
       if (!item || ITEMS[item.id]?.category !== 'stash' || economy.loot.has(item.uid) || boxes.has(item.uid) || ![l.x, l.y, l.z, l.rot].every(num)) continue;
       for (const it of things({ slots: { it: item }, containers: [] })) issue(it);
       economy.drop(item, l.x, moved ? world.groundAt(l.x, l.z) : l.y, l.z, l.rot).keptAt = num(l.at) ? l.at : now;
       stashes++;
     }
-    const laid = layBodies(snap.bodies, moved);
+    const laid = layBodies(since.things(snap.bodies), moved);
     if (laid) log(`[keep] ${laid} bodies laid out again where they lay, each with the time it had left`);
     // (what has been said under the changelog, and its hearts: kept with the rest, and no worse for a new map)
     news.restore(snap.news);

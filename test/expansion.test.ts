@@ -65,7 +65,11 @@ import { HUNTING_TOWERS, WATCHTOWERS } from '../src/sim/watchtowers';
 // (lootHash taken again 2026-10-14: the white shelves of the sheds, shops, clinics and barracks were stood clear of
 // their walls (85b9505), and the 62 old places on them moved with them, by 12 cm at most; none renumbered, nothing
 // else of the old map moved: was 760462293)
-const WAS = { cells: 124509, heights: 3974542425, buildings: 72, away: 46, buildingsHash: 816271812, lastId: 'tower_71', spawns: 2697513077, trees: 5987, treesHash: 3736410845, lootPoints: 675, lootAway: 371, lootHash: 2120685143, jeeps: 5, jeepsAway: 1, jeepsHash: 2828878713, fires: 6 };
+// (lootHash taken again 2026-12-27, of those places alone that are not in a house redrawn inside that day: nine kinds,
+// their 120 old places each somewhere else in the same house and under the same number. Of all 371 it was 2120685143,
+// and of these 251 it is the same off the live release's map as off this one)
+const REDRAWN = /^(house_two|house_small|house_brick|cabin|izba|izba_two|izba_wet|merchant|abbot)_\d+$/;
+const WAS = { cells: 124509, heights: 3974542425, buildings: 72, away: 46, buildingsHash: 816271812, lastId: 'tower_71', spawns: 2697513077, trees: 5987, treesHash: 3736410845, lootPoints: 675, lootAway: 371, lootSame: 251, lootHash: 954533362, jeeps: 5, jeepsAway: 1, jeepsHash: 2828878713, fires: 6 };
 const hash = (parts: number[]) => {
   let h = 2166136261 >>> 0;
   for (const v of parts) {
@@ -176,7 +180,7 @@ if (process.env.FIGURES) {
   const oldB = world.buildings.slice(0, WAS.buildings).filter((b) => !inVillage(b.x, b.z)), oldP = data.lootPoints.slice(0, WAS.lootPoints).filter((p) => !inVillage(p.x, p.z));
   const oldJ = data.jeeps.slice(0, WAS.jeeps).filter((j: { x: number; z: number }) => !inVillage(j.x, j.z) && !thinned(j.x));
   console.log(JSON.stringify({ jeepsAway: oldJ.length, jeepsHash: hash(oldJ.flatMap((j: { x: number; z: number }) => [j.x, j.z])) }));
-  console.log(JSON.stringify({ away: oldB.length, buildingsHash: hash(oldB.flatMap((b) => [b.x, b.z, b.rot, b.floorY])), lootAway: oldP.length, lootHash: hash(oldP.flatMap((p) => [p.x, p.y, p.z])) }));
+  console.log(JSON.stringify({ away: oldB.length, buildingsHash: hash(oldB.flatMap((b) => [b.x, b.z, b.rot, b.floorY])), lootAway: oldP.length, lootHash: hash(oldP.filter((p) => !REDRAWN.test(p.building)).flatMap((p) => [p.x, p.y, p.z])) }));
   console.log(JSON.stringify({ cells: hs.length, heights: hash(hs), trees: trees.length, treesHash: hash(trees.flatMap((t) => [t.x, t.y, t.z])), huts: world.buildings.filter((b) => b.type === 'hut').map((b) => [b.id, +b.x.toFixed(1), +b.z.toFixed(1), +b.floorY.toFixed(2)]) }));
   process.exit(0);
 }
@@ -208,7 +212,13 @@ ok('the map as it was is still exactly there: its ground, its buildings, its sta
   // and those away from the village are where they were)
   const points = data.lootPoints.slice(0, WAS.lootPoints).filter((p) => !inVillage(p.x, p.z));
   assert.equal(points.length, WAS.lootAway, 'an old loot point has come into the village or left it');
-  assert.equal(hash(points.flatMap((p) => [p.x, p.y, p.z])), WAS.lootHash, 'an old loot point away from the village has moved or been renumbered');
+  const same = points.filter((p) => !REDRAWN.test(p.building));
+  assert.equal(same.length, WAS.lootSame);
+  assert.equal(hash(same.flatMap((p) => [p.x, p.y, p.z])), WAS.lootHash, 'an old loot point away from the village has moved or been renumbered');
+  for (const p of points) if (REDRAWN.test(p.building)) {
+    const b = world.buildings.find((q) => q.id === p.building)!, c = Math.cos(b.rot), s = Math.sin(b.rot), [w, d] = WG.BUILDING_FOOTPRINT[b.type];
+    assert.ok(Math.abs((p.x - b.x) * c - (p.z - b.z) * s) < w / 2 + 2 && Math.abs((p.x - b.x) * s + (p.z - b.z) * c) < d / 2 + 2, `an old place of ${p.building} is away from its house and its yard`);
+  }
   // (2026-10-11: more cars stand where the map had none, found after all the others; 2026-10-19 the east's halved, three
   // by the road and two at the edge (WAS.jeeps) and two more, "remove maybe 50% of the spawns from the east")
   assert.equal(data.jeeps.length, WAS.jeeps + JEEP.far);
