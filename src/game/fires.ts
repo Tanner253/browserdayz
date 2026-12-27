@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { assets } from '../core/assets';
 import { audio } from '../core/audio';
 import { extractParts, groundParts, joinByPaint } from '../core/gltf-utils';
+import { LampLight } from '../core/lamplight';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { physics } from '../core/physics';
 import { FIRE, fireSpots, restsBy } from '../sim/fires';
@@ -73,7 +74,7 @@ export class Fires {
   private owed: { flame: number; smoke: number; fire?: Fire }[];
   /** seconds each has been alight (a fire catches: see BURNS) */
   private lit: number[];
-  private light: THREE.PointLight;
+  private light: LampLight;
   private heardT = 0;
   private clock = 0;
   /** the ring at each fireplace as it is drawn: cold, and alight (one of the two is shown) */
@@ -177,8 +178,7 @@ export class Fires {
     this.owed = this.spots.map(() => ({ flame: 0, smoke: 0 }));
     // (one lamp, moved to whichever fire is nearest the eye, a campfire or anything else alight: it is always in
     // the scene, lit or not, so that lighting a fire never changes how many lights the world is drawn with)
-    this.light = new THREE.PointLight(GLOW.color, 0, GLOW.reach, 1.7);
-    scene.add(this.light);
+    this.light = new LampLight(GLOW.color, 0, GLOW.reach, 1.7);
   }
 
   /** how many of the fireplaces are the map's own (the rest were built by players) */

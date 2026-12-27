@@ -14,13 +14,13 @@ endpoint.onmessage = () => { void make(); };
 
 /**
  * The map as the site was built with it: the file beside this worker, named after it (vite.config.ts `worldFile`), so
- * never the map of another build. Null where it cannot be had (a development page, an old browser, no network): the
- * map is then made here, as it always was.
+ * never the map of another build; a development page asks its own server for it, which keeps one for the generator as it
+ * is now. Null where it cannot be had (an old browser, no network): the map is then made here, as it always was.
  */
-async function fetched(here: string): Promise<World | null> {
+async function fetched(file: string): Promise<World | null> {
   try {
     if (typeof DecompressionStream !== 'function') return null;
-    const res = await fetch(here.replace(/\.js(\?.*)?$/, '.bin'));
+    const res = await fetch(file);
     if (!res.ok) return null;
     let bytes = new Uint8Array(await res.arrayBuffer());
     // (gzipped as it is kept; a host that unpacked it on the way has sent it plain)
@@ -38,7 +38,7 @@ async function make() {
     const key = import.meta.env.PROD && typeof location !== 'undefined' ? location.href : undefined;
     // (and how it was had, for the start's report: the built file, kept in this browser, or made here)
     let how = 'file';
-    let world = key ? await fetched(key) : null;
+    let world = key ? await fetched(key.replace(/\.js(\?.*)?$/, '.bin')) : typeof location !== 'undefined' ? await fetched('/world-file.bin') : null;
     if (!world) {
       how = 'kept';
       world = await cachedWorld(key, () => {

@@ -1,15 +1,5 @@
-// What the ground is, place by place: the kinds of ground there are, and how much of each lies at every point of
-// the world's net. (2026-10-13: "we need natural ground ... there different forest floor textures for us to use as
-// well, we could make different kinds of forest with different tre types".)
-//
-// Nothing here is said by the world's generator, and nothing here changes it. The generator says four things of a
-// point (grass, forest floor, rock, bare: `world.splat`), where every tree stands and of what kind, where the roads
-// run and how high the ground is. This reads those and says twelve things: which grass, which forest floor under
-// which trees, earth trodden bare, stony ground, bare rock or the mossy slabs of a wood's bank. So a new kind of
-// ground is a line in KINDS and a rule in layGround, and the map is not touched. (The paint reads the kinds four to
-// a picture of weights, three pictures: a thirteenth kind is a fourth picture there.)
-//
-// The pictures are Poly Haven's (scripts/assets.config.mjs TEXTURES); how they are drawn is src/world/terrain.ts.
+// Read the generated ground without changing it. Footsteps keep the original dominant
+// surface, even where wind, water and traffic change the visible top dressing.
 
 import { Simplex } from '../core/noise';
 import { snowNet } from './snow';
@@ -41,17 +31,17 @@ export interface Kind {
 /** The kinds, in the order they are held in (four to a picture of weights: see layGround). */
 export const KINDS = {
   // meadow: lush in the hollows and round the gardens, turf over most of it, dry on the knolls and toward the snow
-  lush: { tex: 'leafy_grass', size: 2.0, tint: [0.78, 0.96, 0.62], sound: 'grass', quiet: true },
-  turf: { tex: 'grass_ground', size: 2.5, tint: [1.45, 1.78, 1.25], sound: 'grass', quiet: true },
-  dry: { tex: 'withered_grass', size: 2.0, tint: [0.6, 0.71, 0.5], sound: 'grass', quiet: true },
+  lush: { tex: 'leafy_grass', size: 1.85, tint: [0.36, 0.73, 0.59], sound: 'grass', quiet: true },
+  turf: { tex: 'grass_ground', size: 2.15, tint: [1.04, 1.53, 1.33], sound: 'grass', quiet: true },
+  dry: { tex: 'withered_grass', size: 2.0, tint: [0.68, 0.74, 0.54], sound: 'grass', quiet: true },
   // the thin grass and fallen twigs of a wood's edge and of the gaps in it
   edge: { tex: 'forrest_ground_01', size: 2.0, tint: [0.76, 0.86, 0.7], sound: 'grass', quiet: true },
   // forest floors: needles under pine, leaves under birch, oak and ash, moss in the damp shade, dark earth in the hollows
   // ('dirt' is what the game takes for being in the forest: its birds and its hush)
-  needle: { tex: 'forrest_ground_03', size: 2.0, tint: [0.62, 0.61, 0.56], sound: 'dirt', quiet: true },
-  leaf: { tex: 'dry_decay_leaves', size: 2.0, tint: [1.12, 1.4, 1.45], sound: 'dirt' },
-  moss: { tex: 'forest_leaves_02', size: 3.0, tint: [0.62, 0.8, 0.7], sound: 'dirt', quiet: true },
-  earth: { tex: 'forest_ground_06', size: 2.1, tint: [1.1, 1.1, 1.1], sound: 'dirt', quiet: true },
+  needle: { tex: 'forrest_ground_03', size: 1.7, tint: [0.4, 0.47, 0.51], sound: 'dirt', quiet: true },
+  leaf: { tex: 'dry_decay_leaves', size: 1.8, tint: [0.91, 1.31, 1.54], sound: 'dirt' },
+  moss: { tex: 'forest_leaves_02', size: 2.4, tint: [0.37, 0.75, 0.95], sound: 'dirt', quiet: true },
+  earth: { tex: 'forest_ground_06', size: 1.9, tint: [0.89, 1.13, 1.45], sound: 'dirt', quiet: true },
   // the trodden earth of a track, a yard, a camp (it answers as gravel did: a yard is not the forest)
   trodden: { tex: 'dry_mud_field_001', size: 3.0, tint: [1.5, 1.46, 1.38], sound: 'gravel' },
   // stony ground: slopes too steep for turf and not steep enough to be a face, what has come down off a face to lie
@@ -72,13 +62,24 @@ export const KINDS = {
   // dunes' wind-rippled sand, the beach's dry sand and its wet at the water, cracked dry earth on the floors of washes
   // (the river's wadi, Kalat's flats); and the canyon country's layered red rock on its faces and the scree under them
   // (the owner: "like the grand canyon"). Where the desert is, and which of its sands, is the world's to say (`World.sand`).
-  dune: { tex: 'aerial_beach_01', size: 8, tint: [1.3, 1.12, 0.86], sound: 'gravel' },
-  beach: { tex: 'coast_sand_01', size: 5, tint: [1.08, 1.04, 0.96], sound: 'gravel' },
+  dune: { tex: 'aerial_beach_01', size: 6, tint: [1.6, 1.5, 1.32], sound: 'gravel' },
+  beach: { tex: 'coast_sand_01', size: 4, tint: [1.7, 1.76, 1.91], sound: 'gravel' },
   wet: { tex: 'damp_beach_sand', size: 2, tint: [1, 1, 1], sound: 'gravel', quiet: true },
-  cracked: { tex: 'mud_cracked_dry_riverbed_002', size: 2, tint: [1.05, 1.0, 0.95], sound: 'gravel' },
+  cracked: { tex: 'mud_cracked_dry_riverbed_002', size: 2.3, tint: [1.18, 1.29, 1.39], sound: 'gravel' },
   canyon: { tex: 'cliff_side', size: 3.4, tint: [1.05, 0.9, 0.8], sound: 'rock', sided: true, far: 0.09 },
-  grit: { tex: 'sandy_gravel_02', size: 2.5, tint: [1.18, 0.94, 0.8], sound: 'gravel', sided: true, far: 0.13 },
+  grit: { tex: 'sandy_gravel_02', size: 2.5, tint: [1.13, 1.56, 2.24], sound: 'gravel', sided: true, far: 0.16 },
 } satisfies Record<string, Kind>;
+
+// The scans have different white points. Match their linear means so either can arrive first.
+export function paintKind(name: KindName, textures: Record<string, { diff: string; arm: string; nor: string }>): Kind {
+  const kind = KINDS[name];
+  const ready = (id: string) => textures[id]?.diff && textures[id].arm && textures[id].nor;
+  if (name === 'dune' && ready('gravelly_sand'))
+    return { ...kind, tex: 'gravelly_sand', size: 2.8, tint: [1.56, 2.18, 3.43], far: 0.16 };
+  if (name === 'grit' && ready('dry_ground_rocks'))
+    return { ...kind, tex: 'dry_ground_rocks', size: 2.45, tint: [1.18, 1.51, 2.31] };
+  return kind;
+}
 
 /**
  * The scanned rocks of the canyon country (coast-kit's Namaqualand boulders and cliffs, the mountainside, the rock
@@ -107,10 +108,12 @@ export const KIND_NAMES = Object.keys(KINDS) as KindName[];
 export const KIND_AT = Object.fromEntries(KIND_NAMES.map((k, i) => [k, i])) as Record<KindName, number>;
 
 export interface Ground {
-  /** how much of each kind lies at each point of the net, 0 to 255, summing to 255: four kinds to an RGBA picture, in KINDS' order */
+  /** Four kinds per picture. The last two spare channels hold the bank foot and tree cover or canyon sediment. */
   weights: Uint8Array[];
   /** the kind there is most of at each point of the net (its place in KINDS) */
   top: Uint8Array;
+  /** Keep sound and ambience independent of the visible dressing. */
+  underfoot: Uint8Array;
 }
 
 const smooth = (a: number, b: number, v: number) => {
@@ -155,7 +158,7 @@ function slow(fn: (x: number, z: number) => number) {
 }
 
 /** The ground of a world, kind by kind. A quarter of a second's reckoning or so, done once when the ground is built. */
-export function layGround(world: World): Ground {
+export function layGround(world: World, paint = true): Ground {
   // (the world's net: `N` the length of a row, west to east; NZ rows, north to south)
   const N = NX, n = NX * NZ;
   const H = world.heights, S = world.splat, sand = world.sand;
@@ -218,12 +221,29 @@ export function layGround(world: World): Ground {
   }
   const nearFace = evened(faces, 2), nearCrag = evened(crags, 2);
 
+  // A fan of red fines reaches beyond the last fallen stones. Reuse the face
+  // field for a two-pass distance transform so this costs no extra map or sampler.
+  const fines = faces;
+  if (paint && sand) {
+    const step = CELL / 48, diagonal = step * Math.SQRT2;
+    for (let i = 0; i < n; i++) fines[i] = sand[i * 4] ? smooth(0.06, 0.54, faces[i] + crags[i]) : 0;
+    for (const dir of [1, -1]) {
+      for (let z = dir > 0 ? 1 : NZ - 2; z > 0 && z < NZ - 1; z += dir) {
+        for (let x = dir > 0 ? 1 : N - 2; x > 0 && x < N - 1; x += dir) {
+          const i = z * N + x, j = i - dir * N;
+          if (sand[i * 4]) fines[i] = Math.max(fines[i], Math.max(fines[i - dir], fines[j]) - step, Math.max(fines[j - 1], fines[j + 1]) - diagonal);
+        }
+      }
+    }
+  }
+
   const n1 = new Simplex(7001), n2 = new Simplex(7002), n3 = new Simplex(7003);
   // (slow patterns, each some tens of metres to a hundred across: which grass, and where the moss is)
   const wide = slow((x, z) => n1.fbm(x * 0.011, z * 0.011, 3));
   const mid = slow((x, z) => n2.noise(x * 0.027, z * 0.027));
   const patch = slow((x, z) => n3.noise(x * 0.021, z * 0.021) * 0.5 + 0.5);
-  const weights = Array.from({ length: Math.ceil(KIND_NAMES.length / 4) }, () => new Uint8Array(n * 4)), top = new Uint8Array(n);
+  const weights = paint ? Array.from({ length: Math.ceil(KIND_NAMES.length / 4) }, () => new Uint8Array(n * 4)) : [];
+  const top = new Uint8Array(n), underfoot = paint ? new Uint8Array(n) : top;
   const K = KIND_AT, w = new Float32Array(KIND_NAMES.length);
   for (let iz = 0; iz < NZ; iz++) {
     for (let ix = 0; ix < N; ix++) {
@@ -344,10 +364,44 @@ export function layGround(world: World): Ground {
         sum += w[k];
         if (w[k] > w[best]) best = k;
       }
-      top[i] = best;
+      underfoot[i] = best;
+      if (!paint) continue;
+
+      const west = sand ? sand[i * 4] / 255 : 0;
+      const bankFoot = below * (1 - face) * smooth(0.008, 0.22, nearFace[i] + nearCrag[i]);
+      const pool = smooth(0.08, 1.65, mean[i] - h) * (1 - smooth(0.12, 0.65, slope));
+      const contact = Math.max(bankFoot, pool * 0.72);
+      weights[4][i * 4 + 2] = Math.round(255 * contact);
+      weights[4][i * 4 + 3] = Math.round(255 * (west > 0 ? fines[i] : cover));
+
+      // Sediment settles on low flats. Keep a veil of sand even over a dry wash.
+      if (west > 0) {
+        const crust = w[K.cracked] * (0.4 + 0.45 * pool) * (1 - smooth(0.08, 0.35, slope));
+        const sandBed = w[K.dune] + w[K.cracked] - crust;
+        const swept = smooth(0.02, 0.32, slope) * (0.48 - 0.29 * smooth(-0.1, 0.16, gx * 0.91 - gz * 0.41));
+        const gravel = Math.min(0.92, 0.09 + swept + bankFoot * 0.65 + fines[i] * 0.24 + shoulder * 0.35);
+        w[K.cracked] = crust;
+        w[K.grit] += sandBed * gravel;
+        w[K.dune] = sandBed * (1 - gravel);
+      }
+      const sod = w[K.lush] + w[K.turf] + w[K.dry];
+      if (sod > 0) {
+        const wear = smooth(0.12, 0.65, v) * (1 - shoulder) * 0.55;
+        const green = smooth(-0.12, 0.48, wet + pool * 0.6 + shade * 0.2 - high);
+        const straw = smooth(0.03, 0.6, -wet + knoll * 0.55 + high - pool * 0.6) * (1 - green);
+        const seed = sod * (1 - wear);
+        w[K.trodden] += sod * wear;
+        w[K.lush] = seed * green;
+        w[K.dry] = seed * straw;
+        w[K.turf] = seed * (1 - green - straw);
+      }
       const to = 255 / (sum || 1);
-      for (let k = 0; k < w.length; k++) weights[k >> 2][i * 4 + (k & 3)] = Math.round(w[k] * to);
+      for (let k = 0; k < w.length; k++) {
+        if (w[k] > w[best]) best = k;
+        weights[k >> 2][i * 4 + (k & 3)] = Math.round(w[k] * to);
+      }
+      top[i] = best;
     }
   }
-  return { weights, top };
+  return { weights, top, underfoot };
 }
