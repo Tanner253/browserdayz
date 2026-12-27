@@ -44,10 +44,10 @@ interface Layer {
 }
 
 const LAYERS: Layer[] = [
-  { name: 'pebbles', of: [['pebble', 1, 0.5, 1.25]], side: 8, many: 26, pick: [1, 0, 0, 0], bands: [[8, 0], [34, 1]], look: 'stone', sink: 0.12, tilt: 1 },
+  { name: 'pebbles', of: [['pebble', 1, 0.5, 1.25]], side: 8, many: 40, pick: [1, 0, 0, 0], bands: [[8, 0], [34, 1]], look: 'stone', sink: 0.12, tilt: 1 },
   // (a scan of a rock is 15 to 30 cm across: from a fist to a thing a man steps over, many small to one large)
-  { name: 'rocks', of: [['rock', 1, 0.45, 2.6]], side: 16, many: 54, pick: [0, 1, 0, 0], bands: [[10, 0], [48, 1], [150, 2]], look: 'stone', sink: 0.24, tilt: 0.8, shade: 26 },
-  { name: 'bushes', of: [['bush', 0.55, 0.6, 1.05], ['tuft', 0.36, 0.6, 1.1], ['stick', 0.09, 0.7, 1.2]], side: 32, many: 86, pick: [0, 0, 1, 0], bands: [[16, 0], [52, 1], [300, 9]], look: 'plant', sink: 0.02, tilt: 0.15, shade: 30 },
+  { name: 'rocks', of: [['rock', 1, 0.45, 2.6]], side: 16, many: 84, pick: [0, 1, 0, 0], bands: [[10, 0], [48, 1], [150, 2]], look: 'stone', sink: 0.24, tilt: 0.8, shade: 26 },
+  { name: 'bushes', of: [['bush', 0.42, 0.75, 1.35], ['tuft', 0.5, 0.7, 1.35], ['stick', 0.08, 0.7, 1.3]], side: 32, many: 150, pick: [0, 0, 1, 0], bands: [[16, 0], [52, 1], [300, 9]], look: 'plant', sink: 0.02, tilt: 0.15, shade: 30 },
   { name: 'litter', of: [['stick', 1, 0.5, 1.1]], side: 16, many: 20, pick: [0, 0, 0, 1], bands: [[12, 0], [34, 1]], look: 'plant', sink: 0.1, tilt: 1 },
 ];
 
@@ -67,9 +67,9 @@ function densities(world: World, terrain: Terrain): Uint8Array {
     const red = w(K.dune, i) + w(K.cracked, i) + w(K.canyon, i) + w(K.grit, i), foot = W[4][i * 4 + 2] / 255, d = drift(ix, iz, 0), e = drift(ix, iz, 1), bare = S[i * 4 + 3] / 255;
     const face = w(K.canyon, i) + w(K.rock, i), stony = w(K.grit, i) + w(K.stony, i), flat = 1 - clamp(face * 1.4, 0, 1);
     const lie = 0.25 + 0.95 * smoothstep(0.3, 0.72, d);
-    out[i * 4] = 255 * clamp((stony * 0.95 + w(K.cracked, i) * 0.4 + w(K.dune, i) * 0.16 + w(K.trodden, i) * 0.3 + w(K.beach, i) * 0.05 + foot * 0.3) * lie * flat, 0, 1);
-    out[i * 4 + 1] = 255 * clamp((stony * 0.42 + w(K.cracked, i) * 0.08 + w(K.dune, i) * 0.05 + foot * (0.35 + 0.5 * red) + face * 0.12) * lie * (1 - 0.75 * bare), 0, 1);
-    out[i * 4 + 2] = 255 * clamp(red * flat * (1 - 0.5 * w(K.cracked, i)) * (0.12 + 0.75 * smoothstep(0.35, 0.75, e) + 0.35 * foot) * (1 - bare), 0, 1);
+    out[i * 4] = 255 * clamp((stony * 0.95 + w(K.cracked, i) * 0.4 + w(K.dune, i) * 0.42 + w(K.trodden, i) * 0.3 + w(K.beach, i) * 0.05 + foot * 0.3) * lie * flat, 0, 1);
+    out[i * 4 + 1] = 255 * clamp((stony * 0.7 + w(K.cracked, i) * 0.14 + w(K.dune, i) * 0.17 + foot * (0.35 + 0.5 * red) + face * 0.12) * lie * (1 - 0.75 * bare), 0, 1);
+    out[i * 4 + 2] = 255 * clamp(red * flat * (1 - 0.5 * w(K.cracked, i)) * (0.24 + 0.76 * smoothstep(0.32, 0.7, e) + 0.35 * foot) * (1 - bare), 0, 1);
     out[i * 4 + 3] = 255 * clamp((w(K.needle, i) + w(K.leaf, i) + w(K.earth, i) * 0.6 + w(K.edge, i) * 0.35 + w(K.moss, i) * 0.4) * (0.3 + 0.8 * d), 0, 1);
   }
   // ---- and none where people have cleared the ground, or built on it
@@ -304,7 +304,8 @@ export class Strewn {
         .replace('#include <color_fragment>', stone
           // the scans came from one white and pink beach of the Namaqualand: drawn together toward the ground they lie on
           ? `{ float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); vec3 bed = mix(vec3(0.96, 1.0, 1.02), ${red}, vStrewn.w); diffuseColor.rgb = mix(vec3(lum), diffuseColor.rgb, 0.45) * bed * (0.62 + 0.42 * vStrewn.x); }`
-          : 'diffuseColor.rgb *= (0.82 + 0.4 * vStrewn.x) * vec3(1.06, 1.0, 0.86);')
+          : // (a dry country's: the green of a watered scan drawn toward sage and straw, each plant by its own amount)
+            'float leafy = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); diffuseColor.rgb = mix(diffuseColor.rgb, leafy * mix(vec3(1.18, 1.08, 0.78), vec3(1.5, 1.16, 0.62), vStrewn.x), 0.62) * (1.25 + 0.5 * vStrewn.x);')
         .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n{ float up = ${photo ? 'vStrewn.y' : 'vStrewn.z'}, dark = mix(${stone ? '0.42' : '0.36'}, 1.0, smoothstep(0.0, ${stone ? '0.45' : '0.8'}, up)); reflectedLight.indirectDiffuse *= dark; reflectedLight.directDiffuse *= mix(0.6, 1.0, dark); }`);
       if (!stone) shader.fragmentShader = shader.fragmentShader
         .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace(/normal \*= faceDirection;/g, ''))
