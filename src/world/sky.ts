@@ -1,6 +1,8 @@
-// The sky as it is kept (scripts/sky.mjs): a small smooth picture of its light and a sheet of detail over it, some hundreds
-// of KB where the photograph itself was 22 MB. Put together here on the card, once: the box of six sides that is looked at,
-// with the sun's disc drawn in it, and the sky without its sun that everything is lit by.
+// The sky as it is kept (scripts/sky.mjs): a small smooth picture of its light, a sheet of detail over it, and the far
+// country standing on the horizon; under half a megabyte where the photograph itself was 22. Looked at straight from those:
+// a box about the eye, drawn last of all that is solid, so that only what no hill or wall hides is painted. (It was put
+// together at the start into a box of six pictures: 50 MB of the card, and half as sharp.) What everything is lit by is
+// made from the same, once, without the sun: the sun is a light of its own, and would shine twice.
 
 import * as THREE from 'three';
 import { assets } from '../core/assets';
@@ -8,6 +10,10 @@ import { assets } from '../core/assets';
 export interface SkyFiles {
   base: string;
   detail: string;
+  /** the far country (scripts/far-range.mjs), and the degrees over the horizon its picture begins at and is tall */
+  range: string;
+  rangeFrom: number;
+  rangeTall: number;
   /** which way the sun is, its height with it */
   sun: [number, number, number];
   /** the mean light of the low sky */
@@ -18,8 +24,13 @@ const BASE_W = 256, BASE_H = 128;
 const LOOK = /* glsl */ `
 uniform sampler2D tBase;
 uniform sampler2D tDetail;
+uniform sampler2D tRange;
+uniform vec2 uRange;
 uniform vec3 uSun;
+uniform vec3 uAir;
+uniform vec3 uAirSun;
 uniform float uDisc;
+uniform float uGain;
 vec3 skyAt(vec3 d) {
   float u = atan(d.z, d.x) * RECIPROCAL_PI2 + 0.5, down = acos(clamp(d.y, -1.0, 1.0));
   // (read by hand between its points, no lower than the horizon's own row where the sheet lies over it, as it was made)
@@ -31,54 +42,83 @@ vec3 skyAt(vec3 d) {
   // (the low air warm on the sun's side, as the photograph's noon was not)
   float low1 = 1.0 - smoothstep(0.0, 0.42, abs(d.y)), near = max(mu, 0.0);
   c *= mix(vec3(1.0), vec3(1.13, 1.0, 0.8), low1 * (0.25 + 0.75 * near * near));
+  // (and thick with haze down at the hills, clouds and all: the photograph is from a high clear place, and a wood going off
+  // into our air stood pale against its deep blue as if cut out of paper)
+  vec3 haze = uAir * mix(vec3(0.77, 0.96, 1.13), uAirSun, near * near);
+  c = mix(c, haze, 0.84 * exp(-max(d.y, 0.0) * 10.0));
+  // the far country: its own light, and over it the air there is between (the colour the near ground goes into as well)
+  float up = (PI_HALF - down - uRange.x) / uRange.y;
+  if (up > 0.0 && up < 1.0) {
+    vec4 far = textureLod(tRange, vec2(u, 1.0 - up), 0.0);
+    // (a clearer day than it was baked for: thinner air, and so much more of the rock's own light through it)
+    c = mix(c, far.rgb * far.rgb * 1.5 + mix(haze, c, 0.35) * far.a * 0.76, min(far.a * 2.5, 1.0) * smoothstep(0.0, 0.03, up));
+  }
   // the sun: its disc, and the glare of the air about it
   float away = acos(clamp(mu, -1.0, 1.0));
   c += uDisc * (vec3(60.0, 54.0, 44.0) * (1.0 - smoothstep(0.0052, 0.0068, away)) + vec3(1.5, 1.3, 1.02) * exp(-away * 34.0));
-  return c;
+  return c * uGain;
 }`;
 
-/** @returns the sky to look at, and the sky to be lit by (still flat: the light's own softening is made from it) */
-export async function putSkyTogether(renderer: THREE.WebGLRenderer, f: SkyFiles, side: number) {
-  const [raw, sheet] = await Promise.all([assets.raw(f.base), assets.image(f.detail)]);
+export interface Sky {
+  /** what is looked at (in the scene as it is); how bright it is drawn is `gain` */
+  dome: THREE.Mesh;
+  gain: { value: number };
+  /** the same laid flat, to be lit by: its owner lets it go once the light is made of it */
+  light: THREE.WebGLRenderTarget;
+}
+
+/** @param air the colour of the air by day over the gain the sky is drawn with, and of the air on the sun's side as a share of it */
+export async function makeSky(renderer: THREE.WebGLRenderer, f: SkyFiles, air: THREE.Color, airSun: THREE.Vector3): Promise<Sky> {
+  const [raw, sheet, range] = await Promise.all([assets.raw(f.base), assets.image(f.detail), assets.image(f.range)]);
   const rgb = new Uint16Array(raw), rgba = new Uint16Array(BASE_W * BASE_H * 4);
   for (let i = 0, one = THREE.DataUtils.toHalfFloat(1); i < BASE_W * BASE_H; i++) {
     rgba[i * 4] = rgb[i * 3]; rgba[i * 4 + 1] = rgb[i * 3 + 1]; rgba[i * 4 + 2] = rgb[i * 3 + 2]; rgba[i * 4 + 3] = one;
   }
   const base = new THREE.DataTexture(rgba, BASE_W, BASE_H, THREE.RGBAFormat, THREE.HalfFloatType);
-  base.wrapS = THREE.RepeatWrapping;
-  base.minFilter = base.magFilter = THREE.LinearFilter;
-  base.needsUpdate = true;
-  const detail = new THREE.Texture(sheet);
-  detail.flipY = false;
-  detail.wrapS = THREE.RepeatWrapping;
-  detail.minFilter = detail.magFilter = THREE.LinearFilter;
-  detail.generateMipmaps = false;
-  detail.needsUpdate = true;
-  const uniforms = { tBase: { value: base }, tDetail: { value: detail }, uSun: { value: new THREE.Vector3(...f.sun) }, uDisc: { value: 1 } };
-  const material = (body: string, vertex: string, face: THREE.Side) =>
-    new THREE.ShaderMaterial({ uniforms, vertexShader: vertex, fragmentShader: `varying vec3 vWay;\n#include <common>\n${LOOK}\nvoid main() { ${body} }`, side: face, blending: THREE.NoBlending, depthTest: false, depthWrite: false, toneMapped: false });
-  const was = renderer.getRenderTarget(), wasFace = renderer.getActiveCubeFace(), wasLevel = renderer.getActiveMipmapLevel();
+  const picture = (image: ImageBitmap) => {
+    const t = new THREE.Texture(image);
+    t.flipY = false;
+    t.generateMipmaps = false;
+    return t;
+  };
+  const detail = picture(sheet), far = picture(range);
+  for (const t of [base, detail, far]) {
+    t.wrapS = THREE.RepeatWrapping;
+    t.minFilter = t.magFilter = THREE.LinearFilter;
+    t.needsUpdate = true;
+  }
+  const gain = { value: 1 }, D = Math.PI / 180;
+  const shared = {
+    tBase: { value: base }, tDetail: { value: detail }, tRange: { value: far }, uRange: { value: new THREE.Vector2(f.rangeFrom * D, f.rangeTall * D) },
+    uSun: { value: new THREE.Vector3(...f.sun) }, uAir: { value: air }, uAirSun: { value: airSun },
+  };
+  const material = (uniforms: Record<string, THREE.IUniform>, body: string, vertex: string, more: THREE.ShaderMaterialParameters) =>
+    new THREE.ShaderMaterial({ uniforms: { ...shared, ...uniforms }, vertexShader: vertex, fragmentShader: `varying vec3 vWay;\n#include <common>\n${LOOK}\nvoid main() { ${body} }`, blending: THREE.NoBlending, depthWrite: false, fog: false, toneMapped: false, ...more });
 
-  const seen = new THREE.WebGLCubeRenderTarget(side, { type: THREE.HalfFloatType, colorSpace: THREE.LinearSRGBColorSpace, depthBuffer: false });
-  seen.texture.minFilter = THREE.LinearFilter;
-  seen.texture.generateMipmaps = false;
-  const box = new THREE.Mesh(new THREE.BoxGeometry(5, 5, 5), material('gl_FragColor = vec4( skyAt( normalize( vWay ) ), 1.0 );', 'varying vec3 vWay;\nvoid main() { vWay = ( modelMatrix * vec4( position, 0.0 ) ).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }', THREE.BackSide));
-  new THREE.CubeCamera(1, 10, seen).update(renderer, box as unknown as THREE.Scene);
-
-  // (laid flat as such a photograph is, and without the disc: the sun is a light of its own, and would shine twice)
-  uniforms.uDisc.value = 0;
-  const flat = new THREE.WebGLRenderTarget(1024, 512, { type: THREE.HalfFloatType, colorSpace: THREE.LinearSRGBColorSpace, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
-  const sheetOf = new THREE.Mesh(
-    new THREE.PlaneGeometry(2, 2),
-    material('float a = ( vWay.x - 0.5 ) * PI2, e = ( vWay.y - 0.5 ) * PI; gl_FragColor = vec4( skyAt( vec3( cos( a ) * cos( e ), sin( e ), sin( a ) * cos( e ) ) ), 1.0 );', 'varying vec3 vWay;\nvoid main() { vWay = vec3( uv, 0.0 ); gl_Position = vec4( position.xy, 0.0, 1.0 ); }', THREE.FrontSide),
+  const dome = new THREE.Mesh(
+    new THREE.BoxGeometry(2, 2, 2),
+    material({ uDisc: { value: 1 }, uGain: gain }, 'gl_FragColor = vec4( skyAt( normalize( vWay ) ), 1.0 );',
+      // (as far off as can be drawn, whatever the camera's reach)
+      'varying vec3 vWay;\nvoid main() { vWay = position; gl_Position = ( projectionMatrix * vec4( mat3( viewMatrix ) * position, 1.0 ) ).xyww; }', { side: THREE.BackSide }),
   );
-  sheetOf.frustumCulled = false;
-  renderer.setRenderTarget(flat);
-  renderer.render(sheetOf as unknown as THREE.Scene, new THREE.Camera());
+  dome.name = 'sky';
+  dome.frustumCulled = dome.matrixAutoUpdate = false;
+  dome.renderOrder = 1e6;
+  dome.raycast = () => {};
+
+  const was = renderer.getRenderTarget(), wasFace = renderer.getActiveCubeFace(), wasLevel = renderer.getActiveMipmapLevel();
+  const light = new THREE.WebGLRenderTarget(1024, 512, { type: THREE.HalfFloatType, colorSpace: THREE.LinearSRGBColorSpace, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+  const flat = new THREE.Mesh(
+    new THREE.PlaneGeometry(2, 2),
+    material({ uDisc: { value: 0 }, uGain: { value: 1 } }, 'float a = ( vWay.x - 0.5 ) * PI2, e = ( vWay.y - 0.5 ) * PI; gl_FragColor = vec4( skyAt( vec3( cos( a ) * cos( e ), sin( e ), sin( a ) * cos( e ) ) ), 1.0 );',
+      'varying vec3 vWay;\nvoid main() { vWay = vec3( uv, 0.0 ); gl_Position = vec4( position.xy, 0.0, 1.0 ); }', { depthTest: false }),
+  );
+  flat.frustumCulled = false;
+  renderer.setRenderTarget(light);
+  renderer.render(flat as unknown as THREE.Scene, new THREE.Camera());
   renderer.setRenderTarget(was, wasFace, wasLevel);
-  flat.texture.mapping = THREE.EquirectangularReflectionMapping;
-  for (const m of [box, sheetOf]) { m.geometry.dispose(); m.material.dispose(); }
-  base.dispose();
-  detail.dispose();
-  return { seen: seen.texture, light: flat };
+  light.texture.mapping = THREE.EquirectangularReflectionMapping;
+  flat.geometry.dispose();
+  flat.material.dispose();
+  return { dome, gain, light };
 }

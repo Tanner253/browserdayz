@@ -669,7 +669,7 @@ export class Wardrobe {
       f.atmo.register(
         mat,
         (shader) => {
-          stainPatch(shader, f.uniforms, at);
+          stainPatch(shader, f.uniforms, at, true);
           regionPatch(shader, this.hide);
         },
         'survivor-body',

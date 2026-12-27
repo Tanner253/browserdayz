@@ -1,6 +1,6 @@
 // The way in to the Discord, as a button beside every Store (the owner, 2026-10-24: "a discord icon in the top right
 // beside the store, as large or larger than the store button, and it should be animated ... we want to drive more
-// traffic to discord"). Styled in door.css beside .store-btn, which every menu loads.
+// traffic to discord"). Styled in buttons.css beside .store-btn, which the page loads.
 
 /** where its players talk to each other */
 export const DISCORD = 'https://discord.com/invite/8ECdSH2vWE';

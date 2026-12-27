@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import type { ShaderPatch } from './atmosphere';
 import { SNOW_LIFT, snowUniforms } from './snow';
 import { SNOW } from './worldgen';
+import { weatherProp } from './weathering';
 
 export const wind = {
   uTime: { value: 0 },
@@ -45,6 +46,8 @@ export interface FoliageOpts {
    * its model says: nothing is asked of the ground, and nothing more is drawn.
    */
   foot?: [number, number];
+  /** what it is, for the weather on it (a thing that is neither plant nor stone: src/world/weathering.ts) */
+  wear?: string;
 }
 
 /**
@@ -164,6 +167,7 @@ ${moving ? 'uniform vec4 uCrown; uniform bool uFolBake; uniform float uPine;' : 
 ${bark ? 'varying float vBarkShade;' : ''}
 ${leaf ? 'varying vec4 vLeaf; varying vec4 vSpray;' : ''}`;
 
+  const wear = opts.wear === undefined ? null : weatherProp(opts.wear);
   const patch: ShaderPatch = (shader) => {
     Object.assign(shader.uniforms, wind, {
       uLod: lod,
@@ -259,6 +263,7 @@ if (laid > 0.0) normal = normalize(normal + viewMatrix[1].xyz * (1.35 * laid));`
 }`);
       if (bark) shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', 'if (uFolBake) outgoingLight.b = 0.0;\n#include <opaque_fragment>');
     }
+    wear?.patch(shader);
   };
   return { patch, lod };
 }

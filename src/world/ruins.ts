@@ -19,6 +19,8 @@ import { GLASS_GROUPS, physics } from '../core/physics';
 import type { Atmosphere } from './atmosphere';
 import { hash, ruinAt, ruinFloor, ruinFoot, type Paint, type Piece, type Place, type V3 } from '../sim/ruins';
 import { BRIGHT, PAINTS, ruinShapeInTurns, ruinSolids, type Seat, type Solid, type Stuff } from './ruins-shape';
+import { weathered } from './weathered';
+import { weatherShell } from './weathering';
 
 /** how near the eye comes to any of it before its pictures are asked for and its real shape made; how far it goes before the far one is drawn again; and how far off a piece's small things and timber are drawn. Metres, from the edge of a piece. */
 export const COME = 380, GO = 440, NEAR = 110;
@@ -53,6 +55,8 @@ vec2 ruinTurn( vec2 uv ) { return -uv * 0.63 + vec2( 0.37, 0.71 ); }
 float ruinMix() { vec2 w = vRuinW.xz + vRuinW.y * vec2( 0.6, -0.4 ); return smoothstep( 0.36, 0.64, ruinCloud( w * 0.09 ) * 0.72 + ruinCloud( w * 0.31 + 4.1 ) * 0.28 ); }`)
     .replace('#include <map_fragment>', `#ifdef USE_MAP
 	vec4 ruinStone = mix( texture2D( map, vMapUv ), texture2D( map, ruinTurn( vMapUv ) ), ruinMix() );
+	// (one stone of the picture is near white, and told the whole wall for a picture laid over and over: it is dulled)
+	ruinStone.rgb *= mix( 1.0, 0.6, smoothstep( 0.36, 0.62, dot( ruinStone.rgb, vec3( 0.3, 0.6, 0.1 ) ) ) );
 	diffuseColor *= mix( ruinStone, texture2D( tEarth, vMapUv ), vColor.a );
 	diffuseColor.rgb *= 0.86 + 0.26 * ruinCloud( vRuinW.xz * 0.045 + vRuinW.y * 0.06 + 9.3 );
 #endif`)
@@ -179,8 +183,10 @@ export class Ruins {
     for (const m of Object.values(mats)) m.color.setScalar(BRIGHT);
     // (the stone's joints are deep, and the whole of their shade laid on it left a wall in shadow near black)
     mats.masonry.aoMapIntensity = 0.5;
-    this.atmo.register(mats.masonry, twoPictures(earth, earthN), 'ruins-masonry');
-    this.atmo.register(mats.timber);
+    // (and on both the weather of everything built: the sand blown up their foot and lying on every ledge)
+    const wear = weatherShell('masonry'), stones = twoPictures(earth, earthN);
+    this.atmo.register(mats.masonry, (sh) => { wear.patch(sh); stones(sh); }, `${wear.key}|ruins-masonry`);
+    weathered(this.atmo, mats.timber, 'timber');
     const full = new THREE.Group(), small: THREE.BufferGeometry[][] = [[], []];
     full.name = 'ruins in full';
     const mesh = (geo: THREE.BufferGeometry, stuff: Stuff, into: THREE.Object3D) => {

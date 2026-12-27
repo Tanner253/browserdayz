@@ -20,6 +20,7 @@ import { physics } from '../core/physics';
 import { BRIDGE, deckWidth, spanOf, type Bridge } from '../sim/bridge';
 import type { Atmosphere } from './atmosphere';
 import { heightAt, type World } from './worldgen';
+import { weathered } from './weathered';
 
 /**
  * What a bridge is made to, beyond the figures everything has to agree about (BRIDGE): metres.
@@ -649,7 +650,7 @@ export function buildBridges(world: World, atmo: Atmosphere, scene: THREE.Object
     asphalt: new THREE.MeshStandardMaterial({ map: road.map, normalMap: road.normalMap, roughnessMap: road.armMap, aoMap: road.armMap, roughness: 1, metalness: 0, color: 0xd8d4cc, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     steel: new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0.4, vertexColors: true }),
   };
-  for (const m of Object.values(paints)) atmo.register(m);
+  for (const [stuff, m] of Object.entries(paints)) weathered(atmo, m, stuff);
   const groundAt = (x: number, z: number) => heightAt(world.heights, x, z);
   for (const b of world.bridges) {
     const P = planOf(b, groundAt), made = shapes(P, b.ax * 0.37 + b.az * 0.11);

@@ -7,6 +7,7 @@
 // movement is asked for by name, and how far through it.
 
 import * as THREE from 'three';
+import { gunLook } from './gun-look';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { HandsOn } from './hands-on';
@@ -97,15 +98,70 @@ export function liftPack<T extends THREE.Material>(mat: T): T {
     // (night sights are a dull dot in daylight, not a lamp)
     if (c.emissiveMap) c.emissiveIntensity = 0.22;
   }
-  // A pack's paint that is marked as seen through (the shotgun's sight is, for its glass: and its suppressor
-  // is painted with the same) is drawn after everything solid and, as it comes, without a word of how far off
-  // it is: the suppressor was drawn through by its own barrel, and by any window behind it. It says how far
-  // off it is like anything else; what is seen through is still seen through.
-  if (c.transparent) {
-    c.depthWrite = true;
-    c.alphaTest = Math.max(c.alphaTest, 0.02);
+  return seenThrough(mat);
+}
+
+/**
+ * A pack's paint that is marked as seen through (the shotgun's sight is, for its glass: and its suppressor
+ * is painted with the same) is drawn after everything solid and, as it comes, without a word of how far off
+ * it is: the suppressor was drawn through by its own barrel, and by any window behind it. It says how far
+ * off it is like anything else; what is seen through is still seen through.
+ */
+function seenThrough<T extends THREE.Material>(mat: T): T {
+  if (mat.transparent) {
+    mat.depthWrite = true;
+    // (in one go: three draws such a thing twice, back and front, each with a shader of its own; it writes how far off it is, so once is the same picture)
+    mat.forceSinglePass = true;
+    mat.alphaTest = Math.max(mat.alphaTest, 0.02);
   }
   return mat;
+}
+
+/**
+ * A pack's material in the hands, drawn as what it is made of: a scope's glass, the cloth of an arm, or a gun (one shader
+ * for the three: gun-look.ts). Its paint is left as it was painted: what is too dark to be seen is lifted there, where
+ * steel can be told from plastic, and not by a number for each pack as in `liftPack` (still what loot on the ground has).
+ */
+export function gunStuff<T extends THREE.Material>(mat: T): T {
+  const c = mat as unknown as THREE.MeshStandardMaterial, arm = /arm/i.test(mat.name);
+  if (c.metalnessMap) c.metalness = 1;
+  if (c.roughnessMap) c.roughness = 1;
+  if (arm) c.metalness = 0;
+  // (the Desert Eagle is painted as bright bare steel, which in the sun is a white shape: a shade down)
+  if (/^(Slide|MainBody|Magazine)$/.test(mat.name)) c.color.setScalar(0.42);
+  // (the short Kalashnikov's steel is painted a pale grey, which in the sun was unglazed china: blacked, its wood left)
+  if (/^aks74u$/.test(mat.name)) c.userData.ink = 0.09;
+  // (night sights are a dull dot in daylight, not a lamp)
+  if (c.emissiveMap) c.emissiveIntensity = 0.22;
+  return gunLook(seenThrough(mat), /lens|scopeglass/i.test(mat.name) && !mat.transparent ? 'glass' : arm ? 'arm' : 'gun');
+}
+
+const inWorld = new WeakMap<THREE.Material, THREE.Material>();
+/**
+ * The same gun in somebody else's hands. That one stood in the world in the paint of the hands' own scene, which knows
+ * nothing of the world's light: no shadow fell on it, no haze, and the sun was counted once for each of its shadows'
+ * distances, so that every gun anybody was seen with was a pale grey shape (2026-12-27). It is painted as the same gun
+ * is where it lies on the ground, and lit as the ground is.
+ */
+export function gunInWorld(root: THREE.Object3D, register: (m: THREE.Material) => void): THREE.Object3D {
+  const paint = (m: THREE.Material) => {
+    const had = inWorld.get(m);
+    if (had || !(m as THREE.MeshStandardMaterial).isMeshStandardMaterial || m.defines?.USE_CSM) return had ?? m;
+    const c = new THREE.MeshStandardMaterial().copy(m as THREE.MeshStandardMaterial), bare = c.color.clone();
+    liftPack(c);
+    // (a paint with no picture has a blank one, see sameMaps in gun-look.ts: it keeps its colour)
+    if ((c.map?.image as { width?: number } | undefined)?.width === 1) c.color.copy(bare).multiplyScalar(1.5);
+    register(c);
+    inWorld.set(m, c);
+    // (asked for again of the same gun, it is this one still)
+    inWorld.set(c, c);
+    return c;
+  };
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (mesh.isMesh) mesh.material = Array.isArray(mesh.material) ? mesh.material.map(paint) : paint(mesh.material);
+  });
+  return root;
 }
 
 const _box = new THREE.Box3();

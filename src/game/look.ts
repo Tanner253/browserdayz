@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { assets } from '../core/assets';
+import { BODY_BUMP, BODY_DECL, BODY_GRAIN, BODY_LIGHT } from './body-look';
 
 const MASK_URL = 'assets/characters/survivor_mask.webp';
 
@@ -89,7 +90,7 @@ const CLOTH_GAIN = 1.85;
 export const MAX_WOUNDS = 8;
 
 export interface LookUniforms {
-  /** bloodstains: where on the body at rest (xyz) and how big (w, 0 = none) */
+  /** bloodstains: where on the body at rest (xyz) and how big (w: 0 none, under 0 as big as it says and old, gone brown) */
   uWounds: { value: THREE.Vector4[] };
   tLook: { value: THREE.Texture };
   uJacket: { value: THREE.Color };
@@ -153,6 +154,7 @@ export function setLookUniforms(u: LookUniforms, look: Look) {
 /** what every body's material is told about bloodstains: declared with the rest, worked out after the colour map */
 const WOUND_DECL = `uniform vec4 uWounds[${MAX_WOUNDS}];
 float woundK;
+${BODY_DECL}
 float woundHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 // (lumps of no shape in particular, a cell across: waves crossed with waves made a chequerboard of it)
 float woundNoise(vec3 p) {
@@ -165,15 +167,26 @@ float woundNoise(vec3 p) {
 }`;
 const WOUND_CODE = `
   woundK = 0.0;
-  float woundNear = 9.0;
+  float woundNear = 9.0, woundOld = 0.0;
   for (int i = 0; i < ${MAX_WOUNDS}; i++) {
     vec4 wd = uWounds[i];
-    if (wd.w > 0.0) woundNear = min(woundNear, distance(vRest, wd.xyz) / wd.w);
+    if (wd.w == 0.0) continue;
+    vec3 off = (vRest - wd.xyz) / abs(wd.w);
+    // (it runs down: narrower and further below the hole than it spreads above it)
+    if (off.y < 0.0) off = vec3(off.x * (1.0 - off.y * 0.35), off.y * 0.5, off.z * (1.0 - off.y * 0.35));
+    float d = length(off);
+    if (d < woundNear) { woundNear = d; woundOld = wd.w < 0.0 ? 1.0 : 0.0; }
   }
-  // a ragged edge, so a stain is a blot and not a disc (worked out only for what is near one)
-  if (woundNear < 1.4) woundK = 1.0 - smoothstep(0.5, 1.0, woundNear + (woundNoise(vRest * 31.0) - 0.5) * 0.56 + (woundNoise(vRest * 84.0) - 0.5) * 0.22);
-  // soaked through in the middle, thinner and brighter at the edge
-  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.22, 0.01, 0.007), vec3(0.085, 0.004, 0.003), smoothstep(0.35, 1.0, woundK)), min(1.0, woundK * 1.25) * 0.94);`;
+  // a ragged edge and runs down from it, so a stain is a soaking and not a disc; and a spatter round it (worked out only for what is near one)
+  if (woundNear < 1.7) {
+    float rag = (woundNoise(vRest * vec3(38.0, 13.0, 38.0)) - 0.5) * 0.75 + (woundNoise(vRest * 90.0) - 0.5) * 0.3;
+    woundK = 1.0 - smoothstep(0.45, 1.0, woundNear + rag);
+    woundK = max(woundK, smoothstep(0.74, 0.8, woundNoise(vRest * 74.0 + 9.0)) * (1.0 - smoothstep(1.0, 1.7, woundNear)) * 0.7);
+  }
+  // soaked through in the middle, thinner and brighter at the edge; dried, it is nearer brown than red, and what is under it shows
+  vec3 wet = mix(vec3(0.15, 0.007, 0.005), vec3(0.045, 0.0022, 0.0018), smoothstep(0.3, 1.0, woundK)), dry = mix(vec3(0.11, 0.032, 0.018), vec3(0.036, 0.0095, 0.0065), smoothstep(0.3, 1.0, woundK));
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(wet, dry, woundOld) * (0.8 + 0.4 * grainK), min(1.0, woundK * 1.25) * mix(0.94, 0.8, woundOld));
+  woundK *= 1.0 - 0.85 * woundOld;`;
 
 type Shader = { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string };
 
@@ -190,7 +203,9 @@ function stained(shader: Shader, rest: THREE.Matrix4, vertexDecl: string, vertex
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', `#include <common>\nvarying vec3 vRest;\n${fragmentDecl}\n${WOUND_DECL}`)
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.28, woundK);')
-    .replace('#include <map_fragment>', `#include <map_fragment>\n{\n${tint}\n${WOUND_CODE}\n}`);
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${BODY_BUMP}`)
+    .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${BODY_LIGHT}`)
+    .replace('#include <map_fragment>', `#include <map_fragment>\n{\n${tint}\n${BODY_GRAIN}\n${WOUND_CODE}\n}`);
 }
 
 /** Shader patch for the body material of the plain body (it must have a colour map): clothes by the mask texture. */
@@ -199,6 +214,7 @@ export function lookPatch(shader: Shader, u: LookUniforms, rest = new THREE.Matr
   stained(shader, rest, '', '', 'uniform sampler2D tLook;\nuniform vec3 uJacket;\nuniform vec3 uTrousers;\nuniform vec3 uSkin;', `
   vec3 lk = texture2D(tLook, vMapUv).rgb;
   vec3 tint = mix(uSkin, vec3(1.0), min(1.0, lk.r + lk.g + lk.b));
+  fleshK = 1.0 - min(1.0, lk.r + lk.g + lk.b);
   tint = mix(tint, uJacket, lk.r);
   tint = mix(tint, uTrousers, lk.g);
   diffuseColor.rgb *= tint;`);
@@ -217,12 +233,21 @@ export function infectedPatch(shader: Shader, u: InfectedUniforms, rest = new TH
   float dyed = 1.0 - smoothstep(0.42, 0.72, dot(was, vec3(0.299, 0.587, 0.114)));
   vec3 upper = mix(was, max(uUpper * was, 0.0), dyed), lower = mix(was, max(uLower * was, 0.0), dyed);
   float lum = dot(was, vec3(0.299, 0.587, 0.114));
-  // (the skin blotched where the blood has settled in it, grey-violet, each body's in places of its own)
+  // (Dead: most of the red gone out of the skin before its cast is laid on, blotched where the blood has settled in it,
+  // each body's in places of its own, and the veins showing. It was one hue laid over living skin, and one in five of
+  // them came out violet, 2026-12-27.)
   float mottle = smoothstep(0.5, 0.85, woundNoise(vRest * 9.0 + uGrime.zxy * 1.7)) * uMottle;
-  vec3 skin = was * uSkin * mix(vec3(1.0), vec3(0.66, 0.55, 0.74), mottle);
+  vec3 skin = mix(was, vec3(lum), 0.45) * uSkin * mix(vec3(1.0), vec3(0.62, 0.47, 0.46), mottle);
+  fleshK = vTone.b;
+  deadK = 1.0;
+  if (vTone.b > 0.01) {
+    float vein = 1.0 - smoothstep(0.0, 0.055, abs(woundNoise(vRest * 21.0 + uGrime.yzx) - 0.5));
+    skin *= mix(vec3(1.0), vec3(0.72, 0.76, 0.8), vein * (0.3 + 0.7 * uMottle) * 0.6);
+  }
   // (the hair: what is dark on the head above where the hair begins, taken to the look's colour, its strands' light and dark kept)
   float hair = (1.0 - smoothstep(0.14, 0.3, lum)) * smoothstep(uHairFrom - 0.03, uHairFrom + 0.03, vRest.y) * uHair.w;
   skin = mix(skin, uHair.rgb * (0.45 + lum * 3.5), hair);
+  fleshK *= 1.0 - hair;
   diffuseColor.rgb = upper * vTone.r + lower * vTone.g + skin * vTone.b + was * (1.0 - min(1.0, vTone.r + vTone.g + vTone.b));
   // (blotches a hand or two across, thickest in their middles, mud or soot; thicker on the face and hands, which nothing covered)
   float grime = min(1.0, smoothstep(0.42, 0.9, woundNoise(vRest * 6.0 + uGrime.xyz) * 0.7 + woundNoise(vRest * 17.0 + uGrime.zxy) * 0.3) * uGrime.w * (1.0 + vTone.b * 0.6));
@@ -230,12 +255,14 @@ export function infectedPatch(shader: Shader, u: InfectedUniforms, rest = new TH
 }
 
 /**
- * Shader patch for a survivor's own body (src/game/survivors.ts): painted as it came, and taking
- * nothing but the blood of what is done to it.
+ * Shader patch for a survivor's own body (src/game/survivors.ts) and for what they wear: painted as it came, and taking
+ * nothing but the blood of what is done to it. `flesh`: a body, whose skin is told from its shirt and shorts by its colour.
  */
-export function stainPatch(shader: Shader, u: LookUniforms, rest = new THREE.Matrix4()) {
+export function stainPatch(shader: Shader, u: LookUniforms, rest = new THREE.Matrix4(), flesh = false) {
   Object.assign(shader.uniforms, { uWounds: u.uWounds });
-  stained(shader, rest, '', '', '', '');
+  stained(shader, rest, '', '', '', flesh ? `
+  float most = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), least = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
+  fleshK = smoothstep(0.3, 0.42, (most - least) / max(most, 0.001)) * smoothstep(0.02, 0.05, most);` : '');
 }
 
 /**

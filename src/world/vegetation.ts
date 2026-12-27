@@ -405,7 +405,7 @@ export class Vegetation {
               // the world: many of those are indoors, and a bed is not snowed on.)
               // (And on whatever is seated in the ground, a stump and a fallen trunk with the rocks: they lie out
               // of doors and nowhere else. Those are painted where they meet the ground too: see `foot` there.)
-              const fp = foliagePatch(isFern ? { height: 1, sway: 0.05, flutter: 0.01, translucency: 0.25, sunDir: this.atmo.sunDir, sunColor: this.atmo.sunColor, snow: 'leaf' } : how && foot && !blend ? { snow: 'solid', foot: [groundLine(foot, SEAT[how]), SEAT[how].drift] } : {});
+              const fp = foliagePatch(isFern ? { height: 1, sway: 0.05, flutter: 0.01, translucency: 0.25, sunDir: this.atmo.sunDir, sunColor: this.atmo.sunColor, snow: 'leaf' } : how && foot && !blend ? { snow: 'solid', foot: [groundLine(foot, SEAT[how]), SEAT[how].drift] } : blend ? {} : { wear: id });
               setLodFade(fp.lod, fadeIn, fadeOut);
               if (blend) this.atmo.register(m, (sh) => { fp.patch(sh); blend.patch(sh); }, `prop+${blend.key}`);
               else this.atmo.register(m, fp.patch, `${isFern ? 'fern' : how ? 'rock' : 'prop'}`);
@@ -433,18 +433,23 @@ export class Vegetation {
             const src = (p1 ?? p0)[0].geometry;
             const posAttr = src.getAttribute('position');
             const idxAttr = src.getIndex();
+            const far = src.boundingSphere ?? (src.computeBoundingSphere(), src.boundingSphere!), reach = far.center.length() + far.radius;
             for (const it of instances) {
               if (it.scale * size.y < 0.35) continue;
-              const verts = new Float32Array(posAttr.count * 3);
-              for (let v = 0; v < posAttr.count; v++) {
-                verts[v * 3] = posAttr.getX(v) * it.scale;
-                verts[v * 3 + 1] = posAttr.getY(v) * it.scale;
-                verts[v * 3 + 2] = posAttr.getZ(v) * it.scale;
-              }
-              const indices = idxAttr ? new Uint32Array(idxAttr.array) : new Uint32Array(posAttr.count).map((_, i) => i);
-              // (a boulder a pickaxe breaks stone off is told by its number: src/sim/gather.ts)
-              const no = rockOf(it) ? rockNo.get(it) : undefined;
-              physics.addStaticQuat(physics.R.ColliderDesc.trimesh(verts, indices), 'rock', { x: it.x, y: footY(it), z: it.z }, turnOf(it), no === undefined ? undefined : new RockRef(no));
+              // (made solid when somebody is near or a shot passes: src/core/solid-later.ts)
+              const y = footY(it);
+              physics.later.add({ x: it.x, y, z: it.z }, reach * it.scale, () => {
+                const verts = new Float32Array(posAttr.count * 3);
+                for (let v = 0; v < posAttr.count; v++) {
+                  verts[v * 3] = posAttr.getX(v) * it.scale;
+                  verts[v * 3 + 1] = posAttr.getY(v) * it.scale;
+                  verts[v * 3 + 2] = posAttr.getZ(v) * it.scale;
+                }
+                const indices = idxAttr ? new Uint32Array(idxAttr.array) : new Uint32Array(posAttr.count).map((_, i) => i);
+                // (a boulder a pickaxe breaks stone off is told by its number: src/sim/gather.ts)
+                const no = rockOf(it) ? rockNo.get(it) : undefined;
+                return physics.addStaticQuat(physics.R.ColliderDesc.trimesh(verts, indices), 'rock', { x: it.x, y, z: it.z }, turnOf(it), no === undefined ? undefined : new RockRef(no));
+              });
             }
           } else if (SOLID[id]) {
             const [surface, shrink] = SOLID[id];

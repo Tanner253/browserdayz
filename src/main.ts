@@ -5,6 +5,7 @@ import './i18n/boot';
 import './ui/style.css';
 import { EMBED } from './core/embed';
 import './ui/hud.css';
+import './ui/buttons.css';
 import * as THREE from 'three';
 import { Renderer } from './core/renderer';
 import { assets } from './core/assets';
@@ -13,9 +14,9 @@ import { Strips } from './core/strips';
 import { physics } from './core/physics';
 import { nearArena } from '../arena/rules';
 import { wagerQuery } from './net/client';
-import { doorGo, doorOver, modeOf, openDoor } from './ui/door';
+import { rush } from './core/breathe';
+import { ARCADE, doorGo, modeOf, zoneAddress } from './core/arcade';
 import { startAds } from './ui/ads';
-import { brMapOfPage } from './game/br/cut';
 import { DEATHS, DIED_AT, LEAN, TOUCH, bootDone, bootStage } from './core/device';
 import { loadGraphics } from './core/settings';
 import { SEA_LEVEL, WORLD_X0, WORLD_Z0, WORLD_Z1, heightAt } from './world/worldgen';
@@ -24,6 +25,9 @@ import { Ruins } from './world/ruins';
 import { ruinLoot, ruinsPlan } from './sim/ruins';
 import { Ocean } from './world/ocean';
 import { Waterways } from './world/water';
+import { WaterPlay } from './game/water-play';
+import { Fishing } from './game/fishing';
+import { behind } from './world/water-behind';
 import { waterAt } from './sim/water';
 import { caveMouths } from './sim/pass';
 import { STATION_MOUTHS } from './sim/train-line';
@@ -42,6 +46,7 @@ import { Atmosphere, SHADOW_FRUSTA } from './world/atmosphere';
 import { installTiny } from './core/tiny';
 import { layBait } from './net/bait';
 import { Terrain } from './world/terrain';
+import { setLand } from './world/wear-data';
 import { Vegetation } from './world/vegetation';
 import { Grass } from './world/grass';
 import { Undergrowth } from './world/undergrowth';
@@ -149,6 +154,8 @@ async function boot() {
   if (import.meta.env.DEV && new URLSearchParams(location.search).has('sounds')) return (await import('./dev/sounds')).soundsPage();
   // (`?castle`: the fort on the mountain by itself, on a plain ridge, to be looked at and walked)
   if (import.meta.env.DEV && new URLSearchParams(location.search).has('castle')) return (await import('./dev/castle')).castlePage();
+  // (`?water`: the water by itself, in a small valley of its own)
+  if (import.meta.env.DEV && new URLSearchParams(location.search).has('water')) return (await import('./dev/water')).waterPage();
   // (`?post`: the same fort with the army's signals post stood on it, to be looked at)
   if (import.meta.env.DEV && new URLSearchParams(location.search).has('post')) return (await import('./dev/castle-post')).postPage();
   // (Google Ads' tag, on the live site only: src/ui/ads.ts. Never in the game's way: a blocker that has taken its
@@ -159,14 +166,19 @@ async function boot() {
     /* no tag: the game goes on */
   }
   // the door: which game, asked before anything is built (src/ui/door.ts); an address that says goes straight in
+  // (with one game to play there is nothing to ask, and nothing is waited for: src/core/arcade.ts)
   let mode = modeOf(!!wagerQuery());
+  if (!ARCADE) {
+    if (/^\/store\/*$/.test(location.pathname)) void import('./ui/store/panel').then((m) => m.openStore());
+    if (location.pathname !== '/zona') zoneAddress();
+  }
   if (!mode) {
     stage('door');
-    mode = await openDoor();
+    mode = await (await import('./ui/door')).openDoor();
     history.replaceState(null, '', `/${mode === 'br' ? 'battleroyale' : mode}${location.hash}`);
   }
   // (the battle royale's map: asked of its server while everything loads, the page cut to it once the world is made)
-  const brMapP = mode === 'br' ? brMapOfPage() : null;
+  const brMapP = ARCADE && mode === 'br' ? import('./game/br/cut').then((m) => m.brMapOfPage()) : null;
   // (the loading screen is the game's own: the Arena's says so)
   if (mode === 'br') {
     (loading.querySelector('.load-title') as HTMLElement).textContent = 'BATTLE ROYALE';
@@ -182,6 +194,7 @@ async function boot() {
   // visit (src/world/load-world.ts; from the performance branch of 2026-10-15). Where a worker cannot be had, the
   // page makes it a stage at a time, as it did.
   const worldReady = loadWorld();
+  rush(true);
   stage('renderer');
   // (a phone starts at its own settings: at the renderer's full ones, the whole start was drawn into buffers of four
   // samples a pixel at twice the screen's size, a hundred megabytes more on the card until the game put its own in,
@@ -230,6 +243,8 @@ async function boot() {
   stage('ground');
   const terrain = new Terrain(world, atmo);
   await terrain.build(r.scene);
+  // (what the weather on everything built goes by: how high the ground is, and what it is made of)
+  if (terrain.ground) setLand(terrain.heightTex, terrain.ground.top);
   stage('buildings');
   const buildings = new Buildings(world, atmo);
   buildings.plan();
@@ -323,7 +338,7 @@ async function boot() {
   void strewn.build(r.scene).then(() => r.ready(strewn.group)).catch((e) => console.error('strewn', e));
 
   stage('game');
-  const game = new Game({ r, world, atmo, terrain, veg, grass, buildings });
+  const game = new Game({ r, world, atmo, terrain, veg, grass, buildings, strewn });
   // (the canyon's rock, solid to the animals when the game is played alone, as the server makes it solid to its own)
   game.wild.rocks = [...caves.pieces, ...outcrops.pieces];
   // (each told where the eye is while it is to be seen: in the Arena none of them is, src/game/modes.ts)
@@ -339,12 +354,22 @@ async function boot() {
   game.beside.push((_dt, eye) => zona() && outcrops.update(eye));
   game.beside.push((_dt, eye, camera) => zona() && strewn.update(eye, camera));
   game.darkBeside.push((x, y, z) => caves.dark(x, y, z));
+  // (what touches the water: its rings, splashes, what floats on it. A phone keeps no picture of the world behind it)
+  behind.on = !TOUCH;
+  const play = new WaterPlay(game, world.water ?? null, ground), fishing = new Fishing(game, world.water, ground);
+  game.beside.push((dt, eye) => {
+    behind.next();
+    if (zona()) {
+      play.update(dt, eye);
+      fishing.update(dt);
+    }
+  });
   game.beside.push((dt, eye, camera) => zona() && sea.update(dt, eye, camera));
   if (waters) {
     game.beside.push((dt, eye, camera) => zona() && waters.update(dt, eye, camera));
     const W = world.water!;
     game.player.water = (x, z) => waterAt(W, x, z, ground);
-    game.player.onWade = (x, y, z, depth) => game.effects?.splash(new THREE.Vector3(x, y, z), depth);
+    game.player.onWade = (x, y, z, depth) => play.foot(x, y, z, depth);
   }
   await game.init(stage);
   // (the game the page plays: what of the map is drawn, its edges and its menu; the Arena's fort made whole. Another
@@ -355,31 +380,39 @@ async function boot() {
   doorGo.to = (m) => void game.modes.switchTo(m);
   doorGo.br = (map, search) => void game.modes.switchTo('br', map, search);
   // (the Zone's own way to the other games: the main menu over the page, src/ui/door.ts)
-  document.querySelector('#hud .sm-arena')?.addEventListener('click', (e) => {
-    e.preventDefault();
-    void doorOver(game.modes.mode);
-  });
-  stage('last files');
-  if (!QUICK) await assets.idle();
-  // warm up shader programs before revealing the world
-  stage('shaders');
-  if (!QUICK) await r.compileSoftly(null);
-  if (!QUICK) await r.settle();
-  // (the models are let go once the guns are built too: Game.loaded)
+  if (ARCADE)
+    document.querySelector('#hud .sm-arena')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      void import('./ui/door').then((d) => d.doorOver(game.modes.mode));
+    });
   // (development builds only, for the tests and the console: in a player's page it is a trap, see src/net/bait.ts)
   if (!BAITED) (window as unknown as Record<string, unknown>).__game = game;
   if (import.meta.env.DEV) (await import('./dev/harness')).installHarness(game);
   // (F8: a flight recorded for the tests to fly again: src/dev/flight-record.ts)
   if (import.meta.env.DEV) (await import('./dev/flight-record')).installFlightRecorder(game);
-  game.start();
   // (The guns, built under the loading screen before the menu's own extras (the sky, the films): one loading screen.
   // The owner, 2026-11-08: "i want one loading screen"; built behind the menu they were a second wait after Play. Kept
   // short by their files asked for at once (Weapons.load) and the item pictures made ahead (npm run icons), and counted
   // on the bar as they go (Game.readied), so that a start still at work never stands at 100%.)
   game.onReadied = (text) => stage(text);
+  // (Two frames now and no more until the guns are built. Those ask for every shader the first picture wants, and the
+  // card makes them while the page builds; the hundreds that were drawn behind the loading screen were half of the wait.)
+  game.start();
+  if (!QUICK) {
+    // (a page in a tab behind draws none: it is not waited for)
+    for (const from = r.shaders.frames; r.shaders.frames < from + 2 && !document.hidden; ) await frame();
+    game.still = true;
+  }
   game.buildBehind();
   await game.loaded;
   game.onReadied = null;
+  game.still = false;
+  // (what the first picture shows is all there: its files here, its shaders made. Ten seconds of it at most was too few: the menu came
+  // up with no ground under the village, 2026-12-27. A minute is for a card that never says)
+  stage('the first picture');
+  if (!QUICK) for (const t0 = performance.now(), from = r.shaders.frames; (r.shaders.frames < from + 3 || r.shaders.waiting || !assets.quiet) && !document.hidden && performance.now() - t0 < 60_000; ) await frame();
+  r.shaders.unhurried = false;
+  rush(false);
   game.afterBoot();
   // (the Zone's how to play, once, on a browser's first visit; never on this machine's own runs, where every fresh
   // headless browser is a first visit: the owner, "when running locally simply disable the how to play modal")
