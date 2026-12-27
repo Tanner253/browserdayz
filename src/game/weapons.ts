@@ -17,7 +17,7 @@ import type { Atmosphere } from '../world/atmosphere';
 import type { Player } from './player';
 import type { Effects } from './effects';
 import { MuzzleFlash, muzzleArt } from './muzzle';
-import { WeaponRig, gunStuff } from './rig';
+import { WeaponRig, gunInWorld, gunStuff } from './rig';
 import { Breath, aimHandShadow, caseShape, groundGlow, handShadow, shadeEachOther, wander } from './weapon-feel';
 import { GUN_LIGHT, gunLook } from './gun-look';
 import { type Curl, FPArms, type Grips, type HandGrip, mixCurl } from './arms';
@@ -2873,7 +2873,7 @@ export class Weapons {
 
   /** a pack's gun alone, with the pieces that go with what is fitted to it */
   private dressed(m: VmModel, id: string, mods: string[]): THREE.Object3D {
-    const c = m.world!.clone();
+    const c = gunInWorld(m.world!, (p) => this.atmo.register(p)).clone();
     // (Plain sights are put away under the sight that stands where they do. A piece that is a thing of its own out
     // of another model, a drum or a suppressor or a long magazine, is named for that thing and is there when it is
     // fitted: it was asked of the gun's own pieces, which know nothing of it, and every AK anybody was seen
@@ -2919,7 +2919,7 @@ export class Weapons {
     if (m.mag) m.mag.visible = true;
     const c = src.clone();
     [m.scope, m.wrap, m.suppressor, m.mag].forEach((o, i) => o && (o.visible = !!wasVisible[i]));
-    return c;
+    return gunInWorld(c, (p) => this.atmo.register(p));
   }
 
   /**

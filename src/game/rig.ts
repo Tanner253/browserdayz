@@ -134,6 +134,34 @@ export function gunStuff<T extends THREE.Material>(mat: T): T {
   return gunLook(seenThrough(mat), /lens|scopeglass/i.test(mat.name) && !mat.transparent ? 'glass' : arm ? 'arm' : 'gun');
 }
 
+const inWorld = new WeakMap<THREE.Material, THREE.Material>();
+/**
+ * The same gun in somebody else's hands. That one stood in the world in the paint of the hands' own scene, which knows
+ * nothing of the world's light: no shadow fell on it, no haze, and the sun was counted once for each of its shadows'
+ * distances, so that every gun anybody was seen with was a pale grey shape (2026-12-27). It is painted as the same gun
+ * is where it lies on the ground, and lit as the ground is.
+ */
+export function gunInWorld(root: THREE.Object3D, register: (m: THREE.Material) => void): THREE.Object3D {
+  const paint = (m: THREE.Material) => {
+    const had = inWorld.get(m);
+    if (had || !(m as THREE.MeshStandardMaterial).isMeshStandardMaterial || m.defines?.USE_CSM) return had ?? m;
+    const c = new THREE.MeshStandardMaterial().copy(m as THREE.MeshStandardMaterial), bare = c.color.clone();
+    liftPack(c);
+    // (a paint with no picture has a blank one, see sameMaps in gun-look.ts: it keeps its colour)
+    if ((c.map?.image as { width?: number } | undefined)?.width === 1) c.color.copy(bare).multiplyScalar(1.5);
+    register(c);
+    inWorld.set(m, c);
+    // (asked for again of the same gun, it is this one still)
+    inWorld.set(c, c);
+    return c;
+  };
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (mesh.isMesh) mesh.material = Array.isArray(mesh.material) ? mesh.material.map(paint) : paint(mesh.material);
+  });
+  return root;
+}
+
 const _box = new THREE.Box3();
 
 export class WeaponRig {
