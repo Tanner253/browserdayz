@@ -1,8 +1,8 @@
 // What hangs on and in a building's openings besides its frames (2026-12-27): glass whole, broken or gone, a light at a
 // time; shutters of boards hung a little out of true; a roof over the front door.
 import * as THREE from 'three';
-import type { MatKey } from '../buildings';
-import { at, type HouseJob } from './parts';
+import type { Blueprint, MatKey } from '../buildings';
+import { at, type HouseJob, type HousePart } from './parts';
 import { dice, seedOf, Shape } from './shape';
 
 type P3 = [number, number, number];
@@ -197,4 +197,49 @@ export function rollerDoor(job: HouseJob, S: THREE.Matrix4, w: number, h: number
       return s.made();
     },
   });
+}
+
+/** The windows of a model whose walls only stand open (`whole.sashes`: found with scripts/model-holes.mjs): a frame let into the hole, its two leaves swung in and left so, a pane broken, a leaf gone. Never shut: a body goes through there. */
+export function openSashes(list: NonNullable<NonNullable<Blueprint['whole']>['sashes']>, tile: number, seed: number): HousePart[] {
+  const parts: HousePart[] = [], roll = dice(seed ^ 0x51a5), paint: MatKey = roll() < 0.6 ? 'frame_white' : 'frame_green';
+  for (const [side, face, a, b, y0, y1] of list) {
+    const turn = { front: 0, right: Math.PI / 2, back: Math.PI, left: -Math.PI / 2 }[side], w = b - a, h = y1 - y0, m = (a + b) / 2, across = side === 'front' || side === 'back';
+    const S = new THREE.Matrix4().makeRotationY(turn).setPosition(across ? m : side === 'right' ? face : -face, y0, across ? (side === 'front' ? face : -face) : m).multiply(at(0, 0, -0.13));
+    parts.push({ paint, shape: `open frame|${paint}|${w.toFixed(2)}x${h.toFixed(2)}`, at: S, far: 150, make: () => {
+      const s = new Shape(), t = 0.055, z = 0.04;
+      for (const sx of [-1, 1]) s.box(sx > 0 ? w / 2 - t : -w / 2, sx > 0 ? w / 2 : -w / 2 + t, 0, h, -z, z, tile, { along: 'y', not: sx > 0 ? 'XyY' : 'xyY' });
+      s.box(-w / 2 + t, w / 2 - t, 0, t, -z, z, tile, { along: 'x', not: 'xXy' });
+      s.box(-w / 2 + t, w / 2 - t, h - t, h, -z, z, tile, { along: 'x', not: 'xXY' });
+      return s.made();
+    } });
+    const lw = w / 2 - 0.055, lh = h - 0.115;
+    for (const sx of [-1, 1]) {
+      const t = roll();
+      if (t < 0.16) continue;
+      const M = S.clone().multiply(at(sx * (w / 2 - 0.055), 0.058, -0.02)).multiply(new THREE.Matrix4().makeRotationY(-sx * (1.05 + roll() * 0.95)));
+      if (t < 0.24) M.multiply(new THREE.Matrix4().makeRotationZ(sx * 0.07));
+      const v = Math.floor(roll() * 5), name = `${lw.toFixed(2)}x${lh.toFixed(2)}|${sx}`, bar = lh * 0.64, r = 0.045, z = 0.019, X = (u: number, k: number): [number, number] => (sx > 0 ? [-k, -u] : [u, k]);
+      parts.push({ paint, shape: `open leaf|${paint}|${name}`, at: M, far: 80, make: () => {
+        const s = new Shape();
+        for (const [u, k] of [[0, r], [lw - r, lw]]) s.box(...X(u, k), 0, lh, -z, z, tile, { along: 'y' });
+        for (const [p, q] of [[0, r * 1.4], [bar, bar + 0.03], [lh - r, lh]]) s.box(...X(r, lw - r), p, q, -z, z, tile, { along: 'x', not: 'xX' });
+        return s.made();
+      } });
+      parts.push({ paint: 'glass', shape: `open pane|${name}|${v}`, at: M, far: 80, make: () => {
+        const s = new Shape(), d = dice(seedOf(`${name}${v}`));
+        for (const [p, q] of [[r * 1.4, bar], [bar + 0.03, lh - r]]) {
+          const [x0, x1] = X(r, lw - r), k = d();
+          if (k < 0.25) continue;
+          // (whole, or what a stone left of it: broken away in a slant from one corner)
+          const c: P3[] = k > 0.6 ? [[x0, p, 0], [x1, p, 0], [x1, q, 0], [x0, q, 0]] : [[x0, p, 0], [x1, p, 0], [x1, p + (q - p) * (0.15 + d() * 0.3), 0], [x0 + (x1 - x0) * (0.3 + d() * 0.4), p + (q - p) * (0.1 + d() * 0.25), 0], [x0, p + (q - p) * (0.4 + d() * 0.5), 0]];
+          // (fans about the corner at its foot, which sees all the others)
+          s.fan(c, c.map((g) => [g[0], g[1]] as [number, number]));
+          const back = [c[0], ...c.slice(1).reverse()].map((g) => [g[0], g[1], -0.004] as P3);
+          s.fan(back, back.map((g) => [g[0], g[1]] as [number, number]));
+        }
+        return s.made();
+      } });
+    }
+  }
+  return parts;
 }

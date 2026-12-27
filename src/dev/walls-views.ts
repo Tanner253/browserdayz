@@ -28,6 +28,9 @@ export const WALL_VIEWS: Record<string, WallView> = {
   roadat: on(-3400, 21, -3412, 24, 0),
   barrel: on(-3492.6, 58.4, -3494, 56, 0.3),
   car: on(-3415, 60, -3420, 56, 0.6),
+  street: on(38, 58, 24, 0, 2),
+  yellow: on(56, -16, 39, -1, 1.5),
+  townhouse: of('townhouse_98', -13, 3, -4, 3, -1),
   boxes: on(-2738, -358, -2746, -366, 1.2),
 };
 

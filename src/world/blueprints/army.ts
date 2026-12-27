@@ -32,7 +32,9 @@ export function hutPlan(): Blueprint {
   const four = [win(-5.549, -4.371, 0.833, 2.178), win(-3.1, -1.922, 0.833, 2.178), win(-0.651, 0.527, 0.833, 2.178), win(1.798, 2.977, 0.833, 2.178)];
   return {
     w: 13.52, d: 4.96, h: 2.3, ext: 'plaster_ext', int: 'int_plaster', floor: 'floor_wood', roof: 'roof_iron', roofType: 'gable',
-    shell: { model: 'old_barrack', lift: 0.23, ridge: 3.33, eave: 2.22, out: 3.4 },
+    // (its outside was that model until 2026-12-27: one picture of 13 metres of wall, a smear at arm's length, and the
+    // same stains on all eighteen of them. Its measures stay, as the server's walls are laid by them.)
+    shell: { lift: 0.23, ridge: 3.33, eave: 2.22, out: 3.4 },
     walls: [
       { side: 'front', ext: 'plaster_ext', int: 'int_plaster', openings: [...four, win(4.248, 5.426, 1.711, 2.178)] },
       { side: 'back', ext: 'plaster_ext', int: 'int_plaster', openings: [...four, win(4.248, 5.426, 0.833, 2.178)] },

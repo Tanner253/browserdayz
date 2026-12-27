@@ -34,7 +34,7 @@ import { isLogs, outsideWalls } from './house/walls';
 import { hang, hungThings } from './house/hung';
 import { insides, roomPaint, type RoomFace } from './house/insides';
 import { Rooms } from './house/rooms';
-import { canopy, glazing, shutters } from './house/openings';
+import { canopy, glazing, shutters, openSashes } from './house/openings';
 import { roofing } from './house/roofs';
 import { weatherGlass, weatherShell, weatherWall } from './weathering';
 import { blueprint } from './blueprints';
@@ -248,7 +248,7 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   // sheet iron not yet rusted through: bare, and painted
   roof_iron_clean: { tex: 'worn_corrugated_iron', tile: 1.5, surface: 'metal' },
   roof_iron_green: { tex: 'worn_corrugated_iron', tile: 1.5, color: 0x86b08a, gain: 2.1, surface: 'metal' },
-  roof_iron_red: { tex: 'worn_corrugated_iron', tile: 1.5, color: 0xc4644c, gain: 2.6, surface: 'metal' },
+  roof_iron_red: { tex: 'worn_corrugated_iron', tile: 1.5, color: 0xb0705c, gain: 2.3, surface: 'metal' },
   // (the cathedral's: ochre limewash, its piers, bands and window surrounds white, as these churches are painted)
   church_ochre: { tex: 'painted_plaster_wall', tile: 3.2, color: 0xeccc8a, surface: 'plaster' },
   // (the monastery's: sheet iron painted green, as these churches' roofs are; bare metal with the sky in it came out black)
@@ -272,7 +272,7 @@ const SKINS: Partial<Record<MatKey, MatKey[]>> = {
   roof_tiles: ['roof_tiles', 'roof_tiles', 'roof_slate'],
 };
 function reskin(bp: Blueprint, seed: number): Blueprint {
-  if (bp.shell || bp.whole || bp.dress) return bp;
+  if (bp.shell?.model || bp.whole || bp.dress) return bp;
   const dice = new RNG(seed ^ 0x5c1a7), chosen = new Map<MatKey, MatKey>();
   const as = (key: MatKey): MatKey => {
     const list = SKINS[key];
@@ -1536,7 +1536,7 @@ export class Buildings {
     this.house = { inv: B.clone().invert(), hw: hw - T + 0.02, hd: hd - T + 0.02, h: H, tone: ((plot.seed * 0.6180339887) % 1 + 1) % 1 };
 
     // (its outside is ours to dress, src/world/house: not a model's; and only where it is drawn, not on the server)
-    const BI = B.clone().invert(), ours = !bp.whole && !bp.shell && !!physics.world, holes: Hole[] = [], worn: HousePart[] = [], roll = dice(plot.seed ^ 0x3d1b);
+    const BI = B.clone().invert(), ours = !bp.whole && !bp.shell?.model && !!physics.world, holes: Hole[] = [], worn: HousePart[] = [], roll = dice(plot.seed ^ 0x3d1b);
     const homely = /^(house_|cabin|izba|tavern|merchant)/.test(plot.type), painted: MatKey[] = homely ? ['frame_white', 'frame_white', 'frame_blue', 'trim', 'frame_green'] : bp.dress ? ['frame_white'] : ['trim', 'trim', 'frame_white', 'frame_green'];
     const logs = isLogs(plot.type, bp.ext, plot.seed);
     /** what its frames are painted: not what its boards are */
@@ -1557,6 +1557,7 @@ export class Buildings {
       // (all of it is the model's: under it only a pad, for ground that falls away from its foot, as low as the model's own ground)
       addBox('concrete', -hw - 0.04, hw + 0.04, -(plot.under ?? 1.4), -bp.whole.lift - 0.03, -hd - 0.04, hd + 0.04, B);
       this.shells.push({ model: bp.whole.model, m: B.clone().multiply(new THREE.Matrix4().makeTranslation(0, -bp.whole.lift, 0)), solid: bp.whole.surface });
+      if (bp.whole.sashes && physics.world) this.parts.house(B, openSashes(bp.whole.sashes, this.tile('frame_white'), plot.seed));
       bp.whole.doors.forEach((dr, k) => {
         const hinge = B.clone().multiply(new THREE.Matrix4().makeTranslation(dr.x, dr.y, dr.z)).multiply(new THREE.Matrix4().makeRotationY(dr.rot));
         this.doorSpecs.push({ m: hinge, w: dr.w, h: dr.h, id: `${plot.id}_door${k}`, open: rng.chance(0.4), swing: rng.chance(0.5) ? 1 : -1 });
@@ -1634,7 +1635,7 @@ export class Buildings {
         }
         const cov = (wd.covered ?? []).map(([p, q]): [number, number] => [Math.min(axisCoord(p), axisCoord(q)), Math.max(axisCoord(p), axisCoord(q))]);
         const hidden = (at: number) => cov.some(([p, q]) => at > p && at < q);
-        if (wd.side !== 'inner' && y0 === 0 && !bp.shell) {
+        if (wd.side !== 'inner' && y0 === 0 && !bp.shell?.model) {
           // a skirt of concrete where the wall meets the ground, broken at the doors
           let from = 0;
           const pl = bp.dress?.plinth;
@@ -1647,12 +1648,29 @@ export class Buildings {
             }
             this.face = null;
           };
+          // (round the corners with it: a side wall stands between the front one and the back one, and its skirt stopped with
+          // it, a hand short of theirs; and theirs come out as far as its own face does)
+          const ends = wd.side === 'left' ? ['back', 'front'] : wd.side === 'right' ? ['front', 'back'] : wd.side === 'front' ? ['left', 'right'] : ['right', 'left'], beside = wd.side === 'left' || wd.side === 'right';
+          const [e0, e1] = ends.map((q) => (joined.has(q as 'front') ? 0 : beside ? T : pl ? 0.055 : 0.04));
+          from = -e0;
           for (const o of ops) {
             if (o.kind === 'window' || o.kind === 'grille') continue;
             skirt(o.a);
             from = o.b;
           }
-          skirt(L);
+          skirt(L + e1);
+        }
+        // (The end of a front wall is seen on the house's side: a strip a hand wide, half of it the room's plaster, its picture
+        // begun anew. The side wall's own face is carried over it.)
+        if (ours && (wd.side === 'left' || wd.side === 'right')) {
+          this.face = face;
+          for (const [x0, x1, q] of [[-T, 0, wd.side === 'left' ? 'back' : 'front'], [L, L + T, wd.side === 'left' ? 'front' : 'back']] as const) if (!joined.has(q)) {
+            // (its outward face alone: a box's back, two fingers behind it, threw its shadow through onto it)
+            const g = boxGeo(x0, x1, 0, h, T / 2 - 0.02, T / 2 + 0.003, this.tile(wd.ext), F);
+            g.setIndex(new THREE.BufferAttribute(g.index!.array.slice(24, 30), 1));
+            this.push(wd.ext, g);
+          }
+          this.face = null;
         }
         // (each face of it that looks into a room: its joinery is src/world/house/insides.ts, and in a home each room is
         // papered or painted by itself)
@@ -1687,7 +1705,7 @@ export class Buildings {
         for (const [key, z0, z1] of layers) {
           // (Where the outside is a model's, the outer half of the wall is there to stop a body and is not drawn. And
           // the inner half stands a hair back from each opening: its ends lay in the sides of the model's, and flickered.)
-          const modelled = !!bp.shell && wd.side !== 'inner';
+          const modelled = !!bp.shell?.model && wd.side !== 'inner';
           const drawn = !(modelled && z1 > 0), e = modelled ? 0.006 : 0;
           // (inside: the half of an outside wall that is the room's, and both halves of a wall between rooms)
           const dado = z1 <= 0 || wd.side === 'inner' ? dadoOf?.[key] : undefined;
@@ -2082,7 +2100,7 @@ export class Buildings {
     // --- what makes the outside of it a place somebody built
     const lived = plot.type === 'house_small' || plot.type === 'house_brick' || plot.type === 'house_two' || plot.type === 'cabin';
     const at = new THREE.Vector3();
-    const pitch = bp.roofType === 'gable' ? d * (plot.type === 'barn' ? 0.36 : 0.32) : bp.roofType === 'shed' ? 0.55 : 0, lean = Math.atan2(pitch, bp.roofType === 'gable' ? hd : d);
+    const pitch = bp.shell ? bp.shell.ridge - H : bp.roofType === 'gable' ? d * (plot.type === 'barn' ? 0.36 : 0.32) : bp.roofType === 'shed' ? 0.55 : 0, lean = Math.atan2(pitch, bp.roofType === 'gable' ? hd : d);
     // (where a gable stands against a neighbour's, a row's houses wall to wall as Pokrov's lanes are, the roof stops
     // at it: 0.45 m out each, two roofs went through each other where houses stood 0.2 m apart. The owner,
     // 2026-10-23: "the buildings to the south east of pokrov are clipping into each other")
@@ -2153,7 +2171,7 @@ export class Buildings {
     if (bp.whole) {
       // (the model's)
     } else if (bp.shell) {
-      // The model's. Only what stops a body and a shot: a slab under each slope, and the two ends under them.
+      // What stops a body and a shot, where the model's roof had it: a slab under each slope, and the two ends under them.
       const { ridge, eave, out } = bp.shell;
       const ang = Math.atan2(ridge - eave, out), len = Math.hypot(out, ridge - eave);
       for (const s of [1, -1]) {
@@ -2161,15 +2179,16 @@ export class Buildings {
         this.collider(hw + 0.78, 0.06, len / 2, R.multiply(new THREE.Matrix4().makeTranslation(0, -0.06, (s * len) / 2)), 'metal');
       }
       for (const sx of [1, -1]) this.collider(T / 2, (ridge - H) / 4, hd * 0.7, B.clone().multiply(new THREE.Matrix4().makeTranslation(sx * (hw - T / 2), H + (ridge - H) / 4, 0)), 'plaster');
-      this.shells.push({ model: bp.shell.model, m: B.clone().multiply(new THREE.Matrix4().makeTranslation(0, -bp.shell.lift, 0)) });
-    } else if (bp.roofType === 'gable') {
+      if (bp.shell.model) this.shells.push({ model: bp.shell.model, m: B.clone().multiply(new THREE.Matrix4().makeTranslation(0, -bp.shell.lift, 0)) });
+    }
+    if (bp.roofType === 'gable' && !bp.whole && !bp.shell?.model) {
       const rise = pitch, ang = lean, [ohL, ohR] = over, slopeLen = job.slope;
       for (const s of [1, -1]) {
         const R = B.clone()
           .multiply(new THREE.Matrix4().makeTranslation(0, H + rise + 0.02, 0))
           .multiply(new THREE.Matrix4().makeRotationX(s * ang));
         const z0 = s > 0 ? 0 : -slopeLen, z1 = s > 0 ? slopeLen : 0;
-        addBox(bp.roof, -hw - ohL, hw + ohR, 0, 0.1, z0, z1, R);
+        addBox(bp.roof, -hw - ohL, hw + ohR, 0, 0.1, z0, z1, R, !bp.shell);
       }
       // gable ends
       for (const sx of [1, -1]) {
@@ -2178,6 +2197,8 @@ export class Buildings {
         this.push(bp.ext, prismGeo(hd, rise, T, this.tile(bp.ext), G, [-sx, hd - T, bp.upper ? bp.upper.h : h]));
         this.face = null;
       }
+    } else if (bp.whole || bp.shell) {
+      // (done)
     } else if (bp.roofType === 'shed') {
       // single pitch: highest over the door, falling to the back wall
       const rise = pitch, ang = lean;

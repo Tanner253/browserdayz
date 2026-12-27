@@ -200,7 +200,7 @@ export interface Blueprint {
    * `lift`: how far the model's own ground is under the floor. `ridge`, `eave`: how high over the floor the top of
    * its roof is, in the middle and at its edge, and `out`: how far from the middle that edge is.
    */
-  shell?: { model: string; lift: number; ridge: number; eave: number; out: number };
+  shell?: { /** none: its outside is laid as any other building's, in the measures the model had */ model?: string; lift: number; ridge: number; eave: number; out: number };
   /**
    * It is ALL a model's, inside and out: rooms, floors, stairs. Nothing of it is made here but the ground under
    * it, doors hung in its doorways, and its places for things; what stops a body and a shot is the model's own
@@ -212,6 +212,8 @@ export interface Blueprint {
     model: string; lift: number; surface: Surface; floors: number[]; doors: { x: number; y: number; z: number; rot: number; w: number; h: number }[];
     /** rooms that stand off the model's own feet (a house on piles): how high, and each one's plan [x0, x1, z0, z1] (see `seatDrop`) */
     off?: { y: number; rooms: [number, number, number, number][] };
+    /** the holes in its walls where a window was (scripts/model-holes.mjs finds them): which wall, how far out its face is, from and to along it, foot and top over the floor */
+    sashes?: ['front' | 'back' | 'left' | 'right', number, number, number, number, number][];
   };
   walls: WallDef[];
   furniture: Furn[];
