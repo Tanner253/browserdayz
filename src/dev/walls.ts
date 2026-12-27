@@ -1,7 +1,7 @@
 // WHAT IS BUILT, BY ITSELF (2026-12-27): the real light, ground, houses, roads, bridges and yard props of the map, and
 // nothing else (no forest, loot, people or game), so that a change to a wall's paint is seen in half a minute and not two.
 //   /tools/walls.html?views=small,brick&w=1600&h=900[&hour=0.36]      window.walls(name) stands the eye at a view and draws it
-// The eyes are in a building's own frame (its front +z): WALL_VIEWS. Taken by assets-src/_wf/me/play.mjs with
+// The eyes are in a building's own frame (its front +z): WALL_VIEWS; `in.<id>[.<room>]` stands inside any building by itself. Taken by assets-src/_wf/me/play.mjs with
 // progress/up/walls-shot.js; PLAY_GL=swiftshader PLAY_NOWAIT=1 draws it on the processor, with no card to wait for.
 import * as THREE from 'three';
 import { assets } from '../core/assets';
@@ -19,7 +19,7 @@ import { setLand } from '../world/wear-data';
 import { buildWells } from '../world/wells';
 import { buildWorks } from '../world/works';
 import { heightAt, type Instance } from '../world/worldgen';
-import { seatAt, WALL_VIEWS } from './walls-views';
+import { insideOf, seatAt, WALL_VIEWS } from './walls-views';
 import { ruinsPlan } from '../sim/ruins';
 import { Ruins } from '../world/ruins';
 
@@ -89,7 +89,7 @@ async function main() {
   r.scene.traverse((o) => o.updateMatrix());
   const hour = +(q.get('light') ?? 1), low = +(q.get('low') ?? 0);
   (window as unknown as { walls: unknown }).walls = async (name: string) => {
-    const v = seatAt(world, WALL_VIEWS[name]), cam = r.camera, t0 = performance.now();
+    const v = name.startsWith('in.') ? insideOf(world, name) : seatAt(world, WALL_VIEWS[name]), cam = r.camera, t0 = performance.now();
     cam.position.set(v.x, v.y ?? heightAt(world.heights, v.x, v.z) + 1.7, v.z);
     cam.lookAt(v.lx, v.ly, v.lz);
     cam.fov = 75;

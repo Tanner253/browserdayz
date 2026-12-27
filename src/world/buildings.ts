@@ -1238,6 +1238,8 @@ export class Buildings {
       const out = (lx: number, lz: number): [number, number] => [plot.x + lx * c + lz * s, plot.z - lx * s + lz * c];
       const deep = plot.type === 'flats' ? 9 : 7 + Math.floor(dice.next() * 3), x0 = -w / 2 - 1.0, x1 = w / 2 + 1.0, zb = -d / 2 - deep;
       // (down one side, across the back, up the other)
+      // (the map's trees are asked once for each yard, not once for each of its fence's panels: a ninth of the whole plan's time)
+      const reach = Math.hypot(w / 2 + 1, d / 2 + deep) + 2, trees = this.world.trees.filter((q) => Math.abs(q.x - plot.x) < reach && Math.abs(q.z - plot.z) < reach);
       const runs: [number, number, number, number, boolean][] = [[x0, -d / 2 + 0.5, x0, zb, false], [x0, zb, x1, zb, true], [x1, zb, x1, -d / 2 + 0.5, false]];
       for (const [ax, az, bx, bz, back] of runs) {
         const len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(len / 2.1)), L = len / n, dx = (bx - ax) / len, dz = (bz - az) / len;
@@ -1250,7 +1252,7 @@ export class Buildings {
           const ya = heightAt(H, sx, sz), yb = heightAt(H, ex, ez);
           if (Math.abs(ya - yb) > 0.45) continue;
           if ([[sx, sz], [mx, mz], [ex, ez]].some(([x, z]) => inBuilding(x, z, plot, 0.5) || offRoad(x, z) < 0.9)) continue;
-          if (lying.some((q) => Math.hypot(q.x - mx, q.z - mz) < 0.95) || this.world.trees.some((q) => Math.hypot(q.x - mx, q.z - mz) < 1.2)) continue;
+          if (lying.some((q) => Math.hypot(q.x - mx, q.z - mz) < 0.95) || trees.some((q) => Math.hypot(q.x - mx, q.z - mz) < 1.2)) continue;
           if (laid.some(([x, z]) => Math.hypot(x - mx, z - mz) < 1.0) || inYard(mx, mz)) continue;
           laid.push([mx, mz]);
           // a frame at its first end: x along it, the ground under its lower end
@@ -1586,7 +1588,10 @@ export class Buildings {
     // doesnt clip through the ceiling ... on all buildings and the ceilings of all floors", 2026-10-11.)
     // (and on a side with no wall of its own it runs on to the wall that is there: it stopped a wall's width short, and the
     // cathedral's arms and its east end were open to the roof all along the way into them. 2026-12-27, scripts/plan-check.ts)
-    if (bp.roofType !== 'flat' && !bp.whole) addBox(!ours || !homely ? bp.upper?.int ?? bp.int : /^(planks|boards_)/.test(bp.ext) ? 'planks' : 'ceiling', joined.has('left') ? -hw : -hw + T, joined.has('right') ? hw : hw - T, H, H + 0.08, joined.has('back') ? -hd : -hd + T, joined.has('front') ? hd : hd - T, B);
+    // (boards in a house of boards, else whitewash: no ceiling has bricks showing through its plaster)
+    const lined = bp.upper?.int ?? bp.int;
+    const overhead: MatKey = !ours ? lined : /^(planks|boards_)/.test(bp.ext) ? 'planks' : homely || /brick|paper/.test(lined) ? 'ceiling' : lined;
+    if (bp.roofType !== 'flat' && !bp.whole) addBox(overhead, joined.has('left') ? -hw : -hw + T, joined.has('right') ? hw : hw - T, H, H + 0.08, joined.has('back') ? -hd : -hd + T, joined.has('front') ? hd : hd - T, B);
 
     // walls: of one floor, whose foot is at y0 and which is h high
     // (the openings of a plan redrawn since the map's dice were cast throw dice of their own: see Blueprint.threw)
