@@ -1343,6 +1343,8 @@ const VOICE: Record<string, Voice> = {
  * guns an Uzi's (the owner, 2026-10-17: "the uzi reload can be applied to both submachine guns") */
 const HANDLED: Record<string, 'ak' | 'ar' | 'uzi'> = { ak: 'ak', a91: 'ak', ar15: 'ar', mpa: 'uzi', scorpion: 'uzi', mp7a1: 'uzi', dual_smg: 'uzi', dual_mac10: 'uzi' };
 /** guns that throw no case as they fire: a revolving launcher, and shotguns broken open to be emptied */
+/** how a long gun is carried at a run, where its pack has no run of its own: across the chest, the muzzle up and to the left */
+const RUN_CARRY = [[0.04, -0.06, 0.04], [-0.25, 0.65, 0.35]], _carry = new THREE.Vector3();
 const NO_CASE = new Set(['flare_gun', 'm32', 'db12', 'dual_sawnoff']);
 
 /** The lit mark of a holographic sight: its own light, whatever the hour, drawn over whatever is behind the glass. */
@@ -4553,10 +4555,11 @@ export class Weapons {
     // sprint pose
     // (a pack with a run of its own drawn carries the gun as that has it)
     const sp = m.gait ? 0 : this.sprintT;
-    pos.add(new THREE.Vector3(0.04, -0.06, 0.04).multiplyScalar(sp));
-    rot.x += -0.25 * sp;
-    rot.y += 0.65 * sp;
-    rot.z += 0.35 * sp;
+    const C = ((globalThis as unknown as { __carry?: number[][] }).__carry ?? RUN_CARRY);
+    pos.add(_carry.set(C[0][0], C[0][1], C[0][2]).multiplyScalar(sp));
+    rot.x += C[1][0] * sp;
+    rot.y += C[1][1] * sp;
+    rot.z += C[1][2] * sp;
     // (and it is thrown from side to side with the arms at every stride, down as each foot lands and turning as it goes:
     // it was carried up there as still as if it were nailed to the eye)
     const run = sp * amp;
