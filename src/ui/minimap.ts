@@ -9,6 +9,8 @@ import { BUILDING_FOOTPRINT, CELL, SEA_LEVEL, SQUARE_HALF, WORLD_NX, WORLD_NZ, W
 import { gasClouds, type GasZone } from '../sim/gas';
 import { HELI } from '../sim/heli';
 import { POLICE_CAR } from '../sim/vehicles';
+import { assets } from '../core/assets';
+import { breathe } from '../core/breathe';
 import { bookmark, bookmarkRev, distanceText, drawLabel, drawPin } from './bookmark';
 
 /**
@@ -126,7 +128,19 @@ export class Minimap {
   constructor(world: World) {
     this.world = world;
     this.gases = gasClouds(world);
-    this.base = this.draw(world);
+    // (painted once the menu is up, a few rows of it a frame: a second and a half of the loading screen, for a corner
+    // of the game nobody sees before they are in it)
+    this.base = document.createElement('canvas');
+    this.base.width = Math.round((WORLD_X1 - WORLD_X0) * SCALE);
+    this.base.height = Math.round((WORLD_Z1 - WORLD_Z0) * SCALE);
+    this.painted = new Promise<void>((done) =>
+      assets.later(() =>
+        void this.draw(world, this.base).then(() => {
+          this.last.x = 1e9;
+          done();
+        }),
+      ),
+    );
     this.root = document.createElement('div');
     this.root.className = 'hud-minimap';
     this.view = document.createElement('canvas');
@@ -164,12 +178,12 @@ export class Minimap {
   }
   private square: HTMLCanvasElement | null = null;
 
+  /** over when the map is painted */
+  readonly painted: Promise<void>;
+
   /** the whole map, drawn once */
-  private draw(world: World): HTMLCanvasElement {
-    const NW = Math.round((WORLD_X1 - WORLD_X0) * SCALE), NH = Math.round((WORLD_Z1 - WORLD_Z0) * SCALE);
-    const c = document.createElement('canvas');
-    c.width = NW;
-    c.height = NH;
+  private async draw(world: World, c: HTMLCanvasElement) {
+    const NW = c.width, NH = c.height;
     const g = c.getContext('2d')!;
     // the ground: lighter where it is high, shaded on the slopes that face away from the light; the sea blue, darker
     // where it is deeper
@@ -189,6 +203,7 @@ export class Minimap {
       hi = Math.max(hi, h);
     }
     for (let y = 0; y < NH; y++) {
+      if (y % 4 === 0) await breathe();
       for (let x = 0; x < NW; x++) {
         const h = at(x, y);
         const i = (y * NW + x) * 4;
@@ -221,7 +236,9 @@ export class Minimap {
     const X = (wx: number) => (wx - WORLD_X0) * SCALE, Y = (wz: number) => (wz - WORLD_Z0) * SCALE;
     // forest
     g.fillStyle = 'rgba(24, 44, 22, 0.5)';
+    let n = 0;
     for (const t of world.trees) {
+      if (n++ % 500 === 0) await breathe();
       if (t.kind.startsWith('bush')) continue;
       g.beginPath();
       g.arc(X(t.x), Y(t.z), 2.4 * SCALE, 0, Math.PI * 2);
@@ -286,7 +303,6 @@ export class Minimap {
       g.arc(X(s.x), Y(s.z), Math.max(1.2, s.r) * SCALE, 0, Math.PI * 2);
       g.fill();
     }
-    return c;
   }
 
   private resize() {

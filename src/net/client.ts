@@ -1,6 +1,7 @@
 // Client side of the game connection. If no server answers (static hosting with no
 // server configured, or the dev server running on its own) the game plays offline.
 
+import { ARCADE } from '../core/arcade';
 import { PROTOCOL, type C2S, type S2C } from './protocol';
 import { deviceId, glName } from './device';
 import { lang } from '../i18n';
@@ -39,6 +40,7 @@ export function remoteServer(): string | null {
  * played. Null: the open world.
  */
 export function wagerQuery(): string | null {
+  if (!ARCADE) return null;
   const q = new URLSearchParams(location.search), w = q.get('wager');
   if (!w) return null;
   const out = new URLSearchParams({ w });

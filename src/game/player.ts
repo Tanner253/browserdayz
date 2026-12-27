@@ -393,6 +393,7 @@ export class Player {
 
   spawn(x: number, y: number, z: number, yaw: number) {
     this.climb = null;
+    physics.later.about(x, z);
     const R = physics.R;
     if (!this.body) {
       this.body = physics.world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(x, y + STAND_HALF + RADIUS, z));

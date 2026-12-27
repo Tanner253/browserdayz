@@ -55,6 +55,12 @@ export const TEXTURES = {
   asphalt_02: { res: '2k', tex: 1024 },
   // (2026-10-12: "we need more texture variations for our hand made buildings so they dont all use the same
   // textures". One plaster was under twelve of the paints. Fetched by themselves with `node scripts/textures.mjs`.)
+  // (2026-12-27, the walls' pass: iron that is really corrugated and worn, boards gone grey, an ochre plaster fallen from its
+  // wall and a limewashed blue one, in place of a flat sheet, near-black siding and one plain plaster painted four ways)
+  worn_corrugated_iron: { res: '2k', tex: 1024 },
+  weathered_brown_planks: { res: '2k', tex: 1024 },
+  rough_plaster_broken: { res: '2k', tex: 1024 },
+  blue_plaster_weathered: { res: '2k', tex: 1024 },
   // walls
   red_brick_03: { res: '2k', tex: 1024 },
   white_bricks: { res: '2k', tex: 1024 },
@@ -1994,6 +2000,13 @@ export const MODELS = {
   metal_trash_can: { res: '1k', tex: 1024, budget: 6000, far: 500, tags: ['prop'] },
   old_tyre: { res: '1k', tex: 512, budget: 2880, far: 300, tags: ['prop'] },
   utility_box_01: { res: '1k', tex: 512, budget: 3000, far: 300, tags: ['prop'] },
+  // (what hangs on a building's walls and ceilings: src/world/house/hung.ts, 2026-12-27)
+  exterior_aircon_unit: { res: '1k', tex: 512, budget: 1800, far: 120, tags: ['prop'] },
+  power_box_01: { res: '1k', tex: 512, budget: 1200, far: 90, tags: ['prop'] },
+  industrial_wall_lamp: { res: '1k', tex: 512, budget: 900, far: 90, tags: ['prop'] },
+  pull_chain_light_socket: { res: '1k', tex: 512, budget: 900, far: 40, tags: ['prop'] },
+  rollershutter_door: { res: '1k', tex: 1024, budget: 1200, far: 200, tags: ['prop'] },
+  rollershutter_window_01: { res: '1k', tex: 512, budget: 1200, far: 160, tags: ['prop'] },
   trashbag: { res: '1k', tex: 512, budget: 3000, far: 300, tags: ['prop'] },
   stone_fire_pit: { res: '1k', tex: 1024, budget: 3887, far: 500, tags: ['prop'] },
   wooden_ladder: { res: '1k', tex: 512, budget: 4000, far: 300, tags: ['prop'] },

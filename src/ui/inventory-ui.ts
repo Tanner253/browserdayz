@@ -508,6 +508,8 @@ export class InventoryUI {
    * make sure all containers and their widths fit properly, shrink them if needed"). It scrolled sideways before.
    */
   private fitGrids() {
+    // (every one measured first, then every one set: set as each was measured, the whole screen was laid out again for each)
+    const set: [HTMLElement, string][] = [];
     for (const g of this.root.querySelectorAll<HTMLElement>('.inv-grid')) {
       // (a bag's grid in its box; an open crate's or stash's, a stash case's ten squares, straight in Vicinity)
       const box = g.closest<HTMLElement>('.inv-gridbox') ?? g, room = box.parentElement;
@@ -516,8 +518,9 @@ export class InventoryUI {
       const free = room.clientWidth - parseFloat(rs.paddingLeft) - parseFloat(rs.paddingRight) - parseFloat(bs.marginLeft) - parseFloat(bs.marginRight) - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight) - parseFloat(bs.borderLeftWidth) - parseFloat(bs.borderRightWidth) - 2;
       const natural = parseFloat(g.style.width) || 0;
       const zoom = natural > free && free > 0 ? String(Math.max(0.35, Math.floor((free / natural) * 1000) / 1000)) : '';
-      if (g.style.zoom !== zoom) g.style.zoom = zoom;
+      if (g.style.zoom !== zoom) set.push([g, zoom]);
     }
+    for (const [g, zoom] of set) g.style.zoom = zoom;
   }
 
   open(vicinity: WorldItem[], stash: Stash | null, vitals: Vitals) {

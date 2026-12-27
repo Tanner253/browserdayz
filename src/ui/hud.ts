@@ -1,6 +1,7 @@
 // A lean HUD: small vitals, a compass strip, a corner map (src/ui/minimap.ts), prompts
 // only when relevant. Plain DOM; updated once per frame with cheap diffs.
 
+import { ARCADE } from '../core/arcade';
 import { offer, type Offer, type Pick, type Role } from '../net/orders';
 import { fullWanted, reloadPage, wantFull } from '../core/leave';
 import type { Vitals } from '../game/player';
@@ -345,7 +346,7 @@ export class HUD {
           <div class="sm-status">
             <button type="button" class="store-btn sm-store sm-guide">Build &amp; craft</button>
             <button type="button" class="store-btn sm-store">Store</button>
-            <a class="sm-out sm-arena" href="/">All games</a>
+            ${ARCADE ? '<a class="sm-out sm-arena" href="/">All games</a>' : ''}
             <a class="sm-out" href="/changelog/" target="_blank" rel="noopener">Changelog</a>
             <button class="sl-ca" type="button" title="Copy"><code>${CONTRACT.slice(0, 4)}…${CONTRACT.slice(-4)}</code></button>
             ${discordBtn('sm-discord')}
@@ -429,6 +430,7 @@ export class HUD {
         <footer class="sm-foot start-links">
           <a class="sl-x" href="https://x.com/${X_HANDLE}" target="_blank" rel="noopener noreferrer">@${X_HANDLE}</a>
           <a class="sm-back" data-back title="${BACK_WHY}"><b>Back ZONA on X</b><em>Like · Reply · Repost</em></a>
+          ${ARCADE ? '' : '<a class="sl-x" href="/privacy/" target="_blank" rel="noopener">Privacy</a>'}
           <div class="sm-live"><i></i><span></span></div>
         </footer>
       </div>

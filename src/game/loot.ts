@@ -142,7 +142,7 @@ export class ItemModels {
    * down with all its parts on lay there stripped (2026-10-13: "Gun models laying on the ground dont properly
    * render what attachments or magazines they have in them if any"). Null where it has no such copy of the gun.
    */
-  dressed: ((id: string, mods: string[]) => THREE.Object3D | null) | null = null;
+  dressed: ((id: string, mods: string[]) => Promise<THREE.Object3D | null>) | null = null;
   /** footprint of every item once preloaded (metres, scaled) */
   sizes = new Map<string, THREE.Vector3>();
   constructor(private atmo: Atmosphere) {}
@@ -207,7 +207,7 @@ export class ItemModels {
     // length the bare gun lies at, so that a rifle is the one size on the ground with its parts on and off.)
     let worn: { parts: MeshPart[]; scale: number } | null = null;
     if (def.weapon && mods.length && !far && this.dressed) {
-      const dressed = this.dressed(id, mods), bare = dressed && this.dressed(id, []);
+      const dressed = await this.dressed(id, mods), bare = dressed && (await this.dressed(id, []));
       if (dressed && bare) {
         const lying = (await this.get(id)).size, long = lengthSeen(bare);
         if (long > 1e-4) worn = { parts: seenParts(dressed), scale: Math.max(lying.x, lying.y, lying.z) / long };

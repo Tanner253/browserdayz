@@ -10,7 +10,8 @@ import { physics, SHOT_GROUPS, type Surface } from '../core/physics';
 import { CRACK, audio, type Voice } from '../core/audio';
 import { heardShare, shotHeard } from '../sim/heard';
 import type { Input } from '../core/input';
-import { extractParts, type MeshPart } from '../core/gltf-utils';
+import { Line } from '../core/breathe';
+import { extractPartsSlowly, type MeshPart } from '../core/gltf-utils';
 import { ITEMS, isBag, capacityOf, chambered, fittedOf, handlingOf, hasMod, magFits, magRoom, nextMag, pieceShown, swapMag, type ItemInstance, quietOf, canOf } from '../sim/items';
 import { suppressorGeometry } from './procedural';
 import { type PlayerInventory } from '../sim/inventory';
@@ -18,7 +19,9 @@ import type { Atmosphere } from '../world/atmosphere';
 import type { Player } from './player';
 import type { Effects } from './effects';
 import { MuzzleFlash, muzzleArt } from './muzzle';
-import { WeaponRig, liftPack } from './rig';
+import { WeaponRig, gunInWorld, gunStuff } from './rig';
+import { Breath, aimHandShadow, caseShape, groundGlow, handShadow, shadeEachOther, wander } from './weapon-feel';
+import { GUN_LIGHT, gunLook } from './gun-look';
 import { type Curl, FPArms, type Grips, type HandGrip, mixCurl } from './arms';
 import type { Look } from './look';
 import { MAX_STAMINA } from '../net/protocol';
@@ -1364,6 +1367,11 @@ const VOICE: Record<string, Voice> = {
  * guns an Uzi's (the owner, 2026-10-17: "the uzi reload can be applied to both submachine guns") */
 const HANDLED: Record<string, 'ak' | 'ar' | 'uzi'> = { ak: 'ak', a91: 'ak', ar15: 'ar', mpa: 'uzi', scorpion: 'uzi', mp7a1: 'uzi', dual_smg: 'uzi', dual_mac10: 'uzi' };
 /** guns that throw no case as they fire: a revolving launcher, and shotguns broken open to be emptied */
+/**
+ * How a gun is carried at a run where its pack has no run of its own: across the chest, low, its muzzle to the left. (It
+ * was turned down out of the picture: whoever ran had nothing in their hands but a foresight in the corner.)
+ */
+const RUN_CARRY = { at: new THREE.Vector3(0.02, -0.02, 0.02), turn: [0.08, 0.7, 0.3] };
 const NO_CASE = new Set(['flare_gun', 'm32', 'db12', 'dual_sawnoff']);
 
 /** The lit mark of a holographic sight: its own light, whatever the hour, drawn over whatever is behind the glass. */
@@ -1456,14 +1464,15 @@ function frontOf(obj: THREE.Object3D, within = 0.01): THREE.Vector3 | null {
 }
 
 /** how long the flame at the muzzle is, metres */
-const FLAME: Record<GunKind, number> = { pistol: 0.2, rifle: 0.42, auto: 0.3 };
+const FLAME: Record<GunKind, number> = { pistol: 0.25, rifle: 0.58, auto: 0.43 };
 
-/** A pack gun standing in the hands: how much of the pack's own idle sway is used, and seconds to a breath. */
-const IDLE = { part: 0.22, every: 4.4 };
+/** A pack gun standing in the hands: how much of the pack's own idle sway a full breath uses (see Breath). */
+const IDLE = { part: 0.22 };
 
 /** Clone a glTF material for the viewmodel scene (no CSM, no shared shader hooks). */
 function plainMaterial(m: THREE.Material): THREE.Material {
-  const c = m.clone() as THREE.MeshStandardMaterial;
+  // (what a pack calls a physical paint has nothing of one but the name, and would be a shader more)
+  const c = (m as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial ? new THREE.MeshStandardMaterial().copy(m as THREE.MeshStandardMaterial) : (m.clone() as THREE.MeshStandardMaterial);
   if (c.defines) {
     delete c.defines.USE_CSM;
     delete c.defines.CSM_CASCADES;
@@ -1475,8 +1484,8 @@ function plainMaterial(m: THREE.Material): THREE.Material {
   return c;
 }
 
-/** a weapon pack's material for the hands' own scene: plain, and lifted out of the dark (see liftPack) */
-const packMaterial = (m: THREE.Material) => liftPack(plainMaterial(m));
+/** a weapon pack's material for the hands' own scene, drawn as what it is made of (gunStuff) */
+const packMaterial = (m: THREE.Material) => gunStuff(plainMaterial(m));
 
 /**
  * The holographic sight, for a gun that has none of its own: the shotgun's, taken off it. (The pistols had
@@ -1486,8 +1495,8 @@ const packMaterial = (m: THREE.Material) => liftPack(plainMaterial(m));
  * picture comes with the other model, which is read for that and nothing else.
  */
 async function holoParts(): Promise<MeshPart[]> {
-  const own = extractParts(await assets.model('benelli_m3'), (n) => n === 'sight');
-  const mark = extractParts(await assets.model('holo_sight')).find((p) => /crosshair/i.test((p.material as THREE.Material).name));
+  const own = await extractPartsSlowly(await assets.model('benelli_m3'), (n) => n === 'sight');
+  const mark = (await extractPartsSlowly(await assets.model('holo_sight'))).find((p) => /crosshair/i.test((p.material as THREE.Material).name));
   const box = new THREE.Box3();
   for (const p of own) {
     p.geometry.computeBoundingBox();
@@ -1540,6 +1549,8 @@ export class Weapons {
   private kick = new Spring(210, 19);
   private kickRot = new Spring(170, 15);
   private sway = new Spring(120, 14);
+  /** what the hands do of themselves, standing still */
+  private resting = new Breath();
   private aimRecoil = new Spring(90, 13);
   /** how the aim comes back from a shot: a spring this near to dead-beat, which a push of v gets `RECOIL.peak` v / w out of before it turns (w its own rate) */
   private static RECOIL = { damp: 0.68, peak: 0.466 };
@@ -1769,6 +1780,7 @@ export class Weapons {
     this.sunLight = new THREE.DirectionalLight(atmo.sunColor, atmo.sunIntensity);
     this.sunLight.position.copy(atmo.sunDir).multiplyScalar(10);
     vmScene.add(this.sunLight);
+    handShadow(this.sunLight, vmScene);
     this.handLamp = new THREE.DirectionalLight(0xffffff, 0);
     vmScene.add(this.handLamp);
   }
@@ -1778,22 +1790,90 @@ export class Weapons {
     this.arms.setLook(look);
   }
 
-  /** @param counted how many of the guns' files have come, of how many, as each comes */
-  async load(counted?: (done: number, total: number) => void) {
-    // (Every gun's file asked for at once, read as they come while the guns below are built one by one: each waited for
-    // the one before it to come down and be read, most of half a minute behind the menu. The packs are those built
-    // below; the guns alone are every one with holds.)
-    const files = [...['sniper', 'smg', 'ak', 'aks74u', 'db12', 'dualsmg', 'mp7a1', 'pitchfork', 'sawnoffs', 'scorpion', 'sniper50', 'knife'].map((p) => `${p}_fp`), ...Object.keys(assets.manifest.models).filter((id) => assets.manifest.models[id].holds)];
-    let came = 0;
-    counted?.(0, files.length);
-    for (const id of files) void assets.gltfOf(id).then(() => counted?.(++came, files.length), () => counted?.(++came, files.length));
-    await this.arms.load();
-    this.vmRoot.add(this.arms.root);
-    const art = await muzzleArt();
-    const mkFlash = () => new MuzzleFlash(art);
+  /** the guns and the things to hit with, each still to be built or built: what it wants built before it, its files, and what builds it */
+  private jobs = new Map<string, { needs: string[]; files: string[]; make: () => Promise<void> }>();
+  private making = new Map<string, Promise<void>>();
+  /** (one at a time, whichever is wanted now before the rest) */
+  private bench = new Line();
+  private begun: Promise<void> | null = null;
+  /** a gun has been built: how it looks in the hands and in somebody else's is got ready (the game's to do), and over when it is */
+  onBuilt: ((id: string) => Promise<void>) | null = null;
+  private shown = new Map<string, Promise<void> | undefined>();
 
+  /** everything of this kind that can be built, in the order it is when nothing is asked for sooner */
+  get all(): string[] {
+    return [...this.jobs.keys()];
+  }
+
+  /** whether it is a gun or a thing to hit with that is not built yet */
+  unbuilt(id: string) {
+    return !this.models.has(id) && (!this.begun || this.jobs.has(id));
+  }
+
+  /**
+   * These built now, ahead of all the rest, and over when they are (2026-12-27: every gun of the forty-four was built
+   * under the loading screen, 25 MB and eight seconds and more of it, for a player who comes in with bare hands).
+   */
+  async need(ids: string[]): Promise<void> {
+    await this.begin();
+    const files = new Set<string>(), look = (id: string) => {
+      const j = this.making.has(id) ? undefined : this.jobs.get(id);
+      j?.needs.forEach(look);
+      j?.files.forEach((f) => files.add(f));
+    };
+    ids.forEach(look);
+    for (const f of files) assets.gltfOf(f).catch(() => {});
+    await Promise.all(ids.map((id) => this.build(id, true)));
+  }
+
+  /** All that are left, one after another and each a little at a time, the files of the next few on their way meanwhile. */
+  async needAll(counted?: (done: number, total: number) => void): Promise<void> {
+    await this.begin();
+    const ids = this.all;
+    for (const [i, id] of ids.entries()) {
+      counted?.(i, ids.length);
+      for (const n of ids.slice(i + 1, i + 4)) if (!this.making.has(n)) for (const f of this.jobs.get(n)!.files) assets.gltfOf(f).catch(() => {});
+      await this.build(id, false).catch((e) => console.error('a gun that could not be built', id, e));
+      await this.shown.get(id);
+    }
+  }
+
+  private build(id: string, first: boolean): Promise<void> {
+    const had = this.making.get(id), job = this.jobs.get(id);
+    if (had || !job) return had ?? Promise.resolve();
+    const made = (async () => {
+      for (const n of job.needs) await this.build(n, first);
+      await this.bench.take(first, job.make);
+      this.shown.set(id, this.onBuilt?.(id));
+      // (asked for in the hands, or on the back, before it was there: put up now)
+      const it = this.currentItem;
+      if (it?.id === id && !this.current) {
+        this.currentItem = null;
+        this.action = null;
+        this.take(it);
+      } else if (this.slung().some(([s]) => s === id)) {
+        this.slungKey = '';
+        this.validate();
+      }
+    })();
+    this.making.set(id, made);
+    return made;
+  }
+
+  private begin() {
+    return (this.begun ??= this.lay());
+  }
+
+  /** The arms, and what builds each gun set down (nothing of a gun is fetched or built here). */
+  private async lay() {
+    const [art] = await Promise.all([muzzleArt(), this.arms.load()]);
+    this.vmRoot.add(this.arms.root);
+    const mkFlash = () => new MuzzleFlash(art);
+    // (The arms of the first gun of each of the two packs are everybody's: those of the rifle, and those of the
+    // submachine gun. Whatever is held in either wants that gun built before it.)
+    const job = (id: string, needs: string[], files: string[], make: () => Promise<unknown>) => void this.jobs.set(id, { needs, files, make: async () => void (await make()) });
     // ---- the guns that come as packs: arms, gun and every movement in one file
-    this.models.set('mosin', await this.packGun({ pack: 'sniper', item: 'mosin', kind: 'rifle', hip: HELD.sniper, flashSize: 0.32, flash: mkFlash() }));
+    job('mosin', [], ['sniper_fp', 'sniper'], async () => this.models.set('mosin', await this.packGun({ pack: 'sniper', item: 'mosin', kind: 'rifle', hip: HELD.sniper, flashSize: 0.32, flash: mkFlash() })));
     // The submachine gun and the three pistols, in the hands that came with the submachine gun (2026-10-11): the
     // AK's maker's, on the AK's arms. As with the AK, the pack's own drawing of its gun is put away and the gun
     // alone is hung on its joints, piece by piece. A pistol is hung there in its place: its frame on the body, its
@@ -1803,78 +1883,88 @@ export class Weapons {
     const smgRide = { base: 'PBody_058', bolt: 'Rif_059', trigger: 'Trigger_060', mag: 'Pmag_061' };
     const smgOwn = ['Object_93', 'Object_94', 'Object_96'];
     const smgSpare: [string, string] = ['Pmag_2_062', smgRide.mag];
-    const mpa = await this.packGun({ pack: 'smg', item: 'mpa', gun: 'smg', kind: 'auto', hip: HELD.smg, flashSize: 0.24, flash: mkFlash(), ownArms: true, square: true, strip: smgOwn, ride: smgRide, spare: smgSpare });
-    mpa.reseat = { body: smgRide.base, L: { shoulder: SMG_SHOULDERS.L }, R: { shoulder: SMG_SHOULDERS.R } };
-    mpa.gait = true;
-    mpa.fast = { body: smgRide.base, to: [smgRide.mag, 'IK_Hand_Cntrl_R_037'] };
-    if (mpa.grips) {
-      mpa.grips.carry = SMG_CARRY.smg;
-      mpa.grips.stand = SMG_STAND;
-    }
-    this.models.set('mpa', mpa);
+    job('mpa', [], ['smg_fp', 'smg'], async () => {
+      const mpa = await this.packGun({ pack: 'smg', item: 'mpa', gun: 'smg', kind: 'auto', hip: HELD.smg, flashSize: 0.24, flash: mkFlash(), ownArms: true, square: true, strip: smgOwn, ride: smgRide, spare: smgSpare });
+      mpa.reseat = { body: smgRide.base, L: { shoulder: SMG_SHOULDERS.L }, R: { shoulder: SMG_SHOULDERS.R } };
+      mpa.gait = true;
+      mpa.fast = { body: smgRide.base, to: [smgRide.mag, 'IK_Hand_Cntrl_R_037'] };
+      if (mpa.grips) {
+        mpa.grips.carry = SMG_CARRY.smg;
+        mpa.grips.stand = SMG_STAND;
+      }
+      this.models.set('mpa', mpa);
+    });
     // The CZ Scorpion (2026-10-17, the weapons pass): a pack on arms of its own, played as it came; the gun alone hung
     // on its joints as the AK's is, the pack's own drawing of it put away.
-    this.models.set('sniper50', await this.packGun({ pack: 'sniper50', item: 'sniper50', gun: 'sniper50', kind: 'rifle', hands: true, hip: HELD.sniper50, flashSize: 0.4, flash: mkFlash(), strip: [], ride: { base: 'base', scope: 'scope', boltrear: 'boltback', bolt: 'bolt', trigger: 'trigger', mag: 'mag', bullet: 'bullet' } }));
+    job('sniper50', ['mpa'], ['sniper50_fp', 'sniper50'], async () => this.models.set('sniper50', await this.packGun({ pack: 'sniper50', item: 'sniper50', gun: 'sniper50', kind: 'rifle', hands: true, hip: HELD.sniper50, flashSize: 0.4, flash: mkFlash(), strip: [], ride: { base: 'base', scope: 'scope', boltrear: 'boltback', bolt: 'bolt', trigger: 'trigger', mag: 'mag', bullet: 'bullet' } })));
     // (the Barrett and the VSSK came with no movements: held in the .50's, on its pieces' nodes; their own bolts stand still, they load themselves)
-    this.models.set('barrett', await this.packGun({ pack: 'sniper50', item: 'barrett', gun: 'barrett', kind: 'rifle', hands: true, hip: HELD.barrett, flashSize: 0.45, flash: mkFlash(), strip: [], ride: { base: 'base', scope: 'scope', mag: 'mag', bolt: 'base', trigger: 'trigger', bipodR: 'base', bipodL: 'base' } }));
+    job('barrett', ['mpa'], ['sniper50_fp', 'barrett'], async () => this.models.set('barrett', await this.packGun({ pack: 'sniper50', item: 'barrett', gun: 'barrett', kind: 'rifle', hands: true, hip: HELD.barrett, flashSize: 0.45, flash: mkFlash(), strip: [], ride: { base: 'base', scope: 'scope', mag: 'mag', bolt: 'base', trigger: 'trigger', bipodR: 'base', bipodL: 'base' } })));
     // (squared to the eye when aimed, its sight's tube along the eye's line: held as the pack holds its own rifle, the
     // tube looked down at a slant, its far end low in its window)
-    this.models.set('m32', await this.packGun({ pack: 'sniper50', item: 'm32', gun: 'm32', kind: 'rifle', hands: true, hip: HELD.m32, flashSize: 0.3, flash: mkFlash(), square: true, strip: [], ride: { base: 'base', cylinder: 'base', sight: 'base', trigger: 'trigger' } }));
-    // (its cylinder stood still, hung on the body: it is turned a chamber on by each shot, 2026-10-17: "the grenade
-    // launcher does not cycle when shot ... no animation")
-    {
-      const m32 = this.models.get('m32')!, parts: THREE.Object3D[] = [];
-      m32.root.traverse((o) => {
-        if (o.name.startsWith('cylinder') && (o as THREE.Mesh).isMesh) parts.push(o);
-      });
-      if (parts.length) m32.drum = { parts, rest: parts.map((p) => p.quaternion.clone()), at: 0, to: 0 };
-    }
-    this.models.set('vssk', await this.packGun({ pack: 'sniper50', item: 'vssk', gun: 'vssk', kind: 'rifle', hands: true, hip: HELD.vssk, flashSize: 0.2, flash: mkFlash(), strip: [], ride: { base: 'base', scope: 'scope', mag: 'mag', bullet: 'mag' } }));
+    job('m32', ['mpa'], ['sniper50_fp', 'm32'], async () => {
+      this.models.set('m32', await this.packGun({ pack: 'sniper50', item: 'm32', gun: 'm32', kind: 'rifle', hands: true, hip: HELD.m32, flashSize: 0.3, flash: mkFlash(), square: true, strip: [], ride: { base: 'base', cylinder: 'base', sight: 'base', trigger: 'trigger' } }));
+      // (its cylinder stood still, hung on the body: it is turned a chamber on by each shot, 2026-10-17: "the grenade
+      // launcher does not cycle when shot ... no animation")
+      {
+        const m32 = this.models.get('m32')!, parts: THREE.Object3D[] = [];
+        m32.root.traverse((o) => {
+          if (o.name.startsWith('cylinder') && (o as THREE.Mesh).isMesh) parts.push(o);
+        });
+        if (parts.length) m32.drum = { parts, rest: parts.map((p) => p.quaternion.clone()), at: 0, to: 0 };
+      }
+    });
+    job('vssk', ['mpa'], ['sniper50_fp', 'vssk'], async () => this.models.set('vssk', await this.packGun({ pack: 'sniper50', item: 'vssk', gun: 'vssk', kind: 'rifle', hands: true, hip: HELD.vssk, flashSize: 0.2, flash: mkFlash(), strip: [], ride: { base: 'base', scope: 'scope', mag: 'mag', bullet: 'mag' } })));
     // (a pair: the right hand's gun on its own nodes, the left's on the _2 nodes; each hand and its gun fire by themselves)
-    this.models.set('dual_smg', await this.packGun({
+    job('dual_smg', ['mpa'], ['dualsmg_fp', 'dualsmg'], async () => this.models.set('dual_smg', await this.packGun({
       pack: 'dualsmg', item: 'dual_smg', gun: 'dualsmg', kind: 'auto', hands: true, hip: HELD.dual_smg, flashSize: 0.22, flash: mkFlash(), strip: [],
       ride: { base: 'base', bolt: 'bolt', trigger: 'trigger', mag: 'mag' },
       twin: { ride: { base: 'base_2', bolt: 'bolt_2', trigger: 'trigger_2', mag: 'mag_2' }, flash: mkFlash(), roots: { L: ['smg2Left', 'L_arm_01'], R: ['smg2Right', 'R_arm_025'] } },
-    }));
-    this.models.set('dual_mac10', await this.packGun({
+    })));
+    job('dual_mac10', ['mpa'], ['dualsmg_fp', 'dualmac'], async () => this.models.set('dual_mac10', await this.packGun({
       pack: 'dualsmg', item: 'dual_mac10', gun: 'dualmac', kind: 'auto', hands: true, hip: HELD.dual_mac10, flashSize: 0.22, flash: mkFlash(), strip: [],
       ride: { base: 'base', bolt: 'bolt', trigger: 'trigger', mag: 'mag', silencer: 'base' },
       twin: { ride: { base: 'base_2', bolt: 'bolt_2', trigger: 'trigger_2', mag: 'mag_2', silencer: 'base_2' }, flash: mkFlash(), roots: { L: ['smg2Left', 'L_arm_01'], R: ['smg2Right', 'R_arm_025'] } },
-    }));
-    this.models.set('dual_sawnoff', await this.packGun({
+    })));
+    job('dual_sawnoff', ['mpa'], ['sawnoffs_fp', 'sawnoffs'], async () => this.models.set('dual_sawnoff', await this.packGun({
       pack: 'sawnoffs', item: 'dual_sawnoff', gun: 'sawnoffs', kind: 'rifle', hands: true, hip: HELD.dual_sawnoff, flashSize: 0.32, flash: mkFlash(), strip: [],
       ride: { base: 'base', trigger: 'trigger1', front: 'front', slug1: 'slug1', slug2: 'slug2' },
       twin: { ride: { base: 'base_2', trigger: 'trigger1_2', front: 'front_2', slug1: 'slug1_2', slug2: 'slug2_2' }, flash: mkFlash(), roots: { L: ['sawnoffL', 'L_arm_01'], R: ['sawnoffR', 'R_arm_025'] } },
-    }));
-    this.models.set('db12', await this.packGun({ pack: 'db12', item: 'db12', gun: 'db12', kind: 'rifle', hands: true, hip: HELD.db12, flashSize: 0.34, flash: mkFlash(), square: true, strip: [], ride: { base: 'stock_049', barrels: 'barrels_050', shells: 'shells_052' } }));
-    this.models.get('db12')!.gait = true;
-    // (it came with no pictures, its one paint a bare colour nearly black: lifted as the dark guns are it was still a
-    // black cut-out. Painted a worn gunmetal here, its own paint and nobody else's: the name is Blender's default.)
-    // (As others see it, out in the sky's light, the same paint was nearly white: there it is darker and gives back less of the sky.)
-    for (const o of [this.models.get('db12')!.root, this.models.get('db12')!.world]) o?.traverse((n) => {
-      const mat = (n as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
-      if (!mat?.isMeshStandardMaterial || mat.map || mat.userData.lifted) return;
-      const theirs = o === this.models.get('db12')!.world;
-      mat.userData.lifted = true;
-      mat.color.setScalar(theirs ? 0.07 : 0.17);
-      mat.metalness = theirs ? 0.5 : 0.55;
-      mat.roughness = Math.max(mat.roughness, 0.48);
-      mat.envMapIntensity = theirs ? 0.7 : 1.4;
+    })));
+    job('db12', ['mpa'], ['db12_fp', 'db12'], async () => {
+      this.models.set('db12', await this.packGun({ pack: 'db12', item: 'db12', gun: 'db12', kind: 'rifle', hands: true, hip: HELD.db12, flashSize: 0.34, flash: mkFlash(), square: true, strip: [], ride: { base: 'stock_049', barrels: 'barrels_050', shells: 'shells_052' } }));
+      this.models.get('db12')!.gait = true;
+      // (it came with no pictures, its one paint a bare colour nearly black: lifted as the dark guns are it was still a
+      // black cut-out. Painted a worn gunmetal here, its own paint and nobody else's: the name is Blender's default.)
+      // (As others see it, out in the sky's light, the same paint was nearly white: there it is darker and gives back less of the sky.)
+      for (const o of [this.models.get('db12')!.root, this.models.get('db12')!.world]) o?.traverse((n) => {
+        const mat = (n as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+        if (!mat?.isMeshStandardMaterial || mat.map || mat.userData.lifted) return;
+        const theirs = o === this.models.get('db12')!.world;
+        mat.userData.lifted = true;
+        mat.color.setScalar(theirs ? 0.07 : 0.17);
+        mat.metalness = theirs ? 0.5 : 0.55;
+        mat.roughness = Math.max(mat.roughness, 0.48);
+        mat.envMapIntensity = theirs ? 0.7 : 1.4;
+      });
     });
     const aksRide = { base: 'wpn_body_068', bolt: 'wpn_zatvor_069', trigger: 'wpn_trigger_070', mag: 'wpn_magazine_072' };
-    this.models.set('aks74u', await this.packGun({ pack: 'aks74u', item: 'aks74u', gun: 'aks74u', kind: 'auto', hands: true, hip: HELD.aks74u, flashSize: 0.3, flash: mkFlash(), square: true, strip: [], ride: aksRide, spare: ['wpn_magazine_2_074', aksRide.mag] }));
+    job('aks74u', ['mpa'], ['aks74u_fp', 'aks74u'], async () => this.models.set('aks74u', await this.packGun({ pack: 'aks74u', item: 'aks74u', gun: 'aks74u', kind: 'auto', hands: true, hip: HELD.aks74u, flashSize: 0.3, flash: mkFlash(), square: true, strip: [], ride: aksRide, spare: ['wpn_magazine_2_074', aksRide.mag] })));
     const mp7Ride = { base: 'body_0161', stock: 'stock_0162', foregrip: 'foregrip_0170', mag: 'mag_0167', bolt: 'bolt_handle_0172', trigger: 'trigger_0164', safety: 'fire_switch_0156', silencer: 'silencer_0173', sightF: 'front_scope_0174', sightR: 'back_scope_0175' };
-    const mp7 = await this.packGun({ pack: 'mp7a1', item: 'mp7a1', gun: 'mp7a1', kind: 'auto', hands: true, hip: HELD.mp7a1, flashSize: 0.22, flash: mkFlash(), square: true, strip: ['scope_0177'], ride: mp7Ride });
-    mp7.gait = true;
-    this.models.set('mp7a1', mp7);
+    job('mp7a1', ['mpa'], ['mp7a1_fp', 'mp7a1'], async () => {
+      const mp7 = await this.packGun({ pack: 'mp7a1', item: 'mp7a1', gun: 'mp7a1', kind: 'auto', hands: true, hip: HELD.mp7a1, flashSize: 0.22, flash: mkFlash(), square: true, strip: ['scope_0177'], ride: mp7Ride });
+      mp7.gait = true;
+      this.models.set('mp7a1', mp7);
+    });
     const scorpRide = { base: 'Weapon_0725', bolt: 'Changing_handle_0726', trigger: 'Trigger_0728', safety: 'Firemode_0727', mag: 'Magazine_0730' };
-    const scorpion = await this.packGun({ pack: 'scorpion', item: 'scorpion', gun: 'scorpion', kind: 'auto', hands: true, hip: HELD.scorpion, flashSize: 0.24, flash: mkFlash(), square: true, strip: ['Object_11', 'Object_19'], ride: scorpRide, spare: ['Magazine_2_0732', scorpRide.mag] });
-    // (its own walk and run, and its own look over the gun on I)
-    scorpion.gait = true;
-    this.models.set('scorpion', scorpion);
-    const smgMark = magMark(extractParts(await assets.model('smg')));
+    job('scorpion', ['mpa'], ['scorpion_fp', 'scorpion'], async () => {
+      const scorpion = await this.packGun({ pack: 'scorpion', item: 'scorpion', gun: 'scorpion', kind: 'auto', hands: true, hip: HELD.scorpion, flashSize: 0.24, flash: mkFlash(), square: true, strip: ['Object_11', 'Object_19'], ride: scorpRide, spare: ['Magazine_2_0732', scorpRide.mag] });
+      // (its own walk and run, and its own look over the gun on I)
+      scorpion.gait = true;
+      this.models.set('scorpion', scorpion);
+    });
     const inSmg = async (item: string, gun: string, flashSize: number, more: Record<string, string> = {}) => {
-      const mark = magMark(extractParts(await assets.model(gun)));
+      const smgMark = magMark(await extractPartsSlowly(await assets.model('smg')));
+      const mark = magMark(await extractPartsSlowly(await assets.model(gun)));
       const set = IN_SMG[item];
       const euler = (t?: [number, number, number]) => new THREE.Euler(...(t ?? [0, 0, 0]));
       const m = await this.packGun({
@@ -1889,54 +1979,75 @@ export class Weapons {
       if (m.grips) m.grips.carry = SMG_CARRY.pistol;
       this.models.set(item, m);
     };
-    await inSmg('m9', 'm9', 0.2, { hammer: smgRide.base, trigger: smgRide.base, stopper: smgRide.base });
-    await inSmg('colt', 'colt_1911', 0.22, { hammer: smgRide.base });
-    await inSmg('deagle', 'desert_eagle', 0.3);
-    await inSmg('flare_gun', 'flare_gun', 0.3);
+    job('m9', ['mpa'], ['smg_fp', 'm9'], () => inSmg('m9', 'm9', 0.2, { hammer: smgRide.base, trigger: smgRide.base, stopper: smgRide.base }));
+    job('colt', ['mpa'], ['smg_fp', 'colt_1911'], () => inSmg('colt', 'colt_1911', 0.22, { hammer: smgRide.base }));
+    job('deagle', ['mpa'], ['smg_fp', 'desert_eagle'], () => inSmg('deagle', 'desert_eagle', 0.3));
+    job('flare_gun', ['mpa'], ['smg_fp', 'flare_gun'], () => inSmg('flare_gun', 'flare_gun', 0.3));
     // And the shotgun, in the rifle's hands: every piece of it rides on the rifle's body (nothing
     // on it moves by itself), in place of the rifle and everything on the rifle.
-    this.models.set('benelli', await this.packGun({
+    job('benelli', ['mosin'], ['sniper_fp', 'benelli_m3'], async () => this.models.set('benelli', await this.packGun({
       pack: 'sniper', item: 'benelli', gun: 'benelli_m3', kind: 'rifle', hip: HELD.sniper, flashSize: 0.34, flash: mkFlash(), nudge: NUDGE.benelli,
       strip: ['base', 'scope', 'glass', 'boltrear', 'bolt', 'cheekrest', 'trigger', 'clip', 'bullet', 'silencer'],
       ride: { base: 'base', sight: 'base', silencer: 'base', forend: 'base' },
-    }));
+    })));
     // The Mosin 91/30 (2026-10-19), in the same hands: its bolt on the rifle's, worked by the rifle's own hand, and its
     // round on the body, seen only as it goes in.
     // (its handle is shorter than the rifle's and lower when it is lifted: the hand that works it is brought down onto it)
-    const mosin = await this.packGun({
-      pack: 'sniper', item: 'mosin9130', gun: 'mosin9130', kind: 'rifle', hip: HELD.sniper, flashSize: 0.32, flash: mkFlash(), nudge: NUDGE.mosin9130, boltFed: true,
-      strip: ['base', 'scope', 'glass', 'boltrear', 'bolt', 'cheekrest', 'trigger', 'clip', 'bullet', 'silencer'],
-      ride: { base: 'base', scope: 'base', trigger: 'trigger', bolt: 'bolt', wrap: 'base', bullet: 'base' },
+    job('mosin9130', ['mosin'], ['sniper_fp', 'mosin9130'], async () => {
+      const mosin = await this.packGun({
+        pack: 'sniper', item: 'mosin9130', gun: 'mosin9130', kind: 'rifle', hip: HELD.sniper, flashSize: 0.32, flash: mkFlash(), nudge: NUDGE.mosin9130, boltFed: true,
+        strip: ['base', 'scope', 'glass', 'boltrear', 'bolt', 'cheekrest', 'trigger', 'clip', 'bullet', 'silencer'],
+        ride: { base: 'base', scope: 'base', trigger: 'trigger', bolt: 'bolt', wrap: 'base', bullet: 'base' },
+      });
+      mosin.boltHand = BOLT_HAND.mosin9130;
+      mosin.rig!.reseat('R', 'base', {});
+      this.models.set('mosin9130', mosin);
     });
-    mosin.boltHand = BOLT_HAND.mosin9130;
-    mosin.rig!.reseat('R', 'base', {});
-    this.models.set('mosin9130', mosin);
 
     // The two assault rifles, in the hands that came with the AK. That pack's gun is drawn on its skeleton with
     // the arms: here it is the rifle alone, in the pieces its joints move, each hung on its joint (so that a part
     // can be put on it and taken off, and the AR-15 held in the same hands the same way), and the pack's own
     // drawing of it is put away. Its second magazine, the fresh one of a reload, is left as the pack draws it.
     const akRide = { base: 'PBody_058', bolt: 'Rif_059', safety: 'Safety_061', trigger: 'Trigger_060', mag: 'Pmag_062' };
-    this.models.set('ak', await this.packGun({ pack: 'ak', item: 'ak', gun: 'ak', kind: 'auto', hip: HELD.ak, flashSize: 0.3, flash: mkFlash(), ownArms: true, square: true, strip: ['Object_97', 'Object_99'], ride: akRide, spare: ['Pmag2_063', akRide.mag] }));
-    this.models.set('ar15', await this.packGun({
+    job('ak', ['mpa'], ['ak_fp', 'ak'], async () => this.models.set('ak', await this.packGun({ pack: 'ak', item: 'ak', gun: 'ak', kind: 'auto', hip: HELD.ak, flashSize: 0.3, flash: mkFlash(), ownArms: true, square: true, strip: ['Object_97', 'Object_99'], ride: akRide, spare: ['Pmag2_063', akRide.mag] })));
+    job('ar15', ['mpa'], ['ak_fp', 'ar15'], async () => this.models.set('ar15', await this.packGun({
       pack: 'ak', item: 'ar15', gun: 'ar15', kind: 'auto', hip: HELD.ak, flashSize: 0.28, flash: mkFlash(), ownArms: true, square: true, strip: ['Object_97', 'Object_99'],
       ride: { base: akRide.base, mag: akRide.mag, brake: akRide.base, silencer: akRide.base, sight: akRide.base, foregrip: akRide.base, light: akRide.base },
       spare: ['Pmag2_063', akRide.mag],
-    }));
+    })));
     // (the 9A-91 the same way, its trigger on the AK's; its stock and butt plate on the body, each on its hinge: STOCKS)
-    this.models.set('a91', await this.packGun({
+    job('a91', ['mpa'], ['ak_fp', 'a91'], async () => this.models.set('a91', await this.packGun({
       pack: 'ak', item: 'a91', gun: 'a91', kind: 'auto', hip: HELD.ak, flashSize: 0.26, flash: mkFlash(), ownArms: true, square: true, strip: ['Object_97', 'Object_99'],
       ride: { base: akRide.base, mag: akRide.mag, trigger: akRide.trigger, silencer: akRide.base, stock: akRide.base, butt: akRide.base },
       spare: ['Pmag2_063', akRide.mag],
-    }));
+    })));
 
+    // (the knives and the pitchfork are held in hands of their own once they are made)
+    const dress = async (id: string, m: VmModel) => {
+      const bladeFp = assets.manifest.models.knife_fp;
+      if (KNIVES.includes(id) && bladeFp?.rig && !MELEE_STYLE[id]?.flip) {
+        const rig = new WeaponRig(await assets.gltfOf('knife_fp'), bladeFp.rig, packMaterial);
+        if (this.sleeves) rig.repaint(/arm/i, this.sleeves);
+        m.worn = hangKnife(rig, m.root);
+        m.root = new THREE.Group();
+        m.root.add(rig.root);
+        m.rig = rig;
+        m.hip = HELD.knife;
+      }
+      if (id === 'pitchfork' && assets.manifest.models.pitchfork_fp?.rig) {
+        const f = await this.packGun({ pack: 'pitchfork', item: 'pitchfork', gun: 'pitchfork', kind: 'rifle', hands: true, hip: HELD.pitchfork, flashSize: 0.01, flash: mkFlash(), strip: [], ride: { base: 'pitchfork' } });
+        m.root = f.root;
+        m.rig = f.rig;
+        m.hip = HELD.pitchfork;
+      }
+    };
     // ---- melee weapons: held upright in the right hand
-    for (const id of ['hatchet', 'machete', 'crowbar', 'bat', 'shovel', 'pitchfork', 'hand_saw', 'felling_axe', 'pickaxe', 'hammer', 'stone_hatchet', 'bone_knife', 'sledgehammer', 'fishing_rod', 'stick_rod', ...KNIVES]) {
+    for (const id of ['hatchet', 'machete', 'crowbar', 'bat', 'shovel', 'pitchfork', 'hand_saw', 'felling_axe', 'pickaxe', 'hammer', 'stone_hatchet', 'bone_knife', 'sledgehammer', 'fishing_rod', 'stick_rod', ...KNIVES]) job(id, KNIVES.includes(id) ? ['mosin'] : id === 'pitchfork' ? ['mpa'] : [], [ITEMS[id].model, ...(KNIVES.includes(id) ? ['knife_fp'] : id === 'pitchfork' ? ['pitchfork_fp'] : [])], async () => {
       const def = ITEMS[id];
       const sc = await assets.model(def.model);
       const root = new THREE.Group();
       const body = new THREE.Group();
-      const parts = extractParts(sc);
+      const parts = await extractPartsSlowly(sc);
       const box = new THREE.Box3();
       for (const p of parts) {
         p.geometry.computeBoundingBox();
@@ -1951,7 +2062,7 @@ export class Weapons {
         const mat = plainMaterial(p.material) as THREE.MeshStandardMaterial;
         mat.metalness = Math.min(mat.metalness, 0.45);
         mat.roughness = Math.max(mat.roughness, 0.5);
-        const mesh = new THREE.Mesh(p.geometry, mat);
+        const mesh = new THREE.Mesh(p.geometry, gunLook(mat, 'gun'));
         mesh.position.set(-c.x, -box.min.y, -c.z);
         if (longAxis === 'x') {
           mesh.position.set(-box.min.x, -c.y, -c.z);
@@ -2068,7 +2179,7 @@ export class Weapons {
       const inBody = (h: number) => (rod ? new THREE.Vector3(0, h, 0) : body.worldToLocal(handleAt(h)));
       const rightAt = at ? new THREE.Vector3(0, held, 0) : inBody(held), leftAt = inBody(under);
       const flash = mkFlash();
-      this.models.set(id, {
+      const thing: VmModel = {
         root, kind: 'melee', flash, body, melee: style, rod,
         grips: {
           // (the wrist stands off to the right of the handle and behind it: the palm is what is laid on it)
@@ -2082,33 +2193,10 @@ export class Weapons {
         hip: new THREE.Vector3(...MELEE.hip),
         ads: new THREE.Vector3(MELEE.hip[0] - 0.05, MELEE.hip[1] + 0.025, MELEE.hip[2]),
         muzzle: new THREE.Vector3(),
-      });
-    }
-    // ---- the knives, for whoever holds them: the knife's own pack, hands and all, moved by its own animation (see
-    // BLADE), its own knife taken out and ours hung where it held it (each of the four knives, the karambit too: the
-    // owner, 2026-10-25, "high quality knives"). What was made of each just above is still what everybody else sees in
-    // its holder's fist. The pack's arms are the sniper's arms under another paint: they are drawn in the one pair of
-    // sleeves and gloves every gun of that maker's is drawn in, which are the ones on a hatchet too.
-    const bladeFp = assets.manifest.models.knife_fp;
-    for (const id of KNIVES) {
-      const m = this.models.get(id);
-      if (!m || !bladeFp?.rig || MELEE_STYLE[id]?.flip) continue;
-      const rig = new WeaponRig(await assets.gltfOf('knife_fp'), bladeFp.rig, packMaterial);
-      if (this.sleeves) rig.repaint(/arm/i, this.sleeves);
-      m.worn = hangKnife(rig, m.root);
-      m.root = new THREE.Group();
-      m.root.add(rig.root);
-      m.rig = rig;
-      m.hip = HELD.knife;
-    }
-    // ---- the pitchfork, for whoever holds it: its pack's movements in our own arms, the fork hung on its node
-    const fork = this.models.get('pitchfork');
-    if (fork && assets.manifest.models.pitchfork_fp?.rig) {
-      const m = await this.packGun({ pack: 'pitchfork', item: 'pitchfork', gun: 'pitchfork', kind: 'rifle', hands: true, hip: HELD.pitchfork, flashSize: 0.01, flash: mkFlash(), strip: [], ride: { base: 'pitchfork' } });
-      fork.root = m.root;
-      fork.rig = m.rig;
-      fork.hip = HELD.pitchfork;
-    }
+      };
+      await dress(id, thing);
+      this.models.set(id, thing);
+    });
   }
 
   /**
@@ -2167,13 +2255,13 @@ export class Weapons {
       if (this.sleevesOwn) rig.repaint(/arm/i, this.sleevesOwn);
       else if (sleeves) this.sleevesOwn = sleeves;
     } else if (this.sleeves) rig.repaint(/arm/i, this.sleeves);
-    else if (sleeves) this.sleeves = sleeves;
+    else if (sleeves && !o.hands) this.sleeves = sleeves;
     // (the owner, 2026-10-17: "the hands should not change depending on the gun")
     if (o.hands) rig.wear(await assets.gltfOf('smg_fp'), assets.manifest.models.smg_fp.rig!, HELD.smg.clone().sub(o.hip), SMG_SHOULDERS, o.hip, (m) => this.sleevesOwn ?? packMaterial(m));
     const aloneId = o.gun ?? o.pack;
     const holds = assets.manifest.models[aloneId].holds!;
     // the gun alone (x along the barrel, y up): what is seen of it in everybody else's hands
-    const alone = extractParts(await assets.model(aloneId));
+    const alone = await extractPartsSlowly(await assets.model(aloneId));
     const world = new THREE.Group();
     world.rotation.y = Math.PI / 2;
     const span = new THREE.Box3();
@@ -2285,7 +2373,7 @@ export class Weapons {
       const rearTop = topAt(xr, 0.009), muzzleTop = topAt(xf, 0.006);
       if (Number.isFinite(muzzleTop) && Number.isFinite(rearTop)) {
         const line = Math.max(rearTop + 0.0085, muzzleTop + 0.011);
-        const steel = new THREE.MeshStandardMaterial({ color: 0x17181a, metalness: 0.8, roughness: 0.5 });
+        const steel = gunLook(new THREE.MeshStandardMaterial({ color: 0x232426, metalness: 0.8, roughness: 0.5 }), 'gun');
         const block = (w: number, h: number, d: number, x: number, y0: number, z: number) => {
           const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), steel);
           mesh.position.set(x, y0 + h / 2, z);
@@ -2317,7 +2405,7 @@ export class Weapons {
     }
     let suppressor: THREE.Object3D | undefined;
     if (o.kind === 'pistol' || ITEMS.suppressor_9.attach!.fits.includes(o.item)) {
-      const steel = new THREE.MeshStandardMaterial({ color: 0x1c1d1f, metalness: 0.85, roughness: 0.55 });
+      const steel = gunLook(new THREE.MeshStandardMaterial({ color: 0x232426, metalness: 0.85, roughness: 0.55 }), 'gun');
       const far = new THREE.Mesh(suppressorGeometry(), steel);
       far.name = 'suppressor';
       far.position.copy(mouth);
@@ -2426,7 +2514,7 @@ export class Weapons {
       const make = async () => {
         const obj = new THREE.Group();
         obj.name = name;
-        for (const p of modelId === 'holo' ? await holoParts() : extractParts(await assets.model(modelId), only ? (n) => only.test(n) : undefined)) {
+        for (const p of modelId === 'holo' ? await holoParts() : await extractPartsSlowly(await assets.model(modelId), only ? (n) => only.test(n) : undefined)) {
           const reticle = /crosshair/i.test((p.material as THREE.Material).name);
           const mesh = new THREE.Mesh(p.geometry, reticle ? reticleMaterial(p.material) : modelId === RED_DOT && (p.material as THREE.Material).transparent ? dotGlass() : packMaterial(p.material));
           mesh.name = reticle ? 'reticle' : name;
@@ -2821,15 +2909,23 @@ export class Weapons {
     return m;
   }
 
-  /** Compile every viewmodel shader up front so the first equip / first shot never stalls. */
-  precompile(compile: (scene: THREE.Scene, camera: THREE.Camera) => void) {
+  /** a gun and the hands given the light of the place and one another's shadow, when it is here */
+  dressLight(id?: string) {
+    for (const [k, m] of this.models) if (!id || k === id) shadeEachOther(m.root);
+    shadeEachOther(this.vmScene);
+  }
+
+  /** Its shaders asked for up front, so that the first time it is in the hands and the first shot never stall. */
+  precompile(id: string, compile: (scene: THREE.Scene, camera: THREE.Camera) => void) {
     const added: THREE.Object3D[] = [];
-    for (const m of this.models.values()) {
+    const m = this.models.get(id);
+    if (m) {
       if (!m.root.parent) {
         this.vmRoot.add(m.root);
         added.push(m.root);
       }
     }
+    this.dressLight(id);
     const hidden: THREE.Object3D[] = [];
     this.vmScene.traverse((o) => {
       if (!o.visible) {
@@ -2857,6 +2953,7 @@ export class Weapons {
     const out: THREE.Object3D[] = [];
     for (const [id, fitted] of list) {
       const m = this.models.get(id);
+      if (this.unbuilt(id)) void this.need([id]);
       if (m?.kind === 'melee') {
         // A thing to hit with is drawn standing on its handle, and a gun lying along its barrel: laid along the
         // same line as a gun, about its own middle, it is slung as a gun is (left as it stands, it stuck straight
@@ -2884,7 +2981,7 @@ export class Weapons {
 
   /** a pack's gun alone, with the pieces that go with what is fitted to it */
   private dressed(m: VmModel, id: string, mods: string[]): THREE.Object3D {
-    const c = m.world!.clone();
+    const c = gunInWorld(m.world!, (p) => this.atmo.register(p)).clone();
     // (Plain sights are put away under the sight that stands where they do. A piece that is a thing of its own out
     // of another model, a drum or a suppressor or a long magazine, is named for that thing and is there when it is
     // fitted: it was asked of the gun's own pieces, which know nothing of it, and every AK anybody was seen
@@ -2931,7 +3028,7 @@ export class Weapons {
     const c = src.clone();
     m.rod?.straighten(c);
     [m.scope, m.wrap, m.suppressor, m.mag].forEach((o, i) => o && (o.visible = !!wasVisible[i]));
-    return c;
+    return gunInWorld(c, (p) => this.atmo.register(p));
   }
 
   /**
@@ -3092,6 +3189,7 @@ export class Weapons {
       this.currentItem = next;
       this.going = undefined;
       this.current = next ? this.models.get(next.id) ?? null : null;
+      if (next && this.unbuilt(next.id)) void this.need([next.id]);
       if (this.current) {
         wearFinish(this.current.worn ?? this.current.root, next!.id, finishOn(next));
         this.vmRoot.add(this.current.root);
@@ -3122,6 +3220,7 @@ export class Weapons {
     if (item !== this.currentItem && !(this.action && (item === this.going || item === this.wanted))) {
       if (this.current) this.vmRoot.remove(this.current.root);
       this.current = item ? this.models.get(item.id) ?? null : null;
+      if (item && this.unbuilt(item.id)) void this.need([item.id]);
       this.currentItem = item;
       if (this.current) this.vmRoot.add(this.current.root);
       this.action = null;
@@ -3564,6 +3663,7 @@ export class Weapons {
     this.kick.v.y += (big ? 0.25 : 0.4) * own;
     this.kickRot.v.x += (big ? 9 : kind === 'auto' ? 5.5 : 7) * own;
     this.kickRot.v.z += (Math.random() - 0.5) * (big ? 3 : 2) * own;
+    this.kickRot.v.y += (Math.random() - 0.5) * (big ? 6 : 4) * own;
     // (the light and the smoke of it are in the world: they come from where the barrel's end is seen to be)
     const flash = side === 'L' && m.twin ? m.twin.flash : m.flash;
     const muzzleWorld = flash.root.parent
@@ -3578,8 +3678,8 @@ export class Weapons {
     // eye, nothing was to be seen through irons or glass.) Less of it down the sights, less again quieted, and a
     // string held open gives a puff to every other shot after its first two. It comes from the end of the can.
     const ahead = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
-    const thin = gun?.auto && this.burst > 2 && this.burst % 2 === 0 ? 0 : (suppressed ? 0.3 : 0.8) * (gun?.auto ? 0.4 : 1) * THREE.MathUtils.lerp(1, 0.5, this.adsT);
-    this.fx.muzzle(suppressed ? muzzleWorld.addScaledVector(ahead, kind === 'pistol' ? 0.13 : 0.19) : muzzleWorld, ahead, big || kind === 'auto', suppressed, 0, thin);
+    const thin = gun?.auto && this.burst > 2 && this.burst % 2 === 0 ? 0 : (suppressed ? 0.3 : kind === 'pistol' ? 0.45 : 0.8) * (gun?.auto ? 0.4 : 1) * THREE.MathUtils.lerp(1, 0.5, this.adsT);
+    this.fx.muzzle(suppressed ? muzzleWorld.addScaledVector(ahead, kind === 'pistol' ? 0.13 : 0.19) : muzzleWorld, ahead, big || kind === 'auto', suppressed, 0, thin, 1 - this.sunVis * Math.min(1, this.atmo.sunNow / 3.4));
     audio.gunshot(kind === 'auto' ? 'rifle' : kind, undefined, 0, kind === 'auto', suppressed, VOICE[item.id], VOICE[item.id]?.subsonic ? 0 : crackOf(v0));
 
     // (a pair: the hand that fired takes the shot by itself, at the pace of one gun of the two)
@@ -3604,12 +3704,21 @@ export class Weapons {
       this.slideKick = 1;
       // (a pack throws its own case)
       if (!m.rig || m.brass) this.eject(m, kind === 'rifle');
-      if (!NO_CASE.has(item.id)) audio.shellDrop();
+      if (!NO_CASE.has(item.id)) {
+        audio.shellDrop();
+        this.dropCase(camera, !/^ammo_(9mm|45|50)$/.test(ITEMS[item.id]?.weapon?.ammo ?? ''));
+      }
       if ((item.loaded ?? 0) === 0) this.dry.add(item);
     }
   }
 
   private slideKick = 0;
+  /** the case of one's own shot, on the ground beside one a moment later (see Cases): out of the action, up and to the right */
+  private dropCase(camera: THREE.Camera, long: boolean) {
+    const q = camera.quaternion, up = new THREE.Vector3(0, 1, 0), right = new THREE.Vector3(1, 0, 0).applyQuaternion(q), ahead = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
+    const at = new THREE.Vector3().copy(camera.position).addScaledVector(right, 0.2).addScaledVector(ahead, 0.35).addScaledVector(up, -0.15);
+    this.fx.cases.throw(at, right.multiplyScalar(1.3 + Math.random() * 0.9).addScaledVector(up, 1.2 + Math.random() * 0.7).addScaledVector(ahead, Math.random() * 0.5 - 0.15), long, 0.22);
+  }
   /**
    * How a bare fist is made and how the two are held up (the left's mirrored): which way the
    * hand runs and the palm faces, in the eye's space, and how far each finger and each of
@@ -3632,12 +3741,12 @@ export class Weapons {
 
   // spent cases: thrown out of the action to the right, seen for the half second it takes them to leave the picture
   private brass: { mesh: THREE.Mesh; v: THREE.Vector3; spin: THREE.Vector3; life: number }[] = [];
-  private brassGeo: Record<'short' | 'long', THREE.CylinderGeometry> | null = null;
+  private brassGeo: Record<'short' | 'long', THREE.BufferGeometry> | null = null;
   private brassMat: THREE.MeshStandardMaterial | null = null;
 
   private eject(m: VmModel, long: boolean) {
-    this.brassGeo ??= { short: new THREE.CylinderGeometry(0.0048, 0.0048, 0.019, 8), long: new THREE.CylinderGeometry(0.0061, 0.0061, 0.053, 8) };
-    this.brassMat ??= new THREE.MeshStandardMaterial({ color: 0xb8923e, metalness: 0.85, roughness: 0.36 });
+    this.brassGeo ??= { short: caseShape(false), long: caseShape(true) };
+    this.brassMat ??= gunLook(new THREE.MeshStandardMaterial({ color: 0xb8923e, metalness: 0.95, roughness: 0.3 }), 'gun');
     let b = this.brass.find((x) => x.life <= 0);
     if (!b) {
       if (this.brass.length >= 8) return;
@@ -3647,10 +3756,11 @@ export class Weapons {
     }
     b.mesh.geometry = long ? this.brassGeo.long : this.brassGeo.short;
     // the port is on top of the action, a hand's width behind the weapon's middle
-    b.mesh.position.copy(m.root.position).add(_toCam.set(0.012, long ? 0.062 : 0.068, long ? 0.2 : 0.05).applyEuler(m.root.rotation));
+    b.mesh.position.copy(m.root.position).add(_toCam.set(0.012 + 0.02 * this.adsT, (long ? 0.062 : 0.068) - 0.02 * this.adsT, (long ? 0.2 : 0.05) - (long ? 0.3 : 0.12) * this.adsT).applyEuler(m.root.rotation));
     b.mesh.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
     // up and out to the right, slow enough to be seen leaving
-    b.v.set(0.4 + Math.random() * 0.35, 1.0 + Math.random() * 0.5, -0.15 + Math.random() * 0.25);
+    // (down the sights the port is under the eye: one went up past it as big as a barrel, across the target)
+    b.v.set(0.4 + Math.random() * 0.35 + this.adsT * 0.9, (1.0 + Math.random() * 0.5) * (1 - 0.65 * this.adsT), -0.15 + Math.random() * 0.25 - this.adsT * 0.35);
     b.spin.set(8 + Math.random() * 14, Math.random() * 10, 6 + Math.random() * 12);
     b.life = 0.7;
     this.vmRoot.add(b.mesh);
@@ -4503,7 +4613,23 @@ export class Weapons {
     // (the hands and the gun are lit by the hour's light as the world is, and by what is over the eye)
     this.sunLight.intensity = this.atmo.sunNow * this.sunVis;
     this.sunLight.color.copy(this.atmo.sunTint);
+    aimHandShadow(this.sunLight, this.atmo.sunDir, camera.quaternion);
+    this.resting.step(dt, 0.5 * Math.min(1, this.breath.winded));
     this.vmScene.environmentIntensity = this.atmo.skyNow * this.skyVis;
+    // (and what the shading of a gun is told of the place: the sun, how open the sky is, what comes up off the ground)
+    GUN_LIGHT.uGunSun.value.copy(this.atmo.sunDir);
+    GUN_LIGHT.uGunSunNow.value.copy(this.atmo.sunTint).multiplyScalar(this.sunLight.intensity);
+    GUN_LIGHT.uGunSky.value = this.vmScene.environmentIntensity;
+    groundGlow(GUN_LIGHT.uGunGround.value, this.fx.groundKind(eye.x, eye.z), this.sunLight, this.atmo.sunDir.y, this.vmScene.environmentIntensity, dt);
+    // (and the shot's own light, on the hands and the gun it comes from)
+    const lit = m?.twin && m.twin.flash.glow > m.flash.glow ? m.twin.flash : m?.flash;
+    GUN_LIGHT.uGunFlash.value.setRGB(0, 0, 0);
+    if (lit && lit.glow > 0 && lit.root.parent) {
+      // (in full sun it is hardly to be seen on them; indoors and at night it is all the light there is)
+      const dark = 1 - this.sunVis * Math.min(1, this.atmo.sunNow / 3.4);
+      GUN_LIGHT.uGunFlash.value.copy(lit.light).multiplyScalar(0.05 + 0.4 * dark * dark);
+      this.vmCamera.worldToLocal(lit.root.getWorldPosition(GUN_LIGHT.uGunFlashAt.value));
+    }
     // (and by the lamps about: down a bunker there is no other light on them)
     const glow = Math.max(this.lampSpill.r, this.lampSpill.g, this.lampSpill.b);
     this.handLamp.intensity = Math.min(2.6, glow * 4.2);
@@ -4566,21 +4692,42 @@ export class Weapons {
     // (a pack with a walk of its own drawn: most of the swing is that, and only a little of this is laid over it)
     const amp = p.movingSmooth * (p.grounded ? 1 : 0) * (1 - ads * 0.8) * (m.gait ? 0.35 : 1);
     const ph = p.bobPhase;
-    pos.x += Math.cos(ph) * 0.012 * amp;
-    pos.y += -Math.abs(Math.sin(ph)) * 0.014 * amp;
-    rot.z += Math.cos(ph) * 0.02 * amp;
-    // idle breathing
-    pos.y += Math.sin(this.time * 1.6) * 0.0018 * (1 - ads);
+    // (and no two steps the same: each a little longer, softer or more to one side than the last)
+    const step = 1 + 0.28 * wander(ph / Math.PI, 21), side = 0.004 * wander(ph / (Math.PI * 1.7), 22);
+    pos.x += (Math.cos(ph) * 0.012 * step + side) * amp;
+    pos.y += -Math.abs(Math.sin(ph)) * 0.014 * step * amp;
+    rot.z += (Math.cos(ph) * 0.02 * step - side * 3) * amp;
+    // (and the muzzle dips as a foot comes down, a moment behind the hands)
+    rot.x += Math.sin(ph * 2 - 0.7) * 0.007 * step * amp * (1 - ads);
+    // standing: the breath and the hands' own wander, none of it left at the sights (there the aim itself moves)
+    const rest = (1 - ads) * (1 - 0.6 * amp);
+    pos.addScaledVector(this.resting.pos, rest);
+    rot.x += this.resting.rot.x * rest;
+    rot.y += this.resting.rot.y * rest;
+    rot.z += this.resting.rot.z * rest;
     // sprint pose
     // (a pack with a run of its own drawn carries the gun as that has it)
     const sp = m.gait ? 0 : this.sprintT;
-    pos.add(new THREE.Vector3(0.04, -0.06, 0.04).multiplyScalar(sp));
-    rot.x += -0.25 * sp;
-    rot.y += 0.65 * sp;
-    rot.z += 0.35 * sp;
+    pos.addScaledVector(RUN_CARRY.at, sp);
+    rot.x += RUN_CARRY.turn[0] * sp;
+    rot.y += RUN_CARRY.turn[1] * sp;
+    rot.z += RUN_CARRY.turn[2] * sp;
+    // (and it is thrown from side to side with the arms at every stride, down as each foot lands and turning as it goes:
+    // it was carried up there as still as if it were nailed to the eye)
+    const run = sp * amp;
+    pos.x += Math.cos(ph) * 0.02 * step * run;
+    pos.y += (Math.sin(ph * 2 - 0.5) * 0.013 - 0.006) * step * run;
+    pos.z += Math.sin(ph * 2 + 0.6) * 0.008 * run;
+    rot.x += Math.sin(ph * 2 - 1.1) * 0.03 * step * run;
+    rot.y += Math.cos(ph - 0.35) * 0.055 * step * run;
+    rot.z += Math.cos(ph - 0.2) * 0.05 * step * run;
     // sway
     rot.y += sw.x * trail;
     rot.x += sw.y * trail;
+    // (from the hip its weight is seen as well: it rolls into a turn and is left behind by a hand's breadth, by how heavy it is)
+    rot.z += sw.x * trail * (0.35 + 0.4 * heft) * (1 - ads);
+    pos.x += sw.x * (0.12 + 0.16 * heft) * (1 - ads);
+    pos.y -= sw.y * (0.08 + 0.1 * heft) * (1 - ads);
     // sidestepping: the gun rolls and trails a little behind the move
     rot.z += p.strafe * -0.045 * (1 - ads * 0.6);
     pos.x += p.strafe * -0.006 * (1 - ads);
@@ -4780,6 +4927,8 @@ export class Weapons {
     pos.y += kick.y * 0.02;
     rot.x += kr.x * 0.012;
     rot.z += kr.z * 0.01;
+    // (and off to a side, a different one each shot, while it is not at the eye)
+    rot.y += kr.y * 0.01 * (1 - ads);
 
     // coming back up after using an item
     pos.y -= this.lowerT * 0.35;
@@ -4864,7 +5013,7 @@ export class Weapons {
     // straight line back once a second (the pistol tips seven degrees and comes back two
     // centimetres: it rocked like a chair). Its first half is the way out, so a part of that,
     // eased in and out over a few seconds, is the same movement at a size and a pace to live with.
-    else if (rig.has('idle')) rig.pose('idle', 0.5 * IDLE.part * (0.5 - 0.5 * Math.cos((this.time * Math.PI * 2) / IDLE.every)) * (1 - this.adsT));
+    else if (rig.has('idle')) rig.pose('idle', 0.5 * IDLE.part * Math.min(1, this.resting.full) * (1 - this.adsT));
     else rig.rest();
     // Carried: the pack's own walk under it, and its own run when the legs run (each drawn by itself, a stride to
     // a turn of it: they are mixed over whatever it stands in, by how much the legs are doing of each).
