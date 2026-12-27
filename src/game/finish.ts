@@ -240,8 +240,12 @@ function plated(m: THREE.Material, f: Finish, gun: string, picture = false, scal
   // scene, plain: see plainMaterial in weapons.ts)
   if (s.defines?.USE_CSM && world) world.register(c, patch, tag);
   else {
-    const was = s.customProgramCacheKey();
-    c.onBeforeCompile = patch;
+    // (over what the gun is shaded with already: see gun-look.ts)
+    const was = s.customProgramCacheKey(), look = s.onBeforeCompile;
+    c.onBeforeCompile = (sh, r) => {
+      look.call(s, sh, r);
+      patch(sh);
+    };
     c.customProgramCacheKey = () => `${was}|${tag}`;
   }
   made.set(key, (p = c));

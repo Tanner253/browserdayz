@@ -18,7 +18,9 @@ import type { Atmosphere } from '../world/atmosphere';
 import type { Player } from './player';
 import type { Effects } from './effects';
 import { MuzzleFlash, muzzleArt } from './muzzle';
-import { WeaponRig, liftPack } from './rig';
+import { WeaponRig, gunInWorld, gunStuff } from './rig';
+import { Breath, aimHandShadow, caseShape, groundGlow, handShadow, shadeEachOther, wander } from './weapon-feel';
+import { GUN_LIGHT, gunLook } from './gun-look';
 import { type Curl, FPArms, type Grips, type HandGrip, mixCurl } from './arms';
 import type { Look } from './look';
 import { MAX_STAMINA } from '../net/protocol';
@@ -1342,6 +1344,11 @@ const VOICE: Record<string, Voice> = {
  * guns an Uzi's (the owner, 2026-10-17: "the uzi reload can be applied to both submachine guns") */
 const HANDLED: Record<string, 'ak' | 'ar' | 'uzi'> = { ak: 'ak', a91: 'ak', ar15: 'ar', mpa: 'uzi', scorpion: 'uzi', mp7a1: 'uzi', dual_smg: 'uzi', dual_mac10: 'uzi' };
 /** guns that throw no case as they fire: a revolving launcher, and shotguns broken open to be emptied */
+/**
+ * How a gun is carried at a run where its pack has no run of its own: across the chest, low, its muzzle to the left. (It
+ * was turned down out of the picture: whoever ran had nothing in their hands but a foresight in the corner.)
+ */
+const RUN_CARRY = { at: new THREE.Vector3(0.02, -0.02, 0.02), turn: [0.08, 0.7, 0.3] };
 const NO_CASE = new Set(['flare_gun', 'm32', 'db12', 'dual_sawnoff']);
 
 /** The lit mark of a holographic sight: its own light, whatever the hour, drawn over whatever is behind the glass. */
@@ -1434,14 +1441,15 @@ function frontOf(obj: THREE.Object3D, within = 0.01): THREE.Vector3 | null {
 }
 
 /** how long the flame at the muzzle is, metres */
-const FLAME: Record<GunKind, number> = { pistol: 0.2, rifle: 0.42, auto: 0.3 };
+const FLAME: Record<GunKind, number> = { pistol: 0.25, rifle: 0.58, auto: 0.43 };
 
-/** A pack gun standing in the hands: how much of the pack's own idle sway is used, and seconds to a breath. */
-const IDLE = { part: 0.22, every: 4.4 };
+/** A pack gun standing in the hands: how much of the pack's own idle sway a full breath uses (see Breath). */
+const IDLE = { part: 0.22 };
 
 /** Clone a glTF material for the viewmodel scene (no CSM, no shared shader hooks). */
 function plainMaterial(m: THREE.Material): THREE.Material {
-  const c = m.clone() as THREE.MeshStandardMaterial;
+  // (what a pack calls a physical paint has nothing of one but the name, and would be a shader more)
+  const c = (m as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial ? new THREE.MeshStandardMaterial().copy(m as THREE.MeshStandardMaterial) : (m.clone() as THREE.MeshStandardMaterial);
   if (c.defines) {
     delete c.defines.USE_CSM;
     delete c.defines.CSM_CASCADES;
@@ -1453,8 +1461,8 @@ function plainMaterial(m: THREE.Material): THREE.Material {
   return c;
 }
 
-/** a weapon pack's material for the hands' own scene: plain, and lifted out of the dark (see liftPack) */
-const packMaterial = (m: THREE.Material) => liftPack(plainMaterial(m));
+/** a weapon pack's material for the hands' own scene, drawn as what it is made of (gunStuff) */
+const packMaterial = (m: THREE.Material) => gunStuff(plainMaterial(m));
 
 /**
  * The holographic sight, for a gun that has none of its own: the shotgun's, taken off it. (The pistols had
@@ -1518,6 +1526,8 @@ export class Weapons {
   private kick = new Spring(210, 19);
   private kickRot = new Spring(170, 15);
   private sway = new Spring(120, 14);
+  /** what the hands do of themselves, standing still */
+  private resting = new Breath();
   private aimRecoil = new Spring(90, 13);
   /** how the aim comes back from a shot: a spring this near to dead-beat, which a push of v gets `RECOIL.peak` v / w out of before it turns (w its own rate) */
   private static RECOIL = { damp: 0.68, peak: 0.466 };
@@ -1747,6 +1757,7 @@ export class Weapons {
     this.sunLight = new THREE.DirectionalLight(atmo.sunColor, atmo.sunIntensity);
     this.sunLight.position.copy(atmo.sunDir).multiplyScalar(10);
     vmScene.add(this.sunLight);
+    handShadow(this.sunLight, vmScene);
     this.handLamp = new THREE.DirectionalLight(0xffffff, 0);
     vmScene.add(this.handLamp);
   }
@@ -2028,7 +2039,7 @@ export class Weapons {
         const mat = plainMaterial(p.material) as THREE.MeshStandardMaterial;
         mat.metalness = Math.min(mat.metalness, 0.45);
         mat.roughness = Math.max(mat.roughness, 0.5);
-        const mesh = new THREE.Mesh(p.geometry, mat);
+        const mesh = new THREE.Mesh(p.geometry, gunLook(mat, 'gun'));
         mesh.position.set(-c.x, -box.min.y, -c.z);
         if (longAxis === 'x') {
           mesh.position.set(-box.min.x, -c.y, -c.z);
@@ -2338,7 +2349,7 @@ export class Weapons {
       const rearTop = topAt(xr, 0.009), muzzleTop = topAt(xf, 0.006);
       if (Number.isFinite(muzzleTop) && Number.isFinite(rearTop)) {
         const line = Math.max(rearTop + 0.0085, muzzleTop + 0.011);
-        const steel = new THREE.MeshStandardMaterial({ color: 0x17181a, metalness: 0.8, roughness: 0.5 });
+        const steel = gunLook(new THREE.MeshStandardMaterial({ color: 0x232426, metalness: 0.8, roughness: 0.5 }), 'gun');
         const block = (w: number, h: number, d: number, x: number, y0: number, z: number) => {
           const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), steel);
           mesh.position.set(x, y0 + h / 2, z);
@@ -2370,7 +2381,7 @@ export class Weapons {
     }
     let suppressor: THREE.Object3D | undefined;
     if (o.kind === 'pistol' || ITEMS.suppressor_9.attach!.fits.includes(o.item)) {
-      const steel = new THREE.MeshStandardMaterial({ color: 0x1c1d1f, metalness: 0.85, roughness: 0.55 });
+      const steel = gunLook(new THREE.MeshStandardMaterial({ color: 0x232426, metalness: 0.85, roughness: 0.55 }), 'gun');
       const far = new THREE.Mesh(suppressorGeometry(), steel);
       far.name = 'suppressor';
       far.position.copy(mouth);
@@ -2874,6 +2885,12 @@ export class Weapons {
     return m;
   }
 
+  /** a gun and the hands given the light of the place and one another's shadow, when it is here */
+  dressLight(id?: string) {
+    for (const [k, m] of this.models) if (!id || k === id) shadeEachOther(m.root);
+    shadeEachOther(this.vmScene);
+  }
+
   /** Its shaders asked for up front, so that the first time it is in the hands and the first shot never stall. */
   precompile(id: string, compile: (scene: THREE.Scene, camera: THREE.Camera) => void) {
     const added: THREE.Object3D[] = [];
@@ -2884,6 +2901,7 @@ export class Weapons {
         added.push(m.root);
       }
     }
+    this.dressLight(id);
     const hidden: THREE.Object3D[] = [];
     this.vmScene.traverse((o) => {
       if (!o.visible) {
@@ -2939,7 +2957,7 @@ export class Weapons {
 
   /** a pack's gun alone, with the pieces that go with what is fitted to it */
   private dressed(m: VmModel, id: string, mods: string[]): THREE.Object3D {
-    const c = m.world!.clone();
+    const c = gunInWorld(m.world!, (p) => this.atmo.register(p)).clone();
     // (Plain sights are put away under the sight that stands where they do. A piece that is a thing of its own out
     // of another model, a drum or a suppressor or a long magazine, is named for that thing and is there when it is
     // fitted: it was asked of the gun's own pieces, which know nothing of it, and every AK anybody was seen
@@ -2985,7 +3003,7 @@ export class Weapons {
     if (m.mag) m.mag.visible = true;
     const c = src.clone();
     [m.scope, m.wrap, m.suppressor, m.mag].forEach((o, i) => o && (o.visible = !!wasVisible[i]));
-    return c;
+    return gunInWorld(c, (p) => this.atmo.register(p));
   }
 
   /**
@@ -3620,6 +3638,7 @@ export class Weapons {
     this.kick.v.y += (big ? 0.25 : 0.4) * own;
     this.kickRot.v.x += (big ? 9 : kind === 'auto' ? 5.5 : 7) * own;
     this.kickRot.v.z += (Math.random() - 0.5) * (big ? 3 : 2) * own;
+    this.kickRot.v.y += (Math.random() - 0.5) * (big ? 6 : 4) * own;
     // (the light and the smoke of it are in the world: they come from where the barrel's end is seen to be)
     const flash = side === 'L' && m.twin ? m.twin.flash : m.flash;
     const muzzleWorld = flash.root.parent
@@ -3634,8 +3653,8 @@ export class Weapons {
     // eye, nothing was to be seen through irons or glass.) Less of it down the sights, less again quieted, and a
     // string held open gives a puff to every other shot after its first two. It comes from the end of the can.
     const ahead = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
-    const thin = gun?.auto && this.burst > 2 && this.burst % 2 === 0 ? 0 : (suppressed ? 0.3 : 0.8) * (gun?.auto ? 0.4 : 1) * THREE.MathUtils.lerp(1, 0.5, this.adsT);
-    this.fx.muzzle(suppressed ? muzzleWorld.addScaledVector(ahead, kind === 'pistol' ? 0.13 : 0.19) : muzzleWorld, ahead, big || kind === 'auto', suppressed, 0, thin);
+    const thin = gun?.auto && this.burst > 2 && this.burst % 2 === 0 ? 0 : (suppressed ? 0.3 : kind === 'pistol' ? 0.45 : 0.8) * (gun?.auto ? 0.4 : 1) * THREE.MathUtils.lerp(1, 0.5, this.adsT);
+    this.fx.muzzle(suppressed ? muzzleWorld.addScaledVector(ahead, kind === 'pistol' ? 0.13 : 0.19) : muzzleWorld, ahead, big || kind === 'auto', suppressed, 0, thin, 1 - this.sunVis * Math.min(1, this.atmo.sunNow / 3.4));
     audio.gunshot(kind === 'auto' ? 'rifle' : kind, undefined, 0, kind === 'auto', suppressed, VOICE[item.id], VOICE[item.id]?.subsonic ? 0 : crackOf(v0));
 
     // (a pair: the hand that fired takes the shot by itself, at the pace of one gun of the two)
@@ -3660,12 +3679,21 @@ export class Weapons {
       this.slideKick = 1;
       // (a pack throws its own case)
       if (!m.rig || m.brass) this.eject(m, kind === 'rifle');
-      if (!NO_CASE.has(item.id)) audio.shellDrop();
+      if (!NO_CASE.has(item.id)) {
+        audio.shellDrop();
+        this.dropCase(camera, !/^ammo_(9mm|45|50)$/.test(ITEMS[item.id]?.weapon?.ammo ?? ''));
+      }
       if ((item.loaded ?? 0) === 0) this.dry.add(item);
     }
   }
 
   private slideKick = 0;
+  /** the case of one's own shot, on the ground beside one a moment later (see Cases): out of the action, up and to the right */
+  private dropCase(camera: THREE.Camera, long: boolean) {
+    const q = camera.quaternion, up = new THREE.Vector3(0, 1, 0), right = new THREE.Vector3(1, 0, 0).applyQuaternion(q), ahead = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
+    const at = new THREE.Vector3().copy(camera.position).addScaledVector(right, 0.2).addScaledVector(ahead, 0.35).addScaledVector(up, -0.15);
+    this.fx.cases.throw(at, right.multiplyScalar(1.3 + Math.random() * 0.9).addScaledVector(up, 1.2 + Math.random() * 0.7).addScaledVector(ahead, Math.random() * 0.5 - 0.15), long, 0.22);
+  }
   /**
    * How a bare fist is made and how the two are held up (the left's mirrored): which way the
    * hand runs and the palm faces, in the eye's space, and how far each finger and each of
@@ -3688,12 +3716,12 @@ export class Weapons {
 
   // spent cases: thrown out of the action to the right, seen for the half second it takes them to leave the picture
   private brass: { mesh: THREE.Mesh; v: THREE.Vector3; spin: THREE.Vector3; life: number }[] = [];
-  private brassGeo: Record<'short' | 'long', THREE.CylinderGeometry> | null = null;
+  private brassGeo: Record<'short' | 'long', THREE.BufferGeometry> | null = null;
   private brassMat: THREE.MeshStandardMaterial | null = null;
 
   private eject(m: VmModel, long: boolean) {
-    this.brassGeo ??= { short: new THREE.CylinderGeometry(0.0048, 0.0048, 0.019, 8), long: new THREE.CylinderGeometry(0.0061, 0.0061, 0.053, 8) };
-    this.brassMat ??= new THREE.MeshStandardMaterial({ color: 0xb8923e, metalness: 0.85, roughness: 0.36 });
+    this.brassGeo ??= { short: caseShape(false), long: caseShape(true) };
+    this.brassMat ??= gunLook(new THREE.MeshStandardMaterial({ color: 0xb8923e, metalness: 0.95, roughness: 0.3 }), 'gun');
     let b = this.brass.find((x) => x.life <= 0);
     if (!b) {
       if (this.brass.length >= 8) return;
@@ -3703,10 +3731,11 @@ export class Weapons {
     }
     b.mesh.geometry = long ? this.brassGeo.long : this.brassGeo.short;
     // the port is on top of the action, a hand's width behind the weapon's middle
-    b.mesh.position.copy(m.root.position).add(_toCam.set(0.012, long ? 0.062 : 0.068, long ? 0.2 : 0.05).applyEuler(m.root.rotation));
+    b.mesh.position.copy(m.root.position).add(_toCam.set(0.012 + 0.02 * this.adsT, (long ? 0.062 : 0.068) - 0.02 * this.adsT, (long ? 0.2 : 0.05) - (long ? 0.3 : 0.12) * this.adsT).applyEuler(m.root.rotation));
     b.mesh.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
     // up and out to the right, slow enough to be seen leaving
-    b.v.set(0.4 + Math.random() * 0.35, 1.0 + Math.random() * 0.5, -0.15 + Math.random() * 0.25);
+    // (down the sights the port is under the eye: one went up past it as big as a barrel, across the target)
+    b.v.set(0.4 + Math.random() * 0.35 + this.adsT * 0.9, (1.0 + Math.random() * 0.5) * (1 - 0.65 * this.adsT), -0.15 + Math.random() * 0.25 - this.adsT * 0.35);
     b.spin.set(8 + Math.random() * 14, Math.random() * 10, 6 + Math.random() * 12);
     b.life = 0.7;
     this.vmRoot.add(b.mesh);
@@ -4515,7 +4544,23 @@ export class Weapons {
     // (the hands and the gun are lit by the hour's light as the world is, and by what is over the eye)
     this.sunLight.intensity = this.atmo.sunNow * this.sunVis;
     this.sunLight.color.copy(this.atmo.sunTint);
+    aimHandShadow(this.sunLight, this.atmo.sunDir, camera.quaternion);
+    this.resting.step(dt, 0.5 * Math.min(1, this.breath.winded));
     this.vmScene.environmentIntensity = this.atmo.skyNow * this.skyVis;
+    // (and what the shading of a gun is told of the place: the sun, how open the sky is, what comes up off the ground)
+    GUN_LIGHT.uGunSun.value.copy(this.atmo.sunDir);
+    GUN_LIGHT.uGunSunNow.value.copy(this.atmo.sunTint).multiplyScalar(this.sunLight.intensity);
+    GUN_LIGHT.uGunSky.value = this.vmScene.environmentIntensity;
+    groundGlow(GUN_LIGHT.uGunGround.value, this.fx.groundKind(eye.x, eye.z), this.sunLight, this.atmo.sunDir.y, this.vmScene.environmentIntensity, dt);
+    // (and the shot's own light, on the hands and the gun it comes from)
+    const lit = m?.twin && m.twin.flash.glow > m.flash.glow ? m.twin.flash : m?.flash;
+    GUN_LIGHT.uGunFlash.value.setRGB(0, 0, 0);
+    if (lit && lit.glow > 0 && lit.root.parent) {
+      // (in full sun it is hardly to be seen on them; indoors and at night it is all the light there is)
+      const dark = 1 - this.sunVis * Math.min(1, this.atmo.sunNow / 3.4);
+      GUN_LIGHT.uGunFlash.value.copy(lit.light).multiplyScalar(0.05 + 0.4 * dark * dark);
+      this.vmCamera.worldToLocal(lit.root.getWorldPosition(GUN_LIGHT.uGunFlashAt.value));
+    }
     // (and by the lamps about: down a bunker there is no other light on them)
     const glow = Math.max(this.lampSpill.r, this.lampSpill.g, this.lampSpill.b);
     this.handLamp.intensity = Math.min(2.6, glow * 4.2);
@@ -4578,21 +4623,42 @@ export class Weapons {
     // (a pack with a walk of its own drawn: most of the swing is that, and only a little of this is laid over it)
     const amp = p.movingSmooth * (p.grounded ? 1 : 0) * (1 - ads * 0.8) * (m.gait ? 0.35 : 1);
     const ph = p.bobPhase;
-    pos.x += Math.cos(ph) * 0.012 * amp;
-    pos.y += -Math.abs(Math.sin(ph)) * 0.014 * amp;
-    rot.z += Math.cos(ph) * 0.02 * amp;
-    // idle breathing
-    pos.y += Math.sin(this.time * 1.6) * 0.0018 * (1 - ads);
+    // (and no two steps the same: each a little longer, softer or more to one side than the last)
+    const step = 1 + 0.28 * wander(ph / Math.PI, 21), side = 0.004 * wander(ph / (Math.PI * 1.7), 22);
+    pos.x += (Math.cos(ph) * 0.012 * step + side) * amp;
+    pos.y += -Math.abs(Math.sin(ph)) * 0.014 * step * amp;
+    rot.z += (Math.cos(ph) * 0.02 * step - side * 3) * amp;
+    // (and the muzzle dips as a foot comes down, a moment behind the hands)
+    rot.x += Math.sin(ph * 2 - 0.7) * 0.007 * step * amp * (1 - ads);
+    // standing: the breath and the hands' own wander, none of it left at the sights (there the aim itself moves)
+    const rest = (1 - ads) * (1 - 0.6 * amp);
+    pos.addScaledVector(this.resting.pos, rest);
+    rot.x += this.resting.rot.x * rest;
+    rot.y += this.resting.rot.y * rest;
+    rot.z += this.resting.rot.z * rest;
     // sprint pose
     // (a pack with a run of its own drawn carries the gun as that has it)
     const sp = m.gait ? 0 : this.sprintT;
-    pos.add(new THREE.Vector3(0.04, -0.06, 0.04).multiplyScalar(sp));
-    rot.x += -0.25 * sp;
-    rot.y += 0.65 * sp;
-    rot.z += 0.35 * sp;
+    pos.addScaledVector(RUN_CARRY.at, sp);
+    rot.x += RUN_CARRY.turn[0] * sp;
+    rot.y += RUN_CARRY.turn[1] * sp;
+    rot.z += RUN_CARRY.turn[2] * sp;
+    // (and it is thrown from side to side with the arms at every stride, down as each foot lands and turning as it goes:
+    // it was carried up there as still as if it were nailed to the eye)
+    const run = sp * amp;
+    pos.x += Math.cos(ph) * 0.02 * step * run;
+    pos.y += (Math.sin(ph * 2 - 0.5) * 0.013 - 0.006) * step * run;
+    pos.z += Math.sin(ph * 2 + 0.6) * 0.008 * run;
+    rot.x += Math.sin(ph * 2 - 1.1) * 0.03 * step * run;
+    rot.y += Math.cos(ph - 0.35) * 0.055 * step * run;
+    rot.z += Math.cos(ph - 0.2) * 0.05 * step * run;
     // sway
     rot.y += sw.x * trail;
     rot.x += sw.y * trail;
+    // (from the hip its weight is seen as well: it rolls into a turn and is left behind by a hand's breadth, by how heavy it is)
+    rot.z += sw.x * trail * (0.35 + 0.4 * heft) * (1 - ads);
+    pos.x += sw.x * (0.12 + 0.16 * heft) * (1 - ads);
+    pos.y -= sw.y * (0.08 + 0.1 * heft) * (1 - ads);
     // sidestepping: the gun rolls and trails a little behind the move
     rot.z += p.strafe * -0.045 * (1 - ads * 0.6);
     pos.x += p.strafe * -0.006 * (1 - ads);
@@ -4792,6 +4858,8 @@ export class Weapons {
     pos.y += kick.y * 0.02;
     rot.x += kr.x * 0.012;
     rot.z += kr.z * 0.01;
+    // (and off to a side, a different one each shot, while it is not at the eye)
+    rot.y += kr.y * 0.01 * (1 - ads);
 
     // coming back up after using an item
     pos.y -= this.lowerT * 0.35;
@@ -4876,7 +4944,7 @@ export class Weapons {
     // straight line back once a second (the pistol tips seven degrees and comes back two
     // centimetres: it rocked like a chair). Its first half is the way out, so a part of that,
     // eased in and out over a few seconds, is the same movement at a size and a pace to live with.
-    else if (rig.has('idle')) rig.pose('idle', 0.5 * IDLE.part * (0.5 - 0.5 * Math.cos((this.time * Math.PI * 2) / IDLE.every)) * (1 - this.adsT));
+    else if (rig.has('idle')) rig.pose('idle', 0.5 * IDLE.part * Math.min(1, this.resting.full) * (1 - this.adsT));
     else rig.rest();
     // Carried: the pack's own walk under it, and its own run when the legs run (each drawn by itself, a stride to
     // a turn of it: they are mixed over whatever it stands in, by how much the legs are doing of each).

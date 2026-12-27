@@ -18,9 +18,9 @@ interface Cloth {
   deep: [number, number];
   light: [number, number];
 }
-/** How far the skin may go: pulled toward one of its `casts` (hues, 0..1 round the wheel) by between `pull`'s two, and how light. */
+/** How far the skin may go: pulled toward one of its `casts` (what it is multiplied by) by between `pull`'s two, and how light. */
 interface Skin {
-  casts: number[];
+  casts: [number, number, number][];
   pull: [number, number];
   light: [number, number];
 }
@@ -32,12 +32,13 @@ const ISSUED: Cloth = { turn: 0.12, deep: [0.55, 1.1], light: [0.78, 1.08] };
 /** the rare three's are mostly their skin */
 const FLESH: Cloth = { turn: 0.15, deep: [0.7, 1.15], light: [0.85, 1.05] };
 /**
- * The dead's skin, one cast of several: sallow, jaundiced, grey-green, ashen blue, livid; never alive. Each far enough
- * from the next that two of one body side by side are two people at two metres (the navigator, 2026-10-25: two nurses
- * "are clones"; and again, "faces are still one woman three times").
+ * The dead's skin, one cast of several: waxen, jaundiced, grey-green, ashen, livid, gone brown; never alive. Each far
+ * enough from the next that two of one body side by side are two people at two metres (the navigator, 2026-10-25: two
+ * nurses "are clones"; and again, "faces are still one woman three times"). They are colours skin goes and not hues off
+ * the wheel, which made violet and lime of a face in the sun (2026-12-27); what tells two apart is as much how dark each is.
  */
-const DEAD: Skin = { casts: [0.06, 0.14, 0.3, 0.56, 0.8], pull: [0.25, 0.55], light: [0.62, 1.04] };
-const BRUISED: Skin = { casts: [0.7, 0.8, 0.9, 0.56], pull: [0.25, 0.5], light: [0.64, 1.02] };
+const DEAD: Skin = { casts: [[1.0, 0.93, 0.8], [0.93, 0.8, 0.5], [0.66, 0.74, 0.55], [0.62, 0.68, 0.74], [0.8, 0.6, 0.55], [0.6, 0.47, 0.36]], pull: [0.6, 1.0], light: [0.66, 1.06] };
+const BRUISED: Skin = { casts: [[0.72, 0.6, 0.62], [0.62, 0.52, 0.5], [0.66, 0.68, 0.72], [0.78, 0.7, 0.52]], pull: [0.6, 1.0], light: [0.64, 1.02] };
 /** what hair the dead have, dulled: near black, dark brown, brown, auburn, dirty blonde, grey */
 const HAIR: [number, number, number][] = [[0.17, 0.14, 0.12], [0.33, 0.24, 0.17], [0.48, 0.35, 0.22], [0.55, 0.28, 0.16], [0.7, 0.58, 0.38], [0.58, 0.57, 0.55]];
 const GREYS: [number, number, number][] = [[0.58, 0.57, 0.55], [0.76, 0.75, 0.72], [0.66, 0.64, 0.6]];
@@ -60,7 +61,7 @@ const LOOKS_OF: Record<InfectedKind, { upper: Cloth; legs: Cloth; skin: Skin; bl
   hazmat: { upper: ISSUED, legs: ISSUED, skin: BRUISED, blood: [0, 2] },
   bloated: { upper: FLESH, legs: WORN, skin: BRUISED, blood: [0, 2] },
   starved: { upper: FLESH, legs: WORN, skin: DEAD, blood: [0, 3] },
-  burned: { upper: FLESH, legs: ISSUED, skin: { casts: [0, 0.04, 0.08], pull: [0.03, 0.12], light: [0.8, 1.05] }, blood: [0, 1] },
+  burned: { upper: FLESH, legs: ISSUED, skin: { casts: [[1.0, 0.78, 0.7], [0.9, 0.74, 0.62], [0.8, 0.72, 0.66]], pull: [0.2, 0.7], light: [0.8, 1.05] }, blood: [0, 1] },
 };
 
 export interface InfectedLook {
@@ -88,7 +89,7 @@ function turnOf(to: THREE.Matrix3, c: Cloth, r: () => number) {
 }
 /** what a body's skin is multiplied by, `r` three numbers in 0..1 */
 function skinOf(to: THREE.Color, s: Skin, r: () => number) {
-  _c.setHSL(s.casts[Math.floor(r() * s.casts.length)], 1, 0.5);
+  _c.setRGB(...s.casts[Math.floor(r() * s.casts.length)]);
   to.setRGB(1, 1, 1).lerp(_c, s.pull[0] + (s.pull[1] - s.pull[0]) * r()).multiplyScalar(s.light[0] + (s.light[1] - s.light[0]) * r());
 }
 
@@ -120,7 +121,7 @@ export function infectedLook(kind: InfectedKind, i: number): InfectedLook {
 
 /**
  * Old blood laid on a look, once, at points of the clothes of the first body made in it (`geometry`, as it rests):
- * stains a hand to a forearm across, where it was bitten and bled down itself. (The infected's bodies are in their mesh's
+ * stains a hand to a forearm across, where it was bitten and bled down itself: dry and brown (a size under nought says so, see look.ts). (The infected's bodies are in their mesh's
  * own measure, a metre a metre near enough: see Avatar.wound.)
  */
 export function bleed(look: InfectedLook, geometry: THREE.BufferGeometry) {
@@ -141,7 +142,7 @@ export function bleed(look: InfectedLook, geometry: THREE.BufferGeometry) {
     const v = Math.floor(r() * pos.count);
     // (on the clothes, not the face or the hands: those take their blood from what is done to them)
     if (tone && tone.getZ(v) > 0.5) continue;
-    look.u.uWounds.value[w++].set(pos.getX(v), pos.getY(v), pos.getZ(v), 0.05 + r() * 0.09);
+    look.u.uWounds.value[w++].set(pos.getX(v), pos.getY(v), pos.getZ(v), -0.05 - r() * 0.09);
   }
   look.blood = w;
   if (!look.fed || !tone || top === -Infinity) return;
@@ -161,7 +162,7 @@ export function bleed(look: InfectedLook, geometry: THREE.BufferGeometry) {
     if (mouth < 0 || pos.getZ(v) * ahead > pos.getZ(mouth) * ahead) mouth = v;
   }
   if (mouth < 0) return;
-  look.u.uWounds.value[look.blood++].set(pos.getX(mouth), pos.getY(mouth) - 0.01, pos.getZ(mouth), 0.045 + r() * 0.03);
+  look.u.uWounds.value[look.blood++].set(pos.getX(mouth), pos.getY(mouth) - 0.01, pos.getZ(mouth), -0.045 - r() * 0.03);
 }
 
 /** a body's own size against its kind's: [across, up], up within six in a hundred, across within five */
