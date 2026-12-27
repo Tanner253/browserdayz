@@ -103,7 +103,6 @@ body.touch .hud-fps { top: auto; right: auto; left: calc(8px + env(safe-area-ins
 /* (and no further than where the one row of the hotbar begins: 46% less half of five slots) */
 /* the map is in the top right corner, and takes a tap: big, and back again */
 body.touch .hud-minimap { top: 14px; left: auto; right: calc(16px + env(safe-area-inset-right)); width: 124px; height: 124px; pointer-events: auto; touch-action: manipulation; }
-body.touch .hud-minimap.big { top: 50%; left: 50%; right: auto; width: calc(min(86vh, 86vw) / var(--ui-zoom, 1)); height: calc(min(86vh, 86vw) / var(--ui-zoom, 1)); z-index: 8; }
 body.touch .hud-minimap span { display: none; }
 body.touch .hud-feed { top: 160px; right: calc(14px + env(safe-area-inset-right)); }
 /* messages and carried tags: under the buttons in the top left */

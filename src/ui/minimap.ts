@@ -149,6 +149,10 @@ export class Minimap {
     this.pinOff = this.root.querySelector('.hud-mm-pin')!;
     this.ctx = this.view.getContext('2d')!;
     this.resize();
+    window.addEventListener('resize', () => {
+      this.resize();
+      this.last.x = 1e9;
+    });
   }
 
   /** everybody else, where an admin with names on is shown them; to anybody else the others in their party (`mate`) */
@@ -306,8 +310,12 @@ export class Minimap {
   }
 
   private resize() {
-    const css = this.big ? Math.round(Math.min(window.innerHeight, window.innerWidth) * 0.78) : 176;
+    // (as many dots as it is drawn over: the page is zoomed on a big screen, and it was a small picture blown up there)
+    const zoom = Number(document.documentElement.style.getPropertyValue('--ui-zoom')) || 1;
+    const css = this.big ? Math.round(Math.min(window.innerHeight, window.innerWidth) * 0.78) : 176 * zoom;
     const px = Math.min(1400, Math.round(css * Math.min(2, window.devicePixelRatio || 1)));
+    this.half = 0;
+    this.pointed = '';
     if (this.view.width !== px) this.view.width = this.view.height = px;
   }
 
@@ -574,13 +582,20 @@ export class Minimap {
 
   /** the arrow outside the ring, set the way (dx, dz) points from the middle, and the distance inside the ring by it */
   private pointTo(dx: number, dz: number, far: string) {
-    const a = Math.atan2(dz, dx), R = this.root.clientWidth / 2;
-    const at = (rad: number) => `left:calc(50% + ${(Math.cos(a) * rad).toFixed(1)}px);top:calc(50% + ${(Math.sin(a) * rad).toFixed(1)}px)`;
+    const a = Math.atan2(dz, dx), sig = `${a.toFixed(3)}|${far}`;
+    if (sig === this.pointed) return;
+    this.pointed = sig;
+    // (moved, and only as it changes: its place was laid out again with every drawing of the map)
+    const at = (rad: number) => `translate(-50%,-50%) translate(${(Math.cos(a) * rad).toFixed(1)}px,${(Math.sin(a) * rad).toFixed(1)}px)`;
+    this.half ||= this.root.clientWidth / 2;
     const svg = this.pinOff.firstElementChild as SVGElement, em = this.pinOff.lastElementChild as HTMLElement;
-    svg.setAttribute('style', `${at(R + 9)};transform:translate(-50%,-50%) rotate(${(a + Math.PI / 2).toFixed(3)}rad)`);
-    em.setAttribute('style', at(R - 22));
-    em.textContent = far;
+    svg.style.transform = `${at(this.half + 9)} rotate(${(a + Math.PI / 2).toFixed(3)}rad)`;
+    em.style.transform = at(this.half - 22);
+    if (em.textContent !== far) em.textContent = far;
   }
+  private pointed = '';
+  /** half the ring's width, in its own pixels: measured once, and again after the window has changed (0: not yet) */
+  private half = 0;
 }
 
 function clamp(v: number, lo: number, hi: number) {

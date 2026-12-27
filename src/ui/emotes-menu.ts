@@ -213,8 +213,8 @@ export class EmotesMenu {
     if (!this.isOpen) return null;
     const f = this.fig.getBoundingClientRect(), s = this.sheet.getBoundingClientRect();
     if (f.width < 16 || f.height < 16) return null;
-    // (the sheet's own veil, as its stylesheet has it: one colour, its blur)
-    const veil = { x: s.left, y: s.top, w: s.width, h: s.height, from: [10, 12, 11, 0.82], to: [10, 12, 11, 0.82], blur: 12, sat: 1, band: 0, thins: 0 };
+    // (the sheet's own veil, as its stylesheet has it, `--em-dark`: one colour and no blur)
+    const veil = { x: s.left, y: s.top, w: s.width, h: s.height, from: [17, 20, 21, 0.97], to: [17, 20, 21, 0.97], blur: 0, sat: 1, band: 0, thins: 0 };
     // The figure's own place (the doll stands it in the middle of this, as tall as this: head to foot) is less than
     // the preview, so that hands thrown up stay in it (the owner: "when doing some of the animations the hands go off
     // the top of the preview"). Further off, the feet stay where they are; nearer, it closes on the middle of the body.
