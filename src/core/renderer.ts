@@ -14,11 +14,9 @@ import { breathe } from './breathe';
 import { oneDraw } from './one-draw';
 import { CardKeep, walkShown } from './card-keep';
 import { lightsOnlyWhereTheyReach } from './light-reach';
+import { Shaders, type Program } from './shaders';
 
 lightsOnlyWhereTheyReach();
-
-/** a shader as the library keeps it: whether the card has finished making it, and how many materials are drawn with it */
-interface Program { id: number; isReady(): boolean; usedTimes: number; getUniforms(): unknown; getAttributes(): unknown }
 
 /** a part of a thing to be drawn once ahead of its being shown, as the world is lit or the other way, and what that is a first drawing with */
 interface Ahead { o: THREE.Object3D; lit: boolean | null; keys: string[]; low: boolean; tries?: number }
@@ -171,6 +169,8 @@ export class Renderer {
   readonly vmCamera = new THREE.PerspectiveCamera(48, 1, 0.01, 20);
   /** what is on the graphics card of pictures, and what is taken off it (see CardKeep) */
   readonly keep: CardKeep;
+  /** nothing is drawn with a shader still being made (see Shaders) */
+  readonly shaders: Shaders;
   composer!: EffectComposer;
   ao!: N8AOPostPass;
   chroma!: ChromaticAberrationEffect;
@@ -210,6 +210,7 @@ export class Renderer {
       this.aheadGen++;
     });
     this.keep.sendAhead = (root) => this.send(root);
+    this.shaders = new Shaders(this.renderer, [this.scene, this.vmScene]);
     // (see onceADraw)
     const render = this.renderer.render.bind(this.renderer);
     this.renderer.render = (scene, camera) => {
@@ -974,7 +975,13 @@ export class Renderer {
     if (!this.tendHeld) this.tend();
     this.keep.tick();
     this.renderer.info.reset();
+    this.shaders.frame();
     this.composer.render(dt);
+  }
+
+  /** whether what is in sight is all there: every shader it wants made and drawn with, and no picture of what is near still to go on the card */
+  get seen() {
+    return this.shaders.waiting === 0 && !this.sendingAhead && !this.ahead.length;
   }
 
   /** (for checking things: the look over the scene that `tend` does, held) */

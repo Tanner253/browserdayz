@@ -1,0 +1,56 @@
+import type * as THREE from 'three';
+
+/** a shader as three keeps it; `used`: it has been drawn with, and is not asked about again (read by three itself: scripts/one-shader.ts) */
+export interface Program { id: number; isReady(): boolean; usedTimes: number; getUniforms(): unknown; getAttributes(): unknown; used?: boolean }
+
+/**
+ * What a frame of the game gives to shaders drawn with for the first time, milliseconds. three asks the card for the name
+ * and the place of every setting in one then, two to six milliseconds of trips there and back.
+ */
+const FIRST_MS = 4;
+
+/**
+ * Nothing of the world is drawn with a shader the card has not finished making (2026-12-27). three asks for a shader the
+ * moment a thing is first drawn and then stands still until it is made, a tenth of a second and more for each: which is
+ * why the loading screen used to make every shader of the whole map before the first frame, half of its wait. Here a
+ * thing whose shader is still being made is left out of the frame, and is in the next one after it is made: the card's
+ * own workers make a dozen at once, and the frames go on. (What comes near is still got ready ahead, Renderer.ready, so
+ * that nothing is seen to come late.)
+ *
+ * Only what is drawn in the scenes given: the passes over the picture and the pictures made once (the sky's light, the
+ * far trees) are nothing without their shader and are waited for as three does. The sun's shadows too: their few
+ * shaders are short, and a shadow map with a thing left out of it may be kept.
+ */
+export class Shaders {
+  /** the shaders that were wanted in the frame before and were not to be had */
+  waiting = 0;
+  /** the loading screen is up: no frame to keep */
+  unhurried = true;
+  private refused = new Set<Program>();
+  private spent = 0;
+
+  constructor(gl: THREE.WebGLRenderer, private scenes: THREE.Object3D[]) {
+    (gl as unknown as { mayDraw: Shaders['mayDraw'] }).mayDraw = this.mayDraw;
+  }
+
+  /** a new frame of the game */
+  frame() {
+    this.waiting = this.refused.size;
+    this.refused.clear();
+    this.spent = 0;
+  }
+
+  private mayDraw = (p: Program, scene: THREE.Object3D): boolean => {
+    if (!this.scenes.includes(scene)) return (p.used = true);
+    if (this.refused.has(p)) return false;
+    if ((this.spent > FIRST_MS && !this.unhurried) || !p.isReady()) {
+      this.refused.add(p);
+      return false;
+    }
+    const t = performance.now();
+    p.getUniforms();
+    p.getAttributes();
+    this.spent += performance.now() - t;
+    return (p.used = true);
+  };
+}
