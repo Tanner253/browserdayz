@@ -8,16 +8,16 @@
    "base": "assets/sky/afternoon.bin",
    "detail": "assets/sky/afternoon.webp",
    "sun": [
-    0.73626,
-    0.45399,
-    0.50181
+    0.71562,
+    0.5,
+    0.48774
    ],
    "horizon": [
-    0.84976,
-    0.81691,
-    0.73791
+    0.43922,
+    0.48184,
+    0.59974
    ],
-   "level": 0.4785
+   "level": 0.53292
   }
  },
  "textures": {
