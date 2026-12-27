@@ -194,6 +194,8 @@ async function boot() {
   // visit (src/world/load-world.ts; from the performance branch of 2026-10-15). Where a worker cannot be had, the
   // page makes it a stage at a time, as it did.
   const worldReady = loadWorld();
+  // (the lists of files and the physics asked for before the page is busy making the renderer)
+  const listed = Promise.all([physics.init(), assets.init()]);
   rush(true);
   stage('renderer');
   // (a phone starts at its own settings: at the renderer's full ones, the whole start was drawn into buffers of four
@@ -213,7 +215,7 @@ async function boot() {
   assets.strips = new Strips(r.renderer);
   assets.onProgress = (d, t) => screen.files(d, t);
   stage('assets');
-  await Promise.all([physics.init(), assets.init()]);
+  await listed;
   void assets.ahead();
 
   stage('world');
@@ -419,7 +421,7 @@ async function boot() {
       await frame();
       const n = r.shaders.lacking;
       if (!n) continue;
-      performance.mark(`shaders lacking: ${n}`);
+      performance.mark(`shaders lacking: ${n} of ${r.renderer.info.programs?.length}`);
       game.still = true;
       while (r.shaders.lacking && go()) await new Promise((next) => setTimeout(next, 60));
       game.still = false;
