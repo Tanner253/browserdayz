@@ -13,10 +13,10 @@ import type { Instance } from './worldgen';
 /**
  * Where a tree's simpler model gives way to its baked card, metres. It was 115-130, which from
  * a yard in the woods kept five or six hundred models on screen, over a million triangles
- * most of them smaller than a pixel. Past 85 m a card cannot be told from the model, and
- * handing over there took 3-11 % off the frame wherever a wood is in view.
+ * most of them smaller than a pixel; then 85-100. A card has 384 points to its height, as many as a tree has on a
+ * screen 1440 high at 64 m, and it is lit by the hour and from its own side as the model is: no nearer than that.
  */
-export const HANDOVER: [number, number] = [85, 100];
+export const HANDOVER: [number, number] = [64, 78];
 
 const _sphere = new THREE.Sphere();
 const _box = new THREE.Box3();
@@ -368,7 +368,7 @@ uniform vec2 uFade;
 uniform vec3 uCardSun;
 varying vec2 vUv;
 varying vec4 vAtlas;
-varying vec3 vTint;
+varying vec4 vTint;
 varying vec3 vAspect;
 varying vec3 vFogWorldPos;
 ${TREE_TINT}
@@ -383,7 +383,8 @@ void main() {
   float frame = mod(ang / 6.2831853 * ${FRAMES}.0 + ${FRAMES}.0, ${FRAMES}.0);
   float fade = smoothstep(uFade.x, uFade.y, length(toCam));
   vAtlas = vec4(frame, info.z, fade, snowLies(base));
-  vTint = treeTint(base.xz, info.w);
+  // Blue is reconstructed because the atlas stores snow in its place.
+  vTint = vec4(treeTint(base.xz, info.w), mix(0.23, 0.46, info.w));
   float toward = max(0.0, -dot(flatDir, uCardSun));
   float side = dot(right, uCardSun) * position.x * 2.0;
   vAspect = vec3(side, dot(flatDir, uCardSun), toward * toward * toward * toward * (1.0 - 0.42 * info.w));
@@ -403,7 +404,7 @@ uniform float uCardSky;
 uniform float uCardDirect;
 varying vec2 vUv;
 varying vec4 vAtlas;
-varying vec3 vTint;
+varying vec4 vTint;
 varying vec3 vAspect;
 #include <fog_pars_fragment>
 vec4 frameSample(float f) {
@@ -421,8 +422,8 @@ void main() {
   // The atlas holds lit red and green, lit snow, and coverage. Clear texels carry no light.
   c.rgb /= max(c.a, 0.62);
   float leaf = smoothstep(-0.18, 0.16, (c.g - c.r) / max(c.g, 0.001));
-  float blue = c.g * mix(0.85, 0.23, leaf);
-  vec3 tree = vec3(c.rg, blue) * mix(vec3(1.0), vTint, leaf);
+  float blue = c.g * mix(0.85, vTint.w, leaf);
+  vec3 tree = vec3(c.rg, blue) * mix(vec3(1.0), vTint.rgb, leaf);
   float rim = abs(vUv.x - 0.5) * 2.0;
   float side = clamp(0.49 + 0.62 * vAspect.x + 0.31 * vAspect.y + 0.24 * (vUv.y - 0.5), 0.0, 1.0);
   float sunlit = side * smoothstep(0.006, 0.085, c.g);

@@ -332,7 +332,7 @@ async function boot() {
   const under = new Undergrowth(world, terrain, atmo);
   r.scene.add(under.group);
   void under.build((o) => r.ready(o));
-  game.beside.push((_dt, eye, camera) => under.update(eye, camera, zona(), game.gfx.foliage));
+  game.beside.push((_dt, eye, camera) => under.update(eye, camera, zona(), game.gfx));
   if (westTowns) game.beside.push((_dt, eye) => zona() && westTowns.update(eye));
   if (kalatRuins) game.beside.push((_dt, eye) => zona() && kalatRuins.update(eye));
   game.beside.push((_dt, eye) => zona() && caves.update(eye));

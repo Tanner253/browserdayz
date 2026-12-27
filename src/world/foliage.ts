@@ -73,14 +73,15 @@ vec3 treeTint(vec2 foot, float pine) {
 
 // Three has already applied the shadow, hour and light intensity at RE_Direct, even for a bake.
 // Thin surfaces need the diffuse sky lookup, but no glossy reflection or split-sum specular.
-export function thinLight(source: string): string {
+export function thinLight(source: string, leaves = false): string {
+  const scatter = leaves ? '0.20 + (0.94 * uPine) * rim + 1.65 * pow4(rim)' : '0.20 + 1.65 * pow4(rim)';
   return source
     .replace('#include <lights_physical_pars_fragment>', /* glsl */ `#include <lights_physical_pars_fragment>
 void thinDirect(IncidentLight light, vec3 n, vec3 eye, vec3 pigment, vec3 through, inout ReflectedLight sum) {
   float facing = dot(n, light.direction);
   float rim = max(0.0, -dot(eye, light.direction));
   float wrap = max(0.0, 0.75 * facing + 0.25);
-  vec3 transmitted = through * (0.20 + 1.65 * pow4(rim)) * (1.0 - 0.65 * max(facing, 0.0));
+  vec3 transmitted = through * (${scatter}) * (1.0 - 0.65 * max(facing, 0.0));
   sum.directDiffuse += light.color * RECIPROCAL_PI * pigment * (wrap + transmitted);
 }
 #undef RE_Direct
@@ -91,34 +92,46 @@ reflectedLight.indirectDiffuse = (irradiance + iblIrradiance) * RECIPROCAL_PI * 
 }
 
 const LEAF_VERTEX = /* glsl */ `
-  vec3 q = (position - uCrown.xyz) / vec3(uCrown.w, max(uFol.x - uCrown.y, 0.25), uCrown.w);
+  vec3 q = (position - uCrown.xyz) / vec3(uCrown.w, max(uFol.x - uCrown.y, 0.01), uCrown.w);
   float shell = smoothstep(0.14, 0.91, length(q));
   float top = clamp(0.5 + 0.5 * q.y, 0.0, 1.0);
-  float openSky = mix(0.33, 1.0, shell) * (0.64 + 0.36 * top);
+  float exposure = mix(0.33, 1.0, shell) * (0.64 + 0.36 * top);
   float bough = sin(dot(position, vec3(1.8, 3.7, -1.3)) + phase) * sin(position.z * 2.8 + position.y);
   vec3 tint = uFolBake ? vec3(1.0) : treeTint(origin.xz, uPine);
   tint *= 1.0 + vec3(0.27, 0.09, -0.12) * bough;
-  tint *= mix(vec3(0.83, 0.60, 0.52), vec3(1.03, 1.0, 1.0), shell);
+  float openSky;
+  if (uCrown.y == 0.0) {
+    // A rosette opens sideways as well as upwards. Its outer leaves clear the crowded foot.
+    float clear = max(smoothstep(0.0, 0.83, q.y), smoothstep(0.09, 0.63, length(q.xz)));
+    openSky = mix(0.40, 1.0, clear);
+    tint *= mix(0.56, 1.0, clear);
+  } else {
+    // Needles see light between neighbouring sprays even deep in the crown.
+    openSky = mix(exposure, 0.86 + 0.35 * shell + 0.15 * top, uPine);
+    vec3 heart = mix(vec3(0.83, 0.60, 0.52), vec3(0.73, 0.86, 0.92), uPine);
+    tint *= mix(heart, vec3(1.03, 1.0, 1.0), shell);
+    tint *= mix(vec3(1.0), vec3(0.91, 1.03, 1.06), uPine);
+  }
   vLeaf = vec4(tint, openSky);
-  vSpray = vec3(uv.y, bough, shell);
+  vSpray = vec4(uv.y, bough, shell, exposure);
 `;
 
 const LEAF_PAINT = /* glsl */ `
 vec3 leaf = diffuseColor.rgb;
-leaf = mix(leaf, mix(leaf, vec3(dot(leaf, vec3(0.27, 0.61, 0.12))), 0.28) * vec3(1.05, 0.82, 0.79), uPine);
+leaf.rb += (leaf.gg - leaf.rb) * (vec2(0.13, 0.36) * uPine);
 diffuseColor.rgb = leaf * vLeaf.rgb;
 float cap = 0.0;
 if (vFolSnow > 0.0 || uFolBake) {
   // The card itself can hang below the crown normal. Only its upper face carries the blanket.
   float tip = smoothstep(0.69, 1.0, vSpray.x);
   float tuft = sin(vSpray.x * 14.0 + vSpray.y * 4.0) * 0.10 + vSpray.y * 0.19;
-  float catchment = 0.48 * folSlope + 0.34 * vLeaf.a + 0.23 * vSpray.z + tuft - 0.40 * tip;
+  float catchment = 0.48 * folSlope + 0.34 * vSpray.w + 0.23 * vSpray.z + tuft - 0.40 * tip;
   cap = smoothstep(0.32, 0.57, catchment) * smoothstep(0.07, 0.48, vSpray.z);
 }
 float laid = cap * vFolSnow;
 diffuseColor.rgb = mix(diffuseColor.rgb, ${SNOW_PAINT}, laid);
 float plantSky = mix(vLeaf.a, 0.94, laid);
-vec3 plantThrough = mix(vec3(1.28, 1.04, 0.32), vec3(0.91, 0.64, 0.21), uPine)
+vec3 plantThrough = mix(vec3(1.28, 1.04, 0.32), vec3(1.44, 0.96, 0.18), uPine)
                   * (uTrans * (1.0 - laid) * vLeaf.a);
 `;
 
@@ -149,7 +162,7 @@ ${opts.snow ? 'varying float vFolSnow;' : ''}
 ${foot ? 'uniform vec2 uFoot; varying float vFolOver; varying vec3 vFolWorld;' : ''}
 ${moving ? 'uniform vec4 uCrown; uniform bool uFolBake; uniform float uPine;' : ''}
 ${bark ? 'varying float vBarkShade;' : ''}
-${leaf ? 'varying vec4 vLeaf; varying vec3 vSpray;' : ''}`;
+${leaf ? 'varying vec4 vLeaf; varying vec4 vSpray;' : ''}`;
 
   const patch: ShaderPatch = (shader) => {
     Object.assign(shader.uniforms, wind, {
@@ -213,7 +226,8 @@ if (vFolSnow > 0.0 || uFolBake) {
 if (vFolVis < 0.999 && vFolVis <= fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;`);
 
     if (leaf) {
-      shader.fragmentShader = thinLight(shader.fragmentShader)
+      shader.fragmentShader = thinLight(shader.fragmentShader, true)
+        .replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, -0.82 )'))
         .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${LEAF_PAINT}`)
         .replace('#include <normal_fragment_begin>', `${opts.crown ? THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '') : '#include <normal_fragment_begin>'}
 if (laid > 0.0) normal = normalize(normal + viewMatrix[1].xyz * (1.35 * laid));`)
