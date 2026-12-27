@@ -21,7 +21,7 @@ import type { HotbarEntry } from '../../ui/hud';
 import { WELL } from '../../sim/wells';
 import { waterName } from '../../sim/water';
 import { STALLS } from '../../sim/camp';
-import { _lampPos, _sealed, _sealedDir, _sealedLook, type Game } from '../game';
+import { _lampPos, _sealedLook, type Game } from '../game';
 import { finishDay, finishOn, type Finish } from '../finish';
 import { formOf, lookOf, type ItemId } from '../../../api/_lib/shop-items';
 import { renderIcons } from '../../ui/icons';

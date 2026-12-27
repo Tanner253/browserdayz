@@ -121,7 +121,7 @@ export function buildShots(S: Stage): Shot[] {
     }
     for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'Mouse0', 'Mouse2', 'AltLeft', 'KeyT']) S.key(k, false);
     // (the game takes the wheel down only as it is let go of in play: here it is taken down by hand)
-    g.wheelOn = false;
+    g.gesture.wheelOn = false;
     g.hud.wheel?.(false);
   };
   /** one of the cast stood in the street, dancing one of the pack's movements (or not) */
@@ -274,12 +274,12 @@ export function buildShots(S: Stage): Shot[] {
     cam: () => null,
     tick: (t) => {
       // round the inner ring, then out to the outer, coming to rest on Thanks
-      const k = t / (3 * BAR16), at = g.wheelAt as THREE.Vector2;
+      const k = t / (3 * BAR16), at = g.gesture.wheelAt as THREE.Vector2;
       if (!at) return;
       const r = k < 0.45 ? 0.42 : 0.42 + 0.38 * ease((k - 0.45) / 0.2), a = -0.3 + k * 2.2;
       at.set(Math.sin(a) * r, -Math.cos(a) * r);
       if (k > 0.97) {
-        g.wheelOn = false;
+        g.gesture.wheelOn = false;
         S.key('KeyT', false);
       }
     },

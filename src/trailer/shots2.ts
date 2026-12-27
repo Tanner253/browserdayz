@@ -234,7 +234,7 @@ export function buildShots(S: Stage): Shot[] {
     g.hud.setBoard(all.slice(0, 5), all.findIndex((r) => r[0] === HERO), [kills, tags], HERO);
   };
   const noDrop = () => {
-    if (g.drops.has(DROP_UID)) {
+    if (g.supply.drops.has(DROP_UID)) {
       S.mute = true;
       g.removeDrop(DROP_UID);
       S.mute = false;
@@ -243,7 +243,7 @@ export function buildShots(S: Stage): Shot[] {
   };
   /** the crate and its smoke, standing long enough for the column to be up */
   const ensureDrop = async (cam?: CamPose) => {
-    if (g.drops.has(DROP_UID)) return;
+    if (g.supply.drops.has(DROP_UID)) return;
     S.mute = true;
     await g.addDrop({ uid: DROP_UID, x: dropAt.x, y: dropY, z: dropAt.z, rot: Math.atan2(u.x, u.z) + 0.5, left: 36000 }, true);
     await preroll(600, cam ?? { p: P(dropAt.x + u.x * 30, dropAt.z + u.z * 30, 10), l: P(dropAt.x, dropAt.z, 3), fov: 50 });

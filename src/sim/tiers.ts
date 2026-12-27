@@ -27,11 +27,3 @@ export const TIERS: Record<Tier, { name: string; colour: string; where: string; 
   5: { name: 'Tier 5', colour: '#ffd35a', where: 'Bunker 17, and the fort Orlinoye on the mountain', finds: 'The best of everything, and plenty of it. The shotgun, the Desert Eagle, heavy armour and the K6-3 helmet, here and nowhere else; the AK\'s drum, the long magazines and the .50\'s rounds; and at the fort, a keycard.' },
 };
 
-/** the way up, a step at a time: what each step is gone to for, said to whoever asks what to do next */
-export const WAY_UP = [
-  'Tier 1, the coast and the desert: something to hit with, a light, food and water.',
-  'Tier 2, Kalat, Zavod, Pokrov and the valley\'s farms: a pistol and its rounds.',
-  'Tier 3, the pass, the green west and the village: a submachine gun, an armoured vest, and a gas mask from a police station.',
-  'Tier 4, the Chemical Works and Kamenka\'s army and police: put the mask on under the gas. A rifle, plates, and a keycard.',
-  'Tier 5, Bunker 17 and the fort: the keycard opens the bunker. The best of everything is down there.',
-];

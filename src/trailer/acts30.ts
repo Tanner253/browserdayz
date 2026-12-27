@@ -392,7 +392,7 @@ export function shots30(c: Ctx) {
       await run(20);
       S.tap('KeyL');
       await run(60);
-      say(`lift: cab ${JSON.stringify(g.lift?.cabFor?.(P().pos))}, me at ${P().pos.y.toFixed(2)} (level 2 ${BW(2, 0, 0).y.toFixed(2)})`);
+      say(`lift: cab ${JSON.stringify(g.down.lift?.cabFor?.(P().pos))}, me at ${P().pos.y.toFixed(2)} (level 2 ${BW(2, 0, 0).y.toFixed(2)})`);
     },
     tick: (t, _S, dt) => {
       legs();

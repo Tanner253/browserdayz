@@ -381,11 +381,6 @@ export class AdminUI {
     window.addEventListener('pointerup', () => (this.held = false));
   }
 
-  /** the pictures of things, once the game has them (the grid of things to give is drawn from them) */
-  setPictures(p: Record<string, string>) {
-    this.pictures = p;
-  }
-
   open(self: AdminSelf) {
     this.self = self;
     this.isOpen = true;

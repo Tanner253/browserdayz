@@ -363,7 +363,7 @@ export function shots29(c: Ctx) {
         const pack = beasts('wolf', me.x + 26, me.z + 2, 5);
         await seen(pack);
         await run(12);
-        g.calledAt = 0;
+        g.gesture.calledAt = 0;
         g.emote('hey');
       },
       cam: () => ({ p: me.clone().add(V(-4.2, 2.3, 1.4)), l: me.clone().add(V(10, 0.5, -0.4)), fov: 30 }),
@@ -414,7 +414,7 @@ export function shots29(c: Ctx) {
           infected.awake(infected.zeds[k]);
         });
         await run(14);
-        g.calledAt = 0;
+        g.gesture.calledAt = 0;
         g.emote('friendly');
       },
       cam: (t) => {
