@@ -38,6 +38,11 @@ vec3 skyAt(vec3 d) {
   vec3 low = textureLod(tBase, vec2(u, d.y > -0.0872 ? min(v, 0.5 - 0.5 / ${BASE_H}.0) : v), 0.0).rgb;
   vec3 c = low;
   if (d.y > -0.0872) { vec3 r = textureLod(tDetail, vec2(u, down / (PI * 95.0 / 180.0)), 0.0).rgb; c *= r / max(1.0 - r, 0.02); }
+  // (the clear sky as the eye has it: the photograph was exposed for its clouds, and its blue came out slate, 72 90 107
+  // where the desert the owner set as the standard has 106 140 191; its clouds want half as much again too, or they are
+  // dingy beside it. What lights the ground takes a third of it)
+  float clear = smoothstep(0.12, 0.5, (c.b - c.r) / max(c.b, 1e-4));
+  c *= mix(vec3(1.0), mix(vec3(1.7), vec3(1.95, 2.22, 2.45), clear), uDisc > 0.5 ? 1.0 : 0.3);
   float mu = dot(d, uSun);
   // (the low air warm on the sun's side, as the photograph's noon was not)
   float low1 = 1.0 - smoothstep(0.0, 0.42, abs(d.y)), near = max(mu, 0.0);
@@ -50,8 +55,12 @@ vec3 skyAt(vec3 d) {
   float up = (PI_HALF - down - uRange.x) / uRange.y;
   if (up > 0.0 && up < 1.0) {
     vec4 far = textureLod(tRange, vec2(u, 1.0 - up), 0.0);
+    // (its colour from just under its skyline, and how much of it there is from the skyline itself: read together they
+    // gave a dark line round every table-top, the colour running out before the cover did)
+    float whole = far.a;
+    far = textureLod(tRange, vec2(u, 1.0 - up + 2.5 / 256.0), 0.0);
     // (a clearer day than it was baked for: thinner air, and so much more of the rock's own light through it)
-    c = mix(c, far.rgb * far.rgb * 1.5 + mix(haze, c, 0.35) * far.a * 0.76, min(far.a * 2.5, 1.0) * smoothstep(0.0, 0.03, up));
+    c = mix(c, far.rgb * far.rgb * 1.5 + mix(haze, c, 0.35) * far.a * 0.76, min(1.04 * whole / max(far.a, 0.02), 1.0) * smoothstep(0.02, 0.08, far.a) * smoothstep(0.0, 0.03, up));
   }
   // the sun: its disc, and the glare of the air about it
   float away = acos(clamp(mu, -1.0, 1.0));

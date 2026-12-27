@@ -51,5 +51,3 @@ export type BrC2S =
   /** this player leaves the match, and is out of it at once */
   | { k: 'leave' };
 
-export type BrMsg = { t: 'br' } & BrS2C;
-export type BrSend = { t: 'br' } & BrC2S;

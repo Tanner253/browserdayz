@@ -170,16 +170,25 @@ export function bearCharge(m: MenuScenes): Vignette | null {
 
 /** the one base the scenes are set at, raised a moment before the first of them is cut to and left standing while the menu is up */
 function site(m: MenuScenes) {
-  let base: Base28 | null = null, failed = false;
-  const raise = () => {
+  let base: Base28 | null = null, failed = false, rising: { b: Base28; left: (() => void)[] } | null = null;
+  // (a few milliseconds of it in each frame of the lead before the cut, and what is left then at the cut: raised in one go the menu stood still for a second and more)
+  const raise = (ms = Infinity) => {
     if (base || failed) return;
     try {
-      const b = m.h.base();
-      b.begin();
-      b.whole();
+      if (!rising) {
+        const b = m.h.base();
+        b.begin();
+        rising = { b, left: b.steps() };
+        m.undo.push(() => {
+          b.clear();
+          rising = null;
+        });
+      }
+      const { b, left } = rising;
+      for (const t0 = performance.now(); left.length && performance.now() - t0 < ms; ) left.shift()!();
+      if (left.length) return;
       for (const p of b.base!.pieces.values()) if (p.k === 'foundation') b.tier(p.id, 2);
       base = b;
-      m.undo.push(() => b.clear());
     } catch (e) {
       failed = true;
       console.warn('menu base:', e);
@@ -206,7 +215,7 @@ export function raid(m: MenuScenes): Vignette | null {
     seconds,
     hour: DUSK,
     lead: 6,
-    early: () => s.raise(),
+    early: () => s.raise(4),
     setup: () => {
       s.raise();
       const b = s.get();
@@ -287,7 +296,7 @@ export function sawLogs(m: MenuScenes): Vignette | null {
     hour: EVENING,
     close: () => [axe.obj],
     lead: 6,
-    early: () => s.raise(),
+    early: () => s.raise(4),
     setup: () => {
       s.raise();
       m.put(man, at.x, at.z, 0);

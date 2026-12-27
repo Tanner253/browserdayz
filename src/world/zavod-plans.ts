@@ -5,6 +5,7 @@
 
 import type { Blueprint, Deck, Level } from './buildings';
 import { Floor, PI, Q, door, inner } from './big-buildings';
+import { late } from './blueprints/types';
 import { STOREY_H, facadeSize, facadeWalls, type FacadeSpec } from './facade';
 
 // ------------------------------------------------------------------------------------------------ the works hall
@@ -35,7 +36,7 @@ export function hallPlan(): Blueprint {
   g.top('steel_table', -13.5, -5.6, Q, 0.8, 2).top('steel_table', -4.5, -5.6, Q, 0.8, 2).top('lab_counter', 10.5, -6.98, 0, 0.9, 2);
   g.put('rack_wide', -17.48, -3.0, Q).put('rack_wide', -17.48, 3.0, Q);
   g.put('crate_big', -12.6, 5.6, 0.2).put('crate_big', -11.4, 5.9, 0.1).put('wooden_crate_01', -13.4, 4.4, 0.6).put('Barrel_01', 9.6, 5.8).put('barrel_03', 10.4, 6.3).put('Barrel_01', 11.1, 5.6);
-  g.put('old_tyre', 12.0, -6.6, 0.3).put('metal_jerrycan_green', 11.75, -7.1, 1.2).put('utility_box_01', 17.55, 1.3, -Q);
+  g.put('old_tyre', 11.8, -6.4, 0.3, 0.08).put('metal_jerrycan_green', 11.75, -7.1, 1.2).put('utility_box_01', 17.55, 1.3, -Q);
   g.floor([-14.6, 3.8], [-6.2, 4.4], [2.6, 5.6], [10.6, 3.2], [-15.6, -6.4], [0.4, -3.2], [12.6, -4.6]);
   // above: the drawing office to the west, the stores to the east behind a wall with a door
   const u = new Floor();
@@ -47,7 +48,7 @@ export function hallPlan(): Blueprint {
   const well = { x0: 13.4, x1: 16.6, land: -2.2, far: -6.6, upTo: 1 };
   const levels: Level[] = [{
     h: STOREY_H, int: 'int_plaster', floor: 'floor_concrete',
-    walls: [...facadeWalls(HALL, 1, 'brick_red', 'int_plaster'), inner([0.2, -HD + 0.2], [0.2, HD - 0.2], [door(-1.0, 0)], 'int_plaster', 'int_plaster')],
+    walls: [...facadeWalls(HALL, 1, 'brick_red', 'int_plaster'), inner([0, -HD + 0.2], [0, HD - 0.2], [door(-1.0, 0)], 'int_plaster', 'int_plaster')],
     furniture: u.furniture, loot: u.loot,
   }];
   // the roof: nothing over it but the vents, and whoever climbed the stairs outside
@@ -104,15 +105,25 @@ export function officePlan(): Blueprint {
   const well = { x0: -2.4, x1: 0.8, land: -0.8, far: -5.3 };
   const levels: Level[] = [{
     h: STOREY_H, int: 'int_painted', floor: 'floor_lino',
-    walls: [...facadeWalls(OFFICE, 1, 'brick_red', 'int_painted'), inner([1.0, -HD + 0.2], [1.0, HD - 0.2], [door(1.6, 2.6)], 'int_painted', 'office_wall')],
+    walls: [...facadeWalls(OFFICE, 1, 'brick_red', 'int_painted'), 
+      // (the director's wall: beside the stair, then a step to the west, clear of the front window it stood across)
+      inner([1.0, -HD + 0.2], [1.0, -0.3], [], 'int_painted', 'office_wall'), inner([-0.1, -0.2], [1.1, -0.2], [], 'int_painted', 'office_wall'), inner([0, -0.1], [0, HD - 0.2], [door(1.6, 2.6)], 'int_painted', 'office_wall')],
     furniture: u.furniture, loot: u.loot, usage: ['Town'],
   }];
   return {
     w: W, d: D, h: STOREY_H, ext: 'brick_red', int: 'int_painted', floor: 'floor_lino', roof: 'concrete', roofType: 'flat',
-    walls: [...facadeWalls(OFFICE, 0, 'brick_red', 'int_painted'), inner([-4.6, 0.6], [-4.6, HD - 0.2], [door(1.4, 2.4)], 'int_painted', 'int_painted'), inner([-8.8, 0.6], [-4.6, 0.6], [], 'int_painted', 'int_painted')],
+    walls: [...facadeWalls(OFFICE, 0, 'brick_red', 'int_painted'), inner([-3.0, 0.65], [-3.0, HD - 0.2], [door(1.4, 2.4)], 'int_painted', 'int_painted'), inner([-8.8, 0.55], [-2.9, 0.55], [], 'int_painted', 'int_painted')],
     furniture: g.furniture, loot: g.loot,
     levels, wells: [well],
-    deck: { parapet: OFFICE.parapet, h: 2.5, walls: [], roofs: [], boxes: [], furniture: [], loot: [] },
+    // (the stair came up through a bare hole in the roof, and the rain with it: a room over its head, its door onto the roof)
+    deck: {
+      parapet: OFFICE.parapet, h: 2.5, boxes: [], furniture: [], loot: [],
+      walls: [
+        inner([1.0, -5.7], [-2.6, -5.7], [], 'brick_red', 'int_painted'), inner([-2.5, -5.6], [-2.5, 0.7], [], 'brick_red', 'int_painted'),
+        inner([0.9, 0.7], [0.9, -5.6], [], 'brick_red', 'int_painted'), inner([-2.6, 0.8], [1.0, 0.8], [late(-1.3, -0.3)], 'brick_red', 'int_painted'),
+      ],
+      roofs: [{ x0: -2.6, x1: 1.0, z0: -5.8, z1: 0.9 }],
+    },
     usage: ['Industrial'],
   };
 }
@@ -137,8 +148,9 @@ export const FLATS: FacadeSpec = {
 
 export function flatsPlan(): Blueprint {
   const [W, D] = facadeSize(FLATS), HD = D / 2;
-  // (the stair behind the front door, between two walls: x -3.2 to 0.2; a flat to the west of it and one to the east)
-  const SW = -3.2, SE = 0.2;
+  // (the stair behind the front door, between two walls: x -3 to 0.2; a flat to the west of it and one to the east. The
+  // west wall stood at -3.2, in the kitchens' front windows: 2026-12-27)
+  const SW = -3.0, SE = 0.2;
   const flat = (f: Floor, n: number) => {
     // west: the kitchen at the front, the bedroom behind a wall. (The stove stood facing the wall; the shelves and the
     // cabinets before windows, and the beds out from the wall their heads were to.)
@@ -146,10 +158,10 @@ export function flatsPlan(): Blueprint {
     f.bed(-10.6, -3.28, 0).put('painted_wooden_cabinet', -4.6, -1.62, PI).floor([-6.4, 0.4], [-9.6, 0.8]);
     // east: a long room and a bedroom at its end
     f.top('WoodenTable_01', 3.6, 2.8, 0.1, 0.57, 2).put('painted_wooden_chair_01', 2.8, 2.0, 0.4).case('Shelf_01', 5.77, -3.3, -Q, [0.66, 1.22]);
-    f.bed(9.8, -3.28, 0).put('painted_wooden_cabinet', 6.4, -2.7, Q).floor([4.4, -1.0], [9.0, 1.6]);
-    if (n % 2) f.put('cardboard_box_01', -4.2, 3.9, 0.6).put('vintage_suitcase', 6.24, -1.0, Q);
+    f.bed(9.8, -3.28, 0).put('painted_wooden_cabinet', 6.4, n ? -1.25 : -2.7, Q).floor([4.4, -1.0], [9.0, 1.6]);
+    if (n % 2) f.put('cardboard_box_01', -4.2, 3.9, 0.6).put('vintage_suitcase', 6.24, -2.75, Q);
     f.put('sofa_02', 5.42, -1.0, -Q).put('painted_wooden_nightstand', 0.56, -1.0, Q).put('Television_01', 0.56, -1.0, Q, 0.62).put('GreenChair_01', 2.6, -3.2, -1.0);
-    f.put('painted_wooden_cabinet', -11.5, 1.2, Q).put('painted_wooden_shelves', -3.3, -0.4, -Q).put('painted_wooden_chair_01', -9.2, 3.4, PI - 0.3);
+    f.put('painted_wooden_cabinet', -11.5, 1.2, Q).put('painted_wooden_shelves', SW - 0.1, -0.4, -Q).put('painted_wooden_chair_01', -9.2, 3.4, PI - 0.3);
     f.put('painted_wooden_nightstand', 10.65, -4.0, 0).put('painted_wooden_nightstand', -9.8, -4.0, 0).put('wooden_bookshelf_worn', 11.51, 1.25, -Q);
     return f;
   };
@@ -182,7 +194,7 @@ export function flatsPlan(): Blueprint {
   return {
     w: W, d: D, h: STOREY_H, ext: 'plaster_ext', int: 'int_painted', floor: 'floor_wood', roof: 'concrete', roofType: 'flat',
     walls: walls(0), furniture: g.furniture, loot: g.loot,
-    levels, wells: [{ x0: SW + 0.2, x1: SE - 0.2, land: 0.4, far: -4.1, upTo: 3 }], deck,
+    levels, wells: [{ x0: SW + 0.15, x1: SE - 0.15, land: 0.4, far: -4.1, upTo: 3 }], deck,
     escapes: [{ side: 'back', at: 7.5, dir: -1, floors: 3, roof: true }],
     usage: ['Town'],
   };

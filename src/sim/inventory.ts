@@ -27,8 +27,6 @@ const EMPTY_SLOTS = (): Record<Slot, ItemInstance | null> => Object.fromEntries(
 /** the two places on the back, whose things keys 1 and 2 bring up (`PlayerInventory.backItem`) */
 const BACK: Slot[] = ['primary', 'secondary'];
 const POCKET_ORDER: Slot[] = [...new Set<Slot>([...CLOTHES.map(([slot]) => slot), ...GEAR_SLOTS])];
-/** the body's own places for weapons, in the order of the keys they are first put on: the two on the back, and the holster */
-export const SLOT_ORDER: Slot[] = WEAPON_SLOTS;
 
 /**
  * Hot keys: ten of them (1 to 9, and 0), each bound to a thing and not to a place. Anything carried can be put on

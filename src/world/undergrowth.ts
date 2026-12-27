@@ -19,10 +19,10 @@ import { CELL, heightAt, WORLD_NX, WORLD_NZ, WORLD_X0, WORLD_Z0, type Instance, 
 /** a square of ground's side, metres: what is taken in and let go of at one go */
 const SQUARE = 4;
 /** the near shapes give way to the light ones over this stretch; then how far the light ones are seen (they thin out over its last third) */
-const NEAR: [number, number] = TOUCH ? [7, 9] : [13, 16];
+const NEAR: [number, number] = TOUCH ? [7, 9] : [10, 13];
 const REACH = TOUCH ? 24 : 42;
 /** a tuft of grass is one of thousands: its own near shape is asked for only at the feet, and beyond this the ground's blades and paint do for it */
-const TUFT_NEAR: [number, number] = TOUCH ? [4, 6] : [7, 9.5];
+const TUFT_NEAR: [number, number] = TOUCH ? [4, 6] : [5.5, 8];
 const TUFT_REACH = TOUCH ? 14 : 28;
 /** the view a list is made for reaches this much past the eye's on each side, degrees, so that a turn of the head sends nothing */
 const SPARE = 12;
@@ -33,25 +33,25 @@ const SORTS = {
   tuft_a: { size: [1.3, 2.1], tint: 0xb9bd9a, sway: 0.05, near: true, tuft: true },
   tuft_b: { size: [1.3, 2.3], tint: 0xb4ba94, sway: 0.04, near: true, tuft: true },
   tuft_c: { size: [1.3, 2.5], tint: 0xc2bf9a, sway: 0.04, near: true, tuft: true },
-  seed_a: { size: [1.1, 1.6], tint: 0xd0c8a4, sway: 0.09, near: true },
-  seed_b: { size: [1.0, 1.5], tint: 0xcfc6a0, sway: 0.09, near: true },
-  nettle_a: { size: [1.5, 2.1], tint: 0xa9b58e, sway: 0.03 },
-  nettle_b: { size: [1.5, 2.2], tint: 0xa4b088, sway: 0.03 },
+  seed_a: { size: [1.1, 1.6], tint: 0xd0c8a4, sway: 0.09, near: true, tuft: true },
+  seed_b: { size: [1.0, 1.5], tint: 0xcfc6a0, sway: 0.09, near: true, tuft: true },
+  nettle_a: { size: [1.5, 2.1], tint: 0xa9b58e, sway: 0.03, tuft: true },
+  nettle_b: { size: [1.5, 2.2], tint: 0xa4b088, sway: 0.03, tuft: true },
   weed_a: { size: [0.75, 1.1], tint: 0xa5ac80, sway: 0.03 },
   weed_b: { size: [0.8, 1.2], tint: 0xa2aa7c, sway: 0.03 },
   dandelion_a: { size: [1.0, 1.6], tint: 0xc8cbaa, sway: 0.01, tuft: true },
   dandelion_b: { size: [1.0, 1.7], tint: 0xc4c8a4, sway: 0.01, tuft: true },
-  fern_a: { size: [1.0, 1.55], tint: 0xa8b088, sway: 0.03 },
-  fern_b: { size: [1.0, 1.6], tint: 0xa3ab82, sway: 0.03 },
+  fern_a: { size: [1.0, 1.55], tint: 0xc2cc9a, sway: 0.03 },
+  fern_b: { size: [1.0, 1.6], tint: 0xbcc692, sway: 0.03 },
   rosette: { size: [0.9, 1.5], tint: 0xb0b48e, sway: 0.0, tuft: true },
   sorrel: { size: [1.3, 2.3], tint: 0xa9b688, sway: 0.0, tuft: true },
   twig_a: { size: [0.7, 1.1], tint: 0xb0a898, sway: 0, near: true, lies: true },
   twig_b: { size: [0.7, 1.2], tint: 0xa89f90, sway: 0, near: true, lies: true },
   twig_c: { size: [0.7, 1.3], tint: 0xb0a694, sway: 0, near: true, lies: true },
   // a metre of growth on three crossed cards (their pictures are of the ground's own colour already)
-  sward_meadow: { size: [0.62, 0.95], tint: 0xffffff, sway: 0.05, card: true },
-  sward_seed: { size: [0.62, 0.92], tint: 0xffffff, sway: 0.07, card: true },
-  sward_dry: { size: [0.6, 0.92], tint: 0xffffff, sway: 0.07, card: true },
+  sward_meadow: { size: [0.5, 0.98], tint: 0xffffff, sway: 0.05, card: true },
+  sward_seed: { size: [0.55, 0.95], tint: 0xffffff, sway: 0.07, card: true },
+  sward_dry: { size: [0.5, 0.95], tint: 0xffffff, sway: 0.07, card: true },
   sward_wild: { size: [0.66, 0.96], tint: 0xffffff, sway: 0.05, card: true },
 } satisfies Record<string, Sort>;
 type SortName = keyof typeof SORTS;
@@ -60,16 +60,16 @@ const nearOf = (s: Sort) => (s.tuft ? TUFT_NEAR : NEAR), reachOf = (s: Sort) => 
 const GRASSY = NAMES.map((n) => /^(tuft|seed|sward)/.test(n));
 const TUFTS = NAMES.map((n) => !!(SORTS[n] as Sort).tuft);
 /** the scans were taken in dull light and are darker than the ground they are set on: brought up to it, every one alike */
-const LIFT = 1.9;
+const LIFT = 1.65;
 
 /**
  * How many of each to a square metre, by the kind of ground (src/world/ground.ts). `a*`: only in patches, a few metres
  * across with bare ground between, as nettles, ferns and sorrel grow.
  */
 const GROWS: Partial<Record<KindName, [SortName, number, 'a'?][]>> = {
-  lush: [['sward_meadow', 0.7], ['sward_seed', 0.14], ['sward_wild', 0.35, 'a'], ['tuft_a', 1.3], ['tuft_b', 1.0], ['tuft_c', 0.5], ['seed_a', 0.3], ['seed_b', 0.22], ['dandelion_a', 0.3, 'a'], ['dandelion_b', 0.16, 'a'], ['rosette', 0.06], ['nettle_a', 0.7, 'a'], ['nettle_b', 0.5, 'a'], ['weed_a', 0.05]],
-  turf: [['sward_meadow', 0.26], ['sward_seed', 0.34], ['sward_dry', 0.1], ['sward_wild', 0.16, 'a'], ['tuft_a', 0.7], ['tuft_b', 0.8], ['tuft_c', 1.1], ['seed_a', 0.26], ['seed_b', 0.3], ['dandelion_a', 0.2, 'a'], ['dandelion_b', 0.14, 'a'], ['rosette', 0.07], ['weed_b', 0.03], ['nettle_b', 0.16, 'a']],
-  dry: [['sward_dry', 0.5], ['sward_seed', 0.1], ['tuft_b', 0.25], ['tuft_c', 0.9], ['seed_a', 0.26], ['seed_b', 0.34], ['rosette', 0.04], ['weed_a', 0.03], ['twig_c', 0.02]],
+  lush: [['sward_meadow', 1.05], ['sward_seed', 0.16], ['sward_wild', 0.4, 'a'], ['tuft_a', 0.5], ['tuft_b', 0.4], ['tuft_c', 0.2], ['seed_a', 0.16], ['seed_b', 0.12], ['dandelion_a', 0.3, 'a'], ['dandelion_b', 0.16, 'a'], ['rosette', 0.06], ['nettle_a', 0.7, 'a'], ['nettle_b', 0.5, 'a'], ['weed_a', 0.05]],
+  turf: [['sward_meadow', 0.36], ['sward_seed', 0.55], ['sward_dry', 0.16], ['sward_wild', 0.2, 'a'], ['tuft_a', 0.3], ['tuft_b', 0.35], ['tuft_c', 0.45], ['seed_a', 0.16], ['seed_b', 0.18], ['dandelion_a', 0.2, 'a'], ['dandelion_b', 0.14, 'a'], ['rosette', 0.07], ['weed_b', 0.03], ['nettle_b', 0.16, 'a']],
+  dry: [['sward_dry', 0.85], ['sward_seed', 0.16], ['tuft_b', 0.15], ['tuft_c', 0.4], ['seed_a', 0.16], ['seed_b', 0.2], ['rosette', 0.04], ['weed_a', 0.03], ['twig_c', 0.02]],
   edge: [['sward_wild', 0.4, 'a'], ['sward_dry', 0.1], ['sward_seed', 0.1], ['tuft_a', 0.5], ['tuft_c', 0.5], ['seed_b', 0.1], ['weed_a', 0.22, 'a'], ['weed_b', 0.26, 'a'], ['nettle_a', 0.6, 'a'], ['nettle_b', 0.4, 'a'], ['fern_a', 0.1, 'a'], ['twig_b', 0.05], ['twig_c', 0.06]],
   needle: [['fern_a', 0.5, 'a'], ['fern_b', 0.6, 'a'], ['sorrel', 2.2, 'a'], ['twig_a', 0.03], ['twig_b', 0.07], ['twig_c', 0.1], ['tuft_b', 0.4, 'a'], ['tuft_c', 0.3, 'a']],
   leaf: [['sward_wild', 0.08, 'a'], ['fern_a', 0.45, 'a'], ['fern_b', 0.4, 'a'], ['sorrel', 1.8, 'a'], ['weed_b', 0.12, 'a'], ['nettle_b', 0.3, 'a'], ['twig_a', 0.03], ['twig_b', 0.06], ['twig_c', 0.09], ['tuft_a', 0.5, 'a'], ['tuft_b', 0.4, 'a']],
@@ -132,6 +132,8 @@ export class Undergrowth {
   async build(ready: (o: THREE.Object3D) => Promise<void>) {
     const g = await assets.loadGLTF('assets/plants/plants.glb');
     const map = assets.texture('assets/plants/plants.webp', { srgb: true });
+    // (a model's own picture: laid as it lies, not turned over as a loose one is)
+    map.flipY = false;
     NAMES.forEach((name, sort) => {
       const s: Sort = SORTS[name];
       for (let lod = 0; lod < 2; lod++) {
@@ -149,7 +151,7 @@ export class Undergrowth {
         setLodFade(fade, lod && !s.card ? near : null, lod ? [reach * 0.68, reach] : s.lies ? [NEAR[1] + 3, NEAR[1] + 8] : near);
         if (lod) this.fades.push({ fade, near: s.card ? null : near, reach });
         this.atmo.register(mat, patch, 'leaves');
-        const mesh = new THREE.InstancedMesh(geometry, mat, s.card ? 1500 : s.tuft ? (lod ? 900 : 420) : lod ? 700 : 260);
+        const mesh = new THREE.InstancedMesh(geometry, mat, s.card ? 2200 : s.tuft ? (lod ? 900 : 420) : lod ? 700 : 260);
         mesh.name = `under:${name}:${lod}`;
         mesh.count = 0;
         mesh.visible = false;
@@ -202,7 +204,7 @@ export class Undergrowth {
       // (a plant grows up and leans with the ground a little; a branch lies on it, and a metre of meadow is as the ground is)
       if (!s.lies) _n.lerp(_up, s.card ? 0.12 : 0.6).normalize();
       _q.setFromUnitVectors(_up, _n).multiply(_t.setFromAxisAngle(_up, roll() * 6.2831853));
-      _m.compose(_p.set(x, y - (s.card ? 0.035 : s.lies ? 0.01 : 0.015), z), _q, _s.setScalar(size)).toArray(m, m.length);
+      _m.compose(_p.set(x, y - (s.card ? 0.035 : s.lies ? 0.01 : 0.015), z), _q, _s.set(size, size * (s.card ? 0.5 + 0.62 * roll() : 1), size)).toArray(m, m.length);
       sort.push(NAMES.indexOf(name));
     };
     // (by the kind of ground at a quarter of the square at a time: the net is two metres)
@@ -213,7 +215,7 @@ export class Undergrowth {
         let want = per * 4 * thick;
         if (patchy) {
           const n = drift(qx + 1, qz + 1, name.startsWith('nettle') ? 9 : name.startsWith('fern') ? 7 : 5, name.startsWith('nettle') ? 31 : NAMES.indexOf(name) * 7 + 3);
-          want *= Math.max(0, (n - 0.56) / 0.44) * 2.4;
+          want *= Math.max(0, (n - 0.5) / 0.5) * 2.6;
         }
         for (let c = Math.floor(want + roll()); c > 0; c--) put(name, qx + roll() * 2, qz + roll() * 2);
       }

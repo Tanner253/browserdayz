@@ -105,7 +105,6 @@ const KITS: { w: string; burst: [number, number]; g: string[]; in: number[] }[] 
  */
 const REACH: Record<string, number> = { m9: 35, colt: 35, mpa: 50, aks74u: 70, ak: 100, ar15: 110 };
 const reachOf = (n: Npc) => (REACH[n.w] ?? 60) * (n.style === 'marksman' ? 1.3 : 1);
-const FOOD = ['beans', 'bandage', 'rags'];
 
 type State = 'roam' | 'alert' | 'fight' | 'hunt';
 interface Npc {

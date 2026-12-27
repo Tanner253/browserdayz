@@ -50,6 +50,8 @@ export interface MapLive {
 
 /** metres between the lines of the grid, and between contour lines (every fifth is drawn heavier) */
 const GRID = 100, CONTOUR = 25;
+/** written beside the line past which a tag is worth nothing */
+const NO_TAGS = '◂ NO TAGS';
 /** the first column of the grid, counted from the square's corner (its lines are laid from there): the one the world's west edge falls in */
 const COL0 = Math.floor((WORLD_X0 + SQUARE_HALF) / GRID);
 /**
@@ -201,7 +203,7 @@ export class BigMap {
     this.next = step > 0 ? WAY[step] : null;
     if (this.next === was) return;
     this.dirty = true;
-    const box = this.root.querySelector<HTMLElement>('.hm-way');
+    const box = this.root.querySelector<HTMLElement>('.hm-down');
     if (!box) return;
     box.hidden = !this.next;
     box.innerHTML = `<b>The way down</b>${WAY.map((w, k) => `<p class="${k < step ? 'done' : k === step ? 'now' : ''}">${w.say}</p>`).join('')}`;
@@ -688,7 +690,7 @@ export class BigMap {
           </div>
           <div class="hm-tip" hidden></div></div>
         <div class="hm-key"></div>
-        <div class="hm-way" hidden></div>
+        <div class="hm-down" hidden></div>
       </div>`;
     this.view = this.root.querySelector('canvas')!;
     this.g = this.view.getContext('2d')!;
@@ -911,8 +913,7 @@ export class BigMap {
   }
 
   /** how far off it can be put: 1 is the square (the map as it was, where it opens), less the whole world, the ground west of the square in it */
-  private farthest() {
-    const W = this.view.width, H = this.view.height;
+  private farthest(W = this.view.width, H = this.view.height) {
     return Math.min(1, Math.min(W / (WORLD_X1 - WORLD_X0), H / (WORLD_Z1 - WORLD_Z0)) / (Math.min(W, H) / (2 * SQUARE_HALF)));
   }
 
@@ -1036,7 +1037,7 @@ export class BigMap {
         this.sheet = step.value;
         this.press = null;
         this.dirty = true;
-        return;
+        return void this.wordsAhead();
       }
     })();
   }
@@ -1303,6 +1304,35 @@ export class BigMap {
   /** how wide each word is as it is written: measured once, not for every drawing of the sheet, which is every frame it is walked with */
   private widths = new Map<string, number>();
 
+  private wide(s: string, size: number, weight: number, spacing: number, u: number) {
+    const key = `${weight}|${size * u}|${spacing}|${s}`, had = this.widths.get(key), g = this.g;
+    if (had !== undefined) return had;
+    g.font = `${weight} ${Math.round(size * u)}px 'Barlow Condensed', 'Bahnschrift', sans-serif`;
+    g.letterSpacing = `${(size * u * spacing).toFixed(1)}px`;
+    const w = g.measureText(s).width;
+    g.letterSpacing = '0px';
+    if (this.widths.size > 4000) this.widths.clear();
+    this.widths.set(key, w);
+    return w;
+  }
+
+  /**
+   * The words the map opens with, measured before anybody opens it: 44 ms of the 139 its first opening stood still for
+   * (2026-12-27), most of it one arrow the map's own letters have not got, and Windows is asked who has. The names are
+   * laid once with every place in the middle of the picture, their widths guessed, for the list of what will be asked.
+   */
+  private async wordsAhead() {
+    await document.fonts?.ready;
+    const u = Math.min(2, window.devicePixelRatio || 1), W = window.innerWidth * u, H = window.innerHeight * u, zoom = this.zoom || this.farthest(W, H);
+    const k = (Math.min(W, H) / (2 * SQUARE_HALF)) * zoom, asked = new Map<string, [string, number, number, number]>([['', [NO_TAGS, 15, 700, 0.08]]]);
+    const measure = (s: string, size: number, weight: number, spacing: number) => (asked.set(`${weight}|${size}|${spacing}|${s}`, [s, size, weight, spacing]), s.length * size * u * 0.5);
+    layNames({ spots: this.spots, regions: REGIONS, gases: this.gases, sx: () => W / 2, sy: () => H / 2, W, H, u, k, zoom, touch: TOUCH, names: this.shown.names, taken: [], measure });
+    for (const [s, size, weight, spacing] of asked.values()) {
+      await breathe();
+      this.wide(s, size, weight, spacing, u);
+    }
+  }
+
   /** @param yaw the way the player faces, radians (0 = north, turning left is positive) */
   update(x: number, z: number, yaw: number) {
     if (!this.open || !this.sheet) return;
@@ -1390,17 +1420,7 @@ export class BigMap {
       g.fillText(s, px, py);
       g.letterSpacing = '0px';
     };
-    const measure = (s: string, size: number, weight: number, spacing: number) => {
-      const key = `${weight}|${size * u}|${spacing}|${s}`, had = this.widths.get(key);
-      if (had !== undefined) return had;
-      g.font = `${weight} ${Math.round(size * u)}px 'Barlow Condensed', 'Bahnschrift', sans-serif`;
-      g.letterSpacing = `${(size * u * spacing).toFixed(1)}px`;
-      const w = g.measureText(s).width;
-      g.letterSpacing = '0px';
-      if (this.widths.size > 4000) this.widths.clear();
-      this.widths.set(key, w);
-      return w;
-    };
+    const measure = (s: string, size: number, weight: number, spacing: number) => this.wide(s, size, weight, spacing, u);
     // (the scale's bar: a round number of metres, about a hand's width of the picture)
     const want = (170 * u) / k, metres = [10, 20, 50, 100, 200, 500, 1000].reduce((p, q) => (Math.abs(q - want) < Math.abs(p - want) ? q : p)), bar = metres * k;
     // Where every name goes, none on another nor under what is over the sheet (layNames): the title, the compass, the
@@ -1417,7 +1437,7 @@ export class BigMap {
     taken.push([W - 22 * u - bar - 14 * u, Hh - 56 * u, W, Hh]);
     const zly = Math.min(Hh - 30 * u, Math.max(34 * u, sy(220)));
     if (zonaOn) {
-      const b = measure('◂ NO TAGS', 15, 700, 0.08);
+      const b = measure(NO_TAGS, 15, 700, 0.08);
       taken.push([zx - 9 * u - b - 4 * u, zly - 16 * u, zx + 4 * u, zly + 6 * u]);
     }
     const laid = layNames({ spots: this.spots, regions: REGIONS, gases: this.gases, sx, sy, W, H: Hh, u, k, zoom: this.zoom, touch: TOUCH, names: this.shown.names, taken, measure });
@@ -1682,7 +1702,7 @@ export class BigMap {
     // (no tags west of the line, ever; east of it, only inside the Zona's own line, drawn on the sheet: 2026-10-24)
     if (zonaOn) {
       g.textAlign = 'right';
-      text('◂ NO TAGS', zx - 9 * u, zly, 15, '#ff7a62');
+      text(NO_TAGS, zx - 9 * u, zly, 15, '#ff7a62');
       g.textAlign = 'left';
     }
 

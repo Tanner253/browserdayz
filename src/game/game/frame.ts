@@ -72,24 +72,24 @@ export const frameMethods = {
       else this.invUI.setMode('craft');
     }
     if (this.awaitClick && (this.input.locked || !playing || this.invUI.isOpen)) this.awaitClick = false;
-    if (this.vicinityDue.length && now >= this.vicinityDue[0]) {
-      this.vicinityDue.shift();
+    if (this.about.vicinityDue.length && now >= this.about.vicinityDue[0]) {
+      this.about.vicinityDue.shift();
       if (this.invUI.isOpen) this.invUI.refresh(this.around(), this.openStash);
     }
     // The inventory open: what lies near comes into the list and goes out of it as they walk, and a crate refilled
     // while open (alone, the economy's) is shown. Nothing else redraws it on a clock: it was redrawn whole every 5 s
     // as well, changed or not, until 2026-10-23.
     // (what is in the crates within a few steps, asked for on the way to them: see peekNear)
-    if (!this.invUI.isOpen && (this.peekT += dt) > 0.3) {
-      this.peekT = 0;
+    if (!this.invUI.isOpen && (this.about.peekT += dt) > 0.3) {
+      this.about.peekT = 0;
       this.peekNear();
     }
-    if (this.invUI.isOpen && (this.vicinityT += dt) > 0.25) {
-      this.vicinityT = 0;
+    if (this.invUI.isOpen && (this.about.vicinityT += dt) > 0.25) {
+      this.about.vicinityT = 0;
       const near = this.around();
       const sig = nearSig(near, this.openStash);
-      if (sig !== this.vicinitySig) {
-        this.vicinitySig = sig;
+      if (sig !== this.about.vicinitySig) {
+        this.about.vicinitySig = sig;
         this.openLying();
         this.invUI.refresh(near, this.openStash);
       }
@@ -135,7 +135,7 @@ export const frameMethods = {
     if (this.hud.emotes.isOpen && (!playing || this.player.dead)) this.toggleEmotes(false);
     const panels = this.invUI.isOpen || this.shop.isOpen || this.map.open || this.adminUI.isOpen || this.hud.emotes.isOpen || this.build.locks.padOpen || this.guide.isOpen;
     // (with the view off by itself, the body does nothing: as with a panel open, but that talk can still be typed)
-    const uiOpen = panels || !!this.freecam;
+    const uiOpen = panels || !!this.sight.freecam;
     // Enter opens the chat box, and / opens it with an order begun; while typing the character stands still and the gun stays quiet
     // Typing in the chat, the mouse is let go, to point at what is said and scroll back through it (the owner, 2026-10-16:
     // "when typing in chat the mouse should be unlocked from the character so they can hover over the chat/scroll up");
@@ -176,15 +176,15 @@ export const frameMethods = {
     }
     this.updateWheel(playing && !uiOpen && !typing && !TOUCH, now);
     // (the building plan and the hammer: before the hands, so that the hammer at a piece is not a swing: src/game/building)
-    this.build.update(dt, playing && !uiOpen && !typing && !p.dead && !this.wheelOn && !this.garage.ride);
+    this.build.update(dt, playing && !uiOpen && !typing && !p.dead && !this.gesture.wheelOn && !this.garage.ride);
     this.build.beds.frame(dt, this.started && p.dead);
     // a dance, or hands that are up, ends with the first step, shot or anything else done
     // (one of the pack's movements played once, at its end)
-    if (this.hold === 'dance' && this.danced && this.avatar.emoteOver) this.setHold(null);
-    if (this.hold && (!playing || uiOpen || typing || !!this.use || !p.grounded || ['KeyW', 'KeyA', 'KeyS', 'KeyD'].some((k) => input.held(k)) || ['Space', 'KeyC', 'Mouse0', 'Mouse2', 'KeyR', 'KeyG'].some((k) => input.pressed(k)))) this.setHold(null);
+    if (this.gesture.hold === 'dance' && this.gesture.danced && this.avatar.emoteOver) this.setHold(null);
+    if (this.gesture.hold && (!playing || uiOpen || typing || !!this.use || !p.grounded || ['KeyW', 'KeyA', 'KeyS', 'KeyD'].some((k) => input.held(k)) || ['Space', 'KeyC', 'Mouse0', 'Mouse2', 'KeyR', 'KeyG'].some((k) => input.pressed(k)))) this.setHold(null);
     // and a wave with a trigger pulled or a sight raised
-    if (this.armsUntil > now && (input.pressed('Mouse0') || input.pressed('Mouse2'))) {
-      this.armsUntil = 0;
+    if (this.gesture.armsUntil > now && (input.pressed('Mouse0') || input.pressed('Mouse2'))) {
+      this.gesture.armsUntil = 0;
       this.avatar.emote(null);
     }
     // In a jeep: the view is from behind it, the hands are on the wheel (or in the lap), and
@@ -201,37 +201,37 @@ export const frameMethods = {
         if (this.map.open) this.toggleMap(false);
       }
     }
-    this.weapons.stowed = !!this.hold || this.armsUntil > now || !!ride || !!this.glass;
+    this.weapons.stowed = !!this.gesture.hold || this.gesture.armsUntil > now || !!ride || !!this.glass;
     // (slower while aiming, by what the game was made with and by the player's own multiple of that: Settings, Controls)
     const aimed = this.glass ? 0.22 : this.weapons.scoped ? 0.28 : this.weapons.aiming ? 0.7 : 1;
     const sens = aimed < 1 ? aimed * controls().aim : 1;
-    if (!uiOpen && playing && !this.wheelOn && !this.build.wheelOpen) p.look(input, sens);
+    if (!uiOpen && playing && !this.gesture.wheelOn && !this.build.wheelOpen) p.look(input, sens);
     // (kept with whoever it is watching: it goes as they go, and is flown about them)
-    if (this.freecam && this.watching) {
-      const r = this.remotes.get(this.watching.id);
+    if (this.sight.freecam && this.sight.watching) {
+      const r = this.remotes.get(this.sight.watching.id);
       if (!r) {
-        this.watching = null;
+        this.sight.watching = null;
         this.showPowers();
       } else {
-        this.freecam.pos.add(r.pos).sub(this.watching.last);
-        this.watching.last.copy(r.pos);
+        this.sight.freecam.pos.add(r.pos).sub(this.sight.watching.last);
+        this.sight.watching.last.copy(r.pos);
       }
     }
-    if (this.freecam && !panels && playing && !typing) this.flyCamera(dt, input);
+    if (this.sight.freecam && !panels && playing && !typing) this.flyCamera(dt, input);
     // An admin's map, live while it is open (2026-10-13: "the admin map needs to have LIVE updates"): who is on
     // and how they are is asked of the server once a second, and twice a second every dot is put where this game
     // has that player now. (Not every frame: the sheet is drawn again each time.)
     // (and the corner map too, for an admin with names on, while the sheet is shut: everybody else as a dot)
-    const cornerPeople = !this.map.open && this.role === 'admin' && this.online && this.namesWanted;
+    const cornerPeople = !this.map.open && this.role === 'admin' && this.online && this.sight.namesWanted;
     if (cornerPeople) {
-      if ((this.mapAskT -= dt) <= 0) {
-        this.mapAskT = 1;
+      if ((this.sight.mapAskT -= dt) <= 0) {
+        this.sight.mapAskT = 1;
         this.net.send({ t: 'adm' });
       }
-      if ((this.mapFeedT -= dt) <= 0) {
-        this.mapFeedT = 0.5;
+      if ((this.sight.mapFeedT -= dt) <= 0) {
+        this.sight.mapFeedT = 0.5;
         const out: { x: number; z: number; name: string; dead?: boolean }[] = [];
-        for (const q of this.admPlayers.values()) {
+        for (const q of this.sight.admPlayers.values()) {
           if (q.id === this.net.id) continue;
           const r = q.alive ? this.remotes.get(q.id) : undefined;
           out.push({ x: r ? r.pos.x : q.x, z: r ? r.pos.z : q.z, name: q.name, dead: !q.alive });
@@ -240,12 +240,12 @@ export const frameMethods = {
       }
     } else if (!this.party.marks.length) this.minimap.setPeople([]);
     if (this.map.open && this.role === 'admin' && this.online) {
-      if ((this.mapAskT -= dt) <= 0) {
-        this.mapAskT = 1;
+      if ((this.sight.mapAskT -= dt) <= 0) {
+        this.sight.mapAskT = 1;
         this.net.send({ t: 'adm' });
       }
-      if ((this.mapFeedT -= dt) <= 0) {
-        this.mapFeedT = 0.5;
+      if ((this.sight.mapFeedT -= dt) <= 0) {
+        this.sight.mapFeedT = 0.5;
         this.feedMap();
       }
     }
@@ -303,20 +303,16 @@ export const frameMethods = {
     physics.later.tick(this.s.r.camera.position);
     physics.step(dt, (h) => {
       this.garage.step(h, moveInput);
-      this.trainCar.step(h);
-      this.lift?.step(h);
+      this.down.step(h);
       p.step(h, moveInput);
-      this.trainCar.placed();
-      this.lift?.placed();
+      this.down.placed();
       // A key press belongs to one simulation step, however many of them this frame needs:
       // seen by two, a single tap of C crouches and stands straight back up.
       input.consumeFixed();
       // (what is drawn is judged from the eye, not the body: an admin's free camera a kilometre off saw the towns' furniture with no houses round it)
       buildings.update(h, this.s.r.camera.position);
     });
-    this.trainCar.draw(physics.alpha, this.s.r.camera.position);
-    this.trainCar.feel(dt, this.s.r.camera.position);
-    this.lift?.draw(dt, physics.alpha, this.s.r.camera.position);
+    this.down.draw(dt, physics.alpha, this.s.r.camera.position);
     if (this.started) p.tickVitals(dt);
     this.gas.update(dt, this.s.r.camera.position, _gasHead.set(p.pos.x, p.pos.y + (p.crouched ? 1.0 : 1.6), p.pos.z), this.started && !p.dead && !this.powers.god);
     this.lightStep(dt, playing && !uiOpen && !typing);
@@ -444,12 +440,12 @@ export const frameMethods = {
     this.garage.frame(dt, now, physics.alpha, cam.position);
     // (at the trader camp the guns stay down: nobody is hurt there, src/game/camp.ts)
     const camped = this.camp.within(this.player.pos);
-    this.weapons.update(dt, input, cam, fpLive && !uiOpen && playing && !this.use && !this.ready && !this.cook && !typing && !this.glass && !this.wheelOn && !this.build.wheelOpen && !this.hold && !ride && !camped);
+    this.weapons.update(dt, input, cam, fpLive && !uiOpen && playing && !this.use && !this.ready && !this.cook && !typing && !this.glass && !this.gesture.wheelOn && !this.build.wheelOpen && !this.gesture.hold && !ride && !camped);
     this.grenades.update(dt);
     this.toys.update(dt);
     this.sites.update(dt);
     this.throwing.update(dt);
-    this.updateBarrels(dt);
+    this.drums.update(dt);
     const kind = this.weapons.equippedItem ? ITEMS[this.weapons.equippedItem.id].weapon?.kind : undefined;
     // a sprint opens the view a touch: speed you can feel
     this.director.fovMul = ride ? this.garage.fov : this.glass ? this.glass : this.weapons.scoped ? this.weapons.scopeFov(this.director.baseFov) : this.weapons.aiming ? (this.weapons.equippedItem?.mods?.some((m) => m === 'red_dot' || m === RED_DOT) ? HOLO_ZOOM : kind === 'rifle' ? 0.78 : 0.8) : p.sprinting && p.moving > 0.6 ? 1.055 : 1;
@@ -519,7 +515,7 @@ export const frameMethods = {
     // the maps and the compass: an admin's corner map with names on shows everybody instead)
     if (this.party.update(this.remotes, cam.position, dt)) {
       const m = this.party.marks;
-      if (!(this.role === 'admin' && this.online && this.namesWanted)) this.minimap.setPeople(m.map((q) => ({ ...q, mate: true })));
+      if (!(this.role === 'admin' && this.online && this.sight.namesWanted)) this.minimap.setPeople(m.map((q) => ({ ...q, mate: true })));
       this.map.setMates(m);
       this.hud.compassMates = m.map((q) => Math.round(THREE.MathUtils.radToDeg(Math.atan2(q.x - p.pos.x, p.pos.z - q.z))));
     }
@@ -539,15 +535,15 @@ export const frameMethods = {
     this.effects.eye.copy(cam.position);
     // the smoke over each supply drop (not from the far side of the map: nobody could see it)
     // (and over each place one has been called to, until it lands)
-    if (this.calls.length) {
+    if (this.supply.calls.length) {
       const nowMs = performance.now();
-      if (this.calls.some((c) => c.until < nowMs)) {
-        this.calls = this.calls.filter((c) => c.until >= nowMs);
+      if (this.supply.calls.some((c) => c.until < nowMs)) {
+        this.supply.calls = this.supply.calls.filter((c) => c.until >= nowMs);
         this.markDrops();
       }
-      for (const c of this.calls) if (c.at.distanceToSquared(cam.position) < 420 * 420) this.effects.signal(c.at, c.smoke, dt);
+      for (const c of this.supply.calls) if (c.at.distanceToSquared(cam.position) < 420 * 420) this.effects.signal(c.at, c.smoke, dt);
     }
-    for (const d of this.drops.values()) if (!d.quiet && d.at.distanceToSquared(cam.position) < 420 * 420) this.effects.signal(d.at, d.smoke, dt, !!d.wreck);
+    for (const d of this.supply.drops.values()) if (!d.quiet && d.at.distanceToSquared(cam.position) < 420 * 420) this.effects.signal(d.at, d.smoke, dt, !!d.wreck);
     this.effects.update(dt);
     this.loot.update(cam.position, dt, cam);
     this.near.update(cam.position, dt);
@@ -642,16 +638,16 @@ export const frameMethods = {
     // the hour: before a game has begun it is always day behind the menu
     const hour = hourAt(this.started ? this.hourNow() : this.menu.hour);
     // (an admin's night vision: what is seen is the day behind the menu; what hour it is, is as it was)
-    const seen = this.nightSight && this.started ? hourAt(DAY.menu) : hour;
+    const seen = this.sight.nightSight && this.started ? hourAt(DAY.menu) : hour;
     atmo.setHour(seen.light, seen.low);
     if (this.started && hour.night !== this.wasNight) {
       if (this.wasNight !== null) this.hud.note(hour.night ? 'Night has fallen' : 'First light', hour.night ? 'warn' : 'good');
       this.wasNight = hour.night;
     }
     atmo.update();
-    if (this.started) this.underground.update(cam.position, dt);
+    if (this.started) this.down.underground.update(cam.position, dt);
     veg.update(dt, cam);
-    if (!this.underground.shut) {
+    if (!this.down.underground.shut) {
       this.s.terrain.update(cam);
       grass.update(cam, interp);
     }
@@ -666,7 +662,7 @@ export const frameMethods = {
     }
     audio.updateAmbience(dt, cam.position, this.indoors, this.inForest, bunkerDark(this.bunker.place, cam.position.x, cam.position.y, cam.position.z));
     // (the helicopter and its crate: put where the flight's clock has them, and the rotor heard from where it is)
-    this.airdrops.update(dt, cam.position, seen.light, this.indoors, bunkerDark(this.bunker.place, cam.position.x, cam.position.y, cam.position.z));
+    this.supply.airdrops.update(dt, cam.position, seen.light, this.indoors, bunkerDark(this.bunker.place, cam.position.x, cam.position.y, cam.position.z));
     // breathing follows how much of the reserve is left, as a percentage
     if (this.started) audio.body(dt, (v.stamina / MAX_STAMINA) * 100, v.health, !p.dead, v.bleeding);
 
@@ -766,16 +762,16 @@ export const frameMethods = {
     // way to it closing in haze (see the fog in atmosphere.ts). The owner, 2026-10-18: "when i have my render distance at
     // 600m how come the entire map contonies to load past that? why not stop it like minecraft rander distance". The
     // menu's view keeps the whole of it.)
-    const far = this.underground.shut ? this.underground.far : this.started && !(import.meta.env.DEV && (globalThis as { __fullFar?: boolean }).__fullFar) ? Math.max(200, this.gfx.draw) : 1800;
+    const far = this.down.underground.shut ? this.down.underground.far : this.started && !(import.meta.env.DEV && (globalThis as { __fullFar?: boolean }).__fullFar) ? Math.max(200, this.gfx.draw) : 1800;
     if (r.camera.far !== far) {
       r.camera.far = far;
       r.camera.updateProjectionMatrix();
     }
     // (animals within ANIMALS.told, or an admin's own distance, and never past the draw distance: the server told of it)
-    const reach = Math.min(this.role ? this.animalsFar : ANIMALS.told, this.started ? Math.max(200, this.gfx.draw) : ANIMALS.told);
+    const reach = Math.min(this.role ? this.sight.animalsFar : ANIMALS.told, this.started ? Math.max(200, this.gfx.draw) : ANIMALS.told);
     this.wild.far = reach;
-    if (this.online && this.animalsAsked !== reach) {
-      this.animalsAsked = reach;
+    if (this.online && this.sight.animalsAsked !== reach) {
+      this.sight.animalsAsked = reach;
       this.net.send({ t: 'adist', m: reach });
     }
     r.render(dt);

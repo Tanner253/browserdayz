@@ -257,13 +257,6 @@ class Shape {
     return best;
   }
 
-  /** how far out the body is at a height over the hips, each of four ways: for looking at what was measured */
-  girth(up: number) {
-    const k = Math.floor(up / SLAB) - this.k0;
-    if (k < 0 || k >= this.n || !this.has[k]) return null;
-    const out = (deg: number) => +(this.rad[k * BINS + Math.min(BINS - 1, Math.floor(((deg + 180) / 360) * BINS))] * 100).toFixed(1);
-    return { front: out(0), right: out(90), back: out(179), left: out(-90), mid: [+(this.cx[k] * 100).toFixed(1), +(this.cf[k] * 100).toFixed(1)] };
-  }
 }
 
 const r1 = (x: number) => Math.round(x * 10) / 10;

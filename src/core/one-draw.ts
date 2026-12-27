@@ -103,16 +103,6 @@ function fits(o: THREE.Mesh): boolean {
   return true;
 }
 
-/** (for checking it: every such thing under `root` drawn in two passes again, as three would, until the next look) */
-export function twoPasses(root: THREE.Object3D) {
-  root.traverse((o) => {
-    const m = o as THREE.Mesh;
-    if (!m.isMesh || !made.has(m.geometry) || Array.isArray(m.material)) return;
-    m.geometry = origin.get(m.geometry)!;
-    m.material = Object.getPrototypeOf(m.material) as THREE.Material;
-  });
-}
-
 /** every such thing under `root` that has come since the last look, drawn in one go from now on */
 export function oneDraw(root: THREE.Object3D) {
   root.traverse((o) => {

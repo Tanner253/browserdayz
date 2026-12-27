@@ -194,6 +194,8 @@ async function boot() {
   // visit (src/world/load-world.ts; from the performance branch of 2026-10-15). Where a worker cannot be had, the
   // page makes it a stage at a time, as it did.
   const worldReady = loadWorld();
+  // (the lists of files and the physics asked for before the page is busy making the renderer)
+  const listed = Promise.all([physics.init(), assets.init()]);
   rush(true);
   stage('renderer');
   // (a phone starts at its own settings: at the renderer's full ones, the whole start was drawn into buffers of four
@@ -213,7 +215,9 @@ async function boot() {
   assets.strips = new Strips(r.renderer);
   assets.onProgress = (d, t) => screen.files(d, t);
   stage('assets');
-  await Promise.all([physics.init(), assets.init()]);
+  await listed;
+  // (the map's own file first: asked for beside a dozen others it was six seconds late)
+  void worldReady.then(() => assets.ahead(), () => {});
 
   stage('world');
   await frame();
@@ -243,6 +247,9 @@ async function boot() {
   stage('ground');
   const terrain = new Terrain(world, atmo);
   await terrain.build(r.scene);
+  // (the ground's shader takes the card's workers eight seconds and more by itself, and the first picture waited for that
+  // one alone, every other long made, 2026-12-27: asked for now, while nothing but the ground and the sky is in the world)
+  if (!QUICK) void r.compileSoftly([], true, Infinity).catch((e) => console.error('the ground asked for early', e));
   // (what the weather on everything built goes by: how high the ground is, and what it is made of)
   if (terrain.ground) setLand(terrain.heightTex, terrain.ground.top);
   stage('buildings');
@@ -410,7 +417,20 @@ async function boot() {
   // (what the first picture shows is all there: its files here, its shaders made. Ten seconds of it at most was too few: the menu came
   // up with no ground under the village, 2026-12-27. A minute is for a card that never says)
   stage('the first picture');
-  if (!QUICK) for (const t0 = performance.now(), from = r.shaders.frames; (r.shaders.frames < from + 3 || r.shaders.waiting || !assets.quiet) && !document.hidden && performance.now() - t0 < 60_000; ) await frame();
+  // (One frame, and then none until what it lacked is made: drawn over and over meanwhile, the village kept the processor from
+  // the card's own workers, who were making the shaders it waited for)
+  if (!QUICK) {
+    const t0 = performance.now(), from = r.shaders.frames, go = () => !document.hidden && performance.now() - t0 < 60_000;
+    while ((r.shaders.frames < from + 3 || r.shaders.waiting || !assets.quiet) && go()) {
+      await frame();
+      const lack = r.shaders.lacking;
+      if (!lack.length) continue;
+      performance.mark(`shaders lacking: ${lack.length} of ${r.renderer.info.programs?.length} (${lack.slice(0, 3).join(' | ')})`);
+      game.still = true;
+      while (r.shaders.lacking.length && go()) await new Promise((next) => setTimeout(next, 60));
+      game.still = false;
+    }
+  }
   r.shaders.unhurried = false;
   rush(false);
   game.afterBoot();

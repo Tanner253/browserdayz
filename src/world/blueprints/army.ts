@@ -1,5 +1,5 @@
 // The army's: the long hut, the tent, the barracks, the strong room, the guard post.
-import { door, win, type Blueprint } from './types';
+import { door, late, win, type Blueprint } from './types';
 
 export function tentPlan(): Blueprint {
   // The army's tent (a download: `tent_military`), all of it the model's: canvas on a frame, one room, six
@@ -32,7 +32,9 @@ export function hutPlan(): Blueprint {
   const four = [win(-5.549, -4.371, 0.833, 2.178), win(-3.1, -1.922, 0.833, 2.178), win(-0.651, 0.527, 0.833, 2.178), win(1.798, 2.977, 0.833, 2.178)];
   return {
     w: 13.52, d: 4.96, h: 2.3, ext: 'plaster_ext', int: 'int_plaster', floor: 'floor_wood', roof: 'roof_iron', roofType: 'gable',
-    shell: { model: 'old_barrack', lift: 0.23, ridge: 3.33, eave: 2.22, out: 3.4 },
+    // (its outside was that model until 2026-12-27: one picture of 13 metres of wall, a smear at arm's length, and the
+    // same stains on all eighteen of them. Its measures stay, as the server's walls are laid by them.)
+    shell: { lift: 0.23, ridge: 3.33, eave: 2.22, out: 3.4 },
     walls: [
       { side: 'front', ext: 'plaster_ext', int: 'int_plaster', openings: [...four, win(4.248, 5.426, 1.711, 2.178)] },
       { side: 'back', ext: 'plaster_ext', int: 'int_plaster', openings: [...four, win(4.248, 5.426, 0.833, 2.178)] },
@@ -51,7 +53,7 @@ export function hutPlan(): Blueprint {
       { id: 'painted_wooden_cabinet', x: -6.26, z: 1.2, rot: Math.PI / 2 },
       { id: 'Shelf_01', x: -3.73, z: 2.14, rot: Math.PI },
       { id: 'WoodenTable_01', x: -0.9, z: 1.5, rot: 0 },
-      { id: 'painted_wooden_chair_01', x: -1.3, z: 2.02, rot: Math.PI },
+      { id: 'painted_wooden_chair_01', x: -1.3, z: 1.97, rot: Math.PI },
       { id: 'painted_wooden_chair_01', x: -0.5, z: 0.9, rot: 0 },
       { id: 'weapons_case', x: 2.8, z: 1.9, rot: 0 },
       // the lobby
@@ -81,7 +83,8 @@ export function barracksPlan(): Blueprint {
     walls: [
       { side: 'front', ext: 'brick_ext', int: 'int_plaster', openings: [win(-5.4, -4.2), win(-2.7, -1.5), door(-0.5, 0.5), win(1.5, 2.7), win(4.4, 5.6, 1.4, 2.1)] },
       { side: 'back', ext: 'brick_ext', int: 'int_plaster', openings: [win(-4.9, -3.9, 1.45, 2.1), win(-1.7, -0.7, 1.45, 2.1), win(4.4, 5.4, 1.5, 2.1)] },
-      { side: 'left', ext: 'brick_ext', int: 'int_plaster', openings: [win(-0.5, 0.5)] },
+      // (a door in its end wall: thirteen metres of beds had one way out, and it was the way everybody came in)
+      { side: 'left', ext: 'brick_ext', int: 'int_plaster', openings: [late(-0.75, 0.25)] },
       { side: 'right', ext: 'brick_ext', int: 'int_plaster', openings: [] },
       { side: 'inner', from: [3.6, -3.05], to: [3.6, 3.05], ext: 'int_plaster', int: 'int_plaster', openings: [door(0.6, 1.6)] },
     ],
@@ -101,7 +104,7 @@ export function barracksPlan(): Blueprint {
       { id: 'steel_frame_shelves_01', x: 6.03, z: -2.0, rot: -Math.PI / 2, scale: 0.1 },
       { id: 'steel_frame_shelves_01', x: 6.03, z: -0.7, rot: -Math.PI / 2, scale: 0.1 },
       { id: 'metal_office_desk', x: 5.0, z: 2.35, rot: 0 },
-      { id: 'SchoolChair_01', x: 5.0, z: 1.45, rot: 0 },
+      { id: 'SchoolChair_01', x: 5.32, z: 1.6, rot: 0 },
       { id: 'weapons_case', x: 4.7, z: -2.75, rot: 0 },
       { id: 'weapons_case', x: 4.0, z: -1.1, rot: Math.PI / 2 },
       // (2026-10-13: the men's lockers, at the end of the room of beds, against the wall of the arms room)
@@ -121,7 +124,7 @@ export function barracksPlan(): Blueprint {
       [4.5, 0.81, 2.35], [5.5, 0.81, 2.35],
       [-0.4, 0.02, 1.6], [2.2, 0.02, 0.6], [-4.8, 0.02, 0.2],
     ],
-    usage: ['Military'],
+    usage: ['Military'], threw: 12,
   };
 }
 
@@ -152,7 +155,7 @@ export function guardpostPlan(): Blueprint {
     walls: [
       { side: 'front', ext: 'concrete', int: 'concrete', openings: [win(-2.0, -0.8, 1.1, 1.65), door(-0.5, 0.5), win(0.8, 2.0, 1.1, 1.65)] },
       { side: 'back', ext: 'concrete', int: 'concrete', openings: [win(-1.2, 1.2, 1.1, 1.65)] },
-      { side: 'left', ext: 'concrete', int: 'concrete', openings: [win(-1.2, 1.2, 1.1, 1.65)] },
+      { side: 'left', ext: 'concrete', int: 'concrete', openings: [win(-1.4, 0.0, 1.1, 1.65)] },
       { side: 'right', ext: 'concrete', int: 'concrete', openings: [win(-1.2, 1.2, 1.1, 1.65)] },
     ],
     furniture: [

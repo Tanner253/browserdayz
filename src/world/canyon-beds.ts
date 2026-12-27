@@ -16,7 +16,24 @@ export const canyonBedsGlsl = (macro: string) => /* glsl */ `
 // the same stripes and the rock's picture never reads as a wallpaper's repeat. A tint about 1 on the rock's own colour.
 // The bow is the bowing, which the picture's own layers follow on a face. Fading out far off, where a bed is a pixel.
 vec3 bedTone(float h) {
-  return h < 0.3 ? vec3(1.14, 0.84, 0.72) : (h < 0.55 ? vec3(1.2, 1.0, 0.8) : (h < 0.78 ? vec3(1.16, 1.12, 1.04) : vec3(0.78, 0.66, 0.6)));
+  return h < 0.3 ? vec3(1.10, 0.85, 0.81) : (h < 0.55 ? vec3(1.12, 1.01, 0.92) : (h < 0.78 ? vec3(1.08, 1.18, 1.24) : vec3(0.71, 0.68, 0.89)));
+}
+// Bleached faces still carry the scan's dark joints through the dust.
+vec3 canyonFinish(vec3 c, float sun, float shelf) {
+  float grey = dot(c, vec3(0.27, 0.63, 0.10));
+  vec3 stone = mix(c, grey * mix(vec3(0.97, 0.96, 1.24), vec3(1.04, 1.0, 0.91), sun), 0.12 + 0.10 * sun);
+  vec3 dust = vec3(1.28, 1.04, 0.76) * (0.12 + 0.97 * grey);
+  return mix(stone, dust, 0.46 * shelf);
+}
+// Opposing projections keep height in the grain even where the ground turns vertical.
+vec2 desertFold(vec3 p) { return (p.xz + p.y * vec2(0.73, -0.89)) / 62.0; }
+vec2 desertChip(vec3 p) { return (p.zx + p.y * vec2(0.82, 0.64)) / 14.0; }
+float canyonRubble(vec2 fold, vec2 chip) {
+  return dot(fold - 0.5, vec2(0.24, 0.14)) + dot(chip, vec2(0.17, 0.12));
+}
+// A grit hill must hold a sustained incline before the red beds can break through.
+float canyonExposure(float slope, float rubble) {
+  return smoothstep(0.21, 0.46, slope + rubble) * smoothstep(0.20, 0.31, slope);
 }
 vec3 canyonBeds(vec3 P, out float bow) {
   // (the noise's slow swell only, read from its coarse copies: its finer octaves bent the rock picture's layers into

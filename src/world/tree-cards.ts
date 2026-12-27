@@ -16,7 +16,7 @@ import type { Instance } from './worldgen';
  * most of them smaller than a pixel; then 85-100. A card has 384 points to its height, as many as a tree has on a
  * screen 1440 high at 64 m, and it is lit by the hour and from its own side as the model is: no nearer than that.
  */
-export const HANDOVER: [number, number] = [64, 78];
+export const HANDOVER: [number, number] = [66, 76];
 
 const _sphere = new THREE.Sphere();
 const _box = new THREE.Box3();
@@ -416,14 +416,17 @@ void main() {
   float t = smoothstep(0.25, 0.75, fract(vAtlas.x));
   vec4 c = frameSample(vAtlas.x + step(1.0, t));
   if (t > 0.0 && t < 1.0) c = mix(c, frameSample(vAtlas.x + 1.0), t);
-  if (c.a < 0.45) discard;
+  // (small in the picture's lesser copies a spray of leaves covers half of what it did and a trunk all of it: held to one
+  // measure a birchwood far off was its white poles and no leaf. So the measure falls as the card grows small)
+  float small = clamp(0.5 * log2(max(dot(dFdx(vUv), dFdx(vUv)) + dot(dFdy(vUv), dFdy(vUv)), 1e-9) * 147456.0), 0.0, 3.0);
+  if (c.a < 0.45 - 0.11 * small) discard;
   if (vAtlas.z < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < 1.0 - vAtlas.z) discard;
 
   // The atlas holds lit red and green, lit snow, and coverage. Clear texels carry no light.
-  c.rgb /= max(c.a, 0.62);
+  c.rgb /= max(c.a, 0.25);
   float leaf = smoothstep(-0.18, 0.16, (c.g - c.r) / max(c.g, 0.001));
   float blue = c.g * mix(0.85, vTint.w, leaf);
-  vec3 tree = vec3(c.rg, blue) * mix(vec3(1.0), vTint.rgb, leaf);
+  vec3 tree = vec3(c.rg, blue) * mix(vec3(0.74), vTint.rgb, leaf);
   float rim = abs(vUv.x - 0.5) * 2.0;
   float side = clamp(0.49 + 0.62 * vAspect.x + 0.31 * vAspect.y + 0.24 * (vUv.y - 0.5), 0.0, 1.0);
   float sunlit = side * smoothstep(0.006, 0.085, c.g);

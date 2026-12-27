@@ -8,7 +8,7 @@
 // is seen to stay where it was meant to.
 //
 // The stash list comes from the live server (positions are never committed: keep it under progress/, which git
-// leaves out). The base is the base ref's src/ and server/, unpacked into .stash-base/ beside this tree's own
+// leaves out). The base is the base ref's src/, server/ and api/ (the items name the shop's), unpacked into .stash-base/ beside this tree's own
 // node_modules, its world printed by this same file run there (`--print`), then removed.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -122,7 +122,7 @@ async function main(): Promise<void> {
   mkdirSync(base, { recursive: true });
   // (the base's code as it is in git, unpacked beside this tree's node_modules so that its imports are found)
   const tar = path.join(top, '.stash-base.tar');
-  execFileSync('git', ['archive', '-o', tar, ref, 'src', 'server', 'package.json', 'tsconfig.json'], { cwd: top });
+  execFileSync('git', ['archive', '-o', tar, ref, 'src', 'server', 'api', 'package.json', 'tsconfig.json'], { cwd: top });
   // (relative paths: GNU tar takes a drive letter's colon for another machine)
   execFileSync('tar', ['-xf', '.stash-base.tar', '-C', '.stash-base'], { cwd: top });
   rmSync(tar, { force: true });

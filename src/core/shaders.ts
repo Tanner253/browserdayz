@@ -46,6 +46,11 @@ export class Shaders {
     this.spent = this.asking = 0;
   }
 
+  /** those the frame just drawn wanted and did not get, that are still being made (the end of what each is known by) */
+  get lacking(): string[] {
+    return [...this.refused].filter((p) => !p.isReady()).map((p) => String((p as Program & { cacheKey?: string }).cacheKey).slice(-48));
+  }
+
   private made(p: Program) {
     const t = performance.now(), is = p.isReady();
     this.asking += performance.now() - t;

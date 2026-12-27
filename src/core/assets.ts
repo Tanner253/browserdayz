@@ -8,6 +8,7 @@ import { smaller } from './small';
 import { STRIP_OVER, Strips } from './strips';
 import { breathe } from './breathe';
 import { drawnNear, nearModels } from './near-models';
+import { modelLight } from './model-light';
 import type { SkyFiles } from '../world/sky';
 
 export interface ModelEntry {
@@ -91,6 +92,8 @@ const PHONE_FAR = { colour: 256, other: 128 };
  * the card.
  */
 const DESK = !TOUCH;
+// (which build this is: vite.config.ts. Said here too, as the server is type-checked without the page's own words)
+declare const __BUILT__: string;
 const DESK_CAP = { colour: 512, other: 256 };
 // (back to 1024 and 512, 2026-10-26, when things lying on the ground were drawn black at 2048: that was not the size but
 // paints copied while sharp, see `stoodFor`, mended 2026-11-11. The frame was lighter at 1024 too)
@@ -469,6 +472,8 @@ export class Assets {
     const jobs = this.putOff ?? [];
     this.putOff = null;
     for (const job of jobs) job();
+    // (what was sent for ahead and never wanted)
+    setTimeout(() => this.early.clear(), 30_000);
   }
 
   /** nothing asked for is still on its way */
@@ -493,7 +498,11 @@ export class Assets {
    */
   private versions: Record<string, string> = {};
 
+  /** what has been asked for by its address, so that `ahead` does not send for it a second time */
+  private asked = new Set<string>();
+
   url(rel: string) {
+    this.asked.add(rel);
     const v = this.versions[rel] ?? this.version;
     return `${BASE}${rel}${v ? `?v=${v}` : ''}`;
   }
@@ -519,7 +528,9 @@ export class Assets {
   }
 
   /** A file's bytes. Asked for again if the line drops, or if it goes quiet for a long while without saying so. */
-  private bytes(rel: string): Promise<ArrayBuffer> {
+  private async bytes(rel: string): Promise<ArrayBuffer> {
+    const had = await this.taken(rel);
+    if (had) return had;
     return this.again(async () => {
       const stop = new AbortController();
       let quiet: ReturnType<typeof setTimeout> | undefined;
@@ -588,6 +599,7 @@ export class Assets {
         this.turn(async () => {
           const g = await this.gltf.parseAsync(data, '');
           plainNumbers(g.scene);
+          modelLight(url, g.scene);
           // (what the game does to a model as it comes, whoever asked for it: src/game/finish.ts, the karambit's steel)
           for (const f of this.loaded) f(url, g.scene);
           // (on a phone its pictures are made small before anything is drawn with them: see PHONE_FAR)
@@ -635,6 +647,48 @@ export class Assets {
     // siight in game too harshly")
     if (this.packed && !this.kept.has(url) && !/holo_sight/.test(url) && this.versions[packed]) return packed;
     return this.versions[`${dir}${name}`] ? `${dir}${name}` : url;
+  }
+
+  /**
+   * The menu's files asked for from the first second, in the order the start comes to want them (first-files.json, made
+   * by scripts/first-files.mjs): each was sent for only when the building got to it, and on a 50 megabit line that line
+   * stood idle for half of the start (2026-12-27). What asks for a file later is handed it (`taken`). Not on a phone, whose files are others; and once a visitor has had them, not again until the next release.
+   */
+  async ahead() {
+    if (!DESK || !import.meta.env.PROD || !this.packed || this.allSharp || this.whole) return;
+    try {
+      if (localStorage.getItem('zona.first') === __BUILT__) return;
+    } catch {
+      return;
+    }
+    const files = [...(await import('./first-files.json')).default], one = async () => {
+      for (let rel = files.shift(); rel; rel = files.shift()) {
+        // ('!': as it was made, none of the copies a computer has of the rest: see `keepPictures`)
+        const at = rel[0] === '!' ? rel.slice(1) : this.leanOf(rel);
+        // (the start got to it first: sent for again, a third of the list came down twice in a browser with little room to keep it)
+        if (!this.versions[at] || this.asked.has(at)) continue;
+        const file = fetch(this.url(at), { priority: 'low', signal: AbortSignal.timeout(60_000) })
+          .then((r) => (r.ok ? r.arrayBuffer() : null))
+          .then((b) => ((this.received += b?.byteLength ?? 0), b))
+          .catch(() => null);
+        this.early.set(at, file);
+        await file;
+      }
+    };
+    await Promise.all(Array.from({ length: 4 }, one));
+    try {
+      localStorage.setItem('zona.first', __BUILT__);
+    } catch {
+      /* (a browser that keeps nothing asks again: they are in its cache) */
+    }
+  }
+
+  /** what `ahead` has sent for and nobody has come for yet: handed over once, and not left to the browser's cache, which may keep none of it */
+  private early = new Map<string, Promise<ArrayBuffer | null>>();
+  private async taken(rel: string) {
+    const file = this.early.get(rel);
+    this.early.delete(rel);
+    return file ?? null;
   }
 
   /** a model whose pictures are read again after they have been drawn with (one that is repainted for another thing made of it): they are not let go of */
@@ -991,8 +1045,8 @@ export class Assets {
     const again = (go: number) => void (go < TRIES - 1 ? setTimeout(() => ask(go + 1), 700 * (go + 1)) : resolve());
     const ask = (go: number): unknown =>
       UNPACK_AHEAD
-        ? fetch(this.url(rel))
-            .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+        ? this.taken(rel)
+            .then((had) => (had ? new Blob([had], { type: `image/${rel.split('.').pop()}` }) : fetch(this.url(rel)).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))))
             // (turned over here if whoever asked for it has not said it is to go on as it lies: see src/game/look.ts)
             .then((file) => createImageBitmap(file, { ...(made.flipY ? { imageOrientation: 'flipY' as const } : {}), premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))
             .then(

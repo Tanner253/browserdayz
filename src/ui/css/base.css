@@ -1,0 +1,14 @@
+/* What every screen shares: its scroll bars, its keycaps. (Part of ../hud.css, which says their order.) */
+
+/* Scroll bars, wherever there is one in the game: narrow, dark, and gold where the hand is. (2026-10-13: "can we
+   customise the scrollbars for the site where we do use them i hate the default style".) */
+* { scrollbar-width: thin; scrollbar-color: rgba(var(--accent-rgb), 0.42) rgba(0, 0, 0, 0.28); }
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.28); }
+::-webkit-scrollbar-thumb { background: rgba(var(--accent-rgb), 0.42); border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: rgba(var(--accent-rgb), 0.8); background-clip: padding-box; }
+::-webkit-scrollbar-corner { background: transparent; }
+/* A key, wherever one is named: one cap, its size the size of the words it stands in. On a gold button, or in a quiet
+   row, it takes the ink it is written in. */
+kbd { display: inline-block; min-width: 1.75em; padding: 0 0.42em; font: 600 0.88em/1.6 var(--font); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; text-align: center; text-shadow: none; white-space: nowrap; vertical-align: 0.06em; color: var(--ink); background: rgba(var(--dark-rgb), 0.72); border: 1px solid rgba(var(--ink-rgb), 0.36); border-radius: var(--radius); }
+:is(.start-btn, .dead-btn, .cc-go, .inv-tabs button.on, .dead-report-btn) kbd { color: inherit; background: none; border-color: currentColor; opacity: 0.62; }
