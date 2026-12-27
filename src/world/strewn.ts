@@ -47,7 +47,7 @@ const LAYERS: Layer[] = [
   { name: 'pebbles', of: [['pebble', 1, 0.5, 1.25]], side: 8, many: 40, pick: [1, 0, 0, 0], bands: [[8, 0], [34, 1]], look: 'stone', sink: 0.12, tilt: 1 },
   // (a scan of a rock is 15 to 30 cm across: from a fist to a thing a man steps over, many small to one large)
   { name: 'rocks', of: [['rock', 1, 0.45, 2.6]], side: 16, many: 84, pick: [0, 1, 0, 0], bands: [[10, 0], [48, 1], [150, 2]], look: 'stone', sink: 0.24, tilt: 0.8, shade: 26 },
-  { name: 'bushes', of: [['bush', 0.42, 0.75, 1.35], ['tuft', 0.5, 0.7, 1.35], ['stick', 0.08, 0.7, 1.3]], side: 32, many: 150, pick: [0, 0, 1, 0], bands: [[16, 0], [52, 1], [300, 9]], look: 'plant', sink: 0.02, tilt: 0.15, shade: 30 },
+  { name: 'bushes', of: [['bush', 0.42, 0.85, 1.95], ['tuft', 0.5, 0.75, 1.6], ['stick', 0.08, 0.7, 1.3]], side: 32, many: 150, pick: [0, 0, 1, 0], bands: [[16, 0], [52, 1], [300, 9]], look: 'plant', sink: 0.02, tilt: 0.15, shade: 30 },
   { name: 'litter', of: [['stick', 1, 0.5, 1.1]], side: 16, many: 20, pick: [0, 0, 0, 1], bands: [[12, 0], [34, 1]], look: 'plant', sink: 0.1, tilt: 1 },
 ];
 
@@ -310,8 +310,8 @@ export class Strewn {
           // the scans came from one white and pink beach of the Namaqualand: drawn together toward the ground they lie on
           ? `{ float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); vec3 bed = mix(vec3(0.96, 1.0, 1.02), ${red}, vStrewn.w); diffuseColor.rgb = mix(vec3(lum), diffuseColor.rgb, 0.45) * bed * (0.62 + 0.42 * vStrewn.x); }`
           : // (a dry country's: the green of a watered scan drawn toward sage and straw, each plant by its own amount)
-            'float leafy = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); diffuseColor.rgb = mix(diffuseColor.rgb, leafy * mix(vec3(1.18, 1.08, 0.78), vec3(1.5, 1.16, 0.62), vStrewn.x), 0.62) * (1.25 + 0.5 * vStrewn.x);')
-        .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n{ float up = ${photo ? 'vStrewn.y' : 'vStrewn.z'}, dark = mix(${stone ? '0.42' : '0.36'}, 1.0, smoothstep(0.0, ${stone ? '0.45' : '0.8'}, up)); reflectedLight.indirectDiffuse *= dark; reflectedLight.directDiffuse *= mix(0.6, 1.0, dark); }`);
+            'float leafy = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); diffuseColor.rgb = mix(diffuseColor.rgb, leafy * mix(vec3(1.18, 1.08, 0.78), vec3(1.5, 1.16, 0.62), vStrewn.x), 0.62) * (2.1 + 0.8 * vStrewn.x);')
+        .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n{ float up = ${photo ? 'vStrewn.y' : 'vStrewn.z'}, dark = mix(${stone ? '0.42' : '0.5'}, 1.0, smoothstep(0.0, ${stone ? '0.45' : '0.8'}, up)); reflectedLight.indirectDiffuse *= dark; reflectedLight.directDiffuse *= mix(0.6, 1.0, dark); }`);
       if (!stone) shader.fragmentShader = shader.fragmentShader
         .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace(/normal \*= faceDirection;/g, ''))
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n// (light through the leaves)\nreflectedLight.directDiffuse += diffuseColor.rgb * 0.16 * uDaylight * ${photo ? 'vStrewn.y' : 'vStrewn.z'};\nreflectedLight.directSpecular *= 0.3;`);
