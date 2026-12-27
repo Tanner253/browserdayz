@@ -1539,6 +1539,9 @@ export class Door {
 
 // ------------------------------------------------------------------ system
 
+/** the stuffs seen from over the village, where the menu looks from: asked for at once (one left out of here is only asked for later, as it is drawn) */
+const FROM_THE_AIR = new Set(['old_linoleum_flooring_01', 'painted_plaster_wall', 'red_brick_03', 'wood_floor_worn', 'grey_plaster_02', 'clay_roof_tiles_02', 'white_bricks', 'weathered_plank_siding', 'corrugated_iron', 'grey_roof_tiles_02', 'rough_plaster_brick_02', 'bitumen', 'concrete_panels']);
+
 export class Buildings {
   lootPoints: LootPoint[] = [];
   /** the places on the boards of racks (see RACKS), kept by until every other place has been made: they go last */
@@ -3759,7 +3762,9 @@ export class Buildings {
       m = new THREE.MeshStandardMaterial({ color: 0x1d2622, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.32, depthWrite: false, envMapIntensity: 1.6 });
     } else {
       const def = MATS[key];
-      const t = assets.pbr(def.tex);
+      // (its pictures when it is first drawn with, or once the menu is up, but for what the menu shows, which comes down
+      // while the houses are laid: ten megabytes of rooms the menu waited for and does not show, 2026-12-27)
+      const t = assets.pbr(def.tex, true, !FROM_THE_AIR.has(def.tex));
       m = new THREE.MeshStandardMaterial({
         map: t.map,
         normalMap: t.normalMap,
@@ -3771,6 +3776,11 @@ export class Buildings {
         color: def.color ?? 0xffffff,
       });
       if (def.gain) (m as THREE.MeshStandardMaterial).color.multiplyScalar(def.gain);
+      const mine = m;
+      m.onBeforeRender = () => {
+        for (const p of [t.map, t.normalMap, t.armMap]) assets.want(p);
+        delete (mine as { onBeforeRender?: unknown }).onBeforeRender;
+      };
     }
     // (Walls, floors and roofs are one picture each, laid over and over: on a wall forty metres long the same stain
     // came round every three, in rows. A slow change of tone across the world, different at every place, is put over
