@@ -195,8 +195,8 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   // (on the plain painted plaster: the mossy one is dark and green, and it came out the colour of a ditch; the
   // bare grey one is stained in great patches, and a wall of it painted yellow was spotted like a hide)
   hosp_ext: { tex: 'painted_plaster_wall', tile: 3.2, color: 0xfff0b4, surface: 'plaster' },
-  // a police station's: ochre
-  ochre_ext: { tex: 'painted_plaster_wall', tile: 3.2, color: 0xf6bb62, surface: 'plaster' },
+  // a police station's: ochre limewash, forty summers old
+  ochre_ext: { tex: 'painted_plaster_wall', tile: 3.2, color: 0xf0d098, surface: 'plaster' },
   // what stands proud of such a wall, painted white once: bands, the surrounds of windows, pilasters
   trim_white: { tex: 'painted_plaster_wall', tile: 2.2, color: 0xe7e2d2, surface: 'plaster' },
   // the foot of the wall: rendered and painted grey
@@ -2064,7 +2064,14 @@ export class Buildings {
       const y1 = h + SLAB;
       const zmin = Math.min(st.top, st.foot), zmax = Math.max(st.top, st.foot), dz = Math.sign(st.top - st.foot);
       // the floor between the two: all of it but the well the stairs come up through
-      const slab = (xa: number, xb: number, za: number, zb: number) => xb - xa > 0.02 && zb - za > 0.02 && addBox(up.floor, xa, xb, h, y1, za, zb, B);
+      // (and under it, in the room below, a ceiling: its boards' own underside was a sauna's)
+      const under: MatKey = /^(planks|boards_)/.test(bp.ext) ? 'planks' : 'ceiling';
+      const slab = (xa: number, xb: number, za: number, zb: number) => {
+        if (xb - xa <= 0.02 || zb - za <= 0.02) return;
+        this.push(up.floor, boxGeo(xa, xb, h + 0.045, y1, za, zb, this.tile(up.floor), B));
+        this.push(under, boxGeo(xa, xb, h, h + 0.045, za, zb, this.tile(under), B));
+        this.collider((xb - xa) / 2, (y1 - h) / 2, (zb - za) / 2, B.clone().multiply(new THREE.Matrix4().makeTranslation((xa + xb) / 2, (h + y1) / 2, (za + zb) / 2)), surf(up.floor));
+      };
       const x0i = -hw + T, x1i = hw - T, z0i = -hd + T, z1i = hd - T;
       slab(x0i, st.x0, z0i, z1i);
       slab(st.x1, x1i, z0i, z1i);

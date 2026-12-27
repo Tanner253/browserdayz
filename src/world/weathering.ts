@@ -132,7 +132,7 @@ const WALL = /* glsl */ `
     float grey = wearGrey(c);
     // (warm: the sky's own blue lies on it in the shade, and a neutral grey read as slate. Under a roof it stays brown.)
     vec3 silver = vec3(1.20, 1.0, 0.78) * (sqrt(max(grey, 0.0)) * 0.80 + 0.012);
-    vec3 kept = vec3(1.42, 1.0, 0.62) * (sqrt(max(grey, 0.0)) * 0.42 + 0.004);
+    vec3 kept = vec3(1.24, 1.0, 0.73) * (sqrt(max(grey, 0.0)) * 0.42 + 0.004);
     c = mix(c, inside ? kept : silver, wood * (0.51 + 0.39 * stain.g));
   }
 
