@@ -211,7 +211,7 @@ export class Vegetation {
     const barkT = this.barkTextures(entry.bark);
     const bark = new THREE.MeshStandardMaterial({ ...barkT, roughness: 1, metalness: 0, color: entry.bark === 'birch' ? 0xe8e6e0 : 0xb8aea0 });
     const leafTex = assets.texture(`assets/trees/leaf_${entry.leaf}.webp`, { srgb: true });
-    const leafTint = entry.leaf === 'pine' ? 0x8fa07a : entry.leaf === 'aspen' ? 0xa8b88a : 0x9aab80;
+    const leafTint = entry.leaf === 'pine' ? 0xa4b68a : entry.leaf === 'aspen' ? 0xa8b88a : 0x9aab80;
     const leaves = new THREE.MeshStandardMaterial({
       map: leafTex,
       color: leafTint,
@@ -230,7 +230,7 @@ export class Vegetation {
       crown,
       of: entry.leaf,
       flutter: entry.leaf === 'pine' ? 0.012 : 0.03,
-      translucency: 0.32,
+      translucency: entry.leaf === 'pine' ? 0.6 : 0.42,
       sunDir: this.atmo.sunDir,
       sunColor: this.atmo.sunColor,
     });
@@ -303,7 +303,7 @@ export class Vegetation {
       const set = new LodSet(instances, { cullRadius: Math.max(e.radius, e.height) * 0.8, shadowRadius: 34 }, k);
       // full-detail model up close, the simpler one beyond; a tree is then handed over to its
       // baked card (a bush has none, and is simply gone past 110 m)
-      const base: [number, number] = isBush ? [32, 40] : [40, 50];
+      const base: [number, number] = isBush ? [28, 36] : [35, 45];
       const out: [number, number] = isBush ? [95, 110] : [115, 130];
       const mid = isBush ? out : HANDOVER;
       setLodFade(m0.barkLod, null, base);

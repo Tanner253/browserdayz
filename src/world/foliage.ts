@@ -70,7 +70,7 @@ export const TREE_TINT = /* glsl */ `
 vec3 treeTint(vec2 foot, float pine) {
   vec2 seed = floor(foot * 8.0 + 0.5);
   vec2 age = fract(vec2(dot(seed, vec2(0.1371, 0.3117)), dot(seed, vec2(0.4193, 0.0737))));
-  float gold = (age.x - 0.5) * (1.0 - 0.46 * pine);
+  float gold = (age.x - 0.5) * (1.0 - 0.72 * pine);
   return (0.82 + 0.36 * age.y) * (1.0 + gold * vec3(0.86, -0.13, -0.44));
 }`;
 
@@ -107,7 +107,7 @@ const LEAF_VERTEX = /* glsl */ `
     // A rosette opens sideways as well as upwards. Its outer leaves clear the crowded foot.
     float clear = max(smoothstep(0.0, 0.83, q.y), smoothstep(0.09, 0.63, length(q.xz)));
     openSky = mix(0.40, 1.0, clear);
-    tint *= mix(0.56, 1.0, clear);
+    tint = mix(vec3(1.0), tint, 0.32) * mix(0.56, 1.0, clear);
   } else {
     // Needles see light between neighbouring sprays even deep in the crown.
     openSky = mix(exposure, 0.86 + 0.35 * shell + 0.15 * top, uPine);
@@ -121,7 +121,7 @@ const LEAF_VERTEX = /* glsl */ `
 
 const LEAF_PAINT = /* glsl */ `
 vec3 leaf = diffuseColor.rgb;
-leaf.rb += (leaf.gg - leaf.rb) * (vec2(0.13, 0.36) * uPine);
+leaf.rb += (leaf.gg - leaf.rb) * (vec2(0.05, 0.22) * uPine);
 diffuseColor.rgb = leaf * vLeaf.rgb;
 float cap = 0.0;
 if (vFolSnow > 0.0 || uFolBake) {

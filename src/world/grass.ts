@@ -138,7 +138,7 @@ export class Grass {
     ];
     const maxPatches = Math.ceil(((this.radius * 2) / PATCH + 2) ** 2);
     for (const [maxDist, frac] of lv) {
-      const near = this.levels.length < 2, from = near ? base : one;
+      const near = !this.levels.length, from = near ? base : one;
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', from.getAttribute('position'));
       geo.setAttribute('aBlade', from.getAttribute('aBlade'));
@@ -355,7 +355,7 @@ vec3 transformed;
   float density = texture2D(tGrass, uvW).r;
   float wood = 1.0 - smoothstep(0.32, 0.62, density);
   float core = 1.0 - smoothstep(0.004, 0.066, dot(offset, offset));
-  float keep = density * mix(0.62 + 0.85 * core, 3.4 * core * step(0.56, vigour), wood);
+  float keep = density * mix(0.62 + 0.85 * core, 0.3 + 3.1 * core * step(0.5, vigour), wood);
   float reed = 0.0, cattail = 0.0;
   vec2 ruv = (wp - uReedBox.xy) / max(uReedBox.zw, vec2(0.001));
   if (all(greaterThan(ruv, vec2(0.0))) && all(lessThan(ruv, vec2(1.0)))) {
@@ -406,7 +406,7 @@ vec3 transformed;
   float tall = (0.17 + 0.15 * r1 + 0.045 * soft) * (0.50 + 0.63 * lush) * (0.71 + 0.30 * core + 0.20 * vigour);
   float hgt = mix(min(0.425, tall), 0.44 + 0.20 * vigour, seed);
   hgt *= (1.0 - 0.45 * wood) * (1.0 - 0.25 * dead) * smoothstep(0.05, 0.36, density);
-  float wid = mix(0.0065, 0.0125, soft) * (0.84 + 0.33 * r1);
+  float wid = mix(0.0075, 0.014, soft) * (0.84 + 0.33 * r1);
   if (marsh) {
     stem = cattail;
     hgt = (0.85 + 0.8 * r1 + 0.45 * cattail) * (0.65 + 0.35 * reed);
@@ -422,7 +422,7 @@ vec3 transformed;
   }
   hgt *= (1.0 - 0.8 * pressed) * fade * (marsh ? 1.0 - smoothstep(0.72 * uRadius, uRadius, dist) : edge);
   // (never thinner than a pixel, or a far blade is there in one frame and gone in the next)
-  wid = max(wid * (1.0 + 0.5 * feet + 0.65 * first + 0.75 * last), dist * 0.00115) * fade;
+  wid = max(wid * (1.0 + 0.5 * feet + 0.65 * first + 0.75 * last), dist * 0.0016) * fade;
   float t = position.y;
   if (stem > 0.5 && t > 0.0 && t < 1.0) t = t < 0.6 ? 0.72 : 0.86;
   float ang = 6.2831853 * fract(vigour + r2 * 2.31 + r1 * 0.37);
@@ -465,9 +465,9 @@ vec3 transformed;
     bladeCol = mix(vec3(0.083, 0.162, 0.046), vec3(0.32, 0.264, 0.09), clamp(family * 0.76 + 0.42 * r1, 0.0, 1.0));
     bladeCol = mix(bladeCol, vec3(0.116, 0.049, 0.017), head);
   }
-  bladeCol *= (0.34 + 0.97 * t) * (1.0 + 0.29 * blow * t);
+  bladeCol *= (0.34 + 1.1 * t) * (1.0 + 0.29 * blow * t);
   if (!marsh) {
-    bladeCol = mix(bladeCol, soil, farK);
+    bladeCol = mix(bladeCol, soil, 0.8 * farK);
     bladeCol = mix(vec3(dot(bladeCol, vec3(0.25, 0.65, 0.1))), bladeCol, ${PASTURE_SATURATION.toFixed(3)});
   }
   vGrass = vec4(bladeCol, (0.23 + 0.77 * t) * (1.0 - 0.65 * farK) * (1.0 - head * cattail));
