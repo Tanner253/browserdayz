@@ -484,7 +484,7 @@ async function stage() {
   g.slowHinted = true;
   document.getElementById('loading')?.classList.add('done');
   // supply drops come when the film asks for one, not when the game's own clock says
-  g.nextDrop = 1e12;
+  g.supply.nextDrop = 1e12;
   // The infected are in one film only (the fifth, which stands its own: see shots5.ts). The
   // others were made before there were any, and are played as they were made.
   if (CUT !== 5 && CUT !== 6) {

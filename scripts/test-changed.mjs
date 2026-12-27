@@ -4,7 +4,8 @@
 // starts, a source it reads). Run, one at a time: the tests that import a changed file themselves or share its name
 // (server/custody.ts: tag-custody), and, when the change is in what a server is made of, the quickest test that starts
 // one. The rest that could reach it, mostly the sixty that start a whole server, are counted and left: --all runs them
-// too. --list only says which, how near and how long each took. test-all.mjs, before a release, runs everything.
+// too, and any that took over two minutes when it last passed. --list only says which, how near and how long each took.
+// test-all.mjs, before a release, runs everything.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -58,6 +59,7 @@ if (!mine.length) process.exit(0);
 await ready('these tests');
 let bad = 0;
 for (const t of mine) {
+  if (took[t.f] > 120 && !args.includes('--all')) { console.log(`long  ${say(t)}  (--all runs it)`); continue; }
   if (!canRun(t.f)) { console.log(`skip  ${say(t)}  (needs .env.local-server: run it in the main copy)`); continue; }
   const r = await run(t.f);
   console.log(`${r.ok ? 'ok   ' : 'FAIL '} ${say(t)}`);

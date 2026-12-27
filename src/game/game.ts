@@ -38,7 +38,7 @@ import { crateId } from '../net/protocol';
 import { FURNITURE, storageId } from '../sim/storage';
 import { CARRY_LIMIT, Player } from './player';
 import '../sim/blood';
-import { Avatar, AVATAR_LAYER, type Hold } from './avatar';
+import { Avatar, AVATAR_LAYER } from './avatar';
 import { lookFor } from './look';
 import { chosen, choose } from './survivors';
 import { Doll } from './doll';
@@ -159,8 +159,13 @@ import { interactMethods } from './game/interact';
 import { frameMethods } from './game/frame';
 import { MyPerks } from './my-perks';
 import { finishLighting, wearFinish, type Finish } from './finish';
-import type { StoredItem } from '../net/protocol';
 import { AdminSight } from './admin-sight';
+import { WayDown } from './way-down';
+import { GestureState } from './gesture-state';
+import { Drums } from './drums';
+import { Faces } from './faces';
+import { About } from './about';
+import { Supply } from './supply';
 
 export const _gasHead = new THREE.Vector3();
 /** how much of the view is left when aiming through a holographic sight (the plain sights leave 0.8 of it): nearer by a third again */
@@ -418,24 +423,14 @@ export class Game {
   prompt: string | null = null;
   /** where on screen the thing the prompt is about sits (fractions of the screen) */
   mark: [number, number] | null = null;
-  /**
-   * Supply drops standing in the world (see src/sim/drops.ts): the crate, when it is due to
-   * be cleared away (performance clock, ms), and its column of smoke.
-   */
-  drops = new Map<string, { stash: Stash; until: number; at: THREE.Vector3; smoke: { owed: number }; quiet?: boolean; wreck?: { obj: THREE.Object3D; solid: unknown[] } }>();
-  /** playing alone: game time the next one is due (-1 until the clock is first read) */
-  nextDrop = -1;
-  /** the helicopters in the air with a supply drop, and the crates coming down (src/game/airdrop.ts) */
-  airdrops!: Airdrops;
+  /** Supply drops (src/game/supply.ts) */
+  readonly supply = new Supply();
   /** your party: who is in it, and the dot over each of them (./party.ts) */
   party!: Party;
   /** the page's own title: the tab shows the place in the line, and "your turn", over it */
   title = document.title;
-  /** times at which the open inventory should look again at what lies on the ground (see drop) */
-  vicinityDue: number[] = [];
-  vicinityT = 0;
-  vicinitySig = '';
-  peekT = 0;
+  /** What lies about the player (src/game/about.ts) */
+  readonly about = new About();
   saveDue: ReturnType<typeof setTimeout> | null = null;
   /** the pockets were closed but the mouse is not the game's yet: one click and it is */
   awaitClick = false;
@@ -452,23 +447,8 @@ export class Game {
   toys!: Toys;
   /** the way down's stops (src/game/sites.ts) */
   sites!: Sites;
-  /** the Old Mine's drifts (src/world/mine.ts) */
-  oldMine!: MineSite;
-  underground!: Underground;
-  /** inside the Kupol's dome (src/world/kupol.ts) */
-  kupol!: KupolInside;
-  /** Bolotnaya's valves and settling tank (src/world/pump-works.ts) */
-  pumps!: PumpWorks;
-  /** the car on the line (src/game/train.ts) */
-  trainCar!: TrainCar;
-  tunnel!: Tunnel;
-  lift: GoodsLift | null = null;
-  bolt: BoltHole | null = null;
-  /** the door at the foot of the Kupol's stair, opened by the purple card */
-  stationGate = false;
-  /** the hatch of Level 3's way out, in the generator hall's floor */
-  escape: BoltHole | null = null;
-  halls!: StationHall[];
+  /** The way down and what stands along it (src/game/way-down.ts) */
+  readonly down = new WayDown();
   /** night vision (src/game/goggles.ts) */
   goggles = new Goggles();
   /** the guns and tools in, to be held */
@@ -483,10 +463,6 @@ export class Game {
   wells: Well[] = [];
   /** how hungry and how thirsty the player was last said to be: each is said once as it gets worse */
   wanting = [0, 0];
-  /** the radio a call has been made on and not yet answered */
-  radio: ItemInstance | null = null;
-  /** drops called down and not yet landed: where, when they land, and the smoke that marks the place meanwhile */
-  calls: { at: THREE.Vector3; until: number; smoke: { owed: number } }[] = [];
   shop!: ShopUI;
   /** the death screen's Report (src/ui/report.ts) */
   report!: ReportForm;
@@ -499,14 +475,6 @@ export class Game {
   /** houses, cars and the like painted with their own pictures when the eye is near them (see near.ts) */
   near!: Near;
   openStash: Stash | null = null;
-  /**
-   * What lies within reach that holds things, opened with the pockets (see Game.openLying): waiting on the server's
-   * word, this player's to go through, or somebody else's; and what of each was last told to the server.
-   */
-  lying = new Map<string, 'wait' | 'mine' | 'busy'>();
-  lyingSent = new Map<string, StoredItem[]>();
-  /** when each crate near was last asked what is in it (peekNear) */
-  peekedAt = new Map<string, number>();
   indoors = false;
   inForest = false;
   deathInfo = '';
@@ -575,24 +543,24 @@ export class Game {
     this.fires = new Fires(world, r.scene, this.effects, atmo);
     this.lamps = new Lamps(r.scene);
     this.bunker = new BunkerSite(world, atmo, r.scene, this.s.terrain.lid, (o) => r.ready(o).then(() => r.send(o)));
-    this.oldMine = new MineSite(atmo, r.scene);
-    this.underground = new Underground({ place: () => this.bunker.place, floors: (eye) => this.bunker.floorsAt(eye), scene: r.scene, terrain: this.s.terrain, veg: this.s.veg, atmo, told: (floors) => {
+    this.down.oldMine = new MineSite(atmo, r.scene);
+    this.down.underground = new Underground({ place: () => this.bunker.place, floors: (eye) => this.bunker.floorsAt(eye), scene: r.scene, terrain: this.s.terrain, veg: this.s.veg, atmo, told: (floors) => {
       this.horde.floors = floors;
       this.loot.offFloor = floors && ((y) => this.horde.offFloor(y));
     } });
-    this.kupol = new KupolInside(atmo, r.scene);
+    this.down.kupol = new KupolInside(atmo, r.scene);
     pumpGround((x, z) => heightAt(world.heights, x, z));
-    this.pumps = new PumpWorks(atmo, r.scene);
-    this.tunnel = new Tunnel(atmo, r.scene);
-    this.trainCar = new TrainCar(r.scene, () => (Date.now() + this.net.clockOff) / 1000);
-    if (this.bunker.place) this.lift = new GoodsLift(r.scene, this.bunker.place, () => (Date.now() + this.net.clockOff) / 1000, atmo.register(new THREE.MeshStandardMaterial({ color: 0x3a3d40, roughness: 0.55, metalness: 0.6 })), (p) => atmo.register(p) as typeof p);
-    if (this.bunker.place) this.bolt = new BoltHole(r.scene, this.bunker.place, atmo.register(new THREE.MeshStandardMaterial({ color: 0x3a3d40, roughness: 0.55, metalness: 0.6 })));
-    if (this.bunker.place) this.escape = new BoltHole(r.scene, this.bunker.place, atmo.register(new THREE.MeshStandardMaterial({ color: 0x3a3d40, roughness: 0.55, metalness: 0.6 })), ESCAPE, levelY(2), false);
-    this.player.carry = (next) => this.trainCar.carry(next) + (this.lift?.carry(next) ?? 0);
-    this.director.ride = this.trainCar.ride;
-    RemotePlayer.wagon = (l, out) => void this.trainCar.world(l, out);
-    this.player.moverUp = this.trainCar.deck;
-    this.halls = [new StationHall(atmo, r.scene, STATIONS[0], null, (x, z) => heightAt(world.surface, x, z)), new StationHall(atmo, r.scene, STATIONS[1], 25)];
+    this.down.pumps = new PumpWorks(atmo, r.scene);
+    this.down.tunnel = new Tunnel(atmo, r.scene);
+    this.down.trainCar = new TrainCar(r.scene, () => (Date.now() + this.net.clockOff) / 1000);
+    if (this.bunker.place) this.down.lift = new GoodsLift(r.scene, this.bunker.place, () => (Date.now() + this.net.clockOff) / 1000, atmo.register(new THREE.MeshStandardMaterial({ color: 0x3a3d40, roughness: 0.55, metalness: 0.6 })), (p) => atmo.register(p) as typeof p);
+    if (this.bunker.place) this.down.bolt = new BoltHole(r.scene, this.bunker.place, atmo.register(new THREE.MeshStandardMaterial({ color: 0x3a3d40, roughness: 0.55, metalness: 0.6 })));
+    if (this.bunker.place) this.down.escape = new BoltHole(r.scene, this.bunker.place, atmo.register(new THREE.MeshStandardMaterial({ color: 0x3a3d40, roughness: 0.55, metalness: 0.6 })), ESCAPE, levelY(2), false);
+    this.player.carry = (next) => this.down.trainCar.carry(next) + (this.down.lift?.carry(next) ?? 0);
+    this.director.ride = this.down.trainCar.ride;
+    RemotePlayer.wagon = (l, out) => void this.down.trainCar.world(l, out);
+    this.player.moverUp = this.down.trainCar.deck;
+    this.down.halls = [new StationHall(atmo, r.scene, STATIONS[0], null, (x, z) => heightAt(world.surface, x, z)), new StationHall(atmo, r.scene, STATIONS[1], 25)];
     this.darkBeside.push((x, y, z) => (stationAt(x, y, z) ? 0.6 : inTunnel(x, y, z) ? 0.8 : 0));
     // (the army's field posts by the western roads: src/world/posts.ts)
     void new FieldPosts(world.posts ?? [], atmo, r.scene);
@@ -634,7 +602,7 @@ export class Game {
     // (the torch's model at hand for everybody else's fist, which is made at once when one is held: makeHeld)
     void this.loot.models.get('torch').then((t) => (this.torchModel = t), () => {});
     this.party = new Party(r.scene);
-    this.airdrops = new Airdrops(r.scene, {
+    this.supply.airdrops = new Airdrops(r.scene, {
       // (the crate that comes down is the crate that stands there after: the same model, as big)
       crate: async () => {
         const o = (await this.loot.models.get('stash_kit')).group.clone();
@@ -726,7 +694,7 @@ export class Game {
         o.rotation.y = 0.5;
         this.s.r.scene.add(o);
         return o;
-      }, bunker: () => this.bunker.place, power: (on) => this.bunker.setPower(on), sealed: (open) => this.bunker.setSealed(open), stationDoor: (open) => void (this.stationGate = open), bolted: () => this.bolt?.note(this.player.pos, this.bunker.open || this.sites.gateOpen('bolt')) ?? null, cab: () => this.lift?.cabFor(this.player.pos) ?? null, scene: r.scene, line: () => this.trainCar.line(this.player.pos), has: (id) => this.inv.count(id) > 0,
+      }, bunker: () => this.bunker.place, power: (on) => this.bunker.setPower(on), sealed: (open) => this.bunker.setSealed(open), stationDoor: (open) => void (this.down.stationGate = open), bolted: () => this.down.bolt?.note(this.player.pos, this.bunker.open || this.sites.gateOpen('bolt')) ?? null, cab: () => this.down.lift?.cabFor(this.player.pos) ?? null, scene: r.scene, line: () => this.down.trainCar.line(this.player.pos), has: (id) => this.inv.count(id) > 0,
       doorAt: (i) => {
         const p = this.s.buildings.doors[i]?.pivot.position;
         return p ? [p.x, p.z] : null;
@@ -920,9 +888,9 @@ export class Game {
       },
       impact: (surface, at, normal) => this.effects.impact(surface, at, normal, false),
     });
-    if (this.bolt) this.build.ladders.fixed.push(...this.bolt.lines);
+    if (this.down.bolt) this.build.ladders.fixed.push(...this.down.bolt.lines);
     if (this.bunker.works) this.build.ladders.fixed.push(...this.bunker.works.ladders);
-    this.build.ladders.fixed.push(this.kupol.ladder, this.pumps.ladder);
+    this.build.ladders.fixed.push(this.down.kupol.ladder, this.down.pumps.ladder);
     this.forges = new ForgeView({
       scene: r.scene,
       online: () => this.online,
@@ -1219,7 +1187,7 @@ export class Game {
         this.dropItem(item);
         // it lands a moment later: the list of what lies about is read again then, and once more
         // after it has settled (left to the five-second tick, a dropped thing seemed to vanish)
-        this.vicinityDue = [performance.now() + 150, performance.now() + 700];
+        this.about.vicinityDue = [performance.now() + 150, performance.now() + 700];
       },
       use: (item) => this.useItem(item),
       open: (item) => this.openBox(item),
@@ -1243,7 +1211,7 @@ export class Game {
         if (f?.gun === gun && f.part) return f.part;
         return this.inv.held() === gun ? this.weapons.goingIn() : null;
       },
-      lying: (uid) => this.lying.get(uid) ?? null,
+      lying: (uid) => this.about.lying.get(uid) ?? null,
       changed: () => this.inventoryChanged(),
       sound: (k) => audio.ui(k),
       note: (text) => this.hud.note(text, 'info'),
@@ -1861,18 +1829,10 @@ export class Game {
     // (the saw as everybody else sees it is laid as it is for the eye, by the bar of its handle: GRIP_AT in weapons.ts)
     return def?.melee ? { obj, grips, kind: 'melee' as const } : null;
   };
-
-  backKey = '';
-
-  /** what each player has on that shows, as the server last said: their picture in the panel wears it */
-  gearOf = new Map<number, string[]>();
+  /** How everybody is dressed, as their games said it, and the pictures of them made from it (the panel's heads, the portrait) (src/game/faces.ts) */
+  readonly faces = new Faces();
   /** What an admin sees that nobody else does (src/game/admin-sight.ts) */
   readonly sight = new AdminSight();
-  /** a head drawn, for each name and each set of things worn */
-  heads = new Map<string, string>();
-  headsBusy = false;
-
-  portraitN = 0;
   /** the survivor in the inventory window, alive (null until the game has loaded that far) */
   doll: Doll | null = null;
   /** Emotes' survivor, made when first wanted */
@@ -1881,7 +1841,6 @@ export class Game {
   };
   /** a second of it for Emotes, made the first time that is opened (see `emoteDoll`) */
   private emoteFig: Doll | null = null;
-  gearKey = '';
 
   /** the stashes whose models are still on their way, by their number: what is said of one meanwhile is not lost */
   stashComing = new Map<string, Stash>();
@@ -1955,26 +1914,12 @@ export class Game {
    *          or never down at all (Throw, chosen in the pockets): it is thrown the moment the pin is out.
    */
   cook: { item: ItemInstance; id: string; t: number; live: number; button: boolean } | null = null;
-
-  // --- the wheel (hold T, see src/sim/emotes.ts)
-  wheelOn = false;
-  wheelAt = new THREE.Vector2();
-  wheelSince = 0;
-  /** what a tap of T on its own repeats, and when we last called anything out */
-  lastCall = 'hey';
-  calledAt = -1e9;
-  /** what the body is keeping up (a dance, hands up), and until when the arms are busy with a call */
-  hold: Hold | null = null;
-  /** with `hold` 'dance': which of the emote pack's movements is danced (null: the body's own dance) */
-  danced: string | null = null;
-  armsUntil = 0;
+  /** The wheel of gestures and calls, and what the body was last told to do by it (src/game/gesture-state.ts) */
+  readonly gesture = new GestureState();
   /** what the people near have just called out: who, the words, when */
   said = new Map<number, { text: string; at: number }>();
-
-  // fuel drums (see src/sim/barrels.ts): the ones a blast of ours has reached and that are about
-  // to go up, and, playing alone, the ones that are gone and when each is stood up again
-  fuses: { i: number; t: number }[] = [];
-  drumsBack: { i: number; t: number }[] = [];
+  /** The fuel drums (src/game/drums.ts) */
+  readonly drums = new Drums();
 
   /** a change to a gun's parts that is waiting on the gun coming up into the hands */
   fitting: { gun: ItemInstance; run: () => void; t: number; part?: string } | null = null;

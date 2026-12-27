@@ -132,8 +132,8 @@ export function installHarness(g: Game) {
     /** the moving floor on its test track, a body stood in it: src/game/train.ts */
     /** aboard the wagon, wherever it is now, facing along it */
     aboard(z = 3) {
-      const p = g.trainCar.world({ x: 0, y: 0.05, z });
-      g.player.spawn(p.x, p.y, p.z, g.trainCar.wagon.yaw + Math.PI);
+      const p = g.down.trainCar.world({ x: 0, y: 0.05, z });
+      g.player.spawn(p.x, p.y, p.z, g.down.trainCar.wagon.yaw + Math.PI);
     },
     /** give the player an item (testing) */
     give(id: string, qty?: number) {

@@ -112,7 +112,7 @@ export const gunsMethods = {
     }
     if (this.inv.containers.some((c) => out(c.items))) return true;
     if (this.openStash && out(this.openStash.container.items)) return true;
-    return this.around().some((w) => this.lying.get(w.loot.uid) !== 'busy' && out(w.loot.item.cargo));
+    return this.around().some((w) => this.about.lying.get(w.loot.uid) !== 'busy' && out(w.loot.item.cargo));
   },
 
   /**
@@ -338,7 +338,7 @@ export const gunsMethods = {
     const p = this.player.pos;
     let best: Stash | null = null;
     let bd = 2.2;
-    for (const s of [...this.loot.stashes.filter((q) => !q.buried), ...this.loot.crates, ...[...this.corpses.values()].map((c) => c.stash), ...[...this.drops.values()].map((d) => d.stash), ...this.build.claims.all(), ...this.build.boxes.all()]) {
+    for (const s of [...this.loot.stashes.filter((q) => !q.buried), ...this.loot.crates, ...[...this.corpses.values()].map((c) => c.stash), ...[...this.supply.drops.values()].map((d) => d.stash), ...this.build.claims.all(), ...this.build.boxes.all()]) {
       const d = Math.hypot(s.x - p.x, s.z - p.z);
       if (d < bd && Math.abs(s.y - p.y) < 1.5) {
         bd = d;
@@ -355,7 +355,7 @@ export const gunsMethods = {
    */
   /** where the map shows a drop: the ones standing, and the places one has been called to */
   markDrops(this: Game) {
-    this.minimap.setDrops([...[...this.drops.values()].map((x) => x.at), ...this.calls.map((c) => c.at)]);
+    this.minimap.setDrops([...[...this.supply.drops.values()].map((x) => x.at), ...this.supply.calls.map((c) => c.at)]);
   },
 
   /** nothing between the player and the sky: a radio is heard from there, and a crate can come down there */
@@ -370,7 +370,7 @@ export const gunsMethods = {
       this.hud.note('No signal under a roof: take the radio out under open sky', 'warn');
       return;
     }
-    this.radio = item;
+    this.supply.radio = item;
     if (this.online) {
       this.net.send({ t: 'radio' });
       return;
@@ -388,16 +388,16 @@ export const gunsMethods = {
    * @param mine this player called it on a radio (whose set is spent)
    */
   flightBegun(this: Game, f: Flight, late = false, mine = false) {
-    this.airdrops.begin(f);
+    this.supply.airdrops.begin(f);
     const left = flightTimes(f).land - f.age;
     // (down already: its crate is told of as a drop standing, and only the helicopter is left to see)
     if (left <= 0) return;
     const where = describeSpot(this.s.world, f.x, f.z), way = comesFrom(f), eta = Math.max(1, Math.round(left));
-    this.calls.push({ at: new THREE.Vector3(f.x, f.y, f.z), until: performance.now() + left * 1000, smoke: { owed: 0 } });
+    this.supply.calls.push({ at: new THREE.Vector3(f.x, f.y, f.z), until: performance.now() + left * 1000, smoke: { owed: 0 } });
     this.markDrops();
-    if (mine && this.radio) {
-      this.inv.remove(this.radio);
-      this.radio = null;
+    if (mine && this.supply.radio) {
+      this.inv.remove(this.supply.radio);
+      this.supply.radio = null;
       this.inventoryChanged();
     }
     if (mine) this.hud.note(`Drop called in: a helicopter is coming from the ${way}. The crate is down in ${eta} s, ahead of you, under the smoke. Everybody heard it`, 'good');
@@ -478,7 +478,7 @@ export const gunsMethods = {
         this.net.send({ t: 'copen', cid: this.openStash.uid });
       }
       // (going through something is heard by whoever is near, as the lockers' doors are seen, but of an admin vanished: see SEARCHED)
-      if (this.online && !this.powers.hidden && (this.openStash || this.lying.size)) this.act('open', SEARCHED.hands);
+      if (this.online && !this.powers.hidden && (this.openStash || this.about.lying.size)) this.act('open', SEARCHED.hands);
       this.input.uiMode = true;
       this.input.unlock();
       audio.ui('open');

@@ -280,8 +280,8 @@ export function buildShots(S: Stage): Shot[] {
   const grade = (name: string | null) => { for (const n of GRADES) document.body.classList.toggle(`tr-g-${n}`, n === name); };
   /** every drum standing again, nothing about to go up */
   const resetDrums = () => {
-    g.fuses.length = 0;
-    g.drumsBack.length = 0;
+    g.drums.fuses.length = 0;
+    g.drums.drumsBack.length = 0;
     for (const d of drums) if (!d.there) d.setThere(true);
   };
   /** a lamp of the film's own, for a room the sun does not reach (off unless a shot lights it) */

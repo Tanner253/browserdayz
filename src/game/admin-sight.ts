@@ -25,14 +25,7 @@ export class AdminSight {
    * The colour this admin has chosen for the word ADMIN before their name in the chat (null: the rainbow it is by
    * default). Kept by this browser, and said to the server whenever it says this player is an admin.
    */
-  tint: string | null = (() => {
-    try {
-      const c = localStorage.getItem('zona.adminTint');
-      return c && /^(off|#[0-9a-f]{6})$/i.test(c) ? c : null;
-    } catch {
-      return null;
-    }
-  })();
+  tint: string | null = /^(off|#[0-9a-f]{6})$/i.test(kept('zona.adminTint') ?? '') ? kept('zona.adminTint') : null;
   /** an admin's night vision: it is day in this game alone, whatever the hour (the hour itself goes on as it does) */
   nightSight = false;
   /** the view has left the body: where it is, and which way it looks */

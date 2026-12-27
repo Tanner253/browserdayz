@@ -104,7 +104,7 @@ export const handsMethods = {
     this.syncLying();
     this.saveSoon();
     // (drawn as it is now on the next frame; and what lies near is taken as seen, or the crate this changed is drawn twice)
-    if (this.invUI.isOpen) this.vicinitySig = nearSig(this.around(), this.openStash);
+    if (this.invUI.isOpen) this.about.vicinitySig = nearSig(this.around(), this.openStash);
     this.invUI.soon();
   },
 

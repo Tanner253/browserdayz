@@ -1,10 +1,10 @@
-// npx tsx scripts/split/state.ts <plan.json> [--write]: MOVES A GIANT CLASS'S STATE INTO A CLASS OF ITS OWN (2026-12-27).
+// npx tsx scripts/split/state.ts <plan.json> [--write] [--any]: MOVES A GIANT CLASS'S STATE INTO A CLASS OF ITS OWN (2026-12-27).
 // `Game` (src/game/game.ts) held 234 fields every feature reaches into. This takes the fields a plan names, with their
 // comments and first values, into a class in a file of its own; the giant keeps one field holding it; and every
 // `x.lift` in the program that is the giant's own (found by its type, not its name) becomes `x.below.lift`. No statement
 // changes otherwise. What it cannot follow it says and will not write over: a field whose first value reads `this`, a
-// field taken apart (`const { lift } = game`). Names asked of an `any` (the films, scripts typed into the page) are
-// listed: mend those by hand.
+// field taken apart (`const { lift } = game`). Names asked of an `any` (the films) are listed, and with --any moved too
+// where what is asked is called `g`, `game` or `S.game`; scripts typed into the page (assets-src/_wf) are not looked at.
 //
 // plan.json: { "file": "src/game/game.ts", "class": "Game", "field": "below", "to": "src/game/below.ts", "name": "Below",
 //   "about": "one line said at the new file's head", "fields": ["lift", "bolt", ...] or { "liftOld": "newName", ... } }
@@ -57,7 +57,10 @@ for (const sf of program.getSourceFiles()) {
     if (ts.isPropertyAccessExpression(x) && names.has(x.name.text)) {
       const sym = checker.getSymbolAtLocation(x.name), d = sym?.declarations?.find((d) => moved.has(d));
       if (d) { n++; edits.set(sf, [...(edits.get(sf) ?? []), [x.name.getStart(sf), x.name.getEnd(), `${plan.field}.${moved.get(d)}`]]); }
-      else if (!sym && /game|\bg\b|this/i.test(x.expression.getText(sf))) loose.push(`${at(x)} ${x.getText(sf).slice(0, 60)}`);
+      else if (!sym && /^(g|game|S\.game|this)$/.test(x.expression.getText(sf))) {
+        loose.push(`${at(x)} ${x.getText(sf).slice(0, 60)}`);
+        if (process.argv.includes('--any')) edits.set(sf, [...(edits.get(sf) ?? []), [x.name.getStart(sf), x.name.getEnd(), `${plan.field}.${Array.isArray(plan.fields) ? x.name.text : plan.fields[x.name.text]}`]]);
+      }
     }
     if (ts.isObjectBindingPattern(x)) { const type = checker.getTypeAtLocation(x); for (const e of x.elements) if (type.getProperty((e.propertyName ?? e.name).getText(sf))?.declarations?.some((d) => moved.has(d))) wrong.push(`${at(x)} takes ${e.getText(sf)} apart`); }
     x.forEachChild(visit);

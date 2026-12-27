@@ -469,19 +469,19 @@ export const itemsMethods = {
     if (!e || p.dead || this.use) return;
     if (e.hold) {
       // (picked again, it stops: one of the pack's dances is told from the body's own by its clip)
-      const on = this.hold === e.hold && (this.danced ?? null) === (e.clip ?? null);
+      const on = this.gesture.hold === e.hold && (this.gesture.danced ?? null) === (e.clip ?? null);
       this.setHold(on ? null : e.hold, e.clip ?? null);
       return;
     }
     const now = performance.now();
-    if (now - this.calledAt < EMOTE_GAP * 1000) return;
-    this.calledAt = now;
-    this.lastCall = id;
+    if (now - this.gesture.calledAt < EMOTE_GAP * 1000) return;
+    this.gesture.calledAt = now;
+    this.gesture.lastCall = id;
     // a dance stops for it; hands that are up stay up
-    if (this.hold === 'dance') this.setHold(null);
-    if (e.move && !this.hold) {
+    if (this.gesture.hold === 'dance') this.setHold(null);
+    if (e.move && !this.gesture.hold) {
       this.avatar.emote(e.move, e.dur);
-      this.armsUntil = now + (e.dur ?? 1.5) * 1000;
+      this.gesture.armsUntil = now + (e.dur ?? 1.5) * 1000;
     }
     audio.shout(id, undefined, 0, chosen(playerName()).voice);
     this.hud.note('“' + e.say + '”');
@@ -491,7 +491,7 @@ export const itemsMethods = {
   /** @param clip one of the emote pack's movements, danced in place of the body's own dance (src/sim/emotes.ts) */
   setHold(this: Game, h: Hold | null, clip: string | null = null) {
     if (h !== 'dance') clip = null;
-    if (h === this.hold && clip === this.danced) return;
+    if (h === this.gesture.hold && clip === this.gesture.danced) return;
     const p = this.player;
     // (nobody dances crouched, or in the air)
     if (h && p.prone) return void this.hud.note('Get up first', 'warn');
@@ -500,13 +500,13 @@ export const itemsMethods = {
       this.hud.note(p.grounded ? 'Stand up to dance' : 'Not in the air', 'warn');
       return;
     }
-    this.hold = h;
-    this.danced = clip;
+    this.gesture.hold = h;
+    this.gesture.danced = clip;
     p.sat = h === 'sit';
     this.avatar.setHold(h);
     this.avatar.setClip(clip, !!(clip && EMOTE[clip]?.once));
     if (h) {
-      this.armsUntil = 0;
+      this.gesture.armsUntil = 0;
       this.avatar.emote(null);
       // (one played once is over before it could be read)
       if (!(clip && EMOTE[clip]?.once)) this.hud.note(h === 'dance' ? 'Dancing · move to stop' : h === 'sit' ? 'Sat down · move to get up' : 'Hands up · move to stop');
@@ -516,13 +516,13 @@ export const itemsMethods = {
   /** T held: the mouse picks from the wheel instead of turning the head, and letting go does it. */
   updateWheel(this: Game, ok: boolean, now: number) {
     const input = this.input;
-    if (ok && !this.wheelOn && input.pressed('KeyT')) {
-      this.wheelOn = true;
-      this.wheelAt.set(0, 0);
-      this.wheelSince = now;
+    if (ok && !this.gesture.wheelOn && input.pressed('KeyT')) {
+      this.gesture.wheelOn = true;
+      this.gesture.wheelAt.set(0, 0);
+      this.gesture.wheelSince = now;
     }
-    if (!this.wheelOn) return;
-    const at = this.wheelAt;
+    if (!this.gesture.wheelOn) return;
+    const at = this.gesture.wheelAt;
     at.x += input.mouseDX / WHEEL_REACH;
     at.y += input.mouseDY / WHEEL_REACH;
     if (at.length() > 1) at.normalize();
@@ -531,7 +531,7 @@ export const itemsMethods = {
     const slots = wheelSlots(), pick = this.hud.wheelPick([at.x, at.y]);
     // a click while it is up: Emotes, where its slots are set (the owner: "edit button on the T wheel"; the gun is quiet while the wheel is up)
     if (ok && input.pressed('Mouse0')) {
-      this.wheelOn = false;
+      this.gesture.wheelOn = false;
       this.hud.wheel(false);
       this.toggleEmotes(true);
       return;
@@ -539,16 +539,16 @@ export const itemsMethods = {
     // (let go on a wedge: chosen, and the wheel shows it as it goes)
     let chose = false;
     if (!ok || !input.held('KeyT')) {
-      this.wheelOn = false;
+      this.gesture.wheelOn = false;
       // (a tap, the mouse left alone, is the last call again)
       if (ok) {
         // (Cancel, let go on: the wheel goes and nothing is done)
         chose = pick >= 0 || pick === Radial.CANCEL;
         if (pick >= 0) this.emote(slots[pick]);
-        else if (now - this.wheelSince < 220) this.emote(this.lastCall);
+        else if (now - this.gesture.wheelSince < 220) this.emote(this.gesture.lastCall);
       }
     }
-    this.hud.wheel(this.wheelOn, pick, [at.x, at.y], this.danced ?? this.hold, EMOTE[this.lastCall]?.say ?? '', chose);
+    this.hud.wheel(this.gesture.wheelOn, pick, [at.x, at.y], this.gesture.danced ?? this.gesture.hold, EMOTE[this.gesture.lastCall]?.say ?? '', chose);
   },
 
   /**
@@ -559,12 +559,12 @@ export const itemsMethods = {
    */
   letGo(this: Game) {
     this.build.letGo();
-    if (this.wheelOn) {
-      this.wheelOn = false;
+    if (this.gesture.wheelOn) {
+      this.gesture.wheelOn = false;
       this.hud.wheel(false);
     }
     this.throwing.cancel();
-    if (this.hold) this.setHold(null);
+    if (this.gesture.hold) this.setHold(null);
     if (this.cook && this.cook.live < 0) {
       this.cook = null;
       this.act('stop');
@@ -605,23 +605,23 @@ export const itemsMethods = {
     b.setThere(false);
     // (the server has to hear that it went up before it hears who was hurt)
     if (mine) this.net.send({ t: 'barrel', i });
-    if (!this.online) this.drumsBack.push({ i, t: BARREL.respawn });
+    if (!this.online) this.drums.drumsBack.push({ i, t: BARREL.respawn });
     this.explode(new THREE.Vector3(b.x, b.y + BARREL.centre, b.z), mine, 'barrel', b.collider);
   },
 
   updateBarrels(this: Game, dt: number) {
-    for (let k = this.fuses.length - 1; k >= 0; k--) {
-      const f = this.fuses[k];
+    for (let k = this.drums.fuses.length - 1; k >= 0; k--) {
+      const f = this.drums.fuses[k];
       if ((f.t -= dt) > 0) continue;
-      this.fuses.splice(k, 1);
+      this.drums.fuses.splice(k, 1);
       this.blowBarrel(f.i, true);
     }
-    for (let k = this.drumsBack.length - 1; k >= 0; k--) {
-      const f = this.drumsBack[k];
+    for (let k = this.drums.drumsBack.length - 1; k >= 0; k--) {
+      const f = this.drums.drumsBack[k];
       const b = this.s.veg.barrels[f.i];
       // (never stood up round somebody's legs)
       if ((f.t -= dt) > 0 || Math.hypot(b.x - this.player.pos.x, b.z - this.player.pos.z) < BARREL.clear) continue;
-      this.drumsBack.splice(k, 1);
+      this.drums.drumsBack.splice(k, 1);
       b.setThere(true);
     }
   },
@@ -669,10 +669,10 @@ export const itemsMethods = {
     if (!mine) return;
     // the next drum along goes up a moment later
     for (const b of this.s.veg.barrels) {
-      if (!b?.there || this.fuses.some((f) => f.i === b.i)) continue;
+      if (!b?.there || this.drums.fuses.some((f) => f.i === b.i)) continue;
       const c = new THREE.Vector3(b.x, b.y + BARREL.centre, b.z);
       // (the look stops short of the drum's own sides, which are in the way of its middle)
-      if (c.distanceTo(at) < spec.radius * BARREL.chainReach && reach(c, 0.5) > 0) this.fuses.push({ i: b.i, t: BARREL.chainDelay + Math.random() * 0.15 });
+      if (c.distanceTo(at) < spec.radius * BARREL.chainReach && reach(c, 0.5) > 0) this.drums.fuses.push({ i: b.i, t: BARREL.chainDelay + Math.random() * 0.15 });
     }
     // everyone else it reached: reported one by one, like any other hit
     for (const rp of this.remotes.values()) {

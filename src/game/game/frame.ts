@@ -72,24 +72,24 @@ export const frameMethods = {
       else this.invUI.setMode('craft');
     }
     if (this.awaitClick && (this.input.locked || !playing || this.invUI.isOpen)) this.awaitClick = false;
-    if (this.vicinityDue.length && now >= this.vicinityDue[0]) {
-      this.vicinityDue.shift();
+    if (this.about.vicinityDue.length && now >= this.about.vicinityDue[0]) {
+      this.about.vicinityDue.shift();
       if (this.invUI.isOpen) this.invUI.refresh(this.around(), this.openStash);
     }
     // The inventory open: what lies near comes into the list and goes out of it as they walk, and a crate refilled
     // while open (alone, the economy's) is shown. Nothing else redraws it on a clock: it was redrawn whole every 5 s
     // as well, changed or not, until 2026-10-23.
     // (what is in the crates within a few steps, asked for on the way to them: see peekNear)
-    if (!this.invUI.isOpen && (this.peekT += dt) > 0.3) {
-      this.peekT = 0;
+    if (!this.invUI.isOpen && (this.about.peekT += dt) > 0.3) {
+      this.about.peekT = 0;
       this.peekNear();
     }
-    if (this.invUI.isOpen && (this.vicinityT += dt) > 0.25) {
-      this.vicinityT = 0;
+    if (this.invUI.isOpen && (this.about.vicinityT += dt) > 0.25) {
+      this.about.vicinityT = 0;
       const near = this.around();
       const sig = nearSig(near, this.openStash);
-      if (sig !== this.vicinitySig) {
-        this.vicinitySig = sig;
+      if (sig !== this.about.vicinitySig) {
+        this.about.vicinitySig = sig;
         this.openLying();
         this.invUI.refresh(near, this.openStash);
       }
@@ -176,15 +176,15 @@ export const frameMethods = {
     }
     this.updateWheel(playing && !uiOpen && !typing && !TOUCH, now);
     // (the building plan and the hammer: before the hands, so that the hammer at a piece is not a swing: src/game/building)
-    this.build.update(dt, playing && !uiOpen && !typing && !p.dead && !this.wheelOn && !this.garage.ride);
+    this.build.update(dt, playing && !uiOpen && !typing && !p.dead && !this.gesture.wheelOn && !this.garage.ride);
     this.build.beds.frame(dt, this.started && p.dead);
     // a dance, or hands that are up, ends with the first step, shot or anything else done
     // (one of the pack's movements played once, at its end)
-    if (this.hold === 'dance' && this.danced && this.avatar.emoteOver) this.setHold(null);
-    if (this.hold && (!playing || uiOpen || typing || !!this.use || !p.grounded || ['KeyW', 'KeyA', 'KeyS', 'KeyD'].some((k) => input.held(k)) || ['Space', 'KeyC', 'Mouse0', 'Mouse2', 'KeyR', 'KeyG'].some((k) => input.pressed(k)))) this.setHold(null);
+    if (this.gesture.hold === 'dance' && this.gesture.danced && this.avatar.emoteOver) this.setHold(null);
+    if (this.gesture.hold && (!playing || uiOpen || typing || !!this.use || !p.grounded || ['KeyW', 'KeyA', 'KeyS', 'KeyD'].some((k) => input.held(k)) || ['Space', 'KeyC', 'Mouse0', 'Mouse2', 'KeyR', 'KeyG'].some((k) => input.pressed(k)))) this.setHold(null);
     // and a wave with a trigger pulled or a sight raised
-    if (this.armsUntil > now && (input.pressed('Mouse0') || input.pressed('Mouse2'))) {
-      this.armsUntil = 0;
+    if (this.gesture.armsUntil > now && (input.pressed('Mouse0') || input.pressed('Mouse2'))) {
+      this.gesture.armsUntil = 0;
       this.avatar.emote(null);
     }
     // In a jeep: the view is from behind it, the hands are on the wheel (or in the lap), and
@@ -201,11 +201,11 @@ export const frameMethods = {
         if (this.map.open) this.toggleMap(false);
       }
     }
-    this.weapons.stowed = !!this.hold || this.armsUntil > now || !!ride || !!this.glass;
+    this.weapons.stowed = !!this.gesture.hold || this.gesture.armsUntil > now || !!ride || !!this.glass;
     // (slower while aiming, by what the game was made with and by the player's own multiple of that: Settings, Controls)
     const aimed = this.glass ? 0.22 : this.weapons.scoped ? 0.28 : this.weapons.aiming ? 0.7 : 1;
     const sens = aimed < 1 ? aimed * controls().aim : 1;
-    if (!uiOpen && playing && !this.wheelOn && !this.build.wheelOpen) p.look(input, sens);
+    if (!uiOpen && playing && !this.gesture.wheelOn && !this.build.wheelOpen) p.look(input, sens);
     // (kept with whoever it is watching: it goes as they go, and is flown about them)
     if (this.sight.freecam && this.sight.watching) {
       const r = this.remotes.get(this.sight.watching.id);
@@ -302,20 +302,20 @@ export const frameMethods = {
     this.tickZone(dt);
     physics.step(dt, (h) => {
       this.garage.step(h, moveInput);
-      this.trainCar.step(h);
-      this.lift?.step(h);
+      this.down.trainCar.step(h);
+      this.down.lift?.step(h);
       p.step(h, moveInput);
-      this.trainCar.placed();
-      this.lift?.placed();
+      this.down.trainCar.placed();
+      this.down.lift?.placed();
       // A key press belongs to one simulation step, however many of them this frame needs:
       // seen by two, a single tap of C crouches and stands straight back up.
       input.consumeFixed();
       // (what is drawn is judged from the eye, not the body: an admin's free camera a kilometre off saw the towns' furniture with no houses round it)
       buildings.update(h, this.s.r.camera.position);
     });
-    this.trainCar.draw(physics.alpha, this.s.r.camera.position);
-    this.trainCar.feel(dt, this.s.r.camera.position);
-    this.lift?.draw(dt, physics.alpha, this.s.r.camera.position);
+    this.down.trainCar.draw(physics.alpha, this.s.r.camera.position);
+    this.down.trainCar.feel(dt, this.s.r.camera.position);
+    this.down.lift?.draw(dt, physics.alpha, this.s.r.camera.position);
     if (this.started) p.tickVitals(dt);
     this.gas.update(dt, this.s.r.camera.position, _gasHead.set(p.pos.x, p.pos.y + (p.crouched ? 1.0 : 1.6), p.pos.z), this.started && !p.dead && !this.powers.god);
     this.lightStep(dt, playing && !uiOpen && !typing);
@@ -443,7 +443,7 @@ export const frameMethods = {
     this.garage.frame(dt, now, physics.alpha, cam.position);
     // (at the trader camp the guns stay down: nobody is hurt there, src/game/camp.ts)
     const camped = this.camp.within(this.player.pos);
-    this.weapons.update(dt, input, cam, fpLive && !uiOpen && playing && !this.use && !this.ready && !this.cook && !typing && !this.glass && !this.wheelOn && !this.build.wheelOpen && !this.hold && !ride && !camped);
+    this.weapons.update(dt, input, cam, fpLive && !uiOpen && playing && !this.use && !this.ready && !this.cook && !typing && !this.glass && !this.gesture.wheelOn && !this.build.wheelOpen && !this.gesture.hold && !ride && !camped);
     this.grenades.update(dt);
     this.toys.update(dt);
     this.sites.update(dt);
@@ -538,15 +538,15 @@ export const frameMethods = {
     this.effects.eye.copy(cam.position);
     // the smoke over each supply drop (not from the far side of the map: nobody could see it)
     // (and over each place one has been called to, until it lands)
-    if (this.calls.length) {
+    if (this.supply.calls.length) {
       const nowMs = performance.now();
-      if (this.calls.some((c) => c.until < nowMs)) {
-        this.calls = this.calls.filter((c) => c.until >= nowMs);
+      if (this.supply.calls.some((c) => c.until < nowMs)) {
+        this.supply.calls = this.supply.calls.filter((c) => c.until >= nowMs);
         this.markDrops();
       }
-      for (const c of this.calls) if (c.at.distanceToSquared(cam.position) < 420 * 420) this.effects.signal(c.at, c.smoke, dt);
+      for (const c of this.supply.calls) if (c.at.distanceToSquared(cam.position) < 420 * 420) this.effects.signal(c.at, c.smoke, dt);
     }
-    for (const d of this.drops.values()) if (!d.quiet && d.at.distanceToSquared(cam.position) < 420 * 420) this.effects.signal(d.at, d.smoke, dt, !!d.wreck);
+    for (const d of this.supply.drops.values()) if (!d.quiet && d.at.distanceToSquared(cam.position) < 420 * 420) this.effects.signal(d.at, d.smoke, dt, !!d.wreck);
     this.effects.update(dt);
     this.loot.update(cam.position, dt, cam);
     this.near.update(cam.position, dt);
@@ -648,9 +648,9 @@ export const frameMethods = {
       this.wasNight = hour.night;
     }
     atmo.update();
-    if (this.started) this.underground.update(cam.position, dt);
+    if (this.started) this.down.underground.update(cam.position, dt);
     veg.update(dt, cam);
-    if (!this.underground.shut) {
+    if (!this.down.underground.shut) {
       this.s.terrain.update(cam);
       grass.update(cam, interp);
     }
@@ -665,7 +665,7 @@ export const frameMethods = {
     }
     audio.updateAmbience(dt, cam.position, this.indoors, this.inForest, bunkerDark(this.bunker.place, cam.position.x, cam.position.y, cam.position.z));
     // (the helicopter and its crate: put where the flight's clock has them, and the rotor heard from where it is)
-    this.airdrops.update(dt, cam.position, seen.light, this.indoors, bunkerDark(this.bunker.place, cam.position.x, cam.position.y, cam.position.z));
+    this.supply.airdrops.update(dt, cam.position, seen.light, this.indoors, bunkerDark(this.bunker.place, cam.position.x, cam.position.y, cam.position.z));
     // breathing follows how much of the reserve is left, as a percentage
     if (this.started) audio.body(dt, (v.stamina / MAX_STAMINA) * 100, v.health, !p.dead, v.bleeding);
 
@@ -765,7 +765,7 @@ export const frameMethods = {
     // way to it closing in haze (see the fog in atmosphere.ts). The owner, 2026-10-18: "when i have my render distance at
     // 600m how come the entire map contonies to load past that? why not stop it like minecraft rander distance". The
     // menu's view keeps the whole of it.)
-    const far = this.underground.shut ? this.underground.far : this.started && !(import.meta.env.DEV && (globalThis as { __fullFar?: boolean }).__fullFar) ? Math.max(200, this.gfx.draw) : 1800;
+    const far = this.down.underground.shut ? this.down.underground.far : this.started && !(import.meta.env.DEV && (globalThis as { __fullFar?: boolean }).__fullFar) ? Math.max(200, this.gfx.draw) : 1800;
     if (r.camera.far !== far) {
       r.camera.far = far;
       r.camera.updateProjectionMatrix();
