@@ -23,6 +23,7 @@ export interface FoliageOpts {
   flutter?: number;
   /** sunlight transmission strength (leaves) */
   translucency?: number;
+  // Kept for callers. Three supplies both in the shadowed incident light.
   sunDir?: THREE.Vector3;
   sunColor?: THREE.Color;
   /** the tree's crown, its model's own measure: its middle (x, y, z) and how far it reaches from its trunk */
@@ -31,7 +32,7 @@ export interface FoliageOpts {
   of?: 'pine' | 'birch' | 'oak' | 'aspen' | 'ash';
   /**
    * Snow on it, where it stands above the snow line (SNOW in the world's generator; 2026-10-13: "snowcapped, with
-   * snowy rocks and snowy tees"). 'leaf': boughs and fronds, laden nearly all over, the more the flatter they lie.
+   * snowy rocks and snowy trees"). 'leaf' catches snow on the tops of sprays, clear of the hanging tips.
    * 'solid': bark and stone, on what faces the sky and not on what stands upright.
    */
   snow?: 'leaf' | 'solid';
@@ -61,39 +62,115 @@ export { snowUniforms };
 /** snow, as paint: what the ground's own is (src/world/terrain.ts) */
 export const SNOW_PAINT = 'vec3(0.80, 0.83, 0.88)';
 
+// Age and colour follow the planted foot through both LODs and the atlas handover.
+export const TREE_TINT = /* glsl */ `
+vec3 treeTint(vec2 foot, float pine) {
+  vec2 seed = floor(foot * 8.0 + 0.5);
+  vec2 age = fract(vec2(dot(seed, vec2(0.1371, 0.3117)), dot(seed, vec2(0.4193, 0.0737))));
+  float gold = (age.x - 0.5) * (1.0 - 0.46 * pine);
+  return (0.82 + 0.36 * age.y) * (1.0 + gold * vec3(0.86, -0.13, -0.44));
+}`;
+
+// Three has already applied the shadow, hour and light intensity at RE_Direct, even for a bake.
+// Thin surfaces need the diffuse sky lookup, but no glossy reflection or split-sum specular.
+export function thinLight(source: string): string {
+  return source
+    .replace('#include <lights_physical_pars_fragment>', /* glsl */ `#include <lights_physical_pars_fragment>
+void thinDirect(IncidentLight light, vec3 n, vec3 eye, vec3 pigment, vec3 through, inout ReflectedLight sum) {
+  float facing = dot(n, light.direction);
+  float rim = max(0.0, -dot(eye, light.direction));
+  float wrap = max(0.0, 0.75 * facing + 0.25);
+  vec3 transmitted = through * (0.20 + 1.65 * pow4(rim)) * (1.0 - 0.65 * max(facing, 0.0));
+  sum.directDiffuse += light.color * RECIPROCAL_PI * pigment * (wrap + transmitted);
+}
+#undef RE_Direct
+#undef RE_IndirectSpecular
+#define RE_Direct(L,P,N,V,C,M,R) thinDirect(L,N,V,diffuseColor.rgb,plantThrough,R)`)
+    .replace('#include <lights_fragment_end>', /* glsl */ `
+reflectedLight.indirectDiffuse = (irradiance + iblIrradiance) * RECIPROCAL_PI * diffuseColor.rgb * plantSky;`);
+}
+
+const LEAF_VERTEX = /* glsl */ `
+  vec3 q = (position - uCrown.xyz) / vec3(uCrown.w, max(uFol.x - uCrown.y, 0.25), uCrown.w);
+  float shell = smoothstep(0.14, 0.91, length(q));
+  float top = clamp(0.5 + 0.5 * q.y, 0.0, 1.0);
+  float openSky = mix(0.33, 1.0, shell) * (0.64 + 0.36 * top);
+  float bough = sin(dot(position, vec3(1.8, 3.7, -1.3)) + phase) * sin(position.z * 2.8 + position.y);
+  vec3 tint = uFolBake ? vec3(1.0) : treeTint(origin.xz, uPine);
+  tint *= 1.0 + vec3(0.27, 0.09, -0.12) * bough;
+  tint *= mix(vec3(0.83, 0.60, 0.52), vec3(1.03, 1.0, 1.0), shell);
+  vLeaf = vec4(tint, openSky);
+  vSpray = vec3(uv.y, bough, shell);
+`;
+
+const LEAF_PAINT = /* glsl */ `
+vec3 leaf = diffuseColor.rgb;
+leaf = mix(leaf, mix(leaf, vec3(dot(leaf, vec3(0.27, 0.61, 0.12))), 0.28) * vec3(1.05, 0.82, 0.79), uPine);
+diffuseColor.rgb = leaf * vLeaf.rgb;
+float cap = 0.0;
+if (vFolSnow > 0.0 || uFolBake) {
+  // The card itself can hang below the crown normal. Only its upper face carries the blanket.
+  float tip = smoothstep(0.69, 1.0, vSpray.x);
+  float tuft = sin(vSpray.x * 14.0 + vSpray.y * 4.0) * 0.10 + vSpray.y * 0.19;
+  float catchment = 0.48 * folSlope + 0.34 * vLeaf.a + 0.23 * vSpray.z + tuft - 0.40 * tip;
+  cap = smoothstep(0.32, 0.57, catchment) * smoothstep(0.07, 0.48, vSpray.z);
+}
+float laid = cap * vFolSnow;
+diffuseColor.rgb = mix(diffuseColor.rgb, ${SNOW_PAINT}, laid);
+float plantSky = mix(vLeaf.a, 0.94, laid);
+vec3 plantThrough = mix(vec3(1.28, 1.04, 0.32), vec3(0.91, 0.64, 0.21), uPine)
+                  * (uTrans * (1.0 - laid) * vLeaf.a);
+`;
+
+const BARK_PAINT = /* glsl */ `
+  float north = smoothstep(-0.38, 0.88, -folN.z);
+  float low = 1.0 - smoothstep(0.05, 1.9, vFolOver);
+  float grain = dot(diffuseColor.rgb, vec3(0.3, 0.58, 0.12));
+  float field = sin(dot(vFolWorld, vec3(4.7, 3.2, 5.4))) * sin(dot(vFolWorld, vec3(8.6, -4.3, -6.1)));
+  float speck = 1.0 - abs(fract(grain * 4.5 + field * 0.19) * 2.0 - 1.0);
+  float damp = 0.56 * north + 0.45 * low + 0.25 * field;
+  float moss = smoothstep(0.49, 0.94, damp + 0.14 * speck) * (0.30 + 0.70 * low);
+  float lichen = smoothstep(0.75, 0.94, speck) * smoothstep(0.38, 0.69, damp);
+  vec3 bark = mix(diffuseColor.rgb, vec3(0.056, 0.081, 0.026) * (0.58 + 2.3 * grain), moss * 0.83);
+  diffuseColor.rgb = mix(bark, vec3(0.24, 0.26, 0.17), 0.43 * lichen) * vBarkShade;
+`;
+
 /** Returns per-material LOD fade uniform plus the shader patch. */
 export function foliagePatch(opts: FoliageOpts): { patch: ShaderPatch; lod: { value: THREE.Vector4 } } {
   const lod = { value: new THREE.Vector4(-2, -1, 1e6, 1e6 + 1) };
   const height = opts.height ?? 10;
-  const sway = opts.sway ?? 0;
-  const flutter = opts.flutter ?? 0;
-  const trans = opts.translucency ?? 0;
-  const sd = opts.sunDir ?? new THREE.Vector3(0, 1, 0);
-  const sc = opts.sunColor ?? new THREE.Color(1, 1, 1);
-  const f = (n: number) => n.toFixed(5);
-  // (a number of the material's own, not written into the shader: every stone has its own, and they are one program)
-  // (and how high it is, how far its top sways and how far a leaf flutters: written in, each kind of tree was two shaders of its own)
-  const uFol = { value: new THREE.Vector3(height, sway, flutter) };
-  const foot = opts.foot && opts.snow === 'solid' ? { value: new THREE.Vector2(opts.foot[0], opts.foot[1]) } : null;
-  const footPars = foot ? '\nuniform vec2 uFoot;\nvarying float vFolOver;' : '';
+  const leaf = opts.snow === 'leaf';
+  const bark = !!opts.crown && opts.snow === 'solid';
+  const foot = opts.foot && opts.snow === 'solid' ? { value: new THREE.Vector2(...opts.foot) } : null;
+  const moving = leaf || bark;
+  const pars = /* glsl */ `
+varying float vFolVis;
+${opts.snow ? 'varying float vFolSnow;' : ''}
+${foot ? 'uniform vec2 uFoot; varying float vFolOver; varying vec3 vFolWorld;' : ''}
+${moving ? 'uniform vec4 uCrown; uniform bool uFolBake; uniform float uPine;' : ''}
+${bark ? 'varying float vBarkShade;' : ''}
+${leaf ? 'varying vec4 vLeaf; varying vec3 vSpray;' : ''}`;
 
   const patch: ShaderPatch = (shader) => {
-    Object.assign(shader.uniforms, wind, { uLod: lod, uFol }, opts.snow ? snowUniforms : null, foot ? { uFoot: foot } : null);
+    Object.assign(shader.uniforms, wind, {
+      uLod: lod,
+      uFol: { value: new THREE.Vector3(height, opts.sway ?? 0, opts.flutter ?? 0) },
+      uCrown: { value: new THREE.Vector4(...(opts.crown ?? [0, height * 0.43, 0, height * 0.52])) },
+      uPine: { value: opts.of === 'pine' ? 1 : 0 },
+      uTrans: { value: opts.translucency ?? 0 },
+      uFolBake: { value: false },
+    }, opts.snow ? snowUniforms : null, foot ? { uFoot: foot } : null);
     shader.vertexShader = shader.vertexShader
-      .replace(
-        '#include <common>',
-        /* glsl */ `#include <common>
+      .replace('#include <common>', /* glsl */ `#include <common>
 uniform float uTime;
 uniform vec3 uWindDir;
 uniform float uWindStrength;
 uniform vec3 uFol;
-varying float vLodDist;
-varying vec3 vFolWorld;
-varying vec3 vFolOrigin;${footPars}`,
-      )
-      .replace(
-        '#include <begin_vertex>',
-        /* glsl */ `#include <begin_vertex>
+uniform vec4 uLod;
+${pars}
+${leaf ? TREE_TINT : ''}
+${opts.snow ? SNOW_LIES : ''}`)
+      .replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
 {
   vec3 instO = vec3(0.0);
   mat3 rot = mat3(1.0);
@@ -102,79 +179,71 @@ varying vec3 vFolOrigin;${footPars}`,
     rot = mat3(instanceMatrix);
   #endif
   vec3 origin = (modelMatrix * vec4(instO, 1.0)).xyz;
-  vFolOrigin = origin;
-  vLodDist = distance(origin, cameraPosition);
+  float d = distance(origin, cameraPosition);
+  vFolVis = smoothstep(uLod.x, uLod.y, d) * (1.0 - smoothstep(uLod.z, uLod.w, d));
+  ${opts.snow ? 'vFolSnow = snowLies(origin);' : ''}
+  ${moving ? `
+  if (uFolBake) vFolSnow = 0.0;
   float phase = dot(origin.xz, vec2(0.071, 0.113));
   float h = clamp(position.y / uFol.x, 0.0, 1.5);
-  // wind direction in instance-local space (instances only rotate about Y)
   vec3 lw = normalize(transpose(rot) * uWindDir);
   float gust = 0.65 + 0.35 * sin(uTime * 0.31 + phase * 0.5) * sin(uTime * 0.17 + phase);
   float s = uFol.y * uWindStrength * gust * h * h;
   transformed += lw * s * (0.6 + 0.4 * sin(uTime * 1.1 + phase));
   transformed += cross(lw, vec3(0.0, 1.0, 0.0)) * s * 0.3 * sin(uTime * 1.7 + phase * 1.3);
-  ${flutter > 0 ? `
+  ${leaf ? `
   float fl = uFol.z * uWindStrength * (0.4 + h);
   float lp = dot(position, vec3(1.7, 2.3, 1.1));
-  transformed += vec3(sin(uTime * 6.1 + lp), sin(uTime * 7.3 + lp * 1.3) * 0.6, cos(uTime * 5.7 + lp)) * fl;` : ''}
-  vFolWorld = (modelMatrix * vec4(instO + rot * transformed, 1.0)).xyz;${foot ? `
-  // (metres over where the ground meets it, up its own height: its size in the world is in how it is set down)
-  vFolOver = (position.y - uFoot.x) * length(rot[1]);` : ''}
-}`,
-      );
+  transformed += vec3(sin(uTime * 6.1 + lp), sin(uTime * 7.3 + lp * 1.3) * 0.6, cos(uTime * 5.7 + lp)) * fl;
+  ${LEAF_VERTEX}` : `
+  float under = smoothstep(0.14, 0.85, position.y / max(uCrown.y, 0.1));
+  vBarkShade = 1.0 - 0.36 * under * (1.0 - smoothstep(0.08, 0.75, length(position.xz) / uCrown.w));`}` : ''}
+  ${foot ? `
+  vFolWorld = origin + mat3(modelMatrix) * rot * position;
+  vFolOver = (position.y - uFoot.x) * length(mat3(modelMatrix) * rot[1]);` : ''}
+}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <common>',
-        /* glsl */ `#include <common>
-uniform vec4 uLod;
-varying float vLodDist;
-varying vec3 vFolWorld;
-varying vec3 vFolOrigin;${footPars}${opts.snow ? SNOW_LIES : ''}`,
-      )
-      .replace(
-        '#include <clipping_planes_fragment>',
-        /* glsl */ `#include <clipping_planes_fragment>
+      .replace('#include <common>', `#include <common>\n${pars}\nuniform float uTrans;`)
+      .replace('#include <clipping_planes_fragment>', /* glsl */ `#include <clipping_planes_fragment>
+${leaf ? `float folSlope = 0.0;
+if (vFolSnow > 0.0 || uFolBake) {
+  vec3 plane = cross(dFdx(vViewPosition), dFdy(vViewPosition));
+  folSlope = dot(plane, viewMatrix[1].xyz) * inversesqrt(max(dot(plane, plane), 1e-24));
+}` : ''}
+if (vFolVis < 0.999 && vFolVis <= fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;`);
+
+    if (leaf) {
+      shader.fragmentShader = thinLight(shader.fragmentShader)
+        .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${LEAF_PAINT}`)
+        .replace('#include <normal_fragment_begin>', `${opts.crown ? THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '') : '#include <normal_fragment_begin>'}
+if (laid > 0.0) normal = normalize(normal + viewMatrix[1].xyz * (1.35 * laid));`)
+        .replace('#include <opaque_fragment>', /* glsl */ `
+#if NUM_DIR_LIGHTS > 0 && !defined(USE_CSM)
+  if (uFolBake) {
+    // Reuse the bake's shadow for the upturned snow, without the green light through the needle.
+    vec3 snowN = normalize(normal + viewMatrix[1].xyz * 1.35);
+    float sun = directLight.color.g * max(0.0, 0.75 * dot(snowN, directLight.direction) + 0.25);
+    outgoingLight.b = cap * RECIPROCAL_PI * (sun + 0.94 * (irradiance.g + iblIrradiance.g));
+  }
+#endif
+#include <opaque_fragment>`);
+    } else if (opts.snow === 'solid') {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <metalnessmap_fragment>', /* glsl */ `#include <metalnessmap_fragment>
 {
-  float vis = smoothstep(uLod.x, uLod.y, vLodDist) * (1.0 - smoothstep(uLod.z, uLod.w, vLodDist));
-  float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  if (vis < 0.999 && vis <= ign) discard;
-}`,
-      );
-    if (opts.snow) {
-      // (after its own colour, its roughness and its metal have been read: snow is laid over all three. A pass that
-      // draws depth alone has no such line, and is left as it is.)
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <metalnessmap_fragment>',
-        /* glsl */ `#include <metalnessmap_fragment>
-{
-  float lies = snowLies(vFolOrigin);${foot ? `
-  // Its foot (see \`foot\`): damp and dark for a hand or two up from the ground, by a ragged line and not a ruled one.
+  vec3 folN = normalize(vNormal) * mat3(viewMatrix);
+  ${bark && foot ? BARK_PAINT : ''}
+  ${foot ? `
   float footRag = 0.5 + 0.5 * sin(vFolWorld.x * 9.1 + vFolWorld.z * 7.3) * sin(vFolWorld.z * 11.7 - vFolWorld.x * 5.3);
   diffuseColor.rgb *= 1.0 - 0.5 * (1.0 - smoothstep(0.0, 0.12 + 0.22 * footRag, vFolOver));` : ''}
-  if (lies > 0.0) {
-    float up = dot(normalize(vNormal), normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
-    ${opts.snow === 'leaf' ? `
-    float patchy = 0.5 + 0.5 * sin(vFolWorld.x * 3.1 + vFolWorld.y * 5.3) * sin(vFolWorld.z * 2.7 - vFolWorld.y * 4.1);
-    float laid = lies * mix(0.5, 0.92, patchy) * (0.65 + 0.35 * abs(up));` : `
-    float laid = lies * smoothstep(0.3, 0.7, up);`}${foot ? `
-    // (and where snow lies it is drifted against that foot, whichever way the foot faces)
-    laid = max(laid, lies * (1.0 - smoothstep(0.0, uFoot.y * (0.45 + 1.1 * footRag), vFolOver)));` : ''}
+  if (vFolSnow > 0.0) {
+    float laid = vFolSnow * smoothstep(0.3, 0.7, folN.y);
+    ${foot ? 'laid = max(laid, vFolSnow * (1.0 - smoothstep(0.0, uFoot.y * (0.45 + 1.1 * footRag), vFolOver)));' : ''}
     diffuseColor.rgb = mix(diffuseColor.rgb, ${SNOW_PAINT}, laid);
     roughnessFactor = mix(roughnessFactor, 0.65, laid);
     metalnessFactor *= 1.0 - laid;
   }
-}`,
-      );
-    }
-    if (trans > 0) {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <lights_fragment_end>',
-        /* glsl */ `#include <lights_fragment_end>
-{
-  vec3 Vw = normalize(cameraPosition - vFolWorld);
-  float back = pow(max(dot(-Vw, vec3(${f(sd.x)}, ${f(sd.y)}, ${f(sd.z)})), 0.0), 3.0);
-  reflectedLight.directDiffuse += diffuseColor.rgb * vec3(${f(sc.r)}, ${f(sc.g)}, ${f(sc.b)}) * (${f(trans)} * (0.25 + 1.6 * back)) * uDaylight;
-}`,
-      );
+}`);
+      if (bark) shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', 'if (uFolBake) outgoingLight.b = 0.0;\n#include <opaque_fragment>');
     }
   };
   return { patch, lod };

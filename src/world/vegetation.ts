@@ -281,7 +281,9 @@ export class Vegetation {
       const geo = (g: typeof g0, name: string) => extractParts(g.scene, (n) => n === name)[0].geometry;
       const lod0 = { bark: geo(g0, 'bark'), leaves: geo(g0, 'leaves') };
       const lod1 = { bark: geo(g1, 'bark'), leaves: geo(g1, 'leaves') };
-      for (const g of [lod0.bark, lod0.leaves, lod1.bark, lod1.leaves]) g.computeBoundingSphere();
+      // (what its shadow is drawn with: an eighth of the leaves, see gen-trees.mjs)
+      const shade = { bark: geo(g1, 'shade_bark'), leaves: geo(g1, 'shade_leaves') };
+      for (const g of [lod0.bark, lod0.leaves, lod1.bark, lod1.leaves, shade.bark, shade.leaves]) g.computeBoundingSphere();
 
       const m0 = this.treeMaterials(e, true, sway);
       const m1 = this.treeMaterials(e, true, sway);
@@ -302,13 +304,11 @@ export class Vegetation {
       setLodFade(m1.barkLod, base, mid);
       setLodFade(m1.leafLod, base, mid);
       const simple = [{ geometry: lod1.bark, material: m1.bark }, { geometry: lod1.leaves, material: m1.leaves }];
-      // Shadows come from the simpler model, drawn into the shadow maps and nowhere else: from
-      // the foot of the tree (the full-detail canopy would cost several times as much to draw
-      // there a second time) out to 130 m, well past where a tree has become its card, so the
-      // ground under a far wood stays shaded.
+      // Shadows come from a model of their own, drawn into the shadow maps and nowhere else: from the foot of the tree
+      // out to 130 m, well past where a tree has become its card, so the ground under a far wood stays shaded.
       set.addLevel(scene, [{ geometry: lod0.bark, material: m0.bark }, { geometry: lod0.leaves, material: m0.leaves }], 0, 0, base[0], base[1], false);
       set.addLevel(scene, simple, base[0], base[1], mid[0], mid[1], false);
-      set.addLevel(scene, simple, 0, 0, out[0], out[1], true, true);
+      set.addLevel(scene, [{ geometry: shade.bark, material: m1.bark }, { geometry: shade.leaves, material: m1.leaves }], 0, 0, out[0], out[1], true, true);
       this.detail.push({ set, full: [m0.barkLod, m0.leafLod], simple: [m1.barkLod, m1.leafLod], base, mid });
       if (!isBush) {
         const bm = this.treeMaterials(e, false, 0);

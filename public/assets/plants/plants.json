@@ -1,0 +1,82 @@
+{
+ "tuft_a": {
+  "height": 0.195,
+  "radius": 0.135
+ },
+ "tuft_b": {
+  "height": 0.139,
+  "radius": 0.184
+ },
+ "tuft_c": {
+  "height": 0.121,
+  "radius": 0.149
+ },
+ "seed_a": {
+  "height": 0.317,
+  "radius": 0.186
+ },
+ "seed_b": {
+  "height": 0.317,
+  "radius": 0.183
+ },
+ "straw_a": {
+  "height": 0.255,
+  "radius": 0.21
+ },
+ "straw_b": {
+  "height": 0.4,
+  "radius": 0.265
+ },
+ "nettle_a": {
+  "height": 0.213,
+  "radius": 0.124
+ },
+ "nettle_b": {
+  "height": 0.187,
+  "radius": 0.103
+ },
+ "weed_a": {
+  "height": 0.401,
+  "radius": 0.167
+ },
+ "weed_b": {
+  "height": 0.352,
+  "radius": 0.174
+ },
+ "dandelion_a": {
+  "height": 0.099,
+  "radius": 0.092
+ },
+ "dandelion_b": {
+  "height": 0.054,
+  "radius": 0.089
+ },
+ "fern_a": {
+  "height": 0.258,
+  "radius": 0.344
+ },
+ "fern_b": {
+  "height": 0.2,
+  "radius": 0.397
+ },
+ "rosette": {
+  "height": 0.064,
+  "radius": 0.19
+ },
+ "sorrel": {
+  "height": 0.056,
+  "radius": 0.106
+ },
+ "twig_a": {
+  "height": 0.201,
+  "radius": 0.665
+ },
+ "twig_b": {
+  "height": 0.079,
+  "radius": 0.587
+ },
+ "twig_c": {
+  "height": 0.089,
+  "radius": 0.405
+ }
+}

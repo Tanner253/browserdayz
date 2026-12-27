@@ -6,7 +6,7 @@ import { TOUCH } from '../core/device';
 import type { MeshPart } from '../core/gltf-utils';
 import type { Atmosphere } from './atmosphere';
 import { Cells, boxInside } from './cells';
-import { SNOW_LIES, SNOW_PAINT, snowUniforms } from './foliage';
+import { SNOW_LIES, SNOW_PAINT, TREE_TINT, snowUniforms } from './foliage';
 import { footY } from './lod-set';
 import type { Instance } from './worldgen';
 
@@ -57,38 +57,11 @@ function unsampled(renderer: THREE.WebGLRenderer, from: THREE.WebGLRenderTarget)
   from.dispose();
   return to;
 }
-/**
- * SNOW ON A TREE'S CARD. A card is a picture of the tree in leaf, lit as it stood at noon; where snow lies the
- * tree itself is white (foliagePatch lays snow on its boughs), and its card was left almost as green as it was
- * photographed, so that a wood in the snow was green from far off and turned white tree by tree as somebody walked
- * up to it. The ruling (2026-10-13): "A tree standing where snow lies shows snow from far as it does from near".
- * So the card's snow is laid as the model's is and lit as the picture is lit:
- *   laid  – on a leaf, the share of it the model lays (its own sum is the patches' 0.5 to 0.92, which the card
- *           has too, times 0.65 to 1 by how a bough faces: this is the middle of that); none on the trunk
- *   light – a point of the picture is as bright as the leaf there is in itself times the light that fell on it.
- *           Snow is laid in that same light: so many times the picture's own brightness there (one over how
- *           bright a leaf is in itself)
- *   most  – and never reckoned brighter than this: a glint on a needle is not a floodlight on the snow
- *   cold  – a picture's brightness says how much light fell and not of what colour. Half the light on a bough in
- *           a wood is the sky's, and snow shows it where a green needle does not: the card's snow is this much
- *           bluer than its paint (so much taken from the red, so much put on the blue)
- * `light` and `cold` are MEASURED, not reckoned. At the fort, in three looks along its track, one frozen moment of
- * each was drawn three ways: with no trees, with the handover pushed out so that the trees 68 to 125 m off were
- * models, and pulled in so that the same trees were cards. On the 82,000 points of the screen where a tree stood
- * in both and had changed hands, the models were (126, 131, 139) of 255 on the mean with 22% of their points
- * pale; the cards as they had been, (62, 70, 61) and 2%. Of twenty-five pairs tried, light 28 and cold 0.12 came
- * nearest: (124, 129, 135) and 19%. Measured again in two of those looks on the shader as it stands: the cards
- * within 2 of 255 of the models on the mean, and 2 in a hundred fewer of their points pale. (What it does not
- * match: the darkest tenth of a card's points are darker than the model's, 66 of 255 against 96. A bough in deep
- * shade is lit by the sky, and the picture has it dark.)
- * One number serves every kind of tree: it was measured on the pines and birches that stand there.
- */
-const CARD_SNOW = { laid: 0.82, light: 28, most: 3, cold: 0.12 };
-
 interface ImpostorVariant {
   row: number;
   w: number;
   h: number;
+  pine: number;
 }
 
 export class Impostors {
@@ -102,13 +75,12 @@ export class Impostors {
   /** every card, wherever it stands: `all` is those drawn (see `only`) */
   private full: { x: number; y: number; z: number; s: number; v: number; r: number }[] = [];
   material!: THREE.ShaderMaterial;
-  /** how much of the day's light there is (the atmosphere's own figure, once the cards have been photographed) */
-  private daylight: { value: number } = { value: 1 };
+  private atmo!: Atmosphere;
   /** the seconds gone by, as the fog's own lines take them (see Atmosphere.seconds): the atmosphere's own number */
   private seconds: { value: number } = { value: 0 };
 
   bake(renderer: THREE.WebGLRenderer, atmo: Atmosphere, kinds: { name: string; parts: MeshPart[]; entry: TreeEntry }[]) {
-    this.daylight = atmo.daylight;
+    this.atmo = atmo;
     this.seconds = atmo.seconds;
     const rows = kinds.length;
     this.atlas = new THREE.WebGLRenderTarget(FRAME_W * FRAMES, FRAME_H * rows, {
@@ -135,11 +107,19 @@ export class Impostors {
     const prevAuto = renderer.autoClear;
     renderer.autoClear = false;
     renderer.setRenderTarget(this.atlas);
-    renderer.setClearColor(0x1b2416, 0);
+    renderer.setClearColor(0, 0);
     renderer.clear(true, true, true);
 
     kinds.forEach((k, row) => {
-      const meshes = k.parts.map((p) => new THREE.Mesh(p.geometry, p.material));
+      const meshes = k.parts.map((p) => {
+        // These materials belong to the bake alone. Keep the same patch and program keys.
+        const material = p.material, patch = material.onBeforeCompile;
+        material.onBeforeCompile = (shader, r) => {
+          patch.call(material, shader, r);
+          shader.uniforms.uFolBake.value = true;
+        };
+        return new THREE.Mesh(p.geometry, material);
+      });
       meshes.forEach((m) => {
         m.castShadow = m.receiveShadow = true;
         scene.add(m);
@@ -147,7 +127,7 @@ export class Impostors {
       const aspect = FRAME_W / FRAME_H;
       const w = Math.max(k.entry.radius * 2.1, k.entry.height * 1.04 * aspect);
       const h = w / aspect;
-      this.variants.set(k.name, { row, w, h });
+      this.variants.set(k.name, { row, w, h, pine: k.entry.leaf === 'pine' ? 1 : 0 });
       // light shadow frustum around this tree
       const R = Math.max(k.entry.radius, k.entry.height) * 1.2;
       sun.position.copy(atmo.sunDir).multiplyScalar(R * 3).add(new THREE.Vector3(0, k.entry.height / 2, 0));
@@ -213,8 +193,8 @@ export class Impostors {
     this.geo.instanceCount = 0;
 
     const info: THREE.Vector4[] = [];
-    for (const v of this.variants.values()) info[v.row] = new THREE.Vector4(v.w, v.h, v.row, 0);
-    const fog = scene.fog as THREE.FogExp2;
+    for (const v of this.variants.values()) info[v.row] = new THREE.Vector4(v.w, v.h, v.row, v.pine);
+    const fog = scene.fog as THREE.FogExp2, atmo = this.atmo;
     this.material = new THREE.ShaderMaterial({
       uniforms: {
         tAtlas: { value: this.atlas.texture },
@@ -223,12 +203,12 @@ export class Impostors {
         uFade: { value: new THREE.Vector2(...HANDOVER) },
         fogColor: { value: fog.color },
         fogDensity: this.seconds,
-        // (the cards were photographed by day: at night they are turned down with the rest)
-        uDaylight: this.daylight,
-        // (where snow lies by place and not by height, src/world/snow.ts: a tree's card is told what the tree is)
+        uCardSun: { value: atmo.sunDir },
+        uCardTint: { value: atmo.sunTint },
+        uBakeTint: { value: atmo.sunColor.clone() },
+        uCardDirect: { get value() { return atmo.sunNow / Math.max(atmo.sunIntensity, 0.001); } },
+        uCardSky: { get value() { return atmo.skyNow / 0.9; } },
         ...snowUniforms,
-        // (and how its snow is laid and lit: see CARD_SNOW)
-        uCardSnow: { value: new THREE.Vector4(CARD_SNOW.laid, CARD_SNOW.light, CARD_SNOW.most, CARD_SNOW.cold) },
       },
       defines: { NV: rows, USE_FOG: '', FOG_EXP2: '' },
       vertexShader: IMPOSTOR_VS,
@@ -384,32 +364,32 @@ const IMPOSTOR_VS = /* glsl */ `
 attribute vec4 iPos;
 attribute float iVar;
 uniform vec4 uInfo[NV];
-uniform float uRows;
+uniform vec2 uFade;
+uniform vec3 uCardSun;
 varying vec2 vUv;
-varying float vFrame;
-varying float vRow;
-varying float vDist;
-varying float vSnow;
-varying vec3 vCard;
+varying vec4 vAtlas;
+varying vec3 vTint;
+varying vec3 vAspect;
 varying vec3 vFogWorldPos;
+${TREE_TINT}
 ${SNOW_LIES}
 void main() {
   vec4 info = uInfo[int(iVar + 0.5)];
   vec3 base = iPos.xyz;
-  vSnow = snowLies(base);
-  // (where on the card a point is, metres across from its middle and up from its foot; and a number of the tree's own)
-  vCard = vec3(position.x * info.x * iPos.w, position.y * info.y * iPos.w, mod(dot(base.xz, vec2(0.71, 1.13)), 6.2831853));
   vec3 toCam = cameraPosition - base;
   vec3 flatDir = normalize(vec3(toCam.x, 0.0, toCam.z) + vec3(1e-5, 0.0, 0.0));
   vec3 right = vec3(flatDir.z, 0.0, -flatDir.x);
   float ang = atan(flatDir.x, flatDir.z);
-  vFrame = mod(ang / 6.2831853 * ${FRAMES}.0 + ${FRAMES}.0, ${FRAMES}.0);
+  float frame = mod(ang / 6.2831853 * ${FRAMES}.0 + ${FRAMES}.0, ${FRAMES}.0);
+  float fade = smoothstep(uFade.x, uFade.y, length(toCam));
+  vAtlas = vec4(frame, info.z, fade, snowLies(base));
+  vTint = treeTint(base.xz, info.w);
+  float toward = max(0.0, -dot(flatDir, uCardSun));
+  float side = dot(right, uCardSun) * position.x * 2.0;
+  vAspect = vec3(side, dot(flatDir, uCardSun), toward * toward * toward * toward * (1.0 - 0.42 * info.w));
   vec3 wp = base + right * position.x * info.x * iPos.w + vec3(0.0, position.y * info.y * iPos.w, 0.0);
-  // nudge toward the camera so the card doesn't sink into slopes
   wp += flatDir * 1.5;
   vUv = uv;
-  vRow = info.z;
-  vDist = length(toCam);
   vFogWorldPos = wp;
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
 }`;
@@ -417,45 +397,44 @@ void main() {
 const IMPOSTOR_FS = /* glsl */ `
 uniform sampler2D tAtlas;
 uniform float uRows;
-uniform vec2 uFade;
-uniform float uDaylight;
-// (a card's snow: how much of a leaf it is laid on, how many times the picture's own brightness it is lit by, the most that is reckoned, and how much bluer than that the light is)
-uniform vec4 uCardSnow;
+uniform vec3 uCardTint;
+uniform vec3 uBakeTint;
+uniform float uCardSky;
+uniform float uCardDirect;
 varying vec2 vUv;
-varying float vFrame;
-varying float vRow;
-varying float vDist;
-varying float vSnow;
-varying vec3 vCard;
+varying vec4 vAtlas;
+varying vec3 vTint;
+varying vec3 vAspect;
 #include <fog_pars_fragment>
 vec4 frameSample(float f) {
   float fi = mod(floor(f), ${FRAMES}.0);
-  vec2 uv = vec2((fi + clamp(vUv.x, 0.004, 0.996)) / ${FRAMES}.0, (uRows - 1.0 - vRow + vUv.y) / uRows);
+  vec2 uv = vec2((fi + clamp(vUv.x, 0.004, 0.996)) / ${FRAMES}.0, (uRows - 1.0 - vAtlas.y + vUv.y) / uRows);
   return texture2D(tAtlas, uv);
 }
 void main() {
-  float t = fract(vFrame);
-  vec4 a = frameSample(vFrame);
-  vec4 b = frameSample(vFrame + 1.0);
-  vec4 c = mix(a, b, smoothstep(0.25, 0.75, t));
-  float fade = smoothstep(uFade.x, uFade.y, vDist);
-  float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  // the model dissolves over the same stretch by the same pattern (see foliagePatch): the card
-  // takes just the pixels it gives up, so the two never leave a hole or draw twice
-  if (c.a < 0.45 || (fade < 0.999 && ign < 1.0 - fade)) discard;
-  // Snow on it, as on the tree it is a picture of (see CARD_SNOW): on its leaves, in patches of the grain the
-  // model's own snow lies in, and none on its trunk, which is told from a leaf by being redder than it is green.
-  // (The patches are fixed to the card, and each tree has its own: laid by where in the world a point of the card
-  // is, as the model's are, they would creep over the boughs as the card turned to face whoever walked past.) The
-  // picture is of a lit tree, so the snow is lit as the tree was: where a bough stood in the sun the snow on it is
-  // bright, and under the boughs it is in their shade. A card with no snow on it is the picture and nothing else.
-  if (vSnow > 0.0) {
-    float lit = dot(c.rgb, vec3(0.3, 0.59, 0.11));
-    float leaf = smoothstep(-0.04, 0.08, (c.g - c.r) / max(lit, 1e-4));
-    float patchy = 0.5 + 0.5 * sin(vCard.x * 3.1 + vCard.y * 5.3 + vCard.z) * sin(vCard.x * 2.7 - vCard.y * 4.1 + vCard.z * 1.7);
-    vec3 cold = vec3(1.0 - uCardSnow.w, 1.0 - 0.2 * uCardSnow.w, 1.0 + uCardSnow.w);
-    c.rgb = mix(c.rgb, ${SNOW_PAINT} * cold * min(lit * uCardSnow.y, uCardSnow.z), vSnow * mix(0.5, 0.92, patchy) * uCardSnow.x * leaf);
+  float t = smoothstep(0.25, 0.75, fract(vAtlas.x));
+  vec4 c = frameSample(vAtlas.x + step(1.0, t));
+  if (t > 0.0 && t < 1.0) c = mix(c, frameSample(vAtlas.x + 1.0), t);
+  if (c.a < 0.45) discard;
+  if (vAtlas.z < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < 1.0 - vAtlas.z) discard;
+
+  // The atlas holds lit red and green, lit snow, and coverage. Clear texels carry no light.
+  c.rgb /= max(c.a, 0.62);
+  float leaf = smoothstep(-0.18, 0.16, (c.g - c.r) / max(c.g, 0.001));
+  float blue = c.g * mix(0.85, 0.23, leaf);
+  vec3 tree = vec3(c.rg, blue) * mix(vec3(1.0), vTint, leaf);
+  float rim = abs(vUv.x - 0.5) * 2.0;
+  float side = clamp(0.49 + 0.62 * vAspect.x + 0.31 * vAspect.y + 0.24 * (vUv.y - 0.5), 0.0, 1.0);
+  float sunlit = side * smoothstep(0.006, 0.085, c.g);
+  vec3 sun = uCardTint * uCardDirect;
+  vec3 light = mix(vec3(uCardSky), sun / max(uBakeTint, vec3(0.01)), sunlit * 0.82);
+  tree *= light * (0.88 + 0.17 * side + 0.08 * rim);
+  tree += vec3(1.0, 0.85, 0.21) * sun * (c.g * leaf * vAspect.z * (0.09 + 0.28 * rim));
+  if (vAtlas.w > 0.0) {
+    float load = c.b * vAtlas.w;
+    vec3 snowLight = mix(vec3(0.80, 0.91, 1.12) * uCardSky, sun, side * smoothstep(0.14, 0.84, c.b));
+    tree = tree * (1.0 - min(0.93, load)) + ${SNOW_PAINT} * snowLight * load;
   }
-  gl_FragColor = vec4(c.rgb * uDaylight, 1.0);
+  gl_FragColor = vec4(tree * mix(0.66, 1.0, smoothstep(0.0, 0.22, vUv.y)), 1.0);
   #include <fog_fragment>
 }`;

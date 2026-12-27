@@ -12,6 +12,8 @@ interface Level {
   farFull: number; // starts fading out
   far: number; // gone
   count: number;
+  /** how far each of them is, nearest first, where only its shadow is drawn (see shadeReach) */
+  dists: Float32Array | null;
 }
 
 interface LodSetOpts {
@@ -45,6 +47,17 @@ export function turnOf(it: Instance): THREE.Quaternion {
 }
 /** the height its lowest point is drawn at: where it was seated, or where the plan has it */
 export const footY = (it: Instance) => (it.lean ? it.lean[2] : it.y);
+
+/**
+ * How far off a tree can stand and still shade something in this one of the sun's maps. The three maps cover the ground
+ * to some 15, 50 and 160 m from the eye, and every tree in reach was drawn into all three: into the nearest, a wood of
+ * trees whose shadows end a hundred metres short of it. A map's ground lies within its own breadth of the eye; a shadow
+ * is as long as the tallest tree is by the sun's height; and the lists are kept while the eye goes a step or two.
+ */
+function shadeReach(camera: THREE.OrthographicCamera) {
+  const e = camera.matrixWorld.elements, up = Math.max(0.12, Math.abs(e[9]));
+  return camera.right - camera.left + (26 * Math.sqrt(1 - up * up)) / up + 11;
+}
 
 /** One kind of object (tree variant, rock, prop) drawn as instanced LOD levels. */
 export class LodSet {
@@ -126,6 +139,7 @@ export class LodSet {
   }
 
   addLevel(scene: THREE.Scene, parts: { geometry: THREE.BufferGeometry; material: THREE.Material }[], near: number, nearFull: number, farFull: number, far: number, castShadow: boolean, shadowOnly = false) {
+    const at = this.levels.length;
     const meshes = parts.map((p) => {
       const im = new THREE.InstancedMesh(p.geometry, p.material, Math.max(1, this.n));
       im.count = 0;
@@ -135,19 +149,27 @@ export class LodSet {
         // in the shadow maps and not in the view: three asks this of every pass it draws
         im.frustumCulled = true;
         im.intersectsFrustum = (f) => SHADOW_FRUSTA.has(f);
+        // (and of each map only those whose shadow can fall in it: they lie nearest first)
+        im.onBeforeShadow = (_r, _o, _c, camera) => {
+          const level = this.levels[at], d = level.dists!, reach = shadeReach(camera as THREE.OrthographicCamera);
+          let a = 0, b = level.count;
+          while (a < b) { const mid = (a + b) >> 1; if (d[mid] <= reach) a = mid + 1; else b = mid; }
+          im.count = a;
+        };
       }
       im.receiveShadow = true;
       im.matrixAutoUpdate = false;
       im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       // Nearest detail level is drawn first, the terrain last: whatever ends up hidden behind
-      // closer trees is rejected by the depth test before its (expensive) shading runs.
-      im.renderOrder = -10 + this.levels.length;
+      // closer trees is rejected by the depth test before its (expensive) shading runs. (And of each level what is
+      // solid before what is full of holes: a trunk hides the leaves behind it at once, a leaf only once it is looked at.)
+      im.renderOrder = -10 + this.levels.length + ((p.material as THREE.MeshStandardMaterial).alphaTest > 0 ? 0.5 : 0);
       im.name = `${this.name}:${this.levels.length}${shadowOnly ? 's' : ''}`;
       im.userData.nearest = (eye: THREE.Vector3, within: number) => this.nearest(eye, within);
       scene.add(im);
       return im;
     });
-    this.levels.push({ meshes, near, nearFull, farFull, far, count: 0 });
+    this.levels.push({ meshes, near, nearFull, farFull, far, count: 0, dists: shadowOnly ? new Float32Array(Math.max(1, this.n)) : null });
   }
 
   /** level distances changed (graphics option): redo the buffers on the next update */
@@ -282,6 +304,7 @@ export class LodSet {
           const dst = m.instanceMatrix.array as Float32Array;
           for (let k = 0; k < 16; k++) dst[off + k] = src[so + k];
         }
+        if (l.dists) l.dists[l.count] = dist[i];
         l.count++;
       }
     }
