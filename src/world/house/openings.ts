@@ -199,9 +199,9 @@ export function rollerDoor(job: HouseJob, S: THREE.Matrix4, w: number, h: number
   });
 }
 
-/** The windows of a model whose walls only stand open (`whole.sashes`: found with scripts/model-holes.mjs): a frame let into the hole, its two leaves swung in and left so, a pane broken, a leaf gone. Never shut: a body goes through there. */
+/** The windows of a model whose walls only stand open (`whole.sashes`: found with scripts/model-holes.mjs): a frame let into the hole, a light over a bar across its head, and under that two leaves swung in and left so, a pane broken, a leaf gone. Never shut: a body goes through there. */
 export function openSashes(list: NonNullable<NonNullable<Blueprint['whole']>['sashes']>, tile: number, seed: number): HousePart[] {
-  const parts: HousePart[] = [], roll = dice(seed ^ 0x51a5), paint: MatKey = roll() < 0.6 ? 'frame_white' : 'frame_green';
+  const parts: HousePart[] = [], roll = dice(seed ^ 0x51a5), paint: MatKey = roll() < 0.6 ? 'frame_green' : 'frame_blue', HEAD = 0.42;
   for (const [side, face, a, b, y0, y1] of list) {
     const turn = { front: 0, right: Math.PI / 2, back: Math.PI, left: -Math.PI / 2 }[side], w = b - a, h = y1 - y0, m = (a + b) / 2, across = side === 'front' || side === 'back';
     const S = new THREE.Matrix4().makeRotationY(turn).setPosition(across ? m : side === 'right' ? face : -face, y0, across ? (side === 'front' ? face : -face) : m).multiply(at(0, 0, -0.13));
@@ -210,13 +210,16 @@ export function openSashes(list: NonNullable<NonNullable<Blueprint['whole']>['sa
       for (const sx of [-1, 1]) s.box(sx > 0 ? w / 2 - t : -w / 2, sx > 0 ? w / 2 : -w / 2 + t, 0, h, -z, z, tile, { along: 'y', not: sx > 0 ? 'XyY' : 'xyY' });
       s.box(-w / 2 + t, w / 2 - t, 0, t, -z, z, tile, { along: 'x', not: 'xXy' });
       s.box(-w / 2 + t, w / 2 - t, h - t, h, -z, z, tile, { along: 'x', not: 'xXY' });
+      s.box(-w / 2 + t, w / 2 - t, h - HEAD - 0.025, h - HEAD + 0.025, -z - 0.006, z + 0.006, tile, { along: 'x', not: 'xX' });
+      for (let k = 1, n = Math.max(2, Math.round(w / 0.6)); k < n; k++) s.box(-w / 2 + (k * w) / n - 0.02, -w / 2 + (k * w) / n + 0.02, h - HEAD + 0.025, h - t, -0.025, 0.025, tile, { along: 'y', not: 'yY' });
       return s.made();
     } });
-    const lw = w / 2 - 0.055, lh = h - 0.115;
+    if (roll() < 0.7) parts.push({ paint: 'glass', shape: `open head|${w.toFixed(2)}x${h.toFixed(2)}`, at: S, far: 150, make: () => new Shape().box(-w / 2 + 0.05, w / 2 - 0.05, h - HEAD + 0.02, h - 0.05, -0.002, 0.002, 1, { not: 'xXyY' }).made() });
+    const lw = w / 2 - 0.055, lh = h - HEAD - 0.09;
     for (const sx of [-1, 1]) {
       const t = roll();
       if (t < 0.16) continue;
-      const M = S.clone().multiply(at(sx * (w / 2 - 0.055), 0.058, -0.02)).multiply(new THREE.Matrix4().makeRotationY(-sx * (1.05 + roll() * 0.95)));
+      const M = S.clone().multiply(at(sx * (w / 2 - 0.055), 0.058, -0.02)).multiply(new THREE.Matrix4().makeRotationY(-sx * (0.75 + roll() * 0.95)));
       if (t < 0.24) M.multiply(new THREE.Matrix4().makeRotationZ(sx * 0.07));
       const v = Math.floor(roll() * 5), name = `${lw.toFixed(2)}x${lh.toFixed(2)}|${sx}`, bar = lh * 0.64, r = 0.045, z = 0.019, X = (u: number, k: number): [number, number] => (sx > 0 ? [-k, -u] : [u, k]);
       parts.push({ paint, shape: `open leaf|${paint}|${name}`, at: M, far: 80, make: () => {

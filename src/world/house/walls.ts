@@ -69,7 +69,7 @@ export function outsideWalls(job: HouseJob): Face[] {
 
 /** a plastered house's corners: a band laid on thicker down either side of each, whitewashed where the walls are painted */
 function bands(job: HouseJob, faces: Face[]) {
-  const paint: MatKey = /^plaster_(yellow|green|blue)/.test(job.ext) ? 'trim_white' : job.ext, tile = job.tile(paint), OUT = 0.024;
+  const paint: MatKey = /^plaster_(yellow|green|blue)/.test(job.ext) ? 'limewash' : job.ext, tile = job.tile(paint), OUT = 0.024;
   for (const f of faces) {
     if (f.against) continue;
     const long = f.side === 'front' || f.side === 'back', top = topOf(job, f);
@@ -347,7 +347,7 @@ function windowDress(job: HouseJob, f: Face, c: Cut, boards: boolean, brick: boo
         s.box(-x - W - 0.05, x + W + 0.05, h + 0.13, h + 0.158, -0.02, out + 0.055, tile, { not, along: 'x' });
         // (the sill, and under it the apron)
         s.box(-x - W - 0.03, x + W + 0.03, -0.045, -0.012, -0.11, out + 0.05, tile, { not, along: 'x' });
-        s.box(-x - W + 0.01, x + W - 0.01, -0.17, -0.045, -0.02, out - 0.012, tile, { not, along: 'x' });
+        s.box(-x - W + 0.01, x + W - 0.01, -0.17, -0.045, -0.02, out - 0.012, tile, { not, along: 'x', shift: [0.41, 0.2] });
         if (fancy) {
           // a pediment, and the tooth cut out of the apron's foot
           const g = x + W + 0.03, z = out + 0.01, t = (p: number, q: number): [number, number] => [q / tile, p / tile];

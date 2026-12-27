@@ -165,8 +165,8 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   int_plaster: { tex: 'damaged_plaster', tile: 2.0, surface: 'plaster' },
   int_painted: { tex: 'painted_plaster_wall', tile: 2.4, color: 0xbfb8a0, surface: 'plaster' },
   floor_wood: { tex: 'wood_floor_worn', tile: 2.2, surface: 'wood' },
-  floor_lino: { tex: 'old_linoleum_flooring_01', tile: 1.6, surface: 'wood' },
-  floor_concrete: { tex: 'concrete_floor_worn_001', tile: 3, gain: 2.1, surface: 'concrete' },
+  floor_lino: { tex: 'old_linoleum_flooring_01', tile: 1.6, color: 0xd6e2ee, gain: 0.95, surface: 'wood' },
+  floor_concrete: { tex: 'concrete_floor_worn_001', tile: 3, color: 0xfff4e2, gain: 1.7, surface: 'concrete' },
   roof_iron: { tex: 'rusty_corrugated_iron', tile: 2, color: 0xc9e6ff, gain: 2.9, surface: 'metal' },
   roof_tiles: { tex: 'clay_roof_tiles_02', tile: 2.5, gain: 1.3, surface: 'concrete' },
   concrete: { tex: 'dirty_concrete', tile: 3, gain: 1.15, surface: 'concrete' },
@@ -222,7 +222,10 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   plaster_grey: { tex: 'grey_plaster_02', tile: 2.0, surface: 'plaster' },
   // (the two painted ones, an ochre plaster that has fallen in plates and an old blue limewash: 2026-12-27)
   plaster_yellow: { tex: 'rough_plaster_broken', tile: 2.2, gain: 1.15, surface: 'plaster' },
-  plaster_green: { tex: 'blue_plaster_weathered', tile: 2.4, surface: 'plaster' },
+  // (the bands down a painted house's corners)
+  limewash: { tex: 'white_rough_plaster', tile: 1.7, color: 0xe6dcc6, surface: 'plaster' },
+  // (limewash the sun has had: a grey that was blue once)
+  plaster_green: { tex: 'blue_plaster_weathered', tile: 2.4, color: 0xece0d6, gain: 1.05, surface: 'plaster' },
   // boards: painted, as a village's houses are
   planks_green: { tex: 'weathered_brown_planks', tile: 1.9, color: 0x9fbf9a, gain: 3.2, surface: 'wood' },
   planks_blue: { tex: 'weathered_brown_planks', tile: 1.9, color: 0x93b4cc, gain: 3.2, surface: 'wood' },
@@ -333,10 +336,11 @@ float macroNoise( vec3 p ) {
 
 /** A piece of boards has its grain along its length, whichever way it lies: a sill's ran across it, as its post's ran up. */
 function grain(g: THREE.BufferGeometry) {
-  const p = (g as THREE.BoxGeometry).parameters, uv = g.getAttribute('uv');
-  if (g.type !== 'BoxGeometry' || uv.count !== 24) return;
+  const uv = g.getAttribute('uv'), box = g.userData.box as [number, number, number] | undefined;
+  if (!box || uv.count !== 24) return;
+  const [width, height, depth] = box;
   // (its faces in three's order, four corners each: the sides, the top and foot, the front and back. The picture's boards stand.)
-  const across = [p.depth > p.height, p.width > p.depth, p.width > p.height];
+  const across = [depth > height, width > depth, width > height];
   for (let i = 0; i < 24; i++) if (across[i >> 3]) uv.setXY(i, uv.getY(i), uv.getX(i));
 }
 
@@ -2160,7 +2164,7 @@ export class Buildings {
       const paint: MatKey = FR === 'frame_white' ? (rq.chance(0.5) ? 'frame_blue' : 'frame_green') : FR;
       for (const p of panes) {
         const wide = Math.min(0.46, (p.b - p.a) / 2) + 0.16;
-        if (p.a - wide < 0.12 || p.b + wide > p.L - 0.12 || panes.some((q) => q !== p && q.F === p.F && q.a < p.b + wide * 2 && q.b > p.a - wide * 2)) continue;
+        if (p.a - wide < 0.12 || p.b + wide > p.L - 0.12 || outside.some((q) => q.F === p.F && q.a - 0.14 < p.b + wide && q.b + 0.14 > p.a - wide) || panes.some((q) => q !== p && q.F === p.F && q.a < p.b + wide * 2 && q.b > p.a - wide * 2)) continue;
         shutters(job, BI.clone().multiply(p.F).multiply(new THREE.Matrix4().makeTranslation((p.a + p.b) / 2, p.bottom, T / 2)), p.b - p.a, p.top - p.bottom, logs ? 0.13 : /^(planks|boards_)/.test(bp.ext) ? 0.05 : 0.006, paint, roll);
       }
     }
@@ -2178,13 +2182,15 @@ export class Buildings {
       this.parts.house(B, worn);
     }
 
-    if (bp.sign) this.signs.push({ m: B.clone().multiply(new THREE.Matrix4().makeTranslation(bp.sign.x, bp.sign.y, hd + 0.03 + (bp.sign.out ?? 0))), text: bp.sign.text, sub: bp.sign.sub, board: bp.sign.board, ink: bp.sign.ink, size: bp.sign.size });
+    // (its boards hang clear of what stands out of the wall over a door: bricks on end, a band)
+    const proudest = ours && /brick/.test(bp.ext) ? 0.085 : 0.05;
+    if (bp.sign) this.signs.push({ m: B.clone().multiply(new THREE.Matrix4().makeTranslation(bp.sign.x, bp.sign.y, hd + proudest + (bp.sign.out ?? 0))), text: bp.sign.text, sub: bp.sign.sub, board: bp.sign.board, ink: bp.sign.ink, size: bp.sign.size });
     if (plot.type === 'police') {
-      this.signs.push({ m: B.clone().multiply(new THREE.Matrix4().makeTranslation(0, 2.55, hd + 0.03)), text: 'ПОЛИЦИЯ', sub: 'POLICE' });
+      this.signs.push({ m: B.clone().multiply(new THREE.Matrix4().makeTranslation(0, 2.55, hd + proudest)), text: 'ПОЛИЦИЯ', sub: 'POLICE' });
     }
     // (over their doors: a clinic's board is white with a red cross's red on it, a shop's is green)
-    if (plot.type === 'clinic') this.signs.push({ m: B.clone().multiply(new THREE.Matrix4().makeTranslation(1.9, 2.5, hd + 0.03)), text: 'МЕДПУНКТ', sub: 'CLINIC', board: '#e4e0d4', ink: '#8c1f1f' });
-    if (plot.type === 'store') this.signs.push({ m: B.clone().multiply(new THREE.Matrix4().makeTranslation(0, 2.64, hd + 0.03)), text: 'МАГАЗИН', sub: 'SHOP', board: '#2f4a33', ink: '#e8ebf0' });
+    if (plot.type === 'clinic') this.signs.push({ m: B.clone().multiply(new THREE.Matrix4().makeTranslation(1.9, 2.5, hd + proudest)), text: 'МЕДПУНКТ', sub: 'CLINIC', board: '#e4e0d4', ink: '#8c1f1f' });
+    if (plot.type === 'store') this.signs.push({ m: B.clone().multiply(new THREE.Matrix4().makeTranslation(0, 2.64, hd + proudest)), text: 'МАГАЗИН', sub: 'SHOP', board: '#2f4a33', ink: '#e8ebf0' });
 
     // roofs
     if (bp.whole) {

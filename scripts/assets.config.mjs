@@ -42,7 +42,8 @@ export const TEXTURES = {
   // architecture
   worn_mossy_plasterwall: { res: '2k', tex: 1024 },
   red_brick_plaster_patch_02: { res: '2k', tex: 1024 },
-  weathered_plank_siding: { res: '2k', tex: 1024 },
+  // (`even`: its broad light and dark patches taken down so much, its grain kept: scripts/textures.mjs)
+  weathered_plank_siding: { res: '2k', tex: 1024, even: 0.55 },
   weathered_planks: { res: '2k', tex: 1024 },
   damaged_plaster: { res: '2k', tex: 1024 },
   painted_plaster_wall: { res: '2k', tex: 1024 },
@@ -113,7 +114,7 @@ export const TEXTURES = {
   mossy_rock: { res: '2k', tex: 1024 },
   painted_brick: { res: '2k', tex: 1024 },
   plaster_brick_01: { res: '2k', tex: 1024 },
-  rough_plaster_brick_02: { res: '2k', tex: 1024 },
+  rough_plaster_brick_02: { res: '2k', tex: 1024, even: 0.65 },
   grey_plaster_02: { res: '2k', tex: 1024 },
   beige_wall_001: { res: '2k', tex: 1024 },
   concrete_block_wall_02: { res: '2k', tex: 1024 },

@@ -133,7 +133,7 @@ const WALL = /* glsl */ `
     // (warm: the sky's own blue lies on it in the shade, and a neutral grey read as slate. Under a roof it stays brown.)
     vec3 silver = vec3(1.20, 1.0, 0.78) * (sqrt(max(grey, 0.0)) * 0.80 + 0.012);
     vec3 kept = vec3(1.24, 1.0, 0.73) * (sqrt(max(grey, 0.0)) * 0.42 + 0.004);
-    c = mix(c, inside ? kept : silver, wood * (0.51 + 0.39 * stain.g));
+    c = mix(c, inside ? kept : silver, wood * (0.60 + 0.21 * stain.g));
   }
 
   if (inside) {
@@ -151,7 +151,9 @@ const WALL = /* glsl */ `
       float border = min(margin.x, margin.y) + 0.25 * (fleck - 0.5);
       float traffic = smoothstep(0.13, 0.94, border) * (0.56 + 0.42 * stain.r);
       c *= mix(vec3(0.58, 0.54, 0.49), vec3(1.0), smoothstep(0.06, 0.58, border));
-      c = mix(c, c * 1.20 + 0.027, traffic * (1.0 - pit));
+      c = mix(c, c * 1.12 + 0.012, traffic * (1.0 - pit));
+      // (a bare floor of concrete is grey with what was carried in: earth trodden to dust, thick along the walls, thin where people walk)
+      if (porous > 0.9) c = mix(c, vec3(0.150, 0.118, 0.083) * (0.62 + 0.76 * fleck), 0.24 + 0.46 * stain.b * (1.0 - 0.6 * traffic));
       roughnessFactor = mix(roughnessFactor, 0.48, traffic * 0.61);
     } else {
       c *= mix(vec3(1.0), vec3(0.96, 0.90, 0.78), max(0.0, -worldN.y) * old);
@@ -181,7 +183,7 @@ const WALL = /* glsl */ `
     chip *= painted * saturate(damage * 1.6 + pit * 0.4);
     vec3 raw = mix(vec3(0.24, 0.185, 0.13), vec3(0.18, 0.132, 0.082), wood);
     c = mix(c, raw * (0.63 + 0.69 * stain.b + 0.51 * wearGrey(c)), chip * 0.85);
-    c *= 1.0 - vec3(0.29, 0.31, 0.34) * saturate(rain + 0.58 * foot * wet * porous);
+    c *= 1.0 - vec3(0.38, 0.41, 0.45) * saturate(rain + 0.58 * foot * wet * porous);
     float salt = smoothstep(-0.05, 0.05, height) * (1.0 - smoothstep(0.05, 0.34, height)) * wet * porous * (1.0 - wood);
     c = mix(c, vec3(0.50, 0.475, 0.41), salt * smoothstep(0.46, 0.80, fleck + 0.3 * (stain.r - 0.5) + 0.25 * pit) * 0.42);
     float growth = wet * porous * smoothstep(0.44, 0.74, fleck + 0.23 * pit + 0.12 * run);
