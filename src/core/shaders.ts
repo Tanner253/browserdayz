@@ -46,6 +46,13 @@ export class Shaders {
     this.spent = this.asking = 0;
   }
 
+  /** how many the frame just drawn wanted and did not get, that are still being made */
+  get lacking() {
+    let n = 0;
+    for (const p of this.refused) if (!p.isReady()) n++;
+    return n;
+  }
+
   private made(p: Program) {
     const t = performance.now(), is = p.isReady();
     this.asking += performance.now() - t;

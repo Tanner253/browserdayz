@@ -411,7 +411,20 @@ async function boot() {
   // (what the first picture shows is all there: its files here, its shaders made. Ten seconds of it at most was too few: the menu came
   // up with no ground under the village, 2026-12-27. A minute is for a card that never says)
   stage('the first picture');
-  if (!QUICK) for (const t0 = performance.now(), from = r.shaders.frames; (r.shaders.frames < from + 3 || r.shaders.waiting || !assets.quiet) && !document.hidden && performance.now() - t0 < 60_000; ) await frame();
+  // (One frame, and then none until what it lacked is made: drawn over and over meanwhile, the village kept the processor from
+  // the card's own workers, who were making the shaders it waited for)
+  if (!QUICK) {
+    const t0 = performance.now(), from = r.shaders.frames, go = () => !document.hidden && performance.now() - t0 < 60_000;
+    while ((r.shaders.frames < from + 3 || r.shaders.waiting || !assets.quiet) && go()) {
+      await frame();
+      const n = r.shaders.lacking;
+      if (!n) continue;
+      performance.mark(`shaders lacking: ${n}`);
+      game.still = true;
+      while (r.shaders.lacking && go()) await new Promise((next) => setTimeout(next, 60));
+      game.still = false;
+    }
+  }
   r.shaders.unhurried = false;
   rush(false);
   game.afterBoot();
