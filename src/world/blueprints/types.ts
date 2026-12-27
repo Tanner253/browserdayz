@@ -34,6 +34,8 @@ export interface Opening {
   bars?: boolean;
   /** it leads into another part of the same building (see Blueprint.joined), not out of doors: no step before it */
   join?: boolean;
+  /** a door put into the plan after the map's doors were numbered (2026-12-27): it is numbered after every other on the map */
+  added?: boolean;
 }
 
 /**
@@ -215,6 +217,12 @@ export interface Blueprint {
     /** the holes in its walls where a window was (scripts/model-holes.mjs finds them): which wall, how far out its face is, from and to along it, foot and top over the floor */
     sashes?: ['front' | 'back' | 'left' | 'right', number, number, number, number, number][];
   };
+  /**
+   * How many throws of the map's dice its windows (one each) and doors (two) took before it was redrawn (2026-12-27).
+   * They now throw dice of their own and that many are passed over, so that its yard, and every place for a thing
+   * numbered after it, is as it was whatever windows and doors the new plan has.
+   */
+  threw?: number;
   walls: WallDef[];
   furniture: Furn[];
   loot: [number, number, number][];
@@ -230,3 +238,5 @@ export const SLAB = 0.2;
 export const win = (a: number, b: number, bottom = 0.9, top = 2.05): Opening => ({ a, b, bottom, top, kind: 'window' });
 export const door = (a: number, b: number, top = 2.1): Opening => ({ a, b, bottom: 0, top, kind: 'door' });
 export const gap = (a: number, b: number, top = 2.1): Opening => ({ a, b, bottom: 0, top, kind: 'gap' });
+/** a door the plan was given since the map's were numbered (see Opening.added) */
+export const late = (a: number, b: number, top = 2.1): Opening => ({ ...door(a, b, top), added: true });

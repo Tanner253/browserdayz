@@ -952,6 +952,7 @@ export class Buildings {
     markInside(all, this.world.props);
     // (and the later towns' doors after every other door)
     this.doorSpecs.push(...laterDoors);
+    for (const d of this.addedDoors) this.doorSpecs.push({ ...d, id: d.id + this.doorSpecs.length });
   }
   /** the later towns' places for things (LATER_TOWNS), for whoever plans the map to add after every other (main.ts, server/world.ts) */
   laterLoot: LootPoint[] = [];
@@ -1579,9 +1580,13 @@ export class Buildings {
     // (The ceiling under a pitched roof: it stops a body. It was a picture of a ceiling and nothing else, and a jump in
     // a room went up through it into the roof: "ceilings in our buildings need collision so when you jump your camera
     // doesnt clip through the ceiling ... on all buildings and the ceilings of all floors", 2026-10-11.)
-    if (bp.roofType !== 'flat' && !bp.whole) addBox(!ours || !homely ? bp.upper?.int ?? bp.int : /^(planks|boards_)/.test(bp.ext) ? 'planks' : 'ceiling', -hw + T, hw - T, H, H + 0.08, -hd + T, hd - T, B);
+    // (and on a side with no wall of its own it runs on to the wall that is there: it stopped a wall's width short, and the
+    // cathedral's arms and its east end were open to the roof all along the way into them. 2026-12-27, scripts/plan-check.ts)
+    if (bp.roofType !== 'flat' && !bp.whole) addBox(!ours || !homely ? bp.upper?.int ?? bp.int : /^(planks|boards_)/.test(bp.ext) ? 'planks' : 'ceiling', joined.has('left') ? -hw : -hw + T, joined.has('right') ? hw : hw - T, H, H + 0.08, joined.has('back') ? -hd : -hd + T, joined.has('front') ? hd : hd - T, B);
 
     // walls: of one floor, whose foot is at y0 and which is h high
+    // (the openings of a plan redrawn since the map's dice were cast throw dice of their own: see Blueprint.threw)
+    const throws = bp.threw === undefined ? rng : new RNG(plot.seed ^ 0x2b7e1), walled = this.abuts(plot);
     const outside: { F: THREE.Matrix4; a: number; b: number; front: boolean }[] = [];
     const panes: { F: THREE.Matrix4; a: number; b: number; bottom: number; top: number; L: number }[] = [];
     /** @param under how high a wall between two rooms goes, when a floor is laid over it (the outside walls go on up past the floor's edge) */
@@ -1622,15 +1627,19 @@ export class Buildings {
         };
         // (the weather's: how far under the eave a corner is, whatever floor its wall is of)
         const face: WearFace = { inv: F.clone().invert(), length: L, height: wd.side === 'inner' ? h : bp.roofType !== 'flat' && (wd.side === 'left' || wd.side === 'right') ? 30 : H - y0, outer: wd.side !== 'inner' };
+        const blind = wd.side === 'left' ? walled[0] : wd.side === 'right' && walled[1];
         const ops = wd.openings
           .map((o) => {
             const p0 = axisCoord(o.a), p1 = axisCoord(o.b);
             return { ...o, a: Math.min(p0, p1), b: Math.max(p0, p1) };
           })
-          .sort((x, y) => x.a - y.a);
+          .sort((x, y) => x.a - y.a)
+          // (no window where the neighbour's gable stands against this one: Pokrov's lanes had rooms that looked onto
+          // boards at arm's length. Its throw of the dice is made all the same, so nothing after it changes)
+          .filter((o) => o.kind !== 'window' || !blind || (throws.next(), false));
         if (ours && wd.side !== 'inner') {
           const side = wd.side, storey = holes.reduce((n, q) => (q.bottom < y0 ? Math.max(n, q.storey + 1) : n), 0);
-          for (const o of wd.openings) holes.push({ side, a: Math.min(o.a, o.b), b: Math.max(o.a, o.b), bottom: y0 + o.bottom, top: y0 + o.top, kind: o.join ? 'join' : o.kind, storey });
+          for (const o of wd.openings) if (o.kind !== 'window' || !blind) holes.push({ side, a: Math.min(o.a, o.b), b: Math.max(o.a, o.b), bottom: y0 + o.bottom, top: y0 + o.top, kind: o.join ? 'join' : o.kind, storey });
           for (const [p, q] of wd.covered ?? []) holes.push({ side, a: Math.min(p, q), b: Math.max(p, q), bottom: y0, top: y0 + h, kind: 'join', storey });
         }
         const cov = (wd.covered ?? []).map(([p, q]): [number, number] => [Math.min(axisCoord(p), axisCoord(q)), Math.max(axisCoord(p), axisCoord(q))]);
@@ -1654,7 +1663,7 @@ export class Buildings {
           const [e0, e1] = ends.map((q) => (joined.has(q as 'front') ? 0 : beside ? T : pl ? 0.055 : 0.04));
           from = -e0;
           for (const o of ops) {
-            if (o.kind === 'window' || o.kind === 'grille') continue;
+            if (o.kind === 'window' || o.kind === 'grille' || o.bottom > 0) continue;
             skirt(o.a);
             from = o.b;
           }
@@ -1692,7 +1701,7 @@ export class Buildings {
             if (wd.side === 'inner') addBox('trim', from, to, 0, 0.085, T / 2, T / 2 + 0.014, F, false);
           };
           for (const o of ops) {
-            if (o.kind === 'window' || o.kind === 'grille') continue;
+            if (o.kind === 'window' || o.kind === 'grille' || o.bottom > 0) continue;
             board(o.a);
             from = o.b;
           }
@@ -1772,7 +1781,7 @@ export class Buildings {
             addBox(key, (o.a + o.b) / 2 - 0.025, (o.a + o.b) / 2 + 0.025, o.bottom, o.top, mz - 0.03, mz + 0.03, F, false);
             addBox(key, o.a, o.b, (o.bottom + o.top) / 2 + 0.15, (o.bottom + o.top) / 2 + 0.2, mz - 0.03, mz + 0.03, F, false);
             // (boarded up: its glass went long ago)
-            const glazed = rng.chance(0.7) && !o.boards;
+            const glazed = throws.chance(0.7) && !o.boards;
             if (glazed && !(mine && roll() < 0.45)) this.push('glass', boxGeo(o.a + fw, o.b - fw, o.bottom, o.top - fw, mz - 0.006, mz + 0.006, 1, F));
             else if (mine && !o.boards) glazing(F.clone().premultiply(BI).multiply(new THREE.Matrix4().makeTranslation((o.a + o.b) / 2, o.bottom, mz)), o.b - o.a, o.top - o.bottom, (p) => worn.push(p), roll, !glazed);
             if (wd.side !== 'inner' && !hidden((o.a + o.b) / 2)) {
@@ -1817,10 +1826,13 @@ export class Buildings {
             this.collider((o.b - o.a) / 2, (o.top - o.bottom) / 2, 0.04, F.clone().multiply(c), 'metal', GLASS_GROUPS);
           } else if (o.kind === 'door') {
             const hinge = F.clone().multiply(new THREE.Matrix4().makeTranslation(o.a + fw, 0, 0));
-            this.doorSpecs.push({ ...(plot.type === 'blockhouse' ? { leaf: PLATED } : {}), m: hinge, w: o.b - o.a - fw * 2, h: o.top - fw, id: `${plot.id}_door${this.doorSpecs.length}`, open: wd.still ? false : rng.chance(0.35), swing: wd.still ? 1 : rng.chance(0.5) ? 1 : -1 });
+            const leaf = { ...(plot.type === 'blockhouse' ? { leaf: PLATED } : {}), m: hinge, w: o.b - o.a - fw * 2, h: o.top - fw, id: `${plot.id}_door${this.doorSpecs.length}`, open: wd.still ? false : throws.chance(0.35), swing: wd.still ? 1 : throws.chance(0.5) ? 1 : -1 };
+            // (a door the plan was given since: it goes after every other on the map, so that none is renumbered)
+            if (o.added) this.addedDoors.push({ ...leaf, id: `${plot.id}_door` });
+            else this.doorSpecs.push(leaf);
           }
           // (a barn's open front has the same lip as a door)
-          if (o.kind !== 'window' && o.kind !== 'grille' && wd.side !== 'inner' && y0 === 0 && !o.join) {
+          if (o.kind !== 'window' && o.kind !== 'grille' && o.bottom === 0 && wd.side !== 'inner' && y0 === 0 && !o.join) {
             this.doorstep(F, o.a, o.b);
             outside.push({ F, a: o.a, b: o.b, front: wd.side === 'front' });
           }
@@ -2351,6 +2363,7 @@ export class Buildings {
     }
 
     // yard clutter
+    for (let k = 0; k < (bp.threw ?? 0); k++) rng.next();
     const later = this.world.buildings.indexOf(plot) >= this.world.buildings.findIndex((o) => o.type === 'hospital');
     const yard = ['Barrel_01', 'barrel_03', 'wooden_crate_01', 'cardboard_box_01', 'metal_trash_can', 'old_tyre', 'trashbag', 'trashbag', 'cardboard_box_01'];
     const n = plot.type === 'guardpost' || plot.type === 'blockhouse' ? 1 : rng.int(2, 5);
@@ -2580,6 +2593,8 @@ export class Buildings {
 
   /** (`leaf`: it is a container's leaf, of the orange one (0) or the blue (1), and not a door of boards) */
   doorSpecs: { m: THREE.Matrix4; w: number; h: number; id: string; open: boolean; swing: number; leaf?: number }[] = [];
+  /** the doors plans were given since the map's were numbered: hung after every other (see Opening.added) */
+  private addedDoors: Buildings['doorSpecs'] = [];
   /** sign boards to hang (police station): world matrix of the board's centre, facing +z */
   private signs: { m: THREE.Matrix4; text: string; sub: string; board?: string; ink?: string; size?: number }[] = [];
 
@@ -2932,10 +2947,14 @@ export class Buildings {
           many.name = m.name;
           scene.add(many);
         });
+        const round = new THREE.Box3().setFromObject(src).getBoundingSphere(new THREE.Sphere());
         for (const sh of list) {
           if (!sh.solid) continue;
-          // what stops a body and a shot is the model itself: every triangle of it, where it stands
-          const verts: number[] = [], index: number[] = [], v = new THREE.Vector3();
+          // what stops a body and a shot is the model itself: every triangle of it, where it stands (made when somebody
+          // is near or a shot passes, as the boulders' are: 0.8 s of the loading screen, src/core/solid-later.ts)
+          const ball = round.clone().applyMatrix4(sh.m);
+          physics.later.add(ball.center, ball.radius, () => {
+          const verts: number[] = [], index: number[] = [], v = new THREE.Vector3(), at = new THREE.Matrix4();
           src.traverse((o) => {
             const m = o as THREE.Mesh;
             if (!m.isMesh) return;
@@ -2949,7 +2968,8 @@ export class Buildings {
             if (ix) for (let i = 0; i < ix.count; i++) index.push(first + ix.getX(i));
             else for (let i = 0; i < pos.count; i++) index.push(first + i);
           });
-          physics.addStatic(physics.R.ColliderDesc.trimesh(new Float32Array(verts), new Uint32Array(index)), sh.solid, { x: 0, y: 0, z: 0 });
+          return physics.addStatic(physics.R.ColliderDesc.trimesh(new Float32Array(verts), new Uint32Array(index)), sh.solid!, { x: 0, y: 0, z: 0 });
+          });
         }
       });
     }

@@ -11,8 +11,7 @@
 //   "modules": [{ "name": "enter", "about": "...", "from": 989, "to": 1561 }, ...] }
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
-const ts = createRequire(import.meta.url)(process.env.TS_JS ?? 'C:/Users/perci/AppData/Roaming/npm/node_modules/vercel/node_modules/typescript') as typeof import('typescript');
+import { ts } from './ts5';
 
 interface Mod { name: string; about?: string; from: number; to: number }
 interface Plan { file: string; class: string; dir: string; tsconfig?: string; modules: Mod[] }

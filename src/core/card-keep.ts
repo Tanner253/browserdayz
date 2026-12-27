@@ -27,9 +27,9 @@ const FLOOR_MB = 1024;
 /** looked over this often (ms) */
 const EVERY_MS = 1000;
 
-type Seen = { last: number; at: number; x: number; z: number; textures: Set<THREE.Texture>; mb: number };
+type Seen = { src: Src; off?: boolean; last: number; at: number; x: number; z: number; textures: Set<THREE.Texture>; mb: number };
 type Src = THREE.Texture['source'];
-type Stamped = THREE.Texture & { _kf?: number };
+type Stamped = THREE.Texture & { _kf?: number; _kn?: Seen };
 type Painted = THREE.Material & { _kp?: number; _ks?: Src[] };
 const _c = new THREE.Vector3();
 
@@ -129,13 +129,17 @@ export class CardKeep {
 
   private saw(t: Stamped) {
     t._kf = this.frame;
+    // (known already, as nearly all of a frame's several hundred are: what is known of it is kept on it)
+    const had = t._kn;
+    if (had && !had.off && had.src === t.source) return void (had.last = this.frame);
     let s = this.seen.get(t.source);
     if (!s) {
-      this.seen.set(t.source, (s = { last: 0, at: performance.now(), x: this.eye.x, z: this.eye.z, textures: new Set(), mb: cardMb(t) }));
+      this.seen.set(t.source, (s = { src: t.source, last: 0, at: performance.now(), x: this.eye.x, z: this.eye.z, textures: new Set(), mb: cardMb(t) }));
       if (this.offTimes.has(t.source)) this.off.back++;
     }
     s.textures.add(t);
     s.last = this.frame;
+    t._kn = s;
   }
 
   /** a part of a scene looked over (Renderer.tend): the pictures of what is in it are held, and how near the eye the nearest thing with each is */
@@ -203,6 +207,7 @@ export class CardKeep {
       for (const t of s.textures) if (this.peek(t).__webglTexture !== undefined) on = true;
       // (let go of by whoever had it: nothing to keep)
       if (!on) {
+        s.off = true;
         this.seen.delete(src);
         continue;
       }
@@ -226,6 +231,7 @@ export class CardKeep {
         t.dispose();
         this.gone(t);
       }
+      s.off = true;
       this.seen.delete(src);
       this.offTimes.set(src, (this.offTimes.get(src) ?? 0) + 1);
       total -= s.mb;

@@ -16,7 +16,7 @@ import type { Instance } from './worldgen';
  * most of them smaller than a pixel; then 85-100. A card has 384 points to its height, as many as a tree has on a
  * screen 1440 high at 64 m, and it is lit by the hour and from its own side as the model is: no nearer than that.
  */
-export const HANDOVER: [number, number] = [64, 78];
+export const HANDOVER: [number, number] = [66, 76];
 
 const _sphere = new THREE.Sphere();
 const _box = new THREE.Box3();

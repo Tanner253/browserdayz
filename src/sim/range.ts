@@ -95,16 +95,6 @@ export function shotLands(spec: RangeSpec, o: readonly number[], d: readonly num
   return best;
 }
 
-/** By how much a shot goes wide of each figure (metres, on the level, where it passes nearest), and how far along it the first wall is: for finding out why a shot was not counted. */
-export function shotMisses(spec: RangeSpec, o: readonly number[], d: readonly number[], ms: number): string {
-  let wall = Infinity;
-  for (const c of spec.cover) wall = Math.min(wall, wallAlong(c, o, d));
-  return `wall at ${wall === Infinity ? 'none' : wall.toFixed(1)}; ` + spec.figures.map((f, i) => {
-    const p = figureAt(f, ms), flat = d[0] * d[0] + d[2] * d[2], t = ((p.x - o[0]) * d[0] + (p.z - o[2]) * d[2]) / flat;
-    return `${i}: wide ${Math.hypot(o[0] + d[0] * t - p.x, o[2] + d[2] * t - p.z).toFixed(2)} at ${t.toFixed(1)} m, height ${(o[1] + d[1] * t).toFixed(2)}`;
-  }).join('; ');
-}
-
 /** Is there a clear shot at a figure's chest from where an eye is, at a moment: no wall in the way, and no other figure? */
 export function clearShot(spec: RangeSpec, i: number, ex: number, ez: number, ms: number, down: ReadonlySet<number> = new Set()): boolean {
   const p = figureAt(spec.figures[i], ms), v = [p.x - ex, 1.2 - EYE, p.z - ez];

@@ -7,7 +7,7 @@
 // log stacks laid end to end as the walls of a maze; the chapel on a knoll over the lane; three high seats at
 // the wood's edge watching the ways in.
 
-import type { SlabRun, Town, TownGround, TownSpot } from './towns';
+import type { Town, TownGround, TownSpot } from './towns';
 import type { TownThing } from './zavod';
 
 const PI = Math.PI, Q = PI / 2;
@@ -109,5 +109,3 @@ export const LIPKI_GROUND: TownGround = {
   mounds: [[KNOLL.x, KNOLL.z, KNOLL.r, KNOLL.h, KNOLL.top]],
 };
 
-/** (none: the hamlet has no walls) */
-export const LIPKI_SLABS: SlabRun[] = [];

@@ -96,20 +96,6 @@ export function typeRule(def: ItemDef): TypeRule | null {
   return { ...rule, at: l.at, restock: l.restock, lifetime: l.lifetime ?? LIFETIME[def.category], usage: l.usage ?? [] };
 }
 
-/** DayZ's category of a thing (types.xml `category`), from what it is */
-export type DayzCategory = 'weapons' | 'tools' | 'clothes' | 'food' | 'containers' | 'explosives';
-export function dayzCategory(def: ItemDef): DayzCategory {
-  if (def.throw) return 'explosives';
-  switch (def.category) {
-    case 'weapon': case 'ammo': case 'magazine': case 'attachment': return 'weapons';
-    case 'food': case 'drink': return 'food';
-    case 'stash': return 'containers';
-    // (a pack is a container to DayZ, and the rest of what is worn is clothes)
-    case 'clothing': return def.wear?.cargo && def.slot === 'back' ? 'containers' : 'clothes';
-    default: return 'tools';
-  }
-}
-
 // ---- the kinds of building, and how things lean among them
 
 /** where people lived */

@@ -60,7 +60,7 @@ export function keyHints(g: Game): KeyHints | null {
 
   // an admin's views: the view flown off by itself, and the body flown (frame.ts reads K and N, hands.ts and
   // player.ts the rest). Theirs are a keyboard's whatever is plugged in: there is no button for either.
-  if (g.freecam) {
+  if (g.sight.freecam) {
     own.push({ keys: [k('KeyW'), k('KeyA'), k('KeyS'), k('KeyD')], text: 'Fly' }, { keys: [k('Space')], text: 'Up' }, { keys: [k('KeyC')], text: 'Down' });
     own.push({ keys: [k('ShiftLeft')], text: 'Faster' }, { keys: [k('AltLeft')], text: 'Slower' }, { keys: [], text: 'Speed', mouse: 'w' });
     own.push({ keys: ['H'], text: 'Bring the body here' }, { keys: ['K'], text: 'Back to the body' });

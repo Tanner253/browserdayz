@@ -53,6 +53,13 @@ export const roster = {
     for (const p of known.values()) if (p.key.startsWith(start)) return p;
     return null;
   },
+  /** how many different players were in the world in the last `days` days (the owner, 2026-12-27: "can you see how many players have played this week/month?"), and how many of them had never been before */
+  played(days: number): { players: number; fresh: number } {
+    const from = Date.now() - days * 24 * 3600_000;
+    let players = 0, fresh = 0;
+    for (const p of known.values()) if (p.last >= from) { players++; if (p.first >= from) fresh++; }
+    return { players, fresh };
+  },
   keep(): Known[] {
     prune(Date.now());
     return [...known.values()];

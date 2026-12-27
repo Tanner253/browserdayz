@@ -114,11 +114,6 @@ export function joinByPaint(parts: MeshPart[]): MeshPart[] {
   return made;
 }
 
-/** Names of the top-level child nodes (one per object in a multi-object pack). */
-export function topLevelNames(root: THREE.Object3D): string[] {
-  return root.children.map((c) => c.name);
-}
-
 export function boundsOf(parts: MeshPart[]): THREE.Box3 {
   const b = new THREE.Box3();
   for (const p of parts) {

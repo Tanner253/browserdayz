@@ -680,7 +680,7 @@ export function buildShots(S: Stage): Shot[] {
       // (The Apache's model is fetched and made ready a moment after a flight is said, and the draft's first frames
       // went without it: a flight is said first and cleared once it has its model; the one filmed, said after it, has
       // it at once. That one is begun a second early, and the second run unseen.)
-      const hung = () => (g.airdrops.list()[0]?.heli.mount.children.length ?? 0) > 3;
+      const hung = () => (g.supply.airdrops.list()[0]?.heli.mount.children.length ?? 0) > 3;
       const until = async (most: number) => {
         let n = 0;
         for (; n < most && !hung(); n++) {
@@ -689,10 +689,10 @@ export function buildShots(S: Stage): Shot[] {
         }
         return n;
       };
-      g.airdrops.clear();
+      g.supply.airdrops.clear();
       g.flightBegun({ ...flight!, uid: 'drop-film12-first' });
       await until(240);
-      g.airdrops.clear();
+      g.supply.airdrops.clear();
       flight!.age -= 1;
       g.flightBegun(flight!);
       const n = await until(60);

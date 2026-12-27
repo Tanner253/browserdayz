@@ -28,4 +28,8 @@ roster.seed('k-bob', 'Someone else', Date.now());
 assert.equal(roster.find('quati')[0]?.key, 'k-quati', 'a payouts name is found');
 assert.deepEqual(roster.find('robert')[0].names, ['Bob', 'Robert'], 'a seed does not overwrite');
 
+// how many played lately, and how many of them for the first time (the seeded one played three days ago)
+assert.deepEqual(roster.played(7), { players: 4, fresh: 4 });
+assert.deepEqual(roster.played(1), { players: 3, fresh: 3 });
+
 console.log('roster ok');
