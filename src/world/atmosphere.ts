@@ -378,11 +378,7 @@ export class Atmosphere {
     this.padCascades();
   }
 
-  /** Brightest texel = sun. Also averages the horizon band for the fog colour. */
-  /**
-   * Replaces three's distance fog with exponential height fog plus forward
-   * in-scattering toward the sun (cheap aerial perspective).
-   */
+  /** The air takes its colour from the sky behind the hills. */
   private installFogChunks() {
     const s = this.sunDir;
     const sc = this.sunColor;
@@ -416,7 +412,7 @@ export class Atmosphere {
     uniform float fogFar;
   #endif
   #define ATMO_SUN_DIR ${vec3(s.x, s.y, s.z)}
-  #define ATMO_SUN_COLOR ${vec3(sc.r * 1.45, sc.g * 1.26, sc.b * 1.1)}
+  #define ATMO_SUN_COLOR ${vec3(sc.r * 1.51, sc.g * 1.32, sc.b * 1.03)}
   #define ATMO_FALLOFF ${AIR_FALL}
   float atmoFogAmount( vec3 ro, vec3 rd, float dist ) {
     #ifdef FOG_EXP2
@@ -432,8 +428,10 @@ export class Atmosphere {
     return 1.0 - exp(-a * density * column);
   }
   vec3 atmoFogColor( vec3 rd ) {
+    // A broad warm lobe catches the horizon below the sun. Night keeps its own tint.
     float mu = max(dot(rd, ATMO_SUN_DIR), 0.0);
-    return mix(fogColor, fogColor * ATMO_SUN_COLOR, mu * mu * mu * mu);
+    vec3 hue = mix(vec3(0.77, 0.96, 1.13), ATMO_SUN_COLOR, mu * mu);
+    return fogColor * mix(vec3(1.0), hue, smoothstep(0.035, 0.34, fogColor.g));
   }
 #endif`;
     THREE.ShaderChunk.fog_fragment = /* glsl */ `

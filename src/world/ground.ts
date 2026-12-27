@@ -31,23 +31,23 @@ export interface Kind {
 /** The kinds, in the order they are held in (four to a picture of weights: see layGround). */
 export const KINDS = {
   // meadow: lush in the hollows and round the gardens, turf over most of it, dry on the knolls and toward the snow
-  lush: { tex: 'leafy_grass', size: 1.85, tint: [0.36, 0.73, 0.59], sound: 'grass', quiet: true },
-  turf: { tex: 'grass_ground', size: 2.15, tint: [1.04, 1.53, 1.33], sound: 'grass', quiet: true },
+  lush: { tex: 'leafy_grass', size: 1.85, tint: [0.24, 0.61, 0.53], sound: 'grass', quiet: true },
+  turf: { tex: 'grass_ground', size: 2.15, tint: [0.9, 1.48, 1.38], sound: 'grass', quiet: true },
   dry: { tex: 'withered_grass', size: 2.0, tint: [0.68, 0.74, 0.54], sound: 'grass', quiet: true },
   // the thin grass and fallen twigs of a wood's edge and of the gaps in it
-  edge: { tex: 'forrest_ground_01', size: 2.0, tint: [0.76, 0.86, 0.7], sound: 'grass', quiet: true },
+  edge: { tex: 'forrest_ground_01', size: 2.0, tint: [0.51, 0.72, 0.61], sound: 'grass', quiet: true },
   // forest floors: needles under pine, leaves under birch, oak and ash, moss in the damp shade, dark earth in the hollows
   // ('dirt' is what the game takes for being in the forest: its birds and its hush)
   needle: { tex: 'forrest_ground_03', size: 1.7, tint: [0.4, 0.47, 0.51], sound: 'dirt', quiet: true },
   leaf: { tex: 'dry_decay_leaves', size: 1.8, tint: [0.91, 1.31, 1.54], sound: 'dirt' },
-  moss: { tex: 'forest_leaves_02', size: 2.4, tint: [0.37, 0.75, 0.95], sound: 'dirt', quiet: true },
+  moss: { tex: 'forest_leaves_02', size: 2.4, tint: [0.29, 0.72, 0.91], sound: 'dirt', quiet: true },
   earth: { tex: 'forest_ground_06', size: 1.9, tint: [0.89, 1.13, 1.45], sound: 'dirt', quiet: true },
   // the trodden earth of a track, a yard, a camp (it answers as gravel did: a yard is not the forest)
-  trodden: { tex: 'dry_mud_field_001', size: 3.0, tint: [1.5, 1.46, 1.38], sound: 'gravel' },
+  trodden: { tex: 'dry_mud_field_001', size: 2.05, tint: [1.5, 1.46, 1.38], sound: 'gravel', far: 0.185 },
   // stony ground: slopes too steep for turf and not steep enough to be a face, what has come down off a face to lie
   // at its foot, and the metalling along a road's edge (which had a picture of its own, the gravel with the white
   // stones in it: given up, so that the bank's slabs and their moss could be held without the card holding more)
-  stony: { tex: 'rocky_trail', size: 2.0, tint: [0.56, 0.59, 0.6], sound: 'gravel', sided: true, far: 0.13 },
+  stony: { tex: 'rocky_trail', size: 1.55, tint: [0.56, 0.59, 0.6], sound: 'gravel', sided: true, far: 0.1 },
   // the rock of a steep face (a rock face photographed square on: the air photograph of fifty metres that was laid
   // here six metres wide smeared down every face it was on)
   rock: { tex: 'rock_face_03', size: 2.7, tint: [0.8, 0.98, 1.2], sound: 'rock', sided: true, far: 0.09 },
@@ -384,14 +384,27 @@ export function layGround(world: World, paint = true): Ground {
         w[K.grit] += sandBed * gravel;
         w[K.dune] = sandBed * (1 - gravel);
       }
+      // A wood thins into grass between the crowns. Keep the road shoulders and yards intact.
+      if (west < 1 && f > 0 && wood < 0.36) {
+        const gap = (1 - cover) * (1 - smooth(0.035, 0.36, wood)) * smooth(-0.5, 0.43, m2 + 0.4 * m1);
+        const fringe = gap * (w[K.edge] + w[K.needle] + w[K.leaf]);
+        w[K.edge] *= 1 - gap;
+        w[K.needle] *= 1 - gap;
+        w[K.leaf] *= 1 - gap;
+        w[K.turf] += fringe;
+      }
       const sod = w[K.lush] + w[K.turf] + w[K.dry];
       if (sod > 0) {
-        const wear = smooth(0.12, 0.65, v) * (1 - shoulder) * 0.55;
-        const green = smooth(-0.12, 0.48, wet + pool * 0.6 + shade * 0.2 - high);
-        const straw = smooth(0.03, 0.6, -wet + knoll * 0.55 + high - pool * 0.6) * (1 - green);
+        const bareSpots = smooth(0.22, 0.49, m3 - 0.5 - m2 * 0.34) * (1 - pool);
+        const wear = Math.max(smooth(0.12, 0.65, v) * 0.55, bareSpots * 0.78 * (1 - bare)) * (1 - shoulder);
+        const moisture = wet + pool * 0.73 + shade * 0.28 - high + 0.38 * m2 - 0.22 * knoll;
+        const green = smooth(0.015, 0.34, moisture);
+        const straw = smooth(0.06, 0.39, -moisture);
+        const moss = smooth(0.14, 0.55, wood + shade * 0.31 + 0.4 * pool) * green;
         const seed = sod * (1 - wear);
         w[K.trodden] += sod * wear;
-        w[K.lush] = seed * green;
+        w[K.moss] += seed * moss;
+        w[K.lush] = seed * (green - moss);
         w[K.dry] = seed * straw;
         w[K.turf] = seed * (1 - green - straw);
       }

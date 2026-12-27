@@ -1,6 +1,6 @@
-// The sky as it is kept (scripts/sky.mjs): a small smooth picture of its light and a sheet of detail over it, 230 KB
-// where the photograph itself was 22 MB. Put together here on the card, once: the box of six sides that is looked at,
-// with the sun's disc drawn in it and a few high clouds, and the sky without its sun that everything is lit by.
+// The sky as it is kept (scripts/sky.mjs): a small smooth picture of its light and a sheet of detail over it, some hundreds
+// of KB where the photograph itself was 22 MB. Put together here on the card, once: the box of six sides that is looked at,
+// with the sun's disc drawn in it, and the sky without its sun that everything is lit by.
 
 import * as THREE from 'three';
 import { assets } from '../core/assets';
@@ -20,32 +20,17 @@ uniform sampler2D tBase;
 uniform sampler2D tDetail;
 uniform vec3 uSun;
 uniform float uDisc;
-float h31(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
-float n31(vec3 p) {
-  vec3 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-  return mix(mix(mix(h31(i), h31(i + vec3(1,0,0)), f.x), mix(h31(i + vec3(0,1,0)), h31(i + vec3(1,1,0)), f.x), f.y),
-             mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x), mix(h31(i + vec3(0,1,1)), h31(i + vec3(1,1,1)), f.x), f.y), f.z);
-}
-float fbm(vec3 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 6; i++) { s += a * n31(p); p = p * 2.03 + 11.7; a *= 0.5; } return s; }
 vec3 skyAt(vec3 d) {
   float u = atan(d.z, d.x) * RECIPROCAL_PI2 + 0.5, down = acos(clamp(d.y, -1.0, 1.0));
   // (read by hand between its points, no lower than the horizon's own row where the sheet lies over it, as it was made)
   float v = down * RECIPROCAL_PI;
   vec3 low = textureLod(tBase, vec2(u, d.y > -0.0872 ? min(v, 0.5 - 0.5 / ${BASE_H}.0) : v), 0.0).rgb;
-  vec3 fine = d.y > -0.0872 ? textureLod(tDetail, vec2(u, down / (PI * 95.0 / 180.0)), 0.0).rgb * 2.0 : vec3(1.0);
-  vec3 c = low * fine;
+  vec3 c = low;
+  if (d.y > -0.0872) { vec3 r = textureLod(tDetail, vec2(u, down / (PI * 95.0 / 180.0)), 0.0).rgb; c *= r / max(1.0 - r, 0.02); }
   float mu = dot(d, uSun);
-  // High ice cloud, drawn out along the wind: a slow mass says where, and finer threads tear it.
-  if (d.y > 0.02) {
-    vec2 q = d.xz / (d.y + 0.35);
-    vec2 w = vec2(q.x * 0.91 - q.y * 0.41, q.x * 0.41 + q.y * 0.91);
-    float mass = fbm(vec3(w * vec2(0.9, 1.7), 3.1));
-    vec2 bent = w + (vec2(fbm(vec3(w * 2.1, 7.7)), fbm(vec3(w * 2.1, 19.3))) - 0.5) * 0.7;
-    float thread = fbm(vec3(bent * vec2(2.2, 11.0), 1.3)), tuft = fbm(vec3(bent * vec2(7.0, 17.0), 5.9));
-    float body = smoothstep(0.5, 0.78, mass * 0.72 + thread * 0.38 + tuft * 0.14);
-    float veil = body * smoothstep(0.03, 0.24, d.y) * (0.45 + 0.55 * tuft);
-    c = mix(c, c * 0.55 + vec3(1.0, 0.97, 0.93) * (0.62 + 0.9 * pow(max(mu, 0.0), 5.0)), veil * 0.62);
-  }
+  // (the low air warm on the sun's side, as the photograph's noon was not)
+  float low1 = 1.0 - smoothstep(0.0, 0.42, abs(d.y)), near = max(mu, 0.0);
+  c *= mix(vec3(1.0), vec3(1.13, 1.0, 0.8), low1 * (0.25 + 0.75 * near * near));
   // the sun: its disc, and the glare of the air about it
   float away = acos(clamp(mu, -1.0, 1.0));
   c += uDisc * (vec3(60.0, 54.0, 44.0) * (1.0 - smoothstep(0.0052, 0.0068, away)) + vec3(1.5, 1.3, 1.02) * exp(-away * 34.0));
