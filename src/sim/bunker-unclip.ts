@@ -44,13 +44,6 @@ function clip(a: Thing, b: Thing, ax = at(a).r, af = at(a).f, by = 0.03) {
 /** may this pair stand as they do: a chair drawn up under a table, the rail by what it guards */
 const allowed = (a: Thing, b: Thing) => (CHAIRS.has(a.id) && TABLES.has(b.id)) || (CHAIRS.has(b.id) && TABLES.has(a.id));
 
-/** what still stands in something, for whoever is checking */
-export function clips(plan: Plan) {
-  const list = gather(plan), out: string[] = [];
-  for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) if (!allowed(list[i], list[j]) && clip(list[i], list[j])) out.push(`${list[i].id} ${at(list[i]).r.toFixed(1)},${at(list[i]).f.toFixed(1)} in ${list[j].id}`);
-  return out;
-}
-
 function gather(plan: Plan) {
   const list: Thing[] = [];
   for (const s of plan.stood) {

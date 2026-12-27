@@ -12,7 +12,6 @@ import { extractPartsSlowly, groundPartsSlowly, restWhileHidden, type MeshPart }
 import { breathe, Line } from '../core/breathe';
 import { ITEMS, type ItemInstance, fittedOf, pieceShown } from '../sim/items';
 import { liftPack } from './rig';
-import { fitsPoint } from '../sim/placement';
 import { proceduralParts } from './procedural';
 import { Container } from '../sim/inventory';
 import type { WorldLoot } from '../sim/economy';
@@ -878,8 +877,6 @@ export class LootManager {
   hands = new Map<string, THREE.Vector3>();
   private falling = new Set<WorldItem>();
 
-  /** Can this item type lie at this loot point without hanging off or poking through it? */
-  fits = fitsPoint;
   /** extra height of the visible surface over the ground that is collided with (the road's asphalt) */
   lift: (x: number, z: number) => number = () => 0;
 

@@ -99,7 +99,6 @@ export const VAULT_KIND: Record<string, string> = { gun_rack: 'vault_rack', weap
 /** a gun rack: what stands in it is seen from outside it, by everybody (the owner, 2026-10-17: "renders guns on the 3d
  * model that are in its inventory"); how many of its guns stand in its cups; and which of what it holds those are */
 export const RACKS = new Set(['gun_rack', 'vault_rack']);
-export const RACK_SHOWN = 6;
 /** the step of the map a thing stands on: its nearest place for loot's, within thirty metres (a rack's building's) */
 export function stepNear(points: readonly { x: number; z: number; tier?: Tier }[], x: number, z: number): Tier | undefined {
   let best: Tier | undefined, bd = 30 * 30;

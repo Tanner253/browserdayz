@@ -170,7 +170,7 @@ export const _lampPos = new THREE.Vector3(), _lampDir = new THREE.Vector3();
 export const STREET_LAMP = new THREE.Color(1, 0.72, 0.38);
 /** and of a bunker's lamp (an old bulb in a cage) */
 export const BUNKER_LAMP = new THREE.Color(1, 0.84, 0.58);
-export const _sealed = new THREE.Vector3(), _sealedDir = new THREE.Vector3(), _sealedLook = new THREE.Vector3();
+export const _sealedLook = new THREE.Vector3();
 
 export interface WorldSystems {
   r: Renderer;

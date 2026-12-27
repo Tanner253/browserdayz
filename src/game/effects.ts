@@ -209,29 +209,6 @@ const HOLE_OF: Record<string, HoleKind> = {
 };
 const HOLE_SIZE: Record<HoleKind, number> = { masonry: 0.085, wood: 0.07, metal: 0.05, soil: 0.13 };
 
-export function flashTexture() {
-  return canvasTex(128, (g, s) => {
-    g.translate(s / 2, s / 2);
-    const grd = g.createRadialGradient(0, 0, 0, 0, 0, s / 2);
-    grd.addColorStop(0, 'rgba(255,250,235,1)');
-    grd.addColorStop(0.15, 'rgba(255,210,120,0.95)');
-    grd.addColorStop(0.45, 'rgba(255,140,40,0.35)');
-    grd.addColorStop(1, 'rgba(255,90,20,0)');
-    g.fillStyle = grd;
-    for (let i = 0; i < 9; i++) {
-      g.rotate((Math.PI * 2) / 9 + Math.random() * 0.2);
-      g.beginPath();
-      g.moveTo(-6, 0);
-      g.lineTo(0, -s / 2 * (0.5 + Math.random() * 0.5));
-      g.lineTo(6, 0);
-      g.fill();
-    }
-    g.beginPath();
-    g.arc(0, 0, s * 0.2, 0, Math.PI * 2);
-    g.fill();
-  });
-}
-
 interface Particle {
   alive: boolean;
   p: THREE.Vector3;

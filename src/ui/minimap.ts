@@ -295,12 +295,6 @@ export class Minimap {
     if (this.view.width !== px) this.view.width = this.view.height = px;
   }
 
-  toggle(on?: boolean) {
-    this.big = on ?? !this.big;
-    this.root.classList.toggle('big', this.big);
-    this.resize();
-  }
-
   /**
    * Tag carriers, as the server last saw them. They pulse on the map for a few seconds and
    * fade: a place to go looking, not a tracker.

@@ -26,7 +26,6 @@ export const PLAYER_GROUPS = groups(G_PLAYER, G_WORLD | G_ITEM | G_GLASS | G_HOR
 /** what stops one of the infected: all that stops a player, but for another of them. (Two stood in one place each held the other there for good: neither could take a step.) */
 export const INFECTED_GROUPS = groups(G_PLAYER, G_WORLD | G_ITEM | G_GLASS);
 export const HORDE_GROUPS = groups(G_HORDE, G_PLAYER);
-export const ITEM_GROUPS = groups(G_ITEM, G_WORLD | G_ITEM);
 /** what bullets can hit */
 export const SHOT_GROUPS = groups(0xffff, G_WORLD | G_ITEM | G_FOLIAGE | G_HITBOX);
 /** solid world only (terrain, buildings, props): used to rest loot on surfaces */
