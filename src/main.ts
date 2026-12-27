@@ -45,6 +45,7 @@ import { Terrain } from './world/terrain';
 import { setLand } from './world/wear-data';
 import { Vegetation } from './world/vegetation';
 import { Grass } from './world/grass';
+import { Undergrowth } from './world/undergrowth';
 import { Buildings } from './world/buildings';
 import { buildRoad } from './world/road';
 import { Game } from './game/game';
@@ -330,6 +331,11 @@ async function boot() {
   game.wild.rocks = [...caves.pieces, ...outcrops.pieces];
   // (each told where the eye is while it is to be seen: in the Arena none of them is, src/game/modes.ts)
   const zona = () => game.modes.mode !== 'arena';
+  // (what grows low round the eye, come in by itself behind the start: src/world/undergrowth.ts)
+  const under = new Undergrowth(world, terrain, atmo);
+  r.scene.add(under.group);
+  void under.build((o) => r.ready(o));
+  game.beside.push((_dt, eye, camera) => under.update(eye, camera, zona(), game.gfx));
   if (westTowns) game.beside.push((_dt, eye) => zona() && westTowns.update(eye));
   if (kalatRuins) game.beside.push((_dt, eye) => zona() && kalatRuins.update(eye));
   game.beside.push((_dt, eye) => zona() && caves.update(eye));

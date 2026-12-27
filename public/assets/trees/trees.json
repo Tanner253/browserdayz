@@ -15,7 +15,8 @@
   "alphaTest": 0.3,
   "tris": {
    "lod0": 19872,
-   "lod1": 4998
+   "lod1": 4998,
+   "shade": 1903
   }
  },
  "pine_b": {
@@ -34,7 +35,8 @@
   "alphaTest": 0.3,
   "tris": {
    "lod0": 19872,
-   "lod1": 4997
+   "lod1": 4997,
+   "shade": 1903
   }
  },
  "pine_c": {
@@ -53,7 +55,8 @@
   "alphaTest": 0.3,
   "tris": {
    "lod0": 19392,
-   "lod1": 4527
+   "lod1": 4527,
+   "shade": 1625
   }
  },
  "pine_d": {
@@ -72,7 +75,8 @@
   "alphaTest": 0.3,
   "tris": {
    "lod0": 18756,
-   "lod1": 4427
+   "lod1": 4427,
+   "shade": 1630
   }
  },
  "birch_a": {
@@ -90,8 +94,9 @@
   "leaf": "aspen",
   "alphaTest": 0.5,
   "tris": {
-   "lod0": 7200,
-   "lod1": 1540
+   "lod0": 9268,
+   "lod1": 2232,
+   "shade": 852
   }
  },
  "birch_b": {
@@ -109,8 +114,9 @@
   "leaf": "aspen",
   "alphaTest": 0.5,
   "tris": {
-   "lod0": 7200,
-   "lod1": 1545
+   "lod0": 9268,
+   "lod1": 2237,
+   "shade": 852
   }
  },
  "oak_a": {
@@ -129,7 +135,8 @@
   "alphaTest": 0.5,
   "tris": {
    "lod0": 13806,
-   "lod1": 4082
+   "lod1": 4082,
+   "shade": 1678
   }
  },
  "ash_a": {
@@ -148,7 +155,8 @@
   "alphaTest": 0.5,
   "tris": {
    "lod0": 20000,
-   "lod1": 5105
+   "lod1": 5105,
+   "shade": 1995
   }
  },
  "bush_a": {
@@ -166,8 +174,9 @@
   "leaf": "ash",
   "alphaTest": 0.5,
   "tris": {
-   "lod0": 13872,
-   "lod1": 2862
+   "lod0": 16344,
+   "lod1": 3686,
+   "shade": 1485
   }
  },
  "bush_b": {
@@ -185,8 +194,9 @@
   "leaf": "aspen",
   "alphaTest": 0.5,
   "tris": {
-   "lod0": 4760,
-   "lod1": 1036
+   "lod0": 5472,
+   "lod1": 1272,
+   "shade": 466
   }
  }
 }
