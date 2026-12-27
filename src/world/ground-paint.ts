@@ -130,7 +130,7 @@ void groundTap(int i, vec2 uv, vec2 gx, vec2 gy, bool form, float deal, out vec4
 // Most kinds are laid from above. Rock and the stones under it are laid by the face's own direction where the ground
 // is steep (side: how much of the face looks along x, up, and along z; nothing for a share too small to show), so
 // that a bank or a scarp is rock seen square on and not a picture smeared down it.
-void groundKind(int i, vec3 P, vec3 dx, vec3 dy, vec3 N, vec3 side, float nearKeep, float farBlend, float farShare, float deal, out vec4 colour, out vec3 lean, out float rough) {
+void groundKind(int i, vec3 P, vec3 dx, vec3 dy, vec3 N, vec3 side, float nearKeep, float farBlend, float farShare, vec2 deals, out vec4 colour, out vec3 lean, out float rough) {
   vec4 lay = uLay[i];
   vec3 pw = mod(lay.z, 2.0) > 0.5 ? side : vec3(0.0, 1.0, 0.0);
   float bow = 0.0;
@@ -152,7 +152,8 @@ void groundKind(int i, vec3 P, vec3 dx, vec3 dy, vec3 N, vec3 side, float nearKe
     vec3 r = vec3(0.5, 0.5, uFlat[i].x);
     if (nearKeep > 0.0) {
       vec4 nc; vec3 nr;
-      groundTap(i, uv * lay.x, gx * lay.x, gy * lay.x, true, p == 0 && i != GROUND_CANYON ? deal : -1.0, nc, nr);
+      float deal = i == GROUND_CANYON || (i == GROUND_GRIT && p != 0) ? deals.y : (p == 0 ? deals.x : -1.0);
+      groundTap(i, uv * lay.x, gx * lay.x, gy * lay.x, true, deal, nc, nr);
       c = mix(c, nc, nearKeep);
       r = mix(r, nr, nearKeep);
     }
@@ -242,7 +243,8 @@ float farShare = 0.54 * farBlend + 0.32 * (1.0 - nearKeep);
 float closeGrain = 1.0 - smoothstep(4.0, 16.0, camDist);
 // (how a steep face is looked at: by which way it faces. Level ground is all "up" and is laid from above as ever.)
 vec3 gN = normalize(vTerrainNormal);
-vec3 side = pow(abs(gN), vec3(6.0));
+vec3 side = gN * gN;
+side = side * side * side;
 side = max(side / (side.x + side.y + side.z) - 0.1, 0.0);
 side /= side.x + side.y + side.z;
 
@@ -278,31 +280,38 @@ if (pasture > 0.0) {
 float drift = (windField.r - 0.5) * 0.67 + (macro.g - 0.5) * 0.24 + (macro2.b - 0.5) * 0.18;
 float flats = clamp(wD.r + wD.a + wE.g, 0.0, 1.0) * (1.0 - smoothstep(0.035, 0.19, 1.0 - gN.y));
 float basin = (macro3.a - 0.5) * 0.88 + (macro3.r - 0.5) * 0.52 + bankFoot * 0.63;
-{
-  float share = min(1.0, desert * 4.0);
-  if (share > 0.0) {
-    float loose = kindW[GROUND_DUNE] + kindW[GROUND_GRIT];
-    float exposed = smoothstep(0.055, 0.245, drift + basin * 0.26 * flats - dot(gN.xz, airFlow) * 0.43);
-    float scoured = kindW[GROUND_DUNE] * exposed * 0.83;
-    float buried = kindW[GROUND_GRIT] * smoothstep(0.0, 0.33, -drift) * 0.59;
-    float gravel = kindW[GROUND_GRIT] + scoured - buried;
-    float crust = (loose - gravel) * bankFoot * smoothstep(-0.12, 0.19, drift + macro2.g * 0.35 - 0.16) * 0.72;
-    kindW[GROUND_DUNE] = loose - gravel - crust;
-    kindW[GROUND_GRIT] = gravel;
-    kindW[GROUND_CRACKED] += crust;
-    // Use the steeper of the face and the smooth normal so sand stays off vertical risers.
-    float facet = 1.0 - abs(normalize(cross(dP3x, dP3y)).y);
-    float rocky = smoothstep(0.12, 0.64, kindW[GROUND_CANYON] + sediment), s0 = max(1.0 - gN.y, facet);
-    float steep = s0 + ((macro2.b - 0.5) * 0.34 + (macro.g - 0.5) * 0.14) * smoothstep(0.03, 0.12, s0) * rocky;
-    float rockF = smoothstep(mix(0.28, 0.2, rocky), mix(0.4, 0.28, rocky), steep), screeF = smoothstep(0.04, 0.12, steep) * (1.0 - rockF) * rocky;
-    float wasRock = kindW[GROUND_CANYON] * share * (1.0 - rockF) * rocky;
-    kindW[GROUND_CANYON] -= wasRock;
-    kindW[GROUND_GRIT] += wasRock;
-    float rockW = rockF * share, screeW = screeF * share;
-    for (int k = 0; k < GROUND_KINDS; k++) kindW[k] *= 1.0 - rockW - screeW;
-    kindW[GROUND_CANYON] += rockW;
-    kindW[GROUND_GRIT] += screeW;
+float groundDeal = macro.a * 9.0 + macro2.a;
+float faceDeal = groundDeal, apron = 0.0;
+if (desert > 0.0) {
+  float slope = 1.0 - gN.y;
+  vec4 fold = macro2;
+  if (slope > 0.10) {
+    fold = textureGrad(tMacro, desertFold(vTerrainPos), desertFold(dP3x), desertFold(dP3y));
+    // Share the shift among the face projections. Keep the level gravel's pattern on the flats.
+    faceDeal = fold.a * 2.4 + macro.a * 3.0;
+    fold = mix(macro2, fold, smoothstep(0.10, 0.20, slope));
   }
+  // The red and blue channels are about four octaves apart across the two reads.
+  vec3 chip = vec3(0.0);
+  if (slope < 0.65 && nearKeep > 0.0) {
+    chip = textureGrad(tMacro, desertChip(vTerrainPos), desertChip(dP3x), desertChip(dP3y)).rgb - 0.5;
+    chip *= nearKeep * (1.0 - smoothstep(0.50, 0.65, slope));
+  }
+  float rubble = canyonRubble(fold.rb, chip.rb);
+  float face = canyonExposure(slope, rubble);
+  float foot = smoothstep(0.64, 0.97, sediment + wE.r + 0.42 * rubble);
+  apron = foot * smoothstep(0.0, 0.20, slope + 0.56 * rubble + 0.13 * bankFoot);
+  float scree = max(apron, smoothstep(0.12, 0.28, slope + 0.36 * rubble));
+  float loose = wD.r + wE.g + wE.r;
+  float scuff = drift + 0.66 * rubble + 0.15 * chip.g;
+  float exposed = smoothstep(0.055, 0.245, scuff + basin * 0.26 * flats - dot(gN.xz, airFlow) * 0.43);
+  float gravel = wE.g + wE.r + wD.r * exposed * 0.83 - wE.g * smoothstep(0.0, 0.33, -scuff) * 0.59;
+  float crust = (loose - gravel) * bankFoot * smoothstep(-0.12, 0.19, scuff + macro2.g * 0.35 - 0.16) * 0.72;
+  float sand = (1.0 - face) * (1.0 - scree);
+  kindW[GROUND_DUNE] = (loose - gravel - crust) * sand;
+  kindW[GROUND_CRACKED] = (wD.a + crust) * sand;
+  kindW[GROUND_GRIT] = gravel * sand + (loose + wD.a) * scree * (1.0 - face);
+  kindW[GROUND_CANYON] = (loose + wD.a) * face;
 }
 int pick[3];
 float layerW[3];
@@ -329,8 +338,25 @@ for (int s = 0; s < 3; s++) {
   #ifndef GROUND_ALL_KINDS
   if (layerW[s] + 0.46 <= maxH - blendDepth) continue;
   #endif
-  groundKind(pick[s], vTerrainPos, dP3x, dP3y, gN, side, nearKeep, farBlend, farShare, macro.a * 9.0 + macro2.a, cols[s], leans[s], roughs[s]);
-  hts[s] = layerW[s] + cols[s].a * 0.46;
+  int id = pick[s];
+  groundKind(id, vTerrainPos, dP3x, dP3y, gN, side, nearKeep, farBlend, farShare, vec2(groundDeal, faceDeal), cols[s], leans[s], roughs[s]);
+  float high = cols[s].a;
+  // Raw occlusion averages 0.97 on the cliff and 0.47 on grit. Compare relief about each mean.
+  if (id == GROUND_CANYON || id == GROUND_GRIT || id == GROUND_DUNE || id == GROUND_CRACKED) {
+    high = 0.56 + 1.65 * (high - uFlat[id].y);
+    if (id == GROUND_CANYON) {
+      vec3 relief = normalize(gN + leans[s]);
+      float shelf = smoothstep(0.46, 0.86, relief.y) * smoothstep(0.68, 0.98, cols[s].a);
+      float sun = 0.0;
+      #ifdef ATMO_SUN_DIR
+        sun = max(0.0, dot(relief, ATMO_SUN_DIR)) * uDaylight;
+      #endif
+      cols[s].rgb = canyonFinish(cols[s].rgb, sun, shelf);
+      high -= 0.38 * shelf;
+    }
+    high = clamp(high, 0.0, 1.0);
+  }
+  hts[s] = layerW[s] + high * 0.46;
   maxH = max(maxH, hts[s]);
 }
 float wsum = 0.0;
@@ -342,15 +368,18 @@ for (int s = 0; s < 3; s++) {
 vec4 tAlb = vec4(0.0);
 vec3 gLean = vec3(0.0);
 float tRough = 0.0;
+float bedrock = 0.0;
 for (int s = 0; s < 3; s++) {
   if (bw[s] <= 0.0) continue;
   float k = bw[s] / wsum;
+  if (pick[s] == GROUND_CANYON) bedrock = k;
   tAlb += cols[s] * k;
   gLean += leans[s] * k;
   tRough += roughs[s] * k;
 }
 // The map holds broad changes in drainage. Break them up with the grain of the surface.
-float damp = clamp(bankFoot * 0.84 + wD.b + woods * canopy * 0.34 + wA.r * 0.23, 0.0, 1.0);
+float contact = 4.0 * bedrock * (1.0 - bedrock);
+float damp = clamp(bankFoot * 0.84 + wD.b + woods * canopy * 0.34 + wA.r * 0.23 + 0.66 * contact + 0.22 * apron * (1.0 - bedrock), 0.0, 1.0);
 if (pasture > 0.0) {
   float luma = dot(tAlb.rgb, vec3(0.25, 0.65, 0.1));
   vec3 hay = mix(vec3(luma), tAlb.rgb, ${PASTURE_SATURATION.toFixed(3)});
@@ -378,7 +407,7 @@ tAlb.rgb *= mix(vec3(1.0), vec3(0.73, 0.92, 1.25), bankStone);
 tAlb.rgb *= 1.0 + 0.34 * (macro3.r - 0.5) + 0.26 * (macro.g - 0.5) + 0.16 * (macro2.b - 0.5);
 tAlb.rgb *= 1.0 + kindW[GROUND_TRODDEN] * (0.12 + 0.34 * drift);
 float wash = sediment * clamp(0.42 + 0.53 * bankFoot + 0.39 * wE.g + drift, 0.0, 1.0);
-tAlb.rgb *= mix(vec3(1.0), vec3(0.99, 0.69, 0.53), wash * (1.0 - wE.r));
+tAlb.rgb *= mix(vec3(1.0), vec3(0.99, 0.73, 0.61), wash * (1.0 - bedrock));
 tAlb.rgb *= 1.0 - 0.27 * damp + desert * (0.08 - 0.22 * drift);
 gLean *= 1.08 + 0.26 * woods + 0.19 * desert;
 if (flats > 0.0) {
@@ -448,29 +477,40 @@ float iceGlint = 0.0;
   if (lies > 0.0) {
     vec2 wind = dot(uSnowWind, uSnowWind) > 0.1 ? uSnowWind : airFlow;
     vec2 crossWind = vec2(-wind.y, wind.x);
-    // A soft, metre-wide roll. The old difference of two sharp samples cut blue slits.
-    vec2 uv = vec2(dot(vTerrainPos.xz, wind), dot(vTerrainPos.xz, crossWind)) * vec2(0.009, 0.048);
-    vec4 roll = textureLod(tMacro, uv + macro.rg * 0.065, 2.5);
-    float form = (roll.a - 0.5) * (1.0 - smoothstep(40.0, 115.0, camDist));
-    snowLean = vec3(crossWind.x, 0.0, crossWind.y) * form * 0.15;
-    snow *= 0.99 + 0.12 * (roll.r - 0.5) - bankFoot * 0.06;
-  }
-  float close = uSnowIs.a * (1.0 - smoothstep(28.0, 60.0, camDist));
-  if (lies > 0.0 && close > 0.0) {
-    vec2 uv = vTerrainPos.xz * SNOW_TILE, gx = dPx * SNOW_TILE, gy = dPy * SNOW_TILE;
-    float l = textureGrad(tMacro, uv * GROUND_PATCH + 0.71, gx * GROUND_PATCH, gy * GROUND_PATCH).a * 8.0;
-    float n = floor(l);
-    // (its picture: the two slopes of its relief, how bright against its own mean, how open to the sky)
-    vec4 sn = mix(textureGrad(tSnow, uv + sin(vec2(3.0, 7.0) * n + 4.1), gx, gy), textureGrad(tSnow, uv + sin(vec2(3.0, 7.0) * (n + 1.0) + 4.1), gx, gy), smoothstep(0.3, 0.7, l - n));
-    frostGrain = (sn.b - 0.5) * close;
-    // Let the light colour the shade. Cap the scan's steepest grooves in grazing sun.
-    snow *= 1.0 + close * ((sn.b - 0.5) * 0.105 - (1.0 - sn.a) * 0.035);
-    vec2 crystal = sn.rg * 2.0 - 1.0;
-    snowLean.xz += crystal * vec2(1.0, -1.0) * (close * 0.52 * inversesqrt(1.0 + 49.0 * dot(crystal, crystal)));
-    // The same grains light up only in a narrow range of viewing directions.
-    vec3 eye = normalize(cameraPosition - vTerrainPos);
-    float glint = abs(fract(sn.b * 6.0 + sn.r * 9.0 + dot(eye, vec3(2.2, 1.5, 1.9))) - 0.5);
-    iceGlint = (1.0 - smoothstep(0.005, 0.043, glint)) * smoothstep(0.51, 0.68, sn.b) * closeGrain * uDaylight;
+    vec2 along = vec2(dot(vTerrainPos.xz, wind), dot(vTerrainPos.xz, crossWind));
+    vec2 wx = vec2(dot(dPx, wind), dot(dPx, crossWind)), wy = vec2(dot(dPy, wind), dot(dPy, crossWind));
+    vec4 roll = textureLod(tMacro, along * vec2(0.008, 0.046) + macro.rg * 0.065, 2.5);
+    float hollow = 0.48 * bankFoot + 0.44 * (1.0 - smoothstep(0.26, 0.62, roll.a));
+    float visible = (1.0 - smoothstep(28.0, 74.0, camDist)) * (1.0 - smoothstep(0.045, 0.15, abs(wx.y) + abs(wy.y)));
+    if (visible > 0.0) {
+      // Narrow crests tail off into broad troughs. Tip the normal by the slope of the same profile.
+      float phase = 9.4 * along.y + 6.8 * roll.r + 3.2 * macro2.r;
+      float wave = sin(phase);
+      float ridge = visible * smoothstep(0.24, 0.67, roll.g + 0.23 * (macro2.b - 0.5));
+      float lip = cos(phase) * (0.74 + 0.52 * wave) * ridge;
+      snowLean.xz = crossWind * ((roll.a - 0.5) * 0.24 * visible - 0.19 * lip);
+      hollow += ridge * (0.5 - 0.5 * wave) * 0.54;
+      snow *= 1.0 + ridge * 0.052 * wave;
+    }
+    float close = uSnowIs.a * (1.0 - smoothstep(28.0, 60.0, camDist));
+    if (close > 0.0) {
+      // Keep one full-resolution crust and stretch the other copy downwind.
+      vec4 sn = textureGrad(tSnow, vTerrainPos.xz * SNOW_TILE + macro2.rg * 0.16, dPx * SNOW_TILE, dPy * SNOW_TILE);
+      vec2 scale = vec2(0.13, 0.83);
+      vec4 blown = textureGrad(tSnow, along * scale + roll.ra * 0.12, wx * scale, wy * scale);
+      frostGrain = (sn.b - 0.5) * close;
+      snow *= 1.0 + 0.24 * frostGrain + 0.19 * (blown.b - 0.5) * close;
+      hollow += close * clamp((0.55 - blown.a) * 3.2 - frostGrain, 0.0, 0.38);
+      // Both slopes of snow_02 centre at 148/255. Remove that tilt before limiting the deepest cuts.
+      vec2 crystal = (sn.rg - 0.58) * vec2(2.0, -2.0);
+      vec2 cut = crystal + wind * (blown.r - 0.58) * 0.46 - crossWind * (blown.g - 0.58) * 1.72;
+      snowLean.xz += cut * (close * 0.81 * inversesqrt(1.0 + 17.0 * dot(cut, cut)));
+      // A few exposed facets flash as the eye moves. Only direct light sees this term.
+      vec3 eye = (cameraPosition - vTerrainPos) / max(camDist, 0.01);
+      float flash = abs(dot(crystal, vec2(2.7, 4.1)) + dot(eye.xz, vec2(0.73, -0.59)));
+      iceGlint = (1.0 - smoothstep(0.008, 0.062, flash)) * smoothstep(0.53, 0.63, sn.b) * 1.8 * closeGrain * uDaylight;
+    }
+    snow *= (0.99 + 0.15 * (roll.r - 0.5)) * (1.0 - vec3(0.15, 0.075, 0.012) * min(1.0, hollow));
   }
   // Snow settles in the spaces between tufts first. Use the same boundary when
   // the close snow scan fades out, so the hillside doesn't turn into a gradient.

@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import { assets } from '../core/assets';
 import type { Atmosphere, ShaderPatch } from './atmosphere';
 import { CANYON_BEDS_GLSL, canyonBedsUniforms } from './canyon-beds';
-import { KINDS } from './ground';
+import { KINDS, paintKind } from './ground';
 import { worldUniforms } from './terrain';
 import { CELL } from './worldgen';
 
@@ -34,7 +34,7 @@ function uniformsFor(heightTex: THREE.Texture, flat: Flat) {
   let u = ready.get(key);
   if (u) return u;
   const tex = (id: string) => assets.texture(assets.manifest.textures[id].diff, { srgb: true, repeat: true });
-  const face = KINDS.canyon, level = KINDS[flat];
+  const face = KINDS.canyon, level = paintKind(flat, assets.manifest.textures);
   u = {
     ...worldUniforms(),
     ...canyonBedsUniforms(),
@@ -105,17 +105,25 @@ export function blendPatch(heightTex: THREE.Texture, flat: Flat = 'grit', holes:
           // the ground under the point, which way it faces, and how far over it the point is (its edge broken)
           float bGround = blendSurface( vBlendPos.xz );
           vec3 bN = normalize( vec3( blendSurface( vBlendPos.xz - vec2( 1.0, 0.0 ) ) - blendSurface( vBlendPos.xz + vec2( 1.0, 0.0 ) ), 2.0, blendSurface( vBlendPos.xz - vec2( 0.0, 1.0 ) ) - blendSurface( vBlendPos.xz + vec2( 0.0, 1.0 ) ) ) );
-          float bBreak = ( blendNoise( vBlendPos.xz * 1.3 + vBlendPos.y * 0.7 ) * 0.65 + blendNoise( vBlendPos.xz * 4.1 - vBlendPos.y ) * 0.35 - 0.5 ) * 2.0 * uBlendSize.w;
-          float bK = ( 1.0 - smoothstep( 0.0, uBlendSize.z, vBlendPos.y - bGround + bBreak ) ) * step( -4.0, vBlendPos.y - bGround );
-          // (the ground's own picture there: the canyon's rock on a face of more than some 44 degrees, laid along the
-          // face as the ground lays it; else the level's, laid from above)
+          vec3 bFold = texture2D( tCanyonMacro, desertFold(vBlendPos) ).rgb;
+          vec3 bChip = texture2D( tCanyonMacro, desertChip(vBlendPos) ).rgb - 0.5;
+          float bBreak = dot(vec3(bFold.g - 0.5, bChip.rb), vec3(0.8, 0.76, 0.44)) * uBlendSize.w;
+          float bGap = vBlendPos.y - bGround + bBreak;
+          float bK = ( 1.0 - smoothstep( 0.0, uBlendSize.z, bGap ) ) * smoothstep( -4.5, -3.5, bGap );
           // (in its beds, read as the terrain reads the canyon on a face: src/world/canyon-beds.ts)
           float bBow;
           vec3 bBeds = canyonBeds( vBlendPos, bBow );
           vec2 bUv = canyonFaceUv( vBlendPos, bN, bBow ) / uBlendSize.x;
           vec3 bFace = canyonFace( tBlendFace, bUv, dFdx( bUv ), dFdy( bUv ), ${KINDS.canyon.far.toFixed(3)}, vBlendPos ) * uBlendFaceTint * bBeds;
           vec3 bLevel = texture2D( tBlendLevel, vBlendPos.xz / uBlendSize.y ).rgb * uBlendLevelTint;
-          diffuseColor.rgb = mix( diffuseColor.rgb, groundKnee( mix( bLevel, bFace, smoothstep( 0.76, 0.66, bN.y ) ) ), bK );`,
+          float bSun = 0.0;
+          #ifdef ATMO_SUN_DIR
+            bSun = max(0.0, dot(bN, ATMO_SUN_DIR)) * uDaylight;
+          #endif
+          bFace = canyonFinish(bFace, bSun, smoothstep(0.44, 0.82, bN.y));
+          float bStone = smoothstep(0.34, 0.73, canyonExposure(1.0 - bN.y, canyonRubble(bFold.rb, bChip.rb)));
+          vec3 bFoot = mix(bLevel, bFace, bStone) * (1.0 - 0.72 * bStone * (1.0 - bStone));
+          diffuseColor.rgb = mix( diffuseColor.rgb, groundKnee(bFoot), bK );`,
         )
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( roughnessFactor, 0.95, bK );')
         .replace(
@@ -208,11 +216,5 @@ const BLEND_GLSL = /* glsl */ `
     float h00 = blendH( c ), h10 = blendH( c + ivec2( 1, 0 ) ), h01 = blendH( c + ivec2( 0, 1 ) ), h11 = blendH( c + ivec2( 1, 1 ) );
     if ( f.x + f.y <= 1.0 ) return h00 + ( h10 - h00 ) * f.x + ( h01 - h00 ) * f.y;
     return h11 + ( h01 - h11 ) * ( 1.0 - f.x ) + ( h10 - h11 ) * ( 1.0 - f.y );
-  }
-  float blendHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
-  float blendNoise( vec2 p ) {
-    vec2 i = floor( p ), f = fract( p );
-    f = f * f * ( 3.0 - 2.0 * f );
-    return mix( mix( blendHash( i ), blendHash( i + vec2( 1.0, 0.0 ) ), f.x ), mix( blendHash( i + vec2( 0.0, 1.0 ) ), blendHash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y );
   }
 `;
