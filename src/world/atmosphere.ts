@@ -196,6 +196,10 @@ export class Atmosphere {
   gasPass: GasPass | null = null;
   envMap!: THREE.Texture;
   private dome!: Sky;
+  /** how brightly the sky itself is drawn at this hour: what a water mirrors (it lights the ground by less, `skyNow`) */
+  get skySeen() {
+    return this.hour.back;
+  }
   csm!: CSM;
   /** whether the sun's three shadow maps are drawn afresh: not for an eye shut in under the ground (src/game/underground.ts) */
   sunShadows(on: boolean) {
