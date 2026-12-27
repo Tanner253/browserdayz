@@ -244,7 +244,7 @@ export class Strewn {
 
   /** one square's worth of a sort, every scan at this copy of it: sorted so that a thinner ground is the first part of it */
   private deal(l: Layer, lod: number) {
-    const rng = new RNG(977 + LAYERS.indexOf(l) * 131), P: number[] = [], N: number[] = [], U: number[] = [], A: number[] = [], I: number[] = [];
+    const rng = new RNG(977 + LAYERS.indexOf(l) * 131), P: number[] = [], N: number[] = [], U: number[] = [], A: number[] = [], I: number[] = [], ends: number[] = [];
     for (let k = 0; k < l.many; k++) {
       // (dealt by thirds of the square, so that they neither heap nor leave holes: a low-discrepancy pair)
       const x = (k * 0.7548776662 + rng.next() * 0.09) % 1, z = (k * 0.5698402910 + rng.next() * 0.09) % 1;
@@ -253,6 +253,7 @@ export class Strewn {
       const of = this.kit.parts.filter((p) => p.sort === sort[0]), part = of[Math.floor(rng.next() * of.length)], t = rng.next(), size = sort[2] + (sort[3] - sort[2]) * t ** 3, base = P.length / 3, there = (k + 0.5) / l.many;
       if (lod === 9) {
         const [row, wide, y0] = part.card ?? [0, 0, 0], w = wide * size;
+        ends[k] = I.length;
         if (!part.card) continue;
         for (const [a, b] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) {
           P.push(a * w, (y0 + b * wide) * size, 0);
@@ -261,6 +262,7 @@ export class Strewn {
           A.push(x, z, there, row);
         }
         I.push(base, base + 1, base + 2, base, base + 2, base + 3);
+        ends[k] = I.length;
         continue;
       }
       const q = part.lods[Math.min(lod, part.lods.length - 1)], s = (part.r * 1.3 * size) / 32767;
@@ -272,6 +274,7 @@ export class Strewn {
         A.push(x, z, there, part.h * size);
       }
       for (const i of ix) I.push(base + i);
+      ends[k] = I.length;
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
@@ -279,6 +282,7 @@ export class Strewn {
     g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
     g.setAttribute('aItem', new THREE.Float32BufferAttribute(A, 4));
     g.setIndex(I);
+    g.userData.ends = ends;
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
     return g;
   }
@@ -361,7 +365,7 @@ export class Strewn {
   /** how thick it lies, for the settings (1: as dealt) */
   setDensity(k: number) {
     this.thin = k;
-    for (const { bands } of this.layers) for (const b of bands) b.mesh.geometry.setDrawRange(0, Math.floor((b.mesh.geometry.index!.count * Math.min(1, k)) / 3) * 3);
+    for (const L of this.layers) L.seen = NaN;
   }
 
   show(on: boolean) {
@@ -375,10 +379,11 @@ export class Strewn {
     for (const L of this.layers) {
       const { side, pick } = L.l, c = pick.indexOf(1), reach = L.bands[L.bands.length - 1].to;
       let sig = 0;
-      const counts = L.bands.map(() => 0);
+      const counts = L.bands.map(() => 0), full = L.bands.map(() => 0);
       for (let z = Math.floor((eye.z - reach) / side) * side; z <= eye.z + reach; z += side) for (let x = Math.floor((eye.x - reach) / side) * side; x <= eye.x + reach; x += side) {
         const dx = Math.max(Math.abs(x + side / 2 - eye.x) - side / 2, 0), dz = Math.max(Math.abs(z + side / 2 - eye.z) - side / 2, 0), near = Math.hypot(dx, dz);
-        if (near > reach || !this.thick(x, z, side, c)) continue;
+        const thick = near > reach ? 0 : this.thick(x, z, side, c);
+        if (!thick) continue;
         const h = heightAt(this.world.heights, x + side / 2, z + side / 2), far = Math.hypot(Math.abs(x + side / 2 - eye.x) + side / 2, Math.abs(z + side / 2 - eye.z) + side / 2, eye.y - h);
         this.box.min.set(x - 1, h - side * 1.2, z - 1);
         this.box.max.set(x + side + 1, h + side * 1.2, z + side + 1);
@@ -386,6 +391,7 @@ export class Strewn {
         if (near > (L.l.shade ?? 0) * 0.5 && !this.view.intersectsBox(this.box)) continue;
         L.bands.forEach((b, i) => {
           if (near > b.to || far < b.from || counts[i] >= b.most) return;
+          full[i] = Math.max(full[i], thick);
           const a = b.mesh.instanceMatrix.array as Float32Array, o = counts[i]++ * 16;
           a.fill(0, o, o + 16);
           a[o] = a[o + 5] = a[o + 10] = a[o + 15] = 1;
@@ -397,6 +403,10 @@ export class Strewn {
       if (sig === L.seen) continue;
       L.seen = sig;
       L.bands.forEach((b, i) => {
+        // (a square's things are in the order they go in as the ground thins: what the thickest square here has no room for
+        // is not sent. In the wood that was a million and a half triangles of stones that nobody saw)
+        const ends = b.mesh.geometry.userData.ends as number[], many = L.l.many;
+        b.mesh.geometry.setDrawRange(0, ends[Math.max(0, Math.min(many, Math.ceil(many * Math.min(full[i], this.thin)) + 1) - 1)]);
         b.mesh.count = counts[i];
         b.mesh.visible = counts[i] > 0;
         b.mesh.instanceMatrix.clearUpdateRanges();
