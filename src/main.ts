@@ -42,6 +42,7 @@ import { Atmosphere, SHADOW_FRUSTA } from './world/atmosphere';
 import { installTiny } from './core/tiny';
 import { layBait } from './net/bait';
 import { Terrain } from './world/terrain';
+import { setLand } from './world/wear-data';
 import { Vegetation } from './world/vegetation';
 import { Grass } from './world/grass';
 import { Buildings } from './world/buildings';
@@ -229,6 +230,8 @@ async function boot() {
   stage('ground');
   const terrain = new Terrain(world, atmo);
   await terrain.build(r.scene);
+  // (what the weather on everything built goes by: how high the ground is, and what it is made of)
+  if (terrain.ground) setLand(terrain.heightTex, terrain.ground.top);
   stage('buildings');
   const buildings = new Buildings(world, atmo);
   buildings.plan();
