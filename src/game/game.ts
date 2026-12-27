@@ -54,6 +54,8 @@ import { Weapons, type HitInfo } from './weapons';
 import { LootManager, Stash, WorldItem, type ItemTemplate } from './loot';
 import { Grenades } from './grenades';
 import { Throwing } from './throwing';
+import type { WaterPlay } from './water-play';
+import type { Fishing } from './fishing';
 import { Garage } from './garage';
 import { Riders } from './riders';
 import { Jeep } from './vehicle';
@@ -121,7 +123,7 @@ import { ShopUI } from '../ui/shop';
 import { ReportForm } from '../ui/report';
 import { TraderCamp } from './camp';
 import { CAMP, RECYCLER_MARK, STALLS, STALL_MARK } from '../sim/camp';
-import { LEVEL_NAME } from '../sim/craft/recipes';
+import { LEVEL_NAME, onSoil } from '../sim/craft/recipes';
 import { levelOf } from '../sim/craft/places';
 import { RecyclerView } from './craft-recyclers';
 import { recyclerLayer } from '../sim/craft/recyclers';
@@ -316,6 +318,10 @@ export class Game {
   menuOn = true;
   /** the fireplaces: which are alight, and the look and sound of them */
   fires!: Fires;
+  /** what touches the water (src/game/water-play.ts): given once the world's waters are laid (main.ts) */
+  water: WaterPlay | null = null;
+  /** lines, floats and fish (src/game/fishing.ts): given with the water */
+  fishing: Fishing | null = null;
   /** what is drawn beside the game and told each frame where the eye is (the west's towns, Kalat, the water: main.ts) */
   readonly beside: ((dt: number, eye: THREE.Vector3, camera: THREE.Camera) => void)[] = [];
   /** and how dark it is under whatever of theirs covers a point, 0 to 1 (the pass's caves), with the bunker's and the cellars' dark */
@@ -822,6 +828,7 @@ export class Game {
       pockets: () => pocketsOf(this.inv.serialize()),
       find: (uid) => this.inv.everything().get(uid) ?? null,
       me: () => this.player.pos,
+      soil: () => onSoil(this.player.pos.y, heightAt(world.heights, this.player.pos.x, this.player.pos.z), !!this.player.water(this.player.pos.x, this.player.pos.z)),
       begin: (label, dur, valid, done, lost) => (this.use = { label, t: 0, dur, sound: null, soundT: 0, valid, lost, done }),
       busy: () => !!this.use || this.weapons.working,
       breakOff: () => this.breakOff(),

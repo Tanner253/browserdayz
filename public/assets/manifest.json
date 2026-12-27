@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-27T22:19:49.798Z",
+ "generated": "2026-12-27T22:47:29.863Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -15358,6 +15358,127 @@
      "tris": 160
     }
    ]
+  },
+  "stick_rod": {
+   "url": "assets/models/stick_rod.glb",
+   "tags": [
+    "gear"
+   ],
+   "bytes": 894888,
+   "srcTris": 22057,
+   "tris": 5254,
+   "min": [
+    -0.1274,
+    0,
+    -0.1195
+   ],
+   "max": [
+    0.1274,
+    1.75,
+    0.1195
+   ],
+   "lods": []
+  },
+  "fish_carp": {
+   "url": "assets/models/fish_carp.glb",
+   "tags": [
+    "loot"
+   ],
+   "bytes": 404024,
+   "srcTris": 4986,
+   "tris": 4986,
+   "min": [
+    -0.1105,
+    0,
+    -0.23
+   ],
+   "max": [
+    0.1105,
+    0.1411,
+    0.23
+   ],
+   "lods": [
+    {
+     "url": "assets/models/fish_carp_lod1.glb",
+     "tris": 2256,
+     "far": 2,
+     "of": "404024:1798409860034"
+    }
+   ]
+  },
+  "fish_mackerel": {
+   "url": "assets/models/fish_mackerel.glb",
+   "tags": [
+    "loot"
+   ],
+   "bytes": 352640,
+   "srcTris": 4914,
+   "tris": 4914,
+   "min": [
+    -0.0497,
+    0,
+    -0.17
+   ],
+   "max": [
+    0.0497,
+    0.1161,
+    0.17
+   ],
+   "lods": [
+    {
+     "url": "assets/models/fish_mackerel_lod1.glb",
+     "tris": 1600,
+     "far": 2,
+     "of": "352640:1798409861209"
+    }
+   ]
+  },
+  "worms": {
+   "url": "assets/models/worms.glb",
+   "tags": [
+    "loot"
+   ],
+   "bytes": 172884,
+   "srcTris": 4934,
+   "tris": 4934,
+   "min": [
+    -0.05,
+    0,
+    -0.0436
+   ],
+   "max": [
+    0.05,
+    0.0305,
+    0.0436
+   ],
+   "lods": [
+    {
+     "url": "assets/models/worms_lod1.glb",
+     "tris": 2218,
+     "far": 2,
+     "of": "172884:1798409862200"
+    }
+   ]
+  },
+  "fishing_float": {
+   "url": "assets/models/fishing_float.glb",
+   "tags": [
+    "loot"
+   ],
+   "bytes": 64992,
+   "srcTris": 1496,
+   "tris": 1496,
+   "min": [
+    -0.034,
+    0,
+    -0.034
+   ],
+   "max": [
+    0.034,
+    0.13,
+    0.034
+   ],
+   "lods": []
   }
  }
 }

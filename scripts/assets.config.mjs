@@ -986,6 +986,34 @@ export const LOCAL_MODELS = {
   alcohol_bottle: { dir: '../incoming/isopropyl_rubbing_alcohol_bottle_game_ready', size: 0.25, tex: 1024, tags: ['loot'], changes: 'Stood on the ground about its own middle; textures re-encoded as WebP at 1024 (they came at 4096); geometry compressed.' },
   // (the iron ones of the set: three bars, two lying and one on them)
   iron_ingots: { dir: '../incoming/blacksmith_ingots_game_ready_asset', only: /Iron/, size: 0.26, tex: 1024, tags: ['loot'], changes: 'Only its three iron bars are used here, scaled to 26 cm across and stood on the ground about their own middle; textures re-encoded as WebP; geometry compressed.' },
+  // (fishing, 2026-12-27: src/sim/fishing.ts. The found rod is `fishing_rod`, above; the made one a Poly Haven scan of a
+  // branch, cut out of its set by scripts/stick-rod.mjs, and gear as that is, for the same reason. Poly Haven has no fish,
+  // worm or float.)
+  stick_rod: {
+    dir: '../incoming/higgsfield/fishing', file: 'stick_rod_sized.glb', size: 1.75, tex: 1024, tags: ['gear'],
+    changes: 'One branch of the set, stood thick end down and scaled to 1.75 m (scripts/stick-rod.mjs); textures re-encoded as WebP; geometry compressed.',
+    credit: { name: 'Dry Branches Medium 01', author: 'Poly Haven', url: 'https://polyhaven.com/a/dry_branches_medium_01', line: '"Dry Branches Medium 01" (https://polyhaven.com/a/dry_branches_medium_01) by Poly Haven: CC0' },
+  },
+  fish_carp: {
+    dir: '../incoming/higgsfield/fishing', file: 'carp.glb', size: 0.46, rot: [0, 0, Math.PI / 2], tex: 1024, tags: ['loot'],
+    changes: 'Laid on its side, 46 cm long; textures re-encoded as WebP at 1024; geometry compressed.',
+    credit: { name: 'Carp', author: 'ZONA (Higgsfield, Tripo H3.1 image to 3D)', url: 'https://higgsfield.ai', line: '"Carp" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms' },
+  },
+  fish_mackerel: {
+    dir: '../incoming/higgsfield/fishing', file: 'mackerel.glb', size: 0.34, rot: [0, 0, Math.PI / 2], tex: 1024, tags: ['loot'],
+    changes: 'Laid on its side, 34 cm long; textures re-encoded as WebP at 1024; geometry compressed.',
+    credit: { name: 'Mackerel', author: 'ZONA (Higgsfield, Tripo H3.1 image to 3D)', url: 'https://higgsfield.ai', line: '"Mackerel" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms' },
+  },
+  worms: {
+    dir: '../incoming/higgsfield/fishing', file: 'worms.glb', size: 0.1, rot: [0, 0, 0], tex: 512, tags: ['loot'],
+    changes: 'Scaled to 10 cm across; textures re-encoded as WebP at 512; geometry compressed.',
+    credit: { name: 'Earthworms', author: 'ZONA (Higgsfield, Tripo H3.1 image to 3D)', url: 'https://higgsfield.ai', line: '"Earthworms" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms' },
+  },
+  fishing_float: {
+    dir: '../incoming/higgsfield/fishing', file: 'float.glb', size: 0.13, rot: [0, 0, 0], tex: 512, tags: ['loot'],
+    changes: 'Scaled to 13 cm tall; textures re-encoded as WebP at 512; geometry compressed.',
+    credit: { name: 'Fishing float', author: 'ZONA (Higgsfield, Tripo H3.1 image to 3D)', url: 'https://higgsfield.ai', line: '"Fishing float" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms' },
+  },
   stone_axe: { dir: '../incoming/primitive_stone_axe', size: 0.46, tex: 1024, tags: ['loot'], changes: 'Scaled to 46 cm and stood on the ground about its own middle; textures re-encoded as WebP at 1024 (they came at 4096); geometry compressed.' },
   bone_knife: { dir: '../incoming/bone_knife_1', size: 0.26, tex: 1024, tags: ['loot'], changes: 'Scaled to 26 cm and stood on the ground about its own middle; textures re-encoded as WebP; geometry compressed.' },
   // (Rurre's, of the three the owner downloaded: picked in the sandbox, 2026-10-25, as the pile that reads as scrap and is lightest;
