@@ -262,11 +262,6 @@ export class BaseDraw {
     this.moving.clear();
   }
 
-  /** the piece a collider is (a blow, an aim) */
-  pieceOf(ref: PieceRef): Drawn | undefined {
-    return this.drawn.get(this.id(ref.b, ref.p));
-  }
-
   update(dt: number, eye: THREE.Vector3) {
     for (const key of this.dirty) this.rebuild(key);
     this.dirty.clear();
@@ -487,10 +482,6 @@ export class BaseDraw {
     return { drawn: this.drawn.size, solid, draws: [...this.meshes.values()].filter((m) => m.visible).length, moving: this.moving.size };
   }
 
-  /** how far a door stands open, 0 to 1 (a test's word) */
-  openness(b: number, p: number) {
-    return this.drawn.get(this.id(b, p))?.a ?? null;
-  }
 }
 
 export { PIECES };

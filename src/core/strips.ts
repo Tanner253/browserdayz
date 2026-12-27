@@ -55,11 +55,6 @@ export class Strips {
     this.gl.initTexture(t);
   }
 
-  /** how many are waiting or on their way */
-  get waiting() {
-    return this.jobs.length;
-  }
-
   /**
    * @param src a picture that has never been drawn with (it is read from the page, not from the card)
    * @param anisotropy how it is to be seen at a slant (it cannot be told the card afterwards without the whole of it being looked at again)

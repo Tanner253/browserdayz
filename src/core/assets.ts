@@ -8,6 +8,7 @@ import { smaller } from './small';
 import { STRIP_OVER, Strips } from './strips';
 import { breathe } from './breathe';
 import { drawnNear, nearModels } from './near-models';
+import { modelLight } from './model-light';
 import type { SkyFiles } from '../world/sky';
 
 export interface ModelEntry {
@@ -590,6 +591,7 @@ export class Assets {
         this.turn(async () => {
           const g = await this.gltf.parseAsync(data, '');
           plainNumbers(g.scene);
+          modelLight(url, g.scene);
           // (what the game does to a model as it comes, whoever asked for it: src/game/finish.ts, the karambit's steel)
           for (const f of this.loaded) f(url, g.scene);
           // (on a phone its pictures are made small before anything is drawn with them: see PHONE_FAR)

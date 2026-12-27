@@ -559,7 +559,7 @@ export function buildShots(S: Stage): Shot[] {
     }
     g.glass = 0;
     lamp.intensity = 0;
-    if (g.hold) g.setHold(null);
+    if (g.gesture.hold) g.setHold(null);
     if (g.player.prone) g.player.setProne(false);
     for (const d of opened) d.setOpen(false);
     opened = [];
@@ -1103,7 +1103,7 @@ export function buildShots(S: Stage): Shot[] {
       g.emote('dance');
       await run(50);
       S.cam = null;
-      if (g.hold !== 'dance') say(`dance: the player is not dancing (${g.hold ?? 'nothing held'})`);
+      if (g.gesture.hold !== 'dance') say(`dance: the player is not dancing (${g.gesture.hold ?? 'nothing held'})`);
     },
     bars: true,
     cam: (t) => hand(round(t), t, 0.6),

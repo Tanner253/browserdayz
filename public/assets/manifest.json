@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-27T22:47:29.863Z",
+ "generated": "2026-12-27T22:51:11.947Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -461,6 +461,16 @@
    "diff": "assets/tex/dry_ground_rocks_diff.webp",
    "nor": "assets/tex/dry_ground_rocks_nor.webp",
    "arm": "assets/tex/dry_ground_rocks_arm.webp"
+  },
+  "floral_jacquard": {
+   "diff": "assets/tex/floral_jacquard_diff.webp",
+   "nor": "assets/tex/floral_jacquard_nor.webp",
+   "arm": "assets/tex/floral_jacquard_arm.webp"
+  },
+  "decrepit_wallpaper": {
+   "diff": "assets/tex/decrepit_wallpaper_diff.webp",
+   "nor": "assets/tex/decrepit_wallpaper_nor.webp",
+   "arm": "assets/tex/decrepit_wallpaper_arm.webp"
   }
  },
  "models": {
@@ -15264,7 +15274,7 @@
    "tags": [
     "prop"
    ],
-   "bytes": 223520,
+   "bytes": 219360,
    "srcTris": 4446,
    "tris": 898,
    "min": [
@@ -15306,56 +15316,6 @@
     {
      "url": "assets/models/pull_chain_light_socket_lod1.glb",
      "tris": 32
-    }
-   ]
-  },
-  "rollershutter_door": {
-   "url": "assets/models/rollershutter_door.glb",
-   "tags": [
-    "prop"
-   ],
-   "bytes": 462184,
-   "srcTris": 1104,
-   "tris": 1104,
-   "min": [
-    -0.54,
-    0,
-    -0.001
-   ],
-   "max": [
-    2.54,
-    2.4,
-    0.2991
-   ],
-   "lods": [
-    {
-     "url": "assets/models/rollershutter_door_lod1.glb",
-     "tris": 196
-    }
-   ]
-  },
-  "rollershutter_window_01": {
-   "url": "assets/models/rollershutter_window_01.glb",
-   "tags": [
-    "prop"
-   ],
-   "bytes": 122436,
-   "srcTris": 1104,
-   "tris": 1104,
-   "min": [
-    -1.05,
-    0,
-    -0.001
-   ],
-   "max": [
-    4.05,
-    1.8507,
-    0.2991
-   ],
-   "lods": [
-    {
-     "url": "assets/models/rollershutter_window_01_lod1.glb",
-     "tris": 160
     }
    ]
   },

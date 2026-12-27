@@ -369,7 +369,7 @@ export function buildShots(S: Stage): Shot[] {
   };
   let flight: Flight | null = null;
   const beginDrop = async (early: number) => {
-    const hung = () => (g.airdrops.list()[0]?.heli.mount.children.length ?? 0) > 3;
+    const hung = () => (g.supply.airdrops.list()[0]?.heli.mount.children.length ?? 0) > 3;
     const until = async (most: number) => {
       let n = 0;
       for (; n < most && !hung(); n++) {
@@ -378,10 +378,10 @@ export function buildShots(S: Stage): Shot[] {
       }
       return n;
     };
-    g.airdrops.clear();
+    g.supply.airdrops.clear();
     g.flightBegun({ ...flight!, uid: 'drop-film14-first' });
     await until(240);
-    g.airdrops.clear();
+    g.supply.airdrops.clear();
     flight!.age -= 1;
     g.flightBegun(flight!);
     const n = await until(60);

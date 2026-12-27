@@ -42,7 +42,7 @@ function searched(g: Game, at: THREE.Vector3): 'hard' | 'soft' | null {
   const near = (s: { x: number; y: number; z: number }) => Math.hypot(s.x - at.x, s.z - at.z) < 2.4 && Math.abs(s.y - at.y) < 1.8;
   const crate = g.loot.crates.find(near);
   if (crate) return crate.kind.startsWith('cardboard') ? 'soft' : 'hard';
-  if ([...g.drops.values()].some((d) => near(d.stash))) return 'hard';
+  if ([...g.supply.drops.values()].some((d) => near(d.stash))) return 'hard';
   if (g.loot.stashes.some((s) => !s.buried && near(s)) || [...g.corpses.values()].some((c) => near(c.stash))) return 'soft';
   return [...g.economy.loot.values()].some((l) => holds(l.item.id) && near(l)) ? 'soft' : null;
 }
@@ -68,7 +68,7 @@ export const onlineMethods = {
     // (what the old trader's book held, paid out in scrap once: src/game/camp.ts)
     this.camp.payBook();
     // (a new connection knows nothing of how far this game draws animals: told again, by the next frame)
-    this.animalsAsked = 0;
+    this.sight.animalsAsked = 0;
     // (whether this player's name and wallet are fixed is the server's to say: server/pinned.ts)
     setPinned(w.pinned ?? null);
     // (bought at the store in the last ten minutes: the server is asked to look again, as the store itself asks it
@@ -107,8 +107,7 @@ export const onlineMethods = {
     // (a helicopter in the air when this game came in: it is where everybody else's game has it)
     for (const f of w.flights ?? []) this.flightBegun(f, true);
     // the fuel drums that are gone at the moment
-    this.fuses.length = this.drumsBack.length = 0;
-    for (const b of this.s.veg.barrels) b?.setThere(!w.barrels?.includes(b.i));
+    this.drums.set(w.barrels);
     for (const [cid, g] of w.racks ?? []) this.racks.show(cid, g);
     this.fires.clear();
     for (const [i, x, y, z] of w.built ?? []) this.fires.add(i, x, y, z, (gx, gz) => heightAt(this.s.world.heights, gx, gz));
@@ -145,9 +144,9 @@ export const onlineMethods = {
     } else this.freshKit();
     this.meDirty = true;
     // the server has not heard what we are wearing yet
-    this.gearKey = '\u0000';
+    this.faces.gearKey = '\u0000';
     this.syncGear();
-    this.backKey = '\u0000';
+    this.faces.backKey = '\u0000';
     this.syncBack();
 
     const net = this.net;
@@ -179,8 +178,8 @@ export const onlineMethods = {
     }
     for (const d of this.s.buildings.doors) d?.setOpen(false, 1);
     for (const uid of [...this.corpses.keys()]) this.removeCorpse(uid);
-    for (const [uid, d] of [...this.drops]) {
-      this.drops.delete(uid);
+    for (const [uid, d] of [...this.supply.drops]) {
+      this.supply.drops.delete(uid);
       if (d.wreck) {
         d.wreck.obj.removeFromParent();
         for (const c of d.wreck.solid) physics.world.removeCollider(c as never, false);
@@ -193,7 +192,7 @@ export const onlineMethods = {
     this.forges.reset();
     this.recyclers.reset();
     this.riders.clear();
-    this.airdrops.clear();
+    this.supply.airdrops.clear();
     this.markDrops();
     for (const b of this.s.veg.barrels) b?.setThere(true);
     this.fires.clear();
@@ -286,10 +285,10 @@ export const onlineMethods = {
     net.on('i-', (m) => this.horde.remove(m.i));
     net.on('iown', (m) => this.horde.own(m.i, m.to));
     net.on('is', (m) => this.horde.states(m.s, performance.now()));
-    net.on('esp', (m) => (this.espLoot = this.lootWanted ? m.l : []));
+    net.on('esp', (m) => (this.sight.espLoot = this.sight.lootWanted ? m.l : []));
     net.on('aesp', (m) => {
-      this.espAnimals = this.animalsWanted ? (m.r ?? []) : [];
-      this.espZeds = this.infectedWanted ? (m.z ?? []) : [];
+      this.sight.espAnimals = this.sight.animalsWanted ? (m.r ?? []) : [];
+      this.sight.espZeds = this.sight.infectedWanted ? (m.z ?? []) : [];
     });
     net.on('tossed', (m) => this.throwing.seen(m.id, m.o, m.v));
     net.on('ihp', (m) => {
@@ -340,7 +339,7 @@ export const onlineMethods = {
       r.call(e, cam().position);
       this.said.set(m.id, { text: e.say, at: performance.now() });
     });
-    net.on('boom', (m) => this.blowBarrel(m.i, false));
+    net.on('boom', (m) => this.drums.blow(m.i, false));
     net.on('barrel+', (m) => this.s.veg.barrels[m.i]?.setThere(true));
     net.on('fire', (m) => this.fires.set(m.i, m.left));
     net.on('fire+', (m) => this.fires.add(m.i, m.x, m.y, m.z, (x, z) => heightAt(this.s.world.heights, x, z)));
@@ -406,7 +405,7 @@ export const onlineMethods = {
     net.on('knock', (m) => this.build.doors.onKnock(m));
     net.on('bunker', (m) => this.bunker.setOpen(m.open));
     net.on('gear', (m) => {
-      this.gearOf.set(m.id, m.g);
+      this.faces.gearOf.set(m.id, m.g);
       if (this.remotes.get(m.id)) void this.wear(this.remotes.get(m.id)!.avatar, m.g);
     });
     net.on('back', (m) => this.slingOn(m.id, m.b));
@@ -465,8 +464,8 @@ export const onlineMethods = {
       // (told of everything taken anywhere on the map: only what the open inventory shows redraws it)
       const shown = this.invUI.isOpen && this.invUI.shows(m.uid);
       this.economy.take(m.uid);
-      this.lying.delete(m.uid);
-      this.lyingSent.delete(m.uid);
+      this.about.lying.delete(m.uid);
+      this.about.lyingSent.delete(m.uid);
       if (shown) this.invUI.refresh(this.around(), this.openStash);
     });
     net.on('denied', (m) => {
@@ -522,23 +521,23 @@ export const onlineMethods = {
       return l;
     };
     net.on('ldata', (m) => {
-      if (!this.lying.has(m.uid)) return;
+      if (!this.about.lying.has(m.uid)) return;
       const l = this.economy.loot.get(m.uid);
       const same = !!l && JSON.stringify(laidIn(l.item)) === JSON.stringify(m.items);
       if (!same && !lay(m.uid, m.items)) return;
-      this.lying.set(m.uid, 'mine');
-      this.lyingSent.set(m.uid, JSON.parse(JSON.stringify(m.items)));
+      this.about.lying.set(m.uid, 'mine');
+      this.about.lyingSent.set(m.uid, JSON.parse(JSON.stringify(m.items)));
       if (!same && this.invUI.isOpen) this.invUI.refresh(this.around(), this.openStash);
     });
     net.on('lbusy', (m) => {
-      if (!this.lying.has(m.uid)) return;
-      this.lying.set(m.uid, 'busy');
+      if (!this.about.lying.has(m.uid)) return;
+      this.about.lying.set(m.uid, 'busy');
       if (this.invUI.isOpen) this.invUI.refresh(this.around(), this.openStash);
     });
     net.on('lcargo', (m) => {
       // (as it is now, to everybody: several may go through one at once, server/searched.ts; what this game did is in it)
       const l = this.economy.loot.get(m.uid);
-      if (this.lying.get(m.uid) === 'mine') this.lyingSent.set(m.uid, JSON.parse(JSON.stringify(m.items)));
+      if (this.about.lying.get(m.uid) === 'mine') this.about.lyingSent.set(m.uid, JSON.parse(JSON.stringify(m.items)));
       if (!l || JSON.stringify(laidIn(l.item)) === JSON.stringify(m.items)) return;
       if (lay(m.uid, m.items) && this.invUI.isOpen && this.invUI.shows(m.uid)) this.invUI.refresh(this.around(), this.openStash);
     });
@@ -575,7 +574,7 @@ export const onlineMethods = {
     net.on('drop+', (m) => void this.addDrop(m.d));
     net.on('heli+', (m) => this.flightBegun(m.f, false, m.f.by === net.id));
     net.on('radio-', (m) => {
-      this.radio = null;
+      this.supply.radio = null;
       this.hud.note(m.why, 'warn');
     });
     net.on('drop-', (m) => this.removeDrop(m.uid));
@@ -627,13 +626,13 @@ export const onlineMethods = {
         this.order(`/tp ${x.toFixed(0)} ${z.toFixed(0)}`);
         this.toggleMap(false);
       } : null;
-      if (m.role === 'admin' && this.tint) this.net.send({ t: 'tint', color: this.tint });
+      if (m.role === 'admin' && this.sight.tint) this.net.send({ t: 'tint', color: this.sight.tint });
       // (and the map is an admin's: everybody's dot on it, the box of settings for them, and what a click on one does)
       this.map.setAdmin(m.role === 'admin');
       this.map.onPerson = m.role === 'admin' ? (id, what) => this.mapPerson(id, what) : null;
       if (m.role !== 'admin') {
         this.toggleFreecam(false);
-        this.nightSight = false;
+        this.sight.nightSight = false;
         this.map.setPeople([]);
         if (!m.role) this.toggleAdmin(false);
       }
@@ -651,7 +650,7 @@ export const onlineMethods = {
       if (/^\d+ stashes kept/.test(m.text)) this.hud.note('The stash list is ready: open the admin panel (`) and press "Copy the stash list"', 'info');
     });
     net.on('adm', (m) => {
-      this.admPlayers = new Map(m.players.map((q) => [q.id, q]));
+      this.sight.admPlayers = new Map(m.players.map((q) => [q.id, q]));
       this.adminUI.setLists(m);
       void this.drawHeads(m.players);
       // (and an admin's map shows where everybody is)
@@ -817,37 +816,37 @@ export const onlineMethods = {
    */
   openLying(this: Game) {
     const want = this.around().filter((w) => holds(w.loot.item.id)).map((w) => w.loot.uid);
-    const ask = want.filter((uid) => !this.lying.has(uid));
+    const ask = want.filter((uid) => !this.about.lying.has(uid));
     if (!ask.length) return;
     for (const uid of ask) {
-      this.lying.set(uid, 'mine');
+      this.about.lying.set(uid, 'mine');
       const l = this.economy.loot.get(uid);
-      if (l) this.lyingSent.set(uid, JSON.parse(JSON.stringify(laidIn(l.item))));
+      if (l) this.about.lyingSent.set(uid, JSON.parse(JSON.stringify(laidIn(l.item))));
     }
     if (this.online) this.net.send({ t: 'lopen', uids: ask });
   },
 
   /** the pockets shut: what was gone through is told as it is now, and let go of */
   closeLying(this: Game) {
-    if (this.online && this.lying.size) {
+    if (this.online && this.about.lying.size) {
       this.syncLying();
       this.net.send({ t: 'lclose' });
     }
-    this.lying.clear();
-    this.lyingSent.clear();
+    this.about.lying.clear();
+    this.about.lyingSent.clear();
   },
 
   /** what this player has done in what lies about is told to the server, move by move, from what it last said is in it */
   syncLying(this: Game) {
     if (!this.online) return;
-    for (const [uid, st] of this.lying) {
+    for (const [uid, st] of this.about.lying) {
       if (st !== 'mine') continue;
       const l = this.economy.loot.get(uid);
       if (!l) continue;
       const now = laidIn(l.item);
-      const ops = diffOps((this.lyingSent.get(uid) ?? []) as Laid[], now);
+      const ops = diffOps((this.about.lyingSent.get(uid) ?? []) as Laid[], now);
       if (!ops.length) continue;
-      this.lyingSent.set(uid, JSON.parse(JSON.stringify(now)));
+      this.about.lyingSent.set(uid, JSON.parse(JSON.stringify(now)));
       this.net.send({ t: 'lops', uid, ops });
     }
   },
@@ -860,11 +859,11 @@ export const onlineMethods = {
   peekNear(this: Game) {
     if (!this.online || this.invUI.isOpen || this.garage.ride) return;
     const p = this.player.pos, now = performance.now();
-    const near = [...this.loot.stashes.filter((q) => !q.buried), ...this.loot.crates, ...[...this.corpses.values()].map((c) => c.stash), ...[...this.drops.values()].map((d) => d.stash)];
+    const near = [...this.loot.stashes.filter((q) => !q.buried), ...this.loot.crates, ...[...this.corpses.values()].map((c) => c.stash), ...[...this.supply.drops.values()].map((d) => d.stash)];
     for (const s of near) {
       if (!s || Math.hypot(s.x - p.x, s.z - p.z) > PEEK_AT || Math.abs(s.y - p.y) > 2.5) continue;
-      if (now - (this.peekedAt.get(s.uid) ?? -1e9) < PEEK_AGAIN) continue;
-      this.peekedAt.set(s.uid, now);
+      if (now - (this.about.peekedAt.get(s.uid) ?? -1e9) < PEEK_AGAIN) continue;
+      this.about.peekedAt.set(s.uid, now);
       this.net.send({ t: 'cpeek', cid: s.uid });
     }
   },
@@ -929,7 +928,7 @@ export const onlineMethods = {
     // (who they are and what they wear, as they were when they came: what is said of either while their body is being
     // made is put on when it is, and not undone by this; a game from before there were survivors to pick is given the
     // one its name gives)
-    this.gearOf.set(p.id, p.g ?? []);
+    this.faces.gearOf.set(p.id, p.g ?? []);
     r.avatar.wardrobe.setBody(p.bd ?? bodyFor(p.name));
     r.voice = p.vo ?? voiceFor(p.bd ?? bodyFor(p.name));
     await r.load(this.s.atmo, this.s.r.scene, p.pose);
@@ -939,7 +938,7 @@ export const onlineMethods = {
     r.tagged = !!p.tag;
     r.wearTag();
     r.setWeapon(p.w, p.m, p.f);
-    void this.wear(r.avatar, this.gearOf.get(p.id) ?? []);
+    void this.wear(r.avatar, this.faces.gearOf.get(p.id) ?? []);
     r.setGhost(!!p.hidden);
     this.slingOn(p.id, p.b ?? []);
     r.setAlive(p.alive);
@@ -993,8 +992,8 @@ export const onlineMethods = {
     if (!this.weapons) return;
     const b = this.weapons.slung();
     const key = JSON.stringify(b);
-    if (key === this.backKey) return;
-    this.backKey = key;
+    if (key === this.faces.backKey) return;
+    this.faces.backKey = key;
     this.net.send({ t: 'back', b });
   },
 
@@ -1007,8 +1006,8 @@ export const onlineMethods = {
   syncGear(this: Game) {
     const ids = this.wornKeys();
     const key = ids.join(',');
-    if (key === this.gearKey) return;
-    this.gearKey = key;
+    if (key === this.faces.gearKey) return;
+    this.faces.gearKey = key;
     void this.wear(this.avatar, ids);
     this.net.send({ t: 'gear', g: ids });
     this.portrait();
@@ -1020,26 +1019,26 @@ export const onlineMethods = {
    * figure in the inventory is, a few at a time while the panel is open, and none twice.
    */
   async drawHeads(this: Game, players: { id: number; name: string }[]) {
-    if (this.headsBusy || !this.adminUI?.isOpen) return;
-    this.headsBusy = true;
+    if (this.faces.headsBusy || !this.adminUI?.isOpen) return;
+    this.faces.headsBusy = true;
     try {
       const { r, atmo } = this.s, out: Record<number, string> = {};
       let fresh = 0;
       for (const q of players) {
         const mine = q.id === this.net.id;
-        const worn = mine ? (this.gearKey && this.gearKey !== '\u0000' ? this.gearKey.split(',') : []) : this.gearOf.get(q.id) ?? [];
+        const worn = mine ? (this.faces.gearKey && this.faces.gearKey !== '\u0000' ? this.faces.gearKey.split(',') : []) : this.faces.gearOf.get(q.id) ?? [];
         const name = mine ? playerName() : q.name, key = `${name}|${worn.join(',')}`;
-        if (!this.heads.has(key) && fresh < 3) {
+        if (!this.faces.heads.has(key) && fresh < 3) {
           fresh++;
           const body = mine ? chosen(name).body : this.remotes.get(q.id)?.avatar.wardrobe.body ?? bodyFor(name);
-          this.heads.set(key, await renderDoll(r.renderer, atmo.envMap, lookFor(name), worn, this.loot.models, true, body).catch(() => ''));
+          this.faces.heads.set(key, await renderDoll(r.renderer, atmo.envMap, lookFor(name), worn, this.loot.models, true, body).catch(() => ''));
         }
-        const url = this.heads.get(key);
+        const url = this.faces.heads.get(key);
         if (url) out[q.id] = url;
       }
       this.adminUI.setHeads(out);
     } finally {
-      this.headsBusy = false;
+      this.faces.headsBusy = false;
     }
   },
 
@@ -1048,11 +1047,11 @@ export const onlineMethods = {
     // (where the figure is alive there is no still picture of it to draw again: see doll.ts)
     if (this.doll?.alive) return;
     const { r, atmo } = this.s;
-    const worn = this.gearKey && this.gearKey !== '\u0000' ? this.gearKey.split(',') : [];
-    const mine = ++this.portraitN;
+    const worn = this.faces.gearKey && this.faces.gearKey !== '\u0000' ? this.faces.gearKey.split(',') : [];
+    const mine = ++this.faces.portraitN;
     void renderDoll(r.renderer, atmo.envMap, lookFor(playerName()), worn, this.loot.models, false, chosen(playerName()).body).then((doll) => {
       // (a later one may have been asked for while this was drawn)
-      if (mine !== this.portraitN || !this.invUI) return;
+      if (mine !== this.faces.portraitN || !this.invUI) return;
       this.invUI.doll = doll;
       this.invUI.redraw();
     });
@@ -1128,6 +1127,6 @@ export const onlineMethods = {
 
   /** any server-held container by id: map crate, stash or body */
   findBox(this: Game, cid: string): Stash | undefined {
-    return this.loot.crates.find((c) => c.uid === cid) ?? this.loot.stashes.find((c) => c.uid === cid) ?? this.corpses.get(cid)?.stash ?? this.drops.get(cid)?.stash ?? this.build.claims.byCid(cid) ?? this.build.boxes.byCid(cid) ?? this.recyclers?.stores.find((c) => c.uid === cid);
+    return this.loot.crates.find((c) => c.uid === cid) ?? this.loot.stashes.find((c) => c.uid === cid) ?? this.corpses.get(cid)?.stash ?? this.supply.drops.get(cid)?.stash ?? this.build.claims.byCid(cid) ?? this.build.boxes.byCid(cid) ?? this.recyclers?.stores.find((c) => c.uid === cid);
   },
 };

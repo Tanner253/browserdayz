@@ -1,75 +1,75 @@
 // Where people lived: the houses of the villages, the cabin, the brick block and the plank house on piles.
 import type { RNG } from '../../core/noise';
-import { door, win, type Blueprint, type MatKey } from './types';
+import { Floor, inner, PI, Q } from '../big-buildings';
+import { door, gap, late, win, type Blueprint, type MatKey } from './types';
 
+/**
+ * The village house of one floor (redrawn 2026-12-27, the owner: "buildings can and should be redone they not look
+ * realistic enough": it was two rooms with a table adrift in each). As such a house is laid out: a cold entry behind the
+ * front door with the bench for boots; the kitchen behind it, its table under the window, the masonry stove against the
+ * wall it shares with the bedroom, a door to the yard; the sitting room on the street, and the bedroom behind that with
+ * its closet. The front door, the cooker and the cupboard stand where they stood (what players left in them is known by
+ * where they stand), and its places for things are as many and in the same order.
+ */
 export function houseSmallPlan(ext: MatKey, rng: RNG): Blueprint {
+  const M = 0.4, HALL = 1.2, BED = -0.3, g = new Floor();
+  g.top('electric_stove', -3.4, -2.68, 0, 0.88).top('painted_wooden_cabinet', -3.45, -1.7, Q, 1.2).top('WoodenTable_01', -3.4, 0.05, Q, 0.57, 2).put('painted_wooden_chair_01', -2.75, 0.4, -Q).put('painted_wooden_chair_01', -2.72, -0.5, -Q - 0.35)
+    .put('scandinavian_masonry_heater', -0.2, -0.45, -Q).put('med_sink', -2.5, -2.68, 0);
+  g.bed(3.25, -2.0).put('painted_wooden_nightstand', 2.48, -2.78, 0);
+  g.case('wooden_bookshelf_worn', 3.48, 2.2, -Q, [0.56, 1.02]).case('Shelf_01', 1.0, 2.9, PI, [0.44, 1.24]).put('sofa_02', 2.72, 0.28, 0).put('painted_wooden_nightstand', 2.05, 2.76, PI).put('Television_01', 2.05, 2.74, PI, 0.62);
+  g.put('painted_wooden_bench', -3.5, 2.3, Q).put('painted_wooden_stool', -0.15, 2.78, 0.3);
+  g.floor([-2.7, 1.7], [2.0, 1.5]);
   return {
     w: 8, d: 6.5, h: 2.8, ext, int: 'int_painted', floor: rng.chance(0.5) ? 'floor_wood' : 'floor_lino',
-    roof: rng.chance(0.6) ? 'roof_tiles' : 'roof_iron', roofType: 'gable',
+    roof: rng.chance(0.6) ? 'roof_tiles' : 'roof_iron', roofType: 'gable', threw: 9,
     walls: [
       { side: 'front', ext, int: 'int_painted', openings: [door(-2.1, -1.1), win(1.5, 2.6)] },
-      { side: 'back', ext, int: 'int_painted', openings: [win(-2.6, -1.5), win(1.6, 2.7)] },
-      { side: 'left', ext, int: 'int_painted', openings: [win(-0.6, 0.5)] },
-      { side: 'right', ext, int: 'int_painted', openings: [win(-0.3, 0.8)] },
-      { side: 'inner', from: [0.4, -3.05], to: [0.4, 3.05], ext: 'int_plaster', int: 'int_painted', openings: [door(-0.25, 0.7)] },
+      { side: 'back', ext, int: 'int_painted', openings: [win(-2.9, -2.1), late(-1.5, -0.6), win(1.6, 2.7)] },
+      { side: 'left', ext, int: 'int_painted', openings: [win(-0.5, 0.6), win(1.9, 2.6)] },
+      { side: 'right', ext, int: 'int_painted', openings: [win(0.1, 1.2)] },
+      inner([M, -3.05], [M, 3.05], [door(1.5, 2.4)], 'int_plaster'),
       // a closet in the corner of the bedroom, a door on it: room for one to stand in with the door shut
-      { side: 'inner', from: [1.4, -3.05], to: [1.4, -1.95], ext: 'int_plaster', int: 'int_painted', openings: [door(-2.9, -2.1)], still: true },
-      { side: 'inner', from: [0.5, -1.85], to: [1.5, -1.85], ext: 'int_plaster', int: 'int_painted', openings: [] },
+      { ...inner([1.4, -3.05], [1.4, -1.95], [door(-2.9, -2.1)], 'int_plaster'), still: true },
+      inner([0.5, -1.85], [1.5, -1.85], [], 'int_plaster'),
+      inner([-3.8, HALL], [M - 0.1, HALL], [late(-0.8, 0.1)], 'int_plaster'),
+      inner([M + 0.1, BED], [3.8, BED], [late(0.7, 1.6)], 'int_plaster'),
     ],
-    furniture: [
-      { id: 'electric_stove', x: -3.4, z: -2.68, rot: 0 },
-      { id: 'painted_wooden_cabinet', x: -3.45, z: -1.7, rot: Math.PI / 2 },
-      { id: 'WoodenTable_01', x: -1.7, z: -0.5, rot: 0 },
-      { id: 'painted_wooden_chair_01', x: -1.5, z: 0.15, rot: Math.PI },
-      { id: 'painted_wooden_chair_01', x: -2.3, z: -1.2, rot: 0.2 },
-      { id: 'scandinavian_masonry_heater', x: -3.15, z: 2.3, rot: Math.PI / 2 },
-      { id: 'old_bed_frame', x: 3.25, z: -2.0, rot: 0 },
-      { id: 'wooden_bookshelf_worn', x: 3.48, z: 2.2, rot: -Math.PI / 2 },
-      { id: 'Shelf_01', x: 1.0, z: 2.9, rot: Math.PI },
-    ],
-    loot: [
-      [-3.4, 0.88, -2.68], [-3.45, 1.2, -1.7], [-1.9, 0.57, -0.5], [-1.3, 0.57, -0.5],
-      [3.25, 0.48, -1.6], [3.45, 0.56, 2.2], [3.45, 1.02, 2.2], [1.0, 0.44, 2.92], [1.0, 1.24, 2.92],
-      [-0.4, 0.02, 2.2], [2.0, 0.02, 0.5],
-    ],
+    furniture: g.furniture, loot: g.loot,
     usage: ['Village', 'Town'],
   };
 }
 
+/**
+ * The brick house (redrawn 2026-12-27: three bare rooms side by side). A hall; on its left the sitting room and behind
+ * that the bedroom with its closet, on its right the wash room, where the shelves of jars are; behind it the room they
+ * ate in, the masonry stove at its back to the hall, open to the kitchen and the kitchen's door to the yard.
+ */
 export function houseBrickPlan(): Blueprint {
+  const L = -1.6, R = 2.0, g = new Floor(), white = 'int_plaster' as const;
+  g.bed(-4.5, -2.45).put('painted_wooden_nightstand', -3.72, -3.26, 0).put('painted_wooden_chair_01', -4.6, -0.5, PI - 0.2);
+  g.top('painted_wooden_cabinet', -2.45, 3.2, PI, 1.2).case('wooden_bookshelf_worn', -4.76, 2.05, Q, [0.56, 1.02]).put('sofa_02', -3.0, 0.58, 0).put('painted_wooden_nightstand', -3.75, 3.24, PI).put('Television_01', -3.75, 3.2, PI, 0.62);
+  g.top('WoodenTable_01', 0.3, -1.75, 0, 0.57, 2).put('painted_wooden_chair_01', 0.65, -1.07, PI).put('painted_wooden_chair_01', 0.0, -2.43, 0).case('Shelf_01', 1.3, -3.4, 0, [0.44, 1.24]).put('scandinavian_masonry_heater', -1.0, 0.7, PI);
+  g.top('electric_stove', 4.65, -3.18, 0, 0.88).put('painted_wooden_table', 4.44, -0.6, Q).put('painted_wooden_shelves', 2.12, -2.7, Q).put('painted_wooden_stool', 3.5, -1.1, 0.5);
+  g.shelves(4.77, 2.5, -Q).put('med_sink', 2.75, 1.5, 0).put('mop_bucket', 4.5, 1.5, 0.3).put('painted_wooden_stool', 2.5, 3.2, 0.2);
+  g.put('painted_wooden_bench', 1.25, 3.2, PI);
+  g.floor([-3.2, 1.8], [3.0, 0.3]);
   return {
-    w: 10.5, d: 7.5, h: 2.9, ext: 'brick_ext', int: 'int_plaster', floor: 'floor_lino',
-    roof: 'roof_iron', roofType: 'gable',
+    w: 10.5, d: 7.5, h: 2.9, ext: 'brick_ext', int: white, floor: 'floor_lino', roof: 'roof_iron', roofType: 'gable', threw: 14,
     walls: [
-      { side: 'front', ext: 'brick_ext', int: 'int_plaster', openings: [win(-4.2, -3.0), door(-0.4, 0.6), win(3.0, 4.2)] },
-      { side: 'back', ext: 'brick_ext', int: 'int_plaster', openings: [win(-4.0, -2.8), win(-0.6, 0.6), door(3.0, 4.0)] },
-      { side: 'left', ext: 'brick_ext', int: 'int_plaster', openings: [win(-0.6, 0.6)] },
-      { side: 'right', ext: 'brick_ext', int: 'int_plaster', openings: [win(0.4, 1.6)] },
-      { side: 'inner', from: [-1.6, -3.55], to: [-1.6, 3.55], ext: 'int_plaster', int: 'int_plaster', openings: [door(0.55, 1.5)] },
-      { side: 'inner', from: [2.0, -3.55], to: [2.0, 3.55], ext: 'int_plaster', int: 'int_plaster', openings: [door(-1.5, -0.55)] },
+      { side: 'front', ext: 'brick_ext', int: white, openings: [win(-4.5, -3.3), door(-0.4, 0.6), win(3.0, 4.2)] },
+      { side: 'back', ext: 'brick_ext', int: white, openings: [win(-3.7, -2.8), win(-0.6, 0.6), door(3.0, 4.0)] },
+      { side: 'left', ext: 'brick_ext', int: white, openings: [win(-1.3, -0.2), win(0.3, 1.2)] },
+      { side: 'right', ext: 'brick_ext', int: white, openings: [win(-1.2, 0.0)] },
+      inner([L, -3.55], [L, 3.55], [door(1.75, 2.65), late(-1.9, -1.0)], white, white),
+      inner([R, -3.55], [R, 3.55], [door(1.9, 2.8), gap(-1.6, -0.3)], white, white),
       // a closet in the corner of the bedroom, a door on it: room for one to stand in with the door shut
-      { side: 'inner', from: [-2.6, -3.55], to: [-2.6, -2.45], ext: 'int_plaster', int: 'int_plaster', openings: [door(-3.4, -2.6)], still: true },
-      { side: 'inner', from: [-2.7, -2.35], to: [-1.7, -2.35], ext: 'int_plaster', int: 'int_plaster', openings: [] },
+      { ...inner([-2.6, -3.55], [-2.6, -2.45], [door(-3.4, -2.6)], white, white), still: true },
+      inner([-2.7, -2.35], [L - 0.1, -2.35], [], white, white),
+      inner([-5.05, 0], [L - 0.1, 0], [], white, white),
+      inner([L + 0.1, 1.3], [R - 0.1, 1.3], [late(0.75, 1.65)], white, white),
+      inner([R + 0.1, 1.0], [5.05, 1.0], [], white, white),
     ],
-    furniture: [
-      { id: 'old_bed_frame', x: -4.5, z: -2.45, rot: 0 },
-      { id: 'painted_wooden_cabinet', x: -2.45, z: 3.2, rot: Math.PI },
-      { id: 'wooden_bookshelf_worn', x: -4.76, z: 2.0, rot: Math.PI / 2 },
-      { id: 'WoodenTable_01', x: 0.2, z: -0.9, rot: 0 },
-      { id: 'painted_wooden_chair_01', x: 0.6, z: -0.25, rot: Math.PI },
-      { id: 'painted_wooden_chair_01', x: -0.4, z: -1.6, rot: 0 },
-      { id: 'Television_01', x: -1.2, z: 2.9, rot: Math.PI * 0.85 },
-      { id: 'Shelf_01', x: 1.3, z: -3.4, rot: 0 },
-      { id: 'electric_stove', x: 4.65, z: -3.18, rot: 0 },
-      { id: 'steel_frame_shelves_01', x: 2.38, z: 2.5, rot: Math.PI / 2, scale: 0.1 },
-      { id: 'scandinavian_masonry_heater', x: 4.35, z: 2.8, rot: -Math.PI / 2 },
-    ],
-    loot: [
-      [-4.5, 0.48, -2.0], [-2.45, 1.2, 3.2], [-4.76, 0.56, 2.0], [-4.76, 1.02, 2.0],
-      [0.0, 0.57, -0.9], [0.5, 0.57, -0.9], [1.3, 0.44, -3.45], [1.3, 1.24, -3.45],
-      [4.65, 0.88, -3.18], [2.4, 0.14, 2.5], [2.4, 0.74, 2.5], [2.4, 1.34, 2.5],
-      [-3.3, 0.02, 0.3], [3.4, 0.02, 0.6],
-    ],
+    furniture: g.furniture, loot: g.loot,
     usage: ['Village', 'Town'],
   };
 }
@@ -148,93 +148,86 @@ export function shantyPlan(): Blueprint {
   };
 }
 
+/** The hunter's cabin: one room, as they are, with its iron stove, the table under the window, the bed out of the draught. */
 export function cabinPlan(): Blueprint {
+  const E = 'planks_ext' as const, B = 'planks' as const, g = new Floor();
+  g.bed(2.3, -1.3).put('painted_wooden_nightstand', 1.55, -2.0, 0).put('wood_stove', 2.5, 1.75, -Q).put('painted_wooden_stool', 1.75, 1.3, 0.6);
+  g.top('WoodenTable_01', -2.42, 0.6, Q, 0.57, 2).put('painted_wooden_chair_01', -1.78, 0.7, -Q).put('painted_wooden_bench', -1.65, 2.02, PI).case('wooden_bookshelf_worn', 0.45, -2.0, 0, [0.56, 1.02]);
+  // (on the closet's floor)
+  g.floor([-2.4, -1.75]);
   return {
-    w: 6, d: 5, h: 2.6, ext: 'planks_ext', int: 'planks', floor: 'floor_wood', roof: 'roof_tiles', roofType: 'gable',
+    w: 6, d: 5, h: 2.6, ext: E, int: B, floor: 'floor_wood', roof: 'roof_tiles', roofType: 'gable', threw: 5,
     walls: [
-      { side: 'front', ext: 'planks_ext', int: 'planks', openings: [door(-0.5, 0.5)] },
-      { side: 'back', ext: 'planks_ext', int: 'planks', openings: [win(-1.6, -0.6)] },
-      { side: 'left', ext: 'planks_ext', int: 'planks', openings: [win(-0.5, 0.5)] },
-      { side: 'right', ext: 'planks_ext', int: 'planks', openings: [win(0.2, 1.0)] },
+      { side: 'front', ext: E, int: B, openings: [door(-0.5, 0.5), win(1.2, 2.1)] },
+      { side: 'back', ext: E, int: B, openings: [win(-1.6, -0.6)] },
+      { side: 'left', ext: E, int: B, openings: [win(-0.5, 0.5)] },
+      { side: 'right', ext: E, int: B, openings: [win(0.1, 0.9)] },
       // a closet in the back corner, boarded off, a door on it: room for one to stand in with the door shut
-      { side: 'inner', from: [-1.9, -2.3], to: [-1.9, -1.2], ext: 'planks', int: 'planks', openings: [door(-2.15, -1.35)], still: true },
-      { side: 'inner', from: [-2.8, -1.1], to: [-1.8, -1.1], ext: 'planks', int: 'planks', openings: [] },
+      { ...inner([-1.9, -2.3], [-1.9, -1.2], [door(-2.15, -1.35)], B, B), still: true },
+      inner([-2.8, -1.1], [-1.8, -1.1], [], B, B),
     ],
-    furniture: [
-      { id: 'old_bed_frame', x: 2.3, z: -1.3, rot: 0 },
-      { id: 'WoodenTable_01', x: -1.5, z: 1.0, rot: Math.PI / 2 },
-      { id: 'painted_wooden_chair_01', x: -0.8, z: 1.0, rot: -Math.PI / 2 },
-      { id: 'wooden_bookshelf_worn', x: 0.6, z: -2.0, rot: 0 },
-    ],
-    // (the last of them is on the closet's floor)
-    loot: [[2.3, 0.48, -0.9], [-1.5, 0.57, 0.7], [-1.5, 0.57, 1.3], [0.6, 0.56, -2.0], [0.6, 1.02, -2.0], [-2.4, 0.02, -1.75]],
+    furniture: g.furniture, loot: g.loot,
     usage: ['Hunting'],
   };
 }
 
+/**
+ * The house of two floors (redrawn 2026-12-27: a kitchen and a hall, two rooms over them). Below: a hall with the stair up
+ * its right-hand wall, the wash room and the jars off it; behind it the sitting room, open to the kitchen, which backs on
+ * the same masonry stove and has a door to the yard. Above: a landing of its own at the stair's head with a window, the
+ * small bedroom over the hall, the big one and the room behind it. The cooker, the cupboards and the desk stand where they stood.
+ */
 export function houseTwoPlan(ext: MatKey, rng: RNG): Blueprint {
-  // Two floors: a kitchen and a hall below, the stairs up the right-hand wall from the
-  // front of the hall to a landing at the back, and two rooms above.
-  const floor: MatKey = rng.chance(0.5) ? 'floor_wood' : 'floor_lino';
+  const floor: MatKey = rng.chance(0.5) ? 'floor_wood' : 'floor_lino', plaster = 'int_plaster' as const;
+  const g = new Floor(), u = new Floor();
+  // the kitchen
+  g.top('electric_stove', -3.9, -2.95, 0, 0.88).top('painted_wooden_cabinet', -3.95, -1.9, Q, 1.2).top('WoodenTable_01', -3.35, -0.08, 0, 0.57, 2).put('painted_wooden_chair_01', -3.0, -0.76, 0).put('painted_wooden_chair_01', -2.1, -0.05, -Q).put('scandinavian_masonry_heater', -1.6, -2.6, 0);
+  // the wash room, and the shelves of jars
+  g.case('Shelf_01', -4.05, 2.4, Q, [0.94, 1.51]).put('med_sink', -3.3, 0.88, 0).put('mop_bucket', -1.5, 0.85, 0.2).put('painted_wooden_stool', -1.4, 2.95, 0.4);
+  // the sitting room: the sofa to the hall's wall, the television across from it (the cupboard faced the wall it stood at)
+  g.case('wooden_bookshelf_worn', 1.75, -3.0, 0, [0.67, 1.28]).top('painted_wooden_cabinet', -0.42, -1.4, Q, 1.2).put('sofa_02', 0.95, 0.02, PI).put('painted_wooden_nightstand', 0.35, -3.02, 0).put('Television_01', 0.35, -3.0, 0, 0.62).put('GreenChair_01', 2.6, -1.6, -Q + 0.3);
+  g.put('painted_wooden_bench', 1.45, 3.0, PI).put('painted_wooden_shelves', 1.2, 0.72, 0).put('painted_wooden_stool', 2.75, 3.0, 0.4);
+  // (the one that lay on the hall floor is in the cupboard under the stairs)
+  g.floor([3.8, -2.7], [-2.2, 2.0]);
+  // above: the big bedroom, the room behind it on the street, the small bedroom
+  u.bed(-3.8, -2.1).put('painted_wooden_nightstand', -3.05, -3.0, 0).case('wooden_bookshelf_worn', -4.02, 2.3, Q, [0.67, 1.28]).top('painted_wooden_cabinet', -1.5, 3.0, PI, 1.2).top('WoodenTable_01', 0.35, -1.05, Q, 0.57).put('painted_wooden_chair_01', -0.3, -1.05, Q);
+  u.put('old_bed_frame', -2.0, 1.5, Q);
+  u.bed(1.4, 0.2).case('Shelf_01', 1.04, 1.9, Q, [0.94, 1.51]).top('metal_office_desk', 2.25, 2.8, PI, 0.81, 2).put('SchoolChair_01', 2.02, 1.95, 0.15);
+  // (the nook past the desk, before the stair well's end: what was put away and forgotten)
+  u.put('painted_wooden_shelves', 3.75, 2.13, 0).put('painted_wooden_nightstand', 4.02, 2.75, -Q).put('painted_wooden_stool', 3.52, 2.95, 0.1);
+  u.floor([-2.4, -0.4], [2.5, 0.6], [1.9, -2.2]);
   return {
-    w: 9, d: 7, h: 2.8, ext, int: 'int_painted', floor, roof: rng.chance(0.6) ? 'roof_tiles' : 'roof_iron', roofType: 'gable',
+    w: 9, d: 7, h: 2.8, ext, int: 'int_painted', floor, roof: rng.chance(0.6) ? 'roof_tiles' : 'roof_iron', roofType: 'gable', threw: 18,
     walls: [
-      { side: 'front', ext, int: 'int_painted', openings: [win(-3.7, -2.6), door(-0.5, 0.5), win(1.4, 2.5)] },
-      { side: 'back', ext, int: 'int_painted', openings: [win(-3.5, -2.4), win(-0.2, 0.9)] },
-      { side: 'left', ext, int: 'int_painted', openings: [win(-0.6, 0.6)] },
+      { side: 'front', ext, int: 'int_painted', openings: [win(-3.4, -2.6), door(-0.5, 0.5), win(1.0, 2.1)] },
+      { side: 'back', ext, int: 'int_painted', openings: [late(-3.45, -2.55), win(-0.6, 0.0), win(2.5, 3.0)] },
+      { side: 'left', ext, int: 'int_painted', openings: [win(-1.1, 0.0)] },
       { side: 'right', ext, int: 'int_painted', openings: [] },
-      { side: 'inner', from: [-0.9, -3.3], to: [-0.9, 3.3], ext: 'int_plaster', int: 'int_painted', openings: [door(0.9, 1.8)] },
+      inner([-0.9, -3.3], [-0.9, 3.3], [door(1.6, 2.5), gap(-0.7, 0.25)], plaster),
       // The cupboard under the stairs: the corner under the landing, behind the boards the flight ends in, was a
       // nook open to the hall. A wall across the way into it, with a door: room for one to stand in with it shut.
-      { side: 'inner', from: [3.2, -3.3], to: [3.2, -2.0], ext: 'int_plaster', int: 'int_painted', openings: [door(-3.15, -2.35)], still: true },
+      { ...inner([3.2, -3.3], [3.2, -2.0], [door(-3.15, -2.35)], plaster), still: true },
+      inner([-4.3, 0.4], [-1.0, 0.4], [], plaster),
+      inner([-0.8, 0.6], [3.3, 0.6], [late(2.0, 2.9)], plaster),
     ],
     stairs: { x0: 3.3, x1: 4.3, foot: 1.9, top: -2.1 },
-    furniture: [
-      { id: 'electric_stove', x: -3.9, z: -2.95, rot: 0 },
-      { id: 'painted_wooden_cabinet', x: -3.95, z: -1.9, rot: Math.PI / 2 },
-      { id: 'WoodenTable_01', x: -2.7, z: 0.6, rot: 0 },
-      { id: 'painted_wooden_chair_01', x: -2.5, z: 1.25, rot: Math.PI },
-      { id: 'painted_wooden_chair_01', x: -3.3, z: -0.1, rot: 0.2 },
-      { id: 'scandinavian_masonry_heater', x: -1.6, z: -2.6, rot: 0 },
-      { id: 'Shelf_01', x: -4.05, z: 2.4, rot: Math.PI / 2 },
-      { id: 'wooden_bookshelf_worn', x: 1.4, z: -3.0, rot: 0 },
-      { id: 'painted_wooden_cabinet', x: -0.42, z: -1.4, rot: -Math.PI / 2 },
-    ],
-    loot: [
-      [-3.9, 0.88, -2.95], [-3.95, 1.2, -1.9], [-2.9, 0.57, 0.6], [-2.5, 0.57, 0.6], [-4.05, 0.94, 2.4], [-4.05, 1.51, 2.4],
-      // (The one that lay on the hall floor is in the cupboard now. No place is added: what the server keeps
-      // between restarts goes by a place's number, and one more here would renumber every place after it.)
-      [1.4, 0.67, -3.0], [1.4, 1.28, -3.0], [-0.42, 1.2, -1.4], [3.8, 0.02, -2.7], [-2.0, 0.02, 2.6],
-    ],
+    furniture: g.furniture, loot: g.loot,
     upper: {
       h: 2.6, int: 'int_painted', floor: 'floor_wood',
       walls: [
-        { side: 'front', ext, int: 'int_painted', openings: [win(-3.7, -2.6), win(-0.6, 0.5), win(1.5, 2.6)] },
-        { side: 'back', ext, int: 'int_painted', openings: [win(-3.5, -2.4), win(1.3, 2.4)] },
-        { side: 'left', ext, int: 'int_painted', openings: [win(-0.6, 0.6)] },
+        { side: 'front', ext, int: 'int_painted', openings: [win(-3.4, -2.3), win(-0.6, 0.5), win(1.5, 2.6)] },
+        { side: 'back', ext, int: 'int_painted', openings: [win(-2.5, -1.4), win(1.6, 2.7)] },
+        { side: 'left', ext, int: 'int_painted', openings: [win(-0.8, 0.4)] },
         { side: 'right', ext, int: 'int_painted', openings: [win(-0.5, 0.6)] },
-        // (The wall between the two rooms stood at 0.2: in the middle of the window over the front door, which is
-        // from -0.6 to 0.5, and in the back one's frame. It stands clear of both now, a hand's breadth past the
-        // front window's jamb; the back window has moved along its wall, and the near room's things with the wall.)
-        { side: 'inner', from: [0.8, -3.3], to: [0.8, 3.3], ext: 'int_plaster', int: 'int_painted', openings: [door(-3.05, -2.15)] },
+        // (clear of the window over the front door, which is from -0.6 to 0.5, and of the back ones)
+        inner([0.8, -3.3], [0.8, 3.3], [door(-3.05, -2.15)], plaster),
+        // the small bedroom, shut off from the landing and from the stair well (it was one room with them: a bed at the head of the stairs)
+        inner([0.9, -1.0], [3.3, -1.0], [late(2.1, 3.0)], plaster),
+        inner([3.2, -0.9], [3.2, 1.9], [], plaster),
+        inner([3.1, 2.0], [4.3, 2.0], [], plaster),
+        inner([-4.3, 0.9], [0.7, 0.9], [late(-0.4, 0.5)], plaster),
       ],
-      furniture: [
-        // (the far room: a bed in the corner, books, a table to sit at; nothing across the way in from the door)
-        { id: 'old_bed_frame', x: -3.8, z: -2.1, rot: 0 },
-        { id: 'wooden_bookshelf_worn', x: -4.02, z: 1.5, rot: Math.PI / 2 },
-        { id: 'painted_wooden_cabinet', x: -1.5, z: 3.0, rot: Math.PI },
-        { id: 'WoodenTable_01', x: -1.3, z: -0.3, rot: Math.PI / 2 },
-        { id: 'painted_wooden_chair_01', x: -1.95, z: -0.3, rot: Math.PI / 2 },
-        // (the near one, beside the stair well: the bed along the wall, a desk under the window, and room to walk between the bed and the rail)
-        { id: 'old_bed_frame', x: 1.4, z: 0.2, rot: 0 },
-        { id: 'Shelf_01', x: 1.04, z: 1.9, rot: Math.PI / 2 },
-        { id: 'metal_office_desk', x: 2.25, z: 2.8, rot: Math.PI },
-        { id: 'SchoolChair_01', x: 2.25, z: 1.95, rot: 0 },
-      ],
-      loot: [
-        [-3.8, 0.48, -1.7], [-4.02, 0.67, 1.5], [-4.02, 1.28, 1.5], [-1.5, 1.2, 3.0], [-1.3, 0.57, -0.3],
-        [1.4, 0.48, 0.5], [1.04, 0.94, 1.9], [1.04, 1.51, 1.9], [1.85, 0.81, 2.8], [2.65, 0.81, 2.8], [-2.4, 0.02, 1.0], [2.3, 0.02, -0.4], [3.8, 0.02, 2.7],
-      ],
+      furniture: u.furniture, loot: u.loot,
     },
     usage: ['Village', 'Town'],
   };

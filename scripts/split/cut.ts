@@ -13,9 +13,7 @@
 // Lines no module holds stay in the file ("" module).
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
-// (the project's own TypeScript is 7, the native one, which has no compiler to call from a script: the 5.9 that came with the Vercel tool is used to read the code, and the project's own still checks it. TS_JS names another.)
-const ts = createRequire(import.meta.url)(process.env.TS_JS ?? 'C:/Users/perci/AppData/Roaming/npm/node_modules/vercel/node_modules/typescript') as typeof import('typescript');
+import { ts } from './ts5';
 
 interface Mod { name: string; about?: string; from: number; to: number }
 interface Plan {
