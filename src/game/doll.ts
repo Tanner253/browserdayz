@@ -74,6 +74,8 @@ export interface DollHost {
   hands(): { id: string; mods: string[] } | null;
   /** a gun, or a thing to hit with, as it is seen in somebody's hands (null: it is neither) */
   held(id: string, mods: string[]): Held | null;
+  /** over when the gun is built, if it was not (Weapons.need) */
+  built(id: string): Promise<void>;
   /** what is slung on the back, said in a line that changes when it does; and the things themselves */
   back(): string;
   slung(): THREE.Object3D[];
@@ -668,6 +670,7 @@ export class Doll {
       this.plumb = null;
       this.lookOver = -1;
       this.livelyTill = performance.now() + LIVELY;
+      if (hands) await this.h.built(hands.id);
       const held = hands ? (this.h.held(hands.id, hands.mods) ?? (await this.inFist(hands.id))) : null;
       if (!held) return;
       this.paint(held.obj);

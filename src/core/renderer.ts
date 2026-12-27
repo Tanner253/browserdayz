@@ -790,6 +790,7 @@ export class Renderer {
     this.known(tops, lit);
     const only = (o: THREE.Object3D) => ({ traverse: (f: (x: THREE.Object3D) => void) => f(o), traverseVisible: (f: (x: THREE.Object3D) => void) => f(o) }) as unknown as THREE.Object3D;
     let parts = tops;
+    const asked = new Set<Program>();
     if (fine) {
       // (one of each: what a shader is written for is the paint, the sort of thing, its shape, and whether shadows fall on it)
       const one = new Map<string, THREE.Object3D>();
@@ -807,10 +808,17 @@ export class Renderer {
       const prev = this.renderer.getRenderTarget();
       this.renderer.setRenderTarget(this.composer.inputBuffer);
       try {
-        this.renderer.compile(o, this.camera, this.scene);
+        const ms = this.renderer.compile(o, this.camera, this.scene) as unknown as Set<THREE.Material>;
+        if (fine) for (const p of programsOf(this.renderer, ms)) if (!p.used) asked.add(p);
       } finally {
         this.renderer.setRenderTarget(prev);
         back?.();
+      }
+      // (behind the menu, no more are asked for at once than the card's workers have in hand: what comes into sight
+      // meanwhile has not all of them to wait for)
+      if (asked.size >= 12) {
+        await made(asked, 30_000);
+        asked.clear();
       }
     }
   }
@@ -825,9 +833,11 @@ export class Renderer {
   async settle(said?: (done: number, all: number) => void, most = 90_000) {
     const ps = [...((this.renderer.info.programs ?? []) as unknown as Program[])];
     const t0 = performance.now();
-    let was = -1;
+    let was = -1, done = 0;
     for (;;) {
-      const done = ps.filter((p) => p.isReady()).length;
+      // (Asked of the first still being made and no further: they are made much in the order they were asked for. Every
+      // one asked about ten times a second, the page stood in the asking: 9.8 s of the 12.6 this took, 2026-12-27.)
+      while (done < ps.length && ps[done].isReady()) done++;
       if (done !== was) said?.((was = done), ps.length);
       if (done === ps.length || performance.now() - t0 > most) return;
       await new Promise((r) => setTimeout(r, 100));

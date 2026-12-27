@@ -348,13 +348,6 @@ async function boot() {
     e.preventDefault();
     void doorOver(game.modes.mode);
   });
-  stage('last files');
-  if (!QUICK) await assets.idle();
-  // warm up shader programs before revealing the world
-  stage('shaders');
-  if (!QUICK) await r.compileSoftly(null);
-  if (!QUICK) await r.settle();
-  // (the models are let go once the guns are built too: Game.loaded)
   // (development builds only, for the tests and the console: in a player's page it is a trap, see src/net/bait.ts)
   if (!BAITED) (window as unknown as Record<string, unknown>).__game = game;
   if (import.meta.env.DEV) (await import('./dev/harness')).installHarness(game);
@@ -369,6 +362,11 @@ async function boot() {
   game.buildBehind();
   await game.loaded;
   game.onReadied = null;
+  // (what the first picture shows is all there: its files come, its shaders made. Ten seconds of it at most: a card
+  // that takes longer shows the menu with the last of it still coming)
+  stage('the first picture');
+  if (!QUICK) for (const t0 = performance.now(), from = r.shaders.frames; (r.shaders.frames < from + 3 || r.shaders.waiting) && performance.now() - t0 < 10_000; ) await frame();
+  r.shaders.unhurried = false;
   game.afterBoot();
   // (the Zone's how to play, once, on a browser's first visit; never on this machine's own runs, where every fresh
   // headless browser is a first visit: the owner, "when running locally simply disable the how to play modal")

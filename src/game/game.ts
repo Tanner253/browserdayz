@@ -1025,10 +1025,26 @@ export class Game {
     // of the card's. Begun after the menu was up, they were 17 s of the loading screen by themselves. A phone starts
     // as it did: both at once is more held at a time than has been tried there.)
     // (`?quick`: a world to look at, src/core/quick.ts)
-    const guns = QUICK && !QUICK_GUNS ? Promise.resolve() : (TOUCH ? behind : Promise.resolve()).then(() => (performance.mark('guns begun'), this.weapons.load((done, total) => this.readied(`Readying the guns ${done}/${total}`)))).then(() => void performance.mark('guns built'));
+    // (And only the rifle of the bot check's range is, 2026-12-27: whoever comes in comes in with bare hands, and the
+    // rest are built behind the menu and the game, a little at a time, or at once when one is seen or taken up:
+    // Weapons.need.)
+    const guns = QUICK ? (QUICK_GUNS ? this.weapons.needAll() : Promise.resolve()) : (TOUCH ? behind : Promise.resolve()).then(() => (performance.mark('guns begun'), this.weapons.need(['ar15']))).then(() => void performance.mark('guns built'));
     // (a gun that fails is told of where `loaded` waits for them, below: not as a promise nobody has asked after yet)
     guns.catch(() => {});
-    this.gunsIn = guns;
+    this.weapons.onBuilt = async (id) => {
+      this.weapons.precompile(id, (scene, camera) => r.precompile(scene, camera));
+      if (this.weapons.equippedItem?.id === id) {
+        this.heldKey = '';
+        this.syncGear();
+      }
+      // (Their shaders, not their pictures: every gun with every part that could be fitted to it, 1.2 GB of pictures,
+      // went on the card in the game's first minute and stayed there, for guns nobody might ever be seen holding. A gun
+      // in somebody's hands is readied in full as it is shown: RemotePlayer.readyHeld. 2026-10-21, the owner: "my vram
+      // got maxed and throttled".)
+      const m = this.weapons.worldModel(id);
+      if (m) await r.ready([m], false, false);
+    };
+    RemotePlayer.built = (id) => (this.weapons.unbuilt(id) ? this.weapons.need([id]) : null);
     // (and beside them the world got ready for the lighting it is not lit by, the lamps' (Renderer.warmOther): part of
     // what Deploy waits for, so that the card's last work on it is done in the menu and never in the game, where it
     // was six seconds of a game that stood still, the first night)
@@ -1036,7 +1052,6 @@ export class Game {
     // up: begun beside the guns and the range it was the page's thread shared three ways, for a thing nobody waits for,
     // and the range was 34 s in coming where it is a few by itself; begun before the start's last look at the shaders
     // (src/main.ts), that waited for these as well. Measured 2026-11-14.)
-    const other = () => behind.then(() => r.warmOther(this.garage.warmers(), !TOUCH));
     // (and the bot check's range and figures, beside the guns: much of it is waiting on the card, which the guns' building on
     // the page goes on through)
     // (on a computer begun at once, as the guns are, above)
@@ -1044,7 +1059,7 @@ export class Game {
     this.weapons.mainCam = r.camera;
     this.weapons.itemModels = this.loot.models;
     // (a gun on the ground lies there with what is fitted to it: the copy of it that is seen in the hands)
-    this.loot.models.dressed = (id, mods) => this.weapons.lyingModel(id, mods);
+    this.loot.models.dressed = (id, mods) => this.weapons.need([id]).then(() => this.weapons.lyingModel(id, mods));
     this.weapons.onSlungChange = (obj) => {
       this.avatar.setSlung(obj);
       this.syncBack();
@@ -1109,25 +1124,9 @@ export class Game {
     progress('compiling shaders');
     // (A loot model's materials are made ready when the model comes, off the frame: see ItemModels.onMade. They
     // were all fetched and warmed here, before anybody could play. The guns' are, once the guns are built: `loaded`.)
-    const warm = new THREE.Group();
-    // (one of each car, as it is painted for the world: see Garage.warmers)
-    const cars = this.garage.warmers();
-    for (const o of cars) warm.add(o);
-    warm.position.copy(r.camera.position);
-    r.scene.add(warm);
-    // (asked for a part at a time, then made by the card's workers while the page goes on answering, and counted on
-    // the loading screen: all in one, then drawn with at once, it was 25 seconds in which the page answered nothing.
-    // The lamps' lighting is got ready behind the menu: see `other`, below.)
-    if (!QUICK) await r.compileSoftly(null);
-    if (!QUICK) await r.settle((d, n) => progress(`preparing graphics ${d}/${n}`));
-    // (And drawn once with each, off the picture: see Renderer.drawAhead. Not on a phone, where the start is as
-    // it was: the whole world drawn over before the first frame is more than is asked of one there untried.)
-    if (!TOUCH && !QUICK) await r.drawWorldAhead();
-    r.scene.remove(warm);
-    // (their pictures are put on the card now, one to a frame's spare time: a car is in sight of where one comes in as often as not)
-    void (async () => {
-      for (const o of cars) await r.send(o);
-    })();
+    // (Nor are the world's, 2026-12-27: every shader of the whole map was made and drawn with once under the loading
+    // screen, 21 of its 64 s. The menu's first picture asks for what it wants itself, and the screen waits for that
+    // alone (src/main.ts, src/core/shaders.ts); the rest are made behind the menu: `buildRest`.)
     progress('rendering icons');
     // The pictures of things are kept from the build (public/assets/icons: `npm run icons`), one small file each,
     // fetched when it is first shown. Any whose thing has changed since it was made is made here, as all were.
@@ -1157,36 +1156,15 @@ export class Game {
       .then(async () => {
         if (QUICK) return;
         this.weapons.setLook(lookFor(playerName()));
-        this.readied('Last touches 1/3');
         performance.mark('touches begun');
-        this.weapons.precompile((scene, camera) => r.precompile(scene, camera));
-        performance.mark('hands asked');
-        const held = new THREE.Group();
-        for (const id of Object.keys(ITEMS)) {
-          const m = this.weapons.worldModel(id);
-          if (m) held.add(m);
-        }
-        // (Their shaders, not their pictures: every gun with every part that could be fitted to it, 1.2 GB of pictures,
-        // went on the card in the game's first minute and stayed there, for guns nobody might ever be seen holding. A gun
-        // in somebody's hands is readied in full as it is shown: RemotePlayer.readyHeld. 2026-10-21, the owner: "my vram
-        // got maxed and throttled".)
-        await Promise.race([r.ready([held], false, false), new Promise<void>((done) => setTimeout(done, 6000))]);
-        performance.mark('held ready');
-        this.readied('Last touches 2/3');
-        if (stale.length) Object.assign(icons, await renderIcons(r.renderer, this.loot.models, atmo.envMap, stale));
-        assets.releaseModels();
         // (the bot check's range and figures, so that Play goes straight on to it)
-        this.readied('Last touches 3/3');
+        this.readied('Last touches');
         await ranged;
         performance.mark('touches done');
       })
       .catch((e) => console.error('what is built behind the menu', e))
       .then(() => {
         this.isLoaded = true;
-        // (The lamps' lighting is got ready from here on, behind the menu, whatever became of the rest: a lamp's light
-        // is held back until it is, see Renderer.readyToLight. Waited for, it was most of a minute of the loading
-        // screen on the dev page.)
-        if (!QUICK) void other();
         // (and the inventory's first opening got ready behind the menu: see InventoryUI.warm)
         if (!QUICK) this.invUI?.warm();
         if (this.wantIn) {
@@ -1194,6 +1172,30 @@ export class Game {
           void this.join();
         }
       });
+    // Everything nobody waits for, begun once the menu is up and done a few milliseconds of a frame at a time: the
+    // world's shaders, each drawn with once off the picture (see Renderer.drawAhead; not on a phone); the cars'; every
+    // other gun; any picture of a thing that is out of date; and the lamps' lighting, a lamp's light held back until
+    // it is ready (Renderer.readyToLight).
+    this.gunsIn = new Promise<void>((done) => {
+      this.buildRest = async () => {
+        if (QUICK) return done();
+        try {
+          await r.compileSoftly(null, [], true);
+          if (!TOUCH) await r.drawWorldAhead(null, 4);
+          performance.mark('world got ready');
+          await r.ready(this.garage.warmers());
+          await this.weapons.needAll();
+          performance.mark('every gun built');
+          if (stale.length) Object.assign(icons, await renderIcons(r.renderer, this.loot.models, atmo.envMap, stale));
+          assets.releaseModels();
+        } catch (e) {
+          console.error('what is built behind the menu', e);
+        }
+        done();
+        await r.warmOther(this.garage.warmers(), !TOUCH);
+        performance.mark('rest done');
+      };
+    });
     const doll = QUICK ? '' : await renderDoll(r.renderer, atmo.envMap, lookFor(playerName()), [], undefined, false, chosen(playerName()).body);
 
     this.hud = new HUD(icons);
@@ -1313,6 +1315,7 @@ export class Game {
         return it ? { id: it.id, mods: fittedOf(it) } : null;
       },
       held: (id, mods) => this.makeHeld(id, mods),
+      built: (id) => this.weapons.need([id]),
       back: () => JSON.stringify(this.weapons.slung()),
       slung: () => this.weapons.slungModel(),
       box: () => this.invUI.figureBox(),
@@ -1327,6 +1330,7 @@ export class Game {
         worn: () => this.wornKeys(),
         hands: () => null,
         held: (id, mods) => this.makeHeld(id, mods),
+        built: (id) => this.weapons.need([id]),
         back: () => '',
         slung: () => [],
         box: () => this.hud.emotes.box(),
@@ -1630,7 +1634,7 @@ export class Game {
         return st;
       },
       base: () => new Base28(this, () => {}),
-      guns: this.gunsIn,
+      guns: (ids) => this.weapons.need(ids),
       // (the lamp of somebody in a scene: said as another player's is, with no disc of light at it)
       beam: (pos, dir, power, wide) => this.lamps.beam(pos, dir, power, wide, 0),
     });
@@ -1846,6 +1850,8 @@ export class Game {
   wantIn = rejoining();
   /** starts what is built behind the menu (called once the menu is shown) */
   buildBehind: () => void = () => {};
+  /** starts what nobody waits for (called once the loading screen is gone: `afterBoot`) */
+  buildRest: () => Promise<void> = async () => {};
   /** the server's messages have their handlers (once a page: wireNet); and this game is leaving an Arena match itself, so its connection's going is no result to show */
   netWired = false;
   arenaLeaving = false;
@@ -2141,6 +2147,7 @@ export interface Game {
   saveSoon: Methods<typeof enterMethods>['saveSoon'];
   enterOnline: Methods<typeof onlineMethods>['enterOnline'];
   leaveOnline: Methods<typeof onlineMethods>['leaveOnline'];
+  slingOn: Methods<typeof onlineMethods>['slingOn'];
   rejoin: Methods<typeof onlineMethods>['rejoin'];
   wireNet: Methods<typeof onlineMethods>['wireNet'];
   around: Methods<typeof onlineMethods>['around'];

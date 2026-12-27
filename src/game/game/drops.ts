@@ -604,6 +604,7 @@ export const dropsMethods = {
    * everything behind it is played live. See src/game/menu-scenes.ts.)
    */
   afterBoot(this: Game) {
+    void this.buildRest();
     // (the shaders written while the game loaded, for the lamps lit and for the lamps out, are looked over now, behind the menu: see Renderer.lookOver)
     void this.s.r.lookOverAll();
     this.s.atmo.afterBoot();

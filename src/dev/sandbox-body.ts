@@ -102,7 +102,7 @@ export async function stageBodies(o: Stage) {
   // (the guns as the game makes them for somebody's hands: its own loader, every gun)
   const guns = specs.some((s) => s.held);
   const weapons = guns ? new Weapons(new THREE.Scene(), new THREE.PerspectiveCamera(), atmo, {} as never, {} as never, {} as never) : null;
-  if (weapons) await weapons.load();
+  if (weapons) await weapons.needAll();
   const held = (id: string) => {
     // (&mods=rifle_wrap,pu_scope: fitted to every gun held, where it fits)
     const mods = (q.get('mods') ?? '').split(',').filter((m) => ITEMS[m]?.attach?.fits.includes(id));
