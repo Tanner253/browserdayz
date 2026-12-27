@@ -463,11 +463,13 @@ async function stage() {
   // (the guns are built behind the menu now, Game.loaded: a film waits for them, its clock let run meanwhile, or its
   // people stand with nothing in their hands)
   g.buildBehind?.();
-  for (let i = 0; i < 1800 && g.isLoaded === false; i++) {
+  let armed = false;
+  g.gunsIn?.then(() => (armed = true));
+  for (let i = 0; i < 3600 && (g.isLoaded === false || !armed); i++) {
     clock.advance(1000 / 60);
     await realSleep(20);
   }
-  if (g.isLoaded === false) console.log('[tr] the guns were not built in time');
+  if (!armed) console.log('[tr] the guns were not built in time');
   // the world: the game's own single-player one, from the same seed every take (the twenty-fifth and twenty-seventh, the
   // battle royale, join a match on a server whose clock keeps step with this one's instead, in their first shot: shots25.ts)
   clock.reseed(7001);

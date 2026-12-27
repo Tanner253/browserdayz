@@ -605,6 +605,9 @@ export const dropsMethods = {
    * everything behind it is played live. See src/game/menu-scenes.ts.)
    */
   afterBoot(this: Game) {
+    // (whatever of the world was put off because nobody starts by it, sent for ahead of the guns)
+    assets.up();
+    void this.buildRest();
     // (the shaders written while the game loaded, for the lamps lit and for the lamps out, are looked over now, behind the menu: see Renderer.lookOver)
     void this.s.r.lookOverAll();
     this.s.atmo.afterBoot();
@@ -612,8 +615,6 @@ export const dropsMethods = {
     // (the map's sheet printed behind the menu: printed during the loading screen it was a tenth of what the page did there,
     // for a map nobody opens before they are in. The owner, 2026-11-08: "people click off of the game before it even loads")
     this.map.ahead();
-    // (and whatever of the world was put off because nobody starts by it)
-    assets.up();
   },
 
   start(this: Game) {
@@ -622,6 +623,7 @@ export const dropsMethods = {
     let due = 0;
     const loop = (t: number) => {
       requestAnimationFrame(loop);
+      if (this.still) return;
       const limit = this.gfx.fpsLimit;
       if (limit > 0) {
         // frame limit: skip display refreshes until the next frame is due (1 ms of slack,

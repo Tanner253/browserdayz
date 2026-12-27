@@ -8,6 +8,8 @@ export interface Program { id: number; isReady(): boolean; usedTimes: number; ge
  * and the place of every setting in one then, two to six milliseconds of trips there and back.
  */
 const FIRST_MS = 4;
+/** and what it gives to asking after those still being made: each asking is a trip to the card and back */
+const ASK_MS = 2;
 
 /**
  * Nothing of the world is drawn with a shader the card has not finished making (2026-12-27). three asks for a shader the
@@ -24,10 +26,13 @@ const FIRST_MS = 4;
 export class Shaders {
   /** the shaders that were wanted in the frame before and were not to be had */
   waiting = 0;
+  /** frames of the game so far */
+  frames = 0;
   /** the loading screen is up: no frame to keep */
   unhurried = true;
   private refused = new Set<Program>();
   private spent = 0;
+  private asking = 0;
 
   constructor(gl: THREE.WebGLRenderer, private scenes: THREE.Object3D[]) {
     (gl as unknown as { mayDraw: Shaders['mayDraw'] }).mayDraw = this.mayDraw;
@@ -35,15 +40,22 @@ export class Shaders {
 
   /** a new frame of the game */
   frame() {
+    this.frames++;
     this.waiting = this.refused.size;
     this.refused.clear();
-    this.spent = 0;
+    this.spent = this.asking = 0;
+  }
+
+  private made(p: Program) {
+    const t = performance.now(), is = p.isReady();
+    this.asking += performance.now() - t;
+    return is;
   }
 
   private mayDraw = (p: Program, scene: THREE.Object3D): boolean => {
     if (!this.scenes.includes(scene)) return (p.used = true);
     if (this.refused.has(p)) return false;
-    if ((this.spent > FIRST_MS && !this.unhurried) || !p.isReady()) {
+    if (this.asking > ASK_MS || (this.spent > FIRST_MS && !this.unhurried) || !this.made(p)) {
       this.refused.add(p);
       return false;
     }

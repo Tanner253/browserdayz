@@ -5,6 +5,7 @@ import './i18n/boot';
 import './ui/style.css';
 import { EMBED } from './core/embed';
 import './ui/hud.css';
+import './ui/buttons.css';
 import * as THREE from 'three';
 import { Renderer } from './core/renderer';
 import { assets } from './core/assets';
@@ -13,9 +14,9 @@ import { Strips } from './core/strips';
 import { physics } from './core/physics';
 import { nearArena } from '../arena/rules';
 import { wagerQuery } from './net/client';
-import { doorGo, doorOver, modeOf, openDoor } from './ui/door';
+import { rush } from './core/breathe';
+import { ARCADE, doorGo, modeOf, zoneAddress } from './core/arcade';
 import { startAds } from './ui/ads';
-import { brMapOfPage } from './game/br/cut';
 import { DEATHS, DIED_AT, LEAN, TOUCH, bootDone, bootStage } from './core/device';
 import { loadGraphics } from './core/settings';
 import { SEA_LEVEL, WORLD_X0, WORLD_Z0, WORLD_Z1, heightAt } from './world/worldgen';
@@ -160,14 +161,19 @@ async function boot() {
     /* no tag: the game goes on */
   }
   // the door: which game, asked before anything is built (src/ui/door.ts); an address that says goes straight in
+  // (with one game to play there is nothing to ask, and nothing is waited for: src/core/arcade.ts)
   let mode = modeOf(!!wagerQuery());
+  if (!ARCADE) {
+    if (/^\/store\/*$/.test(location.pathname)) void import('./ui/store/panel').then((m) => m.openStore());
+    if (location.pathname !== '/zona') zoneAddress();
+  }
   if (!mode) {
     stage('door');
-    mode = await openDoor();
+    mode = await (await import('./ui/door')).openDoor();
     history.replaceState(null, '', `/${mode === 'br' ? 'battleroyale' : mode}${location.hash}`);
   }
   // (the battle royale's map: asked of its server while everything loads, the page cut to it once the world is made)
-  const brMapP = mode === 'br' ? brMapOfPage() : null;
+  const brMapP = ARCADE && mode === 'br' ? import('./game/br/cut').then((m) => m.brMapOfPage()) : null;
   // (the loading screen is the game's own: the Arena's says so)
   if (mode === 'br') {
     (loading.querySelector('.load-title') as HTMLElement).textContent = 'BATTLE ROYALE';
@@ -183,6 +189,7 @@ async function boot() {
   // visit (src/world/load-world.ts; from the performance branch of 2026-10-15). Where a worker cannot be had, the
   // page makes it a stage at a time, as it did.
   const worldReady = loadWorld();
+  rush(true);
   stage('renderer');
   // (a phone starts at its own settings: at the renderer's full ones, the whole start was drawn into buffers of four
   // samples a pixel at twice the screen's size, a hundred megabytes more on the card until the game put its own in,
@@ -358,31 +365,39 @@ async function boot() {
   doorGo.to = (m) => void game.modes.switchTo(m);
   doorGo.br = (map, search) => void game.modes.switchTo('br', map, search);
   // (the Zone's own way to the other games: the main menu over the page, src/ui/door.ts)
-  document.querySelector('#hud .sm-arena')?.addEventListener('click', (e) => {
-    e.preventDefault();
-    void doorOver(game.modes.mode);
-  });
-  stage('last files');
-  if (!QUICK) await assets.idle();
-  // warm up shader programs before revealing the world
-  stage('shaders');
-  if (!QUICK) await r.compileSoftly(null);
-  if (!QUICK) await r.settle();
-  // (the models are let go once the guns are built too: Game.loaded)
+  if (ARCADE)
+    document.querySelector('#hud .sm-arena')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      void import('./ui/door').then((d) => d.doorOver(game.modes.mode));
+    });
   // (development builds only, for the tests and the console: in a player's page it is a trap, see src/net/bait.ts)
   if (!BAITED) (window as unknown as Record<string, unknown>).__game = game;
   if (import.meta.env.DEV) (await import('./dev/harness')).installHarness(game);
   // (F8: a flight recorded for the tests to fly again: src/dev/flight-record.ts)
   if (import.meta.env.DEV) (await import('./dev/flight-record')).installFlightRecorder(game);
-  game.start();
   // (The guns, built under the loading screen before the menu's own extras (the sky, the films): one loading screen.
   // The owner, 2026-11-08: "i want one loading screen"; built behind the menu they were a second wait after Play. Kept
   // short by their files asked for at once (Weapons.load) and the item pictures made ahead (npm run icons), and counted
   // on the bar as they go (Game.readied), so that a start still at work never stands at 100%.)
   game.onReadied = (text) => stage(text);
+  // (Two frames now and no more until the guns are built. Those ask for every shader the first picture wants, and the
+  // card makes them while the page builds; the hundreds that were drawn behind the loading screen were half of the wait.)
+  game.start();
+  if (!QUICK) {
+    // (a page in a tab behind draws none: it is not waited for)
+    for (const from = r.shaders.frames; r.shaders.frames < from + 2 && !document.hidden; ) await frame();
+    game.still = true;
+  }
   game.buildBehind();
   await game.loaded;
   game.onReadied = null;
+  game.still = false;
+  // (what the first picture shows is all there: its files here, its shaders made. Ten seconds of it at most was too few: the menu came
+  // up with no ground under the village, 2026-12-27. A minute is for a card that never says)
+  stage('the first picture');
+  if (!QUICK) for (const t0 = performance.now(), from = r.shaders.frames; (r.shaders.frames < from + 3 || r.shaders.waiting || !assets.quiet) && !document.hidden && performance.now() - t0 < 60_000; ) await frame();
+  r.shaders.unhurried = false;
+  rush(false);
   game.afterBoot();
   // (the Zone's how to play, once, on a browser's first visit; never on this machine's own runs, where every fresh
   // headless browser is a first visit: the owner, "when running locally simply disable the how to play modal")

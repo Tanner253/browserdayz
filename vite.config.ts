@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { rolldown } from 'rolldown';
 import { defineConfig, type Plugin } from 'vite';
+import { oneGame } from './scripts/one-game.ts';
 import { oneShaderBothSides } from './scripts/one-shader.ts';
 import { physicsWasm } from './scripts/physics-wasm.ts';
 
@@ -129,6 +130,7 @@ export default defineConfig({
   // (when this build of the site was made: the door says how long ago, "last updated 2 h ago", see src/ui/door.ts)
   define: { __BUILT__: JSON.stringify(new Date().toISOString()) },
   plugins: [
+    oneGame(),
     oneShaderBothSides(),
     // (the physics' engine shipped as a file of its own, not written into the script: cached compiled by the browser)
     physicsWasm(),

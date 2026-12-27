@@ -433,18 +433,23 @@ export class Vegetation {
             const src = (p1 ?? p0)[0].geometry;
             const posAttr = src.getAttribute('position');
             const idxAttr = src.getIndex();
+            const far = src.boundingSphere ?? (src.computeBoundingSphere(), src.boundingSphere!), reach = far.center.length() + far.radius;
             for (const it of instances) {
               if (it.scale * size.y < 0.35) continue;
-              const verts = new Float32Array(posAttr.count * 3);
-              for (let v = 0; v < posAttr.count; v++) {
-                verts[v * 3] = posAttr.getX(v) * it.scale;
-                verts[v * 3 + 1] = posAttr.getY(v) * it.scale;
-                verts[v * 3 + 2] = posAttr.getZ(v) * it.scale;
-              }
-              const indices = idxAttr ? new Uint32Array(idxAttr.array) : new Uint32Array(posAttr.count).map((_, i) => i);
-              // (a boulder a pickaxe breaks stone off is told by its number: src/sim/gather.ts)
-              const no = rockOf(it) ? rockNo.get(it) : undefined;
-              physics.addStaticQuat(physics.R.ColliderDesc.trimesh(verts, indices), 'rock', { x: it.x, y: footY(it), z: it.z }, turnOf(it), no === undefined ? undefined : new RockRef(no));
+              // (made solid when somebody is near or a shot passes: src/core/solid-later.ts)
+              const y = footY(it);
+              physics.later.add({ x: it.x, y, z: it.z }, reach * it.scale, () => {
+                const verts = new Float32Array(posAttr.count * 3);
+                for (let v = 0; v < posAttr.count; v++) {
+                  verts[v * 3] = posAttr.getX(v) * it.scale;
+                  verts[v * 3 + 1] = posAttr.getY(v) * it.scale;
+                  verts[v * 3 + 2] = posAttr.getZ(v) * it.scale;
+                }
+                const indices = idxAttr ? new Uint32Array(idxAttr.array) : new Uint32Array(posAttr.count).map((_, i) => i);
+                // (a boulder a pickaxe breaks stone off is told by its number: src/sim/gather.ts)
+                const no = rockOf(it) ? rockNo.get(it) : undefined;
+                return physics.addStaticQuat(physics.R.ColliderDesc.trimesh(verts, indices), 'rock', { x: it.x, y, z: it.z }, turnOf(it), no === undefined ? undefined : new RockRef(no));
+              });
             }
           } else if (SOLID[id]) {
             const [surface, shrink] = SOLID[id];
