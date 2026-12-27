@@ -1,7 +1,8 @@
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { rolldown } from 'rolldown';
 import { defineConfig, type Plugin } from 'vite';
 import { oneShaderBothSides } from './scripts/one-shader.ts';
 import { physicsWasm } from './scripts/physics-wasm.ts';
@@ -80,17 +81,42 @@ function siteVersion(): Plugin {
  */
 function worldFile(): Plugin {
   let outDir = 'dist';
+  const keptAs = (name: string) => path.resolve('node_modules/.cache/zona-world', name);
+  // The dev page's map is that file too (2026-12-27: each fresh browser made the map itself, 27 s of every picture
+  // taken): kept by what the generator bundles to, so a change to anything it is made of makes another.
+  let making: { key: string; file: Promise<string> } | null = null;
+  const forDev = async () => {
+    const b = await rolldown({ input: path.resolve('src/world/world.worker.ts'), logLevel: 'silent', transform: { define: { 'import.meta.env.PROD': 'false' } } });
+    const { output } = await b.generate({ format: 'esm' });
+    await b.close();
+    const key = createHash('sha1').update(output[0].code).digest('hex').slice(0, 12), file = keptAs(`dev-${key}.bin`);
+    if (fs.existsSync(file)) return file;
+    if (making?.key !== key) {
+      making = {
+        key,
+        file: new Promise((done, fail) => execFile(process.execPath, [path.resolve('node_modules/tsx/dist/cli.mjs'), 'scripts/world-file.ts', `${file}.${process.pid}`], (err) => (err ? fail(err) : (fs.renameSync(`${file}.${process.pid}`, file), done(file))))),
+      };
+    }
+    return making.file;
+  };
   return {
     name: 'world-file',
-    apply: 'build',
     configResolved(c) {
       outDir = path.resolve(c.root, c.build.outDir);
+    },
+    configureServer(server) {
+      server.middlewares.use('/world-file.bin', (_req, res) => {
+        forDev().then(
+          (file) => (res.setHeader('cache-control', 'no-store'), fs.createReadStream(file).pipe(res)),
+          (err) => ((res.statusCode = 500), res.end(String(err))),
+        );
+      });
     },
     writeBundle(_, bundle) {
       const worker = Object.keys(bundle).find((f) => /(^|\/)world\.worker-[\w-]+\.js$/.test(f));
       if (!worker) return this.warn('THE MAP FILE IS NOT MADE: no world.worker-<hash>.js in the build; every browser will make the map itself');
       const name = worker.replace(/\.js$/, '.bin');
-      const kept = path.resolve('node_modules/.cache/zona-world', path.basename(name));
+      const kept = keptAs(path.basename(name));
       if (!fs.existsSync(kept)) execFileSync(process.execPath, [path.resolve('node_modules/tsx/dist/cli.mjs'), 'scripts/world-file.ts', kept], { stdio: 'inherit' });
       fs.copyFileSync(kept, path.join(outDir, name));
     },

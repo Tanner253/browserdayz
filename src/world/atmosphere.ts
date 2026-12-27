@@ -9,103 +9,15 @@ import * as THREE from 'three';
 import { CSM } from 'three/addons/csm/CSM.js';
 import { GasPass } from './gas-pass';
 import { assets } from '../core/assets';
-import { LEAN, TOUCH } from '../core/device';
+import { putSkyTogether } from './sky';
+import { lampUniforms } from '../core/lamplight';
+import { TOUCH } from '../core/device';
 import { type GasCloud, type GasZone } from '../sim/gas';
 
-/**
- * The sharp sky put on the graphics card and made into the box of six sides it is drawn as, a little at a time
- * (2026-10-20, found playing the game through: the frame it came in was a second long, 139 MB sent in it). three does
- * all of it in the frame the sky is first drawn: the picture (67 MB) sent whole, then the six sides drawn from it at
- * once. Here the picture goes in strips (src/core/strips.ts) and the sides one a frame, each drawn as three draws
- * them (WebGLCubeRenderTarget.fromEquirectangularTexture: the same shader, the same size), and the box is what is
- * hung. (The picture is upside down as it is kept, and is turned the right way up as it is sent: sent in strips, each
- * strip was turned over on its own, and the sky came out in bands, the owner, "the sky was so ugly". It goes the way
- * it is kept, and is read turned over where the sides are drawn.)
- */
-const SKY_SIDE = 1536;
-export async function skyBox(renderer: THREE.WebGLRenderer, eq: THREE.DataTexture): Promise<THREE.Texture> {
-  const turned = eq.flipY;
-  eq.flipY = false;
-  const onCard = (await assets.strips?.put(eq, 1, () => true)) ?? eq;
-  const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
-  // (with no depth to it: one box seen from inside has nothing in front of anything, and three's own kept six sides of
-  // depth beside the picture, 96 MB of the card on a computer and 24 on a phone, for the life of the game)
-  // (And no bigger than the picture can fill: a side as tall as the picture, 2048 for the 4096 one, has 18 points to a
-  // degree at its middle where the picture has 11 at its sharpest, the horizon. At 1536 it has 13, still more than
-  // there is to show, and the six sides are 108 MB of the card where they were 192: 2026-11-14.)
-  const rt = new THREE.WebGLCubeRenderTarget(Math.min(SKY_SIDE, (eq.image as { height: number }).height), { type: eq.type, colorSpace: eq.colorSpace as THREE.ColorSpace, magFilter: eq.magFilter, depthBuffer: false });
-  rt.texture.minFilter = eq.minFilter;
-  rt.texture.generateMipmaps = false;
-  const box = new THREE.Mesh(
-    new THREE.BoxGeometry(5, 5, 5),
-    new THREE.ShaderMaterial({
-      name: 'CubemapFromEquirect',
-      uniforms: { tEquirect: { value: onCard } },
-      vertexShader: /* glsl */ `
-        varying vec3 vWorldDirection;
-        vec3 transformDirection( in vec3 dir, in mat4 matrix ) { return normalize( ( matrix * vec4( dir, 0.0 ) ).xyz ); }
-        void main() {
-          vWorldDirection = transformDirection( position, modelMatrix );
-          #include <begin_vertex>
-          #include <project_vertex>
-        }`,
-      fragmentShader: /* glsl */ `
-        uniform sampler2D tEquirect;
-        varying vec3 vWorldDirection;
-        #include <common>
-        void main() {
-          vec2 uv = equirectUv( normalize( vWorldDirection ) );
-          ${turned ? 'uv.y = 1.0 - uv.y;' : ''}
-          gl_FragColor = texture2D( tEquirect, uv );
-        }`,
-      side: THREE.BackSide,
-      blending: THREE.NoBlending,
-    }),
-  );
-  const cam = new THREE.CubeCamera(1, 10, rt);
-  cam.coordinateSystem = renderer.coordinateSystem;
-  cam.updateCoordinateSystem();
-  cam.updateMatrixWorld(true);
-  for (let side = 0; side < 6; side++) {
-    await frame();
-    const was = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), level = renderer.getActiveMipmapLevel();
-    renderer.setRenderTarget(rt, side);
-    renderer.render(box, cam.children[side] as THREE.Camera);
-    renderer.setRenderTarget(was, face, level);
-  }
-  box.geometry.dispose();
-  box.material.dispose();
-  if (onCard !== eq) onCard.dispose();
-  eq.dispose();
-  (eq.image as { data: unknown }).data = null;
-  return rt.texture;
-}
-
-/**
- * A sky picture made half the size each way: every four of its points made one, their light averaged. A few rows
- * at a time, so that the menu it is done under does not stop while it is.
- */
-async function halve(sky: THREE.DataTexture) {
-  const { data, width, height } = sky.image as { data: Uint16Array; width: number; height: number };
-  if (!(data instanceof Uint16Array) || width <= 2048) return;
-  const w = width >> 1, h = height >> 1, out = new Uint16Array(w * h * 4);
-  const light = THREE.DataUtils.fromHalfFloat, half = THREE.DataUtils.toHalfFloat;
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const a = (y * 2 * width + x * 2) * 4, b = a + 4, c = a + width * 4, d = c + 4, o = (y * w + x) * 4;
-      for (let k = 0; k < 3; k++) out[o + k] = half((light(data[a + k]) + light(data[b + k]) + light(data[c + k]) + light(data[d + k])) / 4);
-      out[o + 3] = data[a + 3];
-    }
-    if (y % 64 === 63) await new Promise((r) => setTimeout(r, 0));
-  }
-  sky.image = { data: out, width: w, height: h } as never;
-  sky.needsUpdate = true;
-}
-
 /** how thick the air itself is, to look through: three.js's own measure of it (what `FogExp2` is made with) */
-export const AIR = 0.0011;
+export const AIR = 0.00076;
 /** how fast the air thins with height (per metre): what the fog's lines are written with, and the lamps' glare (Lamps) */
-export const AIR_FALL = 0.012;
+export const AIR_FALL = 0.008;
 /** the colour of the gas where the light is in it (linear, before the picture is finished) */
 const GAS_COLOR = new THREE.Color(0.3, 0.36, 0.1);
 
@@ -152,6 +64,8 @@ const _ORIGIN = new THREE.Vector3(), _UP = new THREE.Vector3(0, 1, 0), _eye = ne
 export const SHADOW_FRUSTA = new Set<THREE.Frustum | THREE.FrustumArray>();
 /** which of the sun's cascades each of SHADOW_FRUSTA is (see castsInto) */
 const CASCADE_OF = new Map<THREE.Frustum | THREE.FrustumArray, number>();
+/** which cascade it is (0 the nearest), or undefined: no cascade's */
+export const cascadeOf = (f: THREE.Frustum | THREE.FrustumArray) => CASCADE_OF.get(f);
 /** the eye, the way it looks, how long the shadow of a man's height is now, and the depths each cascade is read at: kept by Atmosphere.update */
 const SEEN = { eye: new THREE.Vector3(), fwd: new THREE.Vector3(), long: 10, lo: [] as number[], hi: [] as number[],
   /** toward the sun; how far across from the eye the widest map reaches (square to the sun), and how far toward and away from the sun its box goes */
@@ -228,8 +142,10 @@ export function ranked<T extends THREE.Material>(m: T): T {
 }
 
 export class Atmosphere {
-  sunDir =new THREE.Vector3(0.4, 0.7, 0.3).normalize(); // points toward the sun
-  sunColor = new THREE.Color(1, 0.95, 0.88);
+  sunDir = new THREE.Vector3(0.4, 0.7, 0.3).normalize();
+  sunColor = new THREE.Color(1.16, 0.98, 0.74);
+  private readonly bounce = new THREE.HemisphereLight(0xb4d5ff, 0xffd2a7, 0);
+  private skyGain = 1;
   sunIntensity = 3.4;
   fogColor = new THREE.Color(0.62, 0.68, 0.74);
   /**
@@ -314,57 +230,30 @@ export class Atmosphere {
   }
 
   async init() {
-    const m = assets.manifest.hdri;
-    const env = await assets.hdri(m.env);
-
-    this.analyseSky(env);
-    this.clampSun(env);
-
+    // (two small files put together on the card, 230 KB waited for: the photograph was 1.4 MB before the start and 20 after it)
+    const files = assets.manifest.hdri.afternoon!, sky = await putSkyTogether(this.renderer, files, TOUCH ? 512 : 1024);
+    this.skyGain = 0.88;
+    this.sunDir.set(...files.sun).normalize();
+    // Hold the light on level ground whatever height the sun is given.
+    this.sunIntensity = 2.48 / Math.max(this.sunDir.y, 0.3);
+    this.fogColor.setRGB(...files.horizon).multiplyScalar(this.skyGain).lerp(new THREE.Color(0.38, 0.51, 0.69), 0.68);
     const pmrem = new THREE.PMREMGenerator(this.renderer);
-    env.mapping = THREE.EquirectangularReflectionMapping;
-    this.envMap = pmrem.fromEquirectangular(env).texture;
+    this.envMap = pmrem.fromEquirectangular(sky.light.texture).texture;
     pmrem.dispose();
-    env.dispose();
-
-    // The sky that is looked at is a file of twenty megabytes, a seventh of everything the game fetches before it
-    // can be played, and nothing waits on it but the sky: the game starts under the small sky its light is taken
-    // from (soft, and the right colours), and the sharp one takes its place when it has come. It is not even
-    // sent for until the game is up (see `later`, and main.ts): asked for here, it came down beside everything
-    // the game does wait on, and took a sixth of the line from it.
-    this.background = this.envMap;
-    // (a phone the game has already failed to start on keeps the small sky: see LEAN)
-    // (A phone has it at half the size each way. Drawn, the sky is laid out as the six sides of a box, each as tall as
-    // the picture: 270 MB on the card for the whole one, a quarter of everything a phone can be asked to hold, for the
-    // one thing in the game that is never looked at closely. It is sent a file of that size, made from the whole one
-    // as it used to make it here (scripts/sky-phone.mjs): fetching and unpacking the 4k one took some 130 MB of the
-    // page at once, in the game, where iPhones were closing it.)
-    this.later = () => void assets.hdri(TOUCH && m.phone ? m.phone : m.background, false).then(
-      async (bg) => {
-        if (TOUCH) await halve(bg);
-        bg.mapping = THREE.EquirectangularReflectionMapping;
-        bg.colorSpace = THREE.LinearSRGBColorSpace;
-        // (on the card a little at a time, and its 67 MB on the page let go after: see skyBox. Drawn both ways in one
-        // look, three's and this, they differ by at most 2 in 255 at any point of the picture.)
-        const sky = await skyBox(this.renderer, bg);
-        // (whatever has put another sky up meanwhile keeps its own: only the stand-in is changed for this)
-        if (this.scene.background === this.background) this.scene.background = sky;
-        this.background = sky;
-      },
-      () => {},
-    );
-    if (LEAN) this.later = null;
+    sky.light.dispose();
+    this.background = sky.seen;
 
     this.scene.environment = this.envMap;
-    this.scene.environmentIntensity = 0.9;
+    this.scene.environmentIntensity = 0.58;
     this.scene.background = this.background;
-    this.scene.backgroundIntensity = 1.0;
+    this.scene.backgroundIntensity = this.skyGain;
     this.scene.fog = new THREE.FogExp2(this.fogColor.getHex(), AIR);
     (this.scene.fog as THREE.FogExp2).color.copy(this.fogColor);
 
     this.installFogChunks();
     this.makeGas();
     this.buildStars();
-    this.scene.add(this.fill);
+    this.scene.add(this.fill, this.bounce);
     this.setHour(1, 0);
 
     this.csm = new CSM({
@@ -386,6 +275,7 @@ export class Atmosphere {
       l.color.copy(this.sunColor);
       l.shadow.camera.layers.enable(2);
       l.shadow.normalBias = 0.035;
+      l.shadow.radius = i === 0 ? 1.65 : 1.15;
       SHADOW_FRUSTA.add(l.shadow.getFrustum());
       CASCADE_OF.set(l.shadow.getFrustum(), i);
     });
@@ -489,56 +379,6 @@ export class Atmosphere {
   }
 
   /** Brightest texel = sun. Also averages the horizon band for the fog colour. */
-  private analyseSky(tex: THREE.DataTexture) {
-    const { data, width, height } = tex.image as { data: Uint16Array | Float32Array; width: number; height: number };
-    const half = data instanceof Uint16Array;
-    const read = (i: number) => (half ? THREE.DataUtils.fromHalfFloat(data[i] as number) : (data[i] as number));
-    let best = -1;
-    let bx = 0;
-    let by = 0;
-    const horizon = new THREE.Color(0, 0, 0);
-    let hCount = 0;
-    for (let y = 0; y < height; y++) {
-      const v = 1 - (y + 0.5) / height;
-      const lat = (v - 0.5) * Math.PI;
-      for (let x = 0; x < width; x++) {
-        const i = (y * width + x) * 4;
-        const r = read(i), g = read(i + 1), b = read(i + 2);
-        const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-        if (lum > best) {
-          best = lum;
-          bx = x;
-          by = y;
-        }
-        if (lat > 0.01 && lat < 0.09 && lum < 4) {
-          horizon.r += r;
-          horizon.g += g;
-          horizon.b += b;
-          hCount++;
-        }
-      }
-    }
-    const u = (bx + 0.5) / width;
-    const v = 1 - (by + 0.5) / height;
-    const az = (u - 0.5) * Math.PI * 2;
-    const lat = (v - 0.5) * Math.PI;
-    this.sunDir.set(Math.cos(az) * Math.cos(lat), Math.sin(lat), Math.sin(az) * Math.cos(lat)).normalize();
-    if (hCount) this.fogColor.setRGB(horizon.r / hCount, horizon.g / hCount, horizon.b / hCount).multiplyScalar(0.92);
-  }
-
-  private clampSun(tex: THREE.DataTexture) {
-    const { data } = tex.image as { data: Uint16Array | Float32Array };
-    const half = data instanceof Uint16Array;
-    const MAX = 12;
-    for (let i = 0; i < data.length; i += 4) {
-      for (let c = 0; c < 3; c++) {
-        const v = half ? THREE.DataUtils.fromHalfFloat(data[i + c] as number) : (data[i + c] as number);
-        if (v > MAX) data[i + c] = half ? THREE.DataUtils.toHalfFloat(MAX) : MAX;
-      }
-    }
-    tex.needsUpdate = true;
-  }
-
   /**
    * Replaces three's distance fog with exponential height fog plus forward
    * in-scattering toward the sun (cheap aerial perspective).
@@ -576,7 +416,7 @@ export class Atmosphere {
     uniform float fogFar;
   #endif
   #define ATMO_SUN_DIR ${vec3(s.x, s.y, s.z)}
-  #define ATMO_SUN_COLOR ${vec3(sc.r * 1.15, sc.g * 1.05, sc.b * 0.85)}
+  #define ATMO_SUN_COLOR ${vec3(sc.r * 1.45, sc.g * 1.26, sc.b * 1.1)}
   #define ATMO_FALLOFF ${AIR_FALL}
   float atmoFogAmount( vec3 ro, vec3 rd, float dist ) {
     #ifdef FOG_EXP2
@@ -585,17 +425,15 @@ export class Atmosphere {
     #else
       float a = 1.0 / max( fogFar, 1.0 );
     #endif
-    float b = ATMO_FALLOFF;
-    float h = max( ro.y, -50.0 );
-    float k = rd.y * b;
-    float amount = abs( k ) > 1e-4
-      ? a * exp( -h * b ) * ( 1.0 - exp( -dist * k ) ) / k
-      : a * exp( -h * b ) * dist;
-    return 1.0 - exp( -max( amount, 0.0 ) );
+    // Thin air above the valley, a little blue even between high ridges.
+    float h = max(ro.y + 0.5 * dist * rd.y, -15.0);
+    float density = 0.18 + 0.82 * exp(-h * ATMO_FALLOFF);
+    float column = dist * (0.14 + 0.86 * smoothstep(35.0, 420.0, dist));
+    return 1.0 - exp(-a * density * column);
   }
   vec3 atmoFogColor( vec3 rd ) {
-    float sunAmt = pow( max( dot( rd, ATMO_SUN_DIR ), 0.0 ), 6.0 );
-    return mix( fogColor, fogColor * ATMO_SUN_COLOR * 1.6, sunAmt * 0.55 );
+    float mu = max(dot(rd, ATMO_SUN_DIR), 0.0);
+    return mix(fogColor, fogColor * ATMO_SUN_COLOR, mu * mu * mu * mu);
   }
 #endif`;
     THREE.ShaderChunk.fog_fragment = /* glsl */ `
@@ -611,7 +449,8 @@ export class Atmosphere {
       float drawFar = projectionMatrix[ 3 ][ 2 ] / ( projectionMatrix[ 2 ][ 2 ] + 1.0 );
       fogAmt = max( fogAmt, smoothstep( drawFar * 0.72, drawFar * 0.97, fogDist ) );
     }
-    gl_FragColor.rgb = mix( gl_FragColor.rgb, atmoFogColor( fogDir ), fogAmt );
+    vec3 extinction = fogAmt + fogAmt * (1.0 - fogAmt) * vec3(-0.13, 0.0, 0.16);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, atmoFogColor(fogDir), extinction);
   }
 #endif`;
   }
@@ -639,6 +478,7 @@ export class Atmosphere {
       csmHook.call(mat, shader, r);
       // (the hour, for whatever a patch writes into the shader that is light of its own)
       shader.uniforms.uDaylight = this.daylight;
+      Object.assign(shader.uniforms, lampUniforms);
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uDaylight;');
       patch?.(shader);
       antiFirefly(shader);
@@ -668,7 +508,7 @@ export class Atmosphere {
     h.sun = L(NIGHT.sun, 1, light) * (1 - 0.4 * low);
     h.sky = L(NIGHT.sky, 1, light);
     // (the sky goes sooner than the ground does: a bright noon sky over dim ground is no evening)
-    h.back = L(NIGHT.back, 1, Math.pow(light, 2.4));
+    h.back = L(NIGHT.back, this.skyGain, Math.pow(light, 2.4));
     this.low = low;
     this.daylight.value = L(NIGHT.amb, 1, light);
     this.sunTint.copy(MOON).lerp(this.sunColor, light).lerp(LOW_SUN, low * 0.75);
@@ -687,7 +527,8 @@ export class Atmosphere {
       sky *= this.cover[k].sky;
     }
     this.sunNow = this.sunIntensity * sun;
-    this.skyNow = 0.9 * sky;
+    this.skyNow = (0.58 + 0.24 * this.night) * sky;
+    this.bounce.intensity = 0.26 * sky * (1 - this.night);
     for (const l of this.csm.lights) {
       l.intensity = this.sunNow;
       l.color.copy(this.sunTint);

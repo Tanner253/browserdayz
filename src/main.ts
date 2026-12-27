@@ -8,6 +8,7 @@ import './ui/hud.css';
 import * as THREE from 'three';
 import { Renderer } from './core/renderer';
 import { assets } from './core/assets';
+import { QUICK } from './core/quick';
 import { Strips } from './core/strips';
 import { physics } from './core/physics';
 import { nearArena } from '../arena/rules';
@@ -33,6 +34,7 @@ import { caveLootPoints, inCave } from './world/caves-carved';
 import { PassCaves } from './world/caves';
 import { RockField } from './world/rock-field';
 import { CANYON_ROCK_TINT } from './world/ground';
+import { Strewn } from './world/strewn';
 import { outcropPieces } from './world/outcrops';
 import { passPlan } from './world/worldgen';
 import { loadWorld, mapFrom } from './world/load-world';
@@ -318,6 +320,9 @@ async function boot() {
   await veg.build(r.renderer, r.scene);
   const grass = new Grass(terrain, atmo, world.surface, world.reeds);
   grass.build(r.scene);
+  // (stones, bushes and sticks over the ground: src/world/strewn.ts)
+  const strewn = new Strewn(atmo, terrain, world);
+  void strewn.build(r.scene).then(() => r.ready(strewn.group)).catch((e) => console.error('strewn', e));
 
   stage('game');
   const game = new Game({ r, world, atmo, terrain, veg, grass, buildings });
@@ -329,6 +334,7 @@ async function boot() {
   if (kalatRuins) game.beside.push((_dt, eye) => zona() && kalatRuins.update(eye));
   game.beside.push((_dt, eye) => zona() && caves.update(eye));
   game.beside.push((_dt, eye) => zona() && outcrops.update(eye));
+  game.beside.push((_dt, eye, camera) => zona() && strewn.update(eye, camera));
   game.darkBeside.push((x, y, z) => caves.dark(x, y, z));
   game.beside.push((dt, eye, camera) => zona() && sea.update(dt, eye, camera));
   if (waters) {
@@ -351,11 +357,11 @@ async function boot() {
     void doorOver(game.modes.mode);
   });
   stage('last files');
-  await assets.idle();
+  if (!QUICK) await assets.idle();
   // warm up shader programs before revealing the world
   stage('shaders');
-  await r.compileSoftly(null);
-  await r.settle();
+  if (!QUICK) await r.compileSoftly(null);
+  if (!QUICK) await r.settle();
   // (the models are let go once the guns are built too: Game.loaded)
   // (development builds only, for the tests and the console: in a player's page it is a trap, see src/net/bait.ts)
   if (!BAITED) (window as unknown as Record<string, unknown>).__game = game;
