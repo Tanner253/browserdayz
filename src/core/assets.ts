@@ -92,6 +92,8 @@ const PHONE_FAR = { colour: 256, other: 128 };
  * the card.
  */
 const DESK = !TOUCH;
+// (which build this is: vite.config.ts. Said here too, as the server is type-checked without the page's own words)
+declare const __BUILT__: string;
 const DESK_CAP = { colour: 512, other: 256 };
 // (back to 1024 and 512, 2026-10-26, when things lying on the ground were drawn black at 2048: that was not the size but
 // paints copied while sharp, see `stoodFor`, mended 2026-11-11. The frame was lighter at 1024 too)
@@ -637,6 +639,35 @@ export class Assets {
     // siight in game too harshly")
     if (this.packed && !this.kept.has(url) && !/holo_sight/.test(url) && this.versions[packed]) return packed;
     return this.versions[`${dir}${name}`] ? `${dir}${name}` : url;
+  }
+
+  /**
+   * The menu's files asked for from the first second, in the order the start comes to want them (first-files.json, made
+   * by scripts/first-files.mjs): each was sent for only when the building got to it, and on a 50 megabit line that line
+   * stood idle for half of the start (2026-12-27). What asks for a file later finds it in the browser's cache, or on its
+   * way. Not on a phone, whose files are others; and once a visitor has had them, not again until the next release.
+   */
+  async ahead() {
+    if (!DESK || !import.meta.env.PROD || !this.packed || this.allSharp || this.whole) return;
+    try {
+      if (localStorage.getItem('zona.first') === __BUILT__) return;
+    } catch {
+      return;
+    }
+    const files = [...(await import('./first-files.json')).default], one = async () => {
+      for (let rel = files.shift(); rel; rel = files.shift()) {
+        // ('!': as it was made, none of the copies a computer has of the rest: see `keepPictures`)
+        const at = rel[0] === '!' ? rel.slice(1) : this.leanOf(rel);
+        if (!this.versions[at]) continue;
+        await fetch(this.url(at), { priority: 'low' }).then(async (r) => (this.received += (await r.arrayBuffer()).byteLength)).catch(() => {});
+      }
+    };
+    await Promise.all(Array.from({ length: 12 }, one));
+    try {
+      localStorage.setItem('zona.first', __BUILT__);
+    } catch {
+      /* (a browser that keeps nothing asks again: they are in its cache) */
+    }
   }
 
   /** a model whose pictures are read again after they have been drawn with (one that is repainted for another thing made of it): they are not let go of */

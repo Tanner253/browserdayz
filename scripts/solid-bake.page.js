@@ -8,6 +8,10 @@ const { RockRef } = await import('/src/world/felling.ts');
 const { wallsPrint } = await import('/src/sim/walls-print.ts');
 
 for (const f of RockField.made) f.solidAll();
+// (and what the game sets out behind the menu, and makes solid only when somebody is near: src/core/solid-later.ts)
+await __game.s.veg.rest;
+physics.later.about(0, 0, Infinity);
+if (physics.later.left) throw new Error(`${physics.later.left} solid things are not made`);
 const R = physics.R, T = R.ShapeType;
 const SURFACES = ['grass', 'dirt', 'gravel', 'rock', 'wood', 'metal', 'concrete', 'asphalt', 'flesh', 'foliage', 'glass', 'plaster', 'cloth'];
 const KIND = { cuboid: 0, ball: 1, capsule: 2, cylinder: 3, trimesh: 4, convex: 5, cone: 6 };
