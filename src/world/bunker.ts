@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { physics, GLASS_GROUPS } from '../core/physics';
 import { assets } from '../core/assets';
 import { audio } from '../core/audio';
+import { restWhileHidden } from '../core/tiny';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { ranked, type Atmosphere } from './atmosphere';
 import { dressLevel } from './bunker-dress';
@@ -880,6 +881,7 @@ export class BunkerSite {
     // own, drawn only with the eye on it, and burning in patches (see inPatches in src/sim/bunker.ts).
     for (let level = 2; level <= LEVELS.last; level++) {
       const deep = Object.assign(new THREE.Group(), { name: `bunker level ${level}`, visible: false });
+      restWhileHidden(deep);
       group.add(deep);
       into = deep;
       this.deep.set(level, deep);
@@ -892,6 +894,7 @@ export class BunkerSite {
     // ---- and round the first level its wings: a plan of their own on the same floor (src/sim/bunker-wings.ts)
     {
       const wings = Object.assign(new THREE.Group(), { name: 'bunker wings', visible: false });
+      restWhileHidden(wings);
       group.add(wings);
       into = wings;
       this.wings = wings;
