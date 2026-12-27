@@ -5,15 +5,10 @@ import {
   EffectPass,
   type Pass,
   BloomEffect,
-  ToneMappingEffect,
-  ToneMappingMode,
-  VignetteEffect,
-  HueSaturationEffect,
-  BrightnessContrastEffect,
   ChromaticAberrationEffect,
-  NoiseEffect,
-  BlendFunction,
 } from 'postprocessing';
+import { Upscale } from './upscale';
+import { Film } from '../world/daylight';
 import { N8AOPostPass } from 'n8ao';
 import { breathe } from './breathe';
 import { oneDraw } from './one-draw';
@@ -23,12 +18,10 @@ import { Shaders, type Program } from './shaders';
 
 lightsOnlyWhereTheyReach();
 
-/** a part of a thing to be drawn once ahead of its being shown, as the world is lit or the other way, and what that is a first drawing with */
-interface Ahead { o: THREE.Object3D; lit: boolean | null; keys: string[]; low: boolean; tries?: number }
+/** a part of a thing to be drawn once ahead of its being shown, and what that is a first drawing with */
+interface Ahead { o: THREE.Object3D; keys: string[]; tries?: number }
 /** how many frames a thing to be drawn ahead waits on its shaders being made before it is drawn whatever (see drawOnce) */
 const AHEAD_TRIES = 240;
-/** what is got ready for later (the other lighting): this long between one piece of it and the next, ms */
-const LATER_APART = 120;
 /** how many parts of the world are drawn ahead at a time while the game loads (see Renderer.drawWorldAhead) */
 const WORLD_AHEAD = 48;
 /** the layer a thing is on while it is drawn ahead (see Renderer.drawAhead): nothing else is on it */
@@ -57,7 +50,7 @@ function nearestOf(m: THREE.Mesh, eye: THREE.Vector3): number {
   const s = own !== undefined ? (m as unknown as { boundingSphere: THREE.Sphere }).boundingSphere : (m.geometry.boundingSphere ?? (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere!));
   return Math.max(0, _near.copy(s.center).applyMatrix4(m.matrixWorld).distanceTo(eye) - s.radius * m.matrixWorld.getMaxScaleOnAxis());
 }
-/** development: parts of getting a thing ready left out, to see what each costs (?try=noother,noahead,nolook) */
+/** development: parts of getting a thing ready left out, to see what each costs (?try=noahead,nolook) */
 const TRY = new Set((import.meta.env.DEV && typeof location !== 'undefined' ? new URLSearchParams(location.search).get('try') ?? '' : '').split(','));
 
 const shapes = new WeakMap<THREE.BufferGeometry, string>();
@@ -178,10 +171,8 @@ export class Renderer {
   readonly shaders: Shaders;
   composer!: EffectComposer;
   ao!: N8AOPostPass;
-  vignette!: VignetteEffect;
   chroma!: ChromaticAberrationEffect;
-  grade!: HueSaturationEffect;
-  contrast!: BrightnessContrastEffect;
+  grade!: Film;
   bloom!: BloomEffect;
   quality: QualitySettings;
   private vmPass!: RenderPass;
@@ -263,6 +254,9 @@ export class Renderer {
     return this.renderer.capabilities.getMaxAnisotropy();
   }
 
+  private finish!: EffectPass;
+  private up = new Upscale();
+
   private buildComposer() {
     const q = this.quality;
     this.composer = new EffectComposer(this.renderer, {
@@ -303,24 +297,17 @@ export class Renderer {
     this.composer.addPass(this.vmPass);
 
     this.bloom = new BloomEffect({
-      intensity: 0.5,
-      luminanceThreshold: 1.35,
-      luminanceSmoothing: 0.35,
+      intensity: 0.065,
+      luminanceThreshold: 2.4,
+      luminanceSmoothing: 0.4,
       mipmapBlur: true,
       radius: 0.72,
     });
     this.chroma = new ChromaticAberrationEffect({ offset: new THREE.Vector2(0, 0), radialModulation: true, modulationOffset: 0.3 });
-    this.grade = new HueSaturationEffect({ saturation: -0.08, hue: 0 });
-    this.contrast = new BrightnessContrastEffect({ contrast: 0.06, brightness: 0 });
-    this.vignette = new VignetteEffect({ offset: 0.32, darkness: 0.42 });
-    const grain = new NoiseEffect({ blendFunction: BlendFunction.OVERLAY, premultiply: false });
-    grain.blendMode.opacity.value = 0.045;
-    const tone = new ToneMappingEffect({ mode: ToneMappingMode.AGX });
-
-    // (One pass, not two, the library putting the colour fringe first as it did: the second read and wrote the whole
-    // picture again for nothing. The same picture to the last bit; 1.4 to 1.75 ms of the card's frame at 1800x1350, the
-    // crossroads and the hospital's street, 2026-10-15: assets-src/_wf/me/post-merge-ab.js.)
-    this.composer.addPass(new EffectPass(this.camera, this.bloom, this.chroma, tone, this.grade, this.contrast, this.vignette, grain));
+    this.grade = new Film();
+    this.finish = new EffectPass(this.camera, this.bloom, this.chroma, this.grade);
+    this.composer.addPass(this.finish);
+    this.composer.addPass(this.up);
   }
 
   /** a pass laid over the finished picture of the world, before the gun is drawn (the gas: src/world/gas-pass.ts) */
@@ -341,7 +328,9 @@ export class Renderer {
     const w = window.innerWidth;
     const h = window.innerHeight;
     // the screen's own pixels times the share the player chose: never changed behind their back
-    const pr = Math.min(window.devicePixelRatio, 2) * this.quality.renderScale;
+    // (`renderScale` is the world's share of it: the canvas is always the screen's own size, and a world drawn smaller is
+    // brought up to it, along its edges, by src/core/upscale.ts)
+    const own = Math.min(window.devicePixelRatio, 2), pr = own * this.quality.renderScale;
     // The shading of corners is worked out at half the picture's size each way, and spread back over it by depth,
     // once the picture is a big one (2026-10-12). It looks, for each point, at eight places within a metre and a
     // half of it, and for whatever is near the eye those are spread over half the screen: at 5120x1440 it was 6 to
@@ -352,9 +341,18 @@ export class Renderer {
     // it costs little and half of it is coarse.
     const half = this.quality.aoHalfRes || w * h * pr * pr > AO_WHOLE_UP_TO;
     if (this.ao.configuration.halfRes !== half) this.ao.configuration.halfRes = half;
-    this.renderer.setPixelRatio(pr);
+    this.renderer.setPixelRatio(own);
     this.renderer.setSize(w, h, false);
     this.composer.setSize(w, h, false);
+    const less = this.quality.renderScale < 0.995;
+    this.up.enabled = this.up.renderToScreen = less;
+    this.finish.renderToScreen = !less;
+    if (less) {
+      const dw = Math.max(1, Math.round(w * pr)), dh = Math.max(1, Math.round(h * pr));
+      this.composer.inputBuffer.setSize(dw, dh);
+      this.composer.outputBuffer.setSize(dw, dh);
+      for (const pass of this.composer.passes) pass.setSize(dw, dh);
+    }
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.vmCamera.aspect = w / h;
@@ -374,20 +372,8 @@ export class Renderer {
     this.renderer.setRenderTarget(prev);
   }
 
-  /**
-   * How the world is lit: with the lamps' real lights in it, or without (see Lamps); and a way to have it lit
-   * either way for a moment, with the way back. A shader is written for the lights there are; a thing got ready
-   * under the one lighting only was a freeze the first time it was drawn under the other. Measured 2026-10-12,
-   * with a jeep, a pack and three bodies in sight that had come since the game loaded: 4.6 seconds in which
-   * nothing moved, the first time the player switched on the lamp on their own gun; and four more at nightfall,
-   * for what was in sight then.
-   */
-  lighting: { lit(): boolean; as(lit: boolean): () => void } | null = null;
   /** shaders that are kept whatever becomes of the things first drawn with them (see `keep`) */
   private kept = new Set<Program>();
-  /** how many things are being got ready to be shown just now: what is for later waits on them */
-  private readying = 0;
-
   /**
    * A thing that has just come is got ready to be drawn in the world, and this is over when it is. The thing is
    * put into the world after: its first frame then costs what any other does. Four things are done ahead that
@@ -398,10 +384,6 @@ export class Renderer {
    *   - each shader is looked over (see `lookOver`);
    *   - its pictures are put on the card, one to a frame's spare time (see `send`);
    *   - and each part is drawn once, off the picture (see `drawAhead`).
-   * That is for the world as it is lit now. The same is then done for the other lighting, behind everything else
-   * and a little at a time (see `workLater`): nobody waits for that.
-   */
-  /**
    * @param shown only what is shown now: for a thing made again whenever what is shown of it changes (another player's gun, made for what is fitted to it: every part it could take hangs on it, put away)
    * @param pictures its pictures put on the card and each part drawn ahead too; else its shaders alone (for what is only
    *   made ready for the day it is shown, and readied in full then)
@@ -415,51 +397,32 @@ export class Renderer {
         if (d.isMesh || d.isPoints || d.isLine || d.isSprite) drawn.push(c);
       });
     }
-    this.readying++;
-    try {
-      const { programs, entries } = await this.write(drawn, null);
-      // (as long as the card takes, within reason: given up at six seconds, a thing came into sight with its shaders
-      // still being made and the frame waited on the card, 0.5 to 1.2 s near the gun racks, 2026-10-18)
-      await made(programs, 60_000);
-      if (!TRY.has('nolook')) await this.lookOver(programs);
-      if (pictures) for (const o of list) await this.send(o, shown);
-      if (pictures && !TRY.has('noahead')) await this.drawAhead(entries);
-    } finally {
-      this.readying--;
-    }
-    if (this.lighting && !TRY.has('noother')) {
-      this.later.push({ drawn, lit: !this.lighting.lit(), pictures });
-      void this.workLater();
-    }
+    const { programs, entries } = await this.write(drawn);
+    // (as long as the card takes, within reason: given up at six seconds, a thing came into sight with its shaders
+    // still being made and the frame waited on the card, 0.5 to 1.2 s near the gun racks, 2026-10-18)
+    await made(programs, 60_000);
+    if (!TRY.has('nolook')) await this.lookOver(programs);
+    if (pictures) for (const o of list) await this.send(o, shown);
+    if (pictures && !TRY.has('noahead')) await this.drawAhead(entries);
   }
 
   /**
-   * The shaders of these parts written, as the world is lit (null) or as it would be lit the other way; and what
-   * there then is to draw ahead with them.
-   * @param slowly for later: a shader newly asked for is not followed at once by another
+   * The shaders of these parts written; and what there then is to draw ahead with them.
    */
-  private async write(drawn: THREE.Object3D[], lit: boolean | null, slowly = false) {
+  private async write(drawn: THREE.Object3D[]) {
     const programs = new Set<Program>(), entries: Ahead[] = [];
     // (the one part and nothing under it: each is come to in its turn)
     const only = (o: THREE.Object3D) => ({ traverse: (f: (x: THREE.Object3D) => void) => f(o), traverseVisible: (f: (x: THREE.Object3D) => void) => f(o) }) as unknown as THREE.Object3D;
-    const count = () => (this.renderer.info.programs as unknown[] | null)?.length ?? 0;
-    this.known(drawn, lit);
     for (const o of drawn) {
       await breathe();
-      const had = count();
-      const back = lit === null ? null : (this.lighting?.as(lit) ?? null);
       const prev = this.renderer.getRenderTarget();
       this.renderer.setRenderTarget(this.composer.inputBuffer);
       const ps = programsOf(this.renderer, this.renderer.compile(only(o), this.camera, this.scene) as unknown as Set<THREE.Material>);
       this.renderer.setRenderTarget(prev);
-      back?.();
       const shape = shapeOf(o);
       const keys = ps.map((p) => `${p.id}|${shape}`);
       for (const p of ps) programs.add(p);
-      if (keys.some((k) => !this.drawnWith.has(k))) entries.push({ o, lit, keys, low: slowly });
-      // (A shader newly asked for is the card's one thread busy for a moment, before its workers have it: two
-      // asked for on each other's heels are a frame half as long again. For later, they are asked for apart.)
-      if (slowly && count() > had) await new Promise((r) => setTimeout(r, LATER_APART));
+      if (keys.some((k) => !this.drawnWith.has(k))) entries.push({ o, keys });
     }
     // (The library throws a shader away when the last thing drawn with it is: the last of the infected of a kind
     // to be cleared off, somebody who left; and the next of them was a shader made in the frame again. Counted
@@ -472,145 +435,9 @@ export class Renderer {
     return { programs, entries };
   }
 
-  private later: { drawn: THREE.Object3D[]; lit: boolean; pictures: boolean }[] = [];
-  private working = false;
-  /**
-   * What has been got ready for the world as it is lit is got ready for the other lighting as well: when nothing
-   * is waiting to be shown, one part at a time, the shaders asked for well apart, and each part drawn ahead a
-   * tenth of a second after the last. Done with the rest, in the moment a thing came, it was all of it twice over
-   * at the busiest time there is (coming into the game, with every kind of thing arriving at once): counted over
-   * the first forty seconds of a session, four times the frames over a thirtieth of a second.
-   */
-  private async workLater() {
-    if (this.working) return;
-    this.working = true;
-    try {
-      for (let job; (job = this.later.shift()); ) {
-        this.laterNow = job.lit;
-        // (Behind what somebody waits to be shown, but not for ever: online something is always arriving, and the
-        // other lighting's shaders went unmade for minutes, to be made all at once, the whole world standing still,
-        // the first time a lamp came on: 5 to 7 seconds measured, passing a cellar's bulbs by day.)
-        const since = performance.now();
-        while (this.readying > 0 && !this.rushing && performance.now() - since < 1500) await new Promise((r) => setTimeout(r, LATER_APART));
-        const { programs, entries } = await this.write(job.drawn, job.lit, !this.rushing);
-        await made(programs);
-        if (!TRY.has('nolook')) await this.lookOver(programs);
-        if (job.pictures && !TRY.has('noahead')) await this.drawAhead(this.rushing ? entries.map((e) => ({ ...e, low: false })) : entries);
-      }
-    } finally {
-      this.working = false;
-      this.laterNow = null;
-      this.rushing = false;
-    }
-  }
-  /** the lighting the job in hand is being got ready for (null: none in hand) */
-  private laterNow: boolean | null = null;
-  /** what is waiting for the other lighting is being got ready at once (see `readyToLight`) */
-  private rushing = false;
-
-  /**
-   * Whether the world can be drawn lit so (the lamps' real lights in it or not) without a shader being made in the
-   * frame: nothing that has come is still waiting to be got ready for that lighting. If something is, it is got
-   * ready now, ahead of everything and no longer spaced out, and the answer is yes when it is. (Lamps.update holds
-   * the real lights back until then: a lamp's light falls on things a moment late, where the world stood still.)
-   */
-  readyToLight(lit: boolean): boolean {
-    // (the world as it stood at the start, still being got ready for it behind the menu: see `warming`)
-    if (this.lighting && this.otherAt === lit) return false;
-    if (!this.lighting) return true;
-    // (And what is being got ready this moment for the lighting there is: put into the world when it is, and drawn
-    // under this one then. What you held, wore and had slung, 2026-10-18: ten shaders in a row, 0.6 to 1.2 s each.)
-    const coming = this.readying > 0 && this.lighting.lit() !== lit;
-    // (once what was coming has come, the world is looked over again: see `sweep`)
-    if (!(coming && this.sweepFor === lit && this.swept) && this.sweep(lit) && !coming) {
-      this.heldSince = 0;
-      this.sweepFor = null;
-      return true;
-    }
-    // (from when they were first held back for this lighting: let in regardless, they are held afresh the other way)
-    if (this.heldFor !== lit || !this.heldSince) this.heldSince = performance.now();
-    this.heldFor = lit;
-    // (and what is waiting to be got ready for it is got on with at once, as well: see workLater)
-    if (this.laterNow === lit || this.later.some((j) => j.lit === lit)) {
-      this.rushing = true;
-      void this.workLater();
-    }
-    return false;
-  }
-  /** these, and all under them, are being got ready for this lighting (null: as it is lit now): known so for `sweep` */
-  private known(list: THREE.Object3D[], lit: boolean | null) {
-    const which = lit ?? this.lighting?.lit();
-    if (which === undefined) return;
-    const known = this.kinds[+which];
-    for (const top of list)
-      top.traverse((o) => {
-        const k = kindOf(o);
-        if (k) known.add(k);
-      });
-  }
-  /** since when the lamps have been held back for what is still being got ready for their lighting (0: they are not), and for which */
-  private heldSince = 0;
-  private heldFor = false;
-  /** the kinds of part (see kindOf) with a shader for each lighting, as far as is known here: [unlit, lit] */
-  private kinds = [new Set<string>(), new Set<string>()];
-  /** the lighting the lamps' sweep is for (null: none), the number of its pass, and whether that pass is over */
-  private sweepFor: boolean | null = null;
-  private sweepN = 0;
-  private swept = false;
-
-  /**
-   * The lamps are to come on or go off: every part in the world, drawn now or not, of a kind with no shader for that
-   * lighting has one asked for (a few parts a frame, made by the card's own workers) and looked over, and the lamps
-   * wait for it (`warming`); then the world is looked over again for what came meanwhile. They waited on what had come being
-   * got ready for the other lighting a part a frame, well apart: 235 of those were waiting fifteen seconds after
-   * coming in, the lamps were let in after their two and a half seconds, and what was left was made in the one frame,
-   * the whole game standing still: your own body, what you held, loot as it lay (2026-10-18, five seconds; a
-   * flashlight on the ground 3.7 s alone).
-   * @returns whether nothing is wanting
-   */
-  private sweep(lit: boolean): boolean {
-    if (this.sweepFor === lit && !this.swept) return false;
-    this.sweepFor = lit;
-    const known = this.kinds[+lit], fresh: THREE.Object3D[] = [];
-    this.scene.traverse((o) => {
-      const k = kindOf(o);
-      if (k && !known.has(k)) {
-        known.add(k);
-        fresh.push(o);
-      }
-    });
-    if (!fresh.length || !this.lighting) return (this.swept = true);
-    this.swept = false;
-    const n = ++this.sweepN, lighting = this.lighting;
-    // (a few parts at a time, in each frame's spare time: asked for in one frame, the first sweep's 500 were 0.4 s of
-    // it; a part at a time, eight seconds, the library going through the whole world for its lights at each)
-    void (async () => {
-      const ps: Program[] = [];
-      for (let i = 0; i < fresh.length; i += 8) {
-        await breathe();
-        const some = fresh.slice(i, i + 8), back = lighting.as(lit), prev = this.renderer.getRenderTarget();
-        this.renderer.setRenderTarget(this.composer.inputBuffer);
-        try {
-          const one = { traverse: (f: (x: THREE.Object3D) => void) => some.forEach(f), traverseVisible: (f: (x: THREE.Object3D) => void) => some.forEach(f) } as unknown as THREE.Object3D;
-          ps.push(...programsOf(this.renderer, this.renderer.compile(one, this.camera, this.scene) as unknown as Set<THREE.Material>));
-        } finally {
-          this.renderer.setRenderTarget(prev);
-          back();
-        }
-      }
-      await made(ps);
-      await this.lookOver(ps);
-    })().finally(() => {
-      if (this.sweepN === n) this.swept = true;
-    });
-    return false;
-  }
-
   /** what has been drawn with already: a shader, and the kind of shape it was drawn with (see `drawAhead`) */
   private drawnWith = new Set<string>();
   private aheadQueue: (Ahead & { job: { left: number; done: () => void } })[] = [];
-  private aheadLow: (Ahead & { job: { left: number; done: () => void } })[] = [];
-  private aheadLowAt = 0;
   private aheadTarget: THREE.WebGLRenderTarget | null = null;
   private drawingAhead = false;
 
@@ -624,12 +451,10 @@ export class Renderer {
    * the world (the player's own gun lamp switched on, by day) was 640 to 700 ms, none of it the game's; with the
    * world drawn once off the picture before, under that lighting, into four pixels, it was 15 to 17, a frame like
    * any other. So: four pixels of the same kind as the game's own picture, and each new thing drawn into them
-   * once under each lighting before it is ever shown.
+   * once before it is ever shown.
    *
    * It is drawn from inside the game's own drawing of the world, when that is done (`scene.onAfterRender`): the
-   * library then keeps what it knows of the lights for this drawing apart from what it knows for the game's, and
-   * the lamps can be put in or taken out for it without every material in sight being looked up afresh in the
-   * frame after.
+   * library then keeps what it knows of the lights for this drawing apart from what it knows for the game's.
    */
   private drawAhead(entries: Ahead[]): Promise<void> {
     const fresh = entries.filter((e) => e.keys.some((k) => !this.drawnWith.has(k)));
@@ -638,7 +463,7 @@ export class Renderer {
     this.scene.onAfterRender = this.aheadSlice;
     return new Promise<void>((done) => {
       const job = { left: fresh.length, done };
-      for (const e of fresh) (e.low ? this.aheadLow : this.aheadQueue).push({ ...e, job });
+      for (const e of fresh) this.aheadQueue.push({ ...e, job });
       // (before the game's first frame there is none to wait for: drawn in its first ones)
       if (!this.shaders.frames) return done();
       // (and never waited on for long, if frames are not coming: it is drawn when they do)
@@ -647,13 +472,10 @@ export class Renderer {
   }
 
   private aheadSlice = () => {
-    if (this.drawingAhead || (!this.aheadQueue.length && !this.aheadLow.length)) return;
+    if (this.drawingAhead || !this.aheadQueue.length) return;
     // (in the game's own frame, and not in some other drawing of the world)
     if (this.renderer.getRenderTarget() !== this.composer.inputBuffer) return;
-    // (what somebody is waiting to be shown first; what is for the other lighting after, and well apart)
-    const now = performance.now();
-    const from = this.aheadQueue.length ? this.aheadQueue : now - this.aheadLowAt >= LATER_APART ? this.aheadLow : null;
-    if (!from) return;
+    const from = this.aheadQueue;
     for (let skipped = 0; skipped < 400; skipped++) {
       const e = from.shift();
       if (!e) return;
@@ -664,7 +486,7 @@ export class Renderer {
         try {
           // (never drawn with a shader still being made, however long it waits: drawn so after AHEAD_TRIES, the frame
           // waited on the card for it)
-          drawn = this.drawOnce([e.o], e.lit, false, true);
+          drawn = this.drawOnce([e.o], true);
           if (import.meta.env.DEV && !drawn && e.tries === AHEAD_TRIES) console.warn('ahead: still waiting for a shader after', AHEAD_TRIES, 'tries');
         } finally {
           this.drawingAhead = false;
@@ -676,7 +498,6 @@ export class Renderer {
           return;
         }
         for (const k of e.keys) this.drawnWith.add(k);
-        if (e.low) this.aheadLowAt = now;
       }
       if (--e.job.left === 0) e.job.done();
       if (fresh) return;
@@ -684,12 +505,12 @@ export class Renderer {
   };
 
   /**
-   * These, drawn once into four pixels that are never shown: as the world is lit (null), or lit as asked.
+   * These, drawn once into four pixels that are never shown.
    * @param ifMade only if every shader it would be drawn with is made, as it would be drawn (they are asked for if
    *   not): false if one is not, and nothing drawn. One not made was made there and then, the frame waiting the
    *   whole of it: a second, flying past a shotgun lying in the grass (2026-10-15).
    */
-  private drawOnce(list: THREE.Object3D[], lit: boolean | null, all = false, ifMade = false): boolean {
+  private drawOnce(list: THREE.Object3D[], ifMade = false): boolean {
     const R = this.renderer, scene = this.scene, cam = this.camera, inBuf = this.composer.inputBuffer;
     const target = (this.aheadTarget ??= new THREE.WebGLRenderTarget(4, 4, {
       samples: inBuf.samples,
@@ -700,66 +521,52 @@ export class Renderer {
     }));
     const undo: (() => void)[] = [];
     const lights: THREE.Object3D[] = [];
-    if (!all) {
-      for (const o of list) {
-        // shown, with all it hangs from; in the world, if it is not yet; on the one layer that is drawn; and not asked whether it is in sight
-        let top: THREE.Object3D = o;
-        for (let t: THREE.Object3D | null = o; t; t = t.parent) {
-          if (!t.visible) {
-            const hidden = t;
-            hidden.visible = true;
-            undo.push(() => (hidden.visible = false));
-          }
-          top = t;
+    for (const o of list) {
+      // shown, with all it hangs from; in the world, if it is not yet; on the one layer that is drawn; and not asked whether it is in sight
+      let top: THREE.Object3D = o;
+      for (let t: THREE.Object3D | null = o; t; t = t.parent) {
+        if (!t.visible) {
+          const hidden = t;
+          hidden.visible = true;
+          undo.push(() => (hidden.visible = false));
         }
-        if (top !== scene) {
-          const loose = top;
-          scene.add(loose);
-          loose.updateMatrixWorld(true);
-          undo.push(() => scene.remove(loose));
-        }
-        const mask = o.layers.mask, culled = o.frustumCulled;
-        o.layers.enable(AHEAD_LAYER);
-        o.frustumCulled = false;
-        undo.push(() => {
-          o.layers.mask = mask;
-          o.frustumCulled = culled;
-        });
-        const many = o as THREE.InstancedMesh;
-        if (many.isInstancedMesh && many.count === 0) {
-          many.count = 1;
-          undo.push(() => (many.count = 0));
-        }
+        top = t;
       }
-      // (every light there is counts for this drawing as it does for the game's: a shader is written for how many there are)
-      scene.traverse((o) => {
-        if (!(o as THREE.Light).isLight || o.layers.isEnabled(AHEAD_LAYER)) return;
-        o.layers.enable(AHEAD_LAYER);
-        lights.push(o);
+      if (top !== scene) {
+        const loose = top;
+        scene.add(loose);
+        loose.updateMatrixWorld(true);
+        undo.push(() => scene.remove(loose));
+      }
+      const mask = o.layers.mask, culled = o.frustumCulled;
+      o.layers.enable(AHEAD_LAYER);
+      o.frustumCulled = false;
+      undo.push(() => {
+        o.layers.mask = mask;
+        o.frustumCulled = culled;
       });
-    } else {
-      // (The whole world as it stands, whether or not it is in sight. Not what has nothing in it yet, a list of
-      // some furniture none of which is near: to draw one of each would be to put every picture in the game on
-      // the card at once, which is what the game was changed not to do.)
-      scene.traverse((o) => {
-        if (!o.frustumCulled) return;
-        o.frustumCulled = false;
-        undo.push(() => (o.frustumCulled = true));
-      });
+      const many = o as THREE.InstancedMesh;
+      if (many.isInstancedMesh && many.count === 0) {
+        many.count = 1;
+        undo.push(() => (many.count = 0));
+      }
     }
+    // (every light there is counts for this drawing as it does for the game's: a shader is written for how many there are)
+    scene.traverse((o) => {
+      if (!(o as THREE.Light).isLight || o.layers.isEnabled(AHEAD_LAYER)) return;
+      o.layers.enable(AHEAD_LAYER);
+      lights.push(o);
+    });
     const prev = R.getRenderTarget(), layers = cam.layers.mask, auto = scene.matrixWorldAutoUpdate;
     const shadows = [R.shadowMap.autoUpdate, R.shadowMap.needsUpdate];
-    if (!all) {
-      cam.layers.set(AHEAD_LAYER);
-      // (Where everything is has just been worked out, for the frame this is in. And the sun's shadow maps are
-      // left as they are. Drawing the thing into them as well was tried, for the shaders shadows are drawn with:
-      // the three maps cleared and drawn whole again the frame after, every frame something was drawn ahead, and
-      // the frame the lamps are first lit in no shorter for it.)
-      scene.matrixWorldAutoUpdate = false;
-      R.shadowMap.autoUpdate = false;
-      R.shadowMap.needsUpdate = false;
-    }
-    const back = lit === null ? null : (this.lighting?.as(lit) ?? null);
+    cam.layers.set(AHEAD_LAYER);
+    // (Where everything is has just been worked out, for the frame this is in. And the sun's shadow maps are
+    // left as they are. Drawing the thing into them as well was tried, for the shaders shadows are drawn with:
+    // the three maps cleared and drawn whole again the frame after, every frame something was drawn ahead, and
+    // the frame the lamps are first lit in no shorter for it.)
+    scene.matrixWorldAutoUpdate = false;
+    R.shadowMap.autoUpdate = false;
+    R.shadowMap.needsUpdate = false;
     try {
       R.setRenderTarget(target);
       if (ifMade) {
@@ -769,7 +576,6 @@ export class Renderer {
       R.render(scene, cam);
     } finally {
       R.setRenderTarget(prev);
-      back?.();
       cam.layers.mask = layers;
       scene.matrixWorldAutoUpdate = auto;
       R.shadowMap.autoUpdate = shadows[0];
@@ -782,14 +588,12 @@ export class Renderer {
 
   /**
    * The world's shaders asked for a part of the scene at a time, a frame's spare time apart (with `extra`, things
-   * not in it): as the world is lit (null), or as it would be lit the other way. All in one, it was two to four
-   * seconds of a page that answered nothing.
+   * not in it). All in one, it was two to four seconds of a page that answered nothing.
    * @param fine one of each kind of thing at a time, not a whole branch of the scene: behind the menu, where a
    *   branch was a quarter to three quarters of a second of a menu that stood still
    */
-  async compileSoftly(lit: boolean | null, extra: THREE.Object3D[] = [], fine = false) {
+  async compileSoftly(extra: THREE.Object3D[] = [], fine = false) {
     const tops = [...this.scene.children, ...extra];
-    this.known(tops, lit);
     const only = (o: THREE.Object3D) => ({ traverse: (f: (x: THREE.Object3D) => void) => f(o), traverseVisible: (f: (x: THREE.Object3D) => void) => f(o) }) as unknown as THREE.Object3D;
     let parts = tops;
     const asked = new Set<Program>();
@@ -805,8 +609,7 @@ export class Renderer {
       parts = [...one.values()].map(only);
     }
     for (const o of parts) {
-      if (!this.rushing) await breathe();
-      const back = lit === null ? null : (this.lighting?.as(lit) ?? null);
+      await breathe();
       const prev = this.renderer.getRenderTarget();
       this.renderer.setRenderTarget(this.composer.inputBuffer);
       try {
@@ -814,7 +617,6 @@ export class Renderer {
         if (fine) for (const p of programsOf(this.renderer, ms)) if (!p.used) asked.add(p);
       } finally {
         this.renderer.setRenderTarget(prev);
-        back?.();
       }
       // (behind the menu, no more are asked for at once than the card's workers have in hand: what comes into sight
       // meanwhile has not all of them to wait for)
@@ -846,51 +648,12 @@ export class Renderer {
     }
   }
 
-  /** the lighting the world is being got ready for behind the menu, from the start (see `warmOther`) */
-  private otherAt: boolean | null = null;
   /**
-   * The world as it stood at the start is still being got ready for this lighting behind the menu: the lamps wait
-   * for it however long it takes (some seconds, once), and are not let in after their usual two and a half, when
-   * every shader of the world still to be made would be made in the one frame.
-   */
-  warming(lit: boolean) {
-    if (this.otherAt === lit) return true;
-    // (And while what is being got ready for the lighting there is, or the world swept for this one, is getting on: ten
-    // seconds at most from when they were first held. Let in after their two and a half regardless, the lamps had every
-    // shader still to be made made in one frame: at night in the village, 2026-10-17, nineteen of them, ten seconds in
-    // which nothing moved. See `readyToLight`.)
-    const now = performance.now();
-    return !!this.heldSince && now - this.heldSince < 10000 && (this.readying > 0 || (this.sweepFor === lit && !this.swept));
-  }
-  /**
-   * The world got ready for the lighting it is not lit by, behind the menu: its shaders were half of what a first
-   * visit waited for before the menu came (the owner, 2026-10-14: "the download and initial asset warming is taking
-   * too long causing bad UX"). Until it is done, a lamp's light is held back (see `readyToLight`).
-   * @param draw drawn once with each, off the picture, as well (not on a phone: see Game.init)
-   */
-  async warmOther(extra: THREE.Object3D[] = [], draw = true) {
-    if (!this.lighting) return;
-    const lit = !this.lighting.lit();
-    this.otherAt = lit;
-    try {
-      // (what is drawn ahead is what was there to be got ready: anything that comes the while is got ready as it comes)
-      const parts = this.worldParts();
-      await this.compileSoftly(lit, extra, true);
-      await this.settle();
-      if (draw) await this.drawWorldAhead(lit, 6, parts);
-    } finally {
-      this.otherAt = null;
-    }
-  }
-
-  /**
-   * The whole world as it stands drawn once off the picture (see `drawAhead` for why), as it is lit (null) or lit as
-   * asked: at the start, with the screen that says so up, and for the other lighting behind the menu. Each shader is
+   * The world as it stands drawn once off the picture (see `drawAhead` for why), behind the menu. Each shader is
    * looked over first, and the world is drawn so many parts at a time, a frame's spare time apart. (In one, it was
-   * one and a half seconds of a page that answered nothing; and what it costs was paid in the first frames of the
-   * menu for the one lighting, and in the frame the first lamp was lit for the other.)
+   * one and a half seconds of a page that answered nothing.)
    */
-  async drawWorldAhead(lit: boolean | null = null, per = WORLD_AHEAD, parts = this.worldParts()) {
+  async drawWorldAhead(per = WORLD_AHEAD, parts = this.worldParts()) {
     // (one of each kind of thing, and none whose shaders the frames have drawn with already: the whole world of them,
     // a few to a frame, was half a minute of a menu at a third of its frames, 2026-12-27)
     const kinds = new Set<string>();
@@ -899,13 +662,13 @@ export class Renderer {
       if (!k || kinds.has(k)) return false;
       kinds.add(k);
       const ps = programsOf(this.renderer, Array.isArray(m) ? m : [m]);
-      return lit !== null || !ps.length || ps.some((p) => !p.used);
+      return !ps.length || ps.some((p) => !p.used);
     });
     await this.lookOver([...((this.renderer.info.programs ?? []) as unknown as Program[])]);
     // (drawn so many at a time, each where it stands: at the start no frame has yet worked out where that is)
     this.scene.updateMatrixWorld();
     for (let i = 0; i < parts.length; i += per) {
-      if (!this.rushing) await breathe();
+      await breathe();
       // (what has left the world since it was counted is not put back into it to be drawn)
       const some = parts.slice(i, i + per).filter((o) => {
         for (let t: THREE.Object3D | null = o; t; t = t.parent) if (t === this.scene) return t.visible;
@@ -913,7 +676,7 @@ export class Renderer {
       });
       this.drawingAhead = true;
       try {
-        this.drawOnce(some, lit);
+        this.drawOnce(some);
       } finally {
         this.drawingAhead = false;
       }

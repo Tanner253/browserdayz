@@ -676,8 +676,8 @@ export const frameMethods = {
     // (and the blood: the colour goes out of the world as it is lost, and below what a head can work on the edges
     // of the picture close in and open again, slowly, as a pulse does)
     const grey = p.dead || !this.started ? 0 : greyOf(v.blood);
-    r.grade.saturation = -0.08 - grey * 0.82;
-    r.vignette.darkness = 0.42 + (this.weapons.aiming ? 0.12 : 0) + (v.health < 25 ? 0.25 : 0) + (p.faint ? 0.3 + 0.14 * Math.sin(now / 520) : grey * 0.1);
+    r.grade.saturation = -0.035 - grey * 0.865;
+    r.grade.darkness = 0.04 + (this.weapons.aiming ? 0.12 : 0) + (v.health < 25 ? 0.25 : 0) + (p.faint ? 0.3 + 0.14 * Math.sin(now / 520) : grey * 0.1);
     this.sayBlood();
     this.wince(dt);
 

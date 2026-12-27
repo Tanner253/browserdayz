@@ -94,7 +94,7 @@ export interface GarageHost {
   effects: Effects;
   input: Input;
   remotes: Map<number, RemotePlayer>;
-  /** a car has been made: its own paints are met under each lighting before the lamps are first lit (Renderer.ready) */
+  /** a car has been made: its own paints are got ready before it is seen (Renderer.ready) */
   ready?: (parts: THREE.Object3D[]) => void;
   online: () => boolean;
   /** something to tell the player, in the corner */

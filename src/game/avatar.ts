@@ -562,10 +562,8 @@ export class Avatar {
    */
   static onMade: (parts: THREE.Object3D[], kind: string) => Promise<void> = async () => {};
   /**
-   * Something has been put on a body (worn, slung, taken up): it is drawn from this frame, and got ready for the
-   * other lighting behind it, so that the lamps wait for it when they come on or go off (the game sets this:
-   * Renderer.ready). Nothing put on a body was: at the first lamp of a night your own arms, body, knife, lamp and
-   * sight had their shaders made in the one frame, 0.8 to 1.8 s each, six seconds in all (2026-10-18).
+   * Something has been put on a body (worn, slung, taken up): it is drawn from this frame, and its shaders and
+   * pictures got ready behind it (the game sets this: Renderer.ready).
    */
   static onDressed: (parts: THREE.Object3D[]) => void = () => {};
 

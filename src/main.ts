@@ -35,6 +35,7 @@ import { caveLootPoints, inCave } from './world/caves-carved';
 import { PassCaves } from './world/caves';
 import { RockField } from './world/rock-field';
 import { CANYON_ROCK_TINT } from './world/ground';
+import { Strewn } from './world/strewn';
 import { outcropPieces } from './world/outcrops';
 import { passPlan } from './world/worldgen';
 import { loadWorld, mapFrom } from './world/load-world';
@@ -323,6 +324,9 @@ async function boot() {
   await veg.build(r.renderer, r.scene);
   const grass = new Grass(terrain, atmo, world.surface, world.reeds);
   grass.build(r.scene);
+  // (stones, bushes and sticks over the ground: src/world/strewn.ts)
+  const strewn = new Strewn(atmo, terrain, world);
+  void strewn.build(r.scene).then(() => r.ready(strewn.group)).catch((e) => console.error('strewn', e));
 
   stage('game');
   const game = new Game({ r, world, atmo, terrain, veg, grass, buildings });
@@ -334,6 +338,7 @@ async function boot() {
   if (kalatRuins) game.beside.push((_dt, eye) => zona() && kalatRuins.update(eye));
   game.beside.push((_dt, eye) => zona() && caves.update(eye));
   game.beside.push((_dt, eye) => zona() && outcrops.update(eye));
+  game.beside.push((_dt, eye, camera) => zona() && strewn.update(eye, camera));
   game.darkBeside.push((x, y, z) => caves.dark(x, y, z));
   game.beside.push((dt, eye, camera) => zona() && sea.update(dt, eye, camera));
   if (waters) {

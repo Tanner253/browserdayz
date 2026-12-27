@@ -574,10 +574,6 @@ export class Game {
     this.effects.world(this.s.terrain, world);
     this.fires = new Fires(world, r.scene, this.effects, atmo);
     this.lamps = new Lamps(r.scene);
-    // (whatever is got ready after the game has loaded is got ready for the lamps lit and for the lamps out)
-    r.lighting = { lit: () => this.lamps.pool.visible, as: (lit) => this.lamps.as(lit) };
-    this.lamps.canLight = (lit) => r.readyToLight(lit);
-    this.lamps.held = (lit) => r.warming(lit);
     this.bunker = new BunkerSite(world, atmo, r.scene, this.s.terrain.lid, (o) => r.ready(o).then(() => r.send(o)));
     this.oldMine = new MineSite(atmo, r.scene);
     this.underground = new Underground({ place: () => this.bunker.place, floors: (eye) => this.bunker.floorsAt(eye), scene: r.scene, terrain: this.s.terrain, veg: this.s.veg, atmo, told: (floors) => {
@@ -680,7 +676,7 @@ export class Game {
       });
       return Promise.race([all, new Promise<void>((done) => setTimeout(done, first ? 8000 : 2000))]);
     };
-    // (and what is put on any body, for the other lighting: see Avatar.onDressed)
+    // (and what is put on any body: see Avatar.onDressed)
     // (a gun in the hands or slung is a copy with every part it could take put away on it: what is shown of it only, as
     // RemotePlayer.readyHeld readies it; readied whole here, each gun on anybody sent all its parts)
     Avatar.onDressed = (parts) => {
@@ -1045,13 +1041,6 @@ export class Game {
       if (m) await r.ready([m], false, false);
     };
     RemotePlayer.built = (id) => (this.weapons.unbuilt(id) ? this.weapons.need([id]) : null);
-    // (and beside them the world got ready for the lighting it is not lit by, the lamps' (Renderer.warmOther): part of
-    // what Deploy waits for, so that the card's last work on it is done in the menu and never in the game, where it
-    // was six seconds of a game that stood still, the first night)
-    // (Begun only when everything the loading screen waits for is done, at the end of `loaded` below, and the world is
-    // up: begun beside the guns and the range it was the page's thread shared three ways, for a thing nobody waits for,
-    // and the range was 34 s in coming where it is a few by itself; begun before the start's last look at the shaders
-    // (src/main.ts), that waited for these as well. Measured 2026-11-14.)
     // (and the bot check's range and figures, beside the guns: much of it is waiting on the card, which the guns' building on
     // the page goes on through)
     // (on a computer begun at once, as the guns are, above)
@@ -1174,14 +1163,13 @@ export class Game {
       });
     // Everything nobody waits for, begun once the menu is up and done a few milliseconds of a frame at a time: the
     // world's shaders, each drawn with once off the picture (see Renderer.drawAhead; not on a phone); the cars'; every
-    // other gun; any picture of a thing that is out of date; and the lamps' lighting, a lamp's light held back until
-    // it is ready (Renderer.readyToLight).
+    // other gun; and any picture of a thing that is out of date.
     this.gunsIn = new Promise<void>((done) => {
       this.buildRest = async () => {
         if (QUICK) return done();
         try {
-          await r.compileSoftly(null, [], true);
-          if (!TOUCH) await r.drawWorldAhead(null, 4);
+          await r.compileSoftly([], true);
+          if (!TOUCH) await r.drawWorldAhead(4);
           performance.mark('world got ready');
           await r.ready(this.garage.warmers());
           await this.weapons.needAll();
@@ -1192,7 +1180,6 @@ export class Game {
           console.error('what is built behind the menu', e);
         }
         done();
-        await r.warmOther(this.garage.warmers(), !TOUCH);
         performance.mark('rest done');
       };
     });
