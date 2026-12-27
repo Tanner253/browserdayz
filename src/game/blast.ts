@@ -328,10 +328,6 @@ export const AIR_AT = /* glsl */ `
     vec3 airDir = airRay / max( airFar, 1e-4 );
     float lost = atmoFogAmount( cameraPosition, airDir, airFar );
     vAir = vec4( atmoFogColor( airDir ) * lost, 1.0 - lost );
-    #ifdef GAS_ZONE
-      vec3 gasIs = gasAmount( cameraPosition, airDir, airFar );
-      vAir = vec4( vAir.rgb * ( 1.0 - gasIs.x ) + gasColor( airDir, gasIs.y, gasIs.z ) * gasIs.x, vAir.a * ( 1.0 - gasIs.x ) );
-    #endif
   }
   #else
     vAir = vec4( 0.0, 0.0, 0.0, 1.0 );

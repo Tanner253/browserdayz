@@ -513,10 +513,6 @@ function fragment(most: number, L: OceanLook) {
       vec3 rd = -V;
       float fogAmt = atmoFogAmount( cameraPosition, rd, dist );
       col = col * ( 1.0 - fogAmt ) + atmoFogColor( rd ) * fogAmt * a;
-      #ifdef GAS_ZONE
-        vec3 gasIs = gasAmount( cameraPosition, rd, dist );
-        col = col * ( 1.0 - gasIs.x ) + gasColor( rd, gasIs.y, gasIs.z ) * gasIs.x * a;
-      #endif
     #endif
     #ifdef SEA_SOLID
       a = 1.0;

@@ -202,7 +202,7 @@ reflectedLight.directSpecular = min(reflectedLight.directSpecular * 0.12, vec3(0
 reflectedLight.indirectSpecular *= 0.35;`,
           );
       },
-      `grass-${widthScale}`,
+      'grass',
     );
     return mat;
   }

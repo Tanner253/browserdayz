@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
+import { oneShaderBothSides } from './scripts/one-shader.ts';
 import { physicsWasm } from './scripts/physics-wasm.ts';
 
 /**
@@ -100,6 +101,7 @@ export default defineConfig({
   // (when this build of the site was made: the door says how long ago, "last updated 2 h ago", see src/ui/door.ts)
   define: { __BUILT__: JSON.stringify(new Date().toISOString()) },
   plugins: [
+    oneShaderBothSides(),
     // (the physics' engine shipped as a file of its own, not written into the script: cached compiled by the browser)
     physicsWasm(),
     assetVersions(),
@@ -199,5 +201,5 @@ export default defineConfig({
   // alone, the game had six things in it that an iPhone older than iOS 16.4 cannot read, and on one of those it
   // was a loading screen that never moved.)
   build: { target: ['es2022', 'safari15'], chunkSizeWarningLimit: 4000 },
-  optimizeDeps: { exclude: ['@dimforge/rapier3d-compat'] },
+  optimizeDeps: { exclude: ['@dimforge/rapier3d-compat'], rolldownOptions: { plugins: [oneShaderBothSides()] } },
 });

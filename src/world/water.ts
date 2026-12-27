@@ -451,10 +451,6 @@ function riverFragment(most: number) {
       vec3 rd = -V;
       float fogAmt = atmoFogAmount( cameraPosition, rd, dist );
       col = col * ( 1.0 - fogAmt ) + atmoFogColor( rd ) * fogAmt * a;
-      #ifdef GAS_ZONE
-        vec3 gasIs = gasAmount( cameraPosition, rd, dist );
-        col = col * ( 1.0 - gasIs.x ) + gasColor( rd, gasIs.y, gasIs.z ) * gasIs.x * a;
-      #endif
     #endif
     gl_FragColor = vec4( clamp( col, 0.0, 32.0 ), clamp( a, 0.0, 1.0 ) );
     if ( any( isnan( gl_FragColor ) ) ) gl_FragColor = vec4( 0.0 );

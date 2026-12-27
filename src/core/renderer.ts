@@ -3,6 +3,7 @@ import {
   EffectComposer,
   RenderPass,
   EffectPass,
+  type Pass,
   BloomEffect,
   ToneMappingEffect,
   ToneMappingMode,
@@ -319,6 +320,12 @@ export class Renderer {
     // picture again for nothing. The same picture to the last bit; 1.4 to 1.75 ms of the card's frame at 1800x1350, the
     // crossroads and the hospital's street, 2026-10-15: assets-src/_wf/me/post-merge-ab.js.)
     this.composer.addPass(new EffectPass(this.camera, this.bloom, this.chroma, tone, this.grade, this.contrast, this.vignette, grain));
+  }
+
+  /** a pass laid over the finished picture of the world, before the gun is drawn (the gas: src/world/gas-pass.ts) */
+  overWorld(pass: Pass) {
+    this.composer.addPass(pass, this.composer.passes.indexOf(this.vmPass));
+    pass.setSize(this.composer.inputBuffer.width, this.composer.inputBuffer.height);
   }
 
   /** The player changed a graphics option (Esc menu). */

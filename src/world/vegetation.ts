@@ -968,8 +968,8 @@ export class Vegetation {
       sunColor: this.atmo.sunColor,
     });
     if (withCsm) {
-      this.atmo.register(bark, barkP.patch, `bark-${sway}`);
-      this.atmo.register(leaves, leafP.patch, `leaves-${sway}`);
+      this.atmo.register(bark, barkP.patch, 'bark');
+      this.atmo.register(leaves, leafP.patch, 'leaves');
     } else {
       // (The light that comes through a leaf is told the hour by a number every lit thing is handed when it is
       // registered. These two are not registered: they are what a tree is photographed in for its far-off card.

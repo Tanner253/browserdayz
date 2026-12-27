@@ -68,11 +68,13 @@ export function foliagePatch(opts: FoliageOpts): { patch: ShaderPatch; lod: { va
   const sc = opts.sunColor ?? new THREE.Color(1, 1, 1);
   const f = (n: number) => n.toFixed(5);
   // (a number of the material's own, not written into the shader: every stone has its own, and they are one program)
+  // (and how high it is, how far its top sways and how far a leaf flutters: written in, each kind of tree was two shaders of its own)
+  const uFol = { value: new THREE.Vector3(height, sway, flutter) };
   const foot = opts.foot && opts.snow === 'solid' ? { value: new THREE.Vector2(opts.foot[0], opts.foot[1]) } : null;
   const footPars = foot ? '\nuniform vec2 uFoot;\nvarying float vFolOver;' : '';
 
   const patch: ShaderPatch = (shader) => {
-    Object.assign(shader.uniforms, wind, { uLod: lod }, opts.snow ? snowUniforms : null, foot ? { uFoot: foot } : null);
+    Object.assign(shader.uniforms, wind, { uLod: lod, uFol }, opts.snow ? snowUniforms : null, foot ? { uFoot: foot } : null);
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
@@ -80,6 +82,7 @@ export function foliagePatch(opts: FoliageOpts): { patch: ShaderPatch; lod: { va
 uniform float uTime;
 uniform vec3 uWindDir;
 uniform float uWindStrength;
+uniform vec3 uFol;
 varying float vLodDist;
 varying vec3 vFolWorld;
 varying vec3 vFolOrigin;${footPars}`,
@@ -98,15 +101,15 @@ varying vec3 vFolOrigin;${footPars}`,
   vFolOrigin = origin;
   vLodDist = distance(origin, cameraPosition);
   float phase = dot(origin.xz, vec2(0.071, 0.113));
-  float h = clamp(position.y / ${f(height)}, 0.0, 1.5);
+  float h = clamp(position.y / uFol.x, 0.0, 1.5);
   // wind direction in instance-local space (instances only rotate about Y)
   vec3 lw = normalize(transpose(rot) * uWindDir);
   float gust = 0.65 + 0.35 * sin(uTime * 0.31 + phase * 0.5) * sin(uTime * 0.17 + phase);
-  float s = ${f(sway)} * uWindStrength * gust * h * h;
+  float s = uFol.y * uWindStrength * gust * h * h;
   transformed += lw * s * (0.6 + 0.4 * sin(uTime * 1.1 + phase));
   transformed += cross(lw, vec3(0.0, 1.0, 0.0)) * s * 0.3 * sin(uTime * 1.7 + phase * 1.3);
   ${flutter > 0 ? `
-  float fl = ${f(flutter)} * uWindStrength * (0.4 + h);
+  float fl = uFol.z * uWindStrength * (0.4 + h);
   float lp = dot(position, vec3(1.7, 2.3, 1.1));
   transformed += vec3(sin(uTime * 6.1 + lp), sin(uTime * 7.3 + lp * 1.3) * 0.6, cos(uTime * 5.7 + lp)) * fl;` : ''}
   vFolWorld = (modelMatrix * vec4(instO + rot * transformed, 1.0)).xyz;${foot ? `

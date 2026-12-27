@@ -21,6 +21,43 @@ function onlyWhereItReaches(chunk: string): string {
   return wrap(wrap(chunk, 'pointLight = pointLights[ i ];', POINT), 'spotLight = spotLights[ i ];', SPOT);
 }
 
+/**
+ * The sun worked out once (2026-12-27). Its shadows are three maps, and three keeps a sun for each: the whole of a
+ * surface's answer to the light was written three times over in every shader, and worked out twice where two maps meet.
+ * It is one sun of one colour, and the answer goes straight by how much of it falls: so how much falls is put together
+ * from the maps first, each by its share, and the answer worked out once. The same sum, so the same picture.
+ */
+const SUN_FROM = '			directionalLight = directionalLights[ i ];\n			getDirectionalLightInfo( directionalLight, directLight );\n\n			#if ( UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS )\n				// NOTE';
+function sunOnce(chunk: string): string {
+  const a = chunk.indexOf('#if defined( USE_SHADOWMAP ) && defined( CSM_FADE )'), b = chunk.indexOf('#elif defined (USE_SHADOWMAP)', a);
+  if (a < 0 || b < 0 || !chunk.slice(a, b).includes(SUN_FROM)) return chunk;
+  return chunk.slice(0, a) + /* glsl */ `#if defined( USE_SHADOWMAP ) && defined( CSM_FADE )
+		float sunFalls = 0.0;
+		#pragma unroll_loop_start
+		for ( int i = 0; i < NUM_DIR_LIGHT_SHADOWS; i ++ ) {
+			{
+				vec2 cascade = CSM_cascades[ i ];
+				float middle = ( cascade.x + cascade.y ) / 2.0;
+				float edge = linearDepth < middle ? cascade.x : cascade.y;
+				float margin = 0.25 * edge * edge;
+				float from = cascade.x - margin / 2.0, to = cascade.y + margin / 2.0;
+				if ( linearDepth >= from && ( linearDepth < to || UNROLLED_LOOP_INDEX == CSM_CASCADES - 1 ) ) {
+					float share = clamp( min( linearDepth - from, to - linearDepth ) / max( margin, 1e-9 ), 0.0, 1.0 );
+					directionalLightShadow = directionalLightShadows[ i ];
+					float lit = receiveShadow ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;
+					// (past the middle of the last map its shadows fade out and the sun does not)
+					sunFalls += UNROLLED_LOOP_INDEX == CSM_CASCADES - 1 && linearDepth >= middle ? mix( 1.0, lit, share ) : lit * share;
+				}
+			}
+		}
+		#pragma unroll_loop_end
+		directionalLight = directionalLights[ 0 ];
+		getDirectionalLightInfo( directionalLight, directLight );
+		directLight.color *= sunFalls;
+		RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+	` + chunk.slice(b);
+}
+
 let done = false;
 /** once, before any shader is made (the shadows' cascades put their own copy of the chunk in as they are made: both are changed) */
 export function lightsOnlyWhereTheyReach() {
@@ -29,6 +66,9 @@ export function lightsOnlyWhereTheyReach() {
   // (development: `?lightsall`, every light worked out everywhere, as it was)
   if (import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('lightsall')) return;
   const csm = (csmModule as unknown as { CSMShader: { lights_fragment_begin: string } }).CSMShader;
+  const one = sunOnce(csm.lights_fragment_begin);
+  if (one === csm.lights_fragment_begin) { if (import.meta.env.DEV) console.warn('light-reach: the sun\'s lines read otherwise; left as they are'); }
+  else csm.lights_fragment_begin = one;
   for (const [o, k] of [[ShaderChunk, 'lights_fragment_begin'], [csm, 'lights_fragment_begin']] as [Record<string, string>, string][]) {
     const was = o[k], now = onlyWhereItReaches(was);
     // (a three whose chunk reads otherwise is left as it is: nothing is changed by halves)

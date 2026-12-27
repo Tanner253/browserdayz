@@ -7,9 +7,10 @@
 
 import * as THREE from 'three';
 import { CSM } from 'three/addons/csm/CSM.js';
+import { GasPass } from './gas-pass';
 import { assets } from '../core/assets';
 import { LEAN, TOUCH } from '../core/device';
-import { GAS, type GasCloud, type GasZone } from '../sim/gas';
+import { type GasCloud, type GasZone } from '../sim/gas';
 
 /**
  * The sharp sky put on the graphics card and made into the box of six sides it is drawn as, a little at a time
@@ -275,10 +276,9 @@ export class Atmosphere {
   get gas(): GasZone | null {
     return this.gases[0] ?? null;
   }
-  /** the gas seen against the sky, where there is nothing behind it to be dimmed by it */
-  gasDome: THREE.Mesh | null = null;
   /** every gas's dome: out of sight where no gas is (src/game/modes.ts) */
-  readonly gasDomes: THREE.Mesh[] = [];
+  readonly gasDomes: THREE.Object3D[] = [];
+  gasPass: GasPass | null = null;
   envMap!: THREE.Texture;
   background!: THREE.Texture;
   csm!: CSM;
@@ -362,7 +362,7 @@ export class Atmosphere {
     (this.scene.fog as THREE.FogExp2).color.copy(this.fogColor);
 
     this.installFogChunks();
-    this.buildGasDome();
+    this.makeGas();
     this.buildStars();
     this.scene.add(this.fill);
     this.setHour(1, 0);
@@ -563,7 +563,6 @@ export class Atmosphere {
   fogWorld = modelMatrix * fogWorld;
   vFogWorldPos = fogWorld.xyz;
 #endif`;
-    const gas = this.gasGlsl();
     THREE.ShaderChunk.fog_pars_fragment = /* glsl */ `
 #ifdef USE_FOG
   uniform vec3 fogColor;
@@ -598,7 +597,6 @@ export class Atmosphere {
     float sunAmt = pow( max( dot( rd, ATMO_SUN_DIR ), 0.0 ), 6.0 );
     return mix( fogColor, fogColor * ATMO_SUN_COLOR * 1.6, sunAmt * 0.55 );
   }
-  ${gas}
 #endif`;
     THREE.ShaderChunk.fog_fragment = /* glsl */ `
 #ifdef USE_FOG
@@ -614,194 +612,15 @@ export class Atmosphere {
       fogAmt = max( fogAmt, smoothstep( drawFar * 0.72, drawFar * 0.97, fogDist ) );
     }
     gl_FragColor.rgb = mix( gl_FragColor.rgb, atmoFogColor( fogDir ), fogAmt );
-    #ifdef GAS_ZONE
-      // (what is seen through the gas is lost to it, by as much of it as lies in the way)
-      vec3 gasIs = gasAmount( cameraPosition, fogDir, fogDist );
-      gl_FragColor.rgb = mix( gl_FragColor.rgb, gasColor( fogDir, gasIs.y, gasIs.z ), gasIs.x );
-    #endif
   }
 #endif`;
   }
 
-  /**
-   * The gas, as the shaders know it: a bank of it over a place. It is one thing wherever it lies, with one set of
-   * figures (GAS in src/sim/gas.ts, where the user's words on how it should look are): every gas in `gases` is
-   * drawn by these lines and no others.
-   *
-   * Each is a low dome of it, reaching GAS.skirt further than it is breathed. How thick it is at a point: nothing
-   * at the dome's edge, rising (slowly, then fast) to its thickest where the breathing begins and the same from
-   * there in; thinned away above GAS.top of its height; and in the skirt broken into puffs and gaps by a slow
-   * pattern fixed in the world. How much of it lies along a line of sight is counted in ten steps along the part
-   * of the line that is in the dome, each line starting its steps a different fraction of a step along (by where
-   * its pixel is), so that ten steps show as a fine grain and not as bands. Only a pixel that is looking through
-   * a dome pays for it.
-   *
-   * Seen from outside it is a thick bank with a soft, broken edge, and whoever is in it is hidden by a few metres
-   * of it. To an eye that is in it, it is all but gone (GAS.within of it is left), over the way in through the
-   * skirt. The shader knows where the eye is and not what is on the face under it: an eye with no mask sees the
-   * air clear as well, for the seconds it lasts, through the green that closes in from the edges of the screen as
-   * the lungs fill (src/game/gas.ts).
-   *
-   * @param only one of them alone, by its number (what its own dome against the sky is drawn with)
-   */
-  private gasGlsl(only = -1) {
-    const all = this.gases;
-    if (!all.length) return '';
-    const s = this.sunDir, out = 1 + GAS.skirt;
-    const vec3 = (x: number, y: number, z: number) => `vec3(${x.toFixed(5)}, ${y.toFixed(5)}, ${z.toFixed(5)})`;
-    const through = all
-      .map((g, i) => (only >= 0 && i !== only ? '' : `gasThrough( ro, rd, dist, ${vec3(g.x, g.y, g.z)}, ${vec3(1 / (g.r * out), 1 / (g.h * out), 1 / (g.r * out))}, ${g.floor.toFixed(2)}, got );`))
-      .join('\n    ');
-    return /* glsl */ `
-  #define GAS_ZONE
-  #define GAS_STEPS ${TOUCH ? 5 : 10}
-  #define GAS_THICK ${GAS.thick.toFixed(5)}
-  // (one over how deep in the edge of what is breathed lies, depth being 0 at the dome's edge and 1 at its middle)
-  #define GAS_FULL ${(1 / (1 - 1 / (out * out))).toFixed(5)}
-  #define GAS_TOP ${GAS.top.toFixed(5)}
-  #define GAS_PUFFS ${GAS.puffs.toFixed(5)}
-  #define GAS_WITHIN ${GAS.within.toFixed(5)}
-  #define GAS_COLOR ${vec3(GAS_COLOR.r, GAS_COLOR.g, GAS_COLOR.b)}
-  #define GAS_SUN ${vec3(s.x, s.y, s.z)}
-  #define GAS_DAY_AIR ${(this.fogColor.r + this.fogColor.g + this.fogColor.b).toFixed(5)}
-  // (the seconds gone by: see Atmosphere.seconds)
-  #define GAS_NOW fogDensity
-  // the way it drifts, metres a second
-  #define GAS_WIND vec3( 0.55, 0.03, 0.3 )
-  // A slow pattern fixed in the world: three waves, each bent by another, no two of them lined up, so that nothing
-  // in it repeats that an eye can find. About -1 to 1; its broadest swells are some 45 m across.
-  float gasNoise( vec3 w ) {
-    float n = sin( dot( w, vec3( 0.061, 0.113, 0.047 ) ) + 1.9 * sin( dot( w, vec3( -0.039, 0.021, 0.071 ) ) ) );
-    n += 0.6 * sin( dot( w, vec3( -0.127, 0.093, 0.149 ) ) + 1.5 * sin( dot( w, vec3( 0.083, -0.057, 0.031 ) ) ) + 2.1 );
-    n += 0.35 * sin( dot( w, vec3( 0.31, 0.19, -0.27 ) ) + 1.2 * sin( dot( w, vec3( -0.21, 0.13, 0.17 ) ) ) + 4.3 );
-    return n / 1.95;
-  }
-  // how thick it is at a point: where in its dome (the middle 0, the edge 1 out), and where in the world
-  float gasAt( vec3 p, vec3 w ) {
-    float full = clamp( ( 1.0 - dot( p, p ) ) * GAS_FULL, 0.0, 1.0 );
-    float d = full * full;
-    if ( full <= 0.0 ) return 0.0;
-    // (Only its skirt is broken into puffs, and only its top is ragged: low down, from where it is breathed in, it
-    // is whole, and costs nothing to know.)
-    bool whole = full > 0.999 && p.y < GAS_TOP - 0.3;
-    float n = whole ? 0.0 : gasNoise( w - GAS_WIND * GAS_NOW );
-    d = clamp( d + GAS_PUFFS * n * ( 1.0 - full ) * min( full * 6.0, 1.0 ), 0.0, 1.0 );
-    return d * ( 1.0 - smoothstep( GAS_TOP + 0.26 * n - 0.1, 1.0 + 0.12 * n, p.y ) );
-  }
-  // How much of one of them lies along a line of sight: the middle of it, one over its reach each way, and the
-  // height it has none under. Added to got: x, metres of it at its thickest; y, the same weighed by how high in
-  // it each metre was; z, how lit the face of it is that the line of sight comes to, weighed by w, how much of a
-  // face there is (none, to an eye that sees through it).
-  void gasThrough( vec3 ro, vec3 rd, float dist, vec3 mid, vec3 inv, float low, inout vec4 got ) {
-    vec3 q = ( ro - mid ) * inv;
-    vec3 d = rd * inv;
-    float a = dot( d, d ), b = dot( q, d ), c = dot( q, q ) - 1.0;
-    float h = b * b - a * c;
-    if ( h <= 0.0 ) return;
-    h = sqrt( h );
-    float t1 = max( ( -b - h ) / a, 0.0 ), t2 = min( ( -b + h ) / a, dist );
-    float over = ro.y - low;
-    if ( abs( rd.y ) > 1e-5 ) {
-      float tp = -over / rd.y;
-      if ( rd.y > 0.0 ) t1 = max( t1, tp ); else t2 = min( t2, tp );
-    } else if ( over < 0.0 ) return;
-    if ( t2 <= t1 ) return;
-    // (how far in the eye is: nothing outside it, one from where it is breathed. An eye that is in it sees through it.)
-    float thin = mix( 1.0, GAS_WITHIN, smoothstep( 0.15, 0.75, clamp( -c * GAS_FULL, 0.0, 1.0 ) ) );
-    float dt = ( t2 - t1 ) / float( GAS_STEPS );
-    float t = t1 + dt * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
-    vec2 sum = vec2( 0.0 );
-    // where the line of sight is stopped by it: each step's place, weighed by how much is first lost there
-    vec3 face = vec3( 0.0 );
-    float faces = 0.0, seen = 1.0;
-    for ( int i = 0; i < GAS_STEPS; i++ ) {
-      vec3 p = q + d * t, w = ro + rd * t;
-      float k = gasAt( p, w );
-      float lost = seen * ( 1.0 - exp( -GAS_THICK * k * dt * thin ) );
-      face += lost * w;
-      faces += lost;
-      seen -= lost;
-      sum += vec2( k, k * p.y );
-      t += dt;
-    }
-    got.xy += sum * dt * thin;
-    if ( faces > 1e-4 ) {
-      // How lit that face is: by how much of the gas lies between it and the sun (a few metres toward the sun
-      // from it: in the open there, it is a lit crest; deep in it there, a shaded hollow), and by a finer run of
-      // the same pattern, drifting with it, which is the billows on it.
-      vec3 at = face / faces, sunward = at + GAS_SUN * 9.0;
-      float shaded = gasAt( ( sunward - mid ) * inv, sunward );
-      float billow = gasNoise( ( at - GAS_WIND * GAS_NOW ) * 2.6 );
-      got.z += faces * exp( -1.4 * shaded ) * ( 1.0 + 0.38 * billow );
-      got.w += faces;
-    }
-  }
-  // what the gas does to a line of sight: x, how much of what is seen along it is lost; y, how high in it, on the
-  // whole, the gas on that line was (0 its foot, 1 its top); z, how lit its face is there (about 0.2 to 1.2)
-  vec3 gasAmount( vec3 ro, vec3 rd, float dist ) {
-    vec4 got = vec4( 0.0 );
-    ${through}
-    return vec3( 1.0 - exp( -GAS_THICK * got.x ), got.y / max( got.x, 1e-4 ), got.w > 1e-4 ? got.z / got.w : 1.0 );
-  }
-  vec3 gasColor( vec3 rd, float high, float light ) {
-    // A little lit through, looking toward the sun; no brighter than the air is at this hour; darker at its foot
-    // than toward its top; and its face lit and shaded as a bank of anything is that stands in the sun, paler
-    // where it is lit: so that it is seen as a thing with depth to it and not as a colour laid over the view.
-    float lit = clamp( dot( fogColor, vec3( 1.0 ) ) / GAS_DAY_AIR, 0.0, 1.0 );
-    vec3 col = GAS_COLOR * ( 1.0 + 0.45 * pow( max( dot( rd, GAS_SUN ), 0.0 ), 4.0 ) ) * mix( 0.78, 1.15, smoothstep( 0.0, 0.5, high ) ) * mix( 0.42, 1.36, light );
-    col = mix( col, vec3( dot( col, vec3( 0.36 ) ) ) * 1.08, 0.3 * smoothstep( 0.55, 1.15, light ) );
-    return col * lit;
-  }`;
-  }
-
-  /**
-   * Where there is ground or a wall behind the gas, that is dimmed by it in its own shader.
-   * Where there is only sky there is nothing to dim: the far side of the dome is drawn, and
-   * coloured by as much gas as lies between the eye and it.
-   */
-  private buildGasDome() {
-    this.gases.forEach((g, i) => this.gasDomeOf(g, i));
-  }
-
-  private gasDomeOf(g: GasCloud, i: number) {
-    const mat = new THREE.ShaderMaterial({
-      side: THREE.BackSide,
-      transparent: true,
-      depthWrite: false,
-      fog: false,
-      // (the air's colour, which the gas is no brighter than: the same object the fog has, so it is the hour's)
-      uniforms: { fogColor: { value: (this.scene.fog as THREE.FogExp2).color }, fogDensity: this.seconds },
-      vertexShader: /* glsl */ `
-        varying vec3 vWorld;
-        void main() {
-          vec4 w = modelMatrix * vec4( position, 1.0 );
-          vWorld = w.xyz;
-          gl_Position = projectionMatrix * viewMatrix * w;
-        }`,
-      fragmentShader: /* glsl */ `
-        uniform vec3 fogColor;
-        uniform float fogDensity;
-        varying vec3 vWorld;
-        ${this.gasGlsl(i)}
-        void main() {
-          vec3 ray = vWorld - cameraPosition;
-          float dist = length( ray );
-          vec3 rd = ray / max( dist, 1e-4 );
-          vec3 gasIs = gasAmount( cameraPosition, rd, dist + 1.0 );
-          gl_FragColor = vec4( gasColor( rd, gasIs.y, gasIs.z ), gasIs.x );
-        }`,
-    });
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), mat);
-    dome.scale.set(g.r, g.h, g.r).multiplyScalar(1 + GAS.skirt + 0.02);
-    dome.position.set(g.x, g.y, g.z);
-    dome.frustumCulled = false;
-    // (before anything else that is seen through: smoke and glass inside it are drawn over it)
-    dome.renderOrder = -5;
-    dome.matrixAutoUpdate = false;
-    dome.updateMatrix();
-    this.scene.add(dome);
-    this.gasDome ??= dome;
-    this.gasDomes.push(dome);
+  /** the gas, drawn over the finished picture of the world (src/world/gas-pass.ts): none in a world with none, or none asked for */
+  private makeGas() {
+    if (!this.gases.length) return;
+    this.gasPass = new GasPass(this.camera, this.gases, { sun: this.sunDir, colour: GAS_COLOR, dayAir: this.fogColor.r + this.fogColor.g + this.fogColor.b, air: AIR, airFall: AIR_FALL }, this.seconds, (this.scene.fog as THREE.FogExp2).color);
+    this.gasDomes.push(...this.gasPass.marks);
   }
 
   /**
@@ -956,6 +775,7 @@ export class Atmosphere {
 
   update() {
     this.applyLight();
+    this.gasPass?.look();
     this.seconds.value = performance.now() / 1000;
     (this.scene.fog as THREE.FogExp2).density = this.seconds.value;
     // The cascades are cut from the shape of the view, and were cut once, when the game

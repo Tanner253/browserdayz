@@ -223,6 +223,7 @@ async function boot() {
   // (`?nogas` on a development build leaves it out of the shaders, to measure what it costs)
   atmo.gases = import.meta.env.DEV && new URLSearchParams(location.search).has('nogas') ? [] : gasClouds(world);
   await atmo.init();
+  if (atmo.gasPass) r.overWorld(atmo.gasPass);
   stage('ground');
   const terrain = new Terrain(world, atmo);
   await terrain.build(r.scene);
