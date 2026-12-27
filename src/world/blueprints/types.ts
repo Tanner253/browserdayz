@@ -237,6 +237,8 @@ export const SLAB = 0.2;
 
 export const win = (a: number, b: number, bottom = 0.9, top = 2.05): Opening => ({ a, b, bottom, top, kind: 'window' });
 export const door = (a: number, b: number, top = 2.1): Opening => ({ a, b, bottom: 0, top, kind: 'door' });
+/** bars from a hand over the floor to over a head: seen and shot through, and nobody's way through */
+export const grille = (a: number, b: number, bottom = 0.2, top = 2.2): Opening => ({ a, b, bottom, top, kind: 'grille' });
 export const gap = (a: number, b: number, top = 2.1): Opening => ({ a, b, bottom: 0, top, kind: 'gap' });
 /** a door the plan was given since the map's were numbered (see Opening.added) */
 export const late = (a: number, b: number, top = 2.1): Opening => ({ ...door(a, b, top), added: true });

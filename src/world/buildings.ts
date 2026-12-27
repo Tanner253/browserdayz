@@ -1830,7 +1830,9 @@ export class Buildings {
             this.collider((o.b - o.a) / 2, (o.top - o.bottom) / 2, 0.04, F.clone().multiply(c), 'metal', GLASS_GROUPS);
           } else if (o.kind === 'door') {
             const hinge = F.clone().multiply(new THREE.Matrix4().makeTranslation(o.a + fw, 0, 0));
-            const leaf = { ...(plot.type === 'blockhouse' ? { leaf: PLATED } : {}), m: hinge, w: o.b - o.a - fw * 2, h: o.top - fw, id: `${plot.id}_door${this.doorSpecs.length}`, open: wd.still ? false : throws.chance(0.35), swing: wd.still ? 1 : throws.chance(0.5) ? 1 : -1 };
+            // (a door added since throws dice of its own, so that whatever is thrown for after it falls as it always did)
+            const own = o.added ? new RNG(plot.seed ^ Math.round(o.a * 100 + y0 * 977)) : throws;
+            const leaf = { ...(plot.type === 'blockhouse' ? { leaf: PLATED } : {}), m: hinge, w: o.b - o.a - fw * 2, h: o.top - fw, id: `${plot.id}_door${this.doorSpecs.length}`, open: wd.still ? false : own.chance(0.35), swing: wd.still ? 1 : own.chance(0.5) ? 1 : -1 };
             // (a door the plan was given since: it goes after every other on the map, so that none is renumbered)
             if (o.added) this.addedDoors.push({ ...leaf, id: `${plot.id}_door` });
             else this.doorSpecs.push(leaf);
@@ -1935,16 +1937,6 @@ export class Buildings {
         this.rail(B, wl.x0, wl.land, xm, wl.land, headY, headY, 'steel');
       }
 
-      // bars, counters, plinths: plain shapes on a floor
-      for (const fl of bp.fittings ?? []) {
-        for (const f of fl.list) {
-          const y = storeyY[fl.level] ?? 0;
-          if (f.glass) this.push('glass', boxGeo(f.x0, f.x1, y + f.y0, y + f.y1, f.z0, f.z1, 1, B));
-          else addBox(f.key, f.x0, f.x1, y + f.y0, y + f.y1, f.z0, f.z1, B, !f.soft);
-          if (f.glass) this.collider((f.x1 - f.x0) / 2, (f.y1 - f.y0) / 2, Math.max(0.04, (f.z1 - f.z0) / 2), B.clone().multiply(new THREE.Matrix4().makeTranslation((f.x0 + f.x1) / 2, y + (f.y0 + f.y1) / 2, (f.z0 + f.z1) / 2)), 'glass', GLASS_GROUPS);
-        }
-      }
-
       // What its face has on it (see Dress): a band round it at every floor and under the wall round its roof, and
       // piers up it. Each a hair off the wall, and each standing out a different distance from every other, so that
       // where two cross neither's face lies in the other's.
@@ -2047,6 +2039,17 @@ export class Buildings {
         for (const z of [-DOOR, DOOR, DOOR + RUN, DOOR + RUN + TURN]) addBox('steel', far - 0.04, far + 0.04, -0.5, z > DOOR ? topY - (stops[stops.length - 1] - stops[stops.length - 2]) / 2 : topY, z - 0.04, z + 0.04, E);
         const near = o > 0 ? X0 : X1;
         addBox('steel', near - 0.04, near + 0.04, -0.5, topY - (stops[stops.length - 1] - stops[stops.length - 2]) / 2, DOOR + RUN + TURN - 0.04, DOOR + RUN + TURN + 0.04, E);
+      }
+    }
+
+    // bars, counters, plinths: plain shapes on a floor. (Of every building: until 2026-12-27 only those of several floors with
+    // a flat roof had theirs made, and the shop's and the tavern's counters and the log houses' porches were never there)
+    for (const fl of bp.fittings ?? []) {
+      for (const f of fl.list) {
+        const y = storeyY[fl.level] ?? (fl.level && bp.upper ? h + SLAB : 0);
+        if (f.glass) this.push('glass', boxGeo(f.x0, f.x1, y + f.y0, y + f.y1, f.z0, f.z1, 1, B));
+        else addBox(f.key, f.x0, f.x1, y + f.y0, y + f.y1, f.z0, f.z1, B, !f.soft);
+        if (f.glass) this.collider((f.x1 - f.x0) / 2, (f.y1 - f.y0) / 2, Math.max(0.04, (f.z1 - f.z0) / 2), B.clone().multiply(new THREE.Matrix4().makeTranslation((f.x0 + f.x1) / 2, y + (f.y0 + f.y1) / 2, (f.z0 + f.z1) / 2)), 'glass', GLASS_GROUPS);
       }
     }
 

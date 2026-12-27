@@ -196,8 +196,8 @@ export function cellsPlan(): Blueprint {
     return f;
   };
   // (the stair's door over the flight that goes up from the ground, and above over the one that comes up: above, it
-  // opened onto the railed-off hole over the first)
-  const doors = (up: boolean) => [...cells.map(([, b]) => door(b - 1.3, b - 0.5)), up ? door(STAIR + 2.9, STAIR + 3.7) : door(STAIR + 1.0, STAIR + 1.8)];
+  // opened onto the railed-off hole over the first; and below, a door to what is under the upper flight, which was shut in)
+  const doors = (up: boolean) => [...cells.map(([, b]) => door(b - 1.3, b - 0.5)), ...(up ? [door(STAIR + 2.9, STAIR + 3.7)] : [door(STAIR + 1.0, STAIR + 1.8), late(STAIR + 2.9, STAIR + 3.7)])];
   const walls = (front: Opening[], up = false): WallDef[] => [
     { side: 'front', ext: 'lime_brick', int: 'int_plaster', openings: front },
     { side: 'back', ext: 'lime_brick', int: 'int_plaster', openings: [] },
