@@ -495,7 +495,7 @@ export class Vegetation {
           if (this.begun) {
             if (this.area) set.only(this.area);
             this.shade(set);
-            stale = true;
+            lodSets.stale = true;
           }
         }
     };
