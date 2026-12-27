@@ -111,6 +111,8 @@ async function main() {
     }
     return `${name} ${Math.round(performance.now() - t0)} ms, ${r.renderer.info.programs?.length} programs`;
   };
+  // (rays meet nothing until the solids have been stepped once: insideOf feels its way by them)
+  physics.world.step();
   (window as unknown as { wallsUp: boolean }).wallsUp = true;
 }
 void main().catch((e) => ((window as unknown as { wallsUp: string }).wallsUp = `failed: ${e?.stack ?? e}`));
