@@ -11,7 +11,7 @@ export const FISH_ITEMS: ItemDef[] = [
     id: 'fishing_rod', name: 'Fishing Rod', model: 'fishing_rod', w: 1, h: 6, weight: 0.45, category: 'melee', slot: 'long',
     desc: 'A spinning rod with its reel and line. With worms in your pockets, cast it on a lake or the river, watch the float, and strike when it goes under.',
     melee: { damage: 6, range: 1.6, rate: 0.9 },
-    loot: { pair: 'FishingRod', at: [14, 3, 4, 0, 0], restock: 600, usage: [...SHEDS, ...HOMES], favour: { Hunting: 5, Farm: 1.5 } },
+    loot: { pair: 'FishingRod', at: [7, 3, 0, 0, 0], restock: 600, usage: [...SHEDS, ...HOMES], favour: { Hunting: 5, Farm: 1.5 } },
     worth: 6, sells: 2,
   },
   {
@@ -24,7 +24,7 @@ export const FISH_ITEMS: ItemDef[] = [
     desc: 'Earthworms, dug out of the ground with a shovel or a knife. Bait for a fishing rod: one for each fish.',
   },
   {
-    id: 'fish_carp', name: 'Carp', model: 'fish_carp', w: 3, h: 1, weight: 1.2, category: 'food',
+    id: 'fish_carp', name: 'Carp', model: 'fish_carp', w: 2, h: 1, weight: 1.2, category: 'food',
     desc: 'A carp out of fresh water, heavy in the hand. Cook it on a fire: raw, it does you harm, and may make you ill.',
     use: { verb: 'Eat', time: 3.5, energy: 38, water: 10, sound: 'eat' },
     worth: 3,

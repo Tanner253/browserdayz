@@ -10,6 +10,8 @@ const LINE: Record<string, { at: [number, number] | null; reel: [number, number]
   fishing_rod: { at: [0.067, -0.011], reel: [-1, 0], from: 0.42 },
   stick_rod: { at: null, reel: [0, -1], from: 0.3 },
 };
+/** the found one's blank is a finger thick to its very tip, as no rod's is: what is left of it at the tip */
+const THIN = 0.34;
 /** how far the tip comes over at a full bend, metres */
 const GIVE = 0.62;
 
@@ -41,7 +43,15 @@ export class RodInHand {
     const turn = Math.atan2(this.spec.reel[0], -this.spec.reel[1]), c = Math.cos(turn), s = Math.sin(turn);
     for (const mesh of meshes) {
       const straight = mesh.geometry, P = straight.getAttribute('position'), at: number[] = [];
-      for (let i = 0; i < P.count; i++) if (P.getY(i) - base > this.spec.from) at.push(i);
+      for (let i = 0; i < P.count; i++) {
+        const up = P.getY(i) - base - this.spec.from;
+        if (up <= 0) continue;
+        at.push(i);
+        if (!this.spec.at) continue;
+        const k = 1 - (1 - THIN) * Math.sqrt(up / (this.tall - this.spec.from));
+        P.setX(i, x + (P.getX(i) - x) * k);
+        P.setZ(i, z + (P.getZ(i) - z) * k);
+      }
       // (its own copy to bend: everybody else's rod is the straight one)
       if (at.length) {
         mesh.geometry = straight.clone();

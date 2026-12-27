@@ -39,27 +39,29 @@ export interface WaterLook {
   dim: number;
   /** the ground just over it: how high it is wet (metres), and what is left of its light there */
   wet: [up: number, left: number];
+  /** how much of the ground's own green its bed has lost to silt (a share): the ground is painted as if it were dry, and a bed of lawn was a green carpet */
+  silt: number;
 }
 
 export const SEA_LOOK: WaterLook = {
   absorb: [0.31, 0.105, 0.065], scatter: [0.012, 0.075, 0.1],
   waves: [[18, 0.085, 5.3, 0], [5.2, 0.105, 2.85, 0.54], [1.25, 0.075, 1.4, -0.75], [0.32, 0.045, 0.71, 1.19]],
-  rough: 0.115, web: [1.2, 0.45, 4], foam: 1, weed: 0, dim: 0, wet: [0.45, 0.5],
+  rough: 0.115, web: [1.2, 0.45, 4], foam: 1, weed: 0, dim: 0, wet: [0.45, 0.5], silt: 0,
 };
 export const LAKE_LOOK: WaterLook = {
   absorb: [0.56, 0.235, 0.29], scatter: [0.02, 0.066, 0.052],
   waves: [[3.6, 0.028, 1.8, 0], [0.95, 0.064, 1.2, 0.54], [0.28, 0.08, 0.66, -0.75], [0.085, 0.09, 0.36, 1.19]],
-  rough: 0.075, web: [0.55, 0.3, 2], foam: 0.1, weed: 0, dim: 0.4, wet: [0.1, 0.62],
+  rough: 0.075, web: [0.55, 0.3, 2], foam: 0.1, weed: 0, dim: 0.4, wet: [0.1, 0.62], silt: 0.5,
 };
 export const RIVER_LOOK: WaterLook = {
-  absorb: [0.79, 0.39, 0.53], scatter: [0.025, 0.068, 0.046],
+  absorb: [0.72, 0.4, 0.52], scatter: [0.03, 0.058, 0.045],
   waves: [[1.6, 0.075, 0.4, 0.5], [0.48, 0.12, 0.3, -0.6], [0.16, 0.15, 0.2, 0.25], [0.055, 0.15, 0.1, -1.1]],
-  rough: 0.095, web: [0.32, 0.38, 1.25], foam: 0.35, weed: 0, dim: 0.5, wet: [0.14, 0.55],
+  rough: 0.095, web: [0.32, 0.38, 1.25], foam: 0.35, weed: 0, dim: 0.5, wet: [0.14, 0.55], silt: 0.85,
 };
 export const SWAMP_LOOK: WaterLook = {
   absorb: [1.7, 2.3, 3.8], scatter: [0.036, 0.04, 0.014],
   waves: [[1.9, 0.009, 1.05, 0], [0.52, 0.016, 0.78, 0.54], [0.14, 0.012, 0.47, -0.75], [0.05, 0, 0, 0]],
-  rough: 0.055, web: [0.5, 0, 1], foam: 0, weed: 0.35, dim: 0.5, wet: [0.18, 0.46],
+  rough: 0.055, web: [0.5, 0, 1], foam: 0, weed: 0.35, dim: 0.5, wet: [0.18, 0.46], silt: 0.4,
 };
 
 /** cycles of the wave picture's commonest wave across it: a wave `long` metres is the picture laid `long` times this wide */
@@ -81,7 +83,7 @@ export function lookOf(l: WaterLook, wind: [number, number] = [1, 0.18]) {
     uFoam: { value: l.foam },
     uWeed: { value: l.weed },
     uDim: { value: l.dim },
-    uWet: { value: new THREE.Vector2(...l.wet) },
+    uWet: { value: new THREE.Vector3(...l.wet, l.silt) },
   };
 }
 
@@ -138,6 +140,7 @@ export const WATER_PARS = /* glsl */ `
   uniform float uSky;
   uniform vec3 uAbsorb;
   uniform vec3 uScatter;
+  uniform vec3 uWet;
   uniform vec4 uWave[ 4 ];
   uniform vec4 uSteep;
   uniform float uRough;
@@ -270,6 +273,8 @@ export const WATER_MAIN = /* glsl */ `
       path = min( thick / under, max( far - mine, 0.0 ) * along + 0.02 );
       touch = smoothstep( 0.0, 0.035, thick );
       bed = min( textureLod( uScene, bent, 0.0 ).rgb, vec3( 12.0 ) );
+      // (its bed is silt and gravel, whatever grows on the bank)
+      bed = mix( bed, dot( bed, vec3( 0.3, 0.6, 0.1 ) ) * vec3( 1.2, 1.0, 0.76 ), uWet.z * smoothstep( 0.0, 0.3, thick ) );
       // (the sun's web: two nets of light drifting across each other, bright where both are, laid along the sun's own
       // way down; only where the bed is sunlit, and none by the moon)
       float web = uWeb.y * smoothstep( 0.03, 0.2, thick ) * ( 1.0 - smoothstep( 0.35 * uWeb.z, uWeb.z, thick ) ) * smoothstep( 0.1, 0.5, uSunDir.y ) * ( 1.0 - smoothstep( 14.0, 45.0, dist ) );
@@ -296,9 +301,11 @@ export const WATER_MAIN = /* glsl */ `
   R = normalize( R );
   vec3 sky = skyIn( R, clamp( 0.06 + sigma * 1.6, 0.06, 0.6 ) ) * ( 1.0 - uDim * ( 1.0 - smoothstep( 0.0, 0.5, R.y ) ) );
   #ifndef WATER_SOLID
-    if ( uGrab > 0.5 && F > 0.022 ) {
+    // (looked down into it mirrors a fortieth: the bank is not walked to for that)
+    float worth = smoothstep( 0.035, 0.06, F );
+    if ( uGrab > 0.5 && worth > 0.0 ) {
       vec4 seen = mirrored( vSea + vec3( 0.0, 0.02, 0.0 ), R, dist );
-      sky = mix( sky, seen.rgb, seen.a );
+      sky = mix( sky, seen.rgb, seen.a * worth );
     }
   #endif
   sky = mix( sky, fogColor * 0.04, still );
@@ -314,8 +321,8 @@ export const WATER_MAIN = /* glsl */ `
   F *= touch;
   vec3 col = body * ( 1.0 - F ) + sky * F + spark * touch;
   clear *= 1.0 - F;
-  // (its first two or three centimetres: the bed wet and dark)
-  clear *= mix( 0.86, 1.0, smoothstep( 0.0, 0.05, thick ) );
+  // (its first hand's breadth as dark as the wet ground it runs up to, or its edge is a line)
+  clear *= mix( mix( uWet.y, 1.0, 0.25 ), 1.0, smoothstep( 0.0, 0.28, thick ) );
   vec3 froth = vec3( 0.72, 0.78, 0.76 ) * ( fogColor * 1.0 + uSun * max( uSunDir.y, 0.0 ) * 0.3 ) * ( 1.0 - 0.75 * still );
   col = mix( col, froth, foam );
   clear *= 1.0 - foam;
@@ -353,7 +360,7 @@ export function wetMaterial(uniforms: Record<string, THREE.IUniform>, defines: R
     vertexShader,
     fragmentShader: /* glsl */ `
       uniform sampler2D uWaves;
-      uniform vec2 uWet;
+      uniform vec3 uWet;
       uniform float uTime;
       varying vec3 vSea;
       ${BEHIND_GLSL}

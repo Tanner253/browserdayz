@@ -18,7 +18,8 @@ import type { Game } from './game';
 /** seconds a throw takes (the float leaves the rod LEAVES of the way through it), and the winding in of a line */
 const THROW = 1.05, LEAVES = 0.52, WIND = 1.1;
 /** points along a line drawn, and how much of a float stands under the water */
-const POINTS = 20, DRAUGHT = 0.062;
+// (the float is drawn half as big again as it is: at eight metres its orange tip was three pixels)
+const POINTS = 20, DRAUGHT = 0.085, BIG = 1.6;
 
 /** One line seen: from a rod's tip to its float, and what is on it. */
 interface Seen {
@@ -204,6 +205,7 @@ export class Fishing {
     }
     const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(POINTS * 3), 3).setUsage(THREE.DynamicDrawUsage));
     const line = new THREE.Line(geo, this.stuff), float = this.float.clone();
+    float.scale.setScalar(BIG);
     line.frustumCulled = false;
     float.visible = line.visible = false;
     this.g.s.r.scene.add(line, float);
@@ -289,7 +291,7 @@ export class Fishing {
       const land = s.k === 'lie' ? -0.09 * Math.exp(-s.t * 3.2) * Math.cos(s.t * 9) : 0, pulled = s.k === 'bite' ? Math.min(1, s.t * 7) * (0.13 + 0.05 * Math.sin(s.t * 13)) : 0;
       s.now.set(s.at.x + pulled * Math.sin(s.t * 5) * 1.2, s.at.y - DRAUGHT + bob + land - pulled, s.at.z + pulled * Math.cos(s.t * 4) * 1.2);
       s.float.rotation.set(0.12 * Math.sin(this.time * 1.7 + s.at.x) + pulled * 3, 0, 0.12 * Math.cos(this.time * 1.3) + pulled * 2);
-      slack = s.k === 'bite' ? 0.01 : 0.16;
+      slack = s.k === 'bite' ? 0.004 : 0.045;
       if ((s.gulp += dt) > (s.k === 'bite' ? 0.45 : 1.7)) {
         s.gulp = 0;
         if (s.k === 'bite') this.gulp(s, 0.5);
@@ -316,7 +318,7 @@ export class Fishing {
     s.float.position.copy(s.now);
     // the line, slack between the tip and the float and lying on the water where it would hang through it
     const P = s.line.geometry.getAttribute('position') as THREE.BufferAttribute, long = tip.distanceTo(s.now), sag = slack * long;
-    const top = s.k === 'lie' || s.k === 'bite' ? 0.11 : 0;
+    const top = s.k === 'lie' || s.k === 'bite' ? 0.18 : 0;
     for (let i = 0; i < POINTS; i++) {
       const k = i / (POINTS - 1);
       _p.lerpVectors(tip, s.now, k);

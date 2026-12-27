@@ -975,7 +975,7 @@ function knifeLook(k: number, ring: boolean) {
 }
 /** a stance as a place and a turn: the thing's own up is toward its head, and its edge is on its far side (-z) */
 /** a rod with its line out: low, and toward the float */
-const ROD_OUT: Stance = { p: [0.1, -0.19, -0.44], tip: [-0.06, 0.4, -0.91], edge: [0, -0.9, -0.4] };
+const ROD_OUT: Stance = { p: [0.15, -0.18, -0.44], tip: [0.09, 0.45, -0.89], edge: [-0.15, -0.88, -0.44] };
 function stanceQuat(s: Stance, out: THREE.Quaternion) {
   _sy.set(...s.tip).normalize();
   _sz.set(...s.edge);
@@ -4053,7 +4053,7 @@ export class Weapons {
     this.rodPull += (r.pull - this.rodPull) * (1 - Math.exp(-dt * 14));
     r.lift = Math.max(0, r.lift - dt * 1.4);
     if (this.rodT > 0.001) {
-      pos.lerp(_mv.set(0.1, -0.19, -0.44), this.rodT);
+      pos.lerp(_mv.set(...ROD_OUT.p), this.rodT);
       quat.slerp(stanceQuat(ROD_OUT, _mq2), this.rodT);
     }
     const up = THREE.MathUtils.smoothstep(r.lift, 0, 1) * 0.6;
