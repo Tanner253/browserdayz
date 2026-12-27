@@ -1653,6 +1653,8 @@ export class AdminUI {
     tile(this.lists.players.length, 'online', 'user');
     if (st) {
       if (st.today) tile(st.today, 'played today', 'eye');
+      if (st.week) tile(st.week.players, `this week, ${st.week.fresh} new`, 'eye');
+      if (st.month) tile(st.month.players, `in 30 days, ${st.month.fresh} new`, 'eye');
       tile(st.asleep, 'bodies left', 'moon');
       tile(st.up < 120 ? `${st.up} m` : `${Math.round(st.up / 60)} h`, 'running', 'clock');
       tile(st.loot, 'things lying', 'box');
