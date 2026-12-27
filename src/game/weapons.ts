@@ -1442,7 +1442,8 @@ const IDLE = { part: 0.22 };
 
 /** Clone a glTF material for the viewmodel scene (no CSM, no shared shader hooks). */
 function plainMaterial(m: THREE.Material): THREE.Material {
-  const c = m.clone() as THREE.MeshStandardMaterial;
+  // (what a pack calls a physical paint has nothing of one but the name, and would be a shader more)
+  const c = (m as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial ? new THREE.MeshStandardMaterial().copy(m as THREE.MeshStandardMaterial) : (m.clone() as THREE.MeshStandardMaterial);
   if (c.defines) {
     delete c.defines.USE_CSM;
     delete c.defines.CSM_CASCADES;

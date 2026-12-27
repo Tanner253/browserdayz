@@ -241,7 +241,29 @@ const light = /* glsl */ `
   }
 `;
 
+const dot = (r: number, g: number, b: number) => {
+  const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1);
+  t.needsUpdate = true;
+  return t;
+};
+let blank: { white: THREE.Texture; flat: THREE.Texture } | undefined;
+/**
+ * What a paint has no picture for is given a picture of one point that says nothing. Every set of pictures there was
+ * (with shading and without, with a normal map and without) was a shader of its own to be made ready while one waits.
+ */
+function sameMaps(m: THREE.Material) {
+  const c = m as THREE.MeshStandardMaterial;
+  if (!c.isMeshStandardMaterial) return;
+  blank ??= { white: dot(255, 255, 255), flat: dot(128, 128, 255) };
+  c.map ??= blank.white;
+  c.normalMap ??= blank.flat;
+  c.roughnessMap ??= blank.white;
+  c.metalnessMap ??= blank.white;
+  c.aoMap ??= blank.white;
+}
+
 export function gunLook<T extends THREE.Material>(m: T, stuff: GunStuff): T {
+  sameMaps(m);
   const centre = new THREE.Vector3(), halfSize = new THREE.Vector3(1, 1, 1);
   if (stuff === 'glass') {
     m.onBeforeRender = (_renderer, _scene, _camera, geometry) => {

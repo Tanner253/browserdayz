@@ -110,6 +110,8 @@ export function liftPack<T extends THREE.Material>(mat: T): T {
 function seenThrough<T extends THREE.Material>(mat: T): T {
   if (mat.transparent) {
     mat.depthWrite = true;
+    // (in one go: three draws such a thing twice, back and front, each with a shader of its own; it writes how far off it is, so once is the same picture)
+    mat.forceSinglePass = true;
     mat.alphaTest = Math.max(mat.alphaTest, 0.02);
   }
   return mat;
