@@ -496,7 +496,11 @@ export class Assets {
    */
   private versions: Record<string, string> = {};
 
+  /** what has been asked for by its address, so that `ahead` does not send for it a second time */
+  private asked = new Set<string>();
+
   url(rel: string) {
+    this.asked.add(rel);
     const v = this.versions[rel] ?? this.version;
     return `${BASE}${rel}${v ? `?v=${v}` : ''}`;
   }
@@ -658,7 +662,8 @@ export class Assets {
       for (let rel = files.shift(); rel; rel = files.shift()) {
         // ('!': as it was made, none of the copies a computer has of the rest: see `keepPictures`)
         const at = rel[0] === '!' ? rel.slice(1) : this.leanOf(rel);
-        if (!this.versions[at]) continue;
+        // (the start got to it first: sent for again, a third of the list came down twice in a browser with little room to keep it)
+        if (!this.versions[at] || this.asked.has(at)) continue;
         await fetch(this.url(at), { priority: 'low' }).then(async (r) => (this.received += (await r.arrayBuffer()).byteLength)).catch(() => {});
       }
     };
