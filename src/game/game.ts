@@ -1188,6 +1188,8 @@ export class Game {
       this.buildRest = async () => {
         if (QUICK) return done();
         try {
+          // (with the shaders of what is set out behind the menu: whoever goes in may be put down beside it)
+          await veg.rest;
           await r.compileSoftly([], true);
           if (!TOUCH) await r.drawWorldAhead(4);
           performance.mark('world got ready');

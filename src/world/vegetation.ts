@@ -507,12 +507,12 @@ export class Vegetation {
     const inView = (it: Instance) => !(it.far !== undefined && it.far < 50) && it.floor === undefined && Math.hypot(it.x - eye.x, it.z - eye.z) < MENU_SEES;
     const waits = ([id, kinds]: [string, string[]]) =>
       !QUICK && !isSearchable(id) && !CRATE_SPECS[id] && !HUNG[id] && id !== FIRE.kind && id !== BARREL.kind && id !== CONTAINER.id && kinds.every((k) => !byKind.get(k)!.some(inView));
-    const all = [...groups.entries()];
-    await Promise.all(all.filter((g) => !waits(g)).map(stand));
-    this.rest = new Promise<void>((done) =>
+    const all = [...groups.entries()], late = all.filter(waits);
+    await Promise.all(all.filter((g) => !late.includes(g)).map(stand));
+    if (late.length) this.rest = new Promise<void>((done) =>
       assets.later(() => {
         this.begun = true;
-        void Promise.all(all.filter(waits).map((g) => stand(g).catch((e) => console.error('standing', g[0], e)))).then(() => done());
+        void Promise.all(late.map((g) => stand(g).catch((e) => console.error('standing', g[0], e)))).then(() => done());
       }),
     );
 
