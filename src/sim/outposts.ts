@@ -248,7 +248,7 @@ const THINGS: Record<string, TownThing[]> = {
   ],
   Rybaki: [
     { kind: 'stone_fire_pit', x: 2, z: 12, rot: 0 }, { kind: 'wooden_crate_01', x: 4.6, z: 13.4, rot: 0.4 }, { kind: 'Barrel_01', x: 14, z: -3, rot: 0 },
-    { kind: 'barrel_03', x: 15.2, z: -2.4, rot: 0.6 }, { kind: 'log_pile', x: 18, z: 14, rot: 0.3 }, { kind: 'old_tyre', x: -16, z: -14, rot: 0.2 },
+    { kind: 'barrel_03', x: 15.2, z: -2.4, rot: 0.6 }, { kind: 'firewood_stack', x: 18, z: 14, rot: 0.3 }, { kind: 'old_tyre', x: -16, z: -14, rot: 0.2 },
     // (what the sea leaves on the line of its tides: bleached branches)
     { kind: 'dead_quiver_branch_01', x: -22, z: 8, rot: 0.8 }, { kind: 'dead_quiver_branch_01', x: -24, z: -6, rot: 2.1 }, { kind: 'dead_quiver_branch_01', x: -21, z: 16, rot: 1.4 },
   ],
@@ -260,7 +260,7 @@ const THINGS: Record<string, TownThing[]> = {
   ],
   "Ust'ye": [
     { kind: 'stone_fire_pit', x: 0, z: -12, rot: 0 }, { kind: 'wooden_crate_01', x: 2.6, z: -13.4, rot: 0.3 }, { kind: 'Barrel_01', x: 16, z: -3, rot: 0 },
-    { kind: 'log_pile', x: -2, z: 8, rot: 1.2 }, { kind: 'old_tyre', x: 24, z: 12, rot: 0.4 }, { kind: 'barrel_03', x: 9.4, z: -10.4, rot: 0.2 },
+    { kind: 'firewood_stack', x: -2, z: 8, rot: 1.2 }, { kind: 'old_tyre', x: 24, z: 12, rot: 0.4 }, { kind: 'barrel_03', x: 9.4, z: -10.4, rot: 0.2 },
     { kind: 'dead_tree_trunk', x: -26, z: 14, rot: 0.4 },
   ],
   Nasosnaya: [
@@ -276,18 +276,18 @@ const THINGS: Record<string, TownThing[]> = {
   ],
   "Mel'nitsa": [
     // (the sawpit: the logs waiting, the trunks dragged in)
-    { kind: 'log_pile', x: 16, z: -12, rot: 0 }, { kind: 'log_pile', x: 18, z: -6, rot: 0.2 }, { kind: 'dead_tree_trunk_02', x: 22, z: 0, rot: 1.4 },
+    { kind: 'timber_stack', x: 16, z: -12, rot: 0 }, { kind: 'timber_stack', x: 18, z: -6, rot: 0.2 }, { kind: 'dead_tree_trunk_02', x: 22, z: 0, rot: 1.4 },
     { kind: 'dead_tree_trunk_02', x: 21, z: 4, rot: 1.6 }, { kind: 'wooden_crate_01', x: -14, z: -4, rot: 0.4 }, { kind: 'Barrel_01', x: -13, z: 4, rot: 0 },
     ...fence('fence_white', [-12, 19], [4, 19], [4]), { kind: 'tree_stump_01', x: 10, z: 20, rot: 0.6 },
   ],
   Khutor: [
     // (the yard fenced, its gate to the track)
     ...fence('fence_grey', [-24, -20], [24, -20], [11]), ...fence('fence_grey', [24, -20], [24, 20]), ...fence('fence_grey', [24, 20], [-24, 20], [3, 4]), ...fence('fence_grey', [-24, 20], [-24, -20], [9]),
-    { kind: 'log_pile', x: -20, z: -4, rot: Q }, { kind: 'old_tyre', x: 2, z: 2, rot: 0.3 }, { kind: 'covered_car', x: -2, z: 12, rot: Q + 0.2 },
+    { kind: 'firewood_stack', x: -20, z: -4, rot: Q }, { kind: 'old_tyre', x: 2, z: 2, rot: 0.3 }, { kind: 'covered_car', x: -2, z: 12, rot: Q + 0.2 },
     { kind: 'Barrel_01', x: 18, z: -4, rot: 0 }, { kind: 'metal_jerrycan_green', x: 19, z: -3, rot: 0.4 }, { kind: 'wooden_crate_01', x: 4, z: -8, rot: 0.7 },
   ],
   Kordon: [
-    { kind: 'log_pile', x: -16, z: -6, rot: Q }, { kind: 'log_pile', x: -16, z: 2, rot: Q + 0.1 }, { kind: 'covered_car', x: -4, z: 10, rot: Q },
+    { kind: 'firewood_stack', x: -16, z: -6, rot: Q }, { kind: 'firewood_stack', x: -16, z: 2, rot: Q + 0.1 }, { kind: 'covered_car', x: -4, z: 10, rot: Q },
     { kind: 'Barrel_01', x: 10, z: -4, rot: 0 }, { kind: 'wooden_crate_01', x: 2, z: -4, rot: 0.3 },
     ...fence('fence_white', [-14, -16], [2, -16], [4]),
   ],

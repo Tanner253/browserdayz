@@ -599,6 +599,17 @@ export const LOCAL_MODELS = {
     tags: ['prop'],
     changes: 'One piece of the pack, stood on the ground about its own middle; textures re-encoded as WebP; geometry compressed.',
   },
+  // (2026-12-27, the owner: "all these wood piles look bad": laid a piece at a time by scripts/wood-piles.mjs, which also
+  // makes their copies for far off, with `--far`, after these are built)
+  ...Object.fromEntries([
+    ['timber_stack', 'Log stack', ['prop'], 'Round pine logs laid one by one, their bark Poly Haven\'s `pine_bark` (Dimitrios Savva, CC0)'],
+    ['firewood_stack', 'Firewood stack', ['prop'], 'Split birch, each piece dropped into place by a physics engine'],
+    ['firewood', 'Firewood', ['loot'], 'An armful of the same, tied'],
+  ].map(([id, name, tags, how]) => [id, {
+    dir: '../incoming/higgsfield/wood', file: `${id}.glb`, scale: 1, tex: 1024, tags,
+    changes: `${how}; textures re-encoded as WebP; geometry compressed.`,
+    credit: { name, author: 'ZONA (pictures by Higgsfield)', url: 'https://higgsfield.ai', line: `"${name}" made for ZONA (scripts/wood-piles.mjs), its sawn ends, split faces and birch bark from pictures made with Higgsfield (Nano Banana), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms.` },
+  }])),
   // (2026-10-16, the new land's towns: a woodcutter's stack of logs, the picket fences of front gardens, what grows in them)
   log_pile: {
     dir: 'log_pile',

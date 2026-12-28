@@ -403,6 +403,12 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Changes made: Laid head to the north, made its real size and stood on the ground about its own middle; thinned a little; textures re-encoded as WebP at 2048; geometry compressed.
 - "Folding cot" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms
   Changes made: Laid head to the north, made its real size and stood on the ground about its own middle; thinned a little; textures re-encoded as WebP at 2048; geometry compressed.
+- "Log stack" made for ZONA (scripts/wood-piles.mjs), its sawn ends, split faces and birch bark from pictures made with Higgsfield (Nano Banana), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms.
+  Changes made: Round pine logs laid one by one, their bark Poly Haven's `pine_bark` (Dimitrios Savva, CC0); textures re-encoded as WebP; geometry compressed.
+- "Firewood stack" made for ZONA (scripts/wood-piles.mjs), its sawn ends, split faces and birch bark from pictures made with Higgsfield (Nano Banana), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms.
+  Changes made: Split birch, each piece dropped into place by a physics engine; textures re-encoded as WebP; geometry compressed.
+- "Firewood" made for ZONA (scripts/wood-piles.mjs), its sawn ends, split faces and birch bark from pictures made with Higgsfield (Nano Banana), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms.
+  Changes made: An armful of the same, tied; textures re-encoded as WebP; geometry compressed.
 - "Uaz-469" (https://skfb.ly/6x8RE) by Yo.Ri is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
   Changes made: Scaled to metres and turned to face the way the game drives; each wheel re-centred on its own middle; textures re-encoded as WebP; geometry compressed. The two halves of the body brought together at the middle, where they lay through one another; the canvas top painted afresh, its left half on a piece of the picture of its own (scripts/jeep-canvas.mjs).
 - This work is based on "Crouch To Prone" (https://sketchfab.com/3d-models/crouch-to-prone-2f89619f6b994a61a7fa68be73085913) by TarkovMarck (https://sketchfab.com/Marck_TK) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

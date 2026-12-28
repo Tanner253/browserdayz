@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-28T05:43:56.103Z",
+ "generated": "2026-12-28T06:29:18.791Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -15351,6 +15351,76 @@
    "hi": "assets/models/hi/bed_cot.glb",
    "hiBytes": 704864,
    "hiCard": 64
+  },
+  "timber_stack": {
+   "url": "assets/models/timber_stack.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 1598300,
+   "srcTris": 5160,
+   "tris": 5160,
+   "min": [
+    -1.5269,
+    0,
+    -2.4855
+   ],
+   "max": [
+    1.5269,
+    1.6754,
+    2.4855
+   ],
+   "lods": [
+    {
+     "url": "assets/models/timber_stack_lod1.glb",
+     "tris": 2454
+    }
+   ]
+  },
+  "firewood_stack": {
+   "url": "assets/models/firewood_stack.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 2643632,
+   "srcTris": 9561,
+   "tris": 9561,
+   "min": [
+    -0.5497,
+    0,
+    -1.8793
+   ],
+   "max": [
+    0.5497,
+    1.3509,
+    1.8793
+   ],
+   "lods": [
+    {
+     "url": "assets/models/firewood_stack_lod1.glb",
+     "tris": 1848
+    }
+   ]
+  },
+  "firewood": {
+   "url": "assets/models/firewood.glb",
+   "tags": [
+    "loot"
+   ],
+   "bytes": 2442744,
+   "srcTris": 440,
+   "tris": 440,
+   "min": [
+    -0.2212,
+    0,
+    -0.1317
+   ],
+   "max": [
+    0.2212,
+    0.2259,
+    0.1317
+   ],
+   "lods": []
   }
  }
 }

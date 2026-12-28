@@ -77,11 +77,11 @@ const THINGS: Record<string, TownThing[]> = {
     // the houses' gardens on the lane, in white pickets, and their wood behind them
     ...picket([50.8, LANE - 2.6], [59.2, LANE - 2.6], [3.2, 5.2]),
     ...picket([27, LANE + 2.6], [35, LANE + 2.6], [3.0, 5.0]),
-    { kind: 'log_pile', x: 55, z: LANE - 14.2, rot: 0 }, { kind: 'log_pile', x: 31, z: LANE + 13.6, rot: PI },
+    { kind: 'firewood_stack', x: 55, z: LANE - 14.2, rot: 0 }, { kind: 'firewood_stack', x: 31, z: LANE + 13.6, rot: PI },
     { kind: 'tree_stump_01', x: 58.5, z: LANE - 13.6, rot: 0.8 },
     // the farmyard: what a farm leaves lying
     { kind: 'old_tyre', x: -30, z: -77, rot: 0.4 }, { kind: 'metal_jerrycan_green', x: -15, z: -79, rot: 0.3 },
-    { kind: 'wooden_crate_01', x: -14.4, z: -87.6, rot: 0.9 }, { kind: 'Barrel_01', x: -14.6, z: -89.4, rot: 0 }, { kind: 'log_pile', x: -27, z: -92, rot: 0.3 },
+    { kind: 'wooden_crate_01', x: -14.4, z: -87.6, rot: 0.9 }, { kind: 'Barrel_01', x: -14.6, z: -89.4, rot: 0 }, { kind: 'firewood_stack', x: -27, z: -92, rot: 0.3 },
   ],
   MokroyeReeds: [
     // the yards' fences of the two houses the water stands in, on the mud round them

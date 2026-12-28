@@ -74,6 +74,9 @@ export const SEAT = {
   stump: { lies: 0.75, sunk: (f: Foot) => f.own + 0.05, more: 0.03, drift: 0.07 },
   // (a trunk that lies: a third of its thickness in the ground it fell on)
   log: { lies: 0.85, sunk: (f: Foot) => f.h * 0.3, more: 0.02, drift: 0.1 },
+  // (stacked wood, laid along the ground it is on and pressed into it: the owner, 2026-12-27, of the piles before these,
+  // "look bad and float above the ground")
+  stack: { lies: 0.45, sunk: () => 0.05, more: 0.03, drift: 0.2 },
 } satisfies Record<string, Seating>;
 
 /** which of those a thing set out by the world is, by the name of its model: null for what this rule does not seat (a tree is told by whoever knows the trees) */
@@ -81,6 +84,7 @@ export function seatKind(id: string): keyof typeof SEAT | null {
   if (id.startsWith('rock') || id.startsWith('boulder') || id.startsWith('namaqualand') || id.startsWith('mountainside')) return 'rock';
   if (id.startsWith('tree_stump')) return 'stump';
   if (id === 'dead_tree_trunk') return 'log';
+  if (id === 'timber_stack' || id === 'firewood_stack') return 'stack';
   return null;
 }
 
