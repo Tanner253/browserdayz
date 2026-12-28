@@ -26,7 +26,7 @@ import { buildWorks } from '../world/works';
 import { buildKamenka } from '../world/kamenka/town';
 import { buildPublicRooms } from '../world/public-rooms';
 import { buildCity } from '../world/priozerny/city';
-import { SEAT, footOf, groundLine, seat, seatKind, type Foot } from '../world/seat';
+import { LAID, SEAT, footFor, groundLine, rest, seat, seatKind, type Foot } from '../world/seat';
 import { heightAt, WORLD_NX, WORLD_NZ, type Instance, type World } from '../world/worldgen';
 import { insideOf, seatAt, wallView } from './walls-views';
 import { RudnikWorks } from '../world/rudnik';
@@ -106,10 +106,10 @@ async function main() {
           const model = await assets.model(id), child = kind.includes('#') ? model.children[+kind.split('#')[1] % model.children.length].name : null;
           const parts = extractParts(model, child === null ? (id === CONTAINER.id ? containerShell : undefined) : (n) => n === child);
           if (kind === CONTAINER.blue) for (const p of parts) paintBlue(p.geometry);
-          groundParts(parts);
+          groundParts(parts, LAID[id]);
           // (seated in the ground as the game seats it: see Vegetation)
           const how = seatKind(id);
-          if (how) feet.set(kind, footOf(parts.flatMap((p) => Array.from(p.geometry.getAttribute('position').array)), 0));
+          feet.set(kind, footFor(id, parts.flatMap((p) => Array.from(p.geometry.getAttribute('position').array)), 0));
           paints.set(kind, joinByPaint(parts).map((p) => {
             const m = (p.material as THREE.MeshStandardMaterial).clone();
             atmo.register(m, foliagePatch(how ? { snow: 'solid', foot: [groundLine(feet.get(kind)!, SEAT[how]), SEAT[how].drift] } : { wear: id }).patch, how ? 'rock' : 'prop');
@@ -120,7 +120,8 @@ async function main() {
         for (const p of paints.get(kind)!) {
           const im = new THREE.InstancedMesh(p.geometry, p.material, list.length);
           list.forEach((it, i) => {
-            const foot = feet.get(kind), lean = foot && seat((x, z) => heightAt(only ? world.heights : world.surface, x, z), it, foot, SEAT[seatKind(id)!]) || it.lean;
+            const foot = feet.get(kind)!, how = seatKind(id), ground = (x: number, z: number) => heightAt(only ? world.heights : world.surface, x, z);
+            const lean = (how ? seat(ground, it, foot, SEAT[how]) : undefined) ?? it.lean ?? rest(ground, (x, z) => heightAt(world.heights, x, z), it, foot);
             Q.setFromEuler(new THREE.Euler(lean?.[0] ?? 0, it.rot, lean?.[1] ?? 0, 'YXZ'));
             im.setMatrixAt(i, M.compose(new THREE.Vector3(it.x, lean?.[2] ?? it.y, it.z), Q, new THREE.Vector3().setScalar(it.scale)));
           });

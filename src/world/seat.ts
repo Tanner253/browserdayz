@@ -77,15 +77,66 @@ export const SEAT = {
   // (stacked wood, laid along the ground it is on and pressed into it: the owner, 2026-12-27, of the piles before these,
   // "look bad and float above the ground")
   stack: { lies: 0.45, sunk: () => 0.05, more: 0.03, drift: 0.2 },
+  // (a dead branch: laid to the slope and let into it, its twigs over the hollows as twigs are)
+  branch: { lies: 0.85, sunk: (f: Foot) => f.h * 0.12, more: 0, drift: 0 },
 } satisfies Record<string, Seating>;
 
 /** which of those a thing set out by the world is, by the name of its model: null for what this rule does not seat (a tree is told by whoever knows the trees) */
 export function seatKind(id: string): keyof typeof SEAT | null {
   if (id.startsWith('rock') || id.startsWith('boulder') || id.startsWith('namaqualand') || id.startsWith('mountainside')) return 'rock';
   if (id.startsWith('tree_stump')) return 'stump';
-  if (id === 'dead_tree_trunk') return 'log';
-  if (id === 'timber_stack' || id === 'firewood_stack') return 'stack';
+  if (id === 'dead_tree_trunk' || id === 'dead_tree_trunk_02') return 'log';
+  if (id === 'timber_stack' || id === 'firewood_stack' || id === 'log_pile') return 'stack';
+  if (id.startsWith('dry_branches')) return 'branch';
   return null;
+}
+
+/**
+ * How a model is turned before anything is made of it, radians (over about its long axis, x, then its one end up, z),
+ * where it was scanned as no such thing lies: the bent trunk stood on the stub of a bough, four metres of it half a
+ * metre in the air (the owner, 2026-12-28: "floating log in final shot, need to fix in the game too"). Of all the ways
+ * it could be rolled this is the one that has the least air under it. Used by whatever draws it (`layDown`).
+ */
+export const LAID: Record<string, [number, number]> = { dead_tree_trunk_02: [3.613, 0.087] };
+
+/**
+ * WHAT STANDS ON ITS OWN FEET OR WHEELS OUT OF DOORS, two metres long and more: laid to the ground's fall under it and
+ * let down until each foot is on it. (Stood level by the ground at its middle, one end of a wreck or a bench on a bank was a
+ * hand and more in the air.)
+ */
+const REST = new Set(['covered_car', 'zil_wreck', 'pirozhok_wreck', 'tractor_wreck', 'junk_heap', 'concrete_road_barrier', 'sandbag_wall', 'street_bench', 'bed_cot', 'rowing_boat', 'covered_body', 'uaz_469', 'planks', 'scrap_pile', 'heli_wreck', 'metal_trash_can']);
+const STOOD: Seating = { lies: 0.4, sunk: () => 0.01, more: 0, drift: 0 };
+/** how high over its lowest point a point of a thing is still one it stands on, metres: a car's sill is not */
+const FEET = 0.07;
+
+/** how a thing so stood is laid to the ground, `planned` the ground its plan was made on; nothing: it is left as it is */
+export function rest(ground: (x: number, z: number) => number, planned: (x: number, z: number) => number, it: Instance, foot: Foot): [number, number, number] | undefined {
+  // (a town lets its things down to the lowest ground by them (footOn, west-towns.ts): under the ground a little is on it.
+  // A little over it is on a street's paving, which lies as the ground does; more, or a room's, on a rail or a floor)
+  const up = it.y - planned(it.x, it.z);
+  if (!REST.has(it.kind.split(/[#@]/)[0]) || up > 0.16 || up < -0.6 || it.floor !== undefined || (it.far ?? 999) < 60) return undefined;
+  const on = Math.max(0, up);
+  return seat((x, z) => ground(x, z) + on, it, { ...foot, rim: foot.rim.filter((p) => p[1] < FEET) }, STOOD);
+}
+
+/** the foot of a prop by the name of its model: what lies has one all along it, and twigs have none */
+export function footFor(id: string, points: ArrayLike<number>, own: number): Foot {
+  const how = seatKind(id), foot = footOf(points, own);
+  if (how === 'log' || how === 'stack') foot.rim.push(...along(points, foot, 1));
+  if (REST.has(id)) foot.rim.push(...along(points, foot, 3));
+  if (how === 'branch') foot.rim = [];
+  return foot;
+}
+
+/** the lowest point of each eighth of a thing's length, so many across: by its rim alone a log over a hollow had its middle in the air, and a lorry a wheel */
+function along(points: ArrayLike<number>, f: Foot, across: number): [number, number, number][] {
+  const a = f.hx > f.hz ? 0 : 2, long = Math.max(f.hx, f.hz), wide = Math.min(f.hx, f.hz), low: ([number, number, number] | null)[] = Array(8 * across).fill(null);
+  const part = (v: number, half: number, n: number) => Math.max(0, Math.min(n - 1, Math.floor(((v / half + 1) * n) / 2)));
+  for (let i = 0; i + 2 < points.length; i += 3) {
+    const k = part(points[i + a], long, 8) * across + part(points[i + 2 - a], wide, across);
+    if (!low[k] || points[i + 1] < low[k]![1]) low[k] = [points[i], points[i + 1], points[i + 2]];
+  }
+  return low.filter((p) => !!p);
 }
 
 /** how far over its lowest point the ground is reckoned to meet a thing so seated, its own measure (see `Seating`) */

@@ -95,7 +95,7 @@ export function kamThings(): KamThing[] {
   put('firewood_stack', -20.05, 15.6, 0); by('kam_grocer', 3.2, -5.2, 'metal_trash_can', 0); by('kam_arch', -4.6, -5, 'barrel_03', 0); by('kam_arch', -4.0, -5.1, 'barrel_03', 1);
   put('junk_heap', -17.2, -13, 0.4); put('painted_wooden_table', -18.6, 9.4, 0.1); put('painted_wooden_stool', -19.4, 10.6, 0); junk(-16.4, 29.3, 4); put('wooden_ladder', -20.3, 27, Q);
   by('kam_tailor', -1.4, -5.3, 'firewood_stack', Q); by('kam_lodging', -2.7, -5.9, 'covered_car', Q + 0.1); by('kam_baker', 1.4, -5.3, 'firewood_stack', Q); by('kam_baker', -3.4, -5, 'metal_trash_can', 0);
-  by('kam_teacher', 1.2, -5, 'firewood_stack', Q); by('kam_burnt', 2, -5.6, 'junk_heap', 1.2); by('kam_teacher', -3.6, -5.6, 'Television_01', 2);
+  by('kam_teacher', 5.45, -0.9, 'firewood_stack', 0); by('kam_burnt', 2, -5.6, 'junk_heap', 1.2); by('kam_teacher', -3.6, -5.6, 'Television_01', 2);
   // ---- behind the east one, to the hospital's fence
   by('kam_smith', 0.4, -5.6, 'timber_stack', Q); by('kam_brick', 1.2, -5.2, 'firewood_stack', Q); by('kam_chemist', 3, -6.4, 'covered_car', 0.1); by('kam_chemist', -3.6, -5.2, 'metal_trash_can', 0); by('kam_corner', 1, -5.4, 'junk_heap', Q);
   by('kam_photo', -3.4, -5.2, 'firewood_stack', Q); by('kam_canteen', 2.6, -5.5, 'metal_trash_can', 0); by('kam_canteen', 0.3, -5.6, 'metal_trash_can', 0.06); by('kam_canteen', -4.2, -7.4, 'covered_car', 1.2); by('kam_police', 3, -5.9, 'steel_locker', PI); by('kam_long', 0.8, -5, 'firewood_stack', Q);

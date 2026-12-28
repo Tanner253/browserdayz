@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import { assets } from '../../core/assets';
 import { physics, type Surface } from '../../core/physics';
 import { CRASH, LOOKOUT, TOWER } from '../../sim/valley';
+import { turnOf } from '../lod-set';
+import { LAID, SEAT, footFor, seat, seatKind } from '../seat';
 
 export interface Lying {
   kind: string;
@@ -32,7 +34,7 @@ export const LYING: Lying[] = [
   { kind: 'fence_grey', x: -641.6, z: 372.6, rot: 0.9, up: 0.06, tip: [-1.45, 0] }, { kind: 'fence_grey', x: -636, z: 372, rot: 0.2, up: 0.05, tip: [-1.5, 0.05] }, { kind: 'fence_grey', x: -633.4, z: 379.6, rot: 2.2, up: 0.07, tip: [-1.42, 0] },
   { kind: 'fence_grey', x: -646.2, z: 373.4, rot: 0.62, up: 0.02, tip: [-0.5, 0] }, { kind: 'fence_grey', x: -632.6, z: 364.6, rot: 0.7, up: 0, tip: [-0.35, 0.06] },
   // (the tops it took off the wood)
-  { kind: 'dead_tree_trunk_02', x: -664.6, z: 342.4, rot: 0.9, up: -0.1, scale: 1.25, solid: 'wood' }, { kind: 'dead_tree_trunk_02', x: -673, z: 333, rot: 2.3, up: -0.14, solid: 'wood' }, { kind: 'dead_tree_trunk_02', x: -683.4, z: 314, rot: 1.4, up: -0.1, scale: 1.1, solid: 'wood' },
+  { kind: 'dead_tree_trunk_02', x: -664.6, z: 342.4, rot: 0.9, scale: 1.25, solid: 'wood' }, { kind: 'dead_tree_trunk_02', x: -673, z: 333, rot: 2.3, solid: 'wood' }, { kind: 'dead_tree_trunk_02', x: -683.4, z: 314, rot: 1.4, scale: 1.1, solid: 'wood' },
   { kind: 'dry_branches_medium_01', x: -661, z: 345.4, rot: 0.4, scale: 1.5 }, { kind: 'dry_branches_medium_01', x: -668.6, z: 336.4, rot: 2.4, scale: 1.7 }, { kind: 'dry_branches_medium_01', x: -656.2, z: 351.4, rot: 1.2, scale: 1.4 }, { kind: 'dry_branches_medium_01', x: -676.4, z: 324.8, rot: 3.4, scale: 1.6 },
   // (the watch's own, up in the tower's cab: a table with the wireless on it, a stool, a roll to sleep in)
   { kind: 'WoodenTable_01', x: T.x + 2.1, z: T.z - 1.5, rot: Math.PI / 2, up: UP, solid: 'wood' }, { kind: 'vintage_radio_transceiver', x: T.x + 2.15, z: T.z - 1.8, rot: -1.3, up: UP + 0.52 }, { kind: 'painted_wooden_stool', x: T.x + 1.3, z: T.z - 1.6, rot: 0.4, up: UP }, { kind: 'binoculars', x: T.x + 2, z: T.z - 1.1, rot: 0.9, up: UP + 0.52 },
@@ -50,6 +52,27 @@ export function lie(q: Lying, ground: (x: number, z: number) => number): THREE.M
   return new THREE.Matrix4().compose(new THREE.Vector3(q.x, y + (q.up ?? 0), q.z), turn, new THREE.Vector3(k, k, k));
 }
 
+/**
+ * A trunk or a bough is laid as every other on the map is (src/world/seat.ts) and not by hand: how each of a kind lies,
+ * its model's points told as they come. (Set by its middle on the ground's fall, a bent one had its ends in the air.)
+ */
+function felled(kind: string, model: THREE.Object3D, ground: (x: number, z: number) => number): ((q: Lying) => THREE.Matrix4) | null {
+  const how = seatKind(kind);
+  if (!how) return null;
+  const [over, end] = LAID[kind] ?? [0, 0], laid = new THREE.Matrix4().makeRotationZ(end).multiply(new THREE.Matrix4().makeRotationX(over)), v = new THREE.Vector3(), box = new THREE.Box3(), pts: number[] = [];
+  model.traverse((o) => {
+    const p = (o as THREE.Mesh).geometry?.getAttribute('position') as THREE.BufferAttribute | undefined;
+    if (p) for (let i = 0; i < p.count; i++) box.expandByPoint(v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).applyMatrix4(laid)), pts.push(v.x, v.y, v.z);
+  });
+  const mid = box.getCenter(new THREE.Vector3());
+  for (let i = 0; i < pts.length; i += 3) (pts[i] -= mid.x), (pts[i + 1] -= box.min.y), (pts[i + 2] -= mid.z);
+  const foot = footFor(kind, pts, 0), set = new THREE.Matrix4().makeTranslation(-mid.x, -box.min.y, -mid.z).multiply(laid);
+  return (q) => {
+    const it = { kind, x: q.x, y: ground(q.x, q.z), z: q.z, rot: q.rot, scale: q.scale ?? 1 }, lean = seat(ground, it, foot, SEAT[how])!;
+    return new THREE.Matrix4().compose(new THREE.Vector3(q.x, lean[2], q.z), turnOf({ ...it, lean }), new THREE.Vector3().setScalar(it.scale)).multiply(set);
+  };
+}
+
 export async function layLying(list: Lying[], ground: (x: number, z: number) => number, ready: (o: THREE.Object3D) => Promise<unknown>): Promise<THREE.Group> {
   const group = new THREE.Group(), byKind = new Map<string, Lying[]>();
   group.name = 'valley lying';
@@ -58,12 +81,13 @@ export async function layLying(list: Lying[], ground: (x: number, z: number) => 
     const near = await assets.model(kind), last = assets.manifest.models[kind].lods.length, light = last ? await assets.model(kind, last) : near;
     near.updateMatrixWorld(true);
     light.updateMatrixWorld(true);
+    const lies = felled(kind, near, ground) ?? ((q: Lying) => lie(q, ground));
     // (each of a kind drawn as one list, a model's every part of it)
     near.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;
       const mesh = new THREE.InstancedMesh(m.geometry, m.material, all.length);
-      all.forEach((q, i) => mesh.setMatrixAt(i, lie(q, ground).multiply(m.matrixWorld)));
+      all.forEach((q, i) => mesh.setMatrixAt(i, lies(q).multiply(m.matrixWorld)));
       mesh.castShadow = mesh.receiveShadow = true;
       mesh.computeBoundingSphere();
       group.add(mesh);
@@ -71,7 +95,7 @@ export async function layLying(list: Lying[], ground: (x: number, z: number) => 
     if (!physics.world) return;
     for (const q of all) {
       if (!q.solid) continue;
-      const M = lie(q, ground), pos: number[] = [], index: number[] = [], v = new THREE.Vector3();
+      const M = lies(q), pos: number[] = [], index: number[] = [], v = new THREE.Vector3();
       light.traverse((o) => {
         const m = o as THREE.Mesh;
         if (!m.isMesh) return;
