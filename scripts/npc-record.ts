@@ -116,7 +116,10 @@ function cut(kind: string, from: number, to: number, x: number, z: number, says:
   say(`film: ${name} (${(to - a) / 1000} s, ${near.size} bandits, ${it.told.filter(([, m]) => (m as S2C).t === 'shot').length} shots, ${it.told.filter(([, m]) => (m as S2C).t === 'death').length} killed): ${says}`);
   return true;
 }
-if (FILM) {
+// (without the map's walls they see and shoot through houses: no film of that)
+const { WALLS } = await import('../server/walls');
+say(WALLS.on ? `walls: ${WALLS.pieces} pieces` : `NO WALLS: ${WALLS.why}${FILM ? '; no film is cut' : ''}`);
+if (FILM && WALLS.on) {
   mkdirSync(FILM, { recursive: true });
   const shots = (a: number, b: number) => told.filter(([ms, m]) => m.t === 'shot' && ms >= a && ms <= b).length, two = (m: Moment) => m.ids.length > 1;
   // (two of them or more on the move, at a jog and together, for half a minute by one of the desert's places)

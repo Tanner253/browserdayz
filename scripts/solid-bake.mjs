@@ -2,7 +2,7 @@
 // has is written out (scripts/solid-bake.page.js), and the parts are put together and packed into
 // server/solids.bin.gz. Run again after anything that moves or changes a building, a rock or a prop: the server
 // holds the print in the file against its own map and goes without walls if they differ.
-//   node scripts/solid-bake.mjs        (the dev page must be running on 5173; --again leans the file there again)
+//   node scripts/solid-bake.mjs        (the dev page must be running on 5173; BAKE_AT=http://127.0.0.1:5176 for a lane's own, whose map is not the main folder's; --again leans the file there again)
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -13,6 +13,9 @@ import RAPIER from '@dimforge/rapier3d-compat';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const file = path.join(ROOT, 'server/solids.bin.gz');
+// (assets-src/ is in the main folder alone: a lane's copy uses the tool there)
+const PLAY = [ROOT, path.dirname(path.resolve(ROOT, spawnSync('git', ['rev-parse', '--git-common-dir'], { cwd: ROOT, encoding: 'utf8' }).stdout.trim()))].map((d) => path.join(d, 'assets-src/_wf/me')).find((d) => fs.existsSync(path.join(d, 'play.mjs')));
+if (!PLAY) throw new Error('assets-src/_wf/me/play.mjs is neither here nor in the main folder');
 await S.ready;
 await RAPIER.init();
 // (--again: the file there is leaned again, without opening the page)
@@ -20,10 +23,10 @@ let raw;
 if (process.argv.includes('--again')) raw = gunzipSync(fs.readFileSync(file));
 else {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'solid-bake-'));
-  const run = spawnSync(process.execPath, [path.join(ROOT, 'assets-src/_wf/me/play.mjs'), path.join(ROOT, 'scripts/solid-bake.page.js'), out, '640', '360', 'http://localhost:5173/zona?server=http://127.0.0.1:9'], {
+  const run = spawnSync(process.execPath, [path.join(PLAY, 'play.mjs'), path.join(ROOT, 'scripts/solid-bake.page.js'), out, '640', '360', `${process.env.BAKE_AT ?? 'http://localhost:5173'}/zona?server=http://127.0.0.1:9`], {
     cwd: ROOT,
     stdio: 'inherit',
-    env: { ...process.env, PLAY_LIGHT: '1', PLAY_PORT: process.env.PLAY_PORT ?? '9341', PLAY_PRE: path.join(ROOT, 'assets-src/_wf/me/still.js') },
+    env: { ...process.env, PLAY_LIGHT: '1', PLAY_PORT: process.env.PLAY_PORT ?? '9341', PLAY_PRE: path.join(PLAY, 'still.js') },
   });
   if (run.status !== 0) throw new Error(`the page run failed (${run.status})`);
   const parts = fs.readdirSync(out).filter((f) => f.endsWith('.part')).sort();
