@@ -1940,19 +1940,6 @@ export class Weapons {
     job('db12', ['mpa'], ['db12_fp', 'db12'], async () => {
       this.models.set('db12', await this.packGun({ pack: 'db12', item: 'db12', gun: 'db12', kind: 'rifle', hands: true, hip: HELD.db12, flashSize: 0.34, flash: mkFlash(), square: true, strip: [], ride: { base: 'stock_049', barrels: 'barrels_050', shells: 'shells_052' } }));
       this.models.get('db12')!.gait = true;
-      // (it came with no pictures, its one paint a bare colour nearly black: lifted as the dark guns are it was still a
-      // black cut-out. Painted a worn gunmetal here, its own paint and nobody else's: the name is Blender's default.)
-      // (As others see it, out in the sky's light, the same paint was nearly white: there it is darker and gives back less of the sky.)
-      for (const o of [this.models.get('db12')!.root, this.models.get('db12')!.world]) o?.traverse((n) => {
-        const mat = (n as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
-        if (!mat?.isMeshStandardMaterial || mat.map || mat.userData.lifted) return;
-        const theirs = o === this.models.get('db12')!.world;
-        mat.userData.lifted = true;
-        mat.color.setScalar(theirs ? 0.07 : 0.17);
-        mat.metalness = theirs ? 0.5 : 0.55;
-        mat.roughness = Math.max(mat.roughness, 0.48);
-        mat.envMapIntensity = theirs ? 0.7 : 1.4;
-      });
     });
     const aksRide = { base: 'wpn_body_068', bolt: 'wpn_zatvor_069', trigger: 'wpn_trigger_070', mag: 'wpn_magazine_072' };
     job('aks74u', ['mpa'], ['aks74u_fp', 'aks74u'], async () => this.models.set('aks74u', await this.packGun({ pack: 'aks74u', item: 'aks74u', gun: 'aks74u', kind: 'auto', hands: true, hip: HELD.aks74u, flashSize: 0.3, flash: mkFlash(), square: true, strip: [], ride: aksRide, spare: ['wpn_magazine_2_074', aksRide.mag] })));

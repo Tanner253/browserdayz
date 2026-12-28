@@ -179,7 +179,8 @@ export async function processWeaponPack(id, cfg, { io, SRC, OUT, FORCE, exists, 
   let meta;
   if (!FORCE && (await exists(dest)) && (!fp || (await exists(destFp))) && (await exists(metaPath))) {
     meta = JSON.parse(await fs.readFile(metaPath, 'utf8'));
-    if (meta.stamp !== stamp) meta = undefined;
+    // (or its source made again since, as a gun painted here is: scripts/gun-paint.mjs)
+    if (meta.stamp !== stamp || (await fs.stat(gltfPath)).mtimeMs > (await fs.stat(dest)).mtimeMs) meta = undefined;
   }
   if (!meta) {
     // ---- the gun alone, standing still

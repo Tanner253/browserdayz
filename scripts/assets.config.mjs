@@ -1830,8 +1830,9 @@ export const WEAPON_PACKS = {
     },
   },
   db12: {
-    dir: 'shotgun_set',
-    file: 'scene.gltf',
+    // (painted by scripts/gun-paint.mjs from the download in models/shotgun_set, which has no pictures of its own)
+    dir: '../incoming/guns/db12',
+    file: 'db12.glb',
     tex: 2048,
     scale: 1,
     forward: [0, 0, 1],
@@ -1854,7 +1855,7 @@ export const WEAPON_PACKS = {
       url: 'https://sketchfab.com/3d-models/shotgun-animation-set-c24e049dccfe4a1d837b1b0ae1461636',
       author: 'Vlasov Daniil',
       line: 'This work is based on "Shotgun animation set" (https://sketchfab.com/3d-models/shotgun-animation-set-c24e049dccfe4a1d837b1b0ae1461636) by Vlasov Daniil (https://sketchfab.com/dan741vlasov) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)',
-      changes: 'held in our own arms (its own arms left out), its gun stood at the size and the turn its joints were bound in, its pieces parted by joint, textures at 2048',
+      changes: 'held in our own arms (its own arms left out), its gun stood at the size and the turn its joints were bound in, its pieces parted by joint, painted with Poly Haven\'s lacquered cherry wood (CC0) and blued steel, textures at 2048',
     },
   },
   sawnoffs: {
@@ -1882,8 +1883,9 @@ export const WEAPON_PACKS = {
     },
   },
   aks74u: {
-    dir: 'aks74u',
-    file: 'scene.gltf',
+    // (its colour painted by scripts/gun-paint.mjs, over the shading and fine shape of the download in models/aks74u)
+    dir: '../incoming/guns/aks74u',
+    file: 'aks74u.glb',
     tex: 2048,
     scale: 1,
     forward: [0, 0, -1],
@@ -1907,7 +1909,7 @@ export const WEAPON_PACKS = {
       url: 'https://sketchfab.com/3d-models/animated-aks-74u-34220aaa62e44b34b7d5ac30701f2b5f',
       author: 'Vlasov Daniil',
       line: 'This work is based on "Animated AKs-74u" (https://sketchfab.com/3d-models/animated-aks-74u-34220aaa62e44b34b7d5ac30701f2b5f) by Vlasov Daniil (https://sketchfab.com/dan741vlasov) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)',
-      changes: 'held in our own arms (its own arms left out), its pieces parted by joint, textures at 2048',
+      changes: 'held in our own arms (its own arms left out), its pieces parted by joint, painted with Poly Haven\'s walnut veneer (CC0) and blued steel, textures at 2048',
     },
   },
   // The 9A-91 (2026-10-20, the owner: "i added a new gun ... collapsable stock for this rifle should be same key [as

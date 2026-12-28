@@ -100,6 +100,7 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Changes made: held in our own arms (its own arms left out), its pieces parted by joint, textures at 2048
 - This work is based on "Animated AKs-74u" (https://sketchfab.com/3d-models/animated-aks-74u-34220aaa62e44b34b7d5ac30701f2b5f) by Vlasov Daniil (https://sketchfab.com/dan741vlasov) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: held in our own arms (its own arms left out), its pieces parted by joint, textures at 2048
+  Also: held in our own arms (its own arms left out), its pieces parted by joint, painted with Poly Haven's walnut veneer (CC0) and blued steel, textures at 2048
 - This work is based on "sniper animated" (https://sketchfab.com/3d-models/sniper-animated-eae1ba5b43ae4bc89b0647fb5d8a2d27) by DJMaesen (https://sketchfab.com/bumstrum) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: held in our own arms (its own arms left out), its one animation cut into movements, textures at 2048
 - This work is based on "Barrett-M82 (Optimized)" (https://sketchfab.com/3d-models/barrett-m82-optimized-af16e974a47e463989311bcda6f51f87) by Gintoki1234 (https://sketchfab.com/Gintoki1234) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
@@ -122,6 +123,7 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Changes made: set in rigid pieces and held in our own arms moved as the .50 sniper pack moves its own, textures at 1024
 - This work is based on "Shotgun animation set" (https://sketchfab.com/3d-models/shotgun-animation-set-c24e049dccfe4a1d837b1b0ae1461636) by Vlasov Daniil (https://sketchfab.com/dan741vlasov) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: held in our own arms (its own arms left out), its gun stood at the size and the turn its joints were bound in, its pieces parted by joint, textures at 2048
+  Also: held in our own arms (its own arms left out), its gun stood at the size and the turn its joints were bound in, its pieces parted by joint, painted with Poly Haven's lacquered cherry wood (CC0) and blued steel, textures at 2048
 - Gun Rack by Javier_Fernandez (https://sketchfab.com/Javier.Fernandez), CC-BY-4.0
   Changes made: stood on the ground at a locker's height, textures at 2048
 - This work is based on "FPS Red Dot Sight (Game Model)" (https://sketchfab.com/3d-models/fps-red-dot-sight-game-model-0cf999d9363940c2b149dcd80c448554) by Michael Makivic (https://sketchfab.com/makivic) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
