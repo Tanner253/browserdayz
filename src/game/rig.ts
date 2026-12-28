@@ -359,20 +359,40 @@ export class WeaponRig {
    * has changed since it last wrote, and the right hand's moment was the left's (the owner, 2026-10-18: "when you shoot
    * both submachine guns at the same time the right hand bugs out").
    */
-  layers(parts: { clip: string; k: number; roots: string[] }[]) {
+  layers(parts: { clip: string; k: number; roots: string[]; /** how much of it, over how it stood (all, where not said) */ w?: number }[]) {
     if (!parts.length) return;
-    const keep = new Map<THREE.Object3D, [THREE.Vector3, THREE.Quaternion]>();
-    this.scene.traverse((o) => void keep.set(o, [o.position.clone(), o.quaternion.clone()]));
-    const took = new Map<THREE.Object3D, [THREE.Vector3, THREE.Quaternion]>();
+    // (every joint in turn is where it stood and where the part that has it puts it)
+    const at = (this.stood ??= this.moved.map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() })));
+    this.moved.forEach((m, i) => {
+      at[i].p.copy(m.n.position);
+      at[i].q.copy(m.n.quaternion);
+    });
     for (const p of parts) {
       this.pose(p.clip, p.k);
-      for (const r of p.roots) this.node(r)?.traverse((o) => void took.set(o, [o.position.clone(), o.quaternion.clone()]));
+      const w = p.w ?? 1;
+      for (const i of this.under(p.roots)) {
+        const n = this.moved[i].n;
+        at[i].p.lerp(n.position, w);
+        at[i].q.slerp(n.quaternion, w);
+      }
     }
-    for (const [o, [pos, q]] of keep) {
-      const t = took.get(o);
-      o.position.copy(t ? t[0] : pos);
-      o.quaternion.copy(t ? t[1] : q);
+    this.moved.forEach((m, i) => {
+      m.n.position.copy(at[i].p);
+      m.n.quaternion.copy(at[i].q);
+    });
+  }
+  private stood?: { p: THREE.Vector3; q: THREE.Quaternion }[];
+  /** which of the joints moved hang from these: looked for once */
+  private hangs = new Map<string, number[]>();
+  private under(roots: string[]) {
+    const key = roots.join();
+    let has = this.hangs.get(key);
+    if (!has) {
+      const all = new Set<THREE.Object3D>();
+      for (const r of roots) this.node(r)?.traverse((o) => void all.add(o));
+      this.hangs.set(key, (has = this.moved.flatMap((m, i) => (all.has(m.n) ? [i] : []))));
     }
+    return has;
   }
 
   /** Our arms put after the pack's: once the frame's movement is set. @param squeeze how far the trigger is pulled, 0 to 1 */

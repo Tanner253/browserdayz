@@ -46,6 +46,7 @@ import { Carry } from './carry';
 import { handsOnRungs, type Climb } from './rungs';
 import { FP_HOLDS } from './fp-hold';
 import { FLIP_AT, flipSights, RING_NEAR } from './flip-sights';
+import { drawnShot, GunKick, PAIR_PORT, PAIR_UP, shoveTaken } from './gun-kick';
 import { MOCAP_HANDS } from './mocap-switch';
 import { CHARGES } from '../sim/build/charges';
 export type HitZone = 'head' | 'torso' | 'legs' | 'arms';
@@ -359,7 +360,7 @@ interface VmModel {
    * controlling their respective hands"): the left one's flash and where its muzzle is (the right one's are `flash`
    * and `muzzle`), what of the pack moves with each hand as it fires, and how long since each fired.
    */
-  twin?: { flash: MuzzleFlash; muzzle: THREE.Vector3; roots: { L: string[]; R: string[] }; shotT: { L: number; R: number } };
+  twin?: { flash: MuzzleFlash; muzzle: THREE.Vector3; roots: { L: string[]; R: string[] }; shotT: { L: number; R: number }; /** how far each is brought up to fire */ up: { L: number; R: number }; /** where each throws its cases from */ port: { L?: VmModel['port']; R?: VmModel['port'] } };
   /** a bipod's legs in the hands, each on its hinge (see `hinged`), and how far down they are, 0 folded to 1 standing */
   bipod?: { hinges: THREE.Object3D[]; t: number };
   /** a folding stock's pieces in the hands, each on its hinge (see STOCKS), and how far folded it is, 0 open to 1 folded */
@@ -383,6 +384,8 @@ interface VmModel {
   /** seconds since it last fired, and which of the pack's movements that shot is */
   shotT?: number;
   shotClip?: string;
+  /** where the gun stood, toward the eye, as its last shot began: what its pack shoves it back is measured from there */
+  shotZ?: number;
   /** a pistol in a pack whose bolt is its slide: the joint that is */
   slideOn?: string;
   /** its hammer, where that is let down when the slide is home (see HAMMER): the piece, where it turns (the space the piece is in), how far down */
@@ -976,6 +979,7 @@ const BLADE = {
 };
 const _mp = new THREE.Vector3(), _mv = new THREE.Vector3(), _mel = new THREE.Vector3(), _mel2 = new THREE.Vector3(), _mq = new THREE.Quaternion(), _mq2 = new THREE.Quaternion(), _mq3 = new THREE.Quaternion(), _me = new THREE.Euler();
 const _bh = new THREE.Vector3();
+const _shoveM = new THREE.Matrix4();
 /** the middle of what is at the top of a thing stood on its head (a karambit's ring): its points in the top fifth */
 function ringOf(o: THREE.Object3D, tall: number) {
   o.updateMatrixWorld(true);
@@ -1354,8 +1358,10 @@ const VOICE: Record<string, Voice> = {
   deagle: { rate: 1, gain: 0.33, rec: 'shot_deagle' },
   benelli: { rate: 0.9, gain: 1.5, rec: 'shot_shotgun' },
   // (each its own recording: a 7.62x39 and a 5.56, single shots)
-  ak: { rate: 1, gain: 1.15, rec: 'shot_ak' },
-  ar15: { rate: 1, gain: 1, rec: 'shot_ar' },
+  // (and quieted, a rifle's cough: every can but the 9A-91's was heard as the .22 the pistols' is a recording of)
+  ak: { rate: 1, gain: 1.15, rec: 'shot_ak', quiet: 'shot_vssk', quietGain: 0.32, quietRate: 1.02 },
+  ar15: { rate: 1, gain: 1, rec: 'shot_ar', quiet: 'shot_vssk', quietGain: 0.3, quietRate: 1.14 },
+  mosin: { rate: 1, gain: 1, quiet: 'shot_vssk', quietGain: 0.36, quietRate: 0.94 },
   // (a 9 mm out of a longer barrel: the pistol's recording, a little sharper)
   mpa: { rate: 1.06, gain: 1.05, rec: 'shot_pistol' },
   // (a .45: the pistol's recording, lower and a little louder)
@@ -1363,7 +1369,7 @@ const VOICE: Record<string, Voice> = {
   // (a flare goes with a pop and no crack)
   flare_gun: { rate: 1.45, gain: 0.6 },
   // (the weapons pass's, each its own: see scripts/sounds.mjs for what each is a recording of)
-  aks74u: { rate: 1, gain: 1.4, rec: 'shot_aks' },
+  aks74u: { rate: 1, gain: 1.4, rec: 'shot_aks', quiet: 'shot_vssk', quietGain: 0.33, quietRate: 1.06 },
   // (the 9A-91: the AKS's recording a little deeper; with its can on, the VSSK's quieted one. Its rounds are the AK's,
   // faster than sound: they crack as they pass)
   a91: { rate: 0.92, gain: 1.3, rec: 'shot_aks', quiet: 'shot_vssk', quietGain: 0.3 },
@@ -1585,6 +1591,9 @@ export class Weapons {
   private bullets: Bullet[] = [];
   private kick = new Spring(210, 19);
   private kickRot = new Spring(170, 15);
+  /** the muzzle's climb with a shot (./gun-kick.ts), and how far its pack has just shoved the gun back, metres */
+  private climb = new GunKick();
+  private shove = 0;
   private sway = new Spring(120, 14);
   /** what the hands do of themselves, standing still */
   private resting = new Breath();
@@ -2926,7 +2935,8 @@ export class Weapons {
       const at = (tb ? frontOf(barrelOf(twinHung)!) : null) ?? m.muzzle.clone();
       o.twin.flash.root.position.copy(at);
       body.add(o.twin.flash.root);
-      m.twin = { flash: o.twin.flash, muzzle: at, roots: o.twin.roots, shotT: { L: 9, R: 9 } };
+      m.twin = { flash: o.twin.flash, muzzle: at, roots: o.twin.roots, shotT: { L: 9, R: 9 }, up: { L: 0, R: 0 }, port: {} };
+      if (!NO_CASE.has(o.item)) m.twin.port = { L: tb && { on: tb, at: PAIR_PORT }, R: hung.has('base') ? { on: hung.get('base')!, at: PAIR_PORT } : undefined };
       // (each gun of a pair kicks by itself in its pack's drawing of its shot: its flash rides on that gun, not on the
       // pair's body, where the right gun's stood off in the air beside it once the gun had jumped)
       for (const [flash, gun] of [[o.flash, hung.get('base')], [o.twin.flash, tb]] as const) {
@@ -3702,6 +3712,7 @@ export class Weapons {
     this.kickRot.v.x += (big ? 9 : kind === 'auto' ? 5.5 : 7) * own;
     this.kickRot.v.z += (Math.random() - 0.5) * (big ? 3 : 2) * own;
     this.kickRot.v.y += (Math.random() - 0.5) * (big ? 6 : 4) * own;
+    if (!side) this.climb.fire(item.id, big);
     if (!suppressed) {
       flash.fire(FLAME[kind]);
     }
@@ -3719,7 +3730,17 @@ export class Weapons {
     if (side && m.twin) {
       m.twin.shotT[side] = 0;
       this.twinCool[side] += interval * 2;
+      if (!NO_CASE.has(item.id)) {
+        this.eject(m, false, m.twin.port[side]);
+        // (thirty a second from the two: one in two of them is heard and lies on the ground)
+        if (this.burst % 2) audio.shellDrop(), this.dropCase(camera);
+      }
       return;
+    }
+    // (measured from where it was held; a shot of a string held open, from where the first of them found it)
+    if (m.rig && (m.shotT ?? 9) >= m.rig.seconds(m.shotClip ?? 'fire')) {
+      m.shotZ = undefined;
+      this.shoved(m);
     }
     m.shotT = 0;
     m.shotClip = m.rig?.has('fireLast') && (item.loaded ?? 0) === 0 ? 'fireLast' : 'fire';
@@ -3785,12 +3806,12 @@ export class Weapons {
   private brassGeo: Record<CaseKind, THREE.BufferGeometry> | null = null;
   private brassMat: THREE.MeshStandardMaterial[] | null = null;
 
-  private eject(m: VmModel, long: boolean) {
+  private eject(m: VmModel, long: boolean, port = m.port) {
     this.brassGeo ??= { short: caseShape('short'), long: caseShape('long'), hull: caseShape('hull') };
     this.brassMat ??= caseLooks((o) => gunLook(new THREE.MeshStandardMaterial(o), 'gun'), { color: 0xb8923e, metalness: 0.95, roughness: 0.3 });
     let b = this.brass.find((x) => x.life <= 0);
     if (!b) {
-      if (this.brass.length >= 8) return;
+      if (this.brass.length >= 14) return;
       b = { mesh: new THREE.Mesh(this.brassGeo.short, this.brassMat), v: new THREE.Vector3(), spin: new THREE.Vector3(), life: 0 };
       b.mesh.castShadow = false;
       this.brass.push(b);
@@ -3798,7 +3819,7 @@ export class Weapons {
     b.mesh.geometry = this.brassGeo[this.caseOf()];
     // the port is on top of the action, a hand's width behind the weapon's middle
     b.mesh.position.copy(m.root.position).add(_toCam.set(0.012 + 0.02 * this.adsT, (long ? 0.062 : 0.068) - 0.02 * this.adsT, (long ? 0.2 : 0.05) - (long ? 0.3 : 0.12) * this.adsT).applyEuler(m.root.rotation));
-    if (m.port) this.vmRoot.worldToLocal(m.port.on.localToWorld(b.mesh.position.copy(m.port.at)));
+    if (port) this.vmRoot.worldToLocal(port.on.localToWorld(b.mesh.position.copy(port.at)));
     b.mesh.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
     // up and out to the right, slow enough to be seen leaving
     // (down the sights the port is under the eye: one went up past it as big as a barrel, across the target)
@@ -5030,6 +5051,8 @@ export class Weapons {
     rot.z += kr.z * 0.01;
     // (and off to a side, a different one each shot, while it is not at the eye)
     rot.y += kr.y * 0.01 * (1 - ads);
+    pos.z -= this.shove * shoveTaken(ads);
+    this.climb.step(dt, ads, pos, rot);
 
     // coming back up after using an item
     pos.y -= this.lowerT * 0.35;
@@ -5076,7 +5099,10 @@ export class Weapons {
     const rig = m.rig!;
     const a = this.action;
     m.shotT = (m.shotT ?? 9) + dt;
+    this.shove = 0;
     if (a) {
+      // (a pair's hands are busy: neither gun is up to fire any more)
+      if (m.twin) m.twin.shotT = { L: 9, R: 9 }, (m.twin.up = { L: 0, R: 0 });
       const k = Math.min(1, a.t / a.dur);
       // (as far as it goes in the picture, over all of the time it is given: the MP7's hands were away for two thirds of it)
       const seen = HOLSTER_SEEN[this.currentItem?.id ?? ''] ?? 1;
@@ -5137,8 +5163,9 @@ export class Weapons {
     const len = rig.seconds(shot);
     if (m.shotT < len) {
       rig.pose(shot, m.shotT / len);
-      // (the launcher is played on the .50's kick, drawn for a rifle: at the eye less than half of it)
-      if (this.adsT > 0 && this.currentItem?.id === 'm32') rig.mix(shot, 0, 0.6 * this.adsT);
+      const drawn = drawnShot(this.currentItem?.id);
+      if (drawn < 1) rig.mix(shot, 0, 1 - drawn);
+      this.shove = this.shoved(m);
     }
     // run dry, a pistol stays as its last shot left it: slide back
     else if (m.kind === 'pistol' && this.chamberEmpty && rig.has('fireLast')) rig.pose('fireLast', 1);
@@ -5160,12 +5187,15 @@ export class Weapons {
     }
     // (a pair: each hand and its gun fire by themselves, over the other standing as it was)
     if (m.twin) {
-      const parts: { clip: string; k: number; roots: string[] }[] = [];
+      const parts: { clip: string; k: number; roots: string[]; w: number }[] = [];
       for (const s of ['L', 'R'] as const) {
-        m.twin.shotT[s] += dt;
+        const t = (m.twin.shotT[s] += dt);
         // (a pack that draws each hand's shot by itself, the sawn-offs: `fireL`, `fireR`; one that draws both at once: `fire`)
         const own = rig.has(`fire${s}`) ? `fire${s}` : shot, ownLen = rig.seconds(own);
-        if (m.twin.shotT[s] < ownLen) parts.push({ clip: own, k: m.twin.shotT[s] / ownLen, roots: m.twin.roots[s] });
+        // (brought up to fire, held there a moment for the next, and let down: see PAIR_UP. Reloaded or put away, it is down)
+        const down = t - ownLen - PAIR_UP.hold;
+        m.twin.up[s] = THREE.MathUtils.clamp(down > 0 ? 1 - down / PAIR_UP.lower : m.twin.up[s] + dt / PAIR_UP.raise, 0, 1);
+        if (t < 9 && m.twin.up[s] > 0) parts.push({ clip: own, k: Math.min(1, t / ownLen), roots: m.twin.roots[s], w: PAIR_UP.part * THREE.MathUtils.smoothstep(m.twin.up[s], 0, 1) });
       }
       // (both hands' poses taken before either is put: see Rig.layers)
       rig.layers(parts);
@@ -5174,6 +5204,15 @@ export class Weapons {
     if (m.slideOn && this.chamberEmpty && m.shotT >= len) rig.slide(m.slideOn, -SLIDE_LOCK);
     this.cockHammer(m);
     this.reseat(m);
+  }
+
+  /** how far its pack's shot has the gun back from where it stood before it, toward the eye */
+  private shoved(m: VmModel) {
+    const on = m.pieces?.get('base') ?? m.rig!.node('base');
+    if (!on || m.kind === 'pistol' || m.twin) return 0;
+    on.updateWorldMatrix(true, false);
+    const z = _bh.setFromMatrixPosition(on.matrixWorld).applyMatrix4(_shoveM.copy(m.root.matrixWorld).invert()).z;
+    return z - (m.shotZ ??= z);
   }
 
   /** A hammer that is let down (see HAMMER): back for the moment of a shot and while the gun is empty, down otherwise. */
