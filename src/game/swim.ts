@@ -43,6 +43,8 @@ export class Swimming {
       this.onChange(false);
     }
     this.haul = null;
+    // (whoever drowned, or was moved with their head under, kept the water over their eyes until they next went under)
+    if (this.under > 0.4) this.onUnder(false);
     this.under = this.hurt = this.sunk = 0;
   }
 
