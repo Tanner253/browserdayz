@@ -17,6 +17,7 @@ import path from 'node:path';
 import WebSocket from 'ws';
 import { ITEMS, makeItem, type ItemInstance } from '../src/sim/items';
 import { CAMP, STALLS, STALL_IDS, bookScrap, dayFor, leftToday, maySell, mayBuy, pays, payEach } from '../src/sim/camp';
+import { TRADER_SPOTS } from '../src/sim/camp-place';
 import { dayOf, jobsFor, mayHandIn, progress } from '../src/sim/jobs';
 import { RECYCLE, recycleStep, recyclable, recycles } from '../src/sim/craft/recyclers';
 import { MAT } from '../src/sim/craft/materials';
@@ -155,6 +156,9 @@ ok('the traders spread over the green west and the valley: a stall at each of fo
     assert.equal(noBuilding(q.x + CAMP.safe, q.z, [], []), 'Too near a trader');
     const s = c.stalls.find((t) => t.id === q.id)!;
     assert.ok(Math.hypot(s.x - q.x, s.z - q.z) < CAMP.safe - 5, `the ${q.id} stall is laid past its safe zone`);
+    // (the ground is painted bare round `yard`, which is only said: the shop has to be standing in it)
+    const yard = TRADER_SPOTS.find((t) => t.id === q.id)!.yard;
+    assert.ok(Math.hypot(s.x - yard[0], s.z - yard[1]) < 2.5, `the ${q.id} trader's bare ground is ${Math.hypot(s.x - yard[0], s.z - yard[1]).toFixed(1)} m from the shop`);
   }
   for (let i = 0; i < c.spots.length; i++) for (let j = i + 1; j < c.spots.length; j++) assert.ok(Math.hypot(c.spots[i].x - c.spots[j].x, c.spots[i].z - c.spots[j].z) > 300, 'two traders close together');
   // (recyclers at "the desert ruins (Kalat), the green west, and the valley", the fort's and the works' kept)

@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-28T05:43:56.103Z",
+ "generated": "2026-12-28T06:53:50.622Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -510,9 +510,9 @@
    "lods": [
     {
      "url": "assets/models/long_life_food_lod1.glb",
-     "tris": 1600,
+     "tris": 2422,
      "far": 2,
-     "of": "500484:1791630567763"
+     "of": "500484:1798432567841"
     }
    ]
   },
@@ -1036,9 +1036,9 @@
    "lods": [
     {
      "url": "assets/models/vintage_suitcase_lod1.glb",
-     "tris": 2196,
+     "tris": 2400,
      "far": 2,
-     "of": "811068:1791630571163"
+     "of": "811068:1798432569364"
     }
    ]
   },
@@ -14315,29 +14315,6 @@
    ],
    "lods": []
   },
-  "trader_stall": {
-   "url": "assets/models/trader_stall.glb",
-   "tags": [
-    "prop"
-   ],
-   "bytes": 752972,
-   "srcTris": 14052,
-   "tris": 14052,
-   "min": [
-    -1.2107,
-    0,
-    -1.4
-   ],
-   "max": [
-    1.2107,
-    2.5912,
-    1.4
-   ],
-   "lods": [],
-   "hi": "assets/models/hi/trader_stall.glb",
-   "hiBytes": 2646348,
-   "hiCard": 85
-  },
   "bear_trap": {
    "url": "assets/models/bear_trap.glb",
    "tags": [
@@ -15410,6 +15387,161 @@
     0.3978
    ],
    "lods": []
+  },
+  "trade_kiosk": {
+   "url": "assets/models/trade_kiosk.glb",
+   "tags": [
+    "prop",
+    "yard"
+   ],
+   "bytes": 404408,
+   "srcTris": 18932,
+   "tris": 18932,
+   "min": [
+    -1.7399,
+    0,
+    -2.1
+   ],
+   "max": [
+    1.7399,
+    2.7776,
+    2.1
+   ],
+   "lods": [
+    {
+     "url": "assets/models/trade_kiosk_lod1.glb",
+     "tris": 4990,
+     "far": 2,
+     "of": "404408:1798440841296"
+    }
+   ],
+   "hi": "assets/models/hi/trade_kiosk.glb",
+   "hiBytes": 867652,
+   "hiCard": 64
+  },
+  "cargo_container": {
+   "url": "assets/models/cargo_container.glb",
+   "tags": [
+    "prop",
+    "yard"
+   ],
+   "bytes": 286480,
+   "srcTris": 10088,
+   "tris": 10088,
+   "min": [
+    -1.2528,
+    0,
+    -2.6
+   ],
+   "max": [
+    1.2528,
+    2.6999,
+    2.6
+   ],
+   "lods": [
+    {
+     "url": "assets/models/cargo_container_lod1.glb",
+     "tris": 4998,
+     "far": 2,
+     "of": "286480:1798440841784"
+    }
+   ],
+   "hi": "assets/models/hi/cargo_container.glb",
+   "hiBytes": 790808,
+   "hiCard": 64
+  },
+  "scrap_wall": {
+   "url": "assets/models/scrap_wall.glb",
+   "tags": [
+    "prop",
+    "yard"
+   ],
+   "bytes": 457000,
+   "srcTris": 14944,
+   "tris": 14944,
+   "min": [
+    -0.5473,
+    0,
+    -2.2
+   ],
+   "max": [
+    0.5473,
+    2.2094,
+    2.2
+   ],
+   "lods": [
+    {
+     "url": "assets/models/scrap_wall_lod1.glb",
+     "tris": 7394,
+     "far": 2,
+     "of": "457000:1798440842308"
+    }
+   ],
+   "hi": "assets/models/hi/scrap_wall.glb",
+   "hiBytes": 1201120,
+   "hiCard": 64
+  },
+  "sandbag_wall": {
+   "url": "assets/models/sandbag_wall.glb",
+   "tags": [
+    "prop",
+    "yard"
+   ],
+   "bytes": 345068,
+   "srcTris": 13932,
+   "tris": 13932,
+   "min": [
+    -1.2,
+    0,
+    -0.8126
+   ],
+   "max": [
+    1.2,
+    0.981,
+    0.8126
+   ],
+   "lods": [
+    {
+     "url": "assets/models/sandbag_wall_lod1.glb",
+     "tris": 6270,
+     "far": 2,
+     "of": "345068:1798440842918"
+    }
+   ],
+   "hi": "assets/models/hi/sandbag_wall.glb",
+   "hiBytes": 856152,
+   "hiCard": 64
+  },
+  "fire_drum": {
+   "url": "assets/models/fire_drum.glb",
+   "tags": [
+    "prop",
+    "yard"
+   ],
+   "bytes": 325836,
+   "srcTris": 11488,
+   "tris": 11488,
+   "min": [
+    -0.2996,
+    0,
+    -0.2961
+   ],
+   "max": [
+    0.2996,
+    0.88,
+    0.2961
+   ],
+   "lods": [
+    {
+     "url": "assets/models/fire_drum_lod1.glb",
+     "tris": 6146,
+     "far": 2,
+     "of": "325836:1798440843635"
+    }
+   ],
+   "hi": "assets/models/hi/fire_drum.glb",
+   "hiBytes": 1084000,
+   "hiCard": 64
   }
  }
 }

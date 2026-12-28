@@ -307,7 +307,6 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Changes made: Kept at the size it was made to, stood on the ground about its own middle; textures re-encoded as WebP at 1024; geometry compressed.
 - "Stab vest" made for ZONA with Higgsfield (gpt_image_2_5 and Meshy multi-image-to-3D, front and back views), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms
   Changes made: Its worn piece let go of the body and laid flat; scaled to 60 cm at its longest and stood on the ground about its own middle; textures re-encoded as WebP at 1024; geometry compressed.
-- "Trader stall" made for ZONA with Higgsfield (Meshy multi-image-to-3D, from three pictures made for it), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms
   Changes made: Stood on the ground about its own middle, 2.8 m across as made, turned so its counter faces +x; textures re-encoded as WebP at 2048; geometry compressed.
   Also: Stood on the ground about its own middle, 2.8 m across as made, turned so its counter faces +x; the holes in its texture atlas filled from their neighbours; textures re-encoded as WebP at 2048; geometry compressed.
 - This work is based on "Karambit fade" (https://sketchfab.com/3d-models/karambit-fade-b4ead4fae7e940489f62db71aac62c9e) by Niilo Poutanen (https://sketchfab.com/niilo.poutanen) licensed under CC-BY-ND-4.0 (http://creativecommons.org/licenses/by-nd/4.0/)
@@ -410,6 +409,16 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Changes made: Turned so its chute faces +x, 2.1 m long, stood on the ground about its own middle; the plate across its hopper cut out and a box for its shafts put under it; its lamp given a material of its own; textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.
 - "Shredder shaft" made for ZONA with Higgsfield (Tripo from a picture made for it), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms
   Changes made: Sized to the shredder, its ends drawn in to stay within the bearings; textures re-encoded as WebP at 1024 (they came at 4096); geometry compressed.
+- "Container shop" made for ZONA with Higgsfield (Tripo from a picture made for it), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Sized to 4.2 m the longest way, stood on the ground about its own middle; the light painted into its upward faces taken down; textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.
+- "Shipping container" made for ZONA with Higgsfield (Tripo from a picture made for it), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Sized to 5.2 m the longest way, stood on the ground about its own middle; the light painted into its upward faces taken down; textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.
+- "Scrap wall" made for ZONA with Higgsfield (Tripo from a picture made for it), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Sized to 4.4 m the longest way, stood on the ground about its own middle; the light painted into its upward faces taken down; textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.
+- "Sandbag wall" made for ZONA with Higgsfield (Tripo from a picture made for it), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Sized to 2.4 m the longest way, stood on the ground about its own middle; the light painted into its upward faces taken down; textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.
+- "Fire drum" made for ZONA with Higgsfield (Tripo from a picture made for it), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Sized to 0.88 m the longest way, stood on the ground about its own middle; the light painted into its upward faces taken down; textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.
 - "Uaz-469" (https://skfb.ly/6x8RE) by Yo.Ri is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
   Changes made: Scaled to metres and turned to face the way the game drives; each wheel re-centred on its own middle; textures re-encoded as WebP; geometry compressed. The two halves of the body brought together at the middle, where they lay through one another; the canvas top painted afresh, its left half on a piece of the picture of its own (scripts/jeep-canvas.mjs).
 - This work is based on "Crouch To Prone" (https://sketchfab.com/3d-models/crouch-to-prone-2f89619f6b994a61a7fa68be73085913) by TarkovMarck (https://sketchfab.com/Marck_TK) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

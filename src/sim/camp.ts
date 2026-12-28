@@ -153,8 +153,8 @@ export interface Camp {
   recyclers: { x: number; y: number; z: number; rot: number; at: string }[];
 }
 
-/** a stall's model (made again from three pictures, the owner: "the trader stand looks very low quality") half as big again as it was made ("too small, should be like 50% larger at least"); how deep it is from its counter back, roof and all (its x), and how wide (its z); its trader behind its counter */
-export const STALL = { model: 'trader_stall', scale: 1.5, l: 3.63, w: 4.2, behind: 0.225 };
+/** the room a stall takes: how deep it is from its counter back, roof and all (its x), and how wide (its z); its trader behind its counter. (The shop stood there is src/game/outpost.ts's; every place on this layer goes by these, so they stay as they are.) */
+export const STALL = { l: 3.63, w: 4.2, behind: 0.225 };
 /** what a model whose front is its +x (the stall, the recycler: the sandbox's front camera looks from +x) is turned by, past the way it faces */
 export const FACE_TURN = -Math.PI / 2;
 /** each stall's mark on the maps: a coin of its colour with its letter (src/ui/minimap.ts, bigmap.ts) */

@@ -86,7 +86,8 @@ export class Shredder {
 
   private async load() {
     this.asked = true;
-    const shown = (o: THREE.Object3D) => (o.traverse((m) => void (m.castShadow = m.receiveShadow = (m as THREE.Mesh).isMesh === true)), o);
+    // (each paint lit as the world is, and by its lamps, its own beacon among them: a model as it comes knows neither)
+    const shown = (o: THREE.Object3D) => (o.traverse((m) => void ((m as THREE.Mesh).isMesh && ((m.castShadow = m.receiveShadow = true), this.h.register((m as THREE.Mesh).material as THREE.Material)))), o);
     const [near, far, shaft] = await Promise.all([assets.model(SHREDDER.model), assets.model(SHREDDER.model, 1), assets.model(SHREDDER.shaft)]);
     this.far = shown(far.clone());
     this.near = shown(near.clone());

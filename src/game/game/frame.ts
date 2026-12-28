@@ -528,6 +528,7 @@ export const frameMethods = {
     this.updateInteraction(cam);
     if (this.build.prompt) this.prompt = this.build.prompt;
     this.traders?.update(dt, cam.position);
+    for (const o of this.camp.outposts) o.update(cam.position);
     // (whoever walks off from the counter, or is killed at it, is done trading)
     if (this.shop.isOpen && (p.dead || !this.traders?.by(p.pos, this.camp.stall))) this.shop.close();
     this.minimap.update(interp.x, interp.z, p.yaw);

@@ -4,6 +4,8 @@
 //
 //   Y.hour(1, 0)                       the hour: how much light (1 day, 0.03 night), how low the sun
 //   Y.shredder(x, z, rot)              a recycler set down (Y.runs: whether they are switched on)
+//   await Y.outpost()                  the trader's outpost the ground is of (&land=, a file of the ground round one trader:
+//                                      { x0, z0, n, step, h, spot, recyclers }), its trader in it, and its recycler
 //   Y.step(n)                          n sixtieths of the game's time, nothing drawn
 //   Y.eye([x, y, z], [x, y, z], fov)   where it is seen from, and what is looked at
 //   Y.cell('what it shows')            this moment drawn into the next cell of the sheet
@@ -19,6 +21,9 @@ import { Atmosphere } from '../world/atmosphere';
 import { Effects } from '../game/effects';
 import { Lamps } from '../game/lamps';
 import { Shredder } from '../game/shredder';
+import { Outpost } from '../game/outpost';
+import { Traders } from '../game/trader';
+import type { StallSpot } from '../sim/camp';
 import { Avatar } from '../game/avatar';
 import { lookFor } from '../game/look';
 
@@ -34,7 +39,14 @@ await atmo.init();
 
 // ---- the plot: as much of a slope as the worst of the real places has (&slope=, the building trader's by default), and its humps
 const SLOPE = +(Q.get('slope') ?? 0.12);
-const ground = (x: number, z: number) => x * -SLOPE * 0.4 + z * SLOPE + Math.sin(x * 0.31 + 1) * Math.cos(z * 0.27) * 0.1 + Math.sin(x * 1.3) * Math.sin(z * 1.1 + 2) * 0.012;
+interface Land { x0: number; z0: number; n: number; step: number; h: number[]; spot: StallSpot; recyclers: { x: number; z: number; rot: number }[] }
+const land: Land | null = Q.get('land') ? await (await fetch(Q.get('land')!)).json() : null;
+/** the real ground round a trader, its middle brought to 0, 0; or the plot's own */
+const real = ({ n, step, h, x0, z0, spot }: Land) => (x: number, z: number) => {
+  const u = Math.min(n - 1.001, Math.max(0, (x + spot.x - x0) / step)), v = Math.min(n - 1.001, Math.max(0, (z + spot.z - z0) / step)), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, at = (p: number, q: number) => h[q * n + p] - spot.y;
+  return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b;
+};
+const ground = land ? real(land) : (x: number, z: number) => x * -SLOPE * 0.4 + z * SLOPE + Math.sin(x * 0.31 + 1) * Math.cos(z * 0.27) * 0.1 + Math.sin(x * 1.3) * Math.sin(z * 1.1 + 2) * 0.012;
 {
   const geo = new THREE.PlaneGeometry(90, 90, 180, 180).rotateX(-Math.PI / 2), pos = geo.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < pos.count; i++) pos.setY(i, ground(pos.getX(i), pos.getZ(i)));
@@ -50,7 +62,9 @@ const fx = new Effects(r.scene, atmo), lamps = new Lamps(r.scene);
 (fx as unknown as { groundKind: () => string }).groundKind = () => 'dirt';
 r.scene.onBeforeRender = (_r, _s, cam) => sayLamps(cam.position);
 
+const outposts: Outpost[] = [], traders: Traders[] = [];
 const sixtieth = 1 / 60, machines: Shredder[] = [], people: { body: Avatar; at: THREE.Vector3; yaw: number }[] = [], still = new THREE.Vector3(), cells: { c: HTMLCanvasElement; say: string }[] = [];
+const STREET = new THREE.Color(1, 0.72, 0.38);
 const Y = {
   THREE, r, atmo, fx, assets, ground, physics, machines, runs: true,
   hour(light: number, low = 0) { atmo.setHour(light, low); atmo.update(); },
@@ -60,6 +74,18 @@ const Y = {
     machines.push(m);
     await assets.idle();
     return m;
+  },
+  async outpost() {
+    if (!land) throw new Error('no &land=');
+    const { spot } = land, here = { ...spot, x: 0, y: 0, z: 0, at: [spot.at[0] - spot.x, spot.at[1] - spot.y, spot.at[2] - spot.z] as [number, number, number] };
+    const o = new Outpost({ scene: r.scene, atmo, effects: fx, ground, glow: (at, colour, power, reach) => lamps.glow(at, colour, power, reach) }, here), t = new Traders([here], [o.floor()]);
+    outposts.push(o);
+    traders.push(t);
+    await t.load(r.scene, atmo, async () => {});
+    for (const q of land.recyclers) await Y.shredder(q.x - spot.x, q.z - spot.z, q.rot);
+    o.update(r.camera.position);
+    await assets.idle();
+    return o;
   },
   /** a survivor stood there, for size */
   async person(x: number, z: number, yaw = 0) {
@@ -73,6 +99,7 @@ const Y = {
     for (let k = 0; k < n; k++) {
       fx.eye.copy(r.camera.position);
       for (const m of machines) m.update(sixtieth, Y.runs, r.camera.position);
+      for (const t of traders) t.update(sixtieth, r.camera.position);
       for (const p of people) p.body.update(sixtieth, p.at, still, p.yaw, false, false);
       fx.update(sixtieth);
     }
@@ -86,12 +113,21 @@ const Y = {
     c.updateProjectionMatrix();
     c.updateMatrixWorld();
   },
+  glows() {
+    for (const o of outposts) {
+      o.update(r.camera.position);
+      if (atmo.night > 0.3) lamps.glow(o.lamp, STREET, Math.min(1, (atmo.night - 0.3) / 0.3), 22, 1);
+    }
+  },
   draw() {
+    Y.glows();
     lamps.update(r.camera, sixtieth);
     atmo.update();
     r.render(sixtieth);
   },
   cell(say = '') {
+    // (the lamps come up over half a second)
+    for (let k = 0; k < 12; k++) (Y.glows(), lamps.update(r.camera, 0.1));
     // (three times: the shadows and what is measured of the light come a frame behind)
     for (let k = 0; k < 3; k++) Y.draw();
     const c = document.createElement('canvas');

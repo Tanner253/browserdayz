@@ -1271,22 +1271,30 @@ export const LOCAL_MODELS = {
   scrap_shredder: {
     dir: '../incoming/higgsfield/shredder', file: 'machine.glb', scale: 1, tex: 2048, tags: ['prop', 'yard'],
     changes: 'Turned so its chute faces +x, 2.1 m long, stood on the ground about its own middle; the plate across its hopper cut out and a box for its shafts put under it; its lamp given a material of its own; textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.',
-    credit: { name: 'Scrap shredder', author: 'ZONA (Higgsfield, Hunyuan3D multi-image-to-3D, Meshy retexture)', url: 'https://higgsfield.ai', line: '"Scrap shredder" made for ZONA with Higgsfield (Hunyuan3D from pictures made for it, painted by Meshy), 2026-12-27, on the owner�s account: commercial use under Higgsfield�s terms' },
+    credit: { name: 'Scrap shredder', author: 'ZONA (Higgsfield, Hunyuan3D multi-image-to-3D, Meshy retexture)', url: 'https://higgsfield.ai', line: '"Scrap shredder" made for ZONA with Higgsfield (Hunyuan3D from pictures made for it, painted by Meshy), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms' },
   },
   scrap_shredder_shaft: {
     dir: '../incoming/higgsfield/shredder', file: 'shaft.glb', scale: 1, tex: 1024, tags: ['prop'],
     changes: 'Sized to the shredder, its ends drawn in to stay within the bearings; textures re-encoded as WebP at 1024 (they came at 4096); geometry compressed.',
-    credit: { name: 'Shredder shaft', author: 'ZONA (Higgsfield, Tripo image-to-3D)', url: 'https://higgsfield.ai', line: '"Shredder shaft" made for ZONA with Higgsfield (Tripo from a picture made for it), 2026-12-27, on the owner�s account: commercial use under Higgsfield�s terms' },
+    credit: { name: 'Shredder shaft', author: 'ZONA (Higgsfield, Tripo image-to-3D)', url: 'https://higgsfield.ai', line: '"Shredder shaft" made for ZONA with Higgsfield (Tripo from a picture made for it), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms' },
   },
-  // (the trader camp's stall made again, the owner: "the trader stand looks very low quality": a front, a side and a back
-  // picture first, then Meshy's model of all three, on the owner's Higgsfield account; its counter turned to +x, as the
-  // camp lays a stall: src/sim/camp.ts FACE_TURN; the black holes Meshy left in its atlas filled from their neighbours by
-  // progress/crafting/stall/pad.mjs, as they showed as dark blotches on the canvas)
-  trader_stall: {
-    dir: '../incoming/higgsfield', file: 'trader_stall_padded.glb', scale: 1, tex: 2048, tags: ['prop'], rot: [0, Math.PI / 2, 0],
-    changes: 'Stood on the ground about its own middle, 2.8 m across as made, turned so its counter faces +x; the holes in its texture atlas filled from their neighbours; textures re-encoded as WebP at 2048; geometry compressed.',
-    credit: { name: 'Trader stall', author: 'ZONA (Higgsfield, Meshy multi-image-to-3D)', url: 'https://higgsfield.ai', line: '"Trader stall" made for ZONA with Higgsfield (Meshy multi-image-to-3D, from three pictures made for it), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms' },
-  },
+  // The trader's yard (2026-12-27, the owner: "our trader outpost and recyclers need to be higher quality as well or
+  // redone"): a container cut into a shop in place of the stall, and what stands round it. Each made in Higgsfield from
+  // one picture of it (Tripo), the studio's light painted into its tops taken down by scripts/yard.mjs. The shop's
+  // counter is to +x, as the camp lays it; so is the scrap wall's better side.
+  ...Object.fromEntries(
+    [
+      ['trade_kiosk', 'Container shop', 'kiosk/kiosk', 4.2],
+      ['cargo_container', 'Shipping container', 'yard/container', 5.2, [0.87, 1, 1]],
+      ['scrap_wall', 'Scrap wall', 'yard/scrap_wall', 4.4],
+      ['sandbag_wall', 'Sandbag wall', 'yard/sandbags', 2.4],
+      ['fire_drum', 'Fire drum', 'yard/drum', 0.88],
+    ].map(([id, name, file, scale, squash]) => [id, {
+      dir: '../incoming/higgsfield', file: `${file}.glb`, scale, ...(squash ? { squash } : {}), tex: 2048, tags: ['prop', 'yard'],
+      changes: `Sized to ${scale} m the longest way, stood on the ground about its own middle; the light painted into its upward faces taken down; textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.`,
+      credit: { name, author: 'ZONA (Higgsfield, Tripo image-to-3D)', url: 'https://higgsfield.ai', line: `"${name}" made for ZONA with Higgsfield (Tripo from a picture made for it), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms` },
+    }]),
+  ),
   // Base building's things (2026-10-25), made in Higgsfield in place of the stand-ins (the owner: "all of thes eitems
   // look terrible and need models done in higgsfield ... they all look extremely low quality"). Each came at its real
   // size, foot on the ground, centred (the navigator's *_sized.glb), 1.6 to 3.3 thousand triangles: put in
