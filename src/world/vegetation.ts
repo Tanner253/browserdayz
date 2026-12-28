@@ -184,7 +184,6 @@ export class Vegetation {
   private impostors = new Impostors();
   private frustum = new THREE.Frustum();
   private projView = new THREE.Matrix4();
-  barkMats = new Map<string, THREE.MeshStandardMaterial>();
   /** crate props (with their colliders) that the game turns into searchable containers */
   crates: { kind: string; x: number; y: number; z: number; rot: number; collider: RAPIER.Collider }[] = [];
   /** what stops a body, for each solid thing stood in the world: by where it stands (see spotKey) */

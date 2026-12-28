@@ -19,7 +19,7 @@ import type { Input } from '../../core/input';
 import type { Atmosphere } from '../../world/atmosphere';
 import { heightAt, type World } from '../../world/worldgen';
 import { Radial } from '../../ui/radial';
-import { Bases, said, type KeptBase } from '../../sim/build/bases';
+import { Bases } from '../../sim/build/bases';
 import { PLACED, PLACES, PIECES, benchLevel } from '../../sim/build/pieces';
 import { HandPickup } from './pickup';
 import { BedGive } from './give';
@@ -432,15 +432,6 @@ export class Building {
       this.draw.setBase(b);
       this.synced(b);
     }
-  }
-
-  /** alone: what was built, kept with the game's own save (src/sim/save.ts) */
-  keepLocal(): KeptBase[] {
-    return [...this.local.bases.values()].map((b) => said(b));
-  }
-  restoreLocal(kept: KeptBase[] | undefined) {
-    this.local.restore(kept);
-    if (!this.h.online()) for (const b of this.local.bases.values()) this.draw.setBase(b);
   }
 }
 

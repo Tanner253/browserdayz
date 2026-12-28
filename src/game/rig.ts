@@ -310,24 +310,6 @@ export class WeaponRig {
   }
 
   /**
-   * One movement played over another for what hangs under these nodes only, `k` of the way through it: one hand and
-   * its gun firing while the other stands as it was (the akimbo packs draw both guns firing at once). Call after
-   * `pose` and `mix`.
-   */
-  layer(clip: string, k: number, roots: string[]) {
-    const keep = new Map<THREE.Object3D, [THREE.Vector3, THREE.Quaternion]>();
-    this.scene.traverse((o) => void keep.set(o, [o.position.clone(), o.quaternion.clone()]));
-    this.pose(clip, k);
-    const under = new Set<THREE.Object3D>();
-    for (const r of roots) this.node(r)?.traverse((o) => void under.add(o));
-    for (const [o, [p, q]] of keep) {
-      if (under.has(o)) continue;
-      o.position.copy(p);
-      o.quaternion.copy(q);
-    }
-  }
-
-  /**
    * Several parts each in a movement of its own over the pack as it stands (a pair's two hands, each at its own moment
    * of its shot): every part's pose is taken in turn, and only then are they all put. One part laid and the next laid
    * after it, a pair fired on the same frame had its right hand in nothing: what plays the movements writes only what

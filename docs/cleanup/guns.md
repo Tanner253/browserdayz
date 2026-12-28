@@ -6,8 +6,9 @@ Replaced:
 - Bullet holes and blood drawn with a canvas brush by `src/game/marks.ts` (a depth, its colour and its slopes).
 - The lift of a pack's paint by numbers, in the hands, by `src/game/gun-look.ts`.
 
-Dead now, to be deleted:
-- `public/assets/fx/muzzle_front.webp`, `public/assets/fx/muzzle_side.webp`, if there (nothing asks for them).
+Deleted 2026-12-27: `public/assets/fx/muzzle_front.webp`, `muzzle_side.webp` and what made them in `scripts/fx.mjs`.
+
+To be looked at (not certain: a gun in somebody else's hands goes through it too):
 - The branches of `liftPack` in `src/game/rig.ts` for an arm (`/arm/i`): it is only used for guns on the ground and in others' hands.
 
 Round of 2026-12-27, second:
