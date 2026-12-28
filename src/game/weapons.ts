@@ -40,6 +40,7 @@ import { handMove, jabAt, lengthOf, slashAt } from './held-mocap';
 import { atEyes, atMouth, glasses, toMouth } from './held-mouth';
 import { drawn as drawnOff, KITS, openKit, shutKit, Strip, workKit, type Kit } from './held-kit';
 import { showLoading } from './load-show';
+import { Carry } from './carry';
 import { MOCAP_HANDS } from './mocap-switch';
 import { CHARGES } from '../sim/build/charges';
 export type HitZone = 'head' | 'torso' | 'legs' | 'arms';
@@ -955,7 +956,8 @@ const BLADE = {
   breath: 0.7,
   every: 3.6,
   guard: { p: [-0.03, 0.09, 0.04] as [number, number, number], r: [0.05, 0.12, -0.4] as [number, number, number] },
-  run: { p: [0.03, -0.09, 0.02] as [number, number, number], r: [-0.35, 0.25, 0.3] as [number, number, number] },
+  // (it was let down until only the back of a wrist was in the picture)
+  run: { p: [0.02, -0.02, 0.02] as [number, number, number], r: [-0.12, 0.2, 0.22] as [number, number, number] },
   /** a thing in its own pack whose guard is not the knife's: the pitchfork's shaft, turned as the knife is, swung across the whole picture */
   own: { pitchfork: { guard: { p: [0, 0.05, 0.03] as [number, number, number], r: [0.04, 0, -0.08] as [number, number, number] } } } as Record<string, { guard: { p: [number, number, number]; r: [number, number, number] } }>,
 };
@@ -1581,6 +1583,8 @@ export class Weapons {
   private sway = new Spring(120, 14);
   /** what the hands do of themselves, standing still */
   private resting = new Breath();
+  /** what a tool or a knife does in the hand as it is walked with (the guns have theirs in `animate`) */
+  private carry = new Carry();
   private aimRecoil = new Spring(90, 13);
   /** how the aim comes back from a shot: a spring this near to dead-beat, which a push of v gets `RECOIL.peak` v / w out of before it turns (w its own rate) */
   private static RECOIL = { damp: 0.68, peak: 0.466 };
@@ -4771,6 +4775,14 @@ export class Weapons {
     }
     if (m.melee) {
       this.lag.set(0, 0);
+      const heft = THREE.MathUtils.clamp((ITEMS[this.currentItem?.id ?? '']?.weight ?? 1) / 2.2, 0.2, 1.2), turn = dt > 1e-4 ? 0.000015 / dt : 0;
+      this.sway.k = THREE.MathUtils.lerp(150, 85, heft / 1.2);
+      this.sway.d = THREE.MathUtils.lerp(16, 12, heft / 1.2);
+      const act = this.action?.name;
+      this.carry.step(dt, p, {
+        turn: this.sway.step(Math.min(dt, 0.05), new THREE.Vector3(input.mouseDX * turn, input.mouseDY * turn, 0).clampScalar(-0.06, 0.06)), heft,
+        run: act ? 0 : this.sprintT, free: this.sawing ? 0 : act === 'swing' || act === 'check' ? 0.25 : 1 - 0.4 * this.guardT, rest: this.resting,
+      });
       // (the knife has hands and movements of its own)
       if (m.rig) this.animateBlade(dt, m);
       else this.animateMelee(dt, m, m.melee);
@@ -5299,8 +5311,10 @@ export class Weapons {
       down = a.name === 'equip' ? Math.pow(1 - k, 3) : k * k;
       _mv.y -= down * 0.4;
     }
+    _mv.add(this.carry.pos);
     pos.add(_mv);
     elbow.add(_mv);
+    quat.premultiply(_mq2.setFromEuler(this.carry.rot));
     // (what the arms have just taken: a blow landed, or one stopped)
     quat.premultiply(_mq2.setFromEuler(_me.set(-0.35 * sp + Math.cos(ph) * 0.02 * amp + kr.x * 0.012 - down * 0.9, 0.25 * sp, 0.3 * sp + Math.cos(ph) * 0.025 * amp + kr.z * 0.01, 'XYZ')));
     // (a saw at a log: tipped down at it, and drawn to and fro along its blade)
@@ -5421,15 +5435,17 @@ export class Weapons {
     const kr = this.kickRot.step(dt);
     const G = (this.currentItem && BLADE.own[this.currentItem.id]?.guard) || BLADE.guard, R = BLADE.run;
     m.root.position.set(
-      m.hip.x + Math.cos(ph) * 0.012 * amp + R.p[0] * sp + G.p[0] * g - p.strafe * 0.006,
+      m.hip.x + Math.cos(ph) * 0.012 * amp + R.p[0] * sp + G.p[0] * g,
       m.hip.y - Math.abs(Math.sin(ph)) * 0.016 * amp + R.p[1] * sp + G.p[1] * g + kick.y * 0.02 - this.lowerT * 0.4,
       m.hip.z + R.p[2] * sp + G.p[2] * g + kick.z * 0.06,
     );
     m.root.rotation.set(
       R.r[0] * sp + G.r[0] * g + Math.cos(ph) * 0.02 * amp + kr.x * 0.012 - this.lowerT * 0.7,
       R.r[1] * sp + G.r[1] * g,
-      R.r[2] * sp + G.r[2] * g + Math.cos(ph) * 0.025 * amp + kr.z * 0.01 - p.strafe * 0.03,
+      R.r[2] * sp + G.r[2] * g + Math.cos(ph) * 0.025 * amp + kr.z * 0.01,
     );
+    m.root.position.add(this.carry.pos);
+    m.root.quaternion.premultiply(_mq2.setFromEuler(this.carry.rot));
     // looked over (knifeLook): the hands, knife and all, turned about the wrist (about the pack's own origin, a hand's
     // length behind it, the arm swept across the picture)
     if (a?.name === 'check') {
