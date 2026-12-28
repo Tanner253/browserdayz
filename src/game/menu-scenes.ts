@@ -69,6 +69,7 @@ import { findMethods } from './menu-scenes/find';
 import { fightsMethods } from './menu-scenes/fights';
 import { placesMethods } from './menu-scenes/places';
 import { countryMethods } from './menu-scenes/country';
+import { stand } from './menu-scenes/home';
 
 export interface MenuHost {
   world: World;
@@ -91,6 +92,8 @@ export interface MenuHost {
 
 /** a scene has been shown to somebody once it has been on for this long, seconds */
 const SHOWN_AFTER = 2;
+/** the view of whoever is picked: how long it is held when the menu opens, every so many scenes, and once somebody has gone to the picker, seconds */
+const HOME = { first: 16, again: 9, every: 4, held: 30 };
 /** said before the caption of a scene that is new to whoever is looking (the menu lights the line of a caption that begins so: `menuScene` in src/ui/hud.ts) */
 const NEW = 'New · ';
 /** what a scene shows close is asked for this long before it is cut to, seconds: its pictures are on by the cut, and two scenes' worth are held no longer than this */
@@ -194,8 +197,15 @@ export class MenuScenes {
   t = 0;
   /** the scene now on has been on long enough to count as shown */
   noted = false;
-  /** seconds of the view from the air still to run before the next round of scenes */
-  air = 3.5;
+  /** seconds still to run of what is between the scenes: whoever is picked, stood on the ridge (menu-scenes/home.ts), or until they have come the view from the air */
+  air = HOME.first;
+  /** the scene that is next after it */
+  next = 0;
+  /** whoever is picked, and the view of them; how long it has been on */
+  you: { who: Extra; v: Vignette } | null = null;
+  youT = 0;
+  /** the body picked (src/ui/who.ts) */
+  body = 0;
   rp: Float32Array;
   mid = 0;
   /** the letting go of whatever is painted sharp: for as long as the menu is up, for the scene now on, and for the one about to be cut to */
@@ -223,6 +233,16 @@ export class MenuScenes {
   /** The cast is brought in (their bodies take a moment to arrive): until then the menu has the view from the air. */
   async load() {
     const { atmo, scene } = this.h;
+    // (whoever is picked first of all: the menu opens on them)
+    if (!TOUCH) {
+      this.you = await stand(this, this.body);
+      if (this.gone) return;
+      if (this.you) {
+        this.you.v.setup();
+        this.you.who.on = true;
+        this.fade = 1;
+      }
+    }
     // (the guns and the tools the cast holds: asked for before they had come, the scenes of them were left out, a different few each visit)
     await this.h.guns(['m9', 'mosin', 'deagle', 'benelli', 'shovel', 'felling_axe', ...(TOUCH ? [] : ['ak', 'ar15'])]);
     // four survivors, each kitted a little differently, and what they carry
@@ -319,6 +339,7 @@ export class MenuScenes {
     this.caption = '';
     this.fade = 0;
     for (const e of this.cast()) e.body.dispose();
+    this.you = null;
     this.men = [];
     this.sick = [];
     this.suited = [];
@@ -334,7 +355,7 @@ export class MenuScenes {
   }
 
   cast() {
-    return [...this.men, ...this.sick, ...this.suited];
+    return [...(this.you ? [this.you.who] : []), ...this.men, ...this.sick, ...this.suited];
   }
 
   /**
@@ -364,6 +385,7 @@ export class MenuScenes {
         this.over();
         this.spy = null;
         this.at = -1;
+        this.next = 0;
         this.air = 0.6;
         this.round();
       },
@@ -513,7 +535,31 @@ export class MenuScenes {
 
   /** the hour behind the menu now: the scene's own, or the menu's day */
   get hour() {
-    return (this.ready && this.at >= 0 ? this.order[this.at]?.v.hour : undefined) ?? DAY.menu;
+    return (this.at >= 0 ? this.order[this.at] : this.you)?.v.hour ?? DAY.menu;
+  }
+
+  /** Another body picked: it is theirs at once, and the menu goes back to the view of them and stays a while. */
+  pick(body: number) {
+    this.body = body;
+    if (!this.you) return;
+    this.you.who.body.wardrobe.setBody(body);
+    if (this.at >= 0) {
+      this.next = this.at;
+      this.home();
+    }
+    this.air = HOME.held;
+  }
+
+  /** from a scene back to whoever is picked, or to the view from the air */
+  home(seconds = HOME.again) {
+    this.over();
+    this.at = -1;
+    this.air = seconds;
+    this.fade = 1;
+    for (const drop of this.near.splice(0)) drop();
+    if (!this.you) return;
+    this.you.v.setup();
+    this.you.who.on = true;
   }
 
   /** the round that is shown next: what this visitor has not been shown first (see `menuOrder`) */
@@ -543,7 +589,7 @@ export class MenuScenes {
    * @returns whether a scene has the camera (if not, it is the caller's: the view from the air)
    */
   update(dt: number, cam: THREE.PerspectiveCamera): boolean {
-    if (!this.ready) return false;
+    if (!this.ready && !this.you) return false;
     dt = Math.min(dt, 0.05);
     if (this.asked) {
       // (development: a scene asked for by its id is cut to at once)
@@ -564,27 +610,33 @@ export class MenuScenes {
       return this.aim(cam, this.spy);
     }
     if (this.at < 0) {
-      // between rounds: the air, then into the first scene through a cut
-      this.air -= dt;
+      // between scenes: whoever is picked (the air, until they have come), then into the next scene through a cut
+      // (which is not to be made until the cast has come)
+      if (this.ready) this.air -= dt;
       this.caption = '';
-      this.fade = this.air < CUT.out ? 1 - Math.max(0, this.air) / CUT.out : Math.max(0, this.fade - dt / CUT.in);
-      this.ahead(this.order[0]?.v, this.air, dt);
-      if (this.air > 0) return false;
-      this.begin(0);
+      this.fade = this.ready && this.air < CUT.out ? 1 - Math.max(0, this.air) / CUT.out : Math.max(0, this.fade - dt / CUT.in);
+      if (this.ready) this.ahead(this.order[this.next]?.v, this.air, dt);
+      if (!this.ready || this.air > 0) {
+        if (!this.you) return false;
+        this.youT += dt;
+        this.act(this.you.who, dt);
+        return this.aim(cam, this.you.v.view(this.youT));
+      }
+      this.begin(this.next);
     }
     this.t += dt;
     if (this.t >= this.order[this.at].v.seconds) {
       this.over();
-      if (this.at + 1 < this.order.length) this.begin(this.at + 1);
-      else {
-        // the round is done: back up into the air for a while, and the next round is as this visitor now stands
-        this.at = -1;
-        this.air = 7;
-        this.fade = 1;
-        for (const drop of this.near.splice(0)) drop();
-        this.round();
-        return false;
+      const next = this.at + 1, done = next >= this.order.length;
+      // (the round is done: the next one is as this visitor now stands)
+      if (done) this.round();
+      this.next = done ? 0 : next;
+      if (done || (this.you && next % HOME.every === 0)) {
+        this.home();
+        if (!this.you) return false;
+        return this.aim(cam, this.you.v.view(this.youT));
       }
+      this.begin(next);
     }
     const on = this.order[this.at], now = on.v;
     if (!this.noted && this.t >= SHOWN_AFTER) {
@@ -595,11 +647,14 @@ export class MenuScenes {
     this.caption = (on.fresh ? NEW : '') + now.caption;
     this.fade = Math.max(1 - this.t / CUT.in, (this.t - (now.seconds - CUT.out)) / CUT.out, 0);
     now.tick(this.t, dt);
-    for (const e of this.cast()) {
-      e.body.root.visible = e.on;
-      if (e.on) e.body.update(dt, e.pos, e.vel, e.yaw, e.crouch, e.dead, false, e.pitch, true, e.aim && !e.dead);
-    }
+    for (const e of this.cast()) this.act(e, dt);
     return this.aim(cam, now.view(this.t));
+  }
+
+  /** one of the cast, this frame */
+  act(e: Extra, dt: number) {
+    e.body.root.visible = e.on;
+    if (e.on) e.body.update(dt, e.pos, e.vel, e.yaw, e.crouch, e.dead, false, e.pitch, true, e.aim && !e.dead);
   }
 
   aim(cam: THREE.PerspectiveCamera, view: View) {

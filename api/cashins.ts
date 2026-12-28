@@ -275,7 +275,7 @@ function page(book: Book, s: Snapshot, now: number): string {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
-  :root { --bg: #0c0e0b; --panel: #151812; --line: #272c22; --ink: #f0ebdd; --dim: #a9a391; --faint: #7d7868; --gold: #ffd35a; --ok: #9fc27a; --go: #d9b860; --bad: #d0604a; --mono: 'JetBrains Mono', ui-monospace, Consolas, monospace; --cond: 'Barlow Condensed', 'Bahnschrift', 'Arial Narrow', system-ui, sans-serif; }
+  :root { --bg: #0c0e0b; --panel: #151812; --line: #272c22; --ink: #f0ebdd; --dim: #a9a391; --faint: #7d7868; --gold: #ec8a3e; --ok: #9fc27a; --go: #ec8a3e; --bad: #d0604a; --mono: 'JetBrains Mono', ui-monospace, Consolas, monospace; --cond: 'Barlow Condensed', 'Bahnschrift', 'Arial Narrow', system-ui, sans-serif; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, 'Segoe UI', sans-serif; }
   a { color: var(--gold); text-decoration: none; }
@@ -283,9 +283,7 @@ function page(book: Book, s: Snapshot, now: number): string {
   code { font: 13px var(--mono); }
   .bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 26px; padding: 12px 28px; background: rgba(12, 14, 11, 0.94); border-bottom: 1px solid var(--line); backdrop-filter: blur(8px); }
   .logo { display: inline-flex; align-items: center; gap: 10px; font: 800 26px/1 var(--cond); letter-spacing: 0.22em; color: var(--ink); }
-  /* the mark alive, and the season's pieces beside the word (scripts/live-mark.mjs) */
-  .logo img { width: 30px; height: 30px; }
-  .logo img.season { width: auto; height: 24px; }
+  .logo img { display: block; width: auto; height: 46px; margin: -4px 0; }
   .logo:hover { text-decoration: none; color: var(--gold); }
   .bar nav { display: flex; gap: 22px; flex: 1; font: 600 13px/1 var(--cond); letter-spacing: 0.2em; text-transform: uppercase; }
   .bar nav a { color: var(--dim); padding: 6px 0; border-bottom: 2px solid transparent; white-space: nowrap; }
@@ -327,7 +325,7 @@ function page(book: Book, s: Snapshot, now: number): string {
   .two { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 34px; }
   .chart { display: flex; align-items: flex-end; gap: 8px; height: 230px; padding: 14px 14px 0; background: var(--panel); border: 1px solid var(--line); }
   .col { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
-  .col i { display: block; width: 100%; max-width: 64px; background: linear-gradient(var(--gold), #b98522); }
+  .col i { display: block; width: 100%; max-width: 64px; background: linear-gradient(var(--gold), #a8501c); }
   .col b { margin-bottom: 5px; font: 700 15px/1 var(--cond); font-variant-numeric: tabular-nums; }
   .col span { margin-top: 7px; font: 12px/1 var(--mono); color: var(--dim); }
   .col small { margin: 3px 0 9px; font: 11px/1 var(--mono); color: var(--faint); white-space: nowrap; }
@@ -391,7 +389,7 @@ function page(book: Book, s: Snapshot, now: number): string {
   .tier b { display: block; margin-top: 10px; font: 800 36px/1 var(--cond); font-variant-numeric: tabular-nums; color: var(--ink); }
   .tier b span { display: block; margin-top: 4px; font: 600 11px/1 var(--cond); letter-spacing: 0.2em; text-transform: uppercase; color: var(--dim); }
   .tier small { display: block; margin-top: 8px; font-size: 12.5px; line-height: 1.3; color: var(--faint); }
-  .tier.elite { background: linear-gradient(180deg, rgba(255, 211, 90, 0.16), var(--panel) 70%); border-color: rgba(255, 211, 90, 0.5); box-shadow: 0 0 28px rgba(255, 211, 90, 0.12); }
+  .tier.elite { background: linear-gradient(180deg, rgba(236, 138, 62, 0.16), var(--panel) 70%); border-color: rgba(236, 138, 62, 0.5); box-shadow: 0 0 28px rgba(236, 138, 62, 0.12); }
   .tier.elite em, .tier.elite b { color: var(--gold); }
   .tiers-how { margin: 12px 0 0; font-size: 14px; line-height: 1.5; color: var(--dim); }
   .mine-box { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
@@ -403,7 +401,7 @@ function page(book: Book, s: Snapshot, now: number): string {
   .buy { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 14px 0 0; }
   .buy span { font: 700 14px/1 var(--cond); letter-spacing: 0.24em; color: var(--dim); }
   .buy code { font: 13px var(--mono); color: var(--ink); word-break: break-all; }
-  .elite { margin: 0; padding: 4px 16px; list-style: none; background: linear-gradient(180deg, rgba(255, 211, 90, 0.08), var(--panel)); border: 1px solid rgba(255, 211, 90, 0.42); }
+  .elite { margin: 0; padding: 4px 16px; list-style: none; background: linear-gradient(180deg, rgba(236, 138, 62, 0.08), var(--panel)); border: 1px solid rgba(236, 138, 62, 0.42); }
   .elite li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto 64px; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
   .elite li:last-child { border-bottom: 0; }
   .elite .crown, .elite-none svg { color: var(--gold); }
@@ -412,7 +410,7 @@ function page(book: Book, s: Snapshot, now: number): string {
   .elite .who small { display: block; margin-top: 4px; font: 12px var(--mono); }
   .elite .sol { font: 800 22px/1 var(--cond); font-variant-numeric: tabular-nums; }
   .elite .n { font-size: 12.5px; color: var(--dim); text-align: right; }
-  .elite-none { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border: 1px dashed rgba(255, 211, 90, 0.4); color: var(--dim); }
+  .elite-none { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border: 1px dashed rgba(236, 138, 62, 0.4); color: var(--dim); }
   .elite-none svg { flex: none; width: 26px; height: 26px; }
   @media (max-width: 900px) {
     .ladder { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -434,7 +432,7 @@ function page(book: Book, s: Snapshot, now: number): string {
 </head>
 <body>
 <header class="bar">
-  <a class="logo" href="/" title="Back to the game"><img src="/brand/zona-mark-live.svg" alt="">ZONA<img class="season" src="/brand/season.svg" alt=""></a>
+  <a class="logo" href="/" title="Back to the game"><img src="/brand/zona.webp" width="125" height="46" alt="ZONA"></a>
   <nav><a href="/">The game</a><a href="${SITE.changelog}">Changelog</a><a class="on" href="/payouts">Payouts</a><a href="${SITE.x}" target="_blank" rel="noopener noreferrer">X</a></nav>
   <a class="cta" href="/">Play free</a>
 </header>

@@ -12,7 +12,7 @@ import './status';
 import { StatusView, symbol } from './status-view';
 import { KeysView } from './keys-view';
 
-import { BACK_SHORT, BACK_WHY, mountUpdates } from './updates';
+import { BACK_SHORT, mountUpdates } from './updates';
 import '../net/protocol';
 import type { ChatChannel } from '../net/protocol';
 import '../sim/langs';
@@ -361,27 +361,16 @@ export class HUD {
       <div class="hud-start">
         <div class="sm-cut"></div>
         <header class="sm-top">
-          <div class="sm-brand"><img src="/brand/zona-mark-plain.svg" alt=""><b>ZONA</b></div>
-          <nav class="sm-nav start-tabs" aria-label="Menu">
-            <button type="button" data-tab="play" class="on">Play</button>
-            <button type="button" data-tab="howto" class="sm-howto">How to play</button>
-            <button type="button" data-tab="gfx">Settings</button>
-          </nav>
           <div class="sm-status">
-            <button type="button" class="store-btn sm-store sm-guide">Build &amp; craft</button>
-            <button type="button" class="store-btn sm-store">Store</button>
             ${ARCADE ? '<a class="sm-out sm-arena" href="/">All games</a>' : ''}
-            <a class="sm-out" href="/changelog/" target="_blank" rel="noopener">Changelog</a>
-            <button class="sl-ca" type="button" title="Copy"><code>${CONTRACT.slice(0, 4)}…${CONTRACT.slice(-4)}</code></button>
             ${discordBtn('sm-discord')}
           </div>
         </header>
         <div class="sm-main">
           <section class="sm-hero start-id">
-            <div class="start-kicker"><span>PvP survival shooter</span><em>Free to play</em></div>
-            <div class="start-title" aria-label="ZONA"><span style="--i:0">Z</span><span style="--i:1">O</span><span style="--i:2">N</span><span style="--i:3">A</span></div>
+            <h1 class="start-title"><img src="/brand/zona.webp" width="392" height="144" alt="ZONA"></h1>
+            <div class="start-kicker">Paused</div>
             <p class="start-sub">Players hunt you. So do the infected.</p>
-            <p class="start-sub2">Take a dog tag off another player, stay alive ${TAG_HOLD_MIN} minutes, cash it in. Nobody has a tag in their first ${TAG_FRESH / 60} minutes alive${ZONA_VOID ? ' in the Zona' : ''}, and a tag carried ${ZONA_VOID ? 'out of the Zona' : 'down a basement'} is void.</p>
             <div class="sm-enter">
               <label class="sm-name">
                 <span class="sm-name-label">Your name<em>over your head, on your dog tag</em></span>
@@ -398,9 +387,13 @@ export class HUD {
             <div class="sm-give"><button type="button" data-say="feedback">Give feedback</button><button type="button" data-say="support">Support the dev</button></div>
             <div class="start-queue"><div class="sq-pos"></div><div class="sq-sub"></div><button class="sq-leave" type="button">Play on your own instead</button></div>
             <div class="start-online"></div>
-            <ol class="sm-loop" aria-label="How a life goes">
-              <li><i>1</i>Drop in</li><li><i>2</i>Loot</li><li><i>3</i>Take a tag</li><li><i>4</i>Hold ${TAG_HOLD_MIN}:00</li><li><i>5</i>Cash in</li>
-            </ol>
+            <nav class="sm-nav start-tabs" aria-label="Menu">
+              <button type="button" data-tab="play" class="on">Back</button>
+              <button type="button" data-tab="howto" class="sm-howto">How to play</button>
+              <button type="button" class="sm-guide">Build &amp; craft</button>
+              <button type="button" class="sm-store">Store</button>
+              <button type="button" data-tab="gfx">Settings</button>
+            </nav>
           </section>
           <aside class="sm-sheet start-brief" data-tab="play">
             <div class="sm-sheet-head"><h2></h2><button class="sm-close" type="button" aria-label="Close">&times;</button></div>
@@ -448,15 +441,16 @@ export class HUD {
                 <div class="set-page" role="tabpanel" data-set="video"></div>
                 <div class="set-page" role="tabpanel" data-set="game"></div>
                 <div class="set-page set-account" role="tabpanel" data-set="account"></div>
+                <button class="sl-ca" type="button" title="Copy"><code>${CONTRACT.slice(0, 4)}…${CONTRACT.slice(-4)}</code></button>
               </div>
             </div>
           </aside>
         </div>
         <footer class="sm-foot start-links">
+          <a class="sl-x" href="/changelog/" target="_blank" rel="noopener">Changelog</a>
           <a class="sl-x" href="https://x.com/${X_HANDLE}" target="_blank" rel="noopener noreferrer">@${X_HANDLE}</a>
           <button type="button" class="sl-x" data-say="feedback">Feedback</button>
           <button type="button" class="sl-x" data-say="support">Support the dev</button>
-          <a class="sm-back" data-back title="${BACK_WHY}"><b>Back ZONA on X</b><em>Like · Reply · Repost</em></a>
           ${ARCADE ? '' : '<a class="sl-x" href="/privacy/" target="_blank" rel="noopener">Privacy</a>'}
           <div class="sm-live"><i></i><span></span></div>
         </footer>
@@ -464,7 +458,7 @@ export class HUD {
     `;
     document.getElementById('ui')!.appendChild(this.root);
     // (the store, over the menu: src/ui/store/)
-    this.root.querySelector('.sm-store:not(.sm-guide)')!.addEventListener('click', () => void import('./store/panel').then((m) => m.openStore()));
+    this.root.querySelector('.sm-store')!.addEventListener('click', () => void import('./store/panel').then((m) => m.openStore()));
     // (what a player has to say, and a tip to the dev: src/ui/feedback.ts)
     for (const b of this.root.querySelectorAll<HTMLElement>('[data-say]')) b.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -569,9 +563,8 @@ export class HUD {
       if (this.chatOpen && e.target !== chat) e.preventDefault();
     });
     this.setChannel('global');
-    // the contract address, copied: shortened and unlabelled in the top bar (the owner, 2026-10-22, with the site up for
-    // AdSense's review: "put the CA unlabeled in the nav with ... in the middle truncating it, click to copy it would make
-    // it more lowkey"). It was a box of its own along the bottom, CA and the whole address.
+    // the contract address, copied: shortened, and on the Account page of the settings, where whoever holds the coin
+    // looks for it (the owner, 2026-12-27: "hide it from our non native crypto normies"). It was in the menu's top bar.
     const ca = this.root.querySelector('.sl-ca') as HTMLButtonElement;
     const code = ca.querySelector('code') as HTMLElement;
     const short = code.textContent!;
@@ -613,7 +606,7 @@ export class HUD {
       if (!this.el.start.classList.contains('paused')) reportPlay('zona');
       this.startClicked();
     });
-    // the menu along the top: Play is the way in itself; the rest open a sheet beside it
+    // the menu under the button: Back is the way in itself; the rest open a sheet beside it
     const tabs = this.root.querySelector('.start-tabs') as HTMLElement;
     tabs.addEventListener('click', (e) => {
       const tab = (e.target as HTMLElement).closest('button')?.dataset.tab;

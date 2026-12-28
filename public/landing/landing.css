@@ -1,6 +1,6 @@
 /* The landing pages for search (games-like-dayz, free-fps-games, browser-battle-royale): plain pages a search engine can
    read whole, in ZONA's colours, each with real pictures from the changelog and a way straight into the game. */
-:root { --bg: #0b0d0a; --card: #141812; --line: #283024; --ink: #ece8dc; --dim: #a7ad97; --gold: #ffd35a; --green: #9fe08a; }
+:root { --bg: #0b0d0a; --card: #141812; --line: #283024; --ink: #ece8dc; --dim: #a7ad97; --gold: #ec8a3e; --green: #9fe08a; }
 * { box-sizing: border-box; }
 html { background: var(--bg); }
 body { margin: 0; color: var(--ink); font: 17px/1.6 'Segoe UI', system-ui, -apple-system, sans-serif; }

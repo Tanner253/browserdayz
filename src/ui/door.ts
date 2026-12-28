@@ -28,7 +28,7 @@ export function openDoor(): Promise<Mode> {
   el.innerHTML = `
     <div class="door-in">
       <header class="door-top">
-        <img src="/brand/zona-mark-live.svg" alt="" width="44" height="44"><b>ZONA <em>PvP</em></b><img class="door-season" src="/brand/season.svg" alt="">
+        <img src="/brand/zona.webp" alt="ZONA" width="125" height="46">
       </header>
       <div class="door-pvp">Player <i>vs</i> Player</div>
       <div class="door-stats"><span data-s="matches" hidden></span></div>

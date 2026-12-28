@@ -1180,6 +1180,7 @@ export class Game {
       const w = choose(playerName(), pick);
       this.avatar.wardrobe.setBody(w.body);
       this.hud.who.show(w.body);
+      if (pick.body !== undefined) this.menu?.pick(w.body);
       this.hud.callVoice = w.voice;
       if (this.net.online) this.net.send({ t: 'who', bd: w.body, vo: w.voice });
     };
@@ -1612,6 +1613,7 @@ export class Game {
       // (the lamp of somebody in a scene: said as another player's is, with no disc of light at it)
       beam: (pos, dir, power, wide) => this.lamps.beam(pos, dir, power, wide, 0),
     });
+    this.menu.body = chosen(playerName()).body;
     // (its cast is sent for when the game is up: see `afterBoot`)
     // The ground ends at the edge of the world, and there was nothing there to stop anybody walking or
     // driving off it. Four walls that cannot be seen, a few paces in from the edge: the wild country round
