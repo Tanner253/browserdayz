@@ -9,13 +9,13 @@
 import type { BuildingType } from '../world/worldgen/layout';
 import type { KitPiece } from './kit';
 import { KNOLL, LIPKI, LIPKI_GROUND, lipkiBuildings, lipkiThings } from './lipki';
-import { OZERKI, OZERKI_GROUND, OZERKI_WALKS, ozerkiBuildings, ozerkiThings } from './ozerki';
+import { OZERKI, OZERKI_GROUND, OZERKI_TREES, OZERKI_WALKS, ozerkiBuildings, ozerkiThings } from './ozerki';
 import { walkDecks, walkPieces, type WalkRun } from './walkways';
 import { MOKROYE, MOKROYE_GROUND, MOKROYE_WALKS, mokroyeBuildings, mokroyePosts, mokroyeThings } from './mokroye';
 import { POKROV_GROUND, POKROV_TERRACE, POKROV_TREES, pokrovBuildings, pokrovThings } from './pokrov';
 import { ZAVOD, ZAVOD_GROUND, ZAVOD_WALL, zavodBuildings, zavodThings, type TownThing } from './zavod';
 import { ZASTAVA, ZASTAVA_GROUND, ZASTAVA_SLABS, zastavaBuildings, zastavaThings } from './zastava';
-import { DESERT_LATER, DESERT_TOWNS, desertBuildings, desertGround, desertThings } from './desert';
+import { KARAVAN, KARAVAN_WALL, DESERT_LATER, DESERT_TOWNS, desertBuildings, desertGround, desertThings } from './desert';
 import { TOWER_ROOM, towerCuts, wallCuts, type TowerPlace } from './pokrov-towers';
 import { TOWN_PARTS, partBuildings, partGround, partPosts, partThings, partWalks } from './town-parts';
 import { OUTPOSTS, isOutpost, outpostBuildings, outpostGround, outpostThings } from './outposts';
@@ -131,7 +131,7 @@ export function townBuildings(t: Town): TownSpot[] {
 /** what lies about a town (containers, crates, drums), in its frame */
 /** the trees a town has planted in it (only Pokrov's court has any): kind, where in its frame, how big */
 export function townTrees(t: Town): [string, number, number, number][] {
-  return t.name === POKROV.name ? POKROV_TREES : t.name === PRIOZERNY.name ? CITY_TREES : t.name === DOLINA_YARDS.name ? DOLINA_TREES : [];
+  return t.name === POKROV.name ? POKROV_TREES : t.name === PRIOZERNY.name ? CITY_TREES : t.name === DOLINA_YARDS.name ? DOLINA_TREES : t.name === OZERKI.name ? OZERKI_TREES : [];
 }
 
 export function townThings(t: Town): TownThing[] {
@@ -230,7 +230,7 @@ export function placedRooms(p: PlacedTown, sizes: Partial<Record<BuildingType, [
 
 /** a town's walls of concrete slabs in the world, its runs moved from its frame */
 export function placedSlabs(t: Town): SlabRun[] {
-  const runs = t.name === ZAVOD.name ? ZAVOD_WALL : t.name === ZASTAVA.name ? ZASTAVA_SLABS : [];
+  const runs = t.name === ZAVOD.name ? ZAVOD_WALL : t.name === ZASTAVA.name ? ZASTAVA_SLABS : t.name === KARAVAN.name ? KARAVAN_WALL : [];
   return runs.map((r) => ({ ...r, a: townPoint(t, ...r.a), b: townPoint(t, ...r.b) }));
 }
 
