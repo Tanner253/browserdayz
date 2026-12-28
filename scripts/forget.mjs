@@ -1,7 +1,7 @@
 // TAKES A MODEL OR A PICTURE OUT OF THE GAME, WHOLE (2026-12-27): its files, their lighter copies and the copies a
 // computer and a phone load, its entry in the manifest, its line in src/core/first-files.json (or every start asks for a
 // file that is not there), its row in scripts/assets.config.mjs and in CREDITS.md where each is a line by itself.
-//   node scripts/forget.mjs                 what lies in public/assets/models and tex that the manifest does not know
+//   node scripts/forget.mjs                 what lies in public/assets/models and tex that neither the manifest nor the code names
 //   node scripts/forget.mjs <id ...>        what would go, and who still names it (nothing is touched)
 //   node scripts/forget.mjs <id ...> --write
 // It refuses an id that the game, the server, a test or a page still names. A name put together from pieces
@@ -24,8 +24,10 @@ const withCopies = (f) => {
 
 if (!ids.length) {
   const text = [MANIFEST, 'public/assets/trees/trees.json'].map(read).join('');
-  const loose = kept.filter((f) => /^public\/assets\/(models|tex)\/[^/]+$/.test(f) && !text.includes(f.slice('public/'.length))).flatMap(withCopies);
-  console.log(loose.length ? `${loose.map((f) => `  ${f}`).join('\n')}\n${loose.length} files, ${kb(loose)} KB` : 'nothing lies there that the manifest does not know');
+  // (the bunker's posters and its painted marks are asked for by the code itself, and are in no manifest)
+  const asked = (f) => spawnSync('git', ['grep', '-qF', '-e', path.posix.basename(f), '--', 'src', 'server', 'tools', 'index.html', `:!${FIRST}`], { cwd: ROOT }).status === 0;
+  const loose = kept.filter((f) => /^public\/assets\/(models|tex)\/[^/]+$/.test(f) && !text.includes(f.slice('public/'.length)) && !asked(f)).flatMap(withCopies);
+  console.log(loose.length ? `${loose.map((f) => `  ${f}`).join('\n')}\n${loose.length} files, ${kb(loose)} KB` : 'nothing lies there that neither the manifest nor the code knows');
   process.exit();
 }
 
