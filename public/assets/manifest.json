@@ -15687,6 +15687,37 @@
     0.0103
    ],
    "lods": []
+  },
+  "fingerless_gloves": {
+   "url": "assets/models/fingerless_gloves.glb",
+   "tags": [
+    "loot",
+    "gear"
+   ],
+   "bytes": 917908,
+   "srcTris": 50657,
+   "tris": 50657,
+   "min": [
+    -0.1185,
+    0.001,
+    -0.0768
+   ],
+   "max": [
+    0.1179,
+    0.1303,
+    0.1236
+   ],
+   "lods": [
+    {
+     "url": "assets/models/fingerless_gloves_lod1.glb",
+     "tris": 3550,
+     "far": 2,
+     "of": "917908:1798457196871"
+    }
+   ],
+   "hi": "assets/models/hi/fingerless_gloves.glb",
+   "hiBytes": 1998024,
+   "hiCard": 32
   }
  }
 }

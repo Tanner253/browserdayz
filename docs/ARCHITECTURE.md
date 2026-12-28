@@ -145,7 +145,7 @@ Each says at its head how it is used and why it is there.
 | `keys.ts` | 188 | Which key does what, and how fast the mouse turns the head: both the player's to set (2026-10-12: |
 | `lamplight.ts` | 74 | EVERY LAMP IN ONE LIST (2026-12-27). |
 | `leave.ts` | 79 | Whether the page is being left on purpose (2026-10-14). |
-| `light-reach.ts` | 114 | A lamp's light worked out only where it reaches (2026-10-20, the owner: |
+| `light-reach.ts` | 118 | A lamp's light worked out only where it reaches (2026-10-20, the owner: |
 | `model-light.ts` | 34 | How light a model's own paint is, put right (2026-12-27, the owner: |
 | `near-models.ts` | 39 | Which model files a computer draws with their pictures at 1024 while they are close (DESK_NEAR and `sharpen` in src/core/assets.ts), where everything is drawn at 512. |
 | `noise.ts` | 131 | Deterministic noise + RNG. |
@@ -176,7 +176,8 @@ Each says at its head how it is used and why it is there.
 | `fit.ts` | 108 | Fitting what is worn on the chest to the body, by measure and not by eye (dev only). |
 | `flicker.ts` | 109 | Faces of the buildings that lie in one plane, one over the other, in two paints, and so flicker as somebody walks by: what scripts/look/flicker.js counts in the page, counted from the plan alone in seconds, with no... |
 | `flight-record.ts` | 119 | A play session recorded to be played again, exactly, by the tests (development builds only, never shipped). |
-| `gunbench.ts` | 280 | The guns' and the bodies' own page (tools/gunbench.html): what is in the hands and who is met, drawn by the game's own renderer, light, hands and effects, on thirty metres of sand with a wall, a roof and a patch of... |
+| `fp-close.ts` | 157 | Works out a hold for ../game/fp-hold.ts on the gun's own skin (the bench only: |
+| `gunbench.ts` | 293 | The guns' and the bodies' own page (tools/gunbench.html): what is in the hands and who is met, drawn by the game's own renderer, light, hands and effects, on thirty metres of sand with a wall, a roof and a patch of... |
 | `harness.ts` | 627 | Development-only test harness (window.T). |
 | `held-sheet.ts` | 287 | One picture for one thing in the hands: what it is like to hold and to use, first person above, everybody else's view of it below, the same moments every time (scripts/held-sheet.mjs <things> runs it on the small... |
 | `look.ts` | 294 | Development-only tools for LOOKING at the game (window.D), beside the harness that drives it (window.T). |
@@ -185,7 +186,7 @@ Each says at its head how it is used and why it is there.
 | `pins-zona.ts` | 64 | F9 pins a note to what is seen, with its place and its picture, for whoever mends it (the owner, 2026-12-27, sharing x.com/kurotori4423's: |
 | `poster.ts` | 1542 | The squad's map: a poster. |
 | `ruins.ts` | 160 | `?ruins` on a development build: the ruined town (src/sim/ruins.ts) stood by itself on land of its own, in the game as it is, to be walked and looked at before it has a place on the map. |
-| `sandbox-body.ts` | 259 | The game's own bodies on the sandbox floor (src/dev/sandbox.ts `&bodies=`): each one stood, crouched or lying, holding what it is told and going the way it is told, posed by the game's own Avatar (the motion... |
+| `sandbox-body.ts` | 266 | The game's own bodies on the sandbox floor (src/dev/sandbox.ts `&bodies=`): each one stood, crouched or lying, holding what it is told and going the way it is told, posed by the game's own Avatar (the motion... |
 | `sandbox-build.ts` | 800 | The sandbox's base-building scenes (2026-10-24): each step of base building looked at on the plain floor before the world (the owner: |
 | `sandbox-heads.ts` | 32 | The portraits a list of people shows (src/ui/icons.ts renderDoll, `face`: the admin panel, the player list, the kill feed), on the sandbox (src/dev/sandbox.ts `&ui=heads`): a row for each of the four bodies, a column... |
 | `sandbox-infected.ts` | 199 | The infected in the sandbox as the game draws them (src/dev/sandbox.ts, &infected=): made by the game's own Avatar, with their kind's movements and the look their number gives them, and stepped by the game's own pose... |
@@ -215,30 +216,33 @@ Each says at its head how it is used and why it is there.
 | `airdrop.ts` | 363 | The helicopter that brings a supply drop, and the crate coming down under its canopy: what is seen of them and what is heard (2026-10-13). |
 | `animal-look.ts` | 107 | How an animal's coat takes the light. |
 | `animals.ts` | 601 | The animals as the game draws them (2026-10-23). |
-| `arms.ts` | 520 | First-person arms, for everything that is held and has no hands of its own: a hatchet, a tin of beans, bare fists. |
-| `avatar.ts` | 739 | The survivor's body. Used for the local player (the shadow, the flight in from the menu, and the body you see when you look down) and for every other character in the world. |
+| `arms.ts` | 553 | First-person arms, for everything that is held and has no hands of its own: a hatchet, a tin of beans, bare fists. |
+| `avatar.ts` | 749 | The survivor's body. Used for the local player (the shadow, the flight in from the menu, and the body you see when you look down) and for every other character in the world. |
 
 ## src/game/avatar/
 
 | file | lines | what it is |
 |---|---:|---|
-| `acts.ts` | 248 | What the body is told to do: blows, flinches, deaths, gestures, emotes and the wheel's calls, lying, sitting, leaning; and a clip laid over the rest. |
+| `acts.ts` | 251 | What the body is told to do: blows, flinches, deaths, gestures, emotes and the wheel's calls, lying, sitting, leaning; and a clip laid over the rest. |
 | `climbing.ts` | 61 | A body on a ladder: the captured climb, played by how high it has got, its hands and feet then put on the rungs themselves (src/game/rungs.ts). |
+| `close-loop.ts` | 35 |  |
 | `deeds.ts` | 79 | What a survivor's body does besides stepping, on the same motion capture as its steps (src/game/avatar/gait.ts): how it goes down and how it takes a shot (in the body's own blend, in place of the old clips), and the... |
 | `dress.ts` | 209 | What the body wears and carries: slung guns, worn gear, the dog tag, and what is on the face that a stock goes round. |
 | `dying.ts` | 151 | What was in the hands of somebody going down (the owner, 2026-12-27: |
+| `eyes-ahead.ts` | 30 | The head held to the way the body looks, whatever the movement under it does with it. |
 | `feet.ts` | 477 | Feet held to the ground (the owner, 2026-12-27: |
-| `gait.ts` | 270 | The body's steps, on motion capture (the owner, 2026-10-25: |
+| `gait.ts` | 274 | The body's steps, on motion capture (the owner, 2026-10-25: |
 | `gear.ts` | 271 | What is worn, and where it sits on the body: hats, masks and vests on their bones, and what a mask hides of the head under it. |
-| `gestures.ts` | 254 | The arms at the things they do of their own: fists up on guard and a punch thrown from it, the hands at work on something that is not a weapon (food, a drink, a dressing), and the wheel's calls (a wave, a point,... |
-| `hands.ts` | 268 | The hands: what is held (taken up, put away), the two-bone arms reaching for grips, fingers curled and thumbs laid. |
+| `gestures.ts` | 271 | The arms at the things they do of their own: fists up on guard and a punch thrown from it, the hands at work on something that is not a weapon (food, a drink, a dressing), and the wheel's calls (a wave, a point,... |
+| `grasp.ts` | 238 | A body's hands closed on the gun it really holds (2026-12-28, the owner's marks on a picture of the AK and the AR-15: the fingers stood curled in the air beside the fore-end). |
+| `hands.ts` | 292 | The hands: what is held (taken up, put away), the two-bone arms reaching for grips, fingers curled and thumbs laid. |
 | `husk.ts` | 549 | What one of the infected's bodies does, frame by frame (the owner, 2026-12-27: |
 | `loading.ts` | 221 | A gun being loaded, as everybody else sees it (the owner, 2026-12-27: |
-| `make.ts` | 436 | The body: making it from its file (the skeleton the clips play on, the one drawn, the first-person copy), its look, and putting it away. |
-| `pose.ts` | 236 | The body's clips and the numbers they are played by: which clips there are, lying, sitting, the live-tunable POSE table and the stances a gun is held in. |
+| `make.ts` | 440 | The body: making it from its file (the skeleton the clips play on, the one drawn, the first-person copy), its look, and putting it away. |
+| `pose.ts` | 237 | The body's clips and the numbers they are played by: which clips there are, lying, sitting, the live-tunable POSE table and the stances a gun is held in. |
 | `sick.ts` | 56 | The infected's feet kept on the ground, and a joint of theirs turned: what src/game/avatar/husk.ts works them with. |
 | `stow.ts` | 86 | Something put away and something else taken out, as everybody else sees it (the owner, 2026-12-27: |
-| `update.ts` | 930 | Each frame: the clips blended by what the body is doing, and everything posed on top of them. |
+| `update.ts` | 947 | Each frame: the clips blended by what the body is doing, and everything posed on top of them. |
 | `weight.ts` | 114 | A body has weight (the owner, 2026-12-27: |
 | `wounds.ts` | 74 | Wounds on the body, and the infected's shared paints while they are unhurt. |
 
@@ -259,7 +263,7 @@ Each says at its head how it is used and why it is there.
 
 | file | lines | what it is |
 |---|---:|---|
-| `body-look.ts` | 126 | Rest-space detail stays on the cloth as the skeleton bends. |
+| `body-look.ts` | 133 | Rest-space detail stays on the cloth as the skeleton bends. |
 | `bolt.ts` | 90 | The bolt-hole's hatch, in the floor of the cellar beside the camp's far barracks (src/sim/bunker-wings.ts). |
 | `botcheck-strip.ts` | 368 | The bot check as it was until 2026-10-15, kept for the ninth film (src/trailer/shots9.ts), which shows it: the game's own is the round course now (./botcheck.ts). |
 | `botcheck.ts` | 480 | The bot check, as the player meets it: a round yard high over the middle of the map, walls and a hut and a catwalk in it, and six figures about it that the server walks and the server shows (src/sim/course.ts: read... |
@@ -288,7 +292,7 @@ Each says at its head how it is used and why it is there.
 | `hammer.ts` | 296 | The hammer and the wheel: what is mended, upgraded, picked up and taken down, and what each choice on the wheel does. |
 | `icons.ts` | 102 | The wheel's pictures (2026-10-24, the owner: |
 | `index.ts` | 488 | Base building as the game has it (2026-10-24, the second step; the rules are src/sim/build/, the server's side server/build.ts). |
-| `ladders.ts` | 106 | Ladders in the game (2026-10-24, base building's fourth step): a ladder leant on a wall, and the ladder under a hatch. |
+| `ladders.ts` | 107 | Ladders in the game (2026-10-24, base building's fourth step): a ladder leant on a wall, and the ladder under a hatch. |
 | `locks.ts` | 284 | Locks in the game (2026-10-24, base building's fourth step; the rules src/sim/build/locks.ts, the server's side server/locks.ts). |
 | `look.ts` | 352 | How a piece of a base looks (2026-10-24): its solids (src/sim/build/solids.ts) made into one shape for each kind and tier, and one paint for each tier, from Poly Haven's pictures (the owner's yes, plan v2: |
 | `models.ts` | 417 | Base pieces drawn from models (2026-10-25: the navigator's queue, "Every Higgsfield model in: items, doors, furniture, palisade, gates"), in place of the boxes their solids are drawn as (src/sim/build/solids.ts). |
@@ -309,6 +313,7 @@ Each says at its head how it is used and why it is there.
 | `cases.ts` | 90 | Spent cases in the world. |
 | `cellars.ts` | 77 | The basements as the game has them (src/sim/basements.ts): a bulb hung in each of their rooms and over the foot of their steps, lit for whoever is near enough to see by it, and how dark it is down there for the eye. |
 | `character.ts` | 93 | A character other than the local player: body, hit zones (head / torso / legs) and health. |
+| `clip-load.ts` | 72 | The Mosin's clip going in (2026-12-28). |
 | `craft-forge.ts` | 174 | Forges as the game draws them (2026-10-25, plan-crafting; the rules are src/sim/craft/forge.ts, the server's side server/forge.ts), and the other pieces of crafting drawn by a model of their own (the research table):... |
 | `craft-recyclers.ts` | 138 | Recyclers as the game has them (progression v3; the rules and the layer are src/sim/craft/recyclers.ts, the server's side server/recycle.ts): each machine where the layer laid it (drawn, solid and at work:... |
 | `craft-salvage.ts` | 81 | Salvage as the game has it (2026-10-25, plan-crafting; the rules are src/sim/craft/salvage.ts, the server's side server/salvage.ts). |
@@ -317,7 +322,7 @@ Each says at its head how it is used and why it is there.
 | `crowns.ts` | 50 | How much of the sun and the sky the trees over one's head let down. |
 | `doll.ts` | 1049 | The survivor in the middle of the inventory, alive. |
 | `drums.ts` | 70 | The fuel drums (see src/sim/barrels.ts): one shot or caught in a blast goes up, sets off the next one along a moment later, and is stood up again after a while. |
-| `effects.ts` | 617 | Impact / weapon effects: billboard particle pool (dust, debris, sparks, blood), bullet-hole decals, muzzle flash light. |
+| `effects.ts` | 627 | Impact / weapon effects: billboard particle pool (dust, debris, sparks, blood), bullet-hole decals, muzzle flash light. |
 
 ## src/game/effects/
 
@@ -336,7 +341,9 @@ Each says at its head how it is used and why it is there.
 | `fires.ts` | 355 | Campfires as the game has them (the rules are in src/sim/fires.ts): which fireplaces are alight and for how long yet, the ring of stones and wood that stands at each (cold, or burning), the flames and the smoke of... |
 | `fishing.ts` | 336 | Fishing as the game has it (2026-12-27; the owner: |
 | `flames.ts` | 645 | The flames of a fire: the ones that came with the campfire, moving the way they came, mended. |
-| `game.ts` | 2204 | The game: owns every system, runs the frame loop, and decides who is in charge of what. |
+| `flip-sights.ts` | 46 | Flip-up sights: the pair the MP7 came with, on the guns that came with a rail and nothing on it (the AR-15, the bolt rifle, the .50 and the Barrett). |
+| `fp-hold.ts` | 177 | How our own hands close on a gun whose pack was drawn round another gun (2026-12-28, the owner: |
+| `game.ts` | 2205 | The game: owns every system, runs the frame loop, and decides who is in charge of what. |
 
 ## src/game/game/
 
@@ -344,13 +351,13 @@ Each says at its head how it is used and why it is there.
 |---|---:|---|
 | `drops.ts` | 653 | The game: supply drops, targets when playing alone, and the flow of a life (death, respawn, pause). |
 | `enter.ts` | 808 | The game: entering the world (joining a server or playing alone, the bot check's range, dressing the player). |
-| `frame.ts` | 814 | The game: every frame (the main loop: input, the world, the camera, the sound, the HUD). |
+| `frame.ts` | 816 | The game: every frame (the main loop: input, the world, the camera, the sound, the HUD). |
 | `guns.ts` | 505 | The game: attachments and magazines. |
 | `hands.ts` | 769 | The game: inventory moves, the hot keys and the hands, and what an admin can do. |
-| `hunt.ts` | 91 | The game: gutting and skinning an animal (2026-10-23). |
-| `interact.ts` | 456 | The game: what is looked at and done with F (doors, containers, cars, fires, loot). |
-| `items.ts` | 766 | The game: using things (eating, healing, reading, the radio) and the emote wheel. |
-| `online.ts` | 1153 | The game: multiplayer (what the server says, wired to what is done about it; other players, bodies, stashes). |
+| `hunt.ts` | 100 | The game: gutting and skinning an animal (2026-10-23). |
+| `interact.ts` | 460 | The game: what is looked at and done with F (doors, containers, cars, fires, loot). |
+| `items.ts` | 767 | The game: using things (eating, healing, reading, the radio) and the emote wheel. |
+| `online.ts` | 1156 | The game: multiplayer (what the server says, wired to what is done about it; other players, bodies, stashes). |
 | `reclaim.ts` | 40 | The game: a survivor's gear taken back off their own body at one press (the owner, 2026-10-25: |
 
 ## src/game/
@@ -374,15 +381,16 @@ Each says at its head how it is used and why it is there.
 | `gesture-state.ts` | 20 | The wheel of gestures and calls, and what the body was last told to do by it: held, danced, or said. |
 | `goggles.ts` | 24 | Night vision: carried, and N puts it to the eye (src/sim/items/toys.ts). |
 | `grenades.ts` | 137 | Thrown grenades. A grenade is a point flying under gravity that bounces off the world and goes off when its fuse runs out. Everyone is told where it left the hand and how fast (see the 'nade' message), and every game... |
+| `gun-kick.ts` | 93 | How a gun jumps in the hands with a shot, over what its pack has drawn. |
 | `gun-look.ts` | 433 |  |
-| `hands-on.ts` | 285 | Our own arms on a pack drawn round another maker's arms (2026-10-17). |
-| `held-kit.ts` | 230 |  |
-| `held-mocap.ts` | 92 | First person on the motion capture (the owner, 2026-10-25: |
+| `hands-on.ts` | 390 | Our own arms on a pack drawn round another maker's arms (2026-10-17). |
+| `held-kit.ts` | 233 |  |
+| `held-mocap.ts` | 90 | First person on the motion capture (the owner, 2026-10-25: |
 | `held-mouth.ts` | 93 | Eating, drinking and looking through a pair of glasses: when the thing is at the mouth and how it is turned there, for one's own hands (weapons.ts) and for the arms everybody else sees (avatar/gestures.ts) alike. |
 | `held-size.ts` | 33 | How big a building material is in the hands (2026-10-24). |
 | `heli.ts` | 253 | The helicopter as it is in one game (2026-10-14): a Jeep (src/game/vehicle.ts) in everything but how it moves and what turns on it, so that getting in and out, the seats, the view, being told of it by the server and... |
 | `horns.ts` | 89 | A car's horn (H, held) and a police car's siren (J, on and off): the owner, 2026-10-14, "we need to add honking to the cars, and maybe a siren for the cop car, but siren not important definitley need honk". |
-| `in-fist.ts` | 130 | A thing that is neither gun nor club, in a body's right fist (2026-10-24, moved here out of src/game/doll.ts, where the inventory's figure holds a bandage, a tin, a flask or a magazine so): the way a thing to hit... |
+| `in-fist.ts` | 139 | A thing that is neither gun nor club, in a body's right fist (2026-10-24, moved here out of src/game/doll.ts, where the inventory's figure holds a bandage, a tin, a flask or a magazine so): the way a thing to hit... |
 | `infected-kinds.ts` | 115 | The twelve kinds of the infected, and which one each is (the owner, 2026-10-25: |
 | `infected-look.ts` | 173 | Each of the infected dressed as no other of its kind is (2026-10-25, from the owner's AAA bar: |
 | `infected-moves.ts` | 58 | How the infected move: motion capture from Higgsfield's library (the owner, 2026-10-25: |
@@ -404,9 +412,9 @@ Each says at its head how it is used and why it is there.
 | `key-hints.ts` | 168 | The keys that do something now, for the bottom-left corner: swapped as what the player is doing changes. |
 | `lamps.ts` | 373 | Lamps: the lights people carry, the ones a jeep drives behind, and the ones that stand in the street. |
 | `lift.ts` | 202 | The goods lift between Bunker 17's first two levels (the owner, 2026-10-31: a real cab, not a bar and a blink). |
-| `load-show.ts` | 40 | How a gun is held up to be loaded, in one's own hands. |
+| `load-show.ts` | 41 | How a gun is held up to be loaded, in one's own hands. |
 | `lockers.ts` | 193 | The doors and lids of what is searched (the rule is in src/sim/crates.ts, HUNG): a locker's leaves and a crate's lid, hung on their hinges, shut until somebody has the thing open and swung wide for as long as they do. |
-| `look.ts` | 303 | What a survivor looks like: jacket and trouser colours, skin, hair. |
+| `look.ts` | 306 | What a survivor looks like: jacket and trouser colours, skin, hair. |
 | `loot.ts` | 445 | World items: the Central Economy decides *what* exists where; this module gives each entry a mesh + an interaction trigger, rests it properly on whatever it lies on (shelf, table, floor, sloped ground) and manages... |
 
 ## src/game/loot/
@@ -442,7 +450,7 @@ Each says at its head how it is used and why it is there.
 |---|---:|---|
 | `mocap-switch.ts` | 8 | The hands on motion capture (the blow, the jab, the sips and a grenade's follow-through in first person, and the body's blow, jab and drink seen by everybody: src/game/held-mocap.ts, the slash and the drink of... |
 | `modes.ts` | 147 | The three games of one page (the owner, 2026-10-21: |
-| `muzzle.ts` | 367 |  |
+| `muzzle.ts` | 382 |  |
 | `my-perks.ts` | 26 | What this player has from the store, as their server says it (S2C 'perks', server/perks.ts): the finishes they may put on their guns (Apply in the inventory: server/plates.ts), VIP (a gold dog tag round their neck),... |
 | `near.ts` | 174 | What is near is drawn with its pictures at the size they came; what is far, with the world's copies. |
 | `outpost.ts` | 466 | A trader's outpost as it is seen and walked into (2026-12-27; the owner: |
@@ -451,18 +459,19 @@ Each says at its head how it is used and why it is there.
 | `player.ts` | 1480 | First-person survivor: kinematic character controller (Rapier), movement model, stamina / vitals, camera feel (bob, lean, landing dip) and footsteps. |
 | `procedural.ts` | 272 | The few meshes that have no scanned model: small machined parts built from a lathe profile, with a parkerised-steel material, and the stamped dog tag. |
 | `racks.ts` | 208 | Gun racks that show what stands in them (the owner, 2026-10-17: |
-| `remote.ts` | 787 | Other players. Each one is a body driven by the poses the server relays: interpolated a little in the past so movement is smooth, with hit zones your bullets and fists can land on, the weapon they are holding in... |
+| `remote.ts` | 789 | Other players. Each one is a body driven by the poses the server relays: interpolated a little in the past so movement is smooth, with hit zones your bullets and fists can land on, the weapon they are holding in... |
 | `riders.ts` | 67 | The dead who ride on (2026-10-14). |
-| `rig.ts` | 656 | A weapon pack in the hands of whoever holds the gun: the pack's own arms and its own gun, moved by its own animation. |
+| `rig.ts` | 696 | A weapon pack in the hands of whoever holds the gun: the pack's own arms and its own gun, moved by its own animation. |
 | `rod-in-hand.ts` | 99 | A fishing rod as it is held (2026-12-27; the fishing itself is src/game/fishing.ts): stood on its butt with its own line up the middle of the fist and its reel away from the holder, its blank bent toward the reel by... |
 | `rungs.ts` | 72 | Hands and feet on a ladder: which rung each has hold of, from how high the body has got. |
+| `shell-load.ts` | 58 | The shotgun loaded a shell at a time (2026-12-28): the pack's magazine movement put an empty hand under the gun once for every shell, and none was seen. |
 | `shredder.ts` | 274 | The recycler as it is seen and heard (2026-12-27; the owner: |
 | `sites.ts` | 287 | The way down's stops as this game has them (the rules are src/sim/sites.ts, and the server runs them: server/sites.ts): the prompts at readers, gates and rides, the strong room's lock and the plant on Level 2. |
-| `strikes.ts` | 176 | Dust, chips and sparks share the existing billboard pool. |
+| `strikes.ts` | 177 | Dust, chips and sparks share the existing billboard pool. |
 | `supply.ts` | 23 | Supply drops: the crates standing, the ones in the air, the ones called for on a radio, and when the next is due. |
-| `survivors.ts` | 745 | The survivors a player can be, and what they wear over their own skin (the owner, 2026-10-24: |
+| `survivors.ts` | 751 | The survivors a player can be, and what they wear over their own skin (the owner, 2026-10-24: |
 | `throwing.ts` | 166 | G, in the game: a tap puts what is in the hands down at the feet; held, a throw winds up, the bar filling with how long it is held, and letting go throws it along the way the player looks, as hard as the bar says... |
-| `tool-swing.ts` | 103 | A tool or a blade in one's own hands: how it stands in the picture, the blows struck with it said a moment at a time, and how the fists lie round its handle whichever way that points. |
+| `tool-swing.ts` | 225 | A tool or a blade in one's own hands: how it stands in the picture, the blows struck with it said a moment at a time, and how the fists lie round its handle whichever way that points. |
 | `toys.ts` | 96 | What is left in the air by the small wins of 2026-10-31: a smoke grenade's smoke, and a flare hanging under its parachute. |
 | `tracers.ts` | 65 | Tracers: one round in four of an automatic's, one in five of a rifle's, none from a pistol, a shotgun or anything quieted (the owner's navigator, 2026-12-27). |
 | `trader.ts` | 92 | The traders as they are seen: a body behind each counter of the trader camp, the shop at the trading post and the stalls before it (src/sim/camp.ts says where they stand, what each sells and for what). |
@@ -471,10 +480,11 @@ Each says at its head how it is used and why it is there.
 | `underground.ts` | 94 | Shut in under the ground (the owner, 2026-11-01: |
 | `vehicle.ts` | 626 | The jeep as it is in one game: a body on four sprung wheels, driven here or shown as somebody else drives it. |
 | `voice.ts` | 347 | Talking to whoever is near (hold V). |
+| `wall-shy.ts` | 57 | A gun held at a wall. It went through whatever stood before it: a rifle is most of a metre from the eye to its muzzle, and a doorway, a corner or a door one is about to open is nearer than that. As in DayZ, whoever... |
 | `water-play.ts` | 155 | What the game does to the water, and it to the game (2026-12-27; the owner: |
 | `way-down.ts` | 130 | The way down and what stands along it: the Old Mine's drifts, the floors under the bunker, the Kupol, Bolotnaya's works, the train and its tunnel, the goods lift, and the hatches between them. |
 | `weapon-feel.ts` | 118 | What the hands and the gun do when nothing is asked of them, and the few things seen beside them: a breath that never comes round the same, the sun's shadow of the gun on the hands, a spent case with the shape of one. |
-| `weapons.ts` | 5955 | Gunplay: viewmodel (own scene/camera), procedural animation (equip, bob, sway, recoil springs, bolt cycling, reloads), ballistics with gravity + drag simulated in sub-steps against the physics world, zeroing, scope +... |
+| `weapons.ts` | 5995 | Gunplay: viewmodel (own scene/camera), procedural animation (equip, bob, sway, recoil springs, bolt cycling, reloads), ballistics with gravity + drag simulated in sub-steps against the physics world, zeroing, scope +... |
 | `worn-tag.ts` | 157 | The dog tag worn on the chest (2026-10-22), so that a tag is seen on everybody: steel, or gold on a VIP. |
 | `wreck-fire.ts` | 141 | The jeep that burns before the fort's gate, as the game has it (the rules are in src/sim/wreck-fire.ts, and where it stands is the fort's to say: src/sim/castle.ts). |
 
@@ -854,13 +864,13 @@ Each says at its head how it is used and why it is there.
 | file | lines | what it is |
 |---|---:|---|
 | `icon-pack.ts` | 33 | a picture as the pack has it: what it was made from (see `iconSig`), and an address to show it by |
-| `icons.ts` | 555 | Inventory icons rendered from the real 3D models at startup (no hand-made sprites). |
+| `icons.ts` | 559 | Inventory icons rendered from the real 3D models at startup (no hand-made sprites). |
 | `inv-card.ts` | 107 | What a thing is, and what to do with it (idea 15 of Fettah, a contributor, 2026-10-18). |
 | `inv-piles.ts` | 166 | The inventory's tidying (Fettah's inventory pull request, a contributor's, 2026-10-18): a grid sorted kind by kind, piles of one thing joined, a bag's weight, and which things feed one another. |
 | `inv-search.ts` | 21 | The search box at the top of Carried (idea 5, 2026-10-18: typing "9mm" dims everything else, lit as the things that go with a chosen one are). |
 | `inv-take.ts` | 20 | The buttons over a crate or a body (idea 10, 2026-10-18): |
 | `inv-types.ts` | 59 | A bag set for a kind of thing (2026-10-23, the owner: |
-| `inventory-ui.ts` | 3295 | DayZ-style inventory. Three columns: Vicinity what is on the ground around you, and the crate / stash / body you opened Character the survivor with the places for what is worn either side of them (the rules' own... |
+| `inventory-ui.ts` | 3296 | DayZ-style inventory. Three columns: Vicinity what is on the ground around you, and the crate / stash / body you opened Character the survivor with the places for what is worn either side of them (the rules' own... |
 | `keypad.ts` | 157 | A lock's panel (2026-10-24, base building's fourth step, the owner: |
 | `keys-view.ts` | 42 | The keys that do something now, drawn in the corner under the hands' mouse (what they are is src/game/key-hints.ts). |
 | `kind-icons.ts` | 85 | What kind of thing an item is, as a small symbol in the top right of it in the inventory and on its hot keys, in the colour of its kind: so that a gun, its rounds, a bandage or a tin is told at a glance without the card. |
@@ -871,6 +881,7 @@ Each says at its head how it is used and why it is there.
 | `map-land.ts` | 201 | The land of the two paper maps, reckoned from the world's heights: the sheet opened large (bigmap.ts) and the corner map (minimap.ts). |
 | `map-land.worker.ts` | 19 | Lays the land of the paper maps off the page's own thread (map-land.ts says why). |
 | `minimap.ts` | 566 | A small map in the corner of the screen: the ground, the forest, the road, the buildings, and an arrow for where you are and which way you face. |
+| `own-picture.ts` | 27 | The picture of this very gun: with the sight, the can, the light and the grip that are on it, the magazine that is in it and the finish it wears. |
 | `pad-binds.ts` | 81 | A controller's buttons in Settings, Controls: each thing and the button it is on, clicked and put on another as the keyboard's keys are (the owner, 2026-10-26: |
 | `person.ts` | 104 | The check that it is a person who is asking to play, and not a program (2026-10-12: connections made by a program came by the dozen, and stood in the world as players). |
 | `platform.ts` | 33 | ZONA PvP, the platform both games stand under (2026-10-14). |

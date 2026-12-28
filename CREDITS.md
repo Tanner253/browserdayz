@@ -44,6 +44,7 @@ What is not CC0 is listed first, with the credit its licence asks for.
 - This work is based on "Military Tactical Gloves - MultiCam Hard Knuckle" (https://sketchfab.com/3d-models/military-tactical-gloves-multicam-hard-knuckle-72342e418cd743209395bba607d5504e) by Exactly (https://sketchfab.com/txyrm70) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: Scaled to metres and stood on the ground; brought down to about five thousand triangles; textures re-encoded as WebP; geometry compressed.
   Also: Scaled to metres; one glove turned into its pair and both laid flat, one half over the other; textures re-encoded as WebP; geometry compressed.
+  Also: a second pair of it with the fingertips cut off and the cut edges turned in, for the fingerless gloves (scripts/fingerless.mjs).
 - This work is based on "Crashed helicopter" (https://sketchfab.com/3d-models/crashed-helicopter-1ad46b04f23d43dbb2730c9435c1a7cc) by J1G4R (https://sketchfab.com/jigar6102021) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: Stood on the ground about its own middle; brought down to about eighteen thousand triangles; textures re-encoded as WebP at 1024; geometry compressed.
 - This work is based on "Large Camping BackPack (Free/GameReady)" (https://sketchfab.com/3d-models/large-camping-backpack-freegameready-a7086b50dae84706b81bb3ce14ad9094) by Sebastian Webster (https://sketchfab.com/Sebastian.Hamish.Webster) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

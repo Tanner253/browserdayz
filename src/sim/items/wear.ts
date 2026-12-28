@@ -215,7 +215,7 @@ export const WEAR_ITEMS: ItemDef[] = [
   },
   // ---- the army's
   {
-    id: 'fingerless_gloves', name: 'Fingerless Gloves', model: 'tactical_gloves', tint: 0x5c5c5a, w: 2, h: 1, weight: 0.15, category: 'clothing', slot: 'hands',
+    id: 'fingerless_gloves', name: 'Fingerless Gloves', model: 'fingerless_gloves', tint: 0x5c5c5a, w: 2, h: 1, weight: 0.15, category: 'clothing', slot: 'hands',
     desc: 'Tactical gloves with the fingertips cut off, for the trigger. Your punches land a little harder.', wear: { fist: 3 },
     dress: { model: 'fingerless', hides: [], shrinks: ['forearm'] },
     colours: [{ name: 'Black' }, { name: 'Olive', tint: 0x4b5235 }],

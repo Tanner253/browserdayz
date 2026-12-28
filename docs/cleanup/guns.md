@@ -27,3 +27,10 @@ Round of 2026-12-28 (guns and tools in first person):
 - The packs' own holds of fifteen guns by holds worked out on each gun's surface (`src/game/fp-hold.ts`, `src/dev/fp-close.ts`).
 - Loading the Mosin 91/30 one round at a time by its clip (`src/game/clip-load.ts`; its `m.round` is dead), the shotgun's empty hand by a shell in it (`src/game/shell-load.ts`).
 - Probably dead: `this.sleeves` (the sniper pack's sleeves painted on other packs: every gun is held in the one pair of arms now), `AIMED_SHOULDERS.sniper`, a blade's `strokes` where `blows` is set (`MELEE_STYLE`), and the old strokes of the rods.
+- Each pack's own shot, played whole on every gun that pack is lent to: a share of it, and the climb over it (`src/game/gun-kick.ts`).
+- The open palms the AK, 9A-91, AR-15 and MPA30 were rested on (their pack's hands): held as the rest are (`own` in `src/game/hands-on.ts`).
+- The pitchfork pack's cuts, played for a thrust: `forkAt` (`src/game/tool-swing.ts`); a spade swung at the ground as an axe is: `DIG`, `digAt`.
+- The flame by three kinds of gun (`FLAME` in weapons.ts): `FLAMES`, by the gun (`src/game/muzzle.ts`).
+- The captured hand after a grenade is thrown (`src/game/avatar/throw-hand.json`, `THROWN_OUT`): gone, by `afterThrow`. What is left of the hand capture (`src/game/held-mocap.ts`, `src/game/avatar/hands.json`, 'slash' in weapons.ts) is behind `?mocaphands` alone.
+- "Fingerless" gloves that were the tactical pair in another colour: that pair with its fingertips cut off (`scripts/fingerless.mjs`).
+- One picture for every gun of a kind (`plateIcon`): each gun's own, with what is on it (`src/ui/own-picture.ts`, `drawOwn`).
