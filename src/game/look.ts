@@ -195,8 +195,11 @@ type Shader = { uniforms: Record<string, THREE.IUniform>; vertexShader: string; 
 // stain moves with the limb it is on at no cost. Each shape of a body is packed to a scale of
 // its own, so its points are first put where the body shape's are (`rest`: see Avatar.load):
 // a stain has to fall on the shirt where it falls on the skin under it.
-function stained(shader: Shader, rest: THREE.Matrix4, vertexDecl: string, vertexCode: string, fragmentDecl: string, tint: string) {
+/** heights read as they are packed (see uTall in body-look.ts) */
+const AS_IT_IS = new THREE.Vector2(1, 0);
+function stained(shader: Shader, rest: THREE.Matrix4, vertexDecl: string, vertexCode: string, fragmentDecl: string, tint: string, tall = AS_IT_IS) {
   shader.uniforms.uRest = { value: rest };
+  shader.uniforms.uTall = { value: tall };
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', `#include <common>\nuniform mat4 uRest;\nvarying vec3 vRest;\n${vertexDecl}`)
     .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRest = (uRest * vec4(position, 1.0)).xyz;\n${vertexCode}`);
@@ -272,11 +275,11 @@ export function infectedPatch(shader: Shader, u: InfectedUniforms, rest = new TH
  * Shader patch for a survivor's own body (src/game/survivors.ts) and for what they wear: painted as it came, and taking
  * nothing but the blood of what is done to it. `flesh`: a body, whose skin is told from its shirt and shorts by its colour.
  */
-export function stainPatch(shader: Shader, u: LookUniforms, rest = new THREE.Matrix4(), flesh = false) {
+export function stainPatch(shader: Shader, u: LookUniforms, rest = new THREE.Matrix4(), flesh = false, tall?: THREE.Vector2) {
   Object.assign(shader.uniforms, { uWounds: u.uWounds });
   stained(shader, rest, '', '', '', flesh ? `
   float most = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), least = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
-  fleshK = smoothstep(0.3, 0.42, (most - least) / max(most, 0.001)) * smoothstep(0.02, 0.05, most);` : '');
+  fleshK = smoothstep(0.3, 0.42, (most - least) / max(most, 0.001)) * smoothstep(0.02, 0.05, most);` : '', tall);
 }
 
 /**

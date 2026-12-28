@@ -1,5 +1,9 @@
 // Rest-space detail stays on the cloth as the skeleton bends.
-export const BODY_DECL = `float fleshK = 0.0;
+// (uTall: a body's own measure made metres above its soles. Bodies are packed into -1 to 1, and the heights here are metres:
+// everything below a survivor's ribs was lit as the shell of a boot, and no head was ever found; 2026-12-28)
+export const BODY_DECL = `uniform vec2 uTall;
+float bodyUp = 0.0;
+float fleshK = 0.0;
 float deadK = 0.0;
 float grainK = 0.5;
 float bodyNear = 0.0;
@@ -12,6 +16,7 @@ vec3 bodyStrand = vec3(0.0);
 vec2 bodySlope = vec2(0.0);`;
 
 export const BODY_GRAIN = `
+  bodyUp = vRest.y * uTall.x + uTall.y;
   float bodyD2 = dot(vViewPosition, vViewPosition);
   if (bodyD2 < 144.0) {
     bodyNear = 1.0 - smoothstep(49.0, 132.25, bodyD2);
@@ -19,7 +24,7 @@ export const BODY_GRAIN = `
     float value = dot(base, vec3(0.213, 0.715, 0.072));
     float chroma = (max3(base) + max3(-base)) / (0.014 + max3(base));
     float warm = smoothstep(0.025, 0.27, (base.r - base.b) / (0.018 + value));
-    float head = smoothstep(1.46, 1.68, vRest.y);
+    float head = smoothstep(1.46, 1.68, bodyUp);
     float dark = 1.0 - smoothstep(0.025, 0.125, value);
     float grey = 1.0 - smoothstep(0.12, 0.39, chroma);
     // Grey hair can share the face mask. Leave the infected's pallor in their paint.
@@ -29,7 +34,7 @@ export const BODY_GRAIN = `
     float cap = head * kit;
     bodyHair = cap * max(silver, 0.31 * grey * (1.0 - dark) + 0.65 * warm * dark);
     bodyShell = (cap - bodyHair) * (0.47 + 0.53 * dark)
-              + kit * (1.0 - smoothstep(0.12, 0.25, vRest.y)) * (0.4 + 0.6 * dark);
+              + kit * (1.0 - smoothstep(0.12, 0.25, bodyUp)) * (0.4 + 0.6 * dark);
     bodyCloth = max(0.0, kit - bodyHair - bodyShell);
 
     vec3 dx = dFdx(vRest), dy = dFdy(vRest);
@@ -121,5 +126,5 @@ ${LAMP_HELD}  if (bodyNear > 0.0) {
     #endif
     reflectedLight.directDiffuse *= (1.0 + nap) * (1.0 - 0.46 * bodyFold);
     reflectedLight.indirectDiffuse *= (1.0 + nap * 1.18) * (1.0 - bodyFold);
-    reflectedLight.indirectDiffuse *= 1.0 - bodyNear * 0.49 * (1.0 - smoothstep(-0.02, 0.55, vRest.y));
+    reflectedLight.indirectDiffuse *= 1.0 - bodyNear * 0.49 * (1.0 - smoothstep(-0.02, 0.55, bodyUp));
   }`;

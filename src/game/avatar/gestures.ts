@@ -22,6 +22,8 @@ const USE = { rest: [0.3, -0.42, 0.1], lips: [0.1, -0.03, 0], sip: 0.035, eyes: 
 /** how much of a movement of the hands is left, if it was broken off: 1 until then */
 const left = (m: { t: number; stop?: number } | null) => (m?.stop === undefined ? 1 : 1 - THREE.MathUtils.smoothstep(m.t, m.stop - CUT, m.stop));
 
+/** how often a round is pressed into a magazine, as others see it (the game's own pace: Game.ROUND_IN) */
+const ROUND = 0.68;
 /** the right hand's round from a wound to the kit: in it (1) or at the wound (0) */
 const into = (k: number) => THREE.MathUtils.smoothstep(k, 0.05, 0.28) * (1 - THREE.MathUtils.smoothstep(k, 0.42, 0.68));
 
@@ -154,6 +156,21 @@ export const gesturesMethods = {
           const f = forearm(), dur = ges.dur;
           const press = THREE.MathUtils.smoothstep(ges.t, 0.45, 0.7) * (1 - THREE.MathUtils.smoothstep(ges.t, dur - 0.5, dur - 0.25));
           palmed(f.mid.clone().addScaledVector(f.up, USE.skin + thing.size.y / 2 + 0.04 * (1 - press)), f.up.clone().negate(), fwd.clone());
+        } else if (thing && ges.kind === 'open' && thing.id === 'keycard') {
+          // a card looked at, held out to the reader and pushed home
+          const k = THREE.MathUtils.smoothstep(ges.t / ges.dur, 0.3, 0.52), push = THREE.MathUtils.smoothstep(ges.t / ges.dur, 0.54, 0.66);
+          palmed(at(0.3, -0.24, 0.08).lerp(at(0.42 + 0.06 * push, -0.3, 0.1), k), dirOf(0.5, 0.8, -0.2).lerp(dirOf(1, 0.05, 0), k), dirOf(0.7, 0.2, -0.7));
+        } else if (thing && ges.kind === 'open') {
+          // What the hands are at is in the left before the belly, its top up; the right goes from the pouch at the belt to
+          // the top of it and presses, a round at a time (or a strip torn off), the head bent to it.
+          for (const b of this.neck) this.turn(b, _right, (-0.42 * wgt) / this.neck.length);
+          const c = at(0.3, -0.42, -0.03), u = dirOf(0.32, 1, 0.12).normalize(), F = dirOf(0.85, 0, 0.5);
+          F.addScaledVector(u, -F.dot(u)).normalize();
+          const N = new THREE.Vector3().crossVectors(F, u);
+          this.reach(L, near(c.clone().addScaledVector(N, -(0.012 + thing.size.x / 2)).addScaledVector(F, -PALM_BACK), L), F, N, thing.curl, aimQ, wgt);
+          const p = (ges.t % ROUND) / ROUND, on = THREE.MathUtils.smoothstep(p, 0.08, 0.4) * (1 - THREE.MathUtils.smoothstep(p, 0.72, 0.98)), press = THREE.MathUtils.smoothstep(p, 0.42, 0.56) * (1 - THREE.MathUtils.smoothstep(p, 0.6, 0.74));
+          const top = c.clone().addScaledVector(u, thing.size.y / 2 + 0.05 - 0.022 * press).addScaledVector(_right, 0.075).addScaledVector(fwd, -0.03);
+          this.reach(R, near(at(0.2, -0.56, 0.2).lerp(top, on), R), dirOf(0.55, 0.1, -0.85).lerp(dirOf(0.35, -0.2, -0.9), on), dirOf(0, -1, -0.15), [0.8, 0.95, 1.05, 1.1], aimQ, wgt);
         } else if (ges.kind === 'eat' || ges.kind === 'drink') {
           // up to the mouth and back down, once a bite or a gulp
           const period = ges.kind === 'eat' ? 0.95 : 1.25;

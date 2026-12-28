@@ -248,8 +248,8 @@ const B = {
     const b = bodies[i];
     if (!b) return;
     b.act(act, dur);
-    if (act !== 'eat' && act !== 'drink' && act !== 'bandage') return;
-    b.useThing(id && ITEMS[id] ? await inUse(id, act, (n) => weapons.itemModels!.get(n)) : null, id);
+    if (act !== 'eat' && act !== 'drink' && act !== 'bandage' && act !== 'open') return;
+    b.useThing(id && ITEMS[id] ? await inUse(id, act === 'open' ? 'work' : act, (n) => weapons.itemModels!.get(n)) : null, id);
   },
   /** what it has on its back */
   sling(i: number, list: [string, string[]][]) {
