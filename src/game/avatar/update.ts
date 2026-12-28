@@ -3,7 +3,6 @@
 // Avatar.prototype as the file loads. Nothing in them was changed but `this: Avatar` said as the first parameter.)
 
 import * as THREE from 'three';
-import { stretch } from './gait';
 import { MOCAP, MOVES } from './deeds';
 import { slashAt } from '../held-mocap';
 import { MOCAP_HANDS } from '../mocap-switch';
@@ -17,8 +16,37 @@ const _hangNow = new THREE.Vector3(), _hangAt = new THREE.Vector3(), _hangWant =
 const _fpN = new THREE.Vector3(), _fpP = new THREE.Vector3(), _fpF = new THREE.Vector3();
 /** how far a body standing at ease carries its neck ahead of its hips, metres (the first-person body steps back for more) */
 const FP_UPRIGHT = 0.06;
+/** what of a body's movements its feet are told: see feet.ts Floors */
+const _floor = { low: 0, toes: 0 };
 
 export const updateMethods = {
+  /** the feet held to the ground (see feet.ts), while standing on it is what the body is doing */
+  stand(this: Avatar, dt: number, pos: THREE.Vector3, velocity: THREE.Vector3, firstPerson: boolean, w: Record<Clip, number>) {
+    const feet = this.feet, pelvis = this.joints.pelvis, off = pos.distanceToSquared(Avatar.eye);
+    if (!feet || !pelvis || (off > 3600 && !firstPerson)) return;
+    const speed = Math.hypot(velocity.x, velocity.z), gait = this.gait, up = this.downT <= 0 && this.lieT <= 0 && this.seatT < 0.05 && this.groundT < 0.05;
+    if (!up) return feet.reset();
+    const hold = !this.wasAir && this.danceT < 0.05 && !this.emo && this.stayT < 0.05 && this.deed?.name !== 'vault' && !this.dive && (firstPerson || off < 45 * 45);
+    // (how far over the ground what it is doing has it, by how much of each; the infected are stood on their feet already: see plant)
+    _floor.low = _floor.toes = 0;
+    if (gait && this.floors) {
+      gait.over(this.floors, _floor);
+      const idle = this.deeds?.get('idle');
+      if (idle && w.idle > 0.01) this.floors.add(_floor, idle.getClip(), w.idle);
+      for (const n of ['crouchIdle', 'jumpLand'] as const) if (w[n] > 0.01) this.floors.add(_floor, this.actions[n].getClip(), w[n]);
+    }
+    const back = firstPerson ? FP_BACK + this.fpLean : 0, G = Avatar.ground;
+    settle(this.root);
+    feet.step(this.legs, pelvis, {
+      dt, pos, speed, hold, yaw: this.yaw,
+      over: _floor.low * this.stature, toes: _floor.toes,
+      backX: Math.sin(this.yaw) * back, backZ: Math.cos(this.yaw) * back,
+      way: speed > 0.05 ? _way.set(velocity.x / speed, 0, velocity.z / speed) : _way.set(0, 0, 0),
+      warp: gait && speed > 0.3 ? 1 + (gait.warp - 1) * Math.min(1, gait.share) * (1 - this.airT) : 1,
+      ground: G && Math.abs(G(pos.x, pos.z) - pos.y) < 0.15 ? G : null,
+    });
+  },
+
   /**
    * @param firstPerson the body squares up to the look direction (it is what you see when you look down)
    * @param pitch aim pitch in radians: the chest and the held weapon follow it
@@ -383,11 +411,9 @@ export const updateMethods = {
       this.root.rotation.set(tip * pr, this.yaw + this.twist + Math.sin(this.crawl) * 0.05 * going, roll * pr);
     }
     if (this.dive) this.root.rotation.x = this.dive;
-    // (the steps stretched to the pace the body goes at: see Gait's warp. Not past 60 m: a foot that slides is not seen there)
-    if (gait && gait.share > 0.02 && Math.abs(gait.warp - 1) > 0.03 && !dead && pr < 0.01 && speedNow > 0.3 && this.joints.pelvis && pos.distanceToSquared(Avatar.eye) < 3600) {
-      settle(this.root);
-      stretch(this.legs, _way.set(velocity.x, 0, velocity.z).normalize(), 1 + (gait.warp - 1) * Math.min(1, gait.share) * (1 - this.airT), this.joints.pelvis);
-    }
+    // (its feet held to the ground, and its steps stretched to the pace it goes at, Gait's warp: see feet.ts. The infected's
+    // once the rest of them is posed. Not past 60 m: a foot that slides is not seen there)
+    if (!this.sick) this.stand(dt, pos, velocity, firstPerson, w);
     this.heldPivot.visible = !dead && hold > 0.1;
     // (and what is in the fist is put away as a gun is, while the hands are at something else)
     if (this.inHand) this.inHand.obj.visible = !using;
@@ -771,6 +797,7 @@ export const updateMethods = {
     if (this.sick && !dead && this.downT <= 0) {
       this.sicken(dt);
       this.plant(dt);
+      this.stand(dt, pos, velocity, false, w);
     }
     // (on a broken leg: how much of a limp the steps are, see Gait)
     this.limpT += ((this.limping && !dead ? 1 : 0) - this.limpT) * ease(5);

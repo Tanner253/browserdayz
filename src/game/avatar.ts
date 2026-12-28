@@ -35,7 +35,8 @@ import { actsMethods } from './avatar/acts';
 import { sickMethods } from './avatar/sick';
 import { updateMethods } from './avatar/update';
 import { gesturesMethods } from './avatar/gestures';
-import type { Gait, Leg } from './avatar/gait';
+import type { Gait } from './avatar/gait';
+import type { Feet, Floors, Leg } from './avatar/feet';
 import type { Deeds, Deed, Stay } from './avatar/deeds';
 
 export { DEATHS, DEATH_REST, PRONE, SIT, CAR_SIT, POSE } from './avatar/pose';
@@ -470,7 +471,7 @@ export class Avatar {
   /** the joints a shot is judged by (see frame) */
   joints: { head?: THREE.Bone; neck?: THREE.Bone; pelvis?: THREE.Bone } = {};
   /** the feet of a body that is to be kept standing on them (the infected): its ankles as it was made, and how far it is let down just now */
-  soles: { foot: THREE.Bone; ball: THREE.Bone; /** how high its ankle is over its sole, as it was made */ high: number; /** how the foot lies, as it was made (in the body's own space) */ made: THREE.Quaternion; /** how its toes lie on the foot, as it was made */ toe: THREE.Quaternion }[] = [];
+  soles: { foot: THREE.Bone; ball: THREE.Bone; /** how high its ankle is over its sole, as it was made */ high: number; /** how far it is laid on the ground now (eased) */ down: number; /** how the foot lies, as it was made (in the body's own space) */ made: THREE.Quaternion; /** how its toes lie on the foot, as it was made */ toe: THREE.Quaternion }[] = [];
   sunk = 0;
   backing = false;
   layerMask = 1;
@@ -523,6 +524,9 @@ export class Avatar {
   /** the steps on motion capture (src/game/avatar/gait.ts), and the legs they are stretched on; none for the infected, who keep their own */
   gait?: Gait;
   legs: Leg[] = [];
+  /** its feet held to the ground, and how far off it its movements have them (src/game/avatar/feet.ts) */
+  feet?: Feet;
+  floors?: Floors;
   /** the rest of a survivor's motion capture (src/game/avatar/deeds.ts); a performance done once (seconds into it), and one kept up */
   deeds?: Deeds;
   deed: { name: Deed; t: number; dur: number; legs: number; k: number; from: number; to: number } | null = null;
@@ -652,6 +656,7 @@ export interface Avatar {
   load: Methods<typeof makeMethods>['load'];
   make: Methods<typeof makeMethods>['make'];
   veil: Methods<typeof makeMethods>['veil'];
+  stand: Methods<typeof updateMethods>['stand'];
   setLook: Methods<typeof makeMethods>['setLook'];
   makeArm: Methods<typeof makeMethods>['makeArm'];
   proportion: Methods<typeof dressMethods>['proportion'];

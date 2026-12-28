@@ -84,7 +84,7 @@ function relax(body, clip, dur) {
  * and by the hips (m/s), the hips' whole travel (metres: ahead z, left x as the file stands), and what giveRun said
  */
 export async function carry(body, file, clip, { mirror = false, still = true, src = SRC } = {}) {
-  let run = runOf(await io.read(path.join(src, file + '.glb')), meshyBone, still);
+  let run = runOf(await io.read(path.join(src, file + '.glb')), meshyBone, still, still);
   if (mirror) run = mirrored(run);
   if (!still) {
     const o = run.moved[0].clone();

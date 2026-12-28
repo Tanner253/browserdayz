@@ -9,7 +9,7 @@ import { prune, cloneDocument, resample } from '@gltf-transform/functions';
 import * as THREE from 'three';
 import { readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { heelFirst, leftOf, reshape, trim, wayOf, facing, readClip, goes, stoop, flat, relax, plant } from './mocap-pose.mjs';
+import { heelFirst, leftOf, reshape, trim, wayOf, facing, readClip, goes, stoop, flat, relax, plant, close } from './mocap-pose.mjs';
 import { ROOT, SRC, io, loadBody, carry as carryOnto } from './mocap-carry.mjs';
 export { meshyBone } from './mocap-carry.mjs';
 import { INFECTED_MOVES, warp } from './mocap-infected.mjs';
@@ -83,8 +83,8 @@ export const MOVES = {
   drink: { from: 'Stand_and_Drink', cut: [1.8, 6.0], mirror: true },
   // and the rarer, fetched the first time any is wanted: a ladder, the water, a bedroll, a hatchet, a sledgehammer, a
   // grenade, a wall to go over, fists
-  ladder: { from: 'Ladder_Climb_Loop', still: true, late: true },
-  swim: { from: 'Swim_Forward', still: true, late: true },
+  ladder: { from: 'Ladder_Climb_Loop', still: true, close: true, late: true },
+  swim: { from: 'Swim_Forward', still: true, close: true, late: true },
   tread: { from: 'Swim_Idle', still: true, late: true },
   sleep: { from: 'Sleep_Normally', still: true, late: true },
   chop: { from: 'Charged_Axe_Chop', cut: [2.6, 5.4], late: true },
@@ -120,6 +120,7 @@ if (!cands) {
     // (the planted feet of the walking loops laid flat: see mocap-pose.mjs plant)
     if (m.way && /^(walk|aim|crouch|limp)/.test(name) && !m.arms) plant(doc, sk, name);
     if (m.way) said.start = +heelFirst(doc, sk, name, wayOf(m.way, left)).toFixed(3);
+    if (m.close) close(doc, sk, name);
     if (m.cut) trim(doc, sk, name, m.cut[0], m.cut[1]);
     if (m.blow) warp(doc, sk, name, m.blow);
     if (m.arms) {
