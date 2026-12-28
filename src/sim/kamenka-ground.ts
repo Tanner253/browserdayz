@@ -92,7 +92,8 @@ export function kamGround(u: number, v: number, was: number): number {
     // (the fall from it to the square is under that masonry: the ground's own net is two metres wide)
     if (off < 10 && u < T.u1 - 1.5) y = lerp(y, T.y, (1 - step(1.2, 10, off)) * front);
   } else {
-    const down = Math.max(0, along - 5.2), t = Math.max(0, up.d - 3.6) / (Math.max(0, up.d - 3.6) + down + 1e-6), bank = up.h * (1 - step(0, 1, t));
+    // (behind the first three houses of the road the ground is level for a yard's width before the bank begins: it rose from their back walls, and a door there opened on it at the height of one's knee)
+    const yard = low.d < 0 ? step(-53, -47, v) * (1 - step(-26, -19.8, v)) : 0, down = Math.max(0, along - lerp(5.2, 16.4, yard)), t = Math.max(0, up.d - 3.6) / (Math.max(0, up.d - 3.6) + down + 1e-6), bank = up.h * (1 - step(0, 1, t));
     const sheer = up.h * (1 - Math.max(0, Math.min(1, (up.d - FALL[0]) / (FALL[1] - FALL[0]))));
     // (from the bank to the drop under the masonry of the two lookouts: beside them it lay in heaps against the stone)
     y = lerp(bank, sheer, step(-19.8, -17, v) * (1 - step(29.4, 31.6, v))) + (low.d < 0 ? 0 : flat);
