@@ -61,7 +61,7 @@ const told: [number, S2C][] = [];
 clients.set(-1, { id: -1, alive: false, pose: [NaN, NaN, NaN, 0, 0, 0], power: {}, ws: { readyState: 1, send: (s: string) => void told.push([clock - T0, JSON.parse(s) as S2C]) } } as never);
 
 NOTES.to = (kind, b, x, z, says) => void moments.push({ ms: clock - T0, kind, ids: b.all.filter((n) => n.alive).map((n) => n.id), x, z, says });
-const bandOf = new Map<number, number[]>();
+const bandOf = new Map<number, number[]>(), whole = new Map<number, number[]>();
 
 const frames: [number, unknown[][]][] = [], infos = new Map<number, PlayerInfo>(), cost: number[] = [], gone = new Map<number, number>(), was = new Map<number, [number, number]>();
 dice = SEED >>> 0;
@@ -74,7 +74,10 @@ for (let k = 0; k < MINS * 60 * HZ; k++) {
   frames.push([clock - T0, npcRows().map((r) => JSON.parse(r.json) as unknown[])]);
   for (const n of npcs.values()) {
     const a = was.get(n.id);
-    bandOf.set(n.id, n.band.all.map((q) => q.id));
+    // (all it ever was: a body cleared away is taken off the party's own list)
+    const all = whole.get(n.band.id) ?? whole.set(n.band.id, []).get(n.band.id)!;
+    if (!all.includes(n.id)) all.push(n.id);
+    bandOf.set(n.id, all);
     if (a && n.alive) gone.set(n.id, (gone.get(n.id) ?? 0) + Math.hypot(n.pose[0] - a[0], n.pose[2] - a[1]));
     was.set(n.id, [n.pose[0], n.pose[2]]);
   }
@@ -83,7 +86,7 @@ for (let k = 0; k < MINS * 60 * HZ; k++) {
 const sorted = [...cost].sort((a, b) => a - b), of = (q: number) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))].toFixed(2);
 const count = (r: RegExp) => lines.filter((l) => r.test(l)).length;
 say(`\n${MINS} minutes, seed ${SEED}: ${infos.size} bandits came, ${npcs.size} there at the end; each walked ${Math.round([...gone.values()].reduce((a, b) => a + b, 0) / Math.max(1, gone.size))} m`);
-say(`a tick with all of them awake: ${(cost.reduce((a, b) => a + b, 0) / cost.length).toFixed(2)} ms on the whole, ${of(0.5)} the middle one, ${of(0.99)} one in a hundred, ${of(1)} the longest`);
+say(`a tick with all of them awake: ${(cost.reduce((a, b) => a + b, 0) / cost.length).toFixed(2)} ms on the whole, ${of(0.5)} the middle one, ${of(0.99)} one in a hundred, ${of(1)} the longest (at ${stamp((cost.indexOf(Math.max(...cost)) + 1) * (1000 / HZ))}; over 50 ms: ${cost.filter((c) => c > 50).length})`);
 say(`shots ${told.filter(([, m]) => m.t === 'shot').length}, killed ${told.filter(([, m]) => m.t === 'death').length}, picked up ${count(/picked up/)}, lying by a road ${count(/lying up/)}, plans thought of ${NOTES.thought}, ways not found ${count(/a way of none/)}, shut in ${count(/shut in/)}`);
 
 // ------------------------------------------------------------------ the best of it, for a film
@@ -95,6 +98,13 @@ function cut(kind: string, from: number, to: number, x: number, z: number, says:
   const a = Math.max(0, from), f = frames.filter(([ms]) => ms >= a && ms <= to) as [number, Row[]][], near = new Set<number>();
   for (const [, l] of f) for (const r of l) if (Math.hypot(r[1] - x, r[3] - z) < 160) near.add(r[0]);
   const first = rowsAt(a), who = [...near].map((id) => { const i = infos.get(id)!, r = first.find((q) => q[0] === id); return r ? { ...i, pose: r.slice(1, 7), w: r[7] ?? i.w, m: r[8], alive: !((r[6] as number) & 16) } : i; });
+  // (nobody goes from one place to another in a tick on a film: a party that was shut in and set down afresh is no stretch)
+  const last = new Map<number, Row>();
+  for (const [, l] of f) for (const r of l) {
+    const p = last.get(r[0]);
+    if (p && Math.hypot(r[1] - p[1], r[3] - p[3]) > 1.5) return false;
+    last.set(r[0], r);
+  }
   const about = (m: S2C) => m.t === 'shot' || m.t === 'leave' ? near.has(m.id) : m.t === 'death' ? near.has(m.k.id) : m.t === 'join' ? near.has(m.p.id) && !first.some((r) => r[0] === m.p.id) : false;
   const it = {
     v: 1, kind, says, seed: SEED, at: stamp(a), hz: HZ, ms: to - a, mid: [Math.round(x), Math.round(z)],
@@ -104,26 +114,27 @@ function cut(kind: string, from: number, to: number, x: number, z: number, says:
   const name = path.join(FILM, `${kind}-s${SEED}-${stamp(a).replace(':', '')}.json`);
   writeFileSync(name, JSON.stringify(it));
   say(`film: ${name} (${(to - a) / 1000} s, ${near.size} bandits, ${it.told.filter(([, m]) => (m as S2C).t === 'shot').length} shots, ${it.told.filter(([, m]) => (m as S2C).t === 'death').length} killed): ${says}`);
+  return true;
 }
 if (FILM) {
   mkdirSync(FILM, { recursive: true });
   const shots = (a: number, b: number) => told.filter(([ms, m]) => m.t === 'shot' && ms >= a && ms <= b).length, two = (m: Moment) => m.ids.length > 1;
   // (two of them or more on the move, at a jog and together, for half a minute by one of the desert's places)
-  let best: { ms: number; ids: number[]; x: number; z: number; far: number; name: string } | null = null;
+  const l0: { ms: number; ids: number[]; x: number; z: number; far: number; name: string }[] = [];
   for (let ms = 30000; ms < frames.length * 100 - 1000; ms += 5000) for (const ids of new Set([...bandOf.values()].map((l) => JSON.stringify(l)))) {
     const l = JSON.parse(ids) as number[], a = rowsAt(ms - 28000), b = rowsAt(ms), mid = rowsAt(ms - 14000), of = (r: Row[], id: number) => r.find((q) => q[0] === id && !(q[6] & 16)), p = of(a, l[0]), q = of(b, l[0]), r = of(mid, l[0]), s = l[1] ? of(mid, l[1]) : undefined;
     if (!p || !q || !r || !s || Math.hypot(r[1] - s[1], r[3] - s[3]) > 7) continue;
     const at = places.filter((o) => ['Karavan', 'Peski'].includes(o.name)).find((o) => Math.hypot(o.x - r[1], o.z - r[3]) < o.radius + 130), far = Math.hypot(q[1] - p[1], q[3] - p[3]);
-    if (at && far > (best?.far ?? 70)) best = { ms, ids: l, x: r[1], z: r[3], far, name: at.name };
+    if (at && far > 70 && far < 150) l0.push({ ms, ids: l, x: r[1], z: r[3], far, name: at.name });
   }
-  if (best) cut('crossing', best.ms - 28000, best.ms, best.x, best.z, `${best.ids.length} of them cross the desert by ${best.name}, ${Math.round(best.far)} m in 28 s`);
-  const top = (l: Moment[], score: (m: Moment) => number) => l.map((m) => ({ m, s: score(m) })).sort((p, q) => q.s - p.s)[0]?.m;
+  l0.sort((p, q) => q.far - p.far).some((b) => cut('crossing', b.ms - 28000, b.ms, b.x, b.z, `${b.ids.length} of them cross the desert by ${b.name}, ${Math.round(b.far)} m in 28 s`));
+  const top = (l: Moment[], score: (m: Moment) => number) => l.map((m) => ({ m, s: score(m) })).sort((p, q) => q.s - p.s).map((q) => q.m);
   const sprung = top(moments.filter((m) => m.kind === 'sprung' && two(m)), (m) => shots(m.ms, m.ms + 30000) + (/party \d+ \([23]\)/.test(m.says) ? 20 : 0));
-  if (sprung) cut('ambush', sprung.ms - 25000, sprung.ms + 40000, sprung.x, sprung.z, sprung.says);
+  sprung.some((m) => cut('ambush', m.ms - 25000, m.ms + 40000, m.x, m.z, m.says));
   const town = (m: Moment) => places.find((o) => o.radius >= 35 && Math.hypot(o.x - m.x, o.z - m.z) < o.radius + 40)?.name;
   const third = top(moments.filter((m) => m.kind === 'third' && town(m)), (m) => shots(m.ms - 60000, m.ms) + shots(m.ms, m.ms + 40000) * 2);
-  if (third) cut('third', third.ms - 60000, third.ms + 40000, third.x, third.z, `by ${town(third)}: ${third.says}`);
+  third.some((m) => cut('third', m.ms - 60000, m.ms + 40000, m.x, m.z, `by ${town(m)}: ${m.says}`));
   const over = top(moments.filter((m) => m.kind === 'search' && /watch/.test(m.says) && moments.some((o) => o.kind === 'searched' && /took/.test(o.says) && o.ms > m.ms && o.ms < m.ms + 10000 && Math.hypot(o.x - m.x, o.z - m.z) < 1)), (m) => m.ids.length * 5 - shots(m.ms, m.ms + 12000));
-  if (over) cut('search', over.ms - 9000, over.ms + 13000, over.x, over.z, `${over.says}; ${moments.find((o) => o.kind === 'searched' && o.ms > over.ms)!.says}`);
+  over.some((m) => cut('search', m.ms - 9000, m.ms + 13000, m.x, m.z, `${m.says}; ${moments.find((o) => o.kind === 'searched' && o.ms > m.ms)!.says}`));
 }
 process.exit(0);
