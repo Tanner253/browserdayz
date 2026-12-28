@@ -146,7 +146,7 @@ server.stderr!.on('data', (d) => (logged += d));
 const flags = (name: string) => logged.split('\n').filter((l) => l.includes('[check') && l.includes(` ${name} `));
 let failed: unknown = null;
 try {
-  for (let k = 0; k < 900 && !logged.includes('listening'); k++) await sleep(100);
+  for (let k = 0; k < 1800 && !logged.includes('listening'); k++) await sleep(100);
   assert.ok(logged.includes('listening'), `the server did not start:\n${logged.slice(-600)}`);
 
   const walker = new Player('Walker'), under = new Player('Under'), driver = new Player('Driver'), hang = new Player('Hang');

@@ -15,6 +15,8 @@ console.log(`PRINT ${JSON.stringify({
   searched: data.crates.map((c) => [c.kind, cm(c.x), cm(c.y), cm(c.z)]),
   ground: h.digest('hex').slice(0, 12),
   walls,
+  // (what is kept by its number, or stood by where the rocks and the trees are: each thing's own print, in order)
+  lists: Object.fromEntries((['trees', 'rocks', 'barrels', 'salvage', 'fires', 'recyclers', 'doorSpecs', 'spawns', 'jeeps', 'cars', 'helis', 'west'] as const).map((k) => [k, (data[k] as unknown[]).map((v) => of(v).slice(0, 5))])),
   buildings: of(world.buildings),
   things: of([world.rocks, world.props, world.walls, world.solids, world.posts, world.towns, world.kalat]),
 })}`);

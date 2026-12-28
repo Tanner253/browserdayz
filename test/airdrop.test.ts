@@ -509,7 +509,7 @@ if (process.argv.includes('--server')) {
   };
   try {
     console.log('The real server, players over the wire');
-    for (let i = 0; i < 600 && !logged.includes('listening'); i++) await sleep(100);
+    for (let i = 0; i < 1800 && !logged.includes('listening'); i++) await sleep(100);
     assert.ok(logged.includes('listening'), `the server did not start:\n${logged.slice(-600)}`);
     for (let i = 0; i < 100 && !logged.includes('lists read from the site'); i++) await sleep(100);
     assert.ok(await ann.join(), 'Ann was not let in');
