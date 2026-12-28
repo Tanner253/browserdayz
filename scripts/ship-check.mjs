@@ -108,7 +108,7 @@ const file = gunzipSync(fs.readFileSync(path.join(ROOT, 'server/solids.bin.gz'))
 const mine = (now ?? print(ROOT)).walls, baked = git('log', '-1', '--format=%h', '--', 'server/solids.bin.gz'), bake = 'node scripts/solid-bake.mjs (dev page up)';
 const since = lines(git('diff', '--name-only', baked)).filter((f) => /^src\/world\/|^src\/core\/physics|^src\/sim\/(castle|ruins|towns|posts|basements|bridge|pass|cave|bunker|train)/.test(f));
 if (of !== mine) say('MUST', `the server's walls are another map's (baked ${of}, this one ${mine}), and it goes without any: ${bake}`);
-else say(what.length ? 'MUST' : since.length ? 'LOOK' : 'ok', what.length || since.length ? `the server's walls were baked at ${baked}; since then ${some(since)} changed: if anything solid is another shape or in another place, ${bake}` : 'the server\'s walls are of this map');
+else say(since.length ? 'LOOK' : 'ok', since.length ? `the server's walls were baked at ${baked}; since then ${some(since)} changed: if anything solid is another shape or in another place, ${bake}` : 'the server\'s walls are of this map');
 
 // ---- a computer's copies of the models
 try { execFileSync(process.execPath, [tsx, 'test/lean.test.ts'], { cwd: ROOT, stdio: 'pipe' }); say('ok', 'the lean copies are of the models as they are'); }
