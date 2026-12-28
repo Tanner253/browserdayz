@@ -251,7 +251,7 @@ export class Renderer {
       this.aheadGen++;
     });
     this.keep.sendAhead = (root) => this.send(root);
-    this.shaders = new Shaders(this.renderer, [this.scene, this.vmScene]);
+    this.shaders = new Shaders(this.renderer, [this.scene, this.vmScene], this.vmScene);
     // (see onceADraw)
     const render = this.renderer.render.bind(this.renderer);
     this.renderer.render = (scene, camera) => {

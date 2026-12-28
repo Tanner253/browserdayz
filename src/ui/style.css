@@ -23,6 +23,9 @@ body {
   -webkit-user-select: none;
 }
 
+/* no picture of the menus is picked up by a press and a pull */
+img { -webkit-user-drag: none; }
+
 #game {
   position: fixed;
   inset: 0;

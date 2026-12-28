@@ -31,8 +31,9 @@ for (const b of wells) {
 }
 assert.equal(found.length, 0, `on or over the way down to a basement:\n  ${found.join('\n  ')}`);
 console.log(`  ok  the way down to all ${wells.length} basements is clear (${plan.wellsCleared} slid off it)`);
-// (and what was slid stands on the ground: the grounds of a house are near level, and it was moved by the ground's own rise)
-const floating = world.props.filter((p) => !inHouse(p.x, p.z) && wells.some((b) => Math.hypot(p.x - b.x, p.z - b.z) < 14) && Math.abs(p.y - heightAt(world.heights, p.x, p.z)) > 0.25 && (p.far === undefined || p.far >= 50));
+// (and what was slid stands on the ground: the grounds of a house are near level, and it was moved by the ground's own rise.
+// A post is let into it: a lamp's and a fence's by a third of a metre)
+const floating = world.props.filter((p) => !inHouse(p.x, p.z) && wells.some((b) => Math.hypot(p.x - b.x, p.z - b.z) < 14) && Math.abs(p.y - heightAt(world.heights, p.x, p.z) + 0.075) > 0.325 && (p.far === undefined || p.far >= 50));
 assert.equal(floating.length, 0, `off the ground by a basement: ${floating.map((p) => `${p.kind} ${(p.y - heightAt(world.heights, p.x, p.z)).toFixed(2)}`).join(', ')}`);
 console.log('  ok  nothing about them stands off the ground');
 console.log('basement-wells: all good');

@@ -136,7 +136,7 @@ export function worksOfficePlan(): Blueprint {
   const HW = 6, HD = 3.5, g = new Floor();
   g.shelves(-5.45, 0.0, Q).shelves(-5.45, 1.4, Q).put('steel_locker', -3.4, -2.95, 0).put('steel_locker', -2.5, -2.95, 0).put('steel_locker', -4.3, -2.95, 0).put('painted_wooden_bench', -0.6, 3.0, PI).floor([-4.2, -1.2], [-0.8, 0.4]);
   g.top('metal_office_desk', 3.6, 1.0, PI, 0.8).put('SchoolChair_01', 3.6, 1.8, PI + 0.2).case('wooden_bookshelf_worn', 5.55, 2.2, -Q, [0.67, 1.28]).put('vintage_radio_transceiver', 4.2, 1.05, PI, 0.8).put('wood_stove', 1.5, 2.95, PI).floor([2.4, 2.4]);
-  g.put('gun_rack', 3.35, -2.97, 0).put('wooden_military_crate', 5.2, -2.6, Q).put('old_military_crate', 5.2, -1.2, Q).top('steel_table', 1.7, -2.4, 0, 0.8).floor([3.6, -1.8]);
+  g.put('gun_rack', 3.35, -0.83, PI).put('wooden_military_crate', 5.2, -2.6, Q).put('old_military_crate', 5.2, -1.2, Q).top('steel_table', 1.7, -2.4, 0, 0.8).floor([3.6, -1.8]);
   const ext = 'plaster_green' as const, I = 'office_wall' as const;
   return {
     w: HW * 2, d: HD * 2, h: 3.0, ext, int: I, floor: 'floor_lino', roof: 'roof_shifer', roofType: 'gable', dress: { plinth: { h: 0.5, key: 'plinth' }, trim: 'trim_white', dado: { office_wall: 'office_dado' } },

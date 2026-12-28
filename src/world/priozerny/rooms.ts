@@ -54,6 +54,15 @@ export function along(f: Floor, box: Box, spans: Span[], ids: string[], seed: nu
   return f;
 }
 
+/** the rack dealt to `at` stood at `to` instead, with what lies on it: it was dealt before a window, or into what was dealt after it (scripts/rack-audit.ts) */
+export function shift(f: Pick<Floor, 'furniture' | 'loot'>, at: [x: number, z: number], to: [x: number, z: number, rot?: number]) {
+  const here = (x: number, z: number) => Math.hypot(x - at[0], z - at[1]) < 0.12, q = f.furniture.find((r) => r.id === 'rack_wide' && here(r.x, r.z));
+  if (!q) throw new Error(`priozerny: no rack at ${at}`);
+  for (const l of f.loot) if (here(l[0], l[2])) [l[0], l[2]] = to;
+  [q.x, q.z] = to;
+  q.rot = to[2] ?? q.rot;
+}
+
 /** a way through a wall kept clear: whatever stands within `hx`, `hz` of its middle goes, and what lay on it */
 export function clear(f: Floor, x: number, z: number, hx: number, hz: number) {
   f.furniture = f.furniture.filter((q) => {

@@ -4,6 +4,7 @@
 // whatever it is told to (nothing here reaches the real site). About twenty seconds.
 //   npx tsx test/elite.test.ts
 
+import { PAYOUTS_PAUSED } from '../api/_lib/paused';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -101,7 +102,7 @@ class Player {
 
 let checks = 0;
 let failed: unknown = null;
-try {
+try { paid: {
   for (let k = 0; k < 1800 && !logged.includes('listening'); k++) await sleep(100);
   assert.ok(logged.includes('listening'), `the server did not start:\n${logged.slice(-600)}`);
   const ann = new Player('elite-test-key-ann-00000000000000001', 'Ann'), bee = new Player('elite-test-key-bee-00000000000000002', 'Bee'), cat = new Player('elite-test-key-cat-00000000000000003', 'Cat');
@@ -122,6 +123,15 @@ try {
   ann.carry([tag('Bee')]);
   await sleep(1500);
   ann.send({ t: 'cash', uid: tag('Bee').uid, wallet: 'So11111111111111111111111111111111111111112' });
+  // (payouts paused, 2026-12-28: a tag counts on the board and nothing is asked of the site, so nobody gets a crown; api/_lib/paused.ts)
+  if (PAYOUTS_PAUSED) {
+    for (let k = 0; k < 40 && !ann.got.some((m) => m.t === 'cashed'); k++) await sleep(50);
+    assert.ok(ann.got.some((m) => m.t === 'cashed'), 'a tag held its time was not taken');
+    assert.equal(asked.length, 0, 'payouts are paused, and a cash-in was sent to the site');
+    checks++;
+    console.log('  ok  payouts paused: a tag held its time is counted, and the site is asked for nothing');
+    break paid;
+  }
   for (let k = 0; k < 60 && !asked.length; k++) await sleep(50);
   assert.equal(asked.length, 1, `the cash-in never reached the site:\n${logged.slice(-800)}`);
   await sleep(400);
@@ -152,7 +162,7 @@ try {
   assert.equal((await bee.says(ann, 'sold')).elite, undefined, 'paid below the top rate, and the crown still on');
   checks++;
   console.log('  ok  paid below the top rate later (sold), the crown comes off');
-} catch (e) {
+} } catch (e) {
   failed = e;
 } finally {
   server.kill();

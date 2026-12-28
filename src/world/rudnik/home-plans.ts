@@ -161,11 +161,13 @@ export function merchantMinePlan(): Blueprint {
 
 /** The miners' club: a foyer between two small rooms, the hall with its benches and its stage, the stage's own door to the yard. */
 export function clubMinePlan(): Blueprint {
-  const HW = 8, HD = 5, F = -4.2, S = 5.0, g = new Floor();
+  const HW = 8, HD = 5, F = -4.2, S = 5.0, UP = 0.62, g = new Floor();
   // (long along x, as a gable runs: the foyer at its left end, the stage at its right)
   for (const x of [-2.6, -1.2, 0.2, 1.6, 3.0]) for (const z of [-2.9, -1.7, 1.7, 2.9]) if (!(x === 1.6 && z === 1.7) && !(x === -2.6 && z === -2.9)) g.put('painted_wooden_bench', x, z, -Q + ((x * 7 + z * 3) % 3) * 0.05);
-  g.put('painted_wooden_bench', 1.9, 0.5, 0.7).put('scandinavian_masonry_heater', -3.7, -4.35, 0).put('rack_wide', 2.2, 4.45, PI).floor([-0.4, 0.2], [2.2, -0.4], [4.2, 3.6]);
-  g.put('gun_rack', 5.9, -4.5, 0).put('wooden_military_crate', 7.2, 3.6, Q).put('crate_big', 6.4, 4.3, 0.1).top('steel_table', 6.4, 0, 0, 1.4).floor([7.0, -2.0]);
+  g.put('painted_wooden_bench', 1.9, 0.5, 0.7).put('scandinavian_masonry_heater', -3.7, -4.35, 0).put('rack_wide', -0.9, 4.46, PI).floor([-0.4, 0.2], [2.2, -0.4], [4.2, 3.6]);
+  // (what is on the stage stands on its boards)
+  g.put('gun_rack', 6.6, -4.5, 0, UP).put('wooden_military_crate', 7.2, 3.6, Q, UP).put('crate_big', 6.4, 4.3, 0.1, UP).put('steel_table', 6.4, 0, 0, UP);
+  g.loot.push([6.4, UP + 0.78, 0], [7.0, UP + 0.02, -2.0]);
   g.top('metal_office_desk', -6.6, 3.4, PI, 0.8).put('SchoolChair_01', -6.6, 4.3, PI).case('Shelf_01', -7.55, 2.4, Q, [0.66, 1.22]).put('steel_locker', -4.8, 4.5, PI).floor([-5.4, 2.6]);
   g.case('wooden_bookshelf_worn', -7.5, -3.6, Q, [0.67, 1.28]).case('wooden_bookshelf_worn', -7.5, -2.5, Q, [0.67, 1.28]).top('WoodenTable_01', -5.6, -3.4, 0, 0.57).put('painted_wooden_chair_01', -5.2, -2.7, PI).floor([-6.4, -2.2]);
   const ext = 'plaster_yellow' as const, I = 'int_painted' as const;
@@ -179,7 +181,7 @@ export function clubMinePlan(): Blueprint {
     furniture: g.furniture, loot: g.loot,
     // (the stage: knee high, its steps, the wings of its arch)
     fittings: [{ level: 0, list: [
-      { key: 'floor_wood', x0: S, x1: HW - 0.21, y0: 0, y1: 0.62, z0: -HD + 0.21, z1: HD - 0.21 }, { key: 'trim', x0: S - 0.06, x1: S, y0: 0, y1: 0.66, z0: -HD + 0.21, z1: HD - 0.21 },
+      { key: 'floor_wood', x0: S, x1: HW - 0.21, y0: 0, y1: UP, z0: -HD + 0.21, z1: HD - 0.21 }, { key: 'trim', x0: S - 0.06, x1: S, y0: 0, y1: 0.66, z0: -HD + 0.21, z1: HD - 0.21 },
       { key: 'planks', x0: S - 0.42, x1: S - 0.06, y0: 0, y1: 0.4, z0: 3.4, z1: 4.6 }, { key: 'planks', x0: S - 0.78, x1: S - 0.42, y0: 0, y1: 0.2, z0: 3.4, z1: 4.6 },
       { key: 'trim_white', x0: S, x1: S + 0.22, y0: 0.62, y1: 3.98, z0: -HD + 0.21, z1: -3.1 }, { key: 'trim_white', x0: S, x1: S + 0.22, y0: 3.2, y1: 3.98, z0: -3.1, z1: 3.1 }, { key: 'trim_white', x0: S, x1: S + 0.22, y0: 0.62, y1: 3.98, z0: 3.1, z1: 3.3 },
     ] }],

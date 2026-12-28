@@ -40,9 +40,6 @@ The owner: "keep building polishing optimizing and making zona better", "everyth
 - Guns' flash, smoke, impacts, look (`src/game/gun-look.ts`); screens: menu, HUD, inventory.
 - Rooms are lit by their windows (`src/world/room-light.ts`): each house says its windows (`Buildings.lit`), every lit shader reads the dozen nearest the eye. By day the picture opens up as an eye does when one steps in (`Film.look` in `daylight.ts`).
 - Lamps in one list (`src/core/lamplight.ts`, `light-reach.ts`, `test/lamps-lit.test.ts`): they had gone dark on the branch and are lit again.
-- Sun falls through the woods in patches: whole sprays are left out of the crowns' shade models (`gapped` in `vegetation.ts`).
-- Doors by the kind of house, with real handles; ceilings of limewash; the cathedral and the works hall have insides of their own (`src/world/door-look.ts`, `house/great-rooms.ts`).
-- Shadows start at the foot of a thing (`atmosphere.ts` register: DoubleSide; each map's own normalBias).
 - Arena and battle royale off in one place: `src/core/arcade.ts`.
 - Counted: players by week and month (`server/roster.ts`), how far visitors get and how long their start took (`server/came.ts`, the admin panel's "Where visitors stop").
 
@@ -59,6 +56,7 @@ The owner, 09:30 UTC: "we should build everything we discussed you should nto st
 - **The far mountains** are rock: `src/world/worldgen/crags.ts` breaks the bare tops into ridges, keeping off all that stands there; `beyond.ts` goes on with them past the edge, `far-land.ts` paints cracks and ledges on the cliffs.
 - **Weather** (`src/sim/weather.ts`): reckoned from the server's clock (`now` in the welcome) and nothing else sent, so everybody has the same sky; nine minutes a spell, two thirds of them clear. `src/game/weather.ts` drives it, `src/world/rain.ts` drops, splashes and the map of roofs, `src/world/weather-paint.ts` what every lit shader, the haze, the sky and the waters read of it, `src/core/weather-sound.ts` its sound. LOOKS AND SOUND ONLY: cold, wet clothes, sickness and drowned fires wait for the owner's word. On this machine `?weather=clear|grey|fog|rain|storm` holds one; pictures (`?quick`, `?view=`) are under a clear sky unless told.
 - **Homes** lived in (`src/world/homes/`): 164 of them; the wall calendars say September 1991 (`scripts/homes-sheet.mjs`).
+- **Muzzle fire** is made of the fire's own photographs, by gun, and none with a suppressor (`src/game/muzzle-flash.ts`; `node scripts/flash-sheet.mjs ak,ar15+can`). **Sand** runs over the desert in the wind (`src/world/blown-sand.ts`). The gate that keeps unmade shaders from holding the picture (`src/core/shaders.ts`) always gives the hands' scene its turn: without it a busy card drew no hands.
 - **Worn gear** is the raw models hung as they came, never bent and never made anew (the owner, 2026-12-28): one line each in `GEAR` (`src/game/avatar/gear.ts`), found by measure (`progress/up/gear-fit.js`, `cap-fit.js`, `belt-gap.js`). No straps drawn by us.
 - **Seats**: every body measured into every vehicle (`src/game/garage/seats.ts`, `avatar/seated.ts`; `tools/sandbox.html?car=jeep,police,heli&measure=1`).
 - **Payouts are paused** (`api/_lib/paused.ts`): nothing paid or settled, the book kept as it stands, tags still counted.
@@ -84,7 +82,7 @@ The owner, 09:30 UTC: "we should build everything we discussed you should nto st
 - A first visit at 50 Mbit to the menu: 22.9, 23.2, 23.2 s; live 44.2, 42.8, 43.6 (`progress/up/loader/pair.mjs`).
 - 85 s of play on what new players were given until then (`BALANCED`, no grass): 84 and 83 frames a second, longest freeze 79 and 54 ms; live 73 and 73, 450 and 462 ms (`bash progress/up/cool-ab.sh`). `play.mjs` plays at full unless `PLAY_GFX` says otherwise.
 
-- The card alone at 2560×1440, a still picture, those settings against the same with grass, edges smoothed a little and three quarters of the pixels sharpened up (`mid` in `progress/up/views.js`): meadow 7.6 and 7.7 ms, village 10.2 and 10, woods 10.4 and 10.4, street 11.2 and 10.5. The owner, that evening: "Turn it on". So a new player on a computer starts on it (`FRESH` in `src/core/settings.ts`); phones, and whoever has settings kept, are as they were. Not yet timed in play, only in those four views.
+- A new player on a computer starts with grass and smoothed edges (`FRESH` in `src/core/settings.ts`; the owner: "Turn it on"): the card took the same time in four still views; the figures are in HISTORY.md.
 - The built copy on the local server (8080): menu, Deploy and a walk in the desert, no page errors (`node progress/up/join-built.mjs`; `window.__game` is a trap in a built page, so it goes by the page's buttons).
 
 **Before it is released**
@@ -110,7 +108,7 @@ The owner, 09:30 UTC: "we should build everything we discussed you should nto st
 The owner's rules for all of it: visual quality first; once up to standard, move on; build cheap by design; develop
 single things in the sandbox first; never change the ground round buried stashes.
 
-0. **The rework** (section 2): what its lanes have left is in their reports.
+0. **The hands, first after the release** (the owner, 2026-12-28): "when bandaging the right hand wrist is super bent ... we need to do all of the animations again. the hand and wrist positioning on some of the animations look SOO bad and goofy". Every use of an item in first person, bandaging first: a sheet of stills of each, no wrist past what a real one can do, and a test that says so.
 1. **The cleanup** (`docs/CLEANUP-PLAN.md`): what is in the way of fast work, ranked, with figures.
 2. **Seen in the characters and not mended** (2026-11-11): a few flecks at body 0's nape under the field jacket; a dark
    sliver across the T-shirt's front over the work trousers. How to look, and the traps in `scripts/wear.mjs`:

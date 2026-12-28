@@ -6,10 +6,11 @@ import { audio } from '../core/audio';
 import { clamp, smoothstep } from '../core/noise';
 import { boltAt, KINDS, kindOf, WEATHER, weatherAt, type Weather, type WeatherKind } from '../sim/weather';
 import type { Atmosphere } from '../world/atmosphere';
+import { BlownSand } from '../world/blown-sand';
 import { wind as trees } from '../world/foliage';
 import { Rain, Roofs } from '../world/rain';
 import { snowLift } from '../world/snow';
-import { SNOW, type World } from '../world/worldgen';
+import { heightAt, SNOW, type World } from '../world/worldgen';
 
 /** where the desert begins, going west: no rain gets over the canyon's rim (metres: the last of it, and none) */
 const DRY = { from: -1960, to: -2140 };
@@ -22,6 +23,7 @@ export class GameWeather {
   /** the server's clock when this page last heard it, in seconds, and when that was by the page's own */
   private base = { seconds: Date.now() / 1000, at: performance.now() };
   private readonly rain = new Rain();
+  private readonly sand: BlownSand;
   private roofs: Roofs | null = null;
   private wet = 0;
   private bolt = -1;
@@ -30,7 +32,8 @@ export class GameWeather {
   private wasOut = false;
 
   constructor(private readonly atmo: Atmosphere, scene: THREE.Scene, private readonly world: World) {
-    scene.add(this.rain.group);
+    this.sand = new BlownSand((x, z) => heightAt(world.heights, x, z));
+    scene.add(this.rain.group, this.sand.mesh);
     // (a picture asked for on this machine, and a film's take, are the same picture every time: under a clear sky unless told)
     const here = import.meta.env?.DEV || /^(localhost|127\.)/.test(location.hostname), q = new URLSearchParams(location.search), asked = q.get('weather');
     if (!here) return;
@@ -100,6 +103,7 @@ export class GameWeather {
     trees.uWindStrength.value = 1 + 0.25 * now.rain + 0.75 * now.storm;
     const point = (2 * Math.tan(THREE.MathUtils.degToRad(camera.getEffectiveFOV()) / 2)) / Math.max(1, tall);
     this.rain.update(dt, t, now.rain, cold, this.wind, this.atmo.air, point, flash);
+    this.sand.update(dt, t, eye, out ? 1 - smoothstep(DRY.to, DRY.from, eye.x) : 0, now.storm, indoors, this.atmo.sunDir, this.atmo.air);
     audio.rain(falls, indoors);
   }
 }
