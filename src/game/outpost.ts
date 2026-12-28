@@ -12,7 +12,7 @@ import { pen } from '../core/pen';
 import { physics, type Surface } from '../core/physics';
 import { FACE_TURN, type StallId, type StallSpot } from '../sim/camp';
 import { makeItem } from '../sim/items';
-import type { Atmosphere } from '../world/atmosphere';
+import { castsInto, type Atmosphere } from '../world/atmosphere';
 import { poleLamp } from '../world/wires';
 import type { Effects } from './effects';
 import type { Fire } from './flames';
@@ -196,6 +196,13 @@ class Lot {
         all.userData.own = m.matrixWorld.clone();
         all.castShadow = all.receiveShadow = true;
         all.boundingSphere = round;
+        // (each piece asked about by itself, and for a shadow only where one of its own can be seen: by the whole yard's
+        // ball the thirty-one pieces in sight were drawn into every one of the sun's maps, ninety-three draws, 2026-12-28)
+        const ball = m.geometry.boundingSphere ?? (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere!), balls = this.places.map((at) => ball.clone().applyMatrix4(_m.multiplyMatrices(at, m.matrixWorld)));
+        all.intersectsFrustum = (f) => {
+          for (let i = 0; i < balls.length; i++) if (this.how[i] === String(lod) && f.intersectsSphere(balls[i]) && castsInto(f, balls[i].center, balls[i].radius)) return true;
+          return false;
+        };
         all.count = 0;
         all.visible = false;
         into.add(all);
