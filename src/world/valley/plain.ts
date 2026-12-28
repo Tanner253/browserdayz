@@ -3,7 +3,7 @@
 // still up, some fenced (src/sim/valley.ts says where).
 
 import * as THREE from 'three';
-import { CABIN, CHAPEL, CROSSINGS } from '../../sim/valley';
+import { ADIT, CABIN, CHAPEL, CROSSINGS } from '../../sim/valley';
 import { Timber, type V3 } from './timber';
 
 type Ground = (x: number, z: number) => number;
@@ -34,6 +34,27 @@ export function layCrossings(ground: Ground): Timber {
     for (const d of [0.3, L / 2, L - 0.3]) t.pole(p(d, -0.6, -0.25), p(d + 0.03, -0.64, 1.0), 0.05, 0.045, 'dark', { sides: 6 });
     t.pole(p(0.1, -0.63, 0.96), p(L - 0.1, -0.64, 0.93), 0.045, 0.035, 'dark', { sides: 6 });
   }
+  return t;
+}
+
+/** the mine's mouth: boards over its big sets and poles behind their legs to hold the hill off, its gate, one leaf swung back and the other down in the yard */
+export function layMouth(): Timber {
+  const t = new Timber([ADIT.x, ADIT.y, ADIT.face], 0, 11), r = (k: number) => { const s = Math.sin(k * 91.3 + 5.1) * 43758.5453; return s - Math.floor(s); };
+  for (let k = 0; k < 14; k++) t.board([-2.35 + k * 0.36, 4.3 + 0.04 * r(k), -2.05 - 0.4 * r(k * 3)], [-2.35 + k * 0.36 + 0.06 * (r(k * 5) - 0.5), 4.32, 0.9], 0.33, 0.06, k % 4 ? 'dark' : 'grey');
+  for (const s of [-1, 1]) {
+    for (let k = 0; k < 15; k++) t.pole([s * (2.36 + 0.05 * r(k + s)), 0.12 + k * 0.28, -1.75 - 0.35 * r(k * 7 + s)], [s * (2.4 + 0.05 * r(k * 2)), 0.12 + k * 0.28, 0.7], 0.14, 0.13, 'dark', { sides: 7 });
+    t.hull([-1.9, 0.6].flatMap((z) => [-0.2, 4.2].flatMap((y) => [2.24, 2.54].map((x): V3 => [s * x, y, z]))), 'wood');
+  }
+  // (a leaf: upright boards on two ledges and a brace; from its hinge along `d`)
+  const leaf = (h: V3, d: [number, number], flat = false) => {
+    const at = (u: number, v: number, w: number): V3 => (flat ? [h[0] + d[0] * u - d[1] * v, h[1] + w + 0.03, h[2] + d[1] * u + d[0] * v] : [h[0] + d[0] * u - d[1] * w, h[1] + v, h[2] + d[1] * u + d[0] * w]), up: V3 = flat ? [0, 1, 0] : [-d[1], 0, d[0]];
+    for (let k = 0; k < 8; k++) if (!(flat && k === 5)) t.board(at(0.1 + k * 0.205, 0.05 * r(k), 0), at(0.1 + k * 0.205, 2.9 - 0.12 * r(k * 3), 0), 0.198, 0.045, k % 3 ? 'dark' : 'grey', { up });
+    for (const v of [0.5, 2.3]) t.board(at(0, v, 0.05), at(1.66, v, 0.05), 0.17, 0.05, 'dark', { up });
+    t.board(at(0.08, 0.55, 0.055), at(1.58, 2.25, 0.055), 0.14, 0.045, 'dark', { up });
+    if (!flat) t.hull([0, 1.66].flatMap((u) => [0, 2.85].flatMap((v) => [-0.03, 0.08].map((w) => at(u, v, w)))), 'wood');
+  };
+  leaf([-1.86, 0.02, -1.95], [-0.5, -0.866]);
+  leaf([3.3, 0.02, -5.6], [0.94, 0.34], true);
   return t;
 }
 

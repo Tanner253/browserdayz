@@ -109,6 +109,8 @@ export function shtolnyaThings(): { kind: string; x: number; y: number; z: numbe
     const L = Math.hypot(b[0] - a[0], b[2] - a[2]), rot = Math.atan2(-(b[2] - a[2]), b[0] - a[0]);
     for (let d = from; d < L - 0.8; d += every) out.push({ kind: 'mine_timber', x: a[0] + ((b[0] - a[0]) * d) / L, y: a[1] + ((b[1] - a[1]) * d) / L - 0.12, z: a[2] + ((b[2] - a[2]) * d) / L, rot: rot + 0.05 * Math.sin(d * 5 + k), scale: 0.93 });
   };
+  // (the mouth's own, bigger: open, where the model of a mine's front has its doors shut: src/world/valley/plain.ts lays the boards over them)
+  for (const [z, scale, turn] of [[435.3, 1.3, 0.03], [436.7, 1.27, -0.02], [438.5, 1.08, 0.02]]) out.push({ kind: 'mine_timber', x: ADIT.x, y: ADIT.y - 0.12, z, rot: Q + turn, scale });
   sets(at(0), at(1), 3.4, 3.1, 0);
   sets(at(1), at(2), 2.2, 3.3, 1);
   sets(at(3), at(4), 5.4, 3, 2);
@@ -154,7 +156,6 @@ export const VALLEY_BUILDINGS: Record<string, TownSpot[]> = {
 export const VALLEY_THINGS: Record<string, TownThing[]> = {
   // (the yard before the mine: its timber stacked to dry, a bench, the odds and ends of a yard nobody has worked in for years)
   [ADIT.name]: [
-    { ...mine('mine_portal', ADIT.x, 436.2, Q), y: ADIT.y - 0.1 },
     mine('timber_stack', -794.1, 429.8, Q + 0.05), mine('Barrel_01', -785.6, 434.6, 0.4), mine('old_tyre', -785.8, 432.9, 0.9), mine('wooden_crate_01', -794.2, 434.4, 0.3), mine('wooden_crate_01', -794.2, 434.4, 0.5, 0.31),
     mine('junk_heap', -784.6, 428.4, 0.8), mine('barrel_03', -786.6, 426.6, 2.1), mine('tree_stump_01', -797.6, 421.8, 0.7),
   ],

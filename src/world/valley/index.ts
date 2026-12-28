@@ -14,7 +14,7 @@ import { layChapel } from './chapel';
 import { Fall } from './fall';
 import { LYING, layLying } from './lying';
 import { mineRock } from './mine-rock';
-import { layCrossings, layGraves, layYard } from './plain';
+import { layCrossings, layGraves, layMouth, layYard } from './plain';
 import { valleyRocks } from './rocks';
 import { layTower } from './tower';
 
@@ -31,7 +31,7 @@ export class Valley {
     this.fall = new Fall(atmo);
     this.group.add(this.fall.group);
     if (carved) this.group.add(mineRock(atmo, carved));
-    this.group.add(layTower(ground).build(atmo, 'fire tower'), layCrossings(ground).build(atmo, 'crossings'), layYard(ground).build(atmo, 'cabin yard'), layGraves(ground).build(atmo, 'graves'), layChapel(ground).build(atmo, 'ruined chapel'));
+    this.group.add(layTower(ground).build(atmo, 'fire tower'), layCrossings(ground).build(atmo, 'crossings'), layMouth().build(atmo, 'mine mouth'), layYard(ground).build(atmo, 'cabin yard'), layGraves(ground).build(atmo, 'graves'), layChapel(ground).build(atmo, 'ruined chapel'));
     scene.add(this.group);
     this.rocks = new RockField(scene, atmo, valleyRocks(ground, rivers.filter((r) => r.pts.length > 1 && VALLEY_WATER.includes(r.name ?? ''))), { name: 'valley rocks', near: 16, solid: 55, seen: 70, smallReach: 110, tint: GREY });
     void this.rocks.build().then(() => ready(this.rocks.group));
