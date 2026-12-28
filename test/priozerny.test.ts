@@ -48,4 +48,19 @@ ok('what stands on a floor a building carries out past its walls stands on that 
   assert.equal(bad.length, 0, bad.join('; '));
 });
 
+/** a building's four corners, and how near two such come (0: into one another) */
+const cornersOf = (b: (typeof CITY)[number]): P2[] => { const [w, d] = BUILDING_FOOTPRINT[b.type], c = Math.cos(b.rot), s = Math.sin(b.rot); return ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as P2[]).map(([i, j]) => [b.x + (i * w * c + j * d * s) / 2, b.z + (j * d * c - i * w * s) / 2]); };
+const cross = (a: P2, b: P2, c: P2, d: P2) => { const o = (p: P2, q: P2, r: P2) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; };
+const apart = (a: P2, b: P2, c: P2, d: P2) => (cross(a, b, c, d) ? 0 : Math.min(seg(a, c, d), seg(b, c, d), seg(c, a, b), seg(d, a, b)));
+
+ok('no two buildings stand nearer than a metre and a half, but those built as one', () => {
+  const bad: string[] = [], one = [['culture_front', 'culture_hall'], ['tower_core', 'tower_fallen'], ['school', 'school_gym']];
+  CITY.forEach((a, i) => CITY.slice(i + 1).forEach((b) => {
+    if (Math.hypot(a.x - b.x, a.z - b.z) > 50 || one.some((q) => q[0] === a.type && q[1] === b.type)) return;
+    const A = cornersOf(a), B = cornersOf(b), d = Math.min(...A.flatMap((p, k) => B.map((q, j) => apart(p, A[(k + 1) % 4], q, B[(j + 1) % 4]))));
+    if (d < 1.5) bad.push(`${a.type} ${a.x},${a.z} and ${b.type} ${b.x},${b.z}: ${d.toFixed(2)} m`);
+  }));
+  assert.equal(bad.length, 0, bad.join('; '));
+});
+
 console.log(`priozerny: ${n} passed`);

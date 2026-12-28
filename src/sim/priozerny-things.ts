@@ -26,19 +26,19 @@ export interface Fence { line: P2[]; kind: 'blue' | 'green' | 'pale' | 'boards' 
 interface Yard { n: number; l: number; r: number; f: number; b: number; kind: Fence['kind']; back?: Fence['kind']; gate?: number; bed?: [number, number, number, number]; crop?: string; wood?: [number, number]; open?: boolean }
 const YARDS: Yard[] = [
   { n: at(-1070, -56), l: 5, r: 4, f: 3.4, b: 7, kind: 'blue', back: 'boards', bed: [-1.5, -8.6, 7, 4], crop: 'cabbage', wood: [6.2, -1] },
-  { n: at(-1041.5, -53), l: 3.5, r: 6, f: 3.8, b: 5, kind: 'green', bed: [6.6, 0.5, 3.4, 6], crop: 'pumpkin', wood: [-7.4, -1.5] },
+  { n: at(-1041.5, -53), l: 3.5, r: 6, f: 3.8, b: 6.2, kind: 'green', bed: [6.6, 0.5, 3.4, 6], crop: 'pumpkin', wood: [-7.4, -1.5] },
   { n: at(-1071, -36), l: 3, r: 4.5, f: 3.6, b: 3.4, kind: 'pale', wood: [6.4, 0.6], bed: [2, 5.8, 6, 2] },
-  { n: at(-1038.5, -30), l: 5, r: 5, f: 3.6, b: 5, kind: 'blue', bed: [-7, 0, 3.4, 7], crop: 'cabbage', wood: [6.2, 0] },
-  { n: at(-1088, -33), l: 4, r: 5, f: 3.2, b: 4, kind: 'boards', wood: [6, -1] },
-  { n: at(-1036.5, -8), l: 5.4, r: 4, f: 3.8, b: 5, kind: 'green', bed: [-7.2, -1, 3.6, 7], crop: 'pumpkin' },
+  { n: at(-1038.5, -30), l: 5, r: 5, f: 3.6, b: 5.7, kind: 'blue', bed: [-7, 0, 3.4, 7], crop: 'cabbage', wood: [6.2, 0] },
+  { n: at(-1088, -33), l: 4, r: 5, f: 3.2, b: 5.4, kind: 'boards', wood: [6, -1] },
+  { n: at(-1036.5, -8), l: 5.4, r: 4, f: 3.8, b: 5.8, kind: 'green', bed: [-7.2, -1, 3.6, 7], crop: 'pumpkin' },
   { n: at(-1065, -6), l: 4, r: 5.5, f: 4, b: 4.5, kind: 'pale', bed: [7.4, 0, 3.6, 6], crop: 'cabbage', wood: [-6.2, -0.5] },
   { n: at(-1086, -7.5), l: 3, r: 3.4, f: 1.3, b: 5, kind: 'green', bed: [0, -7, 8, 3.2], crop: 'pumpkin' },
   { n: at(-1063, 17), l: 4.4, r: 4, f: 3.4, b: 5, kind: 'boards', bed: [-1, -7, 7, 3.4], crop: 'cabbage', wood: [6, 0.4] },
   { n: at(-1027, 18), l: 4, r: 4.5, f: 3.6, b: 4, kind: 'blue', wood: [7.4, -0.6] },
   { n: at(-1012, 41), l: 3, r: 3.4, f: 3, b: 2.6, kind: 'pale', wood: [6.4, -0.6] },
   { n: at(-992, 58), l: 3, r: 3.4, f: 3, b: 2.6, kind: 'green' },
-  { n: at(-978, 83), l: 4, r: 5, f: 4, b: 5, kind: 'boards', bed: [-7, 0, 3, 6], crop: 'cabbage', wood: [6.2, 0] },
-  { n: at(-975, 104), l: 4, r: 2.6, f: 3.0, b: 5, kind: 'blue', bed: [0, -7.2, 7, 3.2], crop: 'pumpkin' },
+  { n: at(-978, 83), l: 4, r: 5, f: 4, b: 5.7, kind: 'boards', bed: [-7, 0, 3, 6], crop: 'cabbage', wood: [6.2, 0] },
+  { n: at(-975, 104), l: 4, r: 2.6, f: 3.0, b: 6.4, kind: 'blue', bed: [-1, -7.2, 5, 3.2], crop: 'pumpkin' },
 ];
 const corners = (y: Yard): P2[] => { const [w, d] = half(CITY[y.n].type); return [by(y.n, -w - y.l, d + y.f), by(y.n, w + y.r, d + y.f), by(y.n, w + y.r, -d - y.b), by(y.n, -w - y.l, -d - y.b)]; };
 

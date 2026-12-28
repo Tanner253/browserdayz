@@ -73,14 +73,15 @@ export const CITY: CityPlace[] = [
   { type: 'izba', x: -978, z: 83, rot: -Q + 0.1, floor: 16 },
   { type: 'izba_two', x: -975, z: 104, rot: -Q - 0.2, floor: 15.7 },
   { type: 'barn', x: -1003, z: 119, rot: Q + 0.3, floor: 18 },
-  // (and the sheds in their yards, where the tools are)
-  { type: 'shed', x: -1079.5, z: -50.0, rot: -0.1, floor: 12.35 },
-  { type: 'shed', x: -1035.5, z: -48.1, rot: -1.69, floor: 7.86 },
-  { type: 'shed', x: -1032.6, z: -33.6, rot: -1.52, floor: 7.66 },
-  { type: 'shed', x: -1085.4, z: -38.3, rot: -1.47, floor: 13.3 },
-  { type: 'shed', x: -1030.9, z: -2.3, rot: -1.67, floor: 7.1 },
-  { type: 'shed', x: -972.5, z: 76.9, rot: -1.47, floor: 15.74 },
-  { type: 'shed', x: -969.4, z: 110.2, rot: -1.77, floor: 15.46 },
+  // (and the sheds in their yards, where the tools are: two metres and more behind the house, room to walk between. The
+  // owner, 2026-12-28: "no spacing between buildings")
+  { type: 'shed', x: -1078.8, z: -49.9, rot: -0.1, floor: 12.35 },
+  { type: 'shed', x: -1034.3, z: -48, rot: -1.69, floor: 7.86 },
+  { type: 'shed', x: -1031.4, z: -33.7, rot: -1.52, floor: 7.66 },
+  { type: 'shed', x: -1085.6, z: -39.9, rot: -1.47, floor: 13.3 },
+  { type: 'shed', x: -1029.7, z: -2.2, rot: -1.67, floor: 7.1 },
+  { type: 'shed', x: -971.3, z: 76.8, rot: -1.47, floor: 15.74 },
+  { type: 'shed', x: -968.1, z: 109.9, rot: -1.77, floor: 15.46 },
 ];
 
 /** the ground under a floor: this much lower (a step up to every door, as the other towns' have) */
