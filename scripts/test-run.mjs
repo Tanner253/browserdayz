@@ -30,11 +30,12 @@ export async function ready(label) {
 }
 
 const tsx = path.join(ROOT, 'node_modules', 'tsx', 'dist', 'cli.mjs');
-// (the servers they start read no baked walls: 713,000 triangles are 5 to 17 s of the processor and 143 MB each, and no
-// test asks a server about them. The walls' own, walls, walls-hit and stubborn, read them in their own process)
+// (the servers they start read no baked walls: 713,000 triangles are 5 to 17 s of the processor and 143 MB each. But for
+// a test that asks about the walls itself, whose server is to have them: walls-hit)
+const wallsFor = (f) => (fs.readFileSync(path.join(ROOT, 'test', f), 'utf8').includes("'../server/walls'") ? {} : { WALLS: 'off' });
 export const run = (f, tag = '') => new Promise((done) => {
   const t0 = Date.now(), log = fs.createWriteStream(path.join(LOGS, f.replace('.test.ts', '') + tag + '.log'));
-  const p = spawn(process.execPath, [tsx, path.join('test', f)], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], env: { WALLS: 'off', ...process.env } });
+  const p = spawn(process.execPath, [tsx, path.join('test', f)], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], env: { ...wallsFor(f), ...process.env } });
   let tail = '';
   const keep = (d) => { log.write(d); tail = (tail + d).slice(-1500); };
   p.stdout.on('data', keep);

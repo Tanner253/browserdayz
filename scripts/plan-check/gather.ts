@@ -62,15 +62,18 @@ export function depth(a: Box, b: Box): number {
 }
 export const within = (b: Box, p: V3, grow = 0): boolean => { const d: V3 = [p[0] - b.c[0], p[1] - b.c[1], p[2] - b.c[2]]; return b.ax.every((a, i) => Math.abs(dot(a, d)) <= b.h[i] + grow); };
 
-/** what a thing takes up, by its model (a chair's back, a shelf's posts: the box of all of it), in the frame it is given in */
+/**
+ * what a thing takes up, by its model (a chair's back, a shelf's posts: the box of all of it), in the frame it is given in.
+ * (Stood by the middle of that box, on its lowest point, as the game stands it: groundParts, src/core/gltf-utils.ts.)
+ */
 export function thing(id: string, x: number, y: number, z: number, rot: number, scale: number, own: boolean): Thing | null {
   const m = manifest.models[id.split(/[#@]/)[0]];
   if (!m) return null;
-  const c = Math.cos(rot), s = Math.sin(rot), mid = [0, 1, 2].map((i) => ((m.min[i] + m.max[i]) / 2) * scale);
+  const c = Math.cos(rot), s = Math.sin(rot);
   let h = [0, 1, 2].map((i) => ((m.max[i] - m.min[i]) / 2) * scale) as V3;
   // (a tyre is drawn laid on its side: LAID_FLAT in vegetation.ts)
   if (id === 'old_tyre') h = [h[0], h[2], h[1]];
-  return { ...box([x + mid[0] * c + mid[2] * s, y + mid[1], z - mid[0] * s + mid[2] * c], [[c, 0, -s], [0, 1, 0], [s, 0, c]], h, id), id, x, y, z, rot, own };
+  return { ...box([x, y + ((m.max[1] - m.min[1]) / 2) * scale, z], [[c, 0, -s], [0, 1, 0], [s, 0, c]], h, id), id, x, y, z, rot, own };
 }
 
 /** the map: made once and kept in the machine's temporary folder until anything it is made of changes (half a minute each time, without) */
