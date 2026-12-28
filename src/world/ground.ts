@@ -528,7 +528,8 @@ export function layGround(world: World, paint = true): Ground {
       const to = 255 / (sum || 1);
       for (let k = 0; k < w.length; k++) {
         if (w[k] > w[best]) best = k;
-        weights[k >> 2][i * 4 + (k & 3)] = Math.round(w[k] * to);
+        // (never under nothing: a hair below it is 255 in a byte, a spot of the wrong ground)
+        weights[k >> 2][i * 4 + (k & 3)] = Math.max(0, Math.round(w[k] * to));
       }
       top[i] = best;
     }

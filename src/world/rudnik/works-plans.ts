@@ -20,8 +20,8 @@ const frame = (_HW: number, HD: number, h: number, xs: number[]): Fitting[] => x
 export function worksWindingPlan(): Blueprint {
   const HW = 5.5, HD = 4, g = new Floor();
   // (the drum and its motor in the middle: machines.ts. The driver's stand and the store along the walls)
-  g.top('metal_office_desk', 3.9, 2.7, PI, 0.8).put('SchoolChair_01', 3.9, 3.4, PI).put('steel_locker', 5.0, 1.0, -Q).put('steel_locker', 5.0, 0.1, -Q).put('rack_wide', -5.0, 1.8, Q).put('rack_wide', -5.0, -0.4, Q).put('bb_workbench', 3.8, -3.4, Q)
-    .put('Barrel_01', -4.7, -3.3).put('Barrel_01', -4.05, -3.45).put('gun_rack', -2.4, -3.72, 0).floor([-3.6, 2.6], [0.4, 3.2], [2.6, -3.0]);
+  g.top('metal_office_desk', 3.9, 2.7, PI, 0.8).put('SchoolChair_01', 3.9, 3.4, PI).put('steel_locker', 5.0, 1.0, -Q).put('steel_locker', 5.0, 0.1, -Q).put('rack_wide', -4.96, 1.9, Q).put('rack_wide', -4.96, -1.9, Q).put('bb_workbench', 3.8, -3.4, Q)
+    .put('Barrel_01', -4.7, -3.3).put('Barrel_01', -4.05, -3.45).put('gun_rack', -2.1, -3.47, 0).floor([-3.6, 2.6], [0.4, 3.2], [2.6, -3.0]);
   const ext = 'brick_red' as const, I = 'brick_white' as const;
   return {
     w: HW * 2, d: HD * 2, h: 5.6, ext, int: I, floor: 'floor_concrete', roof: 'roof_tin', roofType: 'gable',
@@ -37,7 +37,7 @@ export function worksWindingPlan(): Blueprint {
 /** The crusher house on the cliff's edge, the tallest of the works: the ore carts run in at its side over the bars of the hopper; a floor of boards round the jaws; out at the front to the stair down the cliff. */
 export function worksCrusherPlan(): Blueprint {
   const HW = 7, HD = 5, g = new Floor();
-  g.put('rack_wide', 6.45, -3.4, -Q).put('rack_wide', 6.45, -1.4, -Q).put('Barrel_01', -6.3, 4.4).put('Barrel_01', -5.6, 4.5).put('crate_big', -3.2, 4.3, 0.1).shelves(-6.5, 1.6, Q, [1, 2]).put('scrap_pile', -4.4, 3.4, 0.4).put('bb_workbench', 6.4, 1.6, 0)
+  g.put('rack_wide', 6.46, -3.9, -Q).put('rack_wide', 6.46, -0.5, -Q).put('Barrel_01', -6.3, 4.4).put('Barrel_01', -5.6, 4.5).put('crate_big', -3.2, 4.3, 0.1).shelves(-6.5, 1.6, Q, [1, 2]).put('scrap_pile', -4.4, 3.4, 0.4).put('bb_workbench', 6.4, 1.6, 0)
     .floor([5.0, 2.4], [-4.6, 1.8], [4.4, -1.0], [5.2, -3.6]);
   const ext = 'boards_red' as const, I = 'planks' as const;
   return {
@@ -53,7 +53,7 @@ export function worksCrusherPlan(): Blueprint {
 /** The washing plant under it: the settling tanks in a row (machines.ts), the walk between them, light from both long sides. */
 export function worksWashPlan(): Blueprint {
   const HW = 9, HD = 4.5, g = new Floor();
-  g.put('steel_locker', 8.6, -3.4, -Q).put('steel_locker', 8.6, -2.5, -Q).put('rack_small', 8.4, 0.4, -Q).top('steel_table', 6.2, -3.9, Q, 0.8, 2).put('Barrel_01', -8.4, 3.9).put('Barrel_01', -7.7, 4.0).put('wooden_military_crate', 4.2, -4.0, 0).put('crate_big', -8.3, 1.4, 0.08)
+  g.put('steel_locker', 8.6, -3.4, -Q).put('steel_locker', 8.6, -2.5, -Q).put('rack_small', 8.46, 1.4, -Q).top('steel_table', 6.2, -3.9, Q, 0.8, 2).put('Barrel_01', -8.4, 3.9).put('Barrel_01', -7.7, 4.0).put('wooden_military_crate', 4.2, -4.0, 0).put('crate_big', -8.3, 1.4, 0.08)
     .floor([7.4, 1.2], [-7.2, 0.4], [5.0, -2.6]);
   const ext = 'boards_red' as const, I = 'planks' as const;
   return {
@@ -68,8 +68,8 @@ export function worksWashPlan(): Blueprint {
 /** The mill on its bench over the river: the two long drums that ground the ore on their cradles, the sorting tables, windows over the water. In from the stair behind, out by the stair before. */
 export function worksMillPlan(): Blueprint {
   const HW = 9, HD = 4.5, g = new Floor();
-  g.top('steel_table', -7.2, 3.6, Q, 0.8, 2).put('steel_locker', 8.6, -3.4, -Q).put('steel_locker', 8.6, -2.5, -Q).put('rack_wide', 8.45, 0.2, -Q).put('Barrel_01', -8.4, 0.4).put('Barrel_01', -8.35, -0.4).put('wooden_military_crate', 6.2, -4.0, 0)
-    .put('crate_big', -5.6, -3.95, 0.08).put('portable_generator', 5.4, 3.7, 0.2).put('gun_rack', 3.4, -4.22, 0).floor([7.2, -2.2], [-6.8, 1.6], [0.2, 0.2], [6.8, 2.0]);
+  g.top('steel_table', -7.2, 3.6, Q, 0.8, 2).put('steel_locker', 8.6, -3.4, -Q).put('steel_locker', 8.6, -2.5, -Q).put('rack_wide', 8.46, 1.1, -Q).put('Barrel_01', -8.4, 0.4).put('Barrel_01', -8.35, -0.4).put('wooden_military_crate', 6.2, -4.0, 0)
+    .put('crate_big', -5.6, -3.95, 0.08).put('portable_generator', 5.4, 3.7, 0.2).put('gun_rack', 3.4, -3.97, 0).floor([7.2, -2.2], [-6.8, 1.6], [0.2, 0.2], [6.8, 2.0]);
   const ext = 'boards_red' as const, I = 'planks' as const;
   return {
     w: HW * 2, d: HD * 2, h: 4.4, ext, int: I, floor: 'floor_concrete', roof: 'roof_tin', roofType: 'gable', dress: { trim: 'trim_white' },
@@ -105,7 +105,7 @@ export function worksBinsPlan(): Blueprint {
 /** The garage at the truck stop: three bays open to the yard, the pit in the middle one, the dispatcher's room at the end with its own door. */
 export function worksGaragePlan(): Blueprint {
   const HW = 8.5, HD = 4.5, g = new Floor();
-  g.put('bb_workbench', -8.0, -1.4, 0).put('bb_workbench', -8.0, -3.2, 0).put('rack_wide', -5.6, -4.1, 0).put('rack_wide', -3.2, -4.1, 0).put('old_tyre', -1.6, -3.9, 0.2).put('old_tyre', -0.9, -3.8, 1.2).put('Barrel_01', 0.6, -4.0).put('Barrel_01', 1.3, -4.05).shelves(3.4, -4.15, 0, [1, 2])
+  g.put('bb_workbench', -8.0, -1.4, 0).put('bb_workbench', -8.0, -3.2, 0).put('rack_wide', -5.5, -3.96, 0).put('rack_wide', -3.2, -3.96, 0).put('old_tyre', -1.6, -3.9, 0.2).put('old_tyre', -0.9, -3.8, 1.2).put('Barrel_01', 0.6, -4.0).put('Barrel_01', 1.3, -4.05).shelves(3.4, -4.15, 0, [1, 2])
     .put('portable_generator', -7.8, 2.6, Q).put('metal_jerrycan_green', 2.6, -3.9, 0.4).floor([-5.4, 0.4], [2.6, -1.4], [-2.2, 1.6]);
   g.top('metal_office_desk', 7.4, -1.6, -Q, 0.8).put('SchoolChair_01', 8.05, -1.6, -Q).bed(6.0, -2.9, 0).put('steel_locker', 8.1, 1.2, -Q).put('wood_stove', 5.6, 3.9, PI).floor([6.6, 1.0]);
   // the shop as the last shift left it: an engine off its truck under the hoist, the gas, the tools, tyres at every pier.
@@ -136,7 +136,7 @@ export function worksOfficePlan(): Blueprint {
   const HW = 6, HD = 3.5, g = new Floor();
   g.shelves(-5.45, 0.0, Q).shelves(-5.45, 1.4, Q).put('steel_locker', -3.4, -2.95, 0).put('steel_locker', -2.5, -2.95, 0).put('steel_locker', -4.3, -2.95, 0).put('painted_wooden_bench', -0.6, 3.0, PI).floor([-4.2, -1.2], [-0.8, 0.4]);
   g.top('metal_office_desk', 3.6, 1.0, PI, 0.8).put('SchoolChair_01', 3.6, 1.8, PI + 0.2).case('wooden_bookshelf_worn', 5.55, 2.2, -Q, [0.67, 1.28]).put('vintage_radio_transceiver', 4.2, 1.05, PI, 0.8).put('wood_stove', 1.5, 2.95, PI).floor([2.4, 2.4]);
-  g.put('gun_rack', 3.0, -3.22, 0).put('wooden_military_crate', 5.2, -2.6, Q).put('old_military_crate', 5.2, -1.2, Q).top('steel_table', 1.7, -2.4, 0, 0.8).floor([3.6, -1.8]);
+  g.put('gun_rack', 3.35, -2.97, 0).put('wooden_military_crate', 5.2, -2.6, Q).put('old_military_crate', 5.2, -1.2, Q).top('steel_table', 1.7, -2.4, 0, 0.8).floor([3.6, -1.8]);
   const ext = 'plaster_green' as const, I = 'office_wall' as const;
   return {
     w: HW * 2, d: HD * 2, h: 3.0, ext, int: I, floor: 'floor_lino', roof: 'roof_shifer', roofType: 'gable', dress: { plinth: { h: 0.5, key: 'plinth' }, trim: 'trim_white', dado: { office_wall: 'office_dado' } },

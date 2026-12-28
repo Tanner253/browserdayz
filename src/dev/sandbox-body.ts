@@ -23,7 +23,7 @@ import { ItemModels } from '../game/loot';
 import { inUse } from '../game/in-fist';
 import { lookFor } from '../game/look';
 import { Weapons } from '../game/weapons';
-import { CLOTHES, ITEMS } from '../sim/items';
+import { CLOTHES, ITEMS, magFits } from '../sim/items';
 import { sortWorn } from '../game/survivors';
 import { CRAWL, CROUCH_RUN, HANDS_FREE, AIM_SLOW, STANDS_OVER } from '../game/player';
 import type { Atmosphere } from '../world/atmosphere';
@@ -112,7 +112,15 @@ export async function stageBodies(o: Stage) {
   if (weapons) await weapons.needAll();
   const held = (id: string) => {
     // (&mods=rifle_wrap,pu_scope: fitted to every gun held, where it fits)
-    const mods = (q.get('mods') ?? '').split(',').filter((m) => ITEMS[m]?.attach?.fits.includes(id));
+    // (&mods=all: one of every place it has, and its long magazine where there is one. It has its own magazine in it always, as it is seen in a game)
+    const taken = new Set<string>(), all = q.get('mods') === 'all', fits = Object.keys(ITEMS).filter((m) => magFits(m, id));
+    const mods = (all ? Object.keys(ITEMS) : (q.get('mods') ?? '').split(',')).filter((m) => {
+      const at = ITEMS[m]?.attach;
+      if (!at?.fits.includes(id) || taken.has(at.slot) || ITEMS[m].mag) return false;
+      return !!taken.add(at.slot);
+    });
+    const mag = q.get('mags') === 'long' ? fits.sort((a, b) => (ITEMS[a].mag?.capacity ?? 0) - (ITEMS[b].mag?.capacity ?? 0)).at(-1) : ITEMS[id]?.weapon?.mag;
+    if (mag && q.get('mags') !== 'none') mods.push(mag);
     const def = ITEMS[id], obj = weapons!.worldModel(id, mods), grips = weapons!.gripsOf(id, mods);
     if (!obj || !grips) return null;
     if (def?.weapon) return { obj, grips, kind: def.weapon.akimbo ? ('pistol' as const) : def.weapon.kind };

@@ -111,7 +111,7 @@ export function houseBankPlan(): Blueprint {
 /** Its neighbour, wider and lower: a cart shed with an open mouth below, rooms above across it, the stair at its other end. */
 export function houseBankCartPlan(): Blueprint {
   const HW = 5, HD = 3.6, g = new Floor(), u = new Floor();
-  g.put('crate_big', 0.4, 2.7, 0.1).put('crate_big', 1.6, 2.75, -0.1).put('Barrel_01', 4.2, 2.8).put('Barrel_01', 3.5, 2.95).put('old_tyre', 4.3, -0.4, 0.2).put('rack_wide', 2.6, -3.1, 0).put('firewood', -1.2, 2.8, 0.5).floor([2.2, 0.8], [-0.8, 0.2]);
+  g.put('crate_big', 0.4, 2.7, 0.1).put('crate_big', 1.6, 2.75, -0.1).put('Barrel_01', 4.2, 2.8).put('Barrel_01', 3.5, 2.95).put('old_tyre', 4.3, -0.4, 0.2).put('rack_wide', 1.26, -3.4, -Q).put('firewood', -1.2, 2.8, 0.5).floor([2.2, 0.8], [-0.8, 0.2]);
   u.bed(4.2, -2.3, 0).top('painted_wooden_cabinet', 2.5, -3.05, 0, 1.2).put('sofa_02', 4.35, 1.6, -Q).case('wooden_bookshelf_worn', 1.6, 3.2, PI, [0.67, 1.28]).floor([2.6, 0.4]);
   u.top('WoodenTable_01', -1.2, -2.3, 0, 0.57).put('painted_wooden_chair_01', -1.9, -2.2, Q).top('electric_stove', 0.4, -3.15, 0, 0.88).put('painted_wooden_bench', -1.6, 3.2, PI).floor([-1.0, 0.8]);
   const S = 'brick_rough' as const, P = 'planks_ext' as const;
@@ -135,7 +135,7 @@ export function houseBankCartPlan(): Blueprint {
 /** The company shop: a tall front of boards with its name across it, the counter and its shelves, the store room and the keeper's own behind. */
 export function merchantMinePlan(): Blueprint {
   const HW = 6, HD = 4, K = -0.9, g = new Floor();
-  g.put('rack_wide', -5.0, 0.6, Q).put('rack_wide', -5.0, 2.7, Q).case('Shelf_01', -3.2, K + 0.45, 0, [0.66, 1.22, 1.75]).case('Shelf_01', -1.7, K + 0.45, 0, [0.66, 1.22, 1.75]).case('Shelf_01', -0.2, K + 0.45, 0, [0.66, 1.22, 1.75])
+  g.put('rack_wide', -5.46, 0.6, Q).put('rack_wide', -5.46, 2.7, Q).case('Shelf_01', -3.2, K + 0.45, 0, [0.66, 1.22, 1.75]).case('Shelf_01', -1.7, K + 0.45, 0, [0.66, 1.22, 1.75]).case('Shelf_01', -0.2, K + 0.45, 0, [0.66, 1.22, 1.75])
     .put('wooden_crate_01', 2.0, 3.3, 0.2).put('barrel_03', 5.4, 3.3, 0).put('barrel_03', 4.8, 3.45, 0.4).put('painted_wooden_bench', 3.4, K + 0.5, 0).floor([1.0, 2.2], [4.0, 1.2]);
   g.shelves(-5.45, -2.6, Q).put('wooden_military_crate', -3.0, -3.4, 0).put('crate_big', -1.6, -3.2, 0.1).put('Barrel_01', -0.5, -3.4).floor([-2.6, -1.8]);
   g.bed(5.35, -2.9, 0).put('wood_stove', 1.2, -3.55, 0).top('WoodenTable_01', 3.0, -2.6, 0, 0.57).put('painted_wooden_chair_01', 2.6, -1.8, PI).floor([4.2, -1.6]);
@@ -164,8 +164,8 @@ export function clubMinePlan(): Blueprint {
   const HW = 8, HD = 5, F = -4.2, S = 5.0, g = new Floor();
   // (long along x, as a gable runs: the foyer at its left end, the stage at its right)
   for (const x of [-2.6, -1.2, 0.2, 1.6, 3.0]) for (const z of [-2.9, -1.7, 1.7, 2.9]) if (!(x === 1.6 && z === 1.7) && !(x === -2.6 && z === -2.9)) g.put('painted_wooden_bench', x, z, -Q + ((x * 7 + z * 3) % 3) * 0.05);
-  g.put('painted_wooden_bench', 1.9, 0.5, 0.7).put('scandinavian_masonry_heater', -3.7, -4.35, 0).put('rack_wide', 3.6, 4.45, PI).floor([-0.4, 0.2], [2.2, -0.4], [4.2, 3.6]);
-  g.put('gun_rack', 6.6, -4.5, 0).put('wooden_military_crate', 7.2, 3.6, Q).put('crate_big', 6.4, 4.3, 0.1).top('steel_table', 6.4, 0, 0, 1.4).floor([7.0, -2.0]);
+  g.put('painted_wooden_bench', 1.9, 0.5, 0.7).put('scandinavian_masonry_heater', -3.7, -4.35, 0).put('rack_wide', 2.2, 4.45, PI).floor([-0.4, 0.2], [2.2, -0.4], [4.2, 3.6]);
+  g.put('gun_rack', 5.9, -4.5, 0).put('wooden_military_crate', 7.2, 3.6, Q).put('crate_big', 6.4, 4.3, 0.1).top('steel_table', 6.4, 0, 0, 1.4).floor([7.0, -2.0]);
   g.top('metal_office_desk', -6.6, 3.4, PI, 0.8).put('SchoolChair_01', -6.6, 4.3, PI).case('Shelf_01', -7.55, 2.4, Q, [0.66, 1.22]).put('steel_locker', -4.8, 4.5, PI).floor([-5.4, 2.6]);
   g.case('wooden_bookshelf_worn', -7.5, -3.6, Q, [0.67, 1.28]).case('wooden_bookshelf_worn', -7.5, -2.5, Q, [0.67, 1.28]).top('WoodenTable_01', -5.6, -3.4, 0, 0.57).put('painted_wooden_chair_01', -5.2, -2.7, PI).floor([-6.4, -2.2]);
   const ext = 'plaster_yellow' as const, I = 'int_painted' as const;
@@ -285,7 +285,7 @@ export function officeMinePlan(): Blueprint {
   const HW = 5.5, HD = 4, g = new Floor(), u = new Floor();
   g.put('painted_wooden_bench', -4.8, 2.4, Q).case('Shelf_01', -4.9, -2.2, Q, [0.66, 1.22, 1.75]).case('Shelf_01', -4.9, -0.8, Q, [0.66, 1.22, 1.75]).top('metal_office_desk', -2.0, -2.6, 0, 0.8).put('SchoolChair_01', -2.0, -3.3, 0).put('steel_locker', 0.4, -3.5, 0)
     .put('steel_locker', 1.3, -3.5, 0).put('painted_wooden_bench', 2.4, 3.45, PI).floor([-1.4, 1.8], [-3.2, -1.2], [2.6, 0.6]);
-  u.top('metal_office_desk', -3.2, -0.6, Q, 0.8).put('SchoolChair_01', -4.1, -0.6, Q).case('wooden_bookshelf_worn', -1.8, -3.6, 0, [0.67, 1.28]).case('wooden_bookshelf_worn', -0.6, -3.6, 0, [0.67, 1.28]).put('gun_rack', -4.0, -3.72, 0).put('sofa_02', -4.0, 3.2, PI).floor([-1.6, 1.4]);
+  u.top('metal_office_desk', -3.2, -0.6, Q, 0.8).put('SchoolChair_01', -4.1, -0.6, Q).case('wooden_bookshelf_worn', -1.8, -3.6, 0, [0.67, 1.28]).case('wooden_bookshelf_worn', -0.6, -3.6, 0, [0.67, 1.28]).put('gun_rack', -4.2, -3.47, 0).put('sofa_02', -4.0, 3.2, PI).floor([-1.6, 1.4]);
   u.bed(1.9, 2.4, 0).put('steel_locker', 0.6, 3.5, PI).put('vintage_radio_transceiver', 1.8, -3.4, 0, 0.72).put('WoodenTable_01', 1.8, -3.35, 0).floor([1.8, 0.2]);
   const S = 'brick_white' as const, P = 'plaster_green' as const, I = 'office_wall' as const;
   return {

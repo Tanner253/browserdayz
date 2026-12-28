@@ -121,7 +121,7 @@ export function blockPlan(o: BlockOf): Blueprint {
           walls.push(across(z0 + 3.9, x0, x1, [door(...on(0.6, 1.5))], 'office_wall', 'int_plaster'));
           along(f, { x0, x1, z0: z0 + 4.0, z1 }, [[fw, z0 + 4.2, z1 - 0.2], ['n', ...on(1.8, o.section / 2 - 2)]], ['steel_frame_shelves_01', 'steel_frame_shelves_01', 'steel_frame_shelves_01', 'steel_frame_shelves_01', 'steel_frame_shelves_01'], id, 70);
           f.top('lab_counter', hall + s * 2.4, z0 + 6.4, 0, 0.9, 1).floor([hall + s * 1.2, z1 - 1.8]);
-          along(f, { x0, x1, z0, z1: z0 + 3.8 }, [['n', x0 + 0.1, x1 - 0.1, true], [hwall, z0 + 0.1, z0 + 2.2], [fw, z0 + 0.2, z0 + 3.4]], ['cardboard_box_01', 'crate_big', 'steel_frame_shelves_01', 'rack_wide', 'cardboard_box_01'], id + 3, 60);
+          along(f, { x0, x1, z0, z1: z0 + 3.8 }, [['n', x0 + 0.1, x1 - 0.1, true], [hwall, z0 + 0.6, z0 + 2.7], [fw, z0 + 0.2, z0 + 3.4]], ['cardboard_box_01', 'crate_big', 'steel_frame_shelves_01', 'rack_wide', 'cardboard_box_01'], id + 3, 60);
         }
       }
       // (a flat's way in on each side of the passage; the foot of the stair left clear)

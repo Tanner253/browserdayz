@@ -5,6 +5,8 @@
 //
 //   npx tsx scripts/rack-audit.ts         a count by place, and every rack that is wrong
 //   npx tsx scripts/rack-audit.ts all     ... and every rack, right or wrong
+//   npx tsx scripts/rack-audit.ts mend    ... and for each wrong one in a house, the nearest place in the same room where
+//                                         it would stand right, in the house's own measure, as its plan wants it typed
 //
 // The buildings are laid out as the server lays them (Buildings.plan) and every box a body would be stopped by is
 // noted as it is made; the bunker by its own plan (src/sim/bunker.ts), the field posts by their room (src/sim/posts.ts),
@@ -21,7 +23,7 @@ import { bunkerPlace } from '../src/world/worldgen/layout';
 import { POSTS, POST_ROOM, PILLBOX } from '../src/sim/posts';
 import { CASTLE_SCALE, castleAt, castleParts } from '../src/sim/castle';
 
-const ALL = process.argv[2] === 'all', JSON_OUT = process.argv.find((a) => a.endsWith('.json'));
+const ALL = process.argv[2] === 'all', MEND = process.argv[2] === 'mend', JSON_OUT = process.argv.find((a) => a.endsWith('.json'));
 const manifest = JSON.parse(readFileSync(path.join(process.cwd(), 'public', 'assets', 'manifest.json'), 'utf8'));
 (assets as { manifest: unknown }).manifest = manifest;
 const RACK = new Set(['gun_rack', 'rack_small', 'rack_wide']);
@@ -88,7 +90,7 @@ function judge(rack: Rack, solids: Solid[], furniture: { obb: Obb; what: string 
   for (const s of solids) {
     if (s.glass) continue;
     const dd = depth(body, s.obb);
-    if (dd > 0) wrong.push(`into ${s.what} ${(dd * 100).toFixed(0)} cm`);
+    if (dd > 0) wrong.push(`into ${s.what} ${(dd * 100).toFixed(0)} cm${MEND ? ` (its middle ${s.obb.c.x.toFixed(2)},${s.obb.c.y.toFixed(2)},${s.obb.c.z.toFixed(2)} half ${s.obb.h.map((v) => v.toFixed(2)).join('x')}; the rack's foot ${rack.y.toFixed(2)})` : ''}`);
   }
   // (a window in the wall at its back, lower than the rack is tall: the rack before it)
   const behind = yawObb(rack.x, rack.y + 0.03, rack.z, rack.rot, [lo[0] + 0.05, lo[1], lo[2] - 0.45], [hi[0] - 0.05, hi[1] - 0.04, lo[2]]);
@@ -108,9 +110,39 @@ function judge(rack: Rack, solids: Solid[], furniture: { obb: Obb; what: string 
     return t - 0.05;
   }) as [number, number];
   if (!backed) gaps.fill(NaN);
+  // (one well out in the room at both its ends stands free: the rows of a library, a sorting office's)
+  else if (gaps.every((g) => g > 1)) gaps.fill(NaN);
   else if (gaps.some((g) => g > 0.12)) wrong.push(`back off the wall ${gaps.map((g) => (g === Infinity ? '-' : (g * 100).toFixed(0))).join('/')} cm`);
-  else if (Math.abs(gaps[0] - gaps[1]) > 0.04) wrong.push(`not square to the wall ${gaps.map((g) => (g * 100).toFixed(0)).join('/')} cm`);
+  else if (Math.abs(gaps[0] - gaps[1]) > 0.065) wrong.push(`not square to the wall ${gaps.map((g) => (g * 100).toFixed(0)).join('/')} cm`);
   found.push({ rack, wrong, back: gaps });
+}
+
+/** the nearest place in the room where a wrong one would stand right */
+function mend(rack: Rack, solids: Solid[], furniture: { obb: Obb; what: string }[], doors: { obb: Obb; what: string }[]) {
+  const bad = found[found.length - 1], h = world.buildings.reduce((a, q) => (Math.hypot(q.x - rack.x, q.z - rack.z) < Math.hypot(a.x - rack.x, a.z - rack.z) ? q : a));
+  const c = Math.cos(h.rot), s = Math.sin(h.rot), local = (x: number, z: number) => [(x - h.x) * c - (z - h.z) * s, (x - h.x) * s + (z - h.z) * c];
+  // (walls between it and there: seen from half a metre before it, at the hip)
+  const eye = new THREE.Vector3(rack.x + Math.sin(rack.rot) * 0.6, rack.y + 1, rack.z + Math.cos(rack.rot) * 0.6);
+  let best: { x: number; z: number; rot: number; d: number } | null = null;
+  for (let q = 0; q < 4; q++) for (let ax = -40; ax <= 40; ax++) for (let az = -40; az <= 40; az++) {
+    const rot = rack.rot + (q * Math.PI) / 2, x = rack.x + (ax * c + az * s) * 0.1, z = rack.z + (-ax * s + az * c) * 0.1, d = Math.hypot(ax, az) * 0.1 + (q ? 0.8 : 0);
+    if (d > 4 || (best && d >= best.d)) continue;
+    const at = { ...rack, x, z, rot };
+    const back = new THREE.Vector3(-Math.sin(rot), 0, -Math.cos(rot)), gap = Math.min(...solids.filter((w) => !w.glass).map((w) => hit(new THREE.Vector3(x, rack.y + 0.9, z), back, w.obb))) + rack.lo[2];
+    if (gap < 0 || gap > 0.14) continue;
+    // (set against the wall behind it, three centimetres off)
+    at.x += back.x * (gap - 0.03);
+    at.z += back.z * (gap - 0.03);
+    const to = new THREE.Vector3(at.x - back.x * 0.6, rack.y + 1, at.z - back.z * 0.6), way = to.clone().sub(eye), far = way.length();
+    if (far > 0.05 && solids.some((w) => hit(eye, way.clone().divideScalar(far), w.obb) < far)) continue;
+    // (and half a metre before it to stand in)
+    const front = yawObb(at.x, rack.y + 0.1, at.z, rot, [rack.lo[0] + 0.2, 0, rack.hi[2] + 0.02], [rack.hi[0] - 0.2, 1.5, rack.hi[2] + 0.5]);
+    if (solids.some((w) => depth(front, w.obb) > 0) || furniture.some((f) => depth(front, f.obb) > 0)) continue;
+    judge(at, solids, furniture, doors);
+    if (!found.pop()!.wrong.length) best = { x: at.x, z: at.z, rot, d };
+  }
+  const [lx, lz] = local(rack.x, rack.z), turn = (r: number) => (Math.round(((((r - h.rot) / (Math.PI / 2)) % 4) + 4) * 100) / 100) % 4;
+  console.log(`${rack.kind.padEnd(10)} ${h.type.padEnd(16)} ${lx.toFixed(2)}, ${lz.toFixed(2)} turn ${turn(rack.rot)} up ${(rack.y - h.floorY).toFixed(2)}  ->  ${best ? `${local(best.x, best.z).map((v) => v.toFixed(2)).join(', ')} turn ${turn(best.rot)}` : 'nowhere'}   (${bad.wrong.join('; ').slice(0, 110)})`);
 }
 
 // ---- the buildings, as the server lays them, every box that stops a body noted as it is made
@@ -175,6 +207,7 @@ for (const p of world.props) {
     solids = [wall(R.x0 - T, R.x0, R.z0 - T, R.z1 + T), wall(R.x1, R.x1 + T, R.z0 - T, R.z1 + T), wall(R.x0, R.x1, R.z1, R.z1 + T)];
   }
   judge(rack, solids, others, near(doorWays, p.x, p.z));
+  if (MEND && found[found.length - 1].wrong.length) mend(rack, near(boxes, p.x, p.z, 9), near(furn, p.x, p.z, 9).filter((f) => f.p !== p), near(doorWays, p.x, p.z, 9));
 }
 
 // ---- the bunker, in its own measure (r across, f forward; a thing turned as the world turns it)

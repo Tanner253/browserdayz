@@ -42,7 +42,8 @@ export function plantPlan(): Blueprint {
   for (const [x, z] of [[-10.5, 2.6], [-10.5, -1.6], [-3.5, -1.6], [3.5, -1.6], [10.5, 2.4], [10.5, -1.6]] as const) g.put(x > 0 && z > 0 ? 'bunker_machine' : 'works_lathe', x, z, x > 0 ? 0 : PI);
   // (the fitters' benches and racks under the gallery, where tools are kept)
   g.top('steel_table', -13.2, -7.9, Q, 0.8, 1).top('steel_table', -6.6, -7.9, Q, 0.8, 1).top('steel_table', 2.4, -7.9, Q, 0.8, 1).top('lab_counter', 7.6, -8.4, 0, 0.9, 1);
-  for (const x of [-16.6, -9.8, -0.6, 5.4]) g.put('rack_wide', x, -8.45, 0);
+  g.put('rack_wide', -14.0, -5.7, 0).put('rack_wide', -9.4, -6.54, PI);
+  for (const x of [-2.3, 5.4]) g.put('rack_wide', x, -8.45, 0);
   g.put('crate_big', -14.6, 6.4, 0.2).put('crate_big', -13.4, 6.7, 0).put('crate_big', -14.2, 6.6, 0.4, 1.0).put('Barrel_01', 7.2, 7.6).put('barrel_03', 8.0, 7.9).put('old_tyre', 15.8, 6.6, 0.3).put('steel_locker', X - 0.3, -4.6, -Q).put('steel_locker', X - 0.3, -3.4, -Q).put('metal_office_desk', 16.6, -6.6, 0);
   g.floor([-7.0, 0.8], [0.2, 3.6], [7.0, 1.0], [-16.0, 1.6], [14.6, 4.6], [-2.4, -6.0]);
   g.loot.push([-12, up + 0.02, -7.2], [-1, up + 0.02, -7.4], [11.6, up + 0.02, -7.2]);
@@ -211,7 +212,7 @@ export function busPlan(): Blueprint {
 /** the boat station: tickets and oars below, a glazed room over it that looks down the whole lake, with a balcony round two sides */
 export function boatPlan(): Blueprint {
   const HW = 6, HD = 4, X = HW - T, Z = HD - T, ext: MatKey = 'planks_blue', g = new Floor(), u = new Floor(), well = { x0: X - 2.7, x1: X, land: 0.35, far: -Z };
-  g.top('lab_counter', -3.6, 1.6, 0, 0.9, 1).put('Shelf_01', -X + 0.16, -1.4, Q).put('rack_wide', -3.8, -3.4, 0).put('old_tyre', -1.4, -3.2, 0.4).put('wooden_crate_01', 0.6, -3.3, 0.3).put('metal_jerrycan_green', 1.4, -3.4, 0.9).floor([-1.4, 0.4], [1.2, 2.6], [-4.4, -2.0]);
+  g.top('lab_counter', -3.6, 1.6, 0, 0.9, 1).put('Shelf_01', -X + 0.16, -1.4, Q).put('rack_wide', -5.46, -2.9, Q).put('old_tyre', -1.4, -3.2, 0.4).put('wooden_crate_01', 0.6, -3.3, 0.3).put('metal_jerrycan_green', 1.4, -3.4, 0.9).floor([-1.4, 0.4], [1.2, 2.6], [-4.4, -2.0]);
   u.top('WoodenTable_01', -3.2, 1.8, 0, 0.57).put('painted_wooden_chair_01', -3.0, 1.0, 0.2).put('bed_cot', -5.2, -2.4, 0).put('Shelf_01', -1.4, -3.65, 0).put('sofa_02', 0.4, -3.2, 0).floor([-2.4, 0], [1.6, 2.2]).put('GreenChair_01', 1.0, 2.5, PI + 0.4);
   const list: Fitting[] = [], y = -0.03;
   // (the balcony before the glass, on posts from the ground)

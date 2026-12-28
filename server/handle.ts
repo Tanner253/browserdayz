@@ -141,7 +141,9 @@ export function handle(c: Client, m: C2S) {
       bodyCheck(c, was, m.p, m.n);
       const w = typeof m.w === 'string' && ITEMS[m.w] ? m.w : null;
       c.w = w;
-      c.m = Array.isArray(m.m) ? m.m.filter((x) => typeof x === 'string').slice(0, 4) : [];
+      // (a place for everything a gun can have on it, and its magazine, which is told last: at four, a gun with a sight, a
+      // suppressor, a grip and a light was seen by everybody else with no magazine in it. Real parts only.)
+      c.m = Array.isArray(m.m) ? m.m.filter((x) => typeof x === 'string' && !!ITEMS[x]).slice(0, 8) : [];
       c.f = plating.held(c.inv, w, m.u);
       // (when their game says this was so, by its own clock: passed on as it is, for the others to space what they are shown by)
       c.n = typeof m.n === 'number' && Number.isFinite(m.n) ? Math.round(m.n) : undefined;

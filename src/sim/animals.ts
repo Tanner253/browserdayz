@@ -245,9 +245,10 @@ export const ANIMALS = {
    * across and more), a camp's (a cabin, a post, a farm: thirty and more) and a building or tower standing alone, for
    * a herd's middle (`home`) and the spots it feeds and lies up at (`spot`); where one stands or walks keeps off the
    * road only (it crosses where its way goes over; it flees past a town). A farm's cows are the one herd that lives
-   * among people.
+   * among people. (A town's was 400 and 250 until 2026-12-28: with Priozerny, Rudnogorsk and the villages off the
+   * grid built, four deer herds of six found no ground left to live on.)
    */
-  keepOff: { road: { home: 100, spot: 12, walk: 5 }, town: { home: 400, spot: 250 }, camp: { home: 250, spot: 150 }, house: { home: 150, spot: 100 } },
+  keepOff: { road: { home: 100, spot: 12, walk: 5 }, town: { home: 260, spot: 180 }, camp: { home: 250, spot: 150 }, house: { home: 150, spot: 100 } },
   /** how often the awake ones think, seconds */
   step: 0.2,
   /** what is heard of a person moving, metres (as a person hears: an animal's `hear` scales it): sprinting, jogging, walking, crouched */

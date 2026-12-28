@@ -84,7 +84,7 @@ export function hallPlan(w: number, d: number): Blueprint {
   u.room({ x0: V + 0.1, x1: hw - 0.2, z0: CF + 0.1, z1 }, ['bed_cot', 'bed_cot', 'steel_locker', 'bed_cot', 'wooden_military_crate', 'bed_cot', 'steel_locker', 'bed_cot'], 52, 100);
   u.along(-5.2, z0, CB - 0.1, [grille(z0 + 0.5, CB - 0.5, 0.15, 2.4)], 'office_wall', 'office_wall');
   u.room({ x0: -hw + 0.2, x1: -5.3, z0, z1: CB - 0.1 }, ['gun_rack', 'gun_rack', 'weapons_case', 'steel_locker', 'wooden_military_crate', 'weapons_case'], 53, 100);
-  u.rack('rack_wide', -4.0, z0 + 0.35, 0, [1, 2]);
+  u.rack('rack_wide', -2.14, -4.85, -Q, [1, 2]);
   u.along(7.7, z0, CB - 0.1, [door(-3.4, -2.5)], 'office_wall', 'office_wall');
   u.room({ x0: well.x1 + 0.2, x1: 7.6, z0, z1: CB - 0.1 }, ['metal_office_desk', 'filing_cabinet', 'sofa_02', 'wooden_bookshelf_worn'], 54, 100).room({ x0: 7.8, x1: hw - 0.2, z0, z1: CB - 0.1 }, ['bed_wood', 'steel_locker', 'painted_wooden_nightstand', 'weapons_case'], 55, 100);
   u.floor([0, 2.6], [-1.6, 4.6], [-9.6, 1.4], [-3.6, 4.6], [-7.6, -3.6], [-6.2, -2.6], [4.4, -3.4], [8.4, -3.6], [6.4, 3.2], [9.4, -0.6], [-9.7, -0.6]).lamp(H1, 0, 3).lamp(H1, -6.9, 3);

@@ -679,7 +679,9 @@ export class Doll {
       this.body.setGear((this.worn = items));
       if (late) this.body.wardrobe.setWorn(worn);
       this.livelyTill = performance.now() + LIVELY;
-    } catch {
+    } catch (e) {
+      // (said on a dev page: once the whole kit was missing from the figure and nothing told why)
+      if (import.meta.env.DEV) console.error('the figure is without its gear:', e);
       /* a model that will not come: the figure is without it */
     }
   }
