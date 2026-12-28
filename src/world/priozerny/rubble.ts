@@ -15,11 +15,13 @@ const W = 5.25, D = 7.5, F = 2.9, CELL = 0.7;
 /** how high the heap stands over the stump's floor, in the stump's own frame */
 export function heap(x: number, z: number): number {
   const out = Math.max(0, -W - x), before = Math.max(0, z - D), past = (v: number, a: number, b: number) => Math.max(0, a - v, v - b);
+  // (their edges waver and their feet fan out: with straight ones the south tongue was a swept ramp)
+  const bx = 0.5 * Math.sin(z * 0.9 + 0.6) + 0.3 * Math.sin(z * 2.1), bz = 0.55 * Math.sin(x * 0.8) + 0.3 * Math.sin(x * 1.9 + 2);
   // the west tongue to the third floor's torn wall, the ridge to the stump's top, the south tongue over the street
   // (each level with its floor for the last pace: a lip there stopped a body one time in four)
-  const west = 2 * F - 0.03 - 0.46 * Math.max(0, out - 0.9) - 0.95 * past(z, 1.0, 6.4) - (x > -W ? 9 : 0);
+  const west = 2 * F - 0.03 - 0.46 * Math.max(0, out - 0.9) - 0.9 * past(z + bz, 1.0 - 0.08 * out, 6.4 + 0.08 * out) - (x > -W ? 9 : 0);
   const ridge = 3 * F + 0.02 - 0.54 * Math.max(0, out - 0.9) - 1.15 * past(z, -5.6, -1.7) - (x > -W ? 9 : 0);
-  const south = 2 * F - 0.03 - 0.56 * Math.max(0, before - 0.9) - 1.3 * past(x, -4.7, -1.7) - (z < D ? 9 : 0);
+  const south = 2 * F - 0.03 - 0.56 * Math.max(0, before - 0.9) - 0.95 * past(x + bx, -4.7 - 0.12 * before, -1.7 + 0.12 * before) - (z < D ? 9 : 0);
   // (the two ways up it are trodden smoother than the rest: walked with a body, the south one stopped it half way)
   const off = Math.min(past(z, 3.0, 4.4) + (x > -W ? 9 : 0), past(x, -3.9, -2.5) + (z < D ? 9 : 0)), near = Math.min(1, (out + before) / 1.4) * (0.35 + 0.65 * Math.min(1, off / 1.5));
   const e = Math.max(west, ridge, south);
@@ -77,6 +79,13 @@ export function rubble(st: Stock, H: Height) {
     if (!p) continue;
     const s = 0.09 + 0.3 * die(k, 21) ** 2.2, key = die(k, 22);
     (key < 0.5 ? grey : key < 0.78 ? cast : brick).box(s * (1 + die(k, 23)), s * (0.35 + 0.4 * die(k, 24)), s * (0.7 + die(k, 25) * 0.7), m.clone().multiply(frame(p.x, p.y + s * 0.1, p.z, die(k, 26) * 6.28, p.pitch + (die(k, 27) - 0.5) * 1.1, p.tilt + (die(k, 28) - 0.5) * 1.1)));
+  }
+  // (the two ways up: nothing on them to be climbed over, but broken small, not swept)
+  for (let k = 0; k < 260; k++) {
+    const south = k % 2 > 0, u = die(k, 41), v = (die(k, 42) - 0.5) * 6.5, x = south ? -3.2 + v * (0.7 + 0.5 * u) : -W - 0.6 - u * 13.5, z = south ? D + 0.6 + u * 11 : 3.7 + v, h = heap(x, z);
+    if (h < land(x, z) + 0.04) continue;
+    const s = 0.05 + 0.13 * die(k, 43) ** 2;
+    (k % 5 < 2 ? grey : k % 5 < 4 ? cast : brick).box(s * (1 + die(k, 44)), s * (0.4 + 0.4 * die(k, 45)), s * (0.7 + die(k, 46) * 0.6), m.clone().multiply(frame(x, h + s * 0.15, z, die(k, 47) * 6.28, (die(k, 48) - 0.5) * 1.2, (die(k, 49) - 0.5) * 1.2)));
   }
   for (let k = 0; k < 44; k++) {
     const p = lie(k + 1000, true);
