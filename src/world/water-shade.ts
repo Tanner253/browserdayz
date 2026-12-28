@@ -103,34 +103,55 @@ export const BEHIND_GLSL = /* glsl */ `
   vec3 rayAt( vec2 uv ) { return uRay0 + uv.x * uRayX + uv.y * uRayY; }`;
 
 /**
- * The sea's surface as it moves, for the vertices and the points alike: swell, and breakers coming in along the shore's
- * own line (`here`: how deep, how far from the water's edge). How high (x), and what the breakers' white needs (y the
- * wave's own swell, -1 to 1; z how much of a breaker there is here).
+ * The sea's surface as it moves, for the vertices and the points alike: swell; low breakers coming in one behind another
+ * along the shore's own line, closer together and slower as it shoals (`here`: how deep, how far from the water's edge,
+ * the way out from it, shorter where it is sheltered); and the sheet of the last one running up the sand and back.
+ *
+ * What differs along a crest is read at the place itself. It was read at so many metres along the shore, reckoned from
+ * the map's middle by the shore's own way: 3,700 m off, every small turn of the shore slid it 70 m a metre, and the
+ * surf was thirty hard furrows (2026-12-27).
  */
-export const SURF = { apart: 17, pace: 4.2, high: 0.34, reach: 120, breaks: 46, swell: 0.32 };
+export const SURF = {
+  /** metres between two at the water's edge, and how much more for each metre out; seconds between two */
+  near: 8, more: 0.16, every: 4.9,
+  /** how high the highest stand, how far out they are felt, and from where they break */
+  high: 0.32, reach: 120, breaks: 50,
+  /** the open sea's swell; and how far up over the sea's level the sheet runs, least and most */
+  swell: 0.32, run: [0.035, 0.15],
+};
+/** where in its turn a breaker's crest is */
+const CREST = 0.35;
 export const SEA_GLSL = /* glsl */ `
-  // which breaker a point is under and how far through it, in turns; each its own line, none quite along the shore
-  float surfTurn( vec2 p, vec4 here, float t ) {
-    float bend = ( textureLod( uWaves, p * 0.0051, 0.0 ).b - 0.5 ) * 14.0;
-    float turn = ( here.g + bend + t * ${SURF.pace.toFixed(3)} ) / ${SURF.apart.toFixed(3)}, k = floor( turn ), through = sin( ( turn - k ) * 3.14159 );
-    return turn + ( textureLod( uWaves, p * 0.0067 + k * vec2( 0.37, 0.61 ), 0.0 ).b - 0.5 ) * ${(11 / SURF.apart).toFixed(3)} * through * through;
+  // which breaker a point is under and how far through it, in turns (x), each its own line and none quite along the
+  // shore; and the same at the water's edge (y)
+  vec2 surfTurn( vec2 p, float g, float t ) {
+    float edge = ( textureLod( uWaves, p * 0.0051, 0.0 ).b - 0.5 ) * 1.3 + t / ${SURF.every.toFixed(2)};
+    float turn = edge + log( 1.0 + g * ${(SURF.more / SURF.near).toFixed(5)} ) / ${SURF.more.toFixed(3)}, k = floor( turn ), through = sin( ( turn - k ) * 3.14159 );
+    return vec2( turn + ( textureLod( uWaves, p * 0.0067 + k * vec2( 0.37, 0.61 ), 0.0 ).b - 0.5 ) * 0.7 * through * through, edge );
   }
-  // how much of it stands at this place along its length: a third of a crest does not break at all
-  float surfLine( vec2 p, vec4 here, float turn ) {
-    return 0.12 + 1.05 * smoothstep( 0.34, 0.7, textureLod( uWaves, vec2( dot( p, vec2( -here.a, here.b ) ) * 0.0105 + floor( turn ) * 0.37, 0.13 + floor( turn ) * 0.21 ), 0.0 ).b );
+  // The breaker there: how high the water stands, how that rises with the way out, how far past its crest (turns: under
+  // 0 is its face), and how much of a wave it is at this place along its length. No narrower than what looks at it can
+  // hold: \`blur\` turns to a point of the screen, \`least\` to the squares it is laid in. Wider, it is lower.
+  vec4 surfAt( vec2 p, vec4 here, float turn, float blur, float least ) {
+    float k = floor( turn ), past = turn - k - ${CREST}, g = here.g;
+    float line = smoothstep( 0.32, 0.7, textureLod( uWaves, p * 0.0085 + k * vec2( 0.61, 0.23 ), 0.0 ).b );
+    float high = min( ${SURF.high.toFixed(3)} * ( 0.3 + 0.7 * line ) * ( 1.0 - 0.45 * smoothstep( 18.0, 60.0, g ) ), 0.02 + 0.45 * max( here.r, 0.0 ) );
+    high *= ( 1.0 - smoothstep( ${(SURF.reach * 0.5).toFixed(1)}, ${SURF.reach.toFixed(1)}, g ) ) * min( length( here.ba ), 1.0 ) * smoothstep( 0.0, 5.0, g );
+    vec2 is = vec2( mix( 0.1, 0.24, smoothstep( 10.0, 60.0, g ) ), 0.28 ), w = sqrt( max( is, vec2( least ) ) * max( is, vec2( least ) ) + blur * blur );
+    float wide = past < 0.0 ? w.x : w.y, e = exp( -past * past / ( wide * wide ) );
+    high *= ( is.x + is.y ) / ( w.x + w.y );
+    return vec4( high * ( e - 0.3 ), high * e * -2.0 * past / ( wide * wide * ( ${SURF.near.toFixed(1)} + ${SURF.more.toFixed(3)} * g ) ), past, line );
   }
-  vec3 seaMoves( vec2 p, vec4 here, float t ) {
-    float turn = surfTurn( p, here, t ), phase = turn * 6.28319;
-    float inSurf = 1.0 - smoothstep( ${(SURF.reach * 0.5).toFixed(1)}, ${SURF.reach.toFixed(1)}, here.g );
-    // (a wave's shape: a steep front and a long back; taller as it feels the ground, lower as it spills)
-    float s = sin( phase + 0.45 * sin( phase ) );
-    float grow = ( 0.45 + 0.55 * smoothstep( ${SURF.breaks.toFixed(1)}, 14.0, here.g ) ) * ( 0.32 + 0.68 * smoothstep( 0.0, 9.0, here.g ) );
-    float line = surfLine( p, here, turn );
-    vec2 q = p * 0.0093 - vec2( t * 0.055, t * 0.01 );
-    float swell = ( textureLod( uWaves, q, 0.0 ).b - 0.5 ) * 2.0;
-    float high = s * ${SURF.high.toFixed(3)} * grow * line * inSurf + swell * ${SURF.swell.toFixed(3)} * smoothstep( 0.0, 40.0, here.g );
-    return vec3( high, s, inSurf * grow * line );
-  }`;
+  // The sheet running up the sand: how high it stands now, how high this one ran, and how lately (1: it is still there,
+  // 0: long sunk in); and whether it is on its way up. One level along any few metres of beach, so that it has one edge.
+  vec4 surfRun( vec2 p, float edge ) {
+    float u = edge - ${(CREST - 0.05).toFixed(2)}, k = floor( u );
+    u -= k;
+    float most = mix( ${SURF.run[0].toFixed(3)}, ${SURF.run[1].toFixed(3)}, smoothstep( 0.2, 0.8, textureLod( uWaves, p * 0.0043 + k * vec2( 0.29, 0.53 ), 0.0 ).b ) );
+    return vec4( most * ( u < 0.32 ? sin( u * 4.9087 ) : 1.0 - smoothstep( 0.32, 1.0, u ) ), most, 1.0 - smoothstep( 0.45, 1.0, u ), smoothstep( 0.0, 0.05, u ) * ( 1.0 - smoothstep( 0.22, 0.4, u ) ) );
+  }
+  vec2 swellAt( vec2 p, float t ) { return p * 0.0093 - vec2( t * 0.055, t * 0.01 ); }
+  float swellOf( float g ) { return ${(SURF.swell * 2).toFixed(3)} * smoothstep( 0.0, 40.0, g ); }`;
 
 export const WATER_PARS = /* glsl */ `
   uniform sampler2D uWaves;
@@ -304,8 +325,10 @@ export const WATER_MAIN = /* glsl */ `
     // (looked down into it mirrors a fortieth: the bank is not walked to for that)
     float worth = smoothstep( 0.035, 0.06, F );
     if ( uGrab > 0.5 && worth > 0.0 ) {
-      // (far off a wave is thinner than a point of the screen, and the far bank came up in hard dashes: calmer there)
-      vec3 calm = normalize( mix( R, vec3( -V.x, abs( V.y ) + 0.004, -V.z ), 0.6 * smoothstep( 18.0, 80.0, dist ) ) );
+      // (a point of the screen lies long over far water, as long as the eye is low: many waves in it, one of them drawn,
+      // and the far bank came up in hard dashes. So by that length: its waves flattened, and what is met drawn out.)
+      float laid = dist * uPix / max( V.y, 0.006 );
+      vec3 calm = normalize( mix( R, vec3( -V.x, abs( V.y ) + 0.004, -V.z ), 0.95 * smoothstep( 0.08, 0.9, laid ) ) );
       vec4 seen = mirrored( vSea + vec3( 0.0, 0.02, 0.0 ), calm, dist );
       sky = mix( sky, seen.rgb, seen.a * worth );
     }
@@ -320,11 +343,19 @@ export const WATER_MAIN = /* glsl */ `
   float FH = 0.0204 + 0.9796 * pow( 1.0 - max( dot( H, V ), 0.0 ), 5.0 );
   vec3 spark = uSun * min( D * FH / ( 4.0 * max( NoV, 0.12 ) ), 14.0 ) * step( 0.0, uSunDir.y ) * ( 1.0 - still );
 
+  #ifdef WATER_SEA
+    // (a hand's breadth of water over sand mirrors no more than the shining sand it has just left: no line between them)
+    touch *= mix( 0.5, 1.0, smoothstep( 0.0, 0.3, thick ) );
+  #endif
   F *= touch;
   vec3 col = body * ( 1.0 - F ) + sky * F + spark * touch;
   clear *= 1.0 - F;
   // (its first hand's breadth as dark as the wet ground it runs up to, or its edge is a line)
-  clear *= mix( mix( uWet.y, 1.0, 0.25 ), 1.0, smoothstep( 0.0, 0.28, thick ) );
+  #ifdef WATER_SEA
+    clear *= mix( uWet.y, 0.86, smoothstep( 0.0, 0.5, thick ) );
+  #else
+    clear *= mix( mix( uWet.y, 1.0, 0.25 ), 1.0, smoothstep( 0.0, 0.28, thick ) );
+  #endif
   vec3 froth = vec3( 0.72, 0.78, 0.76 ) * ( fogColor * 1.0 + uSun * max( uSunDir.y, 0.0 ) * 0.3 ) * ( 1.0 - 0.75 * still );
   col = mix( col, froth, foam );
   clear *= 1.0 - foam;
@@ -353,7 +384,9 @@ export const WATER_MAIN = /* glsl */ `
 /**
  * The wet ground just over a water's edge: the water's own shape drawn once more, only where the ground stands before it,
  * and the ground there darkened by how little it is above the water, up to `uWet.x` metres (its edge broken, as damp
- * is). What stands in the water is wet as far up. Told by the picture behind, so nothing without it.
+ * is). What stands in the water is wet as far up. Told by the picture behind, so nothing without it. By the sea (`moves`)
+ * it is told by the still sea, whatever the wave: dark where the sheets run, and shining with the sky where the last one
+ * has just drawn back, until it has sunk in.
  */
 export function wetMaterial(uniforms: Record<string, THREE.IUniform>, defines: Record<string, string>, vertexShader: string, moves: boolean) {
   return new THREE.ShaderMaterial({
@@ -361,11 +394,10 @@ export function wetMaterial(uniforms: Record<string, THREE.IUniform>, defines: R
     defines: { ...defines, WATER_WET: '' },
     vertexShader,
     fragmentShader: /* glsl */ `
-      uniform sampler2D uWaves;
-      uniform vec3 uWet;
-      uniform float uTime;
-      varying vec3 vSea;
-      ${BEHIND_GLSL}
+      ${WATER_PARS}
+      #ifdef WATER_SEA
+        varying vec4 vRun;
+      #endif
       void main() {
         if ( uGrab < 0.5 ) discard;
         vec2 uv = gl_FragCoord.xy * uScreen.xy;
@@ -375,12 +407,27 @@ export function wetMaterial(uniforms: Record<string, THREE.IUniform>, defines: R
         float up = G.y - vSea.y, n = texture2D( uWaves, G.xz * 0.29 ).b * 0.6 + texture2D( uWaves, G.xz * 0.07 ).b * 0.7;
         if ( up < -0.05 || up > uWet.x * 1.6 ) discard;
         // (the plane met far past the ground that hides it is another shore's)
-        float damp = ( 1.0 - smoothstep( 0.0, uWet.x * ( 0.55 + n * 0.75 ), up ) ) * ( 1.0 - smoothstep( ${moves ? '200.0, 280.0' : '45.0, 70.0'}, far ) );
-        gl_FragColor = vec4( mix( vec3( 1.0 ), vec3( uWet.y ) * vec3( 0.97, 1.0, 1.02 ), damp ), 1.0 );
+        float near = 1.0 - smoothstep( ${moves ? '200.0, 280.0' : '45.0, 70.0'}, far );
+        #ifdef WATER_SEA
+          up += vRun.x;
+          float damp = ( 1.0 - smoothstep( 0.0, uWet.x * ( 0.35 + n * 0.5 ), up - 0.05 ) ) * near;
+          vec3 V = normalize( cameraPosition - G );
+          float film = ( 1.0 - smoothstep( vRun.y * 0.7, vRun.y + 0.012, up + ( n - 0.65 ) * 0.03 ) ) * vRun.z * near;
+          vec2 s = ( texture2D( uWaves, G.xz * 0.83 ).rg * 2.0 - 1.0 ) * 0.02;
+          vec3 R = reflect( -V, normalize( vec3( s.x, 1.0, s.y ) ) );
+          R.y = abs( R.y ) + 0.004;
+          float F = 0.0204 + 0.9796 * pow( 1.0 - max( V.y, 0.03 ), 5.0 );
+          gl_FragColor = vec4( skyIn( normalize( R ), 0.12 ) * F * film * 0.55, mix( 1.0, uWet.y, damp ) * ( 1.0 - F * film * 0.55 ) );
+        #else
+          float damp = ( 1.0 - smoothstep( 0.0, uWet.x * ( 0.55 + n * 0.75 ), up ) ) * near;
+          gl_FragColor = vec4( mix( vec3( 1.0 ), vec3( uWet.y ) * vec3( 0.97, 1.0, 1.02 ), damp ), 1.0 );
+        #endif
       }`,
     transparent: true,
-    blending: THREE.MultiplyBlending,
-    premultipliedAlpha: true,
+    // (the sea's: what is there by what is left of its light, and the sky's shine on it)
+    ...(moves
+      ? { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }
+      : { blending: THREE.MultiplyBlending, premultipliedAlpha: true }),
     depthWrite: false,
     depthFunc: THREE.GreaterDepth,
     fog: false,

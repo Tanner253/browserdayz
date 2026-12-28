@@ -99,7 +99,8 @@ export function waveMap(res = 256, seed = 20261016, count = 40) {
   // (the whole's slope, as a share of the steepest point: what the picture's 127 is worth once the sea scales it)
   let sum = 0;
   for (let p = 0; p < res * res; p++) sum += sx[p] * sx[p] + sz[p] * sz[p];
-  return { data, res, slope: most, rms: Math.sqrt(sum / (res * res)) };
+  // (`rise`: how much the height, 0 to 1, rises over the picture's width where its slope is written as the steepest)
+  return { data, res, slope: most, rise: (2 * Math.PI * most) / (hi - lo), rms: Math.sqrt(sum / (res * res)) };
 }
 
 /**
@@ -183,47 +184,75 @@ export const SHORE_REACH = 400;
  * shore there (a unit x, z; nothing where there is no shore in reach): what the breakers are laid along, so that they
  * come in parallel to whatever beach there is, a set distance apart however steep it is. Two passes over the grid,
  * each point taking the nearest of its neighbours' distances and the step to them (a few milliseconds for a strip).
+ * The first step is to where the ground comes up through the water between two points, or the line was a stair of
+ * them. The way out is a unit long before the open sea and shorter the more sheltered the water is (a pool behind a bar
+ * has no surf), and goes on a little way over the sand, for the water that runs up it.
  */
 export function shoreField(g: DepthGrid) {
   const { nx, nz, cell } = g, n = nx * nz, far = SHORE_REACH;
-  const dist = new Float32Array(n);
-  for (let k = 0; k < n; k++) dist[k] = g.data[k] > 0 ? far : 0;
-  const diag = Math.SQRT2 * cell;
-  const take = (k: number, o: number, step: number) => {
-    if (dist[o] + step < dist[k]) dist[k] = dist[o] + step;
-  };
+  const dist = new Float32Array(n), diag = Math.SQRT2 * cell;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-    const k = j * nx + i;
-    if (!dist[k]) continue;
-    if (i > 0) take(k, k - 1, cell);
-    if (j > 0) {
-      take(k, k - nx, cell);
-      if (i > 0) take(k, k - nx - 1, diag);
-      if (i < nx - 1) take(k, k - nx + 1, diag);
-    }
+    const k = j * nx + i, d = g.data[k];
+    if (d <= 0) continue;
+    dist[k] = far;
+    for (const o of [i > 0 ? k - 1 : k, i < nx - 1 ? k + 1 : k, j > 0 ? k - nx : k, j < nz - 1 ? k + nx : k]) if (g.data[o] <= 0) dist[k] = Math.min(dist[k], (cell * d) / (d - g.data[o]));
   }
-  for (let j = nz - 1; j >= 0; j--) for (let i = nx - 1; i >= 0; i--) {
-    const k = j * nx + i;
-    if (!dist[k]) continue;
-    if (i < nx - 1) take(k, k + 1, cell);
-    if (j < nz - 1) {
-      take(k, k + nx, cell);
-      if (i < nx - 1) take(k, k + nx + 1, diag);
-      if (i > 0) take(k, k + nx - 1, diag);
+  /** each point no further than its neighbours and the step from them, there and back over the grid; land is not crossed */
+  const spread = (f: Float32Array) => {
+    const take = (k: number, o: number, step: number) => {
+      if (f[o] + step < f[k]) f[k] = f[o] + step;
+    };
+    for (const by of [1, -1]) for (let y = 0; y < nz; y++) for (let x = 0; x < nx; x++) {
+      const j = by > 0 ? y : nz - 1 - y, i = by > 0 ? x : nx - 1 - x, k = j * nx + i;
+      if (!dist[k]) continue;
+      const left = by > 0 ? i > 0 : i < nx - 1, right = by > 0 ? i < nx - 1 : i > 0;
+      if (left) take(k, k - by, cell);
+      if (y > 0) {
+        take(k, k - by * nx, cell);
+        if (left) take(k, k - by * (nx + 1), diag);
+        if (right) take(k, k - by * (nx - 1), diag);
+      }
     }
-  }
+  };
+  spread(dist);
+  // (how far through the water it is to where the shore is well off: past 50 m of that it is sheltered, past 100 quite)
+  const lee = new Float32Array(n);
+  for (let k = 0; k < n; k++) lee[k] = dist[k] >= 44 ? 0 : 1e6;
+  spread(lee);
+  spread(lee);
   // the way out from the shore: how the distance grows, across the points either side
-  const ax = new Float32Array(n), az = new Float32Array(n);
+  let ax = new Float32Array(n), az = new Float32Array(n);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const k = j * nx + i;
     if (dist[k] <= 0 || dist[k] >= far) continue;
     const gx = dist[j * nx + Math.min(nx - 1, i + 1)] - dist[j * nx + Math.max(0, i - 1)];
     const gz = dist[Math.min(nz - 1, j + 1) * nx + i] - dist[Math.max(0, j - 1) * nx + i];
-    const len = Math.hypot(gx, gz);
-    if (len > 1e-6) {
+    const len = Math.hypot(gx, gz) / Math.min(1, Math.max(0, (100 - lee[k]) / 50));
+    if (len > 1e-6 && len < Infinity) {
       ax[k] = gx / len;
       az[k] = gz / len;
     }
+  }
+  // (evened out three times over with the points about it that have one, so that it turns with a shore and does not
+  // snap; which also carries it three points up the sand)
+  for (let turn = 0; turn < 3; turn++) {
+    const bx = new Float32Array(n), bz = new Float32Array(n);
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      const k = j * nx + i;
+      let sx = 0, sz = 0, m = 0;
+      for (let y = Math.max(0, j - 1); y <= Math.min(nz - 1, j + 1); y++) for (let x = Math.max(0, i - 1); x <= Math.min(nx - 1, i + 1); x++) {
+        const o = y * nx + x;
+        if (!ax[o] && !az[o]) continue;
+        sx += ax[o];
+        sz += az[o];
+        m++;
+      }
+      if (m) {
+        bx[k] = sx / m;
+        bz[k] = sz / m;
+      }
+    }
+    [ax, az] = [bx, bz];
   }
   return { dist, ax, az };
 }
