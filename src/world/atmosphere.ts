@@ -11,6 +11,7 @@ import { GasPass } from './gas-pass';
 import { assets } from '../core/assets';
 import { makeSky, type Sky } from './sky';
 import { lampUniforms } from '../core/lamplight';
+import { roomUniforms } from './room-light';
 import { type GasCloud, type GasZone } from '../sim/gas';
 
 /** how thick the air itself is, to look through: three.js's own measure of it (what `FogExp2` is made with) */
@@ -444,6 +445,14 @@ export class Atmosphere {
     float deep = mix(mix(0.5, 0.29, smoothstep(0.08, 0.5, lift)), 1.0, exp(-lift * 10.0));
     return fogColor * mix(vec3(1.0), hue, smoothstep(0.035, 0.34, fogColor.g)) * deep;
   }
+  // What the last quarter of the way closes in: the sky itself as it is drawn there at this hour (its gain: setHour). The
+  // air has a colour of its own by night and goes slower than the sky at dusk, and a far table-top stood cut out in it.
+  vec3 atmoSkyColor( vec3 rd ) {
+    float mu = max(dot(rd, ATMO_SUN_DIR), 0.0), lift = max(rd.y, 0.0);
+    float day = clamp((fogColor.g - ${NIGHT_AIR.g}) / ${(this.fogColor.g - NIGHT_AIR.g).toFixed(5)}, 0.0, 1.0);
+    float deep = mix(mix(0.5, 0.29, smoothstep(0.08, 0.5, lift)), 1.0, exp(-lift * 10.0));
+    return ${vec3(this.fogColor.r, this.fogColor.g, this.fogColor.b)} * mix(vec3(0.77, 0.96, 1.13), ATMO_SUN_COLOR, mu * mu) * deep * mix(${(NIGHT.back / this.skyGain).toFixed(5)}, 1.0, pow(day, 2.4));
+  }
 #endif`;
     THREE.ShaderChunk.fog_fragment = /* glsl */ `
 #ifdef USE_FOG
@@ -451,15 +460,16 @@ export class Atmosphere {
     vec3 fogRay = vFogWorldPos - cameraPosition;
     float fogDist = length( fogRay );
     vec3 fogDir = fogRay / max( fogDist, 1e-4 );
-    float fogAmt = atmoFogAmount( cameraPosition, fogDir, fogDist );
+    float fogAmt = atmoFogAmount( cameraPosition, fogDir, fogDist ), fogShut = 0.0;
     // (the draw distance, which is the camera's far: the last quarter of the way to it closes in haze, so that where
     // nothing more is drawn there is no edge)
     if ( projectionMatrix[ 3 ][ 3 ] < 0.5 ) {
       float drawFar = projectionMatrix[ 3 ][ 2 ] / ( projectionMatrix[ 2 ][ 2 ] + 1.0 );
-      fogAmt = max( fogAmt, smoothstep( drawFar * 0.72, drawFar * 0.97, fogDist ) );
+      fogShut = smoothstep( drawFar * 0.72, drawFar * 0.97, fogDist );
     }
     vec3 extinction = fogAmt + fogAmt * (1.0 - fogAmt) * vec3(-0.13, 0.0, 0.16);
     gl_FragColor.rgb = mix(gl_FragColor.rgb, atmoFogColor(fogDir), extinction);
+    if ( fogShut > 0.0 ) gl_FragColor.rgb = mix(gl_FragColor.rgb, atmoSkyColor(fogDir), fogShut);
   }
 #endif`;
   }
@@ -491,7 +501,7 @@ export class Atmosphere {
       csmHook.call(mat, shader, r);
       // (the hour, for whatever a patch writes into the shader that is light of its own)
       shader.uniforms.uDaylight = this.daylight;
-      Object.assign(shader.uniforms, lampUniforms);
+      Object.assign(shader.uniforms, lampUniforms, roomUniforms);
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uDaylight;');
       patch?.(shader);
       antiFirefly(shader);

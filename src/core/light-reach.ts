@@ -10,6 +10,7 @@ import { ShaderChunk } from 'three';
 // (its typings name it a type only; the module has the object itself)
 import * as csmModule from 'three/addons/csm/CSMShader.js';
 import { LAMPS_LOOP, LAMPS_PARS } from './lamplight';
+import { ROOM_LIGHT, ROOM_PARS } from '../world/room-light';
 
 const POINT = 'dot( pointLight.color, vec3( 1.0 ) ) > 0.0 && ( pointLight.distance <= 0.0 || distance( pointLight.position, geometryPosition ) < pointLight.distance )';
 const SPOT =
@@ -86,6 +87,8 @@ export function lightsOnlyWhereTheyReach() {
   }
   // (the lamps' list is declared in both as well: the cascades lay their own copy of this chunk over three's when they are
   // made, and with it declared in three's alone every lamp in the world was dark, and nothing said so)
-  ShaderChunk.lights_pars_begin = LAMPS_PARS + ShaderChunk.lights_pars_begin;
-  csm.lights_pars_begin = LAMPS_PARS + csm.lights_pars_begin;
+  ShaderChunk.lights_pars_begin = LAMPS_PARS + ROOM_PARS + ShaderChunk.lights_pars_begin;
+  csm.lights_pars_begin = LAMPS_PARS + ROOM_PARS + csm.lights_pars_begin;
+  // (and what of the sky's light comes in at a room's windows)
+  ShaderChunk.lights_fragment_maps += ROOM_LIGHT;
 }

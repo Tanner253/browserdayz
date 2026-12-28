@@ -54,6 +54,7 @@ import { Grass } from './world/grass';
 import { swardMap } from './world/sward';
 import { Undergrowth } from './world/undergrowth';
 import { Buildings } from './world/buildings';
+import { lightHouses } from './world/room-light';
 import { buildRoad } from './world/road';
 import { Game } from './game/game';
 import { initRotatePrompt } from './ui/rotate';
@@ -274,6 +275,7 @@ async function boot() {
   // (?nobatch: the walls drawn as before 2026-10-16, to compare the two)
   buildings.multiDraw = r.renderer.extensions.has('WEBGL_multi_draw') && !new URLSearchParams(location.search).has('nobatch');
   buildings.build(r.scene);
+  lightHouses(buildings.lit);
   await asked();
   ruins?.stand(world, atmo, r, terrain, buildings);
   void towns?.stand(atmo, r, buildings);
