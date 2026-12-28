@@ -7,6 +7,7 @@ name or a hash; do not read it through (166 KB). Split off the handoff on 2026-1
 
 ## Index
 
+- [Moved off the handoff, 2026-12-28](#moved-off-the-handoff-2026-12-28)
 - [What section 2 of the handoff held, 2026-10-24 to 2026-12-15](#what-section-2-of-the-handoff-held-2026-10-24-to-2026-12-15)
   - [2026-12-15 Creator rewards from every coin the treasury made (site e987f62e)](#2026-12-15-creator-rewards-from-every-coin-the-treasury-made-site-e987f62e)
   - [2026-11-15 Packed pictures (KTX2) on a computer](#2026-11-15-packed-pictures-ktx2-on-a-computer)
@@ -92,6 +93,13 @@ name or a hash; do not read it through (166 KB). Split off the handoff on 2026-1
   - [Known and open (not urgent)](#known-and-open-not-urgent)
   - [Backup](#backup)
   - [Tools outside the repo (on this machine only)](#tools-outside-the-repo-on-this-machine-only)
+
+## Moved off the handoff, 2026-12-28
+
+- Doors by the kind of house, with real handles; ceilings of limewash; the cathedral and the works hall have insides of their own (`src/world/door-look.ts`, `house/great-rooms.ts`).
+- Shadows start at the foot of a thing (`atmosphere.ts` register: DoubleSide; each map's own normalBias).
+- Sun falls through the woods in patches: whole sprays are left out of the crowns' shade models (`gapped` in `vegetation.ts`).
+- The card alone at 2560×1440, a still picture, those settings against the same with grass, edges smoothed a little and three quarters of the pixels sharpened up (`mid` in `progress/up/views.js`): meadow 7.6 and 7.7 ms, village 10.2 and 10, woods 10.4 and 10.4, street 11.2 and 10.5. The owner, that evening: "Turn it on". So a new player on a computer starts on it (`FRESH` in `src/core/settings.ts`); phones, and whoever has settings kept, are as they were. Not yet timed in play, only in those four views.
 
 ## What section 2 of the handoff held, 2026-10-24 to 2026-12-15
 
