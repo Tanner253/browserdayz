@@ -46,7 +46,7 @@ export interface WaterLook {
 export const SEA_LOOK: WaterLook = {
   absorb: [0.31, 0.105, 0.065], scatter: [0.012, 0.075, 0.1],
   waves: [[18, 0.085, 5.3, 0], [5.2, 0.105, 2.85, 0.54], [1.25, 0.075, 1.4, -0.75], [0.32, 0.045, 0.71, 1.19]],
-  rough: 0.115, web: [1.2, 0.45, 4], foam: 1, weed: 0, dim: 0, wet: [0.45, 0.5], silt: 0,
+  rough: 0.115, web: [1.2, 0.45, 4], foam: 1, weed: 0, dim: 0, wet: [0.45, 0.7], silt: 0,
 };
 export const LAKE_LOOK: WaterLook = {
   absorb: [0.56, 0.235, 0.29], scatter: [0.02, 0.066, 0.052],
@@ -233,7 +233,8 @@ export const WATER_PARS = /* glsl */ `
   #ifndef WATER_SOLID
   // The far bank in it: the mirrored ray walked through the world as drawn, in longer and longer steps, until it goes
   // behind something; then back and forth to where it did. What it met, and how sure (0: nothing, or off the screen).
-  vec4 mirrored( vec3 from, vec3 way, float dist ) {
+  // (drawn: how far up and down the picture it is smeared, as a far bank is in water that is not quite still)
+  vec4 mirrored( vec3 from, vec3 way, float dist, float drawn ) {
     float t = 0.25 + dist * 0.012, before = 0.0, grow = 1.42;
     for ( int i = 0; i < 17; i ++ ) {
       vec4 c = uViewProj * vec4( from + way * t, 1.0 );
@@ -250,7 +251,9 @@ export const WATER_PARS = /* glsl */ `
           if ( c.w - behindAt( uv ) > 0.0 ) b = m; else a = m;
         }
         vec2 e = smoothstep( vec2( 0.0 ), vec2( 0.09, 0.05 ), uv ) * smoothstep( vec2( 0.0 ), vec2( 0.09, 0.1 ), 1.0 - uv );
-        return vec4( min( textureLod( uScene, uv, 0.0 ).rgb, vec3( 12.0 ) ), e.x * e.y );
+        vec2 up = vec2( 0.0, drawn );
+        vec3 met = textureLod( uScene, uv, 0.0 ).rgb * 0.4 + textureLod( uScene, uv + up, 0.0 ).rgb * 0.3 + textureLod( uScene, max( uv - up, vec2( 0.0 ) ), 0.0 ).rgb * 0.3;
+        return vec4( min( met, vec3( 12.0 ) ), e.x * e.y );
       }
       before = t;
       t *= grow;
@@ -329,8 +332,8 @@ export const WATER_MAIN = /* glsl */ `
       // (a point of the screen lies long over far water, as long as the eye is low: many waves in it, one of them drawn,
       // and the far bank came up in hard dashes. So by that length: its waves flattened, and what is met drawn out.)
       float laid = dist * uPix / max( V.y, 0.006 );
-      vec3 calm = normalize( mix( R, vec3( -V.x, abs( V.y ) + 0.004, -V.z ), 0.95 * smoothstep( 0.08, 0.9, laid ) ) );
-      vec4 seen = mirrored( vSea + vec3( 0.0, 0.02, 0.0 ), calm, dist );
+      vec3 calm = normalize( mix( R, vec3( -V.x, abs( V.y ) + 0.004, -V.z ), 0.93 * smoothstep( 0.08, 0.9, laid ) ) );
+      vec4 seen = mirrored( vSea + vec3( 0.0, 0.02, 0.0 ), calm, dist, 0.0075 * smoothstep( 0.1, 1.2, laid ) );
       sky = mix( sky, seen.rgb, seen.a * worth );
     }
   #endif
@@ -346,14 +349,16 @@ export const WATER_MAIN = /* glsl */ `
 
   #ifdef WATER_SEA
     // (a hand's breadth of water over sand mirrors no more than the shining sand it has just left: no line between them)
-    touch = mix( 0.55, 1.0, smoothstep( 0.0, 0.3, thick ) );
+    touch = mix( 0.7, 1.0, smoothstep( 0.0, 0.3, thick ) );
+    // (and its white gives out raggedly where it does, and not along its squares)
+    foam *= smoothstep( 0.0, 0.025, thick - ( 1.0 - net ) * 0.05 );
   #endif
   F *= touch;
   vec3 col = body * ( 1.0 - F ) + sky * F + spark * touch;
   clear *= 1.0 - F;
   // (its first hand's breadth as dark as the wet ground it runs up to, or its edge is a line)
   #ifdef WATER_SEA
-    clear *= mix( uWet.y, 0.86, smoothstep( 0.0, 0.5, thick ) );
+    clear *= mix( uWet.y, 1.0, smoothstep( 0.0, 0.35, thick ) );
   #else
     clear *= mix( mix( uWet.y, 1.0, 0.25 ), 1.0, smoothstep( 0.0, 0.28, thick ) );
   #endif
@@ -418,7 +423,7 @@ export function wetMaterial(uniforms: Record<string, THREE.IUniform>, defines: R
           vec3 R = reflect( -V, normalize( vec3( s.x, 1.0, s.y ) ) );
           R.y = abs( R.y ) + 0.004;
           float F = 0.0204 + 0.9796 * pow( 1.0 - max( V.y, 0.03 ), 5.0 );
-          gl_FragColor = vec4( skyIn( normalize( R ), 0.12 ) * F * film * 0.55, mix( 1.0, uWet.y, damp ) * ( 1.0 - F * film * 0.55 ) );
+          gl_FragColor = vec4( skyIn( normalize( R ), 0.12 ) * F * film * 0.7, mix( 1.0, uWet.y, damp ) * ( 1.0 - F * film * 0.7 ) );
         #else
           float damp = ( 1.0 - smoothstep( 0.0, uWet.x * ( 0.55 + n * 0.75 ), up ) ) * near;
           gl_FragColor = vec4( mix( vec3( 1.0 ), vec3( uWet.y ) * vec3( 0.97, 1.0, 1.02 ), damp ), 1.0 );
