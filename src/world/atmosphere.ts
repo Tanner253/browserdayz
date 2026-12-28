@@ -110,6 +110,8 @@ export const groundUnder = (f: typeof under) => void (under = f);
 export function castsInto(f: THREE.Frustum | THREE.FrustumArray, at: THREE.Vector3, r: number): boolean {
   const i = CASCADE_OF.get(f);
   if (i === undefined || !SEEN.hi.length) return true;
+  // (development: every one of them drawn, as it was, to look for a shadow this leaves out)
+  if (import.meta.env.DEV && (globalThis as { __castAll?: boolean }).__castAll) return true;
   // (from the thing along the sun's line to the ground under it, and half as far again and a man's height for ground that falls away: a ball round all of that)
   const above = under ? Math.max(0, at.y - under(at.x, at.z)) : r;
   const half = Math.min(250, (above * 1.5 + r + 2.2) / Math.max(SEEN.sun.y, 0.04)) / 2;
