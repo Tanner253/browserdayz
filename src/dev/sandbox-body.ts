@@ -17,8 +17,8 @@
 //   &mods=rifle_wrap,pu_scope       attachments fitted to every gun held, where they fit; &bare=1 the gun alone, no body
 
 import * as THREE from 'three';
-import { Avatar, GEAR, GEAR_SHOWN, facepiece } from '../game/avatar';
-import type { Gesture } from '../game/avatar/pose';
+import { Avatar, GEAR, GEAR_SHOWN, GUN_ELBOW, facepiece } from '../game/avatar';
+import { POSE, type Gesture } from '../game/avatar/pose';
 import { ItemModels } from '../game/loot';
 import { inUse } from '../game/in-fist';
 import { lookFor } from '../game/look';
@@ -98,6 +98,13 @@ export async function stageBodies(o: Stage) {
   const frames = Math.max(1, Math.floor(+(q.get('frames') ?? 1))), fps = +(q.get('fps') ?? 15), settle = +(q.get('settle') ?? 1.2);
   const view = q.get('view') ?? 'q';
   const atmo = atmosphereOf(scene, sun);
+  // (&pose=hold.butt.aim.1:0.03,elbow.aimR.x:0.4: any of the pose's figures tried without a change to the code)
+  for (const [at, to] of (q.get('pose') ?? '').split(',').filter(Boolean).map((p) => p.split(':'))) {
+    const way = at.split('.'), last = way.pop()!;
+    const on = way.reduce((x, k) => (k === 'elbow' ? GUN_ELBOW : (x as Record<string, unknown>)[k]) as object, POSE as object) as Record<string, number>;
+    if (typeof on?.[last] !== 'number') throw new Error('no such figure of the pose: ' + at);
+    on[last] = +to;
+  }
   Avatar.ground = () => 0;
   // (the guns as the game makes them for somebody's hands: its own loader, every gun)
   const guns = specs.some((s) => s.held || s.words.includes('back-'));

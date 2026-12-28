@@ -29,7 +29,9 @@ type Step = [Way, string, string?];
  */
 const GAITS = {
   walk: [['F', 'walkF'], ['B', 'walkB']],
-  aim: [['F', 'aimF'], ['B', 'aimB']],
+  // (behind a gun: the archer's legs, and the walk's own body on them. The archer's was with it until 2026-12-28, and it
+  // was turned along the bow with its shoulders drawn up)
+  aim: [['F', 'aimF', 'walkF'], ['B', 'aimB', 'walkB']],
   jog: [['F', 'jogF'], ['BL', 'jogBL'], ['BR', 'jogBR']],
   // (empty handed, the crouch and the walk's arms, hung from a chest stooped as the crouch's is (scripts/mocap.mjs
   // walkLow): the cautious crouch holds both arms out wide at the chest, which squared to the front stood out to the
