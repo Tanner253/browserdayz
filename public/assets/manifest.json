@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-28T11:57:18.548Z",
+ "generated": "2026-12-28T12:16:34.459Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -15771,6 +15771,90 @@
    "hi": "assets/models/hi/tent_burnt.glb",
    "hiBytes": 1176344,
    "hiCard": 27
+  },
+  "river_stone_a": {
+   "url": "assets/models/river_stone_a.glb",
+   "tags": [
+    "prop",
+    "nature"
+   ],
+   "bytes": 232332,
+   "srcTris": 24220,
+   "tris": 900,
+   "min": [
+    -0.456,
+    0,
+    -0.3851
+   ],
+   "max": [
+    0.4577,
+    0.4787,
+    0.388
+   ],
+   "lods": []
+  },
+  "river_stone_b": {
+   "url": "assets/models/river_stone_b.glb",
+   "tags": [
+    "prop",
+    "nature"
+   ],
+   "bytes": 232844,
+   "srcTris": 9086,
+   "tris": 900,
+   "min": [
+    -0.4762,
+    0,
+    -0.2417
+   ],
+   "max": [
+    0.4766,
+    0.5124,
+    0.2412
+   ],
+   "lods": []
+  },
+  "river_stone_c": {
+   "url": "assets/models/river_stone_c.glb",
+   "tags": [
+    "prop",
+    "nature"
+   ],
+   "bytes": 232512,
+   "srcTris": 19794,
+   "tris": 900,
+   "min": [
+    -0.475,
+    0.0023,
+    -0.4187
+   ],
+   "max": [
+    0.4706,
+    0.5,
+    0.422
+   ],
+   "lods": []
+  },
+  "river_stone_e": {
+   "url": "assets/models/river_stone_e.glb",
+   "tags": [
+    "prop",
+    "nature"
+   ],
+   "bytes": 233048,
+   "srcTris": 11160,
+   "tris": 900,
+   "min": [
+    -0.4523,
+    0.0023,
+    -0.4632
+   ],
+   "max": [
+    0.4523,
+    0.6442,
+    0.4632
+   ],
+   "lods": []
   }
  }
 }

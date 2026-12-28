@@ -281,9 +281,11 @@ export function riverPieces(river: River, ground: (x: number, z: number) => numb
     fall.push(Math.max(0, a[2] - b[2]) / len);
   }
   // (white below a fall as well as on it: carried on downstream, dying away over some fifteen metres)
+  // (a brook's only on its slides, and a pace or two under them)
+  const [from, full, tail] = river.edge ? [0.22, 0.6, 1.6] : [RIVER.white * 0.4, RIVER.white, 15];
   for (let i = 0, carried = 0; i < N; i++) {
-    const here = Math.min(1, Math.max(0, (fall[i] - RIVER.white * 0.4) / (RIVER.white * 0.6)));
-    carried = Math.max(here, carried * Math.exp(-(i ? along[i] - along[i - 1] : 0) / 15));
+    const here = Math.min(1, Math.max(0, (fall[i] - from) / (full - from)));
+    carried = Math.max(here, carried * Math.exp(-(i ? along[i] - along[i - 1] : 0) / tail));
     white.push(carried * (river.white ?? 1));
   }
   // the pieces: each its points' rows, sharing its first row with the last of the one before
@@ -292,7 +294,7 @@ export function riverPieces(river: River, ground: (x: number, z: number) => numb
     const i1 = Math.min(N - 1, i0 + per), rows = i1 - i0 + 1;
     const pos = new Float32Array(rows * A * 3), uv = new Float32Array(rows * A * 2), flow = new Float32Array(rows * A * 3), water = new Float32Array(rows * A * 4);
     for (let r = 0; r < rows; r++) {
-      const i = i0 + r, [cx, cz, y, width] = line[i], [wx, wz] = way[i], half = width / 2 + RIVER.margin;
+      const i = i0 + r, [cx, cz, y, width] = line[i], [wx, wz] = way[i], half = width / 2 + (river.edge ?? RIVER.margin);
       const speed = Math.min(WADE.fastest, WADE.pace[0] + WADE.pace[1] * fall[i] * 100);
       // (into a lake or the sea it thins away over RIVER.fade; an end that runs into nothing, a spring, over a few metres)
       const shown = Math.min(1, along[i] / (fadeStart ? long : 6), (total - along[i]) / (fadeEnd ? long : 6));
@@ -396,9 +398,12 @@ const RIVER_FRAGMENT = /* glsl */ `
 
     // White only where it falls, in streaks drawn out downstream, and in the lee of what stands in it; and a few
     // bubbles riding the threads of the current, which show it running even to somebody standing still
-    float net = mix( texture2D( uWaves, vec2( q1.x, q1.y * 0.35 ) * 0.55 ).a, texture2D( uWaves, vec2( q0.x, q0.y * 0.35 ) * 0.55 ).a, w0 );
+    // (a brook's finer than a river's, and softer: on water three metres wide a river's lay in spots like a hide)
+    float brook = 1.0 - smoothstep( 5.0, 7.5, width ), grain = mix( 0.55, 1.5, brook );
+    float net = mix( texture2D( uWaves, vec2( q1.x, q1.y * 0.35 ) * grain ).a, texture2D( uWaves, vec2( q0.x, q0.y * 0.35 ) * grain ).a, w0 );
+    if ( brook > 0.0 ) net = mix( net, 0.45 * net + 0.55 * mix( texture2D( uWaves, vec2( q1.x * 2.3, q1.y * 0.6 ) * 1.5 ).a, texture2D( uWaves, vec2( q0.x * 2.3, q0.y * 0.6 ) * 1.5 ).a, w0 ), brook );
     float cover = white * 0.62 + collar( depth, dist ) * smoothstep( 0.15, 0.9, pace ) * 0.5;
-    float foam = smoothstep( 1.0 - cover, 1.25 - cover, net ) * sqrt( cover ) * 0.9;
+    float foam = smoothstep( 1.0 - cover - 0.12 * brook, 1.25 - cover + 0.12 * brook, net ) * sqrt( cover ) * mix( 0.9, 0.75, brook );
     float fleck = mix( texture2D( uWaves, q1 * 0.83 ).a, texture2D( uWaves, q0 * 0.83 ).a, w0 ) * smoothstep( 0.6, 0.75, seam );
     foam = max( foam, smoothstep( 0.93, 0.99, fleck ) * uFoam * ( 1.0 - lost( foot, 0.83 * 3.0 ) ) ) * smoothstep( 0.0, 0.05, depth );
 

@@ -31,37 +31,45 @@ function noiseTex() {
   return t;
 }
 
-/** a leap's sheets: `aFall` (seconds since it left the rock, how far across -1 to 1, which sheet) */
+/** where a strand of a leap lands: how long it falls, how far out from the lip */
+const lands = (l: (typeof FALL.leaps)[number], foot: number, fast: number) => { const T = Math.sqrt((2 * (l.y - foot)) / G); return { T, z: l.z - fast * T }; };
+
+/** a leap's sheets, two to a strand: `aFall` (seconds since it left the rock, how far across -1 to 1, which sheet), `aLong` (how long it falls, metres across) */
 function sheets(): THREE.BufferGeometry {
-  const pos: number[] = [], fall: number[] = [], len: number[] = [], index: number[] = [], C = 10, R = 26;
+  const pos: number[] = [], fall: number[] = [], len: number[] = [], index: number[] = [], C = 8, R = 26;
+  const rows = (base: number, R: number) => { for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const a = base + r * (C + 1) + c, b = a + C + 1; index.push(a, b, a + 1, a + 1, b, b + 1); } };
   FALL.leaps.forEach((L, l) => {
-    const foot = l === 0 ? FALL.leaps[1].y : FALL.pool, T = Math.sqrt((2 * (L.y - foot)) / G);
-    for (let s = 0; s < 3; s++) {
-      const base = pos.length / 3, fast = L.fast * (1 + 0.16 * s), wide = L.wide * (1 - 0.22 * s);
-      for (let r = 0; r <= R; r++) for (let c = 0; c <= C; c++) {
-        // (from a pace back on the rock, over the lip, and down; spreading as it goes)
-        const t = -0.35 + (r / R) * (T + 0.4), u = (c / C) * 2 - 1, fell = t > 0 ? 0.5 * G * t * t : 0, spread = 1 + 0.24 * Math.max(0, t / T);
-        pos.push(FALL.x + (s - 1) * 0.25 + 0.3 * Math.sin(l * 3 + s) * Math.max(0, t) + (u * wide * spread) / 2, Math.max(foot - 0.15, L.y + 0.06 + 0.03 * s - fell - 0.05 * u * u), L.z - fast * t - 0.35 * (1 - u * u) * Math.max(0, t / T));
-        fall.push(t, u, s + l * 3);
-        len.push(T);
+    const foot = l === 0 ? FALL.leaps[1].y : FALL.pool;
+    L.strands.forEach(([dx, wide, speed], n) => {
+      for (let s = 0; s < 2; s++) {
+        const base = pos.length / 3, fast = speed * (1 + 0.2 * s), w = wide * (1 - 0.25 * s), { T } = lands(L, foot, fast), sway = Math.sin(l * 3 + n * 5 + s * 2);
+        for (let r = 0; r <= R; r++) for (let c = 0; c <= C; c++) {
+          // (from a pace back on the rock, over the lip, and down; spreading as it goes, a thin strand the more)
+          const t = -0.35 + (r / R) * (T + 0.4), u = (c / C) * 2 - 1, fell = t > 0 ? 0.5 * G * t * t : 0, spread = 1 + (0.2 + 0.35 / wide) * Math.max(0, t / T);
+          // (and over a lip that is no straight edge)
+          const lip = 0.13 * Math.sin(u * 3.1 + n * 2.7 + l) + 0.07 * Math.sin(u * 7.3 + n);
+          pos.push(FALL.x + dx + (s - 0.5) * 0.3 + 0.28 * sway * Math.max(0, t) + (u * w * spread) / 2, Math.max(foot - 0.15, L.y - 0.02 + 0.03 * s - fell - 0.05 * u * u + lip * 0.6), L.z + lip * 1.6 - fast * t - 0.3 * (1 - u * u) * Math.max(0, t / T));
+          fall.push(t, u, s + n * 2 + l * 6);
+          len.push(T, (u * w * spread) / 2);
+        }
+        rows(base, R);
       }
-      for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const a = base + r * (C + 1) + c, b = a + C + 1; index.push(a, b, a + 1, a + 1, b, b + 1); }
-    }
+    });
   });
-  // (the run over the ledge between the two)
-  const [A, B] = FALL.leaps, z0 = A.z - A.fast * Math.sqrt((2 * (A.y - B.y)) / G) + 0.8, base = pos.length / 3;
-  for (let r = 0; r <= 4; r++) for (let c = 0; c <= C; c++) { const u = (c / C) * 2 - 1; pos.push(FALL.x + (u * (3 + r * 0.18)) / 2, B.y + 0.05, z0 + ((B.z - 0.1 - z0) * r) / 4); fall.push(0.9 - r * 0.15, u, 6); len.push(1.2); }
-  for (let r = 0; r < 4; r++) for (let c = 0; c < C; c++) { const a = base + r * (C + 1) + c, b = a + C + 1; index.push(a, b, a + 1, a + 1, b, b + 1); }
+  // (the run over the ledge between the two: as wide as all the strands that land on it)
+  const [A, B] = FALL.leaps, z0 = lands(A, B.y, 2).z + 0.8, base = pos.length / 3;
+  for (let r = 0; r <= 4; r++) for (let c = 0; c <= C; c++) { const u = (c / C) * 2 - 1, half = 3.9 + r * 0.1; pos.push(FALL.x + 0.1 + u * half, B.y - 0.09 + 0.04 * Math.sin(u * 9 + r), z0 + ((B.z - 0.1 - z0) * r) / 4); fall.push(0.9 - r * 0.15, u, 6); len.push(1.2, u * half); }
+  rows(base, 4);
   const g = new THREE.BufferGeometry().setIndex(index);
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('aFall', new THREE.Float32BufferAttribute(fall, 3));
-  g.setAttribute('aLong', new THREE.Float32BufferAttribute(len, 1));
+  g.setAttribute('aLong', new THREE.Float32BufferAttribute(len, 2));
   // (lit as spray is, from above and from the open side, whichever way a sheet happens to face)
   g.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(pos.length / 3).fill([0, 0.8, -0.6]).flat(), 3));
   return g;
 }
 
-const PUFFS = 34;
+const PUFFS = 88;
 export class Fall {
   readonly group = new THREE.Group();
   private voice: ReturnType<typeof audio.fall> = null;
@@ -72,16 +80,16 @@ export class Fall {
     const water = new THREE.MeshLambertMaterial({ color: 0xe6eef0, transparent: true, depthWrite: false, side: THREE.DoubleSide });
     atmo.register(water, (s) => {
       Object.assign(s.uniforms, { uClock: clock, tNoise: noise });
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aFall;\nattribute float aLong;\nvarying vec3 vFall;\nvarying float vLong;\nuniform float uClock;')
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aFall;\nattribute vec2 aLong;\nvarying vec3 vFall;\nvarying vec2 vLong;\nuniform float uClock;')
         // (never quite still: a sheet swings and bellies as it comes)
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFall = aFall; vLong = aLong;\nfloat down = max(aFall.x, 0.0);\ntransformed.z -= down * 0.16 * sin(uClock * 2.3 - aFall.x * 5.0 + aFall.y * 2.0 + aFall.z);\ntransformed.x += down * 0.10 * sin(uClock * 1.7 - aFall.x * 4.0 + aFall.z * 2.1);');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', see + 'varying vec3 vFall;\nvarying float vLong;')
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', see + 'varying vec3 vFall;\nvarying vec2 vLong;')
         .replace('#include <map_fragment>', /* glsl */ `
           // (the noise rides down with the water: read by when each drop left the lip, so that it draws out as it gathers speed)
-          float left = vFall.x - uClock, seed = vFall.z * 0.37, k = clamp(vFall.x / vLong, 0.0, 1.0);
-          float strings = texture2D(tNoise, vec2(vFall.y * 0.55 + seed, left * 0.55 + seed)).r;
-          float fine = texture2D(tNoise, vec2(vFall.y * 1.7 - seed, left * 1.05)).r;
-          float gaps = texture2D(tNoise, vec2(vFall.y * 0.35 + seed * 2.0, left * 0.42)).g;
+          float left = vFall.x - uClock, seed = vFall.z * 0.37, k = clamp(vFall.x / vLong.x, 0.0, 1.0), over = vLong.y * 0.3;
+          float strings = texture2D(tNoise, vec2(over + seed, left * 0.55 + seed)).r;
+          float fine = texture2D(tNoise, vec2(over * 3.1 - seed, left * 1.05)).r;
+          float gaps = texture2D(tNoise, vec2(over * 0.64 + seed * 2.0, left * 0.42)).g;
           float body = strings * 0.55 + fine * 0.25 + gaps * 0.35;
           // (whole at the lip, torn by the foot, ragged at its sides)
           float side = (1.0 - smoothstep(0.55, 1.0, abs(vFall.y) + (strings - 0.5) * 0.7)) * (1.0 - smoothstep(0.72, 0.98, abs(vFall.y))), need = mix(0.40, 0.56, k) + (1.0 - side) * 0.35;
@@ -102,8 +110,9 @@ export class Fall {
         float r = length(vAt), a0 = atan(vAt.x, vAt.y) * 0.318, n = texture2D(tNoise, vec2(a0 * 2.0, r * 1.1 - uClock * 0.42)).r * 0.6 + texture2D(tNoise, vAt * 0.7 + uClock * 0.05).r * 0.5;
         diffuseColor.a = smoothstep(0.34, 0.75, n + 0.34 * (1.0 - r * 1.3)) * (1.0 - smoothstep(0.55, 1.0, r)) * 0.85;`);
     }, 'valley-boil');
-    const [A, B] = FALL.leaps, land = (l: typeof A, y: number) => l.z - l.fast * Math.sqrt((2 * (l.y - y)) / G) - 0.3;
-    for (const [x, y, z, r] of [[FALL.x, FALL.pool + 0.05, land(B, FALL.pool), 4.6], [FALL.x, B.y + 0.09, land(A, B.y), 1.7]]) {
+    const [A, B] = FALL.leaps;
+    const boils = [...B.strands.map(([dx, w, v]) => [FALL.x + dx, FALL.pool + 0.05, lands(B, FALL.pool, v).z - 0.3, 1.5 + w]), ...A.strands.map(([dx, w, v]) => [FALL.x + dx, B.y + 0.09, lands(A, B.y, v).z - 0.2, 0.6 + 0.5 * w])];
+    for (const [x, y, z, r] of boils) {
       const g = new THREE.CircleGeometry(r, 28).rotateX(-Math.PI / 2), m = new THREE.Mesh(g, boil);
       m.position.set(x, y, z);
       m.renderOrder = 2;
@@ -115,8 +124,8 @@ export class Fall {
     for (const k of ['position', 'uv']) g.setAttribute(k, quad.getAttribute(k));
     g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
     for (let k = 0; k < PUFFS; k++) {
-      const h = (n: number) => { const s = Math.sin(k * 91.7 + n * 37.3) * 43758.5453; return s - Math.floor(s); }, low = k % 4 !== 0;
-      foot.set([FALL.x + (h(1) - 0.5) * (low ? 5 : 3), low ? FALL.pool + 0.4 : B.y + 0.3, (low ? land(B, FALL.pool) : land(A, B.y)) + (h(2) - 0.6) * 2], k * 3);
+      const h = (n: number) => { const s = Math.sin(k * 91.7 + n * 37.3) * 43758.5453; return s - Math.floor(s); }, low = k % 4 !== 0, leap = low ? B : A, foot0 = low ? FALL.pool : B.y, v = leap.strands[0][2], wide = low ? 9.5 : 5.6;
+      foot.set([FALL.x + 0.2 + (((k * 0.618) % 1) - 0.5) * wide + 0.6 * (h(1) - 0.5), foot0 + (low ? 0.4 : 0.3), lands(leap, foot0, v).z + (h(2) - 0.6) * 2], k * 3);
       life.set([h(3), 0.11 + 0.1 * h(4), (low ? 2.6 : 1.6) + 2.6 * h(5), h(6)], k * 4);
     }
     g.setAttribute('aFoot', new THREE.InstancedBufferAttribute(foot, 3));
@@ -125,15 +134,16 @@ export class Fall {
     const mist = new THREE.MeshLambertMaterial({ color: 0xdfe8ea, transparent: true, depthWrite: false });
     atmo.register(mist, (s) => {
       Object.assign(s.uniforms, { uClock: clock, tNoise: noise });
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aFoot;\nattribute vec4 aLife;\nvarying vec3 vPuff;\nuniform float uClock;')
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aFoot;\nattribute vec4 aLife;\nvarying vec3 vPuff;\nvarying float vSeed;\nuniform float uClock;')
         .replace('#include <begin_vertex>', /* glsl */ `
           float at = fract(aLife.x + uClock * aLife.y), grow = 0.55 + 1.5 * sqrt(at);
           vec3 rightW = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), upW = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
           vec3 transformed = aFoot + vec3((aLife.w - 0.5) * 5.0 * at, 3.4 * sqrt(at) - 1.2 * at * at, -5.5 * at) + (rightW * position.x + upW * position.y) * aLife.z * grow;
+          vSeed = aLife.w;
           vPuff = vec3(uv, smoothstep(0.0, 0.16, at) * (1.0 - at) * (1.0 - at) );`);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', see + 'varying vec3 vPuff;').replace('#include <map_fragment>', /* glsl */ `
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', see + 'varying vec3 vPuff;\nvarying float vSeed;').replace('#include <map_fragment>', /* glsl */ `
         float r = length(vPuff.xy - 0.5) * 2.0;
-        diffuseColor.a = (1.0 - smoothstep(0.0, 1.0, r)) * mix(0.35, 1.0, texture2D(tNoise, vPuff.xy * 0.35 + uClock * 0.013).g) * vPuff.z * 0.42;`);
+        diffuseColor.a = (1.0 - smoothstep(0.0, 1.0, r)) * mix(0.35, 1.0, texture2D(tNoise, vPuff.xy * 0.42 + vSeed * vec2(3.7, 9.1) + uClock * 0.013).g) * vPuff.z * 0.3;`);
     }, 'valley-spray');
     this.mist = new THREE.Mesh(g, mist);
     this.mist.frustumCulled = false;

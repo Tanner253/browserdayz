@@ -312,9 +312,9 @@ async function boot() {
   // (the mouths opened in the ground once the caves are built and solid: opened first, a body at a mouth, or one come
   // back to a cave, had no floor until the rock models had loaded)
   await caves.build({ carved: world.caves, heightTex: terrain.heightTex });
-  const valley = new Valley(r.scene, atmo, ground, world.hillCaves, world.water?.rivers ?? [], ready);
-  valley.rocks.camera = r.camera;
-  zonaOnly.push(valley.group, valley.rocks.group);
+  const valley = new Valley(r.scene, atmo, ground, world.hillCaves, world.water, ready);
+  valley.rocks.camera = valley.stones.camera = r.camera;
+  zonaOnly.push(valley.group, valley.rocks.group, valley.stones.group);
   const place = bunkerPlace(world);
   terrain.openWells(world.basements ?? [], [...caveMouths(passPlan), ...STATION_MOUTHS, ...MINE_MOUTHS, ...MINE_MOUTH, ...(place ? [boltMouth(place)] : [])]);
   const opened = physics.holes;

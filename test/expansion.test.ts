@@ -230,7 +230,8 @@ ok('the map as it was is still exactly there: its ground, its buildings, its sta
   // (and one where the lane crosses in the army's camp)
   // (and two at the fort on the mountain, 2026-10-13: one in its keep, one in a ruined house on the way to it)
   // (on today's map: the west's towns and Kalat have fireplaces of their own, plan v5)
-  assert.equal(data.fires.filter((f: { x: number }) => f.x > -SQUARE_HALF).length, WAS.fires + 4 + 2);
+  // (and the hearth of the cabin in the empty valley, 2026-12-28: at -736, 331, a cabin's own as every cabin has)
+  assert.equal(data.fires.filter((f: { x: number }) => f.x > -SQUARE_HALF).length, WAS.fires + 4 + 2 + 1);
 });
 
 ok('it lies outside the ring the map used to end at, inside the ground there is, and the two are one place to play in', () => {

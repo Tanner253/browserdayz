@@ -38,6 +38,8 @@ export interface FieldOptions {
   flat?: Parameters<typeof blendPatch>[1];
   /** a wash over the rock's own colour (the canyon's red: src/world/ground.ts CANYON_ROCK_TINT) */
   tint?: [number, number, number];
+  /** a look of its own over the scan (a brook's stones pale and wet at the waterline: src/world/valley/wet.ts) */
+  wash?: { patch: ShaderPatch; key: string };
   /** holes opened in the ground among the pieces, floored lower than it (the caves' mouths: see BlendHole) */
   holes?: BlendHole[];
 }
@@ -85,7 +87,7 @@ export class RockField {
   private m = new THREE.Matrix4();
   /** each piece's place in its model's list (what is in sight is said by these) */
   private idx = new Map<FieldPiece, number>();
-  private o: Required<Omit<FieldOptions, 'heightTex' | 'tint' | 'flat' | 'holes'>> & FieldOptions;
+  private o: Required<Omit<FieldOptions, 'heightTex' | 'tint' | 'wash' | 'flat' | 'holes'>> & FieldOptions;
 
   constructor(
     private scene: THREE.Scene,
@@ -157,7 +159,8 @@ export class RockField {
       if (this.o.heightTex) {
         const b = blendPatch(this.o.heightTex, this.o.flat, this.o.holes);
         this.atmo.register(mat, (sh) => (b.patch(sh), fade(sh)), `${b.key}+fade`);
-      } else this.atmo.register(mat, fade, 'rock-fade');
+      } else if (this.o.wash) this.atmo.register(mat, (sh) => (this.o.wash!.patch(sh), fade(sh)), `rock-fade+${this.o.wash.key}`);
+      else this.atmo.register(mat, fade, 'rock-fade');
       out.push({ geo: mesh.geometry, mat, m: back.clone().multiply(mesh.matrixWorld) });
     });
     return out;

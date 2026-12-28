@@ -3,17 +3,21 @@
 // every height and lies fallen at their feet. Read off the ground itself, so that a piece is always in the wall it is
 // of, by its own numbers and no chance: the same rock for everybody.
 
-import { ADIT, CROSSINGS, FALL, waySide } from '../../sim/valley';
-import type { River } from '../../sim/water';
+import { ADIT, FALL, waySide } from '../../sim/valley';
 import { onLine } from '../worldgen/valley';
 import type { FieldPiece } from '../rock-field';
 
 type Ground = (x: number, z: number) => number;
 const hash = (x: number, z: number, k: number) => { const s = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return s - Math.floor(s); };
 
-export function valleyRocks(ground: Ground, waters: River[]): FieldPiece[] {
+export function valleyRocks(ground: Ground): FieldPiece[] {
   const out: FieldPiece[] = [], fall = (x: number, z: number, d = 1) => [(ground(x + d, z) - ground(x - d, z)) / (2 * d), (ground(x, z + d) - ground(x, z - d)) / (2 * d)];
   const put = (id: string, x: number, y: number, z: number, turn: number, tilt: [number, number], scale: number, small = false) => out.push({ id, at: [x, y, z], turn, tilt, scale, ...(small ? { small } : {}) });
+  /** a lump about a metre high for a `s` of 1: two scanned blocks, the split stack now and then (boulder_01, tried first, is torn and smeared seen near to) */
+  const lump = (x: number, y: number, z: number, turn: number, tilt: [number, number], s: number, small = false) => {
+    const stack = hash(x, z, 80) > 0.78;
+    put(stack ? 'namaqualand_boulder_02' : 'namaqualand_boulder_03', x, y, z, turn, tilt, s * (stack ? 0.75 : 0.6), small);
+  };
   // THE WALLS: great plates of cliff over whatever is as good as sheer, each its face out along the ground's fall, at
   // whatever height the wall is there; then lesser ones in what they left and beside the water and the way up
   const wall = (x0: number, x1: number, z0: number, z1: number, apart: number, size: number, keep: (x: number, z: number) => boolean, small = false, path = 0) => {
@@ -37,36 +41,48 @@ export function valleyRocks(ground: Ground, waters: River[]): FieldPiece[] {
     return o.d < d && y + half * 0.8 > way && y - half < way + 2.1;
   };
   const bowl: [number, number, number, number] = [FALL.x - 18, FALL.x + 18, FALL.z - 6, FALL.z + 22];
-  wall(...bowl, 6.4, 0.82, (x, z) => off(x) > 6 || z < FALL.z + 4, false, 4.6);
-  wall(...bowl, 3.4, 0.42, (x, z) => off(x) > 3.4 || z < FALL.z + 4, false, 2.9);
-  wall(...bowl, 1.7, 0.27, (x, z) => off(x) > 2.6 || z < FALL.z + 4, true, 1.45);
+  wall(...bowl, 6.4, 0.82, (x, z) => off(x) > 7.2 || z < FALL.z + 4, false, 4.6);
+  wall(...bowl, 3.4, 0.42, (x, z) => off(x) > 5.4 || z < FALL.z + 4, false, 2.9);
+  wall(...bowl, 1.7, 0.27, (x, z) => off(x) > 4.7 || z < FALL.z + 4, true, 1.45);
+  // THE NOSES the fall breaks on: rock standing out of the wall between its strands, from each lip down, so that it
+  // comes down as two or three waters and not as one white strip
+  FALL.leaps.forEach((L, l) => {
+    const foot = l === 0 ? FALL.ledge : FALL.pool, strands = [...L.strands].sort((p, q) => p[0] - q[0]);
+    for (let n = 0; n + 1 < strands.length; n++) {
+      const [dx, w] = strands[n], [ex, v] = strands[n + 1], gap = (dx + w / 2 + ex - v / 2) / 2;
+      for (let y = L.y + 0.1, k = 0; y > foot + 0.8; y -= 1.5 + 1.1 * hash(k, n, 90 + l), k++) {
+        const h = (i: number) => hash(k * 5 + n, l, 91 + i), x = FALL.x + gap + 0.5 * (h(0) - 0.5) + (L.y - y) * 0.012 * (n ? 1 : -1), s = 0.95 + 0.75 * h(1);
+        let z = L.z - 8;
+        while (z < L.z + 1.5 && ground(x, z) < y) z += 0.15;
+        lump(x, y - 0.45 * s, z - (k ? 0.1 + 0.35 * h(2) : -0.25), h(3) * 6.28, [0.9 * (h(4) - 0.5), 0.9 * (h(5) - 0.5)], s, true);
+      }
+    }
+  });
+  // (and lumps of it wherever the wall is bare yet, most of them up the west side by the way to the ledge, where a plate would stand in it)
+  for (let gx = bowl[0]; gx < bowl[1]; gx += 1.5) for (let gz = bowl[2]; gz < bowl[3]; gz += 1.5) {
+    const x = gx + 0.9 * (hash(gx, gz, 60) - 0.5), z = gz + 0.9 * (hash(gx, gz, 61) - 0.5), [dx, dz] = fall(x, z, 1.2), s = Math.hypot(dx, dz), k = 1 + 0.9 * hash(gx, gz, 62);
+    if (s < 1.1 || off(x) < 5 || hash(gx, gz, 63) > 0.8) continue;
+    // (a wall's lump at any height of the wall under the spot)
+    const y = ground(x, z) - (hash(gx, gz, 64) - 0.5) * Math.min(3, s), o = onLine(FALL.climb, x, z);
+    if (o.d < 0.75 + 0.75 * k || taken.some((q) => Math.hypot(q[0] - x, q[1] - y, q[2] - z) < 1.1)) continue;
+    lump(x - (dx / s) * 0.1, y - 0.5 * k, z - (dz / s) * 0.1, hash(gx, gz, 65) * 6.28, [1.2 * (hash(gx, gz, 66) - 0.5), 1.2 * (hash(gx, gz, 67) - 0.5)], k, true);
+  }
   // (the mine's face and cheeks, and the brow over its mouth: the timbers stand proud of the rock)
   const M = ADIT;
   for (const [dx, dy, dz, k, r] of [[-7.4, -0.6, 0.4, 0.86, 0.12], [7.2, -0.5, 0.5, 0.82, -0.1], [-4.2, -0.3, -0.2, 0.36, 0.25], [4.3, -0.2, -0.2, 0.38, -0.3], [-3.9, 2.8, -0.1, 0.38, -0.2], [4, 2.9, 0, 0.36, 0.2], [0.2, 4.15, -0.45, 0.4, 0.08], [-2.4, 4.3, -0.25, 0.36, 0.35], [2.5, 4.25, -0.2, 0.38, -0.3], [-1.2, 6.9, 0.1, 0.42, -0.2], [1.8, 7.1, 0.2, 0.4, 0.25]]) put('mountainside', M.x + dx, M.y + dy, M.face + dz, Math.PI + r, [-0.12, 0.05 * dx * r], k);
-  for (const [dx, dz, s] of [[-1.9, 0, 0.75], [-0.6, -0.25, 0.55], [0.7, 0.05, 0.9], [2.1, -0.1, 0.6]]) put('boulder_01', M.x + dx, M.y + 4.28, M.face - 0.45 + dz, dx * 3, [0.2 * dx, 0.15], s);
+  for (const [dx, dz, s] of [[-1.9, 0, 0.75], [-0.6, -0.25, 0.55], [0.7, 0.05, 0.9], [2.1, -0.1, 0.6]]) lump(M.x + dx, M.y + 4.28, M.face - 0.45 + dz, dx * 3, [0.2 * dx, 0.15], s);
   wall(M.x - 15, M.x + 15, M.yard.z0 + 1, M.face + 5, 3.4, 0.36, (x, z) => Math.abs(x - M.x) > 4.6 || z > M.face + 3);
   // THE FEET: what has come down, big in the pool's edge and small beyond it, none on the way in
-  for (let k = 0; k < 74; k++) {
+  for (let k = 0; k < 46; k++) {
     const a = hash(k, 1, 20) * 6.283, r = 5.5 + 8.5 * hash(k, 2, 21), x = FALL.x + Math.sin(a) * r, z = FALL.z + 1 + Math.cos(a) * r * (Math.cos(a) > 0 ? 0.8 : 1.35), [dx, dz] = fall(x, z), s = hash(k, 3, 22);
     if (Math.hypot(dx, dz) > 1.1 || (off(x) < 1.7 && z > FALL.z) || up(x, z) || onLine([[-734, 435], [-729, 439.5]], x, z).d < waySide) continue;
     const y = ground(x, z), big = s > 0.62, scale = big ? 1.1 + 1.3 * hash(k, 4, 23) : 0.3 + 0.6 * hash(k, 4, 23);
-    put('boulder_01', x, y - 0.28 * scale, z, hash(k, 5, 24) * 6.28, [0.25 * (hash(k, 6, 25) - 0.5), 0.25 * (hash(k, 7, 26) - 0.5)], scale, !big);
-  }
-  // THE BROOK'S STONES: along both its edges and in it, more and bigger where it drops, so that it falls among rock
-  for (const [n, river] of waters.entries()) for (let k = 0; k + 1 < river.pts.length; k++) {
-    const [x0, z0, y0, w] = river.pts[k], [x1, z1, y1] = river.pts[k + 1], L = Math.hypot(x1 - x0, z1 - z0) || 1, drop = (y0 - y1) / L, nx = (z0 - z1) / L, nz = (x1 - x0) / L;
-    for (let j = 0; j < 5; j++) {
-      const h = (i: number) => hash(k * 7 + j, n * 13 + 1, 40 + i), mid = j === 4, chance = mid ? 0.2 + 1.2 * drop : 0.16 + 1.5 * drop;
-      if (h(0) > chance) continue;
-      const s = (mid ? 0.35 : 0.3) + 0.75 * h(1) ** 2 + Math.min(0.7, drop) * 0.9 * h(2), o = mid ? (h(3) - 0.5) * w * 0.7 : (j % 2 ? 1 : -1) * (w / 2 + 0.7 * h(3) - 0.15), x = x0 + (x1 - x0) * h(4) + nx * o, z = z0 + (z1 - z0) * h(4) + nz * o;
-      if (CROSSINGS.some(({ a, b }) => onLine([a, b], x, z).d < 1.5)) continue;
-      put('boulder_01', x, ground(x, z) - 0.3 * s, z, h(5) * 6.28, [0.4 * (h(6) - 0.5), 0.4 * (h(7) - 0.5)], s, s < 0.85);
-    }
+    lump(x, y - 0.28 * scale, z, hash(k, 5, 24) * 6.28, [0.25 * (hash(k, 6, 25) - 0.5), 0.25 * (hash(k, 7, 26) - 0.5)], scale, !big);
   }
   // (and at the mine: waste too big to barrow, off either side of the yard and down the tip)
   for (let k = 0; k < 60; k++) {
     const u = hash(k, 8, 30), z = ADIT.tip.z1 - 7 + u * 24, side = k % 2 ? 1 : -1, x = ADIT.x + ADIT.tip.bend * Math.max(0, 1 - u * 1.25) + side * (ADIT.tip.half + 0.7 + 6.5 * hash(k, 9, 31) ** 1.6), s = 0.25 + 0.55 * hash(k, 10, 32) ** 2;
-    put('boulder_01', x, ground(x, z) - 0.2 * s, z, hash(k, 11, 33) * 6.28, [0.4 * (hash(k, 12, 34) - 0.5), 0.4 * (hash(k, 13, 35) - 0.5)], s, true);
+    lump(x, ground(x, z) - 0.2 * s, z, hash(k, 11, 33) * 6.28, [0.4 * (hash(k, 12, 34) - 0.5), 0.4 * (hash(k, 13, 35) - 0.5)], s, true);
   }
   return out;
 }
