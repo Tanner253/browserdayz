@@ -20,6 +20,7 @@ import { inCave } from '../src/world/caves-carved';
 import { racked, CRATE_SPECS, fillCrate, CRATE_RESTOCK, RACKS, VAULT_KIND, stepNear, type Keeps } from '../src/sim/crates';
 import { FURNITURE } from '../src/sim/storage';
 import { hidden } from './storages';
+import { feedback } from './feedback';
 import { News } from '../src/sim/news';
 import { underGas, gasEdge } from '../src/sim/gas';
 import { CIV, CourseJudge, dealCourse } from '../src/sim/course';
@@ -922,7 +923,7 @@ function newsHttp(req: http.IncomingMessage, res: http.ServerResponse, url: URL)
   req.setEncoding('utf8');
   req.on('data', (d: string) => {
     raw += d;
-    if (raw.length > 4096 && !over) {
+    if (raw.length > 8192 && !over) {
       over = true;
       say(413, { ok: false, why: 'Too long.' });
       req.destroy();
@@ -938,6 +939,15 @@ function newsHttp(req: http.IncomingMessage, res: http.ServerResponse, url: URL)
       return say(400, { ok: false, why: 'Not understood.' });
     }
     const now = Date.now();
+    if (url.pathname === '/feedback') {
+      const got = feedback.take(m, address, now);
+      if (!got.ok) return say(200, got);
+      const s = got.said, words = `#${s.n} ${s.from}, "${s.kind}": ${s.text}`;
+      KEPT.dirty = true;
+      log(`[feedback] ${words}`);
+      for (const o of clients.values()) if (roleOf(o) === 'admin') sys(o, 'Feedback has come in:', words);
+      return say(200, { ok: true });
+    }
     const r =
       url.pathname === '/news/heart' ? news.heart(m.entry, m.by, address, now)
       : url.pathname === '/news/comment' ? news.say(m.entry, m.by, address, m.name, m.text, now)
@@ -976,7 +986,7 @@ function serve(req: http.IncomingMessage, res: http.ServerResponse) {
   // whoever is about to deploy says so here first, and everything kept is written (see `deploying`)
   if (url.pathname === '/deploying') return void deploying(url, res);
   // the changelog page asks here for its hearts and comments, and gives them (see `news`)
-  if (url.pathname === '/news' || url.pathname.startsWith('/news/')) return void newsHttp(req, res, url);
+  if (url.pathname === '/news' || url.pathname.startsWith('/news/') || url.pathname === '/feedback') return void newsHttp(req, res, url);
   // the website's function asks here what it has just been asked to do with the lists of admins and bans (see siteAdmin)
   if (url.pathname.startsWith('/adminop/')) {
     // (once, and only for a number this server made up a moment ago)
