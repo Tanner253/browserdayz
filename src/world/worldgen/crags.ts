@@ -6,6 +6,8 @@ import { clamp, smoothstep } from '../../core/noise';
 import { CELL, WORLD_NX, WORLD_NZ, WORLD_X0, WORLD_Z0 } from './places';
 
 const dice = (i: number, j: number) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); };
+/** the four corners last asked for, size by size: the next point of the ground is nearly always between the same four */
+const LAST = new Float64Array(16 * 6).fill(NaN);
 /**
  * Mountains, 0 to about 1. Ridged noise by itself made a row of teeth of one size (the first of these, that same day). Here
  * the coarse rises are folded to a crest, and each finer lot is held back where the ground is steep already, as running
@@ -17,7 +19,9 @@ function eroded(x: number, z: number, size: number, fine: number): number {
   for (let o = 0; o < fine; o++) {
     const i = Math.floor(px), j = Math.floor(pz), u = px - i, v = pz - j;
     const ux = u * u * u * (u * (u * 6 - 15) + 10), vz = v * v * v * (v * (v * 6 - 15) + 10), du = 30 * u * u * (u * (u - 2) + 1), dv = 30 * v * v * (v * (v - 2) + 1);
-    const a = dice(i, j), b = dice(i + 1, j), c = dice(i, j + 1), e = a - b - c + dice(i + 1, j + 1);
+    const k = o * 6;
+    if (LAST[k] !== i || LAST[k + 1] !== j) (LAST[k] = i), (LAST[k + 1] = j), (LAST[k + 2] = dice(i, j)), (LAST[k + 3] = dice(i + 1, j)), (LAST[k + 4] = dice(i, j + 1)), (LAST[k + 5] = dice(i + 1, j + 1));
+    const a = LAST[k + 2], b = LAST[k + 3], c = LAST[k + 4], e = a - b - c + LAST[k + 5];
     let n = a + (b - a) * ux + (c - a) * vz + e * ux * vz, nx = du * (b - a + e * vz), nz = dv * (c - a + e * ux);
     if (o < 4) { const side = n > 0.5 ? -2 : 2; n = 1 - Math.abs(2 * n - 1); nx *= side; nz *= side; }
     // (its own slope counts against the next, not against itself: else every flat spot of the coarsest stood up as a dome)
