@@ -20,3 +20,7 @@ marketing/*.mp4
 
 # scripts/stash-guard.ts: the base world unpacked while it runs
 .stash-base*
+# the builds and the cache of scripts/flight.mjs
+dist-fly
+dist-next
+.vite-flight
