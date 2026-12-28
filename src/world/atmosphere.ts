@@ -461,6 +461,13 @@ export class Atmosphere {
 
   /** The air takes its colour from the sky behind the hills. */
   private installFogChunks() {
+    // (The weather goes to every paint of three's own that takes fog, told or not: those whose shader was written again
+    // after `register` had none of the mist, and wrecks, cars, cows and stones stood sharp and black in a fog that hid the
+    // hill behind them: the owner, 2026-12-28, "some objects are immune to fog?". three gives each paint a copy of these:
+    // this one's copy is itself.)
+    const W = weatherUniforms.uWeather.value;
+    W.clone = () => W;
+    for (const kind of Object.values(THREE.ShaderLib)) if (kind.uniforms.fogColor) kind.uniforms.uWeather = weatherUniforms.uWeather;
     const s = this.sunDir;
     const sc = this.sunColor;
     const vec3 = (x: number, y: number, z: number) => `vec3(${x.toFixed(5)}, ${y.toFixed(5)}, ${z.toFixed(5)})`;

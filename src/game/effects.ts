@@ -21,7 +21,7 @@ import { GROUND, strike, type Bit, type Drawn } from './strikes';
 import { KIND_NAMES } from '../world/ground';
 import { CELL, heightAt, WORLD_NX, WORLD_NZ, WORLD_X0, WORLD_Z0 } from '../world/worldgen';
 import { Cases } from './cases';
-import { MuzzleFlash, MuzzleGas, muzzleArt } from './muzzle';
+import { BRAKED, MuzzleFlash, MuzzleGas, MuzzleSparks, muzzleArt } from './muzzle';
 import { smokeMethods } from './effects/smoke';
 import { stainsMethods } from './effects/stains';
 import { weatherUniforms } from '../world/weather-paint';
@@ -167,6 +167,9 @@ export class Effects {
   readonly cases: Cases;
   /** the thin smoke a shot leaves, and the sun as it falls on that */
   readonly gas: MuzzleGas;
+  private readonly sparks = new MuzzleSparks(96);
+  /** how bright the lamp of the last shot began: it dies away with the flame */
+  private shotLit = 0;
   readonly gasSun = new THREE.Color();
   readonly atmo: Atmosphere;
   /** whatever is on fire: a campfire, a car (and whatever else is given flames: see Flames) */
@@ -180,7 +183,8 @@ export class Effects {
     this.cases = new Cases(scene, atmo);
     this.gas = new MuzzleGas(72, { uLight: atmo.daylight, uSun: { value: atmo.sunDir }, uSunColor: { value: this.gasSun } });
     this.gas.mesh.renderOrder = 6;
-    scene.add(this.gas.mesh);
+    this.sparks.mesh.renderOrder = 6;
+    scene.add(this.gas.mesh, this.sparks.mesh);
     this.fire = new Flames(scene, atmo);
     this.blasts = new Blasts(scene, atmo, this.fire);
     for (let i = 0; i < MAX_P; i++) {
@@ -471,9 +475,9 @@ export class Effects {
 
   /** @param flame the flame is drawn here too, this long (somebody else's shot: the player's own gun carries its own) */
   /** @param smoke how much smoke, of what a shot seen from outside gives (1): the one firing is given a good deal less (see tryFire) */
-  /** @param burns how long the flame is, whoever draws it: the light it throws goes by it; `braked`, its gas goes out to both sides too */
+  /** @param burns how long the flame is, whoever draws it: the light it throws goes by it; `gun`, for what its muzzle makes of the flame and the gas */
   /** @param dark how little other light there is where it goes off (1 at night or down a bunker, 0 in the open at noon, when a shot lights nothing) */
-  muzzle(worldPos: THREE.Vector3, dir: THREE.Vector3, big: boolean, suppressed = false, flame = 0, smoke = 1, dark = 1 - 0.8 * this.atmo.daylight.value, burns = flame, braked = false) {
+  muzzle(worldPos: THREE.Vector3, dir: THREE.Vector3, big: boolean, suppressed = false, flame = 0, smoke = 1, dark = 1 - 0.8 * this.atmo.daylight.value, burns = flame, gun = '') {
     if (!suppressed && flame > 0) {
       const f = this.flames[this.flame++ % this.flames.length];
       if (!f) return;
@@ -481,24 +485,27 @@ export class Effects {
       f.root.lookAt(worldPos.x + dir.x, worldPos.y + dir.y, worldPos.z + dir.z);
       // (lookAt points +z at it; the flame goes down -z)
       f.root.rotateY(Math.PI);
-      f.fire(flame);
+      f.fire(flame, gun);
     }
+    if (!suppressed) this.sparks.burst(worldPos, dir, Math.round(2 + burns * (6 + 12 * Math.random())));
     // (the lamp, unless a blast brighter than a shot has it)
     // (Set back from the muzzle, and weaker, since the lamps came on again, 2026-12-27: hung at the barrel's end it was
     // half a metre from whoever had walked up to it, and burned them white from the waist up. A wall three metres off
     // has a little over half the light it had.)
-    const strong = THREE.MathUtils.clamp(12 + burns * 46, 18, 48);
+    // (And up over the barrel, not back along it, 2026-12-28: there it hung before the shooter's own chest, and by a grey
+    // day they stood in their own shots lit yellow from hat to boots. By day a shot lights next to nothing.)
+    const strong = THREE.MathUtils.clamp(10 + burns * 40, 15, 42);
     if (!suppressed && this.blasts.glow.strength < strong) {
-      this.flashLight.position.copy(worldPos).addScaledVector(dir, -0.4);
+      this.flashLight.position.copy(worldPos).addScaledVector(dir, -0.05).y += 0.5;
       this.flashLight.color.set(0xffc27a);
       this.flashLight.distance = 14;
-      this.flashLight.intensity = strong * (0.07 + 0.93 * dark * dark);
-      this.flashT = 0.045;
+      this.shotLit = this.flashLight.intensity = strong * (0.02 + 0.98 * dark * dark * dark);
+      this.flashT = 0.055;
       this.lampIs = 'shot';
     }
     // (its smoke: a jet that is gone in an eighth of a second, and two or three thin parcels the wind has: muzzle.ts)
     this.gas.puff(worldPos, dir, big ? 0.4 : 0.24, Math.min(1, smoke));
-    if (!braked || suppressed) return;
+    if (suppressed || !BRAKED.has(gun)) return;
     for (const s of [1, -1]) {
       _brake.set(-dir.z * s, 0.1, dir.x * s).normalize().addScaledVector(dir, -0.35);
       this.gas.puff(worldPos, _brake, 0.36, Math.min(1, smoke * 0.8));
@@ -517,11 +524,13 @@ export class Effects {
     for (const f of this.flames) f.update(dt);
     this.gasSun.copy(this.atmo.sunTint).multiplyScalar(this.atmo.sunNow / 3.4);
     this.gas.update(dt, this.eye);
+    this.sparks.update(dt);
     this.cases.update(dt);
     // The lamp. A shot has it for a twentieth of a second; a blast for as long as it is brighter than a shot is,
     // dying away as the blast says, and no shot takes it from a blast that is brighter than the shot.
     const glow = this.blasts.glow, lamp = this.flashLight;
     if (this.flashT > 0 && (this.flashT -= dt) <= 0 && this.lampIs === 'shot') this.lampIs = null;
+    if (this.lampIs === 'shot') lamp.intensity = this.shotLit * Math.min(1, this.flashT / 0.04);
     if (glow.strength > (this.lampIs === 'shot' ? lamp.intensity : 0)) {
       this.lampIs = 'blast';
       this.flashT = 0;

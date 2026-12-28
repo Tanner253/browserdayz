@@ -18,7 +18,7 @@ import { type PlayerInventory } from '../sim/inventory';
 import type { Atmosphere } from '../world/atmosphere';
 import type { Player } from './player';
 import type { Effects } from './effects';
-import { BRAKED, flameOf, MuzzleFlash, muzzleArt } from './muzzle';
+import { flameOf, MuzzleFlash, muzzleArt } from './muzzle';
 import type { Crowns } from './crowns';
 import type { Trace } from './tracers';
 import { WeaponRig, gunInWorld, gunStuff } from './rig';
@@ -3724,7 +3724,7 @@ export class Weapons {
     this.kickRot.v.y += (Math.random() - 0.5) * (big ? 6 : 4) * own;
     if (!side) this.climb.fire(item.id, big);
     if (!suppressed) {
-      flash.fire(flameOf(item.id, kind));
+      flash.fire(flameOf(item.id, kind), item.id);
     }
     // The smoke of one's own shot: a breath of it, thrown well ahead and gone in under a second. (It was what a
     // shot seen from across a field gives, five puffs that hang two seconds: held open, a rifle stood a bank of
@@ -3738,7 +3738,7 @@ export class Weapons {
     // (and a long barrel's end was behind a wall nearer than that, its light and its smoke with it: they stay this side of it)
     const past = wall ? _toCam.copy(muzzleWorld).sub(camera.position).dot(ahead) - (wall.toi - 0.1) : 0;
     if (past > 0) muzzleWorld.addScaledVector(ahead, -past);
-    this.fx.muzzle(suppressed ? muzzleWorld.addScaledVector(ahead, kind === 'pistol' ? 0.13 : 0.19) : muzzleWorld, ahead, big || kind === 'auto', suppressed, 0, thin, room * (1 - this.sunVis * Math.min(1, this.atmo.sunNow / 3.4)), flameOf(item.id, kind), BRAKED.has(item.id));
+    this.fx.muzzle(suppressed ? muzzleWorld.addScaledVector(ahead, kind === 'pistol' ? 0.13 : 0.19) : muzzleWorld, ahead, big || kind === 'auto', suppressed, 0, thin, room * (1 - this.sunVis * Math.min(1, this.atmo.sunNow / 3.4)), flameOf(item.id, kind), item.id);
     audio.gunshot(kind === 'auto' ? 'rifle' : kind, undefined, 0, kind === 'auto', suppressed, VOICE[item.id], VOICE[item.id]?.subsonic ? 0 : crackOf(v0));
 
     // (a pair: the hand that fired takes the shot by itself, at the pace of one gun of the two)
@@ -3786,8 +3786,8 @@ export class Weapons {
   /** the world's camera, as this frame has it */
   private eyes!: THREE.PerspectiveCamera;
   /** what the gun in hand throws out */
-  private caseOf(): CaseKind {
-    const ammo = ITEMS[this.currentItem?.id ?? '']?.weapon?.ammo ?? '';
+  private caseOf(id = this.currentItem?.id ?? ''): CaseKind {
+    const ammo = ITEMS[id]?.weapon?.ammo ?? '';
     return /^ammo_12/.test(ammo) && ammo !== 'ammo_127x55' ? 'hull' : /^ammo_(9mm|45|50)$/.test(ammo) ? 'short' : 'long';
   }
   /** the case of one's own shot, on the ground beside one a moment later (see Cases): out of the action, up and to the right */
@@ -4467,7 +4467,12 @@ export class Weapons {
     // seen, a rifle's length out from the eye and a little under it.
     const seen = from && from.pos.distanceTo(origin) < 2.5 ? from : null;
     const at = seen ? seen.pos : origin.clone().addScaledVector(out, kind === 'pistol' ? 0.6 : 1).add(new THREE.Vector3(0, kind === 'pistol' ? 0 : -0.05, 0));
-    this.fx.muzzle(at, seen ? seen.dir : out, kind !== 'pistol', suppressed, flameOf(weaponId, kind), 1, undefined, undefined, BRAKED.has(weaponId));
+    this.fx.muzzle(at, seen ? seen.dir : out, kind !== 'pistol', suppressed, flameOf(weaponId, kind), 1, undefined, undefined, weaponId);
+    // (its case thrown out to the right, where it is near enough to be seen: nobody else's gun ever threw one)
+    if (d < 22 && !far && kind !== 'rifle' && !NO_CASE.has(weaponId)) {
+      const way = seen ? seen.dir : out, right = new THREE.Vector3(-way.z, 0, way.x).normalize();
+      this.fx.cases.throw(at.clone().addScaledVector(way, kind === 'pistol' ? -0.14 : -0.48).addScaledVector(right, 0.03), right.clone().multiplyScalar(1.4 + Math.random()).addScaledVector(way, Math.random() * 0.5 - 0.35).setY(1.3 + Math.random() * 0.8), this.caseOf(weaponId));
+    }
     // (heard as far as that gun carries, and fading out steeply past it: see src/sim/heard.ts)
     const heard = shotHeard(weaponId, suppressed);
     if (d < heard[1]) audio.gunshot(kind === 'auto' ? 'rifle' : kind, origin, d, false, suppressed, VOICE[weaponId], VOICE[weaponId]?.subsonic ? 0 : crackOf(v0), heardShare(heard, d));
@@ -4746,7 +4751,7 @@ export class Weapons {
     if (lit && lit.glow > 0 && lit.root.parent) {
       // (in full sun it is hardly to be seen on them; indoors and at night it is all the light there is)
       const dark = 1 - this.sunVis * Math.min(1, this.atmo.sunNow / 3.4);
-      GUN_LIGHT.uGunFlash.value.copy(lit.light).multiplyScalar(0.05 + 0.4 * dark * dark);
+      GUN_LIGHT.uGunFlash.value.copy(lit.light).multiplyScalar(0.03 + 0.4 * dark * dark * dark);
       this.vmCamera.worldToLocal(lit.root.getWorldPosition(GUN_LIGHT.uGunFlashAt.value));
     }
     // (and by the lamps about: down a bunker there is no other light on them)
