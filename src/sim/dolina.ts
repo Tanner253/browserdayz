@@ -67,7 +67,7 @@ export const DOLINA_THINGS: TownThing[] = [
   // (wood by the wall, water under the eaves, what was never cleared away)
   near('small3', 'firewood_stack', -2.6, 0.9, 0.04), near('two67', 'firewood_stack', 2.4, 0.9, -0.05), near('brick131', 'firewood_stack', 3, 0.95, 0.03), near('two136', 'firewood_stack', -2.6, 0.9, 0.06), near('two132', 'firewood_stack', 2.4, 0.9, 0),
   near('small5', 'barrel_03', 4.6, -0.5), near('small8', 'barrel_03', -4.6, -0.4), near('small11', 'barrel_03', 4.6, -0.6), near('small135', 'barrel_03', -4.6, -0.5), near('small1', 'barrel_03', 4.6, -0.6),
-  near('brick2', 'timber_stack', 1.4, 2.6, 0.2), near('two138', 'timber_stack', -1, 2.4, -0.1), near('brick7', 'planks', 2, 2.2, 0.4), near('small135', 'planks', 3, 2, 1.2), near('two68', 'old_tyre', -3.4, 1.4), near('brick133', 'old_tyre', 3.6, 1.2), near('brick133', 'junk_heap', -2, 4.4, 0.5),
+  near('brick2', 'timber_stack', 1.4, 2.6, 0.2), near('two138', 'timber_stack', -1, 2.75, -0.1), near('brick7', 'planks', 2, 2.2, 0.4), near('small135', 'planks', 3, 2, 1.2), near('two68', 'old_tyre', -3.4, 1.4), near('brick133', 'old_tyre', 3.6, 1.2), near('brick133', 'junk_heap', -2, 4.4, 0.5),
   // (in the orchards: a ladder left lying, crates for the last crop, a trunk come down)
   put('wooden_crate_01', [-4.6, 46.8], 0.4), put('wooden_crate_01', [-3.4, 47.6], 1.2), put('dead_tree_trunk_02', [3.6, 55.6], 0.7), put('wooden_crate_01', [90.6, 56.4], 0.9), put('dead_tree_trunk', [-9, -32.6], 0.5), put('wooden_crate_01', [106, -12.6], 0.2),
   // (a tractor that got no further than the back lane)

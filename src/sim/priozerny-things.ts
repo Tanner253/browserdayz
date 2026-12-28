@@ -111,7 +111,7 @@ function things(): TownThing[] {
   { const n = at(-1056, -216.5), [x, z] = by(n, 6.4, 6.2); put('utility_box_01', ...by(n, -8.2, 5.4), CITY[n].rot); put('street_bench', x, z, CITY[n].rot); }
   // ---- the barricade at the foot of ulitsa Lenina, a way through left by the wall; what was driven into it
   for (const [x, z, r] of [[-1098.6, -101.6, 0.1], [-1096.8, -102.4, -0.25], [-1094.4, -101.4, 0.3]]) put('concrete_road_barrier', x, z, r);
-  put('container_shell@0', -1101.2, -103.2, 0.4); put('sandbag_wall', -1096, -105.4, 0.05); put('fire_drum', -1094.2, -106.8, 0); put('covered_car', -1096.8, -97.2, 0.35); put('old_tyre', -1093.6, -99.2, 0.4); put('old_tyre', -1099.6, -98.8, 1.4);
+  put('container_shell@0', -1101.6, -103.3, 0.4); put('sandbag_wall', -1096, -105.4, 0.05); put('fire_drum', -1094.2, -106.8, 0); put('covered_car', -1096.8, -97.2, 0.35); put('old_tyre', -1093.6, -99.2, 0.4); put('old_tyre', -1099.6, -98.8, 1.4);
   // ---- the yards of the upper houses: benches by every stair, cars nobody came back for, bins
   for (const [bx, bz, stairs] of [[-1112.5, -171, [-12, 0, 12]], [-1105, -143.5, [-6, 6]], [-1062, -161, [-12, 0, 12]], [-1031.5, -170, [-12, 0, 12]], [-1022.5, -133.5, [-6, 6]], [-964, -206, [0]], [-1067, -287.5, [0]]] as [number, number, number[]][]) {
     const n = at(bx, bz), d = half(CITY[n].type)[1];
@@ -144,7 +144,7 @@ function things(): TownThing[] {
   // ---- the lower yards and the works
   put('covered_car', -1008, -191, 0.02); put('covered_car', -1008.2, -161.5, 3.2); put('metal_trash_can', -1008.4, -200.4, Q); put('metal_trash_can', -1008.4, -198, Q); junk(-1010.6, -201.6, 6); put('pirozhok_wreck', -999.4, -135.5, 1.2); put('junk_heap', -1036.4, -150.4, 0.2);
   put('zil_wreck', -977.4, -195.5, 0.35); put('covered_car', -945.4, -196, 0.15); put('covered_car', -985.4, -183.4, 0.1); put('tractor_wreck', -995, -226.5, 0.6); put('junk_heap', -994.6, -232.2, 1.0);
-  put('cargo_container', -983, -236.6, 0.75); put('container_shell@1', -944.4, -230, 0.2); put('container_shell@0', -944.2, -230.1, 0.24, { up: 2.2 }); put('scrap_wall', -932, -238, 0.4); put('scrap_wall', -929.4, -243.4, 1.5); put('zil_wreck', -953.5, -235.4, 0.1);
+  put('cargo_container', -982.2, -239.3, 0.99); put('container_shell@1', -944.4, -230, 0.2); put('container_shell@0', -944.2, -230.1, 0.24, { up: 2.2 }); put('scrap_wall', -932, -238, 0.4); put('scrap_wall', -929.4, -243.4, 1.5); put('zil_wreck', -953.5, -235.4, 0.1);
   for (const [x, z] of [[-975.5, -238.6], [-974.7, -238.2], [-975, -237.5]]) put('Barrel_01', x, z, x); put('timber_stack', -932.5, -256.4, 0.1); put('junk_heap', -984.4, -254, 0.2); junk(-936.6, -255, 6);
   // ---- the embankment and the boat station
   for (const [x, z] of [[-1132.6, -160], [-1130.4, -181], [-1128.6, -199.5]]) put('street_lamp_01', x, z, 0);
