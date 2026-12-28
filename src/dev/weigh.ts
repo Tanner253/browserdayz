@@ -18,7 +18,11 @@ export function weigh(renderer: THREE.WebGLRenderer, frame: () => void, most = 1
       const has = geometry.index ? geometry.index.count : geometry.attributes.position?.count ?? 0, d = geometry.drawRange, g = group as { start: number; count: number } | null;
       const from = Math.max(d.start, g ? g.start : 0), to = Math.min(has, d.start + d.count, g ? g.start + g.count : Infinity);
       const copies = o.isInstancedMesh ? o.count ?? 1 : (geometry as THREE.InstancedBufferGeometry).isInstancedBufferGeometry ? Math.min((geometry as THREE.InstancedBufferGeometry).instanceCount, 1e7) : 1;
-      const n = (Math.max(0, to - from) / 3) * copies, name = nameOf(object), w = by.get(name) ?? { name, tris: 0, shade: 0, calls: 0 };
+      // (a batch draws the ranges it has just been told to, not all it holds: counted whole, every building on the map stood in every view)
+      const b = object as unknown as { isBatchedMesh?: boolean; _multiDrawCounts: Int32Array; _multiDrawCount: number };
+      let some = 0;
+      if (b.isBatchedMesh) for (let i = 0; i < b._multiDrawCount; i++) some += b._multiDrawCounts[i];
+      const n = ((b.isBatchedMesh ? some : Math.max(0, to - from)) / 3) * copies, name = nameOf(object), w = by.get(name) ?? { name, tris: 0, shade: 0, calls: 0 };
       if ((material as THREE.MeshDepthMaterial).isMeshDepthMaterial) w.shade += n; else w.tris += n;
       w.calls++;
       by.set(name, w);
