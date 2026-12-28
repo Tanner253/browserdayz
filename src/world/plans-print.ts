@@ -7,7 +7,7 @@ import { blueprint } from './blueprints';
 import type { BuildingPlot } from './worldgen';
 
 /** what a plan has that nobody walks into: its paints, its board, what it is for, how its doors were numbered */
-const LOOKS = new Set(['ext', 'int', 'floor', 'roof', 'key', 'dress', 'sign', 'usage', 'covered', 'boards', 'bars', 'threw', 'still', 'added', 'join']);
+const LOOKS = new Set(['ext', 'int', 'floor', 'roof', 'key', 'dress', 'sashes', 'sign', 'usage', 'covered', 'boards', 'bars', 'threw', 'still', 'added', 'join']);
 
 /** @param solid of what stops a body or a round and is fixed: not of what stands in the rooms, nor of the places for things */
 export function planPrint(kind: BuildingPlot['type'], solid = false): string {
