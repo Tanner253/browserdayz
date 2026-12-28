@@ -139,7 +139,7 @@ export class WaterPlay {
    */
   struck(point: THREE.Vector3): boolean {
     const w = this.over(point.x, point.z);
-    if (!w || point.y > w.surface - 0.04) return false;
+    if (!w || point.y > w.surface - 0.004) return false;
     this.plunge(point.x, w.surface, point.z, 0.55);
     return true;
   }
