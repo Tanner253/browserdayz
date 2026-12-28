@@ -96,7 +96,7 @@ export function pokrovThings(): TownThing[] {
   // the wood for the refectory's kitchen and the abbot's stove, and the stumps it was split on
   out.push({ kind: 'firewood_stack', x: -55, z: 0, rot: 0 }, { kind: 'tree_stump_01', x: -55.6, z: 4.4, rot: 0.6 }, { kind: 'firewood_stack', x: 39.5, z: 4, rot: 0.05 }, { kind: 'tree_stump_01', x: 40.6, z: 8.2, rot: 2.1 });
   // benches either side of the church's west door and of its south arm's (each faces away from the wall it stands against)
-  out.push({ kind: 'painted_wooden_bench', x: -10.6, z: -42.5, rot: -Q }, { kind: 'painted_wooden_bench', x: -10.6, z: -33.5, rot: -Q }, { kind: 'painted_wooden_bench', x: 8.0, z: -21.4, rot: 0 }, { kind: 'painted_wooden_bench', x: 16.0, z: -21.4, rot: 0 });
+  out.push({ kind: 'street_bench', x: -10.6, z: -42.5, rot: -Q }, { kind: 'street_bench', x: -10.6, z: -33.5, rot: -Q }, { kind: 'street_bench', x: 8.0, z: -21.4, rot: 0 }, { kind: 'street_bench', x: 16.0, z: -21.4, rot: 0 });
   return out;
 }
 
