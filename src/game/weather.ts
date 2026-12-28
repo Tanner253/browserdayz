@@ -41,14 +41,24 @@ export class GameWeather {
   /** the server's clock, in seconds */
   clock(seconds: number) { this.base = { seconds, at: performance.now() }; }
   get seconds() { return this.base.seconds + (performance.now() - this.base.at) / 1000; }
-  /** what it is, or is turning into */
+  /** what it is, or is turning into, and whether an admin holds it so */
   get kind(): WeatherKind { return this.heldKind ?? kindOf(Math.floor(this.seconds / WEATHER.spell)); }
   private heldKind: WeatherKind | null = null;
-  hold(kind: WeatherKind | null) {
+  /** @param soon it comes on as weather does, and is not simply there (an admin's word) */
+  hold(kind: WeatherKind | null, soon = false) {
     this.heldKind = kind;
     this.held = kind ? KINDS[kind] : null;
-    if (kind) this.wet = KINDS[kind].rain > 0 ? 1 : 0;
+    if (kind && !soon) this.wet = KINDS[kind].rain > 0 ? 1 : 0;
   }
+
+  /** what the server says of it: a kind an admin holds, or none (one asked for on this machine stays) */
+  said(kind: WeatherKind | null) {
+    if (kind === this.bySaid) return;
+    if (this.heldKind && !this.bySaid) return;
+    this.bySaid = kind;
+    this.hold(kind, true);
+  }
+  bySaid: WeatherKind | null = null;
 
   /**
    * @param out whether there is a sky at all where the eye is: none behind the menu, none in the deep
@@ -56,7 +66,8 @@ export class GameWeather {
    */
   update(dt: number, camera: THREE.PerspectiveCamera, out: boolean, ground: number, indoors: boolean, tall: number) {
     const t = this.seconds, W = out ? this.held ?? weatherAt(t) : KINDS.clear, eye = camera.position, now = this.now;
-    const east = smoothstep(DRY.to, DRY.from, eye.x), cold = east * smoothstep(SNOW.from - 25, SNOW.from + 5, ground + snowLift(this.world, eye.x, eye.z));
+    // (what an admin asks for is over the desert too: a storm asked for there that never came looked like a broken button)
+    const east = this.bySaid ? 1 : smoothstep(DRY.to, DRY.from, eye.x), cold = east * smoothstep(SNOW.from - 25, SNOW.from + 5, ground + snowLift(this.world, eye.x, eye.z));
     // (eased, so that a page that has just come in, or an admin's word, does not switch the sky like a lamp)
     const k = out !== this.wasOut ? 1 : 1 - Math.exp(-dt * 1.2);
     now.grey += (W.grey * (0.55 + 0.45 * east) - now.grey) * k;

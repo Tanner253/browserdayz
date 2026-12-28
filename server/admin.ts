@@ -30,6 +30,8 @@ import { kill } from './acts';
 import { queue } from './queue';
 import { sendDrop } from './drops';
 import { dogtag, roleKey, tagSet } from './roles';
+import { HOURS, setTime, setWeather, skyNow } from './sky';
+import { KINDS } from '../src/sim/weather';
 import { pinned } from './pinned';
 import { bodyOrder, zedLying } from './admin-bodies';
 import { payingTags, wentFrom } from './custody';
@@ -346,6 +348,16 @@ export async function command(c: Client, line: string) {
         return void sys(c, name ? `Taken away: ${name}.` : 'No animal of that number.');
       }
       return void sys(c, 'Take away what? /del item, box, car, z or animal, and its number. The Delete key does it for whatever you are looking at.');
+    }
+    case 'time':
+    case 'weather': {
+      // (for everybody at once: see sky.ts)
+      if (!admin) return need();
+      const said = rest[0] ? (cmd === 'time' ? setTime : setWeather)(rest[0]) : null;
+      if (!said) return void sys(c, cmd === 'time' ? `/time ${Object.keys(HOURS).join(', ')}, an hour (21:30), stop, go, or natural for the server's own.` : `/weather ${Object.keys(KINDS).join(', ')}, or natural for the server's own.`);
+      log(`[admin] ${c.name}: /${cmd} ${rest[0].slice(0, 12)}`);
+      broadcast({ t: 'sky', ...skyNow() });
+      return void sys(c, said);
     }
     case 'airdrop': {
       // The helicopter sent now by an admin, to look at it and to try it (2026-10-13): to a few steps in front of

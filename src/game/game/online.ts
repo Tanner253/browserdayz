@@ -28,6 +28,7 @@ import { backShort } from '../../ui/updates';
 import { renderDoll } from '../../ui/icons';
 import { INFECTED, INFECTED_GRID } from '../../sim/infected';
 import { cashedTags, setPinned } from '../../ui/rewards';
+import type { WeatherKind } from '../../sim/weather';
 import type { Game } from '../game';
 import { BOUGHT, onBought } from '../../ui/store/account';
 import { diffOps, laidIn, type Laid } from '../../sim/box-ops';
@@ -61,6 +62,14 @@ export function searchedAt(stash: Stash, v: number, rest: [number, number][] = D
 export const onlineMethods = {
   // ------------------------------------------------------------ multiplayer
 
+  /** the server's hour, from which this game's clock runs on (or at which it stands), and the weather an admin holds, if one does */
+  skySaid(this: Game, m: { hour?: number; now?: number; stop?: true; weather?: WeatherKind }) {
+    if (typeof m.hour === 'number') this.hourBase = { phase: m.hour, at: performance.now() };
+    this.hourStopped = !!m.stop;
+    if (typeof m.now === 'number') this.weather.clock(m.now);
+    this.weather.said(m.weather ?? null);
+  },
+
   async enterOnline(this: Game, w: Extract<S2C, { t: 'welcome' }>) {
     const { world, buildings } = this.s;
     // (in no party until this server says otherwise: a party is the server's, server/party.ts)
@@ -80,8 +89,7 @@ export const onlineMethods = {
     }
     onBought(() => this.net.send({ t: 'perks' }));
     // the server's hour, from which this game's clock runs on
-    if (typeof w.hour === 'number') this.hourBase = { phase: w.hour, at: performance.now() };
-    if (typeof w.now === 'number') this.weather.clock(w.now);
+    this.skySaid(w);
     // Nothing of this game's own making is in a server's world: whatever it laid out or packed by itself is taken
     // up before the server's is put down. (Picked up, a thing the server had never heard of was refused, and
     // vanished from the hands: "when i shift click from vicinity into my inventory sometimes the item
@@ -739,6 +747,10 @@ export const onlineMethods = {
     net.on('kill', (m) => this.arenaHud?.kill(m));
     net.on('void', (m) => this.voidTags(m.uids));
     net.on('tagclock', (m) => this.tagClock(m.uid, m.held));
+    net.on('sky', (m) => {
+      this.skySaid(m);
+      if (this.role) this.adminUI?.setSelf(this.adminSelf());
+    });
     net.on('cashed', (m) => {
       // (one of ours: it leaves the pockets only now, on the server's word: see tickTags)
       if (m.id === net.id) this.tagCashed(m.owner);

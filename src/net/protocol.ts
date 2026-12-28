@@ -16,6 +16,7 @@ import type { Flight } from '../sim/airdrop';
 import type { VehicleInfo, VState } from '../sim/vehicles';
 import type { IState, InfectedInfo } from '../sim/infected';
 import type { AnimalRow, Call } from '../sim/animals';
+import type { WeatherKind } from '../sim/weather';
 import type { KeptBase, KeptClaim, KeptPiece } from '../sim/build/bases';
 
 // (36, 2026-10-13: the jacket and the trousers are things worn in `top` and `legs`, with the pockets inside them. A
@@ -520,6 +521,9 @@ export type S2C =
       hour?: number;
       /** the server's clock, in seconds: the weather is reckoned from it (src/sim/weather.ts) */
       now?: number;
+      /** an admin has stopped the clock at `hour`, or holds this weather (server/sky.ts) */
+      stop?: true;
+      weather?: WeatherKind;
       /** the bunker's door stands open */
       bunker?: boolean;
       /** the map's containers that somebody is searching at the moment: a locker among them stands with its doors open (see 'cdoor'). Not said by a server from before 2026-10-13 */
@@ -528,6 +532,8 @@ export type S2C =
       bases?: KeptBase[];
       max: number;
     }
+  /** the hour and the weather changed for everybody by an admin (server/sky.ts): as in the welcome */
+  | { t: 'sky'; hour: number; now: number; stop?: true; weather?: WeatherKind }
   | { t: 'join'; p: PlayerInfo }
   | { t: 'leave'; id: number }
   /** each: who, where, what is in their hands and on it, and when their game said so by its own clock (ms) */
