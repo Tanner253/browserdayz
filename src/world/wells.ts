@@ -80,8 +80,9 @@ export function buildWells(wells: Well[], atmo: Atmosphere, scene: THREE.Object3
     mesh.receiveShadow = m !== water;
     mesh.matrixAutoUpdate = false;
     mesh.name = 'wells';
-    // (two and a half metres of it are five points of a 1440 screen from there)
-    cullSpots(mesh, spots, 500, SHADOW_FRUSTA);
+    // (two and a half metres of it are five points of a 1440 screen from there; its rope, and its water down the shaft,
+    // are under half a point long before)
+    cullSpots(mesh, spots, m === rope || m === water ? 90 : m === pail ? 160 : m === inside ? 250 : 500, SHADOW_FRUSTA);
     scene.add(mesh);
   }
 }

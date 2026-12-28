@@ -44,8 +44,8 @@ import { makeWires } from './world/wires';
 import { outcropPieces } from './world/outcrops';
 import { passPlan } from './world/worldgen';
 import { loadWorld, loadWorldAndGround, mapFrom } from './world/load-world';
-import { Atmosphere, SHADOW_FRUSTA } from './world/atmosphere';
-import { installTiny } from './core/tiny';
+import { Atmosphere, SHADOW_FRUSTA, castsInto } from './world/atmosphere';
+import { installTiny, restHidden } from './core/tiny';
 import { layBait } from './net/bait';
 import { OLD_PAINT, Terrain } from './world/terrain';
 import { setLand } from './world/wear-data';
@@ -246,7 +246,8 @@ async function boot() {
 
   stage('sky');
   const atmo = new Atmosphere(r.renderer, r.scene, r.camera);
-  installTiny(r.scene, r.renderer, (f) => SHADOW_FRUSTA.has(f));
+  installTiny(r.scene, r.renderer, (f) => SHADOW_FRUSTA.has(f), castsInto);
+  restHidden(r.scene);
   // (`?nogas` on a development build leaves it out of the shaders, to measure what it costs)
   atmo.gases = import.meta.env.DEV && new URLSearchParams(location.search).has('nogas') ? [] : gasClouds(world);
   await atmo.init();
