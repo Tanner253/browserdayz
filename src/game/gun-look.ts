@@ -234,7 +234,8 @@ const finish = /* glsl */ `
     vec4 fibre = texture2D(uGunDetail, cloth * 8.6) - 0.5;
     vec4 dye = texture2D(uGunDetail, cloth * 1.63) - 0.5;
     float phase = dot(cloth, vec2(4770.0, 2990.0));
-    float twill = sin(phase) * (1.0 - smoothstep(0.96, 3.05, fwidth(phase))) * closeUp * (1.0 - gunLeather);
+    // (gone well before a thread is two dots wide: the seams of the picture turn it, and it read as herringbone)
+    float twill = sin(phase) * (1.0 - smoothstep(0.5, 1.5, fwidth(phase))) * closeUp * (1.0 - gunLeather);
     float hollow = smoothstep(21.0, 158.0, -gunCurve);
     float groove = 1.0 - smoothstep(0.003, 0.024, gunY);
     float ridge = smoothstep(0.095, 0.36, gunSlope);
@@ -249,16 +250,16 @@ const finish = /* glsl */ `
       float across = smoothstep(-0.08, 0.08, abs(mapN.x) - abs(mapN.y));
       stitch = mix(dash.y, dash.x, across) * ridge * (1.0 - hollow) * (0.36 + 0.64 * groove);
     #endif
-    gunFibre = (0.62 + fibre.b * 0.28 + twill * 0.11) * (1.0 - gunCrease * 0.72) * (1.0 - gunLeather * 0.56);
+    gunFibre = (0.62 + fibre.b * 0.28 + twill * 0.05) * (1.0 - gunCrease * 0.72) * (1.0 - gunLeather * 0.56);
     vec3 clothBase = gunLift(gunBase, gunY, 0.021) * 1.26;
     float pores = fibre.r * 0.39 + fibre.b * 0.15 + dye.r * 0.086;
-    float nap = 1.0 + mix(fibre.r * 0.26 + fibre.b * 0.11, pores, gunLeather) + twill * 0.06;
+    float nap = 1.0 + mix(fibre.r * 0.26 + fibre.b * 0.11, pores, gunLeather) + twill * 0.025;
     vec3 worn = mix(clothBase, clothBase * 1.19 + vec3(0.023, 0.018, 0.012), rub);
     diffuseColor.rgb = worn * nap * (1.0 - 0.39 * gunCrease + 0.47 * stitch);
     metalnessFactor = 0.0;
     roughnessFactor = clamp(0.89 + fibre.b * 0.083 - gunLeather * 0.21 - rub * 0.13, 0.49, 0.98);
     #if defined(USE_NORMALMAP_TANGENTSPACE)
-      vec3 thread = tbn[0] * (0.14 * fibre.r + 0.048 * twill) + tbn[1] * fibre.g * 0.11;
+      vec3 thread = tbn[0] * (0.14 * fibre.r + 0.016 * twill) + tbn[1] * fibre.g * 0.11;
       if (!any(equal(floatBitsToUint(thread) & 0x7f800000u, uvec3(0x7f800000u))) && dot(thread, thread) < 0.25)
         normal = normalize(normal + thread);
     #endif
