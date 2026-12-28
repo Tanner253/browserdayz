@@ -44,6 +44,8 @@ import { PAID_BEFORE, PAID_BEFORE_REV } from './paid-before.js';
 export interface Config {
   /** 'on' pays; 'dry' works out what it would pay and tries it without sending; 'off' only keeps the list */
   mode: 'off' | 'dry' | 'on';
+  /** nothing is paid or settled, the rewards collected all the same (paused.ts; set where the real settings are read, live.ts) */
+  paused?: boolean;
   /** why it is not on, when it was asked to be */
   problem: string | null;
   key: Keypair | null;
@@ -1061,7 +1063,7 @@ async function settle(w: World, t: Tag, at: { held: Held }, again = false): Prom
   const had = book.rows.find((r) => r.ref === t.ref);
   const five = fives(cfg, t, had);
   const only = (o: Outcome): Said => [{ t, o, five }];
-  if (cfg.mode === 'off' || !cfg.treasury) return only({ state: 'off' });
+  if (cfg.mode === 'off' || cfg.paused || !cfg.treasury) return only({ state: 'off' });
   const treasury = cfg.treasury;
   const now = w.now();
   const tries = had?.tries ?? [];
@@ -1490,7 +1492,7 @@ function tell(w: Pick<World, 'cfg' | 'now'>, book: Book, t: Tag, o: Outcome, kno
  */
 async function seeTo(w: World, t: Tag, from?: Held): Promise<{ outcome: Outcome; paid: number }> {
   const cfg = w.cfg;
-  const off = cfg.mode === 'off' || !cfg.treasury;
+  const off = cfg.mode === 'off' || !!cfg.paused || !cfg.treasury;
   if (!from) {
     // a look that costs nothing first: most asking is about tags whose answer will not change
     // (paid is paid), or cannot change yet (waiting for room under the day's limits, or for its wallet's count)
@@ -1579,7 +1581,7 @@ export async function sweep(w: World, limit = 200): Promise<{ tried: number; pai
   // the rewards first: what they bring in is what the waiting tags are paid with
   const claimed = await claimIfDue(w).catch((e) => `could not: ${plain(e)}`);
   let tried = 0, paid = 0;
-  if (w.cfg.mode !== 'off') {
+  if (w.cfg.mode !== 'off' && !w.cfg.paused) {
     const waiting: Row[] = [];
     let glanced = await glanceBook(w.store);
     // (The old book is closed at the second cut-over: see `closed`. What needs nothing asked of the chain goes at
@@ -1616,6 +1618,7 @@ export async function sweep(w: World, limit = 200): Promise<{ tried: number; pai
 
 export interface Snapshot {
   mode: Config['mode'];
+  paused: boolean;
   /** why payouts are not on though they were asked for, or why they are on and pay nothing */
   problem: string | null;
   treasury: string | null;
@@ -1671,7 +1674,7 @@ export async function snapshot(w: World): Promise<Snapshot> {
   // (what is said is what a tag cashed in at this moment is paid by)
   const fives = w.now() >= base.rules2From;
   const cfg = fives ? termsOf(base, iso(w.now()), true) : base;
-  const out: Snapshot = { mode: cfg.mode, problem: cfg.problem, treasury: cfg.treasury ? b58(cfg.treasury) : null, madeTheCoin: false, maker: null, balance: null, tagPays: null, share: cfg.share, floor: Number(cfg.floor), waiting: null, waitingNote: null, due: false, dayShare: cfg.dayShare, walletDayTags: cfg.walletDayTags, rules2From: Number.isFinite(base.rules2From) ? iso(base.rules2From) : null, fives, flatPay: Number(base.floor), minTags: base.minTags, rules3From: Number.isFinite(base.rules3From) ? iso(base.rules3From) : null, rolling: w.now() >= base.rules3From, walletTags24: base.walletTags24, rules4From: Number.isFinite(base.rules4From) ? iso(base.rules4From) : null, hours: windowOf(w.now(), base) / 3600_000, rules5From: Number.isFinite(base.rules5From) ? iso(base.rules5From) : null, holderPerM: Number(base.holderPerM) / LAMPORTS, tagMax: Number(base.tagMax) / LAMPORTS, mint: b58(base.mint), tiers: rateOf(base, 0n).tiers.map((t) => ({ name: t.name, from: t.from, perTag: Number(t.perTag) })), rules6From: Number.isFinite(base.rules6From) ? iso(base.rules6From) : null, freeTags: base.freeTags, holdMin: Number(holdOf(w.now(), base) / 10n ** COIN_DECIMALS), rules8From: Number.isFinite(base.rules8From) ? iso(base.rules8From) : null, rules7From: Number.isFinite(base.rules7From) ? iso(base.rules7From) : null, holdWaitH: Math.round(base.holdWait / 3600_000) };
+  const out: Snapshot = { mode: cfg.mode, paused: !!cfg.paused, problem: cfg.problem, treasury: cfg.treasury ? b58(cfg.treasury) : null, madeTheCoin: false, maker: null, balance: null, tagPays: null, share: cfg.share, floor: Number(cfg.floor), waiting: null, waitingNote: null, due: false, dayShare: cfg.dayShare, walletDayTags: cfg.walletDayTags, rules2From: Number.isFinite(base.rules2From) ? iso(base.rules2From) : null, fives, flatPay: Number(base.floor), minTags: base.minTags, rules3From: Number.isFinite(base.rules3From) ? iso(base.rules3From) : null, rolling: w.now() >= base.rules3From, walletTags24: base.walletTags24, rules4From: Number.isFinite(base.rules4From) ? iso(base.rules4From) : null, hours: windowOf(w.now(), base) / 3600_000, rules5From: Number.isFinite(base.rules5From) ? iso(base.rules5From) : null, holderPerM: Number(base.holderPerM) / LAMPORTS, tagMax: Number(base.tagMax) / LAMPORTS, mint: b58(base.mint), tiers: rateOf(base, 0n).tiers.map((t) => ({ name: t.name, from: t.from, perTag: Number(t.perTag) })), rules6From: Number.isFinite(base.rules6From) ? iso(base.rules6From) : null, freeTags: base.freeTags, holdMin: Number(holdOf(w.now(), base) / 10n ** COIN_DECIMALS), rules8From: Number.isFinite(base.rules8From) ? iso(base.rules8From) : null, rules7From: Number.isFinite(base.rules7From) ? iso(base.rules7From) : null, holdWaitH: Math.round(base.holdWait / 3600_000) };
   try {
     const s = await coin(w);
     // with no key given yet, the treasury is taken to be the wallet that made the coin

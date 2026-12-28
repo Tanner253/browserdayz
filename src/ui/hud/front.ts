@@ -321,7 +321,7 @@ export const frontMethods = {
   pinName(this: HUD, name: string | null) {
     const input = this.root.querySelector('.start-name') as HTMLInputElement;
     input.readOnly = name !== null;
-    input.title = name !== null ? 'Fixed since your first cashed tag. An admin can let you change it.' : '';
+    input.title = name !== null ? 'Fixed since your first claimed tag. An admin can let you change it.' : '';
     if (name !== null && input.value !== name) this.setName(name);
   },
 

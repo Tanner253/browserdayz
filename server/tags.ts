@@ -153,8 +153,14 @@ export function notEarned(c: Client, from: Looted, since: number | undefined, no
   if (c.ip && from.ownerIp === hashOf('ip', c.ip) && ipsTellApart()) return 'its owner was playing from the same connection as you';
   if (from.livedMs < TAG_MIN_LIFE_MS) return `its owner had been alive for less than ${TAG_MIN_LIFE_MS >= 60000 ? `${Math.round(TAG_MIN_LIFE_MS / 60000)} minutes` : `${Math.round(TAG_MIN_LIFE_MS / 1000)} seconds`}`;
   const theirs = namesOf(from.ownerKey, from.ownerIp);
-  if (namesOf(c.key, c.ip).some((a) => theirs.some((b) => now - (pairPaidAt.get(`${a}>${b}`) ?? -Infinity) < TAG_PAIR_GAP_MS))) return `you cashed in another of their tags less than ${Math.round(TAG_PAIR_GAP_MS / 3600000)} hours ago`;
+  if (namesOf(c.key, c.ip).some((a) => theirs.some((b) => now - (pairPaidAt.get(`${a}>${b}`) ?? -Infinity) < TAG_PAIR_GAP_MS))) return `you claimed another of their tags less than ${Math.round(TAG_PAIR_GAP_MS / 3600000)} hours ago`;
   return null;
+}
+
+/** one more tag of theirs on the board */
+export function countTag(c: Client) {
+  scoreOf(c).tags++;
+  sendBoard();
 }
 
 export function recordCashIn(c: Client, owner: string, wallet: string) {
@@ -162,8 +168,7 @@ export function recordCashIn(c: Client, owner: string, wallet: string) {
   const entry: CashIn = { id: randomBytes(16).toString('hex'), at: new Date().toISOString(), name: c.name, owner, wallet, acct: createHash('sha256').update(`ZONA player ${c.key}`).digest('hex').slice(0, 24) };
   cashins.push(entry);
   if (cashins.length > 2000) cashins.shift();
-  scoreOf(c).tags++;
-  sendBoard();
+  countTag(c);
   // also in the server's own log, which the host keeps for a few days whatever else happens
   log('CASHIN', JSON.stringify(entry));
   follow(entry, c.key, 1, Date.now());

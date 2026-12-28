@@ -20,7 +20,8 @@ import { type C2S, F_DEAD, F_SEAT, NPC_FROM, type S2C, ACTS, type Slung, F_GUARD
 import { FIRE } from '../src/sim/fires';
 import { FUEL } from '../src/sim/cooking';
 import { BARREL_RESPAWN, barrelsGone, boxes, cargoOf, doors, economy, hearths, horde, invented, isVState, issue, log, stashItem, stoppingNow, takeOut, tellSeats, things, vehicles, world } from './index';
-import { TAG_FRESH_MS, tagTime, CARD_GRACE_MS, CASH_HOLD_MS, SAID_BY_ITSELF, bunkerDoor, cardSeen, carriedTags, carries, isWallet, lootedTags, mayHit, namesOf, notEarned, pairPaidAt, recordCashIn, seenOf, tagSeen, theirOwn, voided } from './tags';
+import { TAG_FRESH_MS, tagTime, CARD_GRACE_MS, CASH_HOLD_MS, SAID_BY_ITSELF, bunkerDoor, cardSeen, carriedTags, carries, isWallet, lootedTags, mayHit, namesOf, notEarned, pairPaidAt, countTag, recordCashIn, seenOf, tagSeen, theirOwn, voided } from './tags';
+import { PAYOUTS_PAUSED } from '../api/_lib/paused';
 import { CHECK, CHECKS, bodyCheck, buried, dealt, flag, gaitCheck, healingGone, hillBetween, moveCheck, takenTag, touched, underCheck, zoneCheck } from './checks';
 import { ADMIN, LOGOUT_MS, LOGOUT_STIR, away, handBlast, ipHash, keptOffNow, keyHash, pockets, roleOf, stayOn } from './gate';
 import { shortDevice } from './device';
@@ -1118,9 +1119,9 @@ export function handle(c: Client, m: C2S) {
       // (and one that can pay is cashed in only by whoever the server saw take it, and still holds it: custody.ts)
       if (lootedTags.has(tag.uid) && !holdsTag(c.key, tag.uid)) return void log(`${c.name} asked to cash in a dog tag they do not hold (${tag.uid.slice(0, 12)}): refused`);
       // (nothing is earned by somebody nothing can hurt, nobody can see, or no wall stops)
-      if (c.power.god || c.power.hidden || c.power.clip) return void sys(c, 'No tag is cashed in with god mode, vanish or noclip on: put them off first.');
+      if (c.power.god || c.power.hidden || c.power.clip) return void sys(c, 'No tag is claimed with god mode, vanish or noclip on: put them off first.');
       // (nor once the last word is written: one cashed after it would be in the pockets, and on the list, of the server that comes next)
-      if (stoppingNow()) return void send(c, { t: 'tell', kind: 'warn', text: 'The server is restarting: cash the tag in when it is back. It is kept.' });
+      if (stoppingNow()) return void send(c, { t: 'tell', kind: 'warn', text: 'The server is restarting: claim the tag when it is back. It is kept.' });
       // (one that can pay waits for the server's own clock, which starts again each time the tag comes back to them,
       // custody.ts. Their game's went on counting, let them cash in early, and the tag was eaten for nothing (a
       // player, 2026-10-25: "No reward for capnascimento's tag: it was not held for the full time"). Kept now, and
@@ -1141,19 +1142,23 @@ export function handle(c: Client, m: C2S) {
       const from = lootedTags.get(tag.uid);
       const now = Date.now();
       // (a tag this server knows nothing of: taken before tags were kept through a restart, see keepTags)
-      const why = buried(c, now) ? 'it was cashed in from under the ground' : voided.has(tag.uid) ? 'it was carried out of the Zona or under the ground, or taken on claimed land' : from ? notEarned(c, from, seenAt, now) : 'the server restarted while you were carrying it';
-      log(`${c.name} cashed in ${owner}'s dog tag${why ? ` (not listed for a reward: ${why})` : ''}`);
+      const why = buried(c, now) ? 'it was claimed under the ground' : voided.has(tag.uid) ? 'it was carried out of the Zona or under the ground, or taken on claimed land' : from ? notEarned(c, from, seenAt, now) : 'the server restarted while you were carrying it';
+      log(`${c.name} cashed in ${owner}'s dog tag${why ? ` (${PAYOUTS_PAUSED ? 'not counted' : 'not listed for a reward'}: ${why})` : ''}`);
       lootedTags.delete(tag.uid);
       tagSeen.delete(seenOf(c.key) + tag.uid);
       if (from && !why) {
         // one tag, one reward
         for (const a of namesOf(c.key, c.ip)) for (const b of namesOf(from.ownerKey, from.ownerIp)) pairPaidAt.set(`${a}>${b}`, now);
+        // (payouts paused: it counts on the board, and there is no name or wallet to fix. api/_lib/paused.ts)
+        if (PAYOUTS_PAUSED) countTag(c);
+        else {
         // (the name and wallet fixed at the first: server/pinned.ts. One given since, other than the one fixed, is told so)
         const given = isWallet(m.wallet) ? m.wallet : '', { pin, fresh } = pinned.cash(c.key, c.name, given);
         recordCashIn(c, from.owner, pin.wallet);
         if (fresh) send(c, { t: 'pinned', pin: { name: pin.name, wallet: pin.wallet } });
         else if (given && given !== pin.wallet) send(c, { t: 'tell', kind: 'warn', text: `Listed for ${pin.wallet.slice(0, 4)}…${pin.wallet.slice(-4)}: your wallet is fixed since your first cashed tag. An admin can change it.` });
-      } else send(c, { t: 'tell', kind: 'warn', text: `No reward for ${owner}'s tag: ${why}.` });
+        }
+      } else send(c, { t: 'tell', kind: 'warn', text: PAYOUTS_PAUSED ? `${owner}'s tag does not count: ${why}.` : `No reward for ${owner}'s tag: ${why}.` });
       broadcast({ t: 'cashed', id: c.id, name: c.name, owner });
       return;
     }

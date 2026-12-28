@@ -423,7 +423,7 @@ export class HUD {
                 <li style="--i:1"><figure><img src="/howto/loot.jpg" alt="" loading="lazy" decoding="async"><i>02</i></figure><b>Loot inward</b><span>Tier 1, where you start, holds no gun. Then tier by tier: pistols, SMGs, rifles. Police and army places hold the most.</span></li>
                 <li style="--i:2"><figure><img src="/howto/fight.jpg" alt="" loading="lazy" decoding="async"><i>03</i></figure><b>Fight</b><span>Anyone you meet can kill you and take everything.</span></li>
                 <li style="--i:3"><figure><img src="/howto/tag.jpg" alt="" loading="lazy" decoding="async"><i>04</i></figure><b>Take their tag</b><span>Everybody alive ${TAG_FRESH / 60} minutes${ZONA_VOID ? ' in the Zona' : ''} carries a dog tag. Kill them and loot it.</span></li>
-                <li style="--i:4"><figure><img src="/howto/hold.jpg" alt="" loading="lazy" decoding="async"><i>05</i></figure><b>Hold ${TAG_HOLD_MIN}:00</b><span>Stay alive with it for ${TAG_HOLD_MIN} minutes to cash it in.</span></li>
+                <li style="--i:4"><figure><img src="/howto/hold.jpg" alt="" loading="lazy" decoding="async"><i>05</i></figure><b>Hold ${TAG_HOLD_MIN}:00</b><span>Stay alive with it for ${TAG_HOLD_MIN} minutes and it counts on the leaderboard.</span></li>
               </ol>
               <h3 class="ht-h">What wants you dead</h3>
               <div class="ht-threats">
@@ -903,7 +903,7 @@ export class HUD {
       this.root.appendChild(this.zoneEl);
     }
     (this.zoneEl.children[0] as HTMLElement).textContent = down ? 'Dog tags are void down a basement' : 'You are leaving the Zona';
-    (this.zoneEl.children[3] as HTMLElement).textContent = down ? 'Go back up: a tag is cashed in above ground' : 'Turn back: tags are earned inside the red line on the map (M)';
+    (this.zoneEl.children[3] as HTMLElement).textContent = down ? 'Go back up: a tag is claimed above ground' : 'Turn back: tags are earned inside the red line on the map (M)';
     const s = Math.ceil(left);
     (this.zoneEl.children[1] as HTMLElement).textContent = s > 0 ? `${tags === 1 ? 'Your dog tag is' : `Your ${tags} dog tags are`} void in` : `${tags === 1 ? 'Your dog tag is' : 'Your dog tags are'} void`;
     (this.zoneEl.children[2] as HTMLElement).textContent = s > 0 ? String(s) : '';
@@ -1242,7 +1242,7 @@ export class HUD {
     if (!rows) return this.set('board', this.el.board, '', 'html');
     // (a VIP's tag in purple before their name, as in chat: the store's)
     const row = (n: number, r: [string, number, number, 1?], own: boolean) => `<div class="lb-row${own ? ' me' : ''}"><i>${n}</i><span>${r[3] ? '<em class="vip-tag">VIP</em>' : ''}${esc(r[0])}</span><b>${r[1]}</b><b>${r[2]}</b></div>`;
-    let html = `<div class="lb-head"><span>Leaderboard</span><b title="kills">Kills</b><b title="tags cashed in">Tags</b></div>`;
+    let html = `<div class="lb-head"><span>Leaderboard</span><b title="kills">Kills</b><b title="dog tags claimed">Tags</b></div>`;
     html += rows.length ? rows.map((r, i) => row(i + 1, r, i === me)).join('') : `<div class="lb-none">No kills or tags yet</div>`;
     if (me >= rows.length) html += `<div class="lb-gap"></div>` + row(me + 1, [name || 'You', mine[0], mine[1]], true);
     this.set('board', this.el.board, html, 'html');

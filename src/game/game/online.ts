@@ -742,11 +742,11 @@ export const onlineMethods = {
     net.on('cashed', (m) => {
       // (one of ours: it leaves the pockets only now, on the server's word: see tickTags)
       if (m.id === net.id) this.tagCashed(m.owner);
-      const text = `${m.name} cashed in ${m.owner}'s dog tag.`;
+      const text = `${m.name} claimed ${m.owner}'s dog tag.`;
       this.hud.chatLine('system', '', text);
       this.hud.feed(text, m.id === net.id);
       if (m.id === net.id) {
-        this.hud.chatLine('system', '', `That is ${cashedTags()} cashed in so far.`);
+        this.hud.chatLine('system', '', `That is ${cashedTags()} claimed so far.`);
         // (and the one moment the treasury is on a player's mind: what fills it, and what they can do for it)
         this.hud.chatLine('system', '', `${backShort() && `${backShort()} `}Like and repost ZONA on X: the link is on the menu.`);
       }

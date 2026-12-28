@@ -128,7 +128,9 @@ function page(book: Book, s: Snapshot, now: number): string {
   const from2 = s.rules2From ?? '';
   const cut = `${Number(from2.slice(8, 10))} ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][Number(from2.slice(5, 7)) - 1] ?? ''} ${from2.slice(0, 4)}`;
   const state =
-    s.mode === 'on' && s.problem
+    s.paused
+      ? ['off', 'Payouts are paused', 'No tag is paid for now, and none cashed in is listed for a payment. Everything below is the record as it stood: what was paid, with its receipts, and what was waiting.']
+      : s.mode === 'on' && s.problem
       ? ['bad', 'Automatic payouts are held', `Nothing is paid as things stand: ${s.problem}.`]
       : s.mode === 'on'
       ? ['on', 'Automatic payouts are on', s.fives && N > 1 ? `A wallet is paid when ${N} of its tags are due, all ${N} at once, straight from the treasury to the wallet the player gave.` : 'A tag cashed in is paid within a minute or so, straight from the treasury to the wallet the player gave.']
@@ -216,7 +218,7 @@ function page(book: Book, s: Snapshot, now: number): string {
   // ---- the holder tiers (api/_lib/payouts.ts, rateOf), and the Elite: every wallet a tag has been paid at the top rate,
   // with all it has been paid (the owner, 2026-10-15: "we should show off the players, how much theyve made, that are at
   // MAX level ... to make it seem like theyre elite almost")
-  const holders = !!(s.rules5From && s.fives && s.tiers.length), topTier = s.tiers[s.tiers.length - 1];
+  const holders = !s.paused && !!(s.rules5From && s.fives && s.tiers.length), topTier = s.tiers[s.tiers.length - 1];
   // (what a tag pays is said as the range only once the rule has begun: before, the tiers are said with their moment, and the rest as it is)
   const holdersNow = holders && Date.parse(s.rules5From!) <= now;
   const maxL = Math.round(s.tagMax * 1e9);
@@ -443,11 +445,11 @@ function page(book: Book, s: Snapshot, now: number): string {
       <div class="big">${amount(book.paidLamports)} <span>SOL</span></div>
       <p class="under">paid to players${wallets ? ` · ${book.paid} ${book.paid === 1 ? 'tag' : 'tags'} · ${wallets}${partial ? '+' : ''} ${wallets === 1 ? 'wallet' : 'wallets'}` : ''}</p>
       <p class="under">all of ZONA PvP, the Zone and the Arena together: the Arena's matches are played for nothing so far</p>
-      <p class="lead">Take another player's dog tag, stay alive with it for thirty minutes, and it is cashed in. This page is the whole account of what is paid for that: nothing is paid that is not listed here, and every payment listed here is a transaction on Solana that anybody can look up. ${esc(state[2])}</p>
+      <p class="lead">${s.paused ? `${state[2]} Every payment listed here is a transaction on the Solana chain that anybody can look up.` : `Take another player's dog tag, stay alive with it for thirty minutes, and it is cashed in. This page is the whole account of what is paid for that: nothing is paid that is not listed here, and every payment listed here is a transaction on Solana that anybody can look up. ${esc(state[2])}`}</p>
       ${book.claimNote ? `<div class="note"><b>Collecting creator rewards did not work the last time it was tried</b>${esc(book.claimNote)}</div>` : ''}
     </div>
     <div class="tiles">
-      ${holdersNow ? tile(`${amount(s.tiers[0].perTag)}–${amount(topTier.perTag)} SOL`, 'a tag pays, by $ZONA held', `<a href="#tiers">${esc(s.tiers[0].name)} ${amount(s.tiers[0].perTag)} up to ${esc(topTier.name)} ${amount(topTier.perTag)}: see the tiers</a>${N > 1 ? `. Paid when a wallet has ${N} due` : ''}`) : tile(s.tagPays === null ? '?' : `${amount(s.tagPays)} SOL`, 'a tag pays right now', s.fives ? `flat, whatever the treasury holds${N > 1 ? `: paid when a wallet has ${N} due` : ''}` : `${pct}% of the treasury, ${amount(s.floor)} at least`)}
+      ${s.paused ? '' : holdersNow ? tile(`${amount(s.tiers[0].perTag)}–${amount(topTier.perTag)} SOL`, 'a tag pays, by $ZONA held', `<a href="#tiers">${esc(s.tiers[0].name)} ${amount(s.tiers[0].perTag)} up to ${esc(topTier.name)} ${amount(topTier.perTag)}: see the tiers</a>${N > 1 ? `. Paid when a wallet has ${N} due` : ''}`) : tile(s.tagPays === null ? '?' : `${amount(s.tagPays)} SOL`, 'a tag pays right now', s.fives ? `flat, whatever the treasury holds${N > 1 ? `: paid when a wallet has ${N} due` : ''}` : `${pct}% of the treasury, ${amount(s.floor)} at least`)}
       ${tile(s.balance === null ? '?' : `${amount(s.balance)} SOL`, 'in the treasury', s.treasury ? `<a href="https://solscan.io/account/${esc(s.treasury)}" target="_blank" rel="noopener">${esc(short(s.treasury))}</a>${s.madeTheCoin ? ', the wallet that made the coin' : ''}` : '')}
       ${tile(`${amount(book.claimedLamports)} SOL`, 'creator rewards collected', (s.waiting !== null ? `${amount(s.waiting)} waiting to be collected` : '') + (s.waitingNote ? `${s.waiting !== null ? '. ' : ''}${esc(s.waitingNote)}` : ''))}
       ${tile(String(open), open === 1 ? 'tag on its way or waiting' : 'tags on their way or waiting', waitTags ? `${waitTags} of them, ${amount(waitTags * s.flatPay)} SOL, owed to ${waits.length} ${waits.length === 1 ? 'wallet that is' : 'wallets that are'} ${s.fives ? `paid at ${N} due` : 'being paid now'}` : open ? 'Each is paid as soon as it can be' : 'Everything owed has been paid')}
@@ -455,7 +457,7 @@ function page(book: Book, s: Snapshot, now: number): string {
   </div>
 
 ${tiersSection}
-  <section>
+${s.paused ? '' : `  <section>
     <h2>How the money moves</h2>
     <div class="flow">
       ${step('1', 'The coin is traded', 'Creator rewards', 'Every trade of the ZONA coin on pump.fun leaves a little for the wallet that made it.')}
@@ -463,7 +465,7 @@ ${tiersSection}
       ${step('3', 'You cash a tag in', holdersNow ? `${amount(s.tiers[0].perTag)}–${amount(topTier.perTag)} SOL a tag` : `${s.tagPays === null ? (s.fives ? flat + ' SOL' : `${pct}%`) : `${amount(s.tagPays)} SOL`} a tag`, `Kill a player, take their tag, hold it thirty minutes. ${holdersNow ? `A tag pays ${flat} SOL, and up to ${amount(topTier.perTag)} SOL to a wallet that holds $ZONA.` : s.fives ? `A tag pays ${flat} SOL, whatever the treasury holds.` : `A tag pays ${pct}% of the treasury, never less than ${amount(s.floor)} SOL.`}`)}
       ${step('4', 'Straight to your wallet', `${amount(book.paidLamports)} SOL paid`, s.fives && N > 1 ? `When ${N} of your tags are due: ${lot} SOL at once, with a receipt for each tag left on the chain. No tag is ever paid twice.` : 'Within a minute or so, with a receipt left on the chain: no tag is ever paid twice.')}
     </div>
-  </section>
+  </section>`}
 
   <section class="two">
     <div>
@@ -503,7 +505,7 @@ ${tiersSection}
     </div>
   </section>
 
-  <section>
+${s.paused ? '' : `  <section>
     <h2>The rules the machine pays by</h2>
     <div class="rules">
       <div class="rule"><h3>What a tag pays</h3><p>${holdersNow ? `${flat} SOL, and ${s.holderPerM} SOL more for every full 1,000,000 $ZONA the wallet holds, up to ${amount(topTier.perTag)} SOL (see the tiers above): the same whatever the treasury holds.` : s.fives ? `${flat} SOL, flat: the same whatever the treasury holds.` : `${pct}% of what the treasury holds at the moment it is paid, and never less than ${amount(s.floor)} SOL.`} The treasury is filled by the coin's creator rewards on pump.fun, collected automatically.</p></div>${
@@ -552,7 +554,7 @@ ${
       <div class="rule"><h3>What ${s.fives ? 'changed' : 'changes'} on ${cut}</h3><p>From ${from2.slice(11, 16)} UTC a tag pays ${flat} SOL flat, and no longer a share of the treasury${N > 1 ? `; and a wallet is paid when ${N} of its tags are due, for all of them at once (${lot} SOL for ${N}), not tag by tag. Until then its tags wait, counted, and none is lost for waiting` : ''}. The list ${s.fives ? 'was' : 'is'} cleared at that moment: a tag cashed in before then that ${s.fives ? 'had' : 'has'} not been paid by then ${s.fives ? 'was' : 'is'} cancelled and taken off this list, and nothing is owed for it. What was paid stays paid.</p></div>`
       }
     </div>
-  </section>
+  </section>`}
 </main>
 <footer><span>ZONA · PvP survival shooter · play to earn</span><span>As it stood at ${when(new Date(now).toISOString())}</span><span><a href="/">Back to the game</a></span></footer>
 <script>
@@ -606,7 +608,7 @@ export async function show(request: Request, w: World = live()): Promise<Respons
     // and `tagPays` is the flat figure. New: `minTags`, how many of a wallet's tags must be due before it is paid, 1
     // until the cut-over; and `next`, what is to change and when, while that is still to come.)
     const next = s.fives || !s.rules2From ? null : { from: s.rules2From, tagPays: sol(s.flatPay), minTags: s.minTags };
-    return Response.json({ on: s.mode === 'on' && !s.problem, tagPays: s.tagPays === null ? null : sol(s.tagPays), share: s.share, floor: sol(s.floor), treasury: s.treasury, due: s.due, minTags: s.fives ? s.minTags : 1, next, holder: s.rules5From && s.fives ? { from: s.rules5From, perM: s.holderPerM, max: s.tagMax } : null, gate: s.rules6From ? { from: s.rules6From, free: s.freeTags, hold: s.holdMin } : null }, { headers: { 'cache-control': 'public, s-maxage=30, stale-while-revalidate=120' } });
+    return Response.json({ on: s.mode === 'on' && !s.problem && !s.paused, paused: s.paused, tagPays: s.tagPays === null ? null : sol(s.tagPays), share: s.share, floor: sol(s.floor), treasury: s.treasury, due: s.due, minTags: s.fives ? s.minTags : 1, next, holder: s.rules5From && s.fives ? { from: s.rules5From, perM: s.holderPerM, max: s.tagMax } : null, gate: s.rules6From ? { from: s.rules6From, free: s.freeTags, hold: s.holdMin } : null }, { headers: { 'cache-control': 'public, s-maxage=30, stale-while-revalidate=120' } });
   }
   const book = await cached(w, 'book', 20_000, async () => withOldEntries(w, await glanceBook(w.store)));
   const cache = { 'cache-control': 'public, s-maxage=20, stale-while-revalidate=60' };

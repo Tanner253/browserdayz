@@ -73,7 +73,7 @@ export const TOOL_ITEMS: ItemDef[] = [
   // ---------------------------------------------------------------- identity
   {
     id: 'dogtag', name: 'Dog Tag', model: '@dogtag', scale: 1.5, w: 1, h: 1, weight: 0.02, category: 'misc',
-    desc: 'Stamped steel on a ball chain. Every survivor carries their own. Take one off a body and stay alive with it for 15 minutes to cash it in.',
+    desc: 'Stamped steel on a ball chain. Every survivor carries their own. Take one off a body and stay alive with it until its clock runs out, and it counts on the leaderboard.',
     loot: { pair: 'Dogtag_Survivor' },
   },
   // ---------------------------------------------------------------- base building

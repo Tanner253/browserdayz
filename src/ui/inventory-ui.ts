@@ -779,7 +779,7 @@ export class InventoryUI {
     if (it.id === 'dogtag') {
       s.push({ k: 'Owner', v: tagOwner(it) });
       if (it.gold) s.push({ k: 'Plated', v: 'Gold: a VIP’s' });
-      s.push({ k: 'Cashes in', v: it.pid === this.selfId ? 'never: it is yours' : this.counting(it) ? tagClock(it) : `after ${TAG_HOLD_MIN} min carried`, clock: this.counting(it) ? it.uid : undefined });
+      s.push({ k: 'Claimed', v: it.pid === this.selfId ? 'never: it is yours' : this.counting(it) ? tagClock(it) : `after ${TAG_HOLD_MIN} min carried`, clock: this.counting(it) ? it.uid : undefined });
     }
     const key = this.actions.hotIndex(it);
     if (key >= 0) s.push({ k: 'On key', v: String((key + 1) % 10) });
