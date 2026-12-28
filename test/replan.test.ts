@@ -38,7 +38,11 @@ ok('what lay at a place for things is at the place now, every one of the 428, an
   for (const l of still) assert.equal(l.x, world.lootPoints[l.point].x + 0.07);
 });
 
-ok('the ten searched things that moved keep what was in them, and nothing else is given to anybody', () => {
+// (ten moved in October; since then five of them stood in rooms furnished afresh, or in the Kamenka that was built again, 2026-12-28:
+// what stands there now is another thing, and is given nothing)
+const REMADE = new Set(['crate_69_275', 'furn_-104_-9_263', 'crate_6374_4413', 'furn_-11597_87_2949', 'furn_-12791_190_-1038']);
+old.searched = old.searched.filter(([id]) => !REMADE.has(id));
+ok('the searched things that moved keep what was in them, and nothing else is given to anybody', () => {
   // (the save knew every id there is now but the new ones': those of its kind nearest to where each stood)
   const now = world.crates.map((c) => c.cid), moved = old.searched.map((s) => s[0]);
   const fresh = new Set(old.searched.map(([, kind, x, , z]) => world.crates.filter((c) => c.kind === kind.split('@')[0]).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0].cid));

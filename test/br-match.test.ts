@@ -5,9 +5,16 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import WebSocket from 'ws';
+import { ARCADE } from '../src/core/arcade';
 import { PROTOCOL } from '../src/net/protocol';
 import { generateWorld, heightAt } from '../src/world/worldgen';
 import { MAPS, kindOf, type Ground } from '../arena/br/rules';
+
+// (put away with the Arena, 2026-12-27, and its Kamenka is the town as it stood before it was rebuilt: run again when they are brought back)
+if (!ARCADE) {
+  console.log('br-match: the battle royale is put away (src/core/arcade.ts), not run');
+  process.exit(0);
+}
 
 const PORT = 8303;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

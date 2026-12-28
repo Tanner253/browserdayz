@@ -12,7 +12,7 @@ html:not(.front) #front { display: none; }
 .fr-going #front { opacity: 0; }
 #front *, #front *::before, #front *::after { box-sizing: border-box; }
 #front h1, #front h2, #front h3, #front p, #front figure { margin: 0; }
-#front img, #front video { display: block; width: 100%; height: 100%; object-fit: cover; }
+#front img, #front video { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; display: block; width: 100%; height: 100%; object-fit: cover; }
 #front a { color: inherit; }
 #front h2 { font-weight: 700; font-size: clamp(44px, 6.4vw, 132px); line-height: 0.92; letter-spacing: -0.005em; text-transform: uppercase; text-wrap: balance; }
 #front :focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: var(--radius); }

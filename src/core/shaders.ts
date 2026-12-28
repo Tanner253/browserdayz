@@ -39,7 +39,8 @@ export class Shaders {
   private shades = false;
   private owed = false;
 
-  constructor(gl: THREE.WebGLRenderer, private scenes: THREE.Object3D[]) {
+  /** @param hands what is held before the eye: the last of the scenes drawn, and never made to wait for the others' share of a frame */
+  constructor(gl: THREE.WebGLRenderer, private scenes: THREE.Object3D[], private hands: THREE.Object3D) {
     (gl as unknown as { mayDraw: Shaders['mayDraw'] }).mayDraw = this.mayDraw;
     const maps = gl.shadowMap as unknown as { render(lights: THREE.DirectionalLight[], scene: THREE.Object3D, camera: THREE.Camera): void }, draw = maps.render;
     maps.render = (lights, scene, camera) => {
@@ -74,6 +75,13 @@ export class Shaders {
 
   private mayDraw = (p: Program, scene: THREE.Object3D): boolean => {
     if (!this.shades && !this.scenes.includes(scene)) return (p.used = true);
+    // (the hands and the gun are drawn after the world: on a busy card one answer took more than the frame's share, the world had
+    // it in every frame, and there were neither hands nor gun for minutes: "first person is broke i cant see my hands or
+    // anything", 2026-12-28)
+    if (scene === this.hands) {
+      if (!this.made(p)) { this.refused.add(p); this.owed = true; return false; }
+      return (p.used = true);
+    }
     if (this.refused.has(p) || this.asking > ASK_MS || (this.spent > FIRST_MS && !this.unhurried) || !this.made(p)) {
       this.refused.add(p);
       this.owed = true;

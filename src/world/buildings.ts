@@ -1668,7 +1668,7 @@ export class Buildings {
     /** how high the walls stand in all: one floor, two with the floor between them, or however many there are */
     const H = bp.levels ? bp.levels.reduce((sum, l) => sum + SLAB + l.h, h) : bp.upper ? h + SLAB + bp.upper.h : h;
     this.interiors.push({ x: plot.x, z: plot.z, hw: hw - T, hd: hd - T, rot: plot.rot, y0: plot.floorY - 0.2, y1: plot.floorY + (bp.whole?.top ?? H) });
-    const lit: LitHouse = { x: plot.x, y: plot.floorY, z: plot.z, rot: plot.rot, hw: hw - T + 0.03, hd: hd - T + 0.03, y0: -0.2, y1: (bp.whole?.top ?? H) + 0.06, windows: [] };
+    const lit: LitHouse = { x: plot.x, y: plot.floorY, z: plot.z, rot: plot.rot, hw: hw - T + 0.03, hd: hd - T + 0.03, y0: -0.2, y1: (bp.whole?.top ?? H) + 0.06, windows: [], rooms: [], joins: [], joined: bp.joined ?? [] };
     this.lit.push(lit);
     this.house = { inv: B.clone().invert(), hw: hw - T + 0.02, hd: hd - T + 0.02, h: H, tone: ((plot.seed * 0.6180339887) % 1 + 1) % 1 };
 
@@ -1752,6 +1752,7 @@ export class Buildings {
     const raise = (walls: WallDef[], y0: number, tall: number, under = tall, seen = tall) => {
       const rooms = ours ? new Rooms(hw, hd, walls) : null, level = floors.length;
       if (rooms) floors.push({ y: y0, h: under, rooms });
+      if (rooms) for (const r of rooms.list) lit.rooms!.push([...rooms.box(r), y0, y0 + under]);
       const looks = new Map<number, RoomLook>(), stood = walls === bp.walls ? bp.furniture : ([bp.upper, ...(bp.levels ?? [])].find((q) => q?.walls === walls)?.furniture ?? []);
       if (ours) storeys.push({ y: y0, h: under, stood });
       const lookOf = (room: number): RoomLook => {
@@ -1812,6 +1813,7 @@ export class Buildings {
         }
         if (wd.side !== 'inner') for (const o of ops) {
           // (what day comes in at it: a boarded window lets in slits, a door what goes round and under it)
+          if (o.join) lit.joins!.push([a.x + dir.x * (o.a + o.b) / 2, a.y + dir.y * (o.a + o.b) / 2, o.b - o.a, y0]);
           const open = o.join || o.kind === 'grille' ? 0 : o.kind === 'door' ? 0.16 : o.boards ? 0.25 : 1, m = (o.a + o.b) / 2;
           if (!open) continue;
           const ix = dir.y, iz = -dir.x, px = a.x + dir.x * m, pz = a.y + dir.y * m, room = rooms?.list[rooms.at(px + ix * (T / 2 + 0.35), pz + iz * (T / 2 + 0.35))];

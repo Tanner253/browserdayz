@@ -12,6 +12,8 @@ export const weatherUniforms = {
   tRoofs: { value: null as THREE.Texture | null },
   /** the eye's own place, and whether the roofs are known */
   uRoofs: { value: new THREE.Vector3() },
+  /** how far the wind over the sand has gone, metres, and how hard it blows there (src/world/blown-sand.ts) */
+  uSand: { value: new THREE.Vector4() },
 };
 
 /** the air of a grey day over the gain the sky is drawn with */
@@ -116,8 +118,14 @@ export const WET = /* glsl */ `
 		#ifdef LAMPS_IN_LIST
 			if ( uWindows > -0.5 ) {
 				vec3 at = vFogWorldPos - uHouseAt.xyz;
-				at = vec3( abs( at.x * uHouseTurn.x - at.z * uHouseTurn.y ), at.y, abs( at.x * uHouseTurn.y + at.z * uHouseTurn.x ) );
-				if ( at.y > -0.3 && at.y < uHouseTop - 0.05 ) open = smoothstep( -0.24, -0.06, max( at.x - uHouseTurn.z, at.z - uHouseTurn.w ) );
+				at = vec3( at.x * uHouseTurn.x - at.z * uHouseTurn.y, at.y, at.x * uHouseTurn.y + at.z * uHouseTurn.x );
+				// (how far outside every part of it, less than nothing within)
+				float outOf = 1.0;
+				if ( at.y > -0.3 ) for ( int k = 0; k < 4; k ++ ) {
+					vec4 box = uHouseBox[ k ];
+					if ( at.y < uHouseTop[ k ] - 0.05 ) outOf = min( outOf, max( max( box.x - at.x, at.x - box.z ), max( box.y - at.z, at.z - box.w ) ) );
+				}
+				open = smoothstep( -0.24, -0.06, outOf );
 			}
 		#endif
 		float wet = uWeather.z * open * ( 0.3 + 0.7 * smoothstep( -0.1, 0.65, wetN.y ) );

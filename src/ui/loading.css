@@ -7,6 +7,8 @@
   overflow: hidden;
   z-index: 50;
   transition: opacity 0.6s ease;
+  user-select: none;
+  -webkit-user-select: none;
   --u: max(min(1px, 0.13vh), 0.8px);
 }
 #loading.done { opacity: 0; pointer-events: none; }
@@ -15,6 +17,9 @@
 #loading.hung .load-sign { opacity: 1; }
 /* the picture of it, where the drawn one stands: until that one is hung, and by itself on a phone */
 .load-word {
+  /* (shot at, not picked up: a press and a pull took hold of the picture; the owner, 2026-12-28) */
+  pointer-events: none;
+  -webkit-user-drag: none;
   position: absolute;
   left: 50%;
   top: 42%;

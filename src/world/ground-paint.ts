@@ -1,4 +1,5 @@
 import { FOLD_GLSL } from './beyond';
+import { BLOWN_GROUND } from './blown-sand';
 import { canyonBedsGlsl } from './canyon-beds';
 import { KIND_AT, KIND_NAMES, PASTURE_SATURATION, SNOW_GROUND } from './ground';
 import { BELT, FORT_SNOW, RUTS, SNOW_LIFT } from './snow';
@@ -35,6 +36,7 @@ uniform sampler2D tKindsC;
 uniform sampler2D tKindsD;
 uniform sampler2D tKindsE;
 uniform sampler2D tMacro;
+uniform vec4 uSand;
 uniform sampler2D tSnow;
 // (how each square of the net leans: ground-work.ts)
 uniform sampler2D tLean;
@@ -528,7 +530,7 @@ if (closeGrain > 0.0 && gN.y > 0.65 && (desert > 0.0 || wC.r + wC.g > 0.12)) {
   float target = lumA < knee ? lumA : knee + (lumA - knee) * 0.22;
   tAlb.rgb *= target / max(lumA, 1e-4);
 }
-diffuseColor.rgb *= tAlb.rgb;
+${BLOWN_GROUND}diffuseColor.rgb *= tAlb.rgb;
 tRough = clamp(tRough * 1.05, 0.35, 1.0) * (1.0 - 0.18 * damp);
 float tAO = tAlb.a;
 // The fort has its own snow line. Leave the ruts, bare paths and wall drifts over the wind crust.

@@ -4,7 +4,7 @@
 import type { Deck } from '../buildings';
 import { door, gap, win } from '../blueprints/types';
 import { STOREY, facadeOpenings, facadeSize, type FacadeSpec } from '../facade';
-import { type Blueprint, type Fitting, type MatKey, type Opening, type WallDef, Floor, PI, Q, across, along, clear, lamp, lengthways, roll } from './rooms';
+import { type Blueprint, type Fitting, type MatKey, type Opening, type WallDef, Floor, PI, Q, across, along, clear, lamp, lengthways, roll, shift } from './rooms';
 import { porch, steps } from './public';
 
 const T = 0.2;
@@ -144,6 +144,8 @@ export function marketPlan(): Blueprint {
   g.floor([0, 2.4], [-6, 2.2], [6.4, 6.2]);
   along(g, { x0: -X, x1: -2.1, z0: -Z, z1: -2.6 }, [['n', -X + 0.4, -2.4, true], ['w', -6.6, -4.6]], ['steel_table', 'med_sink', 'lab_counter', 'lab_counter', 'crate_big'], 81, 60);
   along(g, { x0: 2.1, x1: X, z0: -Z, z1: -2.6 }, [['n', 2.4, X - 0.4, true], ['e', -6.6, -4.6], ['w', -7, -4.8]], ['crate_big', 'rack_wide', 'rack_wide', 'crate_big', 'wooden_crate_01', 'rack_wide', 'cardboard_box_01'], 83, 70);
+  shift(g, [12.45, -5.56], [9.4, -2.95, PI]);
+  shift(g, [2.45, -5.94], [2.45, -5.34]);
   // what the sellers left: after everything that keeps a place, whose numbers it does not touch. The awnings, the cloths
   // and the banner are src/world/public-rooms/market.ts
   const pile = (x: number, z: number, n: number, rot: number) => { for (let k = 0; k < n; k++) g.put('plastic_crate_02', x + 0.03 * (roll(k, x) - 0.5), z + 0.03 * (roll(k, z) - 0.5), rot + 0.16 * (roll(k, x + z) - 0.5), k * 0.248); };

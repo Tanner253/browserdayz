@@ -18,6 +18,7 @@ import { wind } from './foliage';
 import { CANYON_ROCK_TINT } from './ground';
 import { densities } from './strewn-map';
 import { worldUniforms, type Terrain } from './terrain';
+import { weatherUniforms } from './weather-paint';
 import { CELL, heightAt, WORLD_NX as NX, WORLD_NZ as NZ, WORLD_X0 as X0, WORLD_Z0 as Z0, type World } from './worldgen';
 
 interface Lod { n: number; i: number; p: number; m: number; u: number; x: number }
@@ -118,8 +119,11 @@ vec3 transformed;
 ${as === 'lying' ? /* glsl */ `
   // its shadow, laid along the ground away from the sun: a card as wide as it is and as long as the sun is low
   float flatly = length(uSun.xz), wide = abs(position.x) * size, tall = aItem.w * size * min(flatly / max(uSun.y, 0.1), 3.5);
-  vec2 way = -uSun.xz / max(flatly, 1e-3), off = vec2(way.y, -way.x) * position.x * size + way * (position.z * (tall + wide) - 0.6 * wide);
-  transformed = vec3(wp.x + off.x, base + dot(grad, off) + 0.03 + dist * 0.0012, wp.y + off.y);
+  vec2 way = -uSun.xz / max(flatly, 1e-3), off = vec2(way.y, -way.x) * position.x * size + way * position.z * (tall + wide);
+  // (begun under the thing and lifted only as it is seen along the ground: it stood a hand high wherever it was seen from, and
+  // from a height each stone was a black spot, its own shadow laid over it: the owner's note 24, 2026-12-28)
+  float along = 1.0 - min(1.0, abs(uStrewnEye.y - base) / max(dist, 1.0));
+  transformed = vec3(wp.x + off.x, base + dot(grad, off) + 0.012 + dist * 0.0012 * along * along, wp.y + off.y);
   sNormal = vec3(0.0, 1.0, 0.0);
   vStrewn = vec4(sign(position.x), position.z * 2.0 - 1.0, smoothstep(uBand.w, uBand.w * 1.35, dist) * smoothstep(0.03, 0.12, uSun.y), 0.0);
 ` : as === 'photo' ? /* glsl */ `
@@ -244,13 +248,14 @@ export class Strewn {
    */
   private shadows(l: Layer, items: Item[], uniforms: Record<string, THREE.IUniform>, far: number, reach: number) {
     const from = l.shade! * 0.62, to = far * 0.62 * reach, tiles = 4, step = l.side * tiles, most = Math.ceil((2 * to) / step + 2) ** 2;
-    const own = { ...uniforms, uPick: { value: new THREE.Vector4(...l.pick) }, uSquare: { value: new THREE.Vector4(l.side, LAYERS.indexOf(l) * 7.3, 0, 0) }, uBand: { value: new THREE.Vector4(from, to, far * reach, from) }, uHigh: { value: l.high ?? 0 } };
-    const mat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, fog: false });
+    const own = { ...uniforms, uWeather: weatherUniforms.uWeather, uPick: { value: new THREE.Vector4(...l.pick) }, uSquare: { value: new THREE.Vector4(l.side, LAYERS.indexOf(l) * 7.3, 0, 0) }, uBand: { value: new THREE.Vector4(from, to, far * reach, from) }, uHigh: { value: l.high ?? 0 } };
+    const mat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4, fog: false });
     mat.onBeforeCompile = (shader) => {
       this.stand(shader, own, 'lying');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec4 vStrewn;')
-        .replace('#include <map_fragment>', `diffuseColor.a = ${l.look === 'plant' ? '0.5' : '0.62'} * vStrewn.z * (1.0 - smoothstep(0.5, 1.0, length(vStrewn.xy)));\nif (diffuseColor.a < 0.004) discard;`);
+        .replace('#include <common>', '#include <common>\nvarying vec4 vStrewn;\nuniform vec4 uWeather;')
+        // (none under a grey sky nor in a fog, where nothing throws one)
+        .replace('#include <map_fragment>', `diffuseColor.a = ${l.look === 'plant' ? '0.46' : '0.52'} * vStrewn.z * (1.0 - 0.95 * max(uWeather.x, min(1.0, 1.5 * uWeather.y))) * (1.0 - smoothstep(0.5, 1.0, length(vStrewn.xy)));\nif (diffuseColor.a < 0.004) discard;`);
     };
     mat.customProgramCacheKey = () => `strewn lying ${l.look}`;
     for (let k = 0; k + 1 < SHARES.length; k++) {
@@ -364,10 +369,10 @@ if (vMelt < 0.999) {
         .replace('#include <map_fragment>', photo ? 'diffuseColor *= texture2D(map, vStrewnUv);\ndiffuseColor.a = texture2D(tCut, vStrewnUv).r;' : `#include <map_fragment>${cut ? '\ndiffuseColor.a = texture2D(tCut, vMapUv).r;\n// (drawn small, a leaf covers less than a dot, and a bush far off would go thin)\nfloat cutSize = max(length(dFdx(vMapUv * 3072.0)), length(dFdy(vMapUv * 3072.0)));\ndiffuseColor.a *= 1.0 + 0.32 * clamp(log2(max(cutSize, 1.0)), 0.0, 4.0);' : ''}`)
         .replace('#include <color_fragment>', stone
           // the scans came from one white and pink beach of the Namaqualand: drawn together toward the ground they lie on
-          ? `{ float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); vec3 bed = mix(vec3(0.96, 1.0, 1.02), ${red}, vStrewn.w); diffuseColor.rgb = mix(vec3(lum), diffuseColor.rgb, 0.3) * bed * (0.4 + 0.4 * vStrewn.x); }`
+          ? `{ float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); vec3 bed = mix(vec3(0.96, 1.0, 1.02), ${red}, vStrewn.w); diffuseColor.rgb = mix(vec3(lum), diffuseColor.rgb, 0.3) * bed * (0.62 + 0.46 * vStrewn.x); }`
           : // (a dry country's: the green of a watered scan drawn toward sage and straw, each plant by its own amount)
             'float leafy = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); diffuseColor.rgb = mix(diffuseColor.rgb, leafy * mix(vec3(1.18, 1.08, 0.78), vec3(1.5, 1.16, 0.62), vStrewn.x), 0.62) * (1.3 + 0.8 * vStrewn.x);')
-        .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n{ float up = ${photo ? 'vStrewn.y' : 'vStrewn.z'}, dark = mix(${stone ? '0.42' : '0.5'}, 1.0, smoothstep(0.0, ${stone ? '0.45' : '0.8'}, up)); reflectedLight.indirectDiffuse *= dark; reflectedLight.directDiffuse *= mix(0.6, 1.0, dark); }`);
+        .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n{ float up = ${photo ? 'vStrewn.y' : 'vStrewn.z'}, dark = mix(${stone ? '0.62' : '0.5'}, 1.0, smoothstep(0.0, ${stone ? '0.45' : '0.8'}, up)); reflectedLight.indirectDiffuse *= dark; reflectedLight.directDiffuse *= mix(0.6, 1.0, dark); }`);
       if (!stone) shader.fragmentShader = shader.fragmentShader
         .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace(/normal \*= faceDirection;/g, ''))
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n// (light through the leaves)\nreflectedLight.directDiffuse += diffuseColor.rgb * 0.16 * uDaylight * ${photo ? 'vStrewn.y' : 'vStrewn.z'};\nreflectedLight.directSpecular *= 0.3;`);
