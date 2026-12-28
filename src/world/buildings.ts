@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { assets } from '../core/assets';
+import { extractParts } from '../core/gltf-utils';
 import { physics, AJAR_GROUPS, BODY_QUERY, GLASS_GROUPS, WORLD_GROUPS, type Surface } from '../core/physics';
 import { RNG } from '../core/noise';
 import { SHADOW_FRUSTA, type Atmosphere, type ShaderPatch } from './atmosphere';
@@ -435,9 +436,10 @@ function wedgeGeo(len: number, rise: number, thick: number, tile: number, frame:
 // ------------------------------------------------------------------ containers
 
 /**
- * A shipping container that can be gone into. Its shell is the pack's open one (2.4 m by 2.2 by 6, a leaf's
- * width left open at each end and the other half of the end plated), drawn with the props; what stops a body,
- * and the two leaves, which open and shut as doors do, are made here. `@0` is the orange one and `@1` the blue.
+ * A shipping container that can be gone into: 2.4 m by 2.2 by 6, a leaf's width left open at each end and the other
+ * leaf of the end shut for good. Its shell is drawn with the props; what stops a body is made here, and the two
+ * leaves, which open and shut as doors do, are hung here: one piece of the same model (`leaf`, its hinge on x = 0:
+ * scripts/yard-two.mjs). `@0` is the red one and `@1` the blue.
  */
 export const CONTAINER = { id: 'container_shell', orange: 'container_shell@0', blue: 'container_shell@1', hx: 1.2, hz: 3, h: 2.2, leaf: 1.2 };
 
@@ -448,22 +450,14 @@ export function containerMatrix(it: Instance) {
   return new THREE.Matrix4().compose(new THREE.Vector3(it.x, it.lean ? it.lean[2] : it.y, it.z), q, new THREE.Vector3(1, 1, 1));
 }
 
-/** The picture the shell is painted from has two containers in it, the orange below the blue: this moves a shape from the one to the other. */
+/** The picture it is painted from has it twice, red on the left and blue on the right: this moves a shape from the one to the other. */
 export function paintBlue(g: THREE.BufferGeometry) {
   const uv = g.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setY(i, 0.022 + (uv.getY(i) - 0.522) * 0.9776);
+  for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) + 0.5);
   uv.needsUpdate = true;
 }
-
-/** one leaf: hinge at x = 0, across to +x, painted as that half of the end is (the same picture inside as out) */
-function containerLeaf(blue: boolean) {
-  const g = new THREE.BoxGeometry(CONTAINER.leaf - 0.008, CONTAINER.h, 0.03);
-  g.translate(CONTAINER.leaf / 2, CONTAINER.h / 2, 0);
-  const pos = g.getAttribute('position'), uv = g.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.001 + (pos.getX(i) / CONTAINER.leaf) * 0.187, 0.99 - (pos.getY(i) / CONTAINER.h) * 0.468);
-  if (blue) paintBlue(g);
-  return g;
-}
+/** its shell's pieces and not its leaf's (for what draws the shell) */
+export const containerShell = (name: string) => !/_leaf/.test(name);
 
 // ------------------------------------------------------------------ doors
 
@@ -2936,13 +2930,13 @@ export class Buildings {
     const doorMat = this.material('planks', ' doors', { patch: leafLook, key: 'leaf' }) as THREE.MeshStandardMaterial;
     const handleMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.85, roughness: 0.42 });
     this.atmo.register(handleMat);
-    // (a container's leaves: painted as the shell is, once that has come; not drawn from further off than the shell)
-    const leaves: THREE.Mesh[] = [];
-    const leafGeo = [containerLeaf(false), containerLeaf(true)];
+    // (a container's leaves: there once its model has come; not drawn from further off than the shell)
+    const leaves: { mesh: THREE.Mesh; blue: number }[] = [], none = new THREE.BufferGeometry();
     const hang = (blue: number) => {
-      const mesh = new THREE.Mesh(leafGeo[blue], handleMat);
+      const mesh = new THREE.Mesh(none, handleMat);
+      mesh.visible = false;
       mesh.castShadow = mesh.receiveShadow = true;
-      leaves.push(mesh);
+      leaves.push({ mesh, blue });
       const lod = new THREE.LOD();
       lod.addLevel(mesh, 0);
       lod.addLevel(new THREE.Object3D(), 345);
@@ -2978,15 +2972,12 @@ export class Buildings {
     new DoorBatch(scene, this.doors, doorMat, handleMat);
     if (leaves.length) {
       void assets.model(CONTAINER.id).then((model) => {
-        let src: THREE.Material | undefined;
-        model.traverse((o) => {
-          const m = o as THREE.Mesh;
-          if (m.isMesh) src = m.material as THREE.Material;
-        });
-        if (!src) return;
-        const paint = src.clone();
+        const [part] = extractParts(model, (n) => !containerShell(n));
+        if (!part) return;
+        const paint = part.material.clone(), shapes = [part.geometry, part.geometry.clone()];
+        paintBlue(shapes[1]);
         this.atmo.register(paint);
-        for (const l of leaves) l.material = paint;
+        for (const { mesh, blue } of leaves) Object.assign(mesh, { geometry: shapes[blue], material: paint, visible: true });
       });
     }
     // The outsides that are models, painted as the walls are (in the weather, and before what grows). (All the copies

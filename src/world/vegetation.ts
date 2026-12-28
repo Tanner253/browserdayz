@@ -5,7 +5,7 @@ import { CANYON_ROCK_TINT } from './ground';
 import * as THREE from 'three';
 import { BED, dressBeds } from './beds';
 import type RAPIER from '@dimforge/rapier3d-compat';
-import { CONTAINER, paintBlue } from './buildings';
+import { CONTAINER, containerShell, paintBlue } from './buildings';
 import { isSearchable } from '../sim/storage';
 import { spotKey } from './bunker';
 import { assets, type TreeEntry } from '../core/assets';
@@ -36,6 +36,8 @@ import { RockRef, TreeRef } from './felling';
 const VARIANTS: Record<string, ((node: string) => boolean)[]> = {
   metal_trash_can: [(n) => !n.includes('rust'), (n) => n.includes('rust')],
   old_military_crate: [(n) => /_a$/.test(n), (n) => /_b$/.test(n)],
+  // (its leaves are doors, hung by src/world/buildings.ts)
+  container_shell: [(n) => containerShell(n), (n) => containerShell(n)],
 };
 
 /** how high a bed is to stand on: the top of its mattress (see src/world/beds.ts) */
@@ -409,14 +411,15 @@ export class Vegetation {
             return extractParts(scene, (n) => n === name);
           };
           const p0 = pick(s0);
-          // (the other container of the two: the same shell, in the blue of the other half of its picture)
-          if (kind === CONTAINER.blue) for (const p of p0) paintBlue(p.geometry);
+          // (the other container of the two: the same shell, in the blue of the other half of its picture; far off too)
+          const far = s1 ? pick(s1, true) : null;
+          if (kind === CONTAINER.blue) for (const p of [...p0, ...(far ?? [])]) paintBlue(p.geometry);
           // (how far under its own ground line the model goes: what it was made to have in the earth)
           const own = Math.max(0, -boundsOf(p0).min.y);
           const middle = boundsOf(p0).getCenter(new THREE.Vector3());
           const box = groundParts(p0);
           if (POST[id]) p0.forEach((p) => p.geometry.translate(middle.x, 0, middle.z));
-          const p1 = s1 ? pick(s1, true) : null;
+          const p1 = far;
           if (p1) {
             // align LOD1 to the same origin as LOD0
             const b1 = new THREE.Box3();
