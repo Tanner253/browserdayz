@@ -1240,7 +1240,7 @@ export class Game {
       note: (text) => this.hud.note(text, 'info'),
       finishFor: (item) => this.finishFor(item),
       applyFinish: (item, f) => this.applyFinish(item, f),
-      plateIcon: (id, f) => this.plateIcon(id, f),
+      drawOwn: (id, own) => this.drawOwn(id, own),
       reclaim: () => this.reclaimGear(),
       craftWith: (a, b) => this.craft.recipesFor(a, b).length > 0,
       craftOnto: (a, b, at) => this.craftCard.float(this.craft.recipesFor(a, b), at, [a.uid, b.uid]),
@@ -2195,7 +2195,7 @@ export interface Game {
   syncHeld: Methods<typeof interactMethods>['syncHeld'];
   finishFor: Methods<typeof interactMethods>['finishFor'];
   applyFinish: Methods<typeof interactMethods>['applyFinish'];
-  plateIcon: Methods<typeof interactMethods>['plateIcon'];
+  drawOwn: Methods<typeof interactMethods>['drawOwn'];
   finished: Methods<typeof interactMethods>['finished'];
   frame: Methods<typeof frameMethods>['frame'];
 }

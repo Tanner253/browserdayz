@@ -230,7 +230,7 @@ export async function stageScreen(q: URLSearchParams, renderer: THREE.WebGLRende
     note: (text) => console.info(text),
     finishFor: () => [],
     applyFinish: () => {},
-    plateIcon: () => {},
+    drawOwn: () => {},
     reclaim: () => {},
     craftWith: (a, b) => recipesFor(a, b).length > 0,
     craftOnto: (a, b, at) => card.float(recipesFor(a, b), at, [a.uid, b.uid]),
