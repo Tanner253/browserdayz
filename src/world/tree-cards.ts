@@ -80,7 +80,15 @@ export class Impostors {
   /** the seconds gone by, as the fog's own lines take them (see Atmosphere.seconds): the atmosphere's own number */
   private seconds: { value: number } = { value: 0 };
 
-  bake(renderer: THREE.WebGLRenderer, atmo: Atmosphere, kinds: { name: string; parts: MeshPart[]; entry: TreeEntry }[]) {
+  /** what the trees are photographed in: see `ask` */
+  private studio!: { scene: THREE.Scene; sun: THREE.DirectionalLight; cam: THREE.OrthographicCamera; meshes: THREE.Mesh[][] };
+
+  /**
+   * The studio the trees are photographed in set up, and its shaders asked for, as soon as the trees are here: they are
+   * photographed (`bake`) when everything else of the woods stands, and the page does not stand still for them then
+   * (0.5 to 1 s of every start, 2026-12-27).
+   */
+  ask(renderer: THREE.WebGLRenderer, atmo: Atmosphere, kinds: { name: string; parts: MeshPart[]; entry: TreeEntry }[]) {
     this.atmo = atmo;
     this.seconds = atmo.seconds;
     const rows = kinds.length;
@@ -103,7 +111,29 @@ export class Impostors {
     sun.shadow.normalBias = 0.03;
     scene.add(sun, sun.target);
     const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
+    const meshes = kinds.map((k) => k.parts.map((p) => {
+      // These materials belong to the bake alone. Keep the same patch and program keys.
+      const material = p.material, patch = material.onBeforeCompile;
+      material.onBeforeCompile = (shader, r) => {
+        patch.call(material, shader, r);
+        shader.uniforms.uFolBake.value = true;
+      };
+      const m = new THREE.Mesh(p.geometry, material);
+      m.castShadow = m.receiveShadow = true;
+      return m;
+    }));
+    this.studio = { scene, sun, cam, meshes };
+    const was = renderer.getRenderTarget();
+    renderer.setRenderTarget(this.atlas);
+    scene.add(...meshes.flat());
+    renderer.compile(scene, cam);
+    scene.remove(...meshes.flat());
+    renderer.setRenderTarget(was);
+  }
 
+  bake(renderer: THREE.WebGLRenderer, atmo: Atmosphere, kinds: { name: string; parts: MeshPart[]; entry: TreeEntry }[]) {
+    if (!this.studio) this.ask(renderer, atmo, kinds);
+    const { scene, sun, cam } = this.studio, rows = kinds.length;
     const prevTarget = renderer.getRenderTarget();
     const prevClear = renderer.getClearColor(new THREE.Color());
     const prevAlpha = renderer.getClearAlpha();
@@ -114,19 +144,8 @@ export class Impostors {
     renderer.clear(true, true, true);
 
     kinds.forEach((k, row) => {
-      const meshes = k.parts.map((p) => {
-        // These materials belong to the bake alone. Keep the same patch and program keys.
-        const material = p.material, patch = material.onBeforeCompile;
-        material.onBeforeCompile = (shader, r) => {
-          patch.call(material, shader, r);
-          shader.uniforms.uFolBake.value = true;
-        };
-        return new THREE.Mesh(p.geometry, material);
-      });
-      meshes.forEach((m) => {
-        m.castShadow = m.receiveShadow = true;
-        scene.add(m);
-      });
+      const meshes = this.studio.meshes[row];
+      scene.add(...meshes);
       const aspect = FRAME_W / FRAME_H;
       const w = Math.max(k.entry.radius * 2.1, k.entry.height * 1.04 * aspect);
       const h = w / aspect;
@@ -157,7 +176,7 @@ export class Impostors {
         renderer.setRenderTarget(this.atlas);
         renderer.render(scene, cam);
       }
-      meshes.forEach((m) => scene.remove(m));
+      scene.remove(...meshes);
     });
     this.atlas.scissorTest = false;
     this.atlas.viewport.set(0, 0, this.atlas.width, this.atlas.height);

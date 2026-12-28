@@ -122,7 +122,15 @@ export interface WearHouse { inv: THREE.Matrix4; hw: number; hd: number; h: numb
 /** The stretch of wall being laid: its frame undone (x along it, y up, z out), its length and height, the sill over this piece if there is one. */
 export interface WearFace { inv: THREE.Matrix4; length: number; height: number; sill?: number; outer: boolean }
 
-const _p = new THREE.Vector3(), _n = new THREE.Vector3(), _c = new THREE.Vector3(), _q = new THREE.Vector3();
+/** the plain numbers of an attribute, three to a corner; out of any other sort they are read into some */
+function plain(a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute): Float32Array {
+  if (a.array instanceof Float32Array && a.itemSize === 3 && !a.normalized && !(a as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute) return a.array;
+  const to = new Float32Array(a.count * 3);
+  for (let i = 0; i < a.count; i++) for (let k = 0; k < 3; k++) to[i * 3 + k] = a.getComponent(i, k);
+  return to;
+}
+const put = (v: number) => Math.round(Math.max(-1, Math.min(1, v / WEAR_SPAN)) * 32767);
+
 /**
  * The two sets of numbers, put on a piece of a building (its corners already in the world):
  *   aWear, metres: outside x under the eave, y under the sill of the window over it (-1: no window over it),
@@ -132,41 +140,45 @@ const _p = new THREE.Vector3(), _n = new THREE.Vector3(), _c = new THREE.Vector3
  *           z 1 indoors, w 1 on the inner face of a wall whose numbers are said.
  */
 export function wearPiece(g: THREE.BufferGeometry, house: WearHouse | null, face: WearFace | null) {
-  const P = g.getAttribute('position'), N = g.getAttribute('normal'), n = P.count, index = g.getIndex();
+  // (its sums written out on plain numbers, in three's own order, so that they come out the same to the last bit: tens of
+  // thousands of pieces go through here under the loading screen, and through a vector and a call for each number it was a
+  // tenth of the houses' making, 2026-12-27)
+  const P = plain(g.getAttribute('position')), N = plain(g.getAttribute('normal')), n = P.length / 3, index = g.getIndex()?.array;
   const wear = new Int16Array(n * 4), of = new Uint8Array(n * 4);
-  const put = (v: number) => Math.round(Math.max(-1, Math.min(1, v / WEAR_SPAN)) * 32767);
   if (house) {
-    const tris = (index?.count ?? n) / 3, at = (k: number) => (index ? index.getX(k) : k);
-    for (let t = 0; t < tris; t++) {
-      _c.set(0, 0, 0);
-      for (let k = 0; k < 3; k++) _c.add(_p.fromBufferAttribute(P, at(t * 3 + k)));
-      _c.multiplyScalar(1 / 3);
+    const corners = index?.length ?? n, h = house.inv.elements, f = face?.inv.elements;
+    const tone = Math.max(1, Math.round(house.tone * 255)), third = 1 / 3;
+    for (let t = 0; t < corners; t += 3) {
+      const a = (index ? index[t] : t) * 3, b = (index ? index[t + 1] : t + 1) * 3, c = (index ? index[t + 2] : t + 2) * 3;
+      const cx = (P[a] + P[b] + P[c]) * third, cy = (P[a + 1] + P[b + 1] + P[c + 1]) * third, cz = (P[a + 2] + P[b + 2] + P[c + 2]) * third;
       for (let k = 0; k < 3; k++) {
-        const i = at(t * 3 + k);
-        _p.fromBufferAttribute(P, i);
-        _n.fromBufferAttribute(N, i);
+        const j = k === 0 ? a : k === 1 ? b : c, at = (j / 3) * 4;
+        const px = P[j], py = P[j + 1], pz = P[j + 2], nx = N[j], ny = N[j + 1], nz = N[j + 2];
         // (is what this face looks out on a room? a hand off it, and drawn in from the corners, which lie in the walls)
-        _q.copy(_p).lerp(_c, 0.1).addScaledVector(_n, 0.12).applyMatrix4(house.inv);
-        const inside = Math.abs(_q.x) < house.hw && Math.abs(_q.z) < house.hd && _q.y > -0.05 && _q.y < house.h + 0.4;
-        of[i * 4] = Math.max(1, Math.round(house.tone * 255));
-        of[i * 4 + 2] = inside ? 255 : 0;
-        if (!face) continue;
-        const out = _n.transformDirection(face.inv).z;
+        const x = px + (cx - px) * 0.1 + nx * 0.12, y = py + (cy - py) * 0.1 + ny * 0.12, z = pz + (cz - pz) * 0.1 + nz * 0.12;
+        const w = 1 / (h[3] * x + h[7] * y + h[11] * z + h[15]);
+        const qx = (h[0] * x + h[4] * y + h[8] * z + h[12]) * w, qy = (h[1] * x + h[5] * y + h[9] * z + h[13]) * w, qz = (h[2] * x + h[6] * y + h[10] * z + h[14]) * w;
+        of[at] = tone;
+        of[at + 2] = Math.abs(qx) < house.hw && Math.abs(qz) < house.hd && qy > -0.05 && qy < house.h + 0.4 ? 255 : 0;
+        if (!face || !f) continue;
+        const ox = f[0] * nx + f[4] * ny + f[8] * nz, oy = f[1] * nx + f[5] * ny + f[9] * nz, oz = f[2] * nx + f[6] * ny + f[10] * nz;
+        const out = oz * (1 / (Math.sqrt(ox * ox + oy * oy + oz * oz) || 1));
         if (Math.abs(out) < 0.5) continue;
-        _q.copy(_p).applyMatrix4(face.inv);
+        const v = 1 / (f[3] * px + f[7] * py + f[11] * pz + f[15]);
+        const along = (f[0] * px + f[4] * py + f[8] * pz + f[12]) * v, up = (f[1] * px + f[5] * py + f[9] * pz + f[13]) * v;
         const outer = face.outer && out > 0;
-        of[i * 4 + (outer ? 1 : 3)] = 255;
-        wear[i * 4] = put(face.height - _q.y);
-        wear[i * 4 + 1] = put(outer ? (face.sill === undefined ? -1 : face.sill - _q.y) : _q.y);
-        wear[i * 4 + 2] = put(_q.x - face.length / 2);
-        wear[i * 4 + 3] = put(face.length / 2);
+        of[at + (outer ? 1 : 3)] = 255;
+        wear[at] = put(face.height - up);
+        wear[at + 1] = put(outer ? (face.sill === undefined ? -1 : face.sill - up) : up);
+        wear[at + 2] = put(along - face.length / 2);
+        wear[at + 3] = put(face.length / 2);
       }
     }
   }
   // (which way a corner faces kept in four bytes for twelve: that pays for most of the two sets. The house's walls are
   // some hundred megabytes on the card.)
   const facing = new Int8Array(n * 4);
-  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) facing[i * 4 + k] = Math.round(N.getComponent(i, k) * 127);
+  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) facing[i * 4 + k] = Math.round(N[i * 3 + k] * 127);
   g.setAttribute('normal', new THREE.BufferAttribute(facing, 4, true));
   g.setAttribute('aWear', new THREE.BufferAttribute(wear, 4, true));
   g.setAttribute('aHouse', new THREE.BufferAttribute(of, 4, true));

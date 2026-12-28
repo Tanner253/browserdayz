@@ -119,7 +119,7 @@ export const DROP = {
  */
 const BRINGS: { gun: string; mags: string[]; box: string; fits: string[] }[] = [
   { gun: 'ak', mags: ['mag_ak', 'mag_ak'], box: 'box_739', fits: ['suppressor_739', 'red_dot', 'gun_light'] },
-  { gun: 'ar15', mags: ['mag_ar', 'mag_ar'], box: 'box_556', fits: ['red_dot', 'foregrip', 'gun_light'] },
+  { gun: 'ar15', mags: ['mag_ar', 'mag_ar'], box: 'box_556', fits: ['red_dot', 'acog', 'foregrip', 'gun_light'] },
   { gun: 'mpa', mags: ['mag_mpa', 'mag_mpa'], box: 'box_9mm', fits: ['suppressor_9', 'red_dot'] },
 ];
 

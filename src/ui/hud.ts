@@ -1,6 +1,7 @@
 // A lean HUD: small vitals, a compass strip, a corner map (src/ui/minimap.ts), prompts
 // only when relevant. Plain DOM; updated once per frame with cheap diffs.
 
+import { assets } from '../core/assets';
 import { ARCADE } from '../core/arcade';
 import '../net/orders';
 import type { Offer, Role } from '../net/orders';
@@ -207,7 +208,7 @@ const splash = (seed: number, pool: string, flecks: string, run: string) =>
     `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 150'><defs><filter id='f' x='-30%' y='-30%' width='160%' height='160%'><feTurbulence type='fractalNoise' baseFrequency='0.05' numOctaves='2' seed='${seed}' result='n'/><feDisplacementMap in='SourceGraphic' in2='n' scale='18'/><feGaussianBlur stdDeviation='1.7' result='b'/><feColorMatrix in='b' values='1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 15 -5.5'/></filter><radialGradient id='g' cx='42%' cy='26%' r='80%'><stop offset='0' stop-color='#8e0e09'/><stop offset='.5' stop-color='#5e0402'/><stop offset='1' stop-color='#330100'/></radialGradient></defs><g filter='url(#f)' fill='url(#g)' opacity='.88'>${pool}${flecks}${run}</g></svg>`,
   )}")`;
 /**
- * Each splash drawn once into a plain picture, as soon as the HUD is made (2026-10-17, the stutter players felt in a
+ * Each splash drawn once into a plain picture, as soon as the menu is up (2026-10-17, the stutter players felt in a
  * fight, "when i get into a fight i lag a lot"): its noise, warp and blur are among the dearest things a browser draws,
  * and drawn as an SVG it was drawn again on the first drop of a fight (a frame of 100 ms) and as each drop grew. The
  * SVG is what is shown until its picture is ready.
@@ -264,7 +265,7 @@ export class HUD {
   splashes: string[] | null = null;
 
   constructor(public icons: Record<string, string> = {}) {
-    void bakeSplashes().then((s) => (this.splashes = s));
+    assets.later(() => void bakeSplashes().then((s) => (this.splashes = s)));
     this.root = document.createElement('div');
     this.root.id = 'hud';
     this.root.innerHTML = `
@@ -331,6 +332,15 @@ export class HUD {
             <rect x="-30" y="-0.3" width="60" height="0.6"/><rect x="-0.3" y="-30" width="0.6" height="60"/>
             <rect x="-3" y="7.7" width="6" height="0.6"/><rect x="-2.5" y="13.7" width="5" height="0.6"/><rect x="-2" y="19.7" width="4" height="0.6"/><rect x="-1.5" y="25.7" width="3" height="0.6"/>
             <circle r="1.3" fill="#e0301c"/>
+          </g>
+          <!-- the ACOG's: a lit chevron whose tip is where the sights are set, over a ladder to hold over with, its rungs
+               5 mrad apart from the tip on, the first at ten (a mrad is 0.865 here: four times over a view 62 degrees high,
+               half of which is 129.9 of these). Numbered for one gun's fall they were read wrong on the next, and the
+               AR-15's, 300 to 600 metres, all lay within the chevron -->
+          <g class="ret ret-acog" fill="#0c0b0a">
+            <rect x="-0.2" y="6.6" width="0.4" height="15.25"/>
+            <rect x="-3.6" y="8.4" width="7.2" height="0.5"/><rect x="-2.9" y="12.72" width="5.8" height="0.5"/><rect x="-2.2" y="17.04" width="4.4" height="0.5"/><rect x="-1.5" y="21.35" width="3" height="0.5"/>
+            <path d="M -4.1 5.2 L 0 0 L 4.1 5.2 L 2.55 5.2 L 0 1.95 L -2.55 5.2 Z" fill="#ff2a14" stroke="#5a0a04" stroke-width="0.18"/>
           </g>
         </svg>
         <div class="scope-read"><b class="sr-range"></b><span class="sr-zoom"></span></div>
