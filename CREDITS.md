@@ -460,6 +460,15 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Changes made: Brought to size, its paint darkened to a room without a studio’s light (scripts/yard-two.mjs); textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.
 - "Engine lathe" made for ZONA with Higgsfield (Tripo from a picture made for it), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms
   Changes made: Brought to size, its paint darkened to a room without a studio’s light (scripts/yard-two.mjs); textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.
+- "Church candle stand" made for ZONA with Higgsfield (Nano Banana and Tripo H3.1), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Stood on the floor about its own middle, a metre high; simplified; textures re-encoded as WebP at 1024 (they came at 4096); geometry compressed.
+  Also: Stood on the floor about its own middle, a metre high; simplified; textures re-encoded as WebP at 1024 (they came at 2048); geometry compressed.
+- "Coat stand" made for ZONA with Higgsfield (Nano Banana and Tripo H3.1), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Stood on the floor about its own middle, 1.86 m high; simplified; textures re-encoded as WebP at 1024 (they came at 2048); geometry compressed.
+- "Shop scales" made for ZONA with Higgsfield (Nano Banana and Tripo H3.1), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Stood about its own middle, 72 cm long; simplified; textures re-encoded as WebP at 1024 (they came at 2048); geometry compressed.
+- "Truck engine on a stand" made for ZONA with Higgsfield (Nano Banana and Tripo H3.1), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Stood on the floor about its own middle, 1.25 m long; simplified; textures re-encoded as WebP at 1024 (they came at 2048); geometry compressed.
 - "Uaz-469" (https://skfb.ly/6x8RE) by Yo.Ri is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
   Changes made: Scaled to metres and turned to face the way the game drives; each wheel re-centred on its own middle; textures re-encoded as WebP; geometry compressed. The two halves of the body brought together at the middle, where they lay through one another; the canvas top painted afresh, its left half on a piece of the picture of its own (scripts/jeep-canvas.mjs).
 - This work is based on "Crouch To Prone" (https://sketchfab.com/3d-models/crouch-to-prone-2f89619f6b994a61a7fa68be73085913) by TarkovMarck (https://sketchfab.com/Marck_TK) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
@@ -557,12 +566,15 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | model | [Ammo Box](https://polyhaven.com/a/ammo_box) | DanKit |
 | model | [Barrel_01](https://polyhaven.com/a/Barrel_01) | Jorge Camacho |
 | model | [Barrel 03](https://polyhaven.com/a/barrel_03) | Serhii Khromov |
+| model | [Barrel Stove](https://polyhaven.com/a/barrel_stove) | MP |
 | model | [Baseball Bat](https://polyhaven.com/a/baseball_bat) | Enrique Martín |
+| model | [Bench Vice 01](https://polyhaven.com/a/bench_vice_01) | Yann Kervran, Antanas Kep |
 | model | [Binoculars](https://polyhaven.com/a/binoculars) | Derek Wight |
 | model | [Bolt Action Rifle 7.62](https://polyhaven.com/a/bolt_action_rifle_7_62) | Mateusz Sadek |
 | model | [Boulder 01](https://polyhaven.com/a/boulder_01) | Rico Cilliers |
 | model | [Can Rusted](https://polyhaven.com/a/can_rusted) | Rahul Chaudhary |
 | model | [Cardboard Box 01](https://polyhaven.com/a/cardboard_box_01) | Rahul Chaudhary |
+| model | [Chandelier 03](https://polyhaven.com/a/Chandelier_03) | Kirill Sannikov |
 | model | [Cigarette Pack](https://polyhaven.com/a/cigarette_pack) | Ulrich Büch |
 | model | [Concrete Road Barrier](https://polyhaven.com/a/concrete_road_barrier) | Amal Kumar |
 | model | [Covered Car](https://polyhaven.com/a/covered_car) | MP |
@@ -590,6 +602,7 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | model | [Medical Tape](https://polyhaven.com/a/medical_tape) | Miroslav Turura |
 | model | [Metal Jerrycan Green](https://polyhaven.com/a/metal_jerrycan_green) | Ulan Cabanilla |
 | model | [Metal Office Desk](https://polyhaven.com/a/metal_office_desk) | Ulan Cabanilla |
+| model | [Metal Toolbox](https://polyhaven.com/a/metal_toolbox) | Mateusz Sadek |
 | model | [Metal Trash Can](https://polyhaven.com/a/metal_trash_can) | GurJas Studios |
 | model | [Modular Factory Facade](https://polyhaven.com/a/modular_factory_facade) | James Ray Cock |
 | model | [Modular Fort 01](https://polyhaven.com/a/modular_fort_01) | Rico Cilliers |
@@ -613,6 +626,7 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | model | [Old Gas Mask](https://polyhaven.com/a/old_gas_mask) | Michał Wiśniewski |
 | model | [Old Military Crate](https://polyhaven.com/a/old_military_crate) | Jack Mava |
 | model | [Old Tyre](https://polyhaven.com/a/old_tyre) | MP |
+| model | [Overhead Crane](https://polyhaven.com/a/overhead_crane) | Timothy3D |
 | model | [Painted Wooden Bench](https://polyhaven.com/a/painted_wooden_bench) | Kirill Sannikov |
 | model | [Painted Wooden Cabinet](https://polyhaven.com/a/painted_wooden_cabinet) | Kirill Sannikov |
 | model | [Painted Wooden Chair 01](https://polyhaven.com/a/painted_wooden_chair_01) | Kuutti Siitonen |
@@ -621,8 +635,11 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | model | [Painted Wooden Stool](https://polyhaven.com/a/painted_wooden_stool) | Kirill Sannikov |
 | model | [Painted Wooden Table](https://polyhaven.com/a/painted_wooden_table) | Kirill Sannikov |
 | model | [Plastic Bottle Gallon](https://polyhaven.com/a/plastic_bottle_gallon) | Rahul Chaudhary |
+| model | [Plastic Crate 02](https://polyhaven.com/a/plastic_crate_02) | Fabi_G |
+| model | [Plastic Crate 03](https://polyhaven.com/a/plastic_crate_03) | Pacific Penguin |
 | model | [Plastic Thermos](https://polyhaven.com/a/plastic_thermos) | PierreB3D |
 | model | [Portable Generator](https://polyhaven.com/a/portable_generator) | James Ray Cock |
+| model | [Portable Welding Cart](https://polyhaven.com/a/portable_welding_cart) | Georgii Gorbunov |
 | model | [Power Box 01](https://polyhaven.com/a/power_box_01) | Rico Cilliers, Yann Kervran |
 | model | [Propane Tank](https://polyhaven.com/a/propane_tank) | Slinc |
 | model | [Pull Chain Light Socket](https://polyhaven.com/a/pull_chain_light_socket) | Josh Dean |
@@ -637,17 +654,21 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | model | [Service Pistol](https://polyhaven.com/a/service_pistol) | Mateusz Sadek |
 | model | [Shelf 01](https://polyhaven.com/a/Shelf_01) | Gabriel Radić |
 | model | [Sofa 02](https://polyhaven.com/a/sofa_02) | Kirill Sannikov |
+| model | [Standing Chalkboard 01](https://polyhaven.com/a/standing_chalkboard_01) | ParzivalCG |
 | model | [Steel Frame Shelves 01](https://polyhaven.com/a/steel_frame_shelves_01) | James Ray Cock |
 | model | [Stick Grenade](https://polyhaven.com/a/stick_grenade) | singaii |
 | model | [Stone Fire Pit](https://polyhaven.com/a/stone_fire_pit) | Sebastian Platen |
 | model | [Street Lamp 01](https://polyhaven.com/a/street_lamp_01) | Josh Dean |
 | model | [Television 01](https://polyhaven.com/a/Television_01) | Gabriel Radić |
+| model | [Tool Cart](https://polyhaven.com/a/tool_cart) | Savva Zakharov |
 | model | [Trashbag](https://polyhaven.com/a/trashbag) | Benny Weimer |
 | model | [Tree Stump 01](https://polyhaven.com/a/tree_stump_01) | Rob Tuytel |
 | model | [Utility Box 01](https://polyhaven.com/a/utility_box_01) | James Ray Cock |
 | model | [Vintage Flashlight](https://polyhaven.com/a/vintage_flashlight) | Omar M. El-Safy |
+| model | [Vintage Grandfather Clock 01](https://polyhaven.com/a/vintage_grandfather_clock_01) | Yann Kervran, James Ray Cock |
 | model | [Vintage Radio Transceiver](https://polyhaven.com/a/vintage_radio_transceiver) | Mateusz Sadek |
 | model | [Vintage Suitcase](https://polyhaven.com/a/vintage_suitcase) | Maximilian Schuster |
+| model | [Wicker Basket 01](https://polyhaven.com/a/wicker_basket_01) | Kuutti Siitonen |
 | model | [Wooden Bookshelf Worn](https://polyhaven.com/a/wooden_bookshelf_worn) | Ulan Cabanilla |
 | model | [Wooden Candlestick](https://polyhaven.com/a/wooden_candlestick) | Josh Dean |
 | model | [Wooden Crate 01](https://polyhaven.com/a/wooden_crate_01) | James Ray Cock |

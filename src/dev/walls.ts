@@ -23,6 +23,7 @@ import { setLand, wearUniforms } from '../world/wear-data';
 import { buildWells } from '../world/wells';
 import { buildWorks } from '../world/works';
 import { buildKamenka } from '../world/kamenka/town';
+import { buildPublicRooms } from '../world/public-rooms';
 import { buildCity } from '../world/priozerny/city';
 import { SEAT, footOf, groundLine, seat, seatKind, type Foot } from '../world/seat';
 import { heightAt, WORLD_NX, WORLD_NZ, type Instance, type World } from '../world/worldgen';
@@ -81,6 +82,7 @@ async function main() {
   buildings.build(r.scene);
   lightHouses(buildings.lit);
   if (!only) buildRoad(world, atmo, r.scene), buildWorks(world, atmo, r.scene), buildKamenka(world, atmo, r.scene, buildings), buildCity(world, atmo, r.scene, buildings);
+  buildPublicRooms(world, atmo, r.scene, buildings);
   void buildWells;
   const towns = world.towns?.length ? new Towns(atmo, r.scene, world.towns, buildings, async () => {}, world.buildings) : null;
   await towns?.build();
@@ -114,7 +116,7 @@ async function main() {
         for (const p of paints.get(kind)!) {
           const im = new THREE.InstancedMesh(p.geometry, p.material, list.length);
           list.forEach((it, i) => {
-            const foot = feet.get(kind), lean = foot && seat((x, z) => heightAt(only ? world.heights : world.surface, x, z), it, foot, SEAT[seatKind(id)!]);
+            const foot = feet.get(kind), lean = foot && seat((x, z) => heightAt(only ? world.heights : world.surface, x, z), it, foot, SEAT[seatKind(id)!]) || it.lean;
             Q.setFromEuler(new THREE.Euler(lean?.[0] ?? 0, it.rot, lean?.[1] ?? 0, 'YXZ'));
             im.setMatrixAt(i, M.compose(new THREE.Vector3(it.x, lean?.[2] ?? it.y, it.z), Q, new THREE.Vector3().setScalar(it.scale)));
           });

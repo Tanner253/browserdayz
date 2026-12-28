@@ -18,7 +18,8 @@ const OURS = /^kam_|^izba\w*_1\d{3}$/;
 /** where in the list of buildings the town's block is, and which of its houses come after every other building */
 export function kamBlock(list: readonly BuildingPlot[]) {
   const ours = (p: BuildingPlot) => OURS.test(p.id) || STAYS.includes(p.id), first = list.findIndex(ours);
-  if (first < 0) return null;
+  // (a house of it looked at by itself, src/dev/walls.ts: no block of a town to number)
+  if (first < 0 || !list.some((p) => p.type === 'kam_gate')) return null;
   let last = first;
   while (last + 1 < list.length && ours(list[last + 1])) last++;
   const rest: number[] = [];

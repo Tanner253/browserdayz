@@ -36,6 +36,8 @@ export interface Instance {
   floor?: number;
   /** how whatever draws it lays it to the ground it stands on: nose up, roll (radians), and how high its middle is then */
   lean?: [number, number, number];
+  /** knocked over on a floor (Furn.tip): what stops a body at it lies as it does */
+  tipped?: boolean;
   /** laid by a town laid after everything else (LATER_TOWNS): put after every other thing, so none is renumbered */
   later?: boolean;
 }

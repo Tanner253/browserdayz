@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-28T13:24:24.518Z",
+ "generated": "2026-12-28T14:12:10.209Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -16093,6 +16093,361 @@
      "tris": 2720,
      "far": 2,
      "of": "483380:1798462547221"
+    }
+   ]
+  },
+  "candle_stand": {
+   "url": "assets/models/candle_stand.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 414956,
+   "srcTris": 1492868,
+   "tris": 6998,
+   "min": [
+    -0.2705,
+    0,
+    -0.27
+   ],
+   "max": [
+    0.2705,
+    0.9997,
+    0.27
+   ],
+   "lods": []
+  },
+  "Chandelier_03": {
+   "url": "assets/models/Chandelier_03.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 527440,
+   "srcTris": 29301,
+   "tris": 8998,
+   "min": [
+    -0.3889,
+    -1.0406,
+    -0.389
+   ],
+   "max": [
+    0.3915,
+    0,
+    0.3965
+   ],
+   "lods": [
+    {
+     "url": "assets/models/Chandelier_03_lod1.glb",
+     "tris": 1482
+    }
+   ]
+  },
+  "coat_stand": {
+   "url": "assets/models/coat_stand.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 353144,
+   "srcTris": 1498256,
+   "tris": 8000,
+   "min": [
+    -0.3222,
+    0.0015,
+    -0.2965
+   ],
+   "max": [
+    0.3243,
+    1.8596,
+    0.2969
+   ],
+   "lods": []
+  },
+  "shop_scales": {
+   "url": "assets/models/shop_scales.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 356348,
+   "srcTris": 1474330,
+   "tris": 6000,
+   "min": [
+    -0.3598,
+    0.0001,
+    -0.1398
+   ],
+   "max": [
+    0.3599,
+    0.6755,
+    0.1397
+   ],
+   "lods": []
+  },
+  "engine_stand": {
+   "url": "assets/models/engine_stand.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 475324,
+   "srcTris": 1488104,
+   "tris": 12000,
+   "min": [
+    -0.622,
+    0.0004,
+    -0.4706
+   ],
+   "max": [
+    0.6227,
+    1.1684,
+    0.4723
+   ],
+   "lods": []
+  },
+  "vintage_grandfather_clock_01": {
+   "url": "assets/models/vintage_grandfather_clock_01.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 499260,
+   "srcTris": 8582,
+   "tris": 4997,
+   "min": [
+    -0.3128,
+    -0.0001,
+    -0.1882
+   ],
+   "max": [
+    0.3128,
+    2.1905,
+    0.2384
+   ],
+   "lods": []
+  },
+  "plastic_crate_02": {
+   "url": "assets/models/plastic_crate_02.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 150416,
+   "srcTris": 5840,
+   "tris": 2600,
+   "min": [
+    -0.2528,
+    0,
+    -0.2028
+   ],
+   "max": [
+    0.2528,
+    0.2541,
+    0.2028
+   ],
+   "lods": [
+    {
+     "url": "assets/models/plastic_crate_02_lod1.glb",
+     "tris": 276
+    }
+   ]
+  },
+  "plastic_crate_03": {
+   "url": "assets/models/plastic_crate_03.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 227436,
+   "srcTris": 21740,
+   "tris": 2229,
+   "min": [
+    -0.2406,
+    0,
+    -0.1325
+   ],
+   "max": [
+    0.2406,
+    0.2659,
+    0.1325
+   ],
+   "lods": [
+    {
+     "url": "assets/models/plastic_crate_03_lod1.glb",
+     "tris": 172
+    }
+   ]
+  },
+  "wicker_basket_01": {
+   "url": "assets/models/wicker_basket_01.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 200388,
+   "srcTris": 22276,
+   "tris": 2468,
+   "min": [
+    -0.1919,
+    -0.0009,
+    -0.1479
+   ],
+   "max": [
+    0.1913,
+    0.1165,
+    0.1471
+   ],
+   "lods": []
+  },
+  "standing_chalkboard_01": {
+   "url": "assets/models/standing_chalkboard_01.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 136264,
+   "srcTris": 2372,
+   "tris": 1202,
+   "min": [
+    -0.4462,
+    0,
+    -0.3794
+   ],
+   "max": [
+    0.4734,
+    1.509,
+    0.3794
+   ],
+   "lods": []
+  },
+  "tool_cart": {
+   "url": "assets/models/tool_cart.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 613148,
+   "srcTris": 29394,
+   "tris": 4994,
+   "min": [
+    -0.6576,
+    -0.0036,
+    -0.3849
+   ],
+   "max": [
+    0.6158,
+    0.9611,
+    0.3687
+   ],
+   "lods": [
+    {
+     "url": "assets/models/tool_cart_lod1.glb",
+     "tris": 578
+    }
+   ]
+  },
+  "metal_toolbox": {
+   "url": "assets/models/metal_toolbox.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 186980,
+   "srcTris": 14228,
+   "tris": 2370,
+   "min": [
+    -0.2,
+    0,
+    -0.1567
+   ],
+   "max": [
+    0.2,
+    0.3047,
+    0.1138
+   ],
+   "lods": []
+  },
+  "portable_welding_cart": {
+   "url": "assets/models/portable_welding_cart.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 462784,
+   "srcTris": 29418,
+   "tris": 5998,
+   "min": [
+    -0.4227,
+    -0.0019,
+    -0.3872
+   ],
+   "max": [
+    0.4156,
+    1.5613,
+    0.2677
+   ],
+   "lods": [
+    {
+     "url": "assets/models/portable_welding_cart_lod1.glb",
+     "tris": 872
+    }
+   ]
+  },
+  "overhead_crane": {
+   "url": "assets/models/overhead_crane.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 1258848,
+   "srcTris": 89964,
+   "tris": 10875,
+   "min": [
+    -6.2458,
+    -3.9131,
+    -0.9552
+   ],
+   "max": [
+    6.2458,
+    1.2195,
+    3.0448
+   ],
+   "lods": [
+    {
+     "url": "assets/models/overhead_crane_lod1.glb",
+     "tris": 1702
+    }
+   ]
+  },
+  "bench_vice_01": {
+   "url": "assets/models/bench_vice_01.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 197448,
+   "srcTris": 2864,
+   "tris": 1796,
+   "min": [
+    -0.1004,
+    -0.0856,
+    -0.1812
+   ],
+   "max": [
+    0.1001,
+    0.1996,
+    0.2145
+   ],
+   "lods": []
+  },
+  "barrel_stove": {
+   "url": "assets/models/barrel_stove.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 180252,
+   "srcTris": 9216,
+   "tris": 2999,
+   "min": [
+    -0.2963,
+    0,
+    -0.2963
+   ],
+   "max": [
+    0.2963,
+    0.8556,
+    0.2963
+   ],
+   "lods": [
+    {
+     "url": "assets/models/barrel_stove_lod1.glb",
+     "tris": 383
     }
    ]
   }

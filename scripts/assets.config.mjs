@@ -1301,6 +1301,27 @@ export const LOCAL_MODELS = {
     credit: { name: 'Pirozhok Scan Retopo (Free Scan)', author: 'Renafox', url: 'https://sketchfab.com/3d-models/pirozhok-scan-retopo-free-scan-07bc48134b364d4f8a43d288b3a0282d', line: 'This work is based on "Pirozhok Scan Retopo (Free Scan)" (https://sketchfab.com/3d-models/pirozhok-scan-retopo-free-scan-07bc48134b364d4f8a43d288b3a0282d) by Renafox (https://sketchfab.com/kryik1023), itself from Mikhail Volkov\'s scan "Abandoned Soviet Car — IZH-2715" (https://sketchfab.com/3d-models/abandoned-soviet-car-izh-2715-b97884f0730d42a68c1a6a9a9874159d), licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)' },
   },
   // (a bench for out of doors: the painted one is a room's, and in a street read as a church pew. Its back is to -z)
+  // (the big public rooms of the towns, 2026-12-28)
+  candle_stand: {
+    dir: '../incoming/higgsfield/rooms', file: 'candle_stand.glb', scale: 1, budget: 7000, tex: 1024, tags: ['prop'],
+    changes: 'Stood on the floor about its own middle, a metre high; simplified; textures re-encoded as WebP at 1024 (they came at 2048); geometry compressed.',
+    credit: { name: 'Church candle stand', author: 'ZONA (Higgsfield, Tripo H3.1 image to 3D)', url: 'https://higgsfield.ai', line: '"Church candle stand" made for ZONA with Higgsfield (Nano Banana and Tripo H3.1), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms' },
+  },
+  coat_stand: {
+    dir: '../incoming/higgsfield/rooms', file: 'coat_stand.glb', scale: 1.86, rot: [0, -Math.PI / 2, 0], budget: 8000, tex: 1024, tags: ['prop'],
+    changes: 'Stood on the floor about its own middle, 1.86 m high; simplified; textures re-encoded as WebP at 1024 (they came at 2048); geometry compressed.',
+    credit: { name: 'Coat stand', author: 'ZONA (Higgsfield, Tripo H3.1 image to 3D)', url: 'https://higgsfield.ai', line: '"Coat stand" made for ZONA with Higgsfield (Nano Banana and Tripo H3.1), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms' },
+  },
+  shop_scales: {
+    dir: '../incoming/higgsfield/rooms', file: 'shop_scales.glb', scale: 0.72, rot: [0, -Math.PI / 2, 0], budget: 6000, tex: 1024, tags: ['prop'],
+    changes: 'Stood about its own middle, 72 cm long; simplified; textures re-encoded as WebP at 1024 (they came at 2048); geometry compressed.',
+    credit: { name: 'Shop scales', author: 'ZONA (Higgsfield, Tripo H3.1 image to 3D)', url: 'https://higgsfield.ai', line: '"Shop scales" made for ZONA with Higgsfield (Nano Banana and Tripo H3.1), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms' },
+  },
+  engine_stand: {
+    dir: '../incoming/higgsfield/rooms', file: 'engine_stand.glb', scale: 1.25, rot: [0, -Math.PI / 2, 0], budget: 12000, tex: 1024, tags: ['prop'],
+    changes: 'Stood on the floor about its own middle, 1.25 m long; simplified; textures re-encoded as WebP at 1024 (they came at 2048); geometry compressed.',
+    credit: { name: 'Truck engine on a stand', author: 'ZONA (Higgsfield, Tripo H3.1 image to 3D)', url: 'https://higgsfield.ai', line: '"Truck engine on a stand" made for ZONA with Higgsfield (Nano Banana and Tripo H3.1), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms' },
+  },
   street_bench: {
     dir: '../incoming/higgsfield/bench', file: 'bench.glb', scale: 1.8, rot: [0, -Math.PI / 2, 0], budget: 7000, tex: 1024, metal: 0, dye: { brightness: 0.78, saturation: 0.9 }, tags: ['prop', 'box'],
     changes: 'Stood on the ground about its own middle, 1.8 m long, its back turned to the north; simplified to about 7,000 triangles; textures re-encoded as WebP at 1024 (they came at 4096); geometry compressed.',
@@ -2120,6 +2141,19 @@ export const MODELS = {
   // (what hangs on a building's walls and ceilings: src/world/house/hung.ts, 2026-12-27)
   exterior_aircon_unit: { res: '1k', tex: 512, budget: 1800, far: 120, tags: ['prop'] },
   power_box_01: { res: '1k', tex: 512, budget: 1200, far: 90, tags: ['prop'] },
+  // (and in the towns' public rooms: src/world/public-rooms/, 2026-12-28)
+  vintage_grandfather_clock_01: { res: '1k', tex: 1024, budget: 5000, tags: ['prop'] },
+  plastic_crate_02: { res: '1k', tex: 512, budget: 2600, far: 300, tags: ['prop'] },
+  plastic_crate_03: { res: '1k', tex: 512, budget: 3600, far: 300, tags: ['prop'] },
+  wicker_basket_01: { res: '1k', tex: 512, budget: 3000, tags: ['prop'] },
+  standing_chalkboard_01: { res: '1k', tex: 512, budget: 1200, tags: ['prop'] },
+  tool_cart: { res: '1k', tex: 1024, budget: 5000, far: 700, tags: ['prop'] },
+  metal_toolbox: { res: '1k', tex: 512, budget: 2600, tags: ['prop'] },
+  portable_welding_cart: { res: '1k', tex: 1024, budget: 6000, far: 900, tags: ['prop'] },
+  overhead_crane: { res: '1k', tex: 1024, budget: 11000, far: 2000, tags: ['prop'] },
+  bench_vice_01: { res: '1k', tex: 512, budget: 1800, tags: ['prop'] },
+  barrel_stove: { res: '1k', tex: 512, budget: 3000, far: 400, tags: ['prop'] },
+  Chandelier_03: { res: '1k', tex: 1024, budget: 9000, far: 1500, tags: ['prop'] },
   industrial_wall_lamp: { res: '1k', tex: 512, budget: 900, far: 90, dead: true, tags: ['prop'] },
   pull_chain_light_socket: { res: '1k', tex: 512, budget: 900, far: 40, tags: ['prop'] },
   stone_fire_pit: { res: '1k', tex: 1024, budget: 3887, far: 500, tags: ['prop'] },

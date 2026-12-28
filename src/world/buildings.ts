@@ -417,6 +417,15 @@ function grain(g: THREE.BufferGeometry) {
  * @param paint where the wall's pattern is at the foot of it: `[along, at, up]`, the pattern running `along` (1 or -1)
  * times z from `at`, and starting `up` high. The gable carries on the courses of the wall it stands on.
  */
+/** how high a model's origin is over the floor when it lies knocked over: `tip`, nose down and over to its side */
+function lies(e: { min: number[]; max: number[] } | undefined, tip: [number, number]) {
+  if (!e) return 0;
+  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(tip[0], 0, tip[1])), v = new THREE.Vector3();
+  let low = Infinity;
+  for (let k = 0; k < 8; k++) low = Math.min(low, v.set(((k & 1 ? 1 : -1) * (e.max[0] - e.min[0])) / 2, k & 2 ? e.max[1] - e.min[1] : 0, ((k & 4 ? 1 : -1) * (e.max[2] - e.min[2])) / 2).applyQuaternion(q).y);
+  return -low;
+}
+
 function prismGeo(halfBase: number, rise: number, thick: number, tile: number, frame: THREE.Matrix4, paint: [number, number, number] = [1, 0, 0]) {
   // triangle in the z/y plane, extruded along x
   const pts: [number, number][] = [[-halfBase, 0], [halfBase, 0], [0, rise]];
@@ -2423,15 +2432,15 @@ export class Buildings {
     // furniture: indoors, so it only has to be drawn from close by (through a window or the door).
     // A barn stands open at the front and shows its insides from further off.
     const indoorFar = plot.type === 'barn' || plot.type === 'garage' ? 95 : 46;
-    const inst = (id: string, lx: number, lz: number, rot: number, scale = 1, y = 0) => {
-      const p = new THREE.Vector3(lx, y, lz).applyMatrix4(B);
+    const inst = (id: string, lx: number, lz: number, rot: number, scale = 1, y = 0, tip?: [number, number]) => {
+      const p = new THREE.Vector3(lx, y, lz).applyMatrix4(B), down = tip && { lean: [tip[0], tip[1], p.y + lies(assets.manifest.models[id], tip) * scale] as [number, number, number], tipped: true };
       // (a bed is seen from the far end of a ward: "some of the props in the hospital are floating like the hospital bed
       // tops", 2026-10-12, when its frame went out before its mattress did)
-      this.world.props.push({ kind: id, x: p.x, y: p.y, z: p.z, rot: rot + plot.rot, scale, far: id === 'old_bed_frame' ? Math.max(indoorFar, 110) : indoorFar });
+      this.world.props.push({ kind: id, x: p.x, y: p.y, z: p.z, rot: rot + plot.rot, scale, far: id === 'old_bed_frame' ? Math.max(indoorFar, 110) : indoorFar, ...down });
     };
     // what stands on a floor (whose own level is y0), and where things are found on it
     const stock = (furniture: Furn[], loot: [number, number, number][], y0: number, usage: Usage[] = bp.usage) => {
-      for (const f of furniture) inst(f.id, f.x, f.z, f.rot, f.scale ?? 1, (f.y ?? 0) + y0);
+      for (const f of furniture) inst(f.id, f.x, f.z, f.rot, f.scale ?? 1, (f.y ?? 0) + y0, f.tip);
       // A rack: a place (or two, side by side) on each of its boards that is said to hold a thing, on the clear
       // part of the board. Kept by: they are let into the list after every other place on the map. (None at the
       // trading post, where nothing is left lying: see `his`.)

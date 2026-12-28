@@ -23,7 +23,7 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace
 const SRC = process.env.ASSETS_SRC ? path.resolve(process.env.ASSETS_SRC) : path.join(ROOT, 'assets-src');
 const OUT = path.join(ROOT, 'public', 'assets');
 const FORCE = process.argv.includes('--force'), PROBE = process.argv.includes('--probe');
-const UA = { headers: { 'User-Agent': 'dayz-web-slice-asset-pipeline/0.1' } };
+const UA = { headers: { 'User-Agent': 'asset-pipeline/0.1' } };
 const API = 'https://api.polyhaven.com';
 const exists = (p) => fs.access(p).then(() => true, () => false);
 
