@@ -74,7 +74,7 @@ function streamWater(H: Float32Array, net: Net, line: readonly P[], from: number
     let low = Infinity;
     for (const [dx, dz] of [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) low = Math.min(low, at(H, net, pts[k][0] + dx, pts[k][1] + dz));
     // (nor over the ground a few paces off it: along a slope it stood behind its own bank, higher than who walked beside it)
-    for (const [dx, dz] of [[4.5, 0], [-4.5, 0], [0, 4.5], [0, -4.5], [3.2, 3.2], [-3.2, 3.2], [3.2, -3.2], [-3.2, -3.2]]) low = Math.min(low, at(H, net, pts[k][0] + dx, pts[k][1] + dz) + 0.7);
+    for (const [dx, dz] of [[4.5, 0], [-4.5, 0], [0, 4.5], [0, -4.5], [3.2, 3.2], [-3.2, 3.2], [3.2, -3.2], [-3.2, -3.2]]) low = Math.min(low, at(H, net, pts[k][0] + dx, pts[k][1] + dz) + 0.35);
     y[k] = Math.max(to, Math.min(y[k - 1] - 0.002 * (run[k] - run[k - 1]), low - under));
   }
   // (into steps: every so far along, what it falls in that stretch comes at the stretch's end)
@@ -104,7 +104,8 @@ function cutStream(H: Float32Array, net: Net, pts: River['pts'], deep: number, b
     if (o.d < hw) return Math.min(h, y - deep * (1 - 0.65 * (o.d / hw) ** 2));
     const lip = y + 0.16 + 0.1 * n1.noise(x * 0.31, z * 0.31), cut = lip + Math.max(0, o.d - hw - 0.8) * back * (1 + 0.35 * n2.noise(x * 0.12, z * 0.12));
     const g = Math.min(h, Math.max(cut, lip));
-    return hold && o.d < hw + 2.2 ? Math.max(g, lip) : g;
+    // (its water is drawn 3 m past its edge and hidden by the bank there: where the hillside falls away the bank is held up as far, then let down)
+    return hold ? Math.max(g, lip - Math.max(0, o.d - hw - 4.2) * 0.45) : g;
   });
 }
 
