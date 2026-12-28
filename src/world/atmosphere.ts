@@ -218,7 +218,6 @@ export class Atmosphere {
   /** how low the sun stands (0..1): what the glow along the horizon is drawn by */
   private low = 0;
   private glow: THREE.Mesh | null = null;
-  private stars: THREE.Points | null = null;
   /** Every gas the world has: said before init, which writes them into every shader that takes fog. Each is drawn by the same lines. */
   gases: GasCloud[] = [];
   /**
@@ -313,7 +312,7 @@ export class Atmosphere {
 
     this.installFogChunks();
     this.makeGas();
-    this.buildStars();
+    this.buildGlow();
     this.scene.add(this.fill, this.bounce);
     this.setHour(1, 0);
 
@@ -654,40 +653,11 @@ export class Atmosphere {
       this.glow.visible = this.low > 0.01;
       (this.glow.material as THREE.ShaderMaterial).uniforms.uLow.value = this.low;
     }
-    if (this.stars) {
-      this.stars.position.copy(this.camera.position);
-      this.stars.scale.setScalar(Math.min(1, (this.camera.far * 0.9) / 1500));
-      const seen = Math.max(0, this.night - 0.5) / 0.5;
-      this.stars.visible = seen > 0.01;
-      (this.stars.material as THREE.PointsMaterial).opacity = seen * seen;
-    }
+    const dark = Math.max(0, this.night - 0.5) / 0.5;
+    this.dome.night(dark * dark);
   }
 
-  /** The stars: seen at night, where the sky is. (The sky itself is a photograph of a day, turned down.) */
-  private buildStars() {
-    const N = 1400;
-    const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
-    let s = 20261009;
-    const rnd = () => ((s = (Math.imul(s, 1664525) + 1013904223) | 0) >>> 0) / 4294967296;
-    for (let i = 0; i < N; i++) {
-      // evenly over the upper sky, none down at the hills
-      const y = 0.08 + rnd() * 0.92, a = rnd() * Math.PI * 2, r = Math.sqrt(1 - y * y);
-      pos.set([Math.cos(a) * r * 1500, y * 1500, Math.sin(a) * r * 1500], i * 3);
-      // most are faint; a few are bright, and a few of those are a little blue or a little yellow
-      // (and none before a cloud: the photograph's clouds are there at night as well)
-      const b = (0.25 + Math.pow(rnd(), 5) * 1.6) * this.dome.clear(Math.cos(a) * r, y, Math.sin(a) * r), t = rnd();
-      col.set([b * (t > 0.8 ? 1 : 0.9), b * 0.92, b * (t < 0.2 ? 1.1 : 0.95)], i * 3);
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const stars = new THREE.Points(geo, new THREE.PointsMaterial({ size: 1.7, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, fog: false }));
-    stars.frustumCulled = false;
-    stars.renderOrder = -10;
-    stars.visible = false;
-    this.scene.add(stars);
-    this.stars = stars;
-
+  private buildGlow() {
     // The low sun's colour along the horizon, strongest toward where the sun is. (The sky is a
     // photograph and cannot be tinted: this is laid over it, behind everything else.)
     const sx = this.sunDir.x, sz = this.sunDir.z, sl = Math.hypot(sx, sz) || 1;

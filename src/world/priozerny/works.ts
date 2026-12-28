@@ -47,7 +47,13 @@ export function plantPlan(): Blueprint {
   g.floor([-7.0, 0.8], [0.2, 3.6], [7.0, 1.0], [-16.0, 1.6], [14.6, 4.6], [-2.4, -6.0]);
   g.loot.push([-12, up + 0.02, -7.2], [-1, up + 0.02, -7.4], [11.6, up + 0.02, -7.2]);
   g.put('wooden_military_crate', -1.6, -8.1, 0.1, up).put('metal_office_desk', 11.6, -8.2, 0, up).put('SchoolChair_01', 11.6, -7.3, PI, up).put('steel_locker', 14.4, -8.4, 0, up);
+  // the hall's two ends, which were bare floor: the fitters' corner by the west door, the gas and the crates; engines waiting at the east
+  const pile = (x: number, z: number, n: number) => { for (let k = 0; k < n; k++) g.put('plastic_crate_02', x + 0.03 * (roll(k, x) - 0.5), z + 0.03 * (roll(k, z) - 0.5), Q + 0.14 * (roll(k, x + z) - 0.5), k * 0.248); };
+  g.put('bb_workbench', -18.85, 1.4, 0).put('painted_wooden_stool', -18.0, 1.9, 0.4).put('metal_toolbox', -18.1, 0.5, 1.1).put('barrel_stove', -18.75, 2.85, 0.5).put('oxygen_bottles', -18.95, 6.0, Q).put('portable_welding_cart', -18.65, 7.05, Q + 0.2).put('engine_stand', -13.9, 3.2, 0.5).put('tool_cart', -13.0, 0.6, 0.35);
+  g.put('engine_stand', 17.0, -1.3, 2.3).put('tool_cart', 15.2, -2.7, 1.3).put('painted_wooden_stool', 16.2, -2.2, 0.9).put('trashbag', 18.7, 7.4, 0.4).put('trashbag', 18.2, 8.2, 2.2);
+  pile(-18.9, 8.35, 5); pile(-18.35, 8.38, 2); pile(18.95, 3.5, 6); pile(18.93, 4.05, 3); pile(18.96, 5.2, 4);
   const list: Fitting[] = [
+    box('steel', -18.81, -18.69, 0.85, H - 0.01, 2.79, 2.91, { soft: true }),
     // the gallery along the back wall, on its posts, with its rail; a stair to it at the west end
     box('steel', -14.2, X, up - 0.1, up, -Z, -6.0), ...[-14, -9.4, -4.7, 0, 4.7, 9.4, 14, 18.6].flatMap((x) => [box('steel', x - 0.08, x + 0.08, 0, up - 0.1, -6.2, -6.04), box('steel', x - 0.02, x + 0.02, up, up + 1.05, -6.06, -6.02, { soft: true })]),
     box('steel', -14.2, X, up + 1.0, up + 1.05, -6.07, -6.01), box('steel', -14.2, X, up + 0.5, up + 0.53, -6.05, -6.03, { soft: true }),
@@ -113,14 +119,23 @@ export function garagesPlan(): Blueprint {
 
 // ------------------------------------------------------------------------------------------------ the market
 
+/** where the market's counters stand: a gap in a row here and there, one in seven pushed out of line */
+export function stalls() {
+  const out: { x: number; z: number; rot: number; k: number }[] = [];
+  for (const [z, from, to] of [[4.2, -9, -3], [4.2, 3, 9], [0.6, -9, -2.4], [0.6, 2.4, 9]] as const) for (let x = from; x <= to + 0.01; x += 2.2) {
+    const k = Math.round(x * 3 + z * 7), off = roll(k, 2) < 0.15;
+    if (roll(k, 1) >= 0.12) out.push({ x, z: z + (off ? 0.5 : 0), rot: off ? 0.4 : 0, k });
+  }
+  return out;
+}
+
 /** the market hall: one long room under an iron roof, its counters in rows, wide doors in every side; the butchers' and the store down the back */
 export function marketPlan(): Blueprint {
   const HW = 13, HD = 7.5, X = HW - T, Z = HD - T, H = 4.4, ext: MatKey = 'plaster_yellow', g = new Floor(), list: Fitting[] = [];
   const tall = (x: number): Opening => win(x - 0.9, x + 0.9, 1.0, 3.4);
-  for (const [z, from, to] of [[4.2, -9, -3], [4.2, 3, 9], [0.6, -9, -2.4], [0.6, 2.4, 9]] as const) for (let x = from; x <= to + 0.01; x += 2.2) {
-    const k = Math.round(x * 3 + z * 7);
-    if (roll(k, 1) < 0.12) continue;
-    g.put('lab_counter', x, z + (roll(k, 2) < 0.15 ? 0.5 : 0), roll(k, 2) < 0.15 ? 0.4 : 0);
+  for (const { x, z: zz, rot, k } of stalls()) {
+    const z = zz > 2.4 ? 4.2 : 0.6;
+    g.put('lab_counter', x, zz, rot);
     if (roll(k, 3) < 0.3) g.loot.push([x, 0.9, z]);
     if (roll(k, 4) < 0.35) g.put(['wooden_crate_01', 'cardboard_box_01', 'Barrel_01'][Math.floor(roll(k, 5) * 3)], x + 0.4, z - 1.0, roll(k, 6) * 3);
   }
@@ -128,6 +143,17 @@ export function marketPlan(): Blueprint {
   g.floor([0, 2.4], [-6, 2.2], [6.4, 6.2]);
   along(g, { x0: -X, x1: -2.1, z0: -Z, z1: -2.6 }, [['n', -X + 0.4, -2.4, true], ['w', -6.6, -4.6]], ['steel_table', 'med_sink', 'lab_counter', 'lab_counter', 'crate_big'], 81, 60);
   along(g, { x0: 2.1, x1: X, z0: -Z, z1: -2.6 }, [['n', 2.4, X - 0.4, true], ['e', -6.6, -4.6], ['w', -7, -4.8]], ['crate_big', 'rack_wide', 'rack_wide', 'crate_big', 'wooden_crate_01', 'rack_wide', 'cardboard_box_01'], 83, 70);
+  // what the sellers left: after everything that keeps a place, whose numbers it does not touch. The awnings, the cloths
+  // and the banner are src/world/public-rooms/market.ts
+  const pile = (x: number, z: number, n: number, rot: number) => { for (let k = 0; k < n; k++) g.put('plastic_crate_02', x + 0.03 * (roll(k, x) - 0.5), z + 0.03 * (roll(k, z) - 0.5), rot + 0.16 * (roll(k, x + z) - 0.5), k * 0.248); };
+  pile(-12.45, 6.95, 5, 0.05); pile(-11.85, 6.98, 3, -0.1); pile(-12.4, 6.45, 2, 1.5); pile(12.45, 5.3, 6, Q); pile(12.4, 4.7, 2, Q + 0.2); pile(-3.4, -2.1, 4, 0.06); pile(-4.0, -2.12, 2, -0.2); pile(10.2, -2.1, 5, 0); pile(10.8, -2.08, 3, 0.15); pile(-11.6, 4.5, 3, 0.4);
+  g.furniture.push({ id: 'plastic_crate_02', x: 4.3, z: 2.35, rot: 0.7, tip: [Q, 0] }, { id: 'plastic_crate_02', x: -5.6, z: 5.9, rot: 2.1, tip: [0, Q] }, { id: 'painted_wooden_stool', x: 6.3, z: 5.8, rot: 0.4, tip: [Q, 0] }, { id: 'wicker_basket_01', x: 3.4, z: 5.75, rot: 1.2, tip: [Q, 0] });
+  for (const { x, z, k } of stalls()) {
+    const of = roll(k, 7);
+    if (of < 0.4) g.put('shop_scales', x + 0.55, z - 0.02, PI * (roll(k, 8) < 0.5 ? 1 : 0) + 0.2 * (roll(k, 9) - 0.5), 0.89); else if (of < 0.7) g.put('plastic_crate_02', x - 0.62, z - 0.03, 0.2 * roll(k, 8), 0.89); else g.put('wicker_basket_01', x + 0.6, z, roll(k, 8) * 3, 0.89);
+    if (roll(k, 10) < 0.45) g.put('painted_wooden_stool', x - 0.5, z - 0.75, roll(k, 11) * 3);
+  }
+  g.put('standing_chalkboard_01', 2.95, 6.5, 0.35).put('trashbag', -12.4, -1.95, 0.3).put('trashbag', -11.85, -2.05, 1.7).put('trashbag', 12.35, -1.9, 2.4);
   return {
     w: HW * 2, d: HD * 2, h: H, ext, int: 'tile_wall', floor: 'floor_quarry', roof: 'roof_iron_green', roofType: 'gable',
     walls: [
@@ -149,11 +175,16 @@ export function marketPlan(): Blueprint {
 export function busPlan(): Blueprint {
   const HW = 11, HD = 4.5, X = HW - T, Z = HD - T, H = 3.6, ext: MatKey = 'plaster_grey', g = new Floor(), glass = (a: number, b: number): Opening => win(a, b, 0.35, 3.0);
   for (const x of [-5.4, -2.6, 0.2]) g.top('hospital_bench', x, 1.4, 0, 0.46).put('hospital_bench', x, 0.7, PI);
-  g.top('hospital_desk', -8.6, -1.2, 0, 0.78, 1).put('hospital_pc', -8.2, -1.2, PI, 0.76).put('SchoolChair_01', -8.6, -2.1, 0).put('water_cooler', 3.4, -0.2, -Q).floor([-4.0, 2.8], [1.6, 3.0], [-9.6, 2.2]);
+  g.top('hospital_desk', -8.6, -1.2, PI, 0.78, 1).put('hospital_pc', -8.2, -1.25, 0, 0.76).put('SchoolChair_01', -6.55, -0.9, -1.1).put('water_cooler', 3.4, -0.2, -Q).floor([-4.0, 2.8], [1.6, 3.0], [-9.6, 2.2]);
   g.top('WoodenTable_01', 6.2, 2.8, 0, 0.57).top('WoodenTable_01', 9.0, 1.2, Q, 0.57).put('painted_wooden_chair_01', 6.0, 1.9, 0.2).put('painted_wooden_chair_01', 8.0, 1.4, Q).top('lab_counter', 6.4, -0.6, 0, 0.9, 2).put('electric_stove', 9.9, -1.2, -Q);
   along(g, { x0: -X, x1: 3.6, z0: -Z, z1: -2.6 }, [['n', -6.4, -4.1, true], ['n', -2.1, 3.2, true]], ['steel_locker', 'metal_office_desk', 'sofa_02', 'steel_locker', 'filing_cabinet'], 71, 65);
   along(g, { x0: 3.8, x1: X, z0: -Z, z1: -1.6 }, [['n', 4.2, X - 2, true]], ['crate_big', 'steel_frame_shelves_01', 'cardboard_box_01', 'steel_frame_shelves_01'], 73, 70);
   clear(g, -5.15, -2.5, 0.4, 0.7);
+  // the luggage nobody came back for, on the shelves behind the counter and before it; more seats, one of them over
+  // (their two boards are src/world/public-rooms/station.ts: on the wall, as there is only a man's width between it and the counter)
+  for (const [x, y, turn] of [[-10.1, 1.34, 0], [-8.95, 1.34, PI], [-7.3, 1.34, 0.04], [-9.6, 1.9, PI], [-7.9, 1.9, 0]]) g.furniture.push({ id: 'vintage_suitcase', x, z: -2.21, rot: turn, y, scale: 0.62 });
+  g.furniture.push({ id: 'vintage_suitcase', x: -9.3, z: -0.42, rot: 0.08 }, { id: 'vintage_suitcase', x: -7.2, z: 0.35, rot: 2.3, tip: [-Q, 0] }, { id: 'vintage_suitcase', x: -2.6, z: 2.35, rot: 0.3, scale: 0.85 }, { id: 'hospital_bench', x: -9.0, z: 3.3, rot: 2.75, tip: [-Q, 0] }, { id: 'painted_wooden_chair_01', x: 7.4, z: 3.3, rot: 0.9, tip: [Q, 0] });
+  g.put('hospital_bench', -2.8, 3.88, PI).put('hospital_bench', -0.6, 3.9, PI).put('trashbag', 3.2, 3.8, 0.4).put('trashbag', 3.25, -2.0, 1.9).put('standing_chalkboard_01', 4.6, 3.4, 0.5).put('coat_stand', 10.3, 3.8, 0.3);
   return {
     w: HW * 2, d: HD * 2, h: H, ext, int: 'office_wall', floor: 'floor_terrazzo', roof: 'bitumen', roofType: 'flat', levels: [], wells: [],
     walls: [

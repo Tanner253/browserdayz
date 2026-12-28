@@ -85,12 +85,15 @@ export function worksBinsPlan(): Blueprint {
   const HW = 9, HD = 3.8, g = new Floor(), u = new Floor();
   g.put('Barrel_01', 8.3, -3.0).put('rack_wide', 5.4, -3.3, 0).put('scrap_pile', -4.2, -2.8, 0.2).put('wooden_crate_01', 0.4, -3.2, 0.1).put('Barrel_01', -8.2, -3.1).floor([5.6, 1.4], [0.4, 1.2], [-6.2, -2.2], [-3.8, 1.8]);
   u.put('rack_wide', -8.45, 0.8, Q).put('bb_workbench', -5.4, 3.2, Q).put('steel_locker', 1.4, 3.3, PI).put('steel_locker', 2.3, 3.3, PI).put('crate_big', -7.8, -3.0, 0.1).put('wood_stove', 0.6, -3.2, 0).put('painted_wooden_bench', -2.4, -3.2, 0).bed(-4.6, -2.6, 0).floor([-5.6, 0.4], [1.2, 0.8]);
+  // (the hoppers, the cars and the curtain on the floor over the bins are src/world/rudnik/bins-loft.ts)
+  u.put('painted_wooden_table', 5.5, 3.0, 0).put('painted_wooden_chair_01', 4.9, 2.05, 0.3).put('painted_wooden_stool', -3.9, -1.75, 0.4).put('trashbag', -5.9, -3.2, 0.6).put('mop_bucket', 4.35, -3.25, 0.5).put('plastic_crate_02', -6.7, -3.25, 0.2).put('plastic_crate_02', -6.68, -3.24, 0.1, 0.248);
+  u.furniture.push({ id: 'painted_wooden_chair_01', x: 6.2, z: 1.75, rot: 1.1, tip: [Q, 0] });
   const S = 'stone_ext' as const, P = 'boards_red' as const, I = 'planks' as const;
   return {
     w: HW * 2, d: HD * 2, h: 3.7, ext: P, int: I, floor: 'floor_concrete', roof: 'roof_sage', roofType: 'gable', dress: { trim: 'trim_white' },
     walls: round(S, 'wall_concrete', { front: [gap(-7.8, -5.0, 2.9), gap(-3.2, -0.4, 2.9), gap(1.4, 4.2, 2.9), win(6.4, 7.4, 1.2, 2.2)], right: [win(-1.2, 0.0, 1.4, 2.4)], left: [door(1.4, 2.4)] }),
     furniture: g.furniture, loot: g.loot,
-    stairs: { x0: 7.35, x1: 8.6, foot: 2.6, top: -2.6 },
+    stairs: { x0: 7.35, x1: 8.6, foot: 2.6, top: -2.6 }, fittings: [{ level: 1, list: frame(HW, HD, 2.8, [-4.1, 0.55, 5.1]) }],
     upper: {
       h: 2.8, int: I, floor: 'planks', furniture: u.furniture, loot: u.loot,
       walls: round(P, I, { front: [win(-7.6, -6.2), win(-4.8, -3.4), win(-2.0, -0.6), win(3.4, 4.8)], back: [door(2.6, 3.7, 2.2), win(-1.4, -0.4)], left: [win(-1.6, -0.4)], right: [win(0.6, 1.8)] }),
@@ -105,6 +108,15 @@ export function worksGaragePlan(): Blueprint {
   g.put('bb_workbench', -8.0, -1.4, 0).put('bb_workbench', -8.0, -3.2, 0).put('rack_wide', -5.6, -4.1, 0).put('rack_wide', -3.2, -4.1, 0).put('old_tyre', -1.6, -3.9, 0.2).put('old_tyre', -0.9, -3.8, 1.2).put('Barrel_01', 0.6, -4.0).put('Barrel_01', 1.3, -4.05).shelves(3.4, -4.15, 0, [1, 2])
     .put('portable_generator', -7.8, 2.6, Q).put('metal_jerrycan_green', 2.6, -3.9, 0.4).floor([-5.4, 0.4], [2.6, -1.4], [-2.2, 1.6]);
   g.top('metal_office_desk', 7.4, -1.6, -Q, 0.8).put('SchoolChair_01', 8.05, -1.6, -Q).bed(6.0, -2.9, 0).put('steel_locker', 8.1, 1.2, -Q).put('wood_stove', 5.6, 3.9, PI).floor([6.6, 1.0]);
+  // the shop as the last shift left it: an engine off its truck under the hoist, the gas, the tools, tyres at every pier.
+  // (The pit's boards, the tool board and the rules are src/world/public-rooms/garage.ts)
+  // (a tyre is turned over about its foot: its middle is brought back over the pile)
+  const tyres = (x: number, z: number, n: number) => { for (let k = 0; k < n; k++) { const r = k * 2.1; g.furniture.push({ id: 'old_tyre', x: x + 0.03 * Math.sin(k * 7 + x) - 0.3 * Math.sin(r), z: z + 0.03 * Math.cos(k * 5 + z) - 0.3 * Math.cos(r), rot: r, y: k * 0.158, tip: [Q, 0] }); } };
+  tyres(3.5, 3.75, 5); tyres(-4.45, 3.85, 4); tyres(-0.55, 3.85, 2); tyres(-6.9, -3.75, 3);
+  g.put('engine_stand', -3.3, -2.35, 0.5).put('tool_cart', -5.3, -2.5, Q + 0.25).put('metal_toolbox', -4.4, -1.5, 0.7).put('portable_welding_cart', 3.35, -1.6, -Q + 0.15).put('oxygen_bottles', 3.55, -2.65, -Q).put('barrel_stove', -7.7, 0.2, 0.6).put('painted_wooden_stool', -7.0, 0.55, 0.3).put('trashbag', 3.55, 2.0, 0.5).put('extinguisher_box', 3.87, -0.2, -Q, 1.05);
+  g.furniture.push({ id: 'overhead_crane', x: -2.3, z: -2.15, rot: 0, y: 0.285, scale: 0.72 }, { id: 'old_tyre', x: -1.0, z: -2.2, rot: 0.6, tip: [Q, 0] });
+  const hoist: Fitting[] = [-6.68, 2.08].flatMap((x) => [-3.35, -0.95].map((z) => ({ key: 'steel' as const, x0: x - 0.04, x1: x + 0.04, y0: 3.0, y1: 3.99, z0: z - 0.04, z1: z + 0.04, soft: true })));
+  const flue: Fitting[] = [{ key: 'steel', x0: -7.76, x1: -7.64, y0: 0.85, y1: 3.99, z0: 0.14, z1: 0.26, soft: true }];
   const ext = 'brick_white' as const, I = 'brick_white' as const;
   return {
     w: HW * 2, d: HD * 2, h: 4.0, ext, int: I, floor: 'floor_concrete', roof: 'bitumen', roofType: 'flat', dress: { plinth: { h: 0.4, key: 'plinth' }, trim: 'steel', bands: 'brick_red', piers: { front: [-8.35, -4.45, -0.5, 3.45, 8.35], w: 0.4, key: 'brick_red' } },
@@ -113,6 +125,7 @@ export function worksGaragePlan(): Blueprint {
       inner([4.0, -HD + 0.2], [4.0, HD - 0.2], [door(0.4, 1.4)], I, 'int_painted'),
     ],
     furniture: g.furniture, loot: g.loot,
+    fittings: [{ level: 0, list: [...hoist, ...flue] }],
     sign: { x: -0.5, y: 3.68, text: 'АВТОБАЗА № 4', sub: 'РЕМОНТ  МАСЛО  ШИНЫ', size: 1.7 },
     usage: ['Industrial', 'Farm'],
   };

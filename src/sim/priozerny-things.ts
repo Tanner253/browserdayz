@@ -195,7 +195,7 @@ const THINGS = things();
 export const cityThings = (): TownThing[] => THINGS.map((t) => ({ ...t, x: t.x - X, z: t.z - Z }));
 export const CITY_TREES: [string, number, number, number][] = trees().map(([k, x, z, s]) => [k, x - X, z - Z, s]);
 /** the well where the wooden houses' two lanes meet, and which way its windlass is turned */
-export const CITY_WELL = { x: -1055.6, z: -31.6, rot: 0.4 };
+export const CITY_WELL = { x: -1059, z: -26, rot: 0.4 };
 export const CITY_GROUND: TownGround = {
   yards: [],
   lanes: STREETS.map((s, k) => ({ line: STREET_LINES[k].map(([x, z]): [number, number] => [x - X, z - Z]), w: s.w + (s.walk ? 4.4 : 0), dark: s.dark })),

@@ -127,6 +127,14 @@ const NEW_PLACES: [number, number, number, number][] = [
   [-3318, 366, -3250, 418],
   // Zelenaya Dolina, its streets bent and its houses set each its own way
   [-92, -72, 146, 132],
+  // the four hamlets of the desert, no longer one straight lane each: Peski, Karavan, Bereg, Mys
+  [-3536, 24, -3404, 116],
+  [-2961, -213, -2849, -137],
+  [-3580, -424, -3460, -336],
+  [-3580, 456, -3460, 544],
+  // Lipki and Ozerki, their houses out of their rows
+  [-1240, 250, -1120, 406],
+  [-1320, -132, -1180, -60],
 ];
 
 /**

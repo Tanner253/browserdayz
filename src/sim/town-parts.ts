@@ -115,7 +115,7 @@ const WALKS: Record<string, WalkRun[]> = { MokroyeReeds: REED_WALKS.flatMap((w) 
 const under = (g: TownGround) => ({ mounds: g.mounds, terraces: g.terraces, water: g.water });
 const GROUND: Record<string, TownGround> = {
   // (the lane and the farmyard trodden)
-  LipkiLane: { ...under(LIPKI_GROUND), yards: [[-30, -92, -12, -76]], lanes: [{ line: [[3, LANE], [56, LANE]], w: 4 }] },
+  LipkiLane: { ...under(LIPKI_GROUND), yards: [[-30, -92, -12, -76]], lanes: [{ line: [[-8, LANE - 1], [6, LANE - 3], [22, LANE - 0.6], [56, LANE]], w: 4 }] },
   // (and the hummocks its walks are broken over)
   MokroyeReeds: { ...under(MOKROYE_GROUND), mounds: [...(MOKROYE_GROUND.mounds ?? []), ...REED_WALKS.flatMap((w) => w.hummocks)], yards: [], lanes: [] },
 };
