@@ -32,7 +32,7 @@ import type { Game } from '../game';
 import { BOUGHT, onBought } from '../../ui/store/account';
 import { diffOps, laidIn, type Laid } from '../../sim/box-ops';
 import { bodyFor, voiceFor } from '../../sim/survivor';
-import { chosen, wornKey, sortWorn } from '../survivors';
+import { bareWorn, beforeMask, chosen, wornKey, sortWorn } from '../survivors';
 
 /** how near a crate is asked what is in it, and how often again while near (peekNear) */
 const PEEK_AT = 3.5, PEEK_AGAIN = 8000;
@@ -1001,13 +1001,15 @@ export const onlineMethods = {
     const out: { id: string; obj: THREE.Object3D }[] = [];
     // (the clothes as they are worn, and the rest hung on the body)
     const { worn, gear } = sortWorn(ids);
-    body.wardrobe.setWorn(worn);
+    const late = gear.some((id) => bareWorn(id) && !this.loot.models.ready(id));
+    body.wardrobe.setWorn(late ? beforeMask(worn) : worn);
     for (const id of gear) {
       if (!GEAR_SHOWN.has(id)) continue;
       const model = (await this.loot.models.get(id)).group.clone();
       out.push({ id, obj: id === 'gasmask' ? facepiece(model) : model });
     }
     body.setGear(out);
+    if (late) body.wardrobe.setWorn(worn);
   },
 
   /** What is slung on this player's back, told to the server when it changes: everybody else draws it on the copy of them they see. */

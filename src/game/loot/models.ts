@@ -144,6 +144,12 @@ export class ItemModels {
   sizes = new Map<string, THREE.Vector3>();
   constructor(private atmo: Atmosphere) {}
 
+  private through = new Set<string>();
+  /** made already, so that a clone of it is there at once */
+  ready(id: string) {
+    return this.through.has(id);
+  }
+
   /** @param far its lighter copy, where it has one (see getFar): the model itself otherwise */
   get(id: string, mods: string[] = [], far = false): Promise<ItemTemplate> {
     const def = ITEMS[id];
@@ -158,7 +164,7 @@ export class ItemModels {
         return tpl;
       });
       this.cache.set(key, p);
-      void p.then((tpl) => this.done.push(tpl), () => {});
+      void p.then((tpl) => (this.through.add(key), this.done.push(tpl)), () => {});
     } else if (this.cold) {
       // (its pictures taken off the card since, a long way off (see CardKeep): put back before anybody is handed it)
       const cold = this.cold;

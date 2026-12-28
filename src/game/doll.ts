@@ -37,7 +37,7 @@ import type { Atmosphere } from '../world/atmosphere';
 import { Avatar, GEAR, GEAR_SHOWN, facepiece } from './avatar';
 import { readyHold } from './avatar/grasp';
 import { lookFor, lookPatch, lookUniforms, setLookUniforms, suitPatch } from './look';
-import { chosen, sortWorn } from './survivors';
+import { bareWorn, beforeMask, chosen, sortWorn } from './survivors';
 import type { ItemModels } from './loot';
 import { inFist, type Held } from './in-fist';
 
@@ -659,7 +659,8 @@ export class Doll {
       const items: { id: string; obj: THREE.Object3D }[] = [];
       // (the clothes as they are worn: src/game/survivors.ts)
       const { worn, gear } = sortWorn(ids);
-      this.body.wardrobe.setWorn(worn);
+      const late = gear.some((id) => bareWorn(id) && !kept.some((i) => i.id === id));
+      this.body.wardrobe.setWorn(late ? beforeMask(worn) : worn);
       for (const id of gear) {
         if (!GEAR_SHOWN.has(id)) continue;
         // (what is on already stays as it is; a thing that is a piece of the suit itself has no model to hang on the body: it is there or not)
@@ -676,6 +677,7 @@ export class Doll {
       await this.warm(items.map((i) => i.obj));
       if (n !== this.wearN) return;
       this.body.setGear((this.worn = items));
+      if (late) this.body.wardrobe.setWorn(worn);
       this.livelyTill = performance.now() + LIVELY;
     } catch {
       /* a model that will not come: the figure is without it */
