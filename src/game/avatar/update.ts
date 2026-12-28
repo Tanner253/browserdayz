@@ -3,6 +3,7 @@
 // Avatar.prototype as the file loads. Nothing in them was changed but `this: Avatar` said as the first parameter.)
 
 import * as THREE from 'three';
+import { eyesAhead } from './eyes-ahead';
 import { MOCAP, MOVES } from './deeds';
 import { chopAt, HEAVE_BACK, heaveAt, slashAt } from '../held-mocap';
 import { MOCAP_HANDS } from '../mocap-switch';
@@ -14,7 +15,7 @@ import type { HandGrip } from '../arms';
 import { POSE, type Clip, CLIPS, type Stride, STRIDES, SIT, PRONE, type Stance } from './pose';
 import { rested, type Loading } from './loading';
 import { STOWED } from './stow';
-import { CUT, FP_BACK, HANG, RAISE, READY, READY_CLAW, SHOULDER, THUMB_SEEN, UP, _X, _Z, _a, _aimQ, _b, _euler, _fwd, _head, _k1, _k2, _k3, _k4, _k5, _k6, _k7, _k8, _kq, _kr, _m1, _q1, _q2, _qa, _qb, _right, _slide, _v1, _v2, _w, settle, strikeAt, strikeShare, wrap, Avatar, type ArmRig, type Eased } from '../avatar';
+import { CUT, FP_BACK, HANG, RAISE, READY, READY_CLAW, SHOULDER, THUMB_SEEN, UP, _X, _Z, _a, _aimQ, _b, _euler, _fwd, _head, _k1, _k2, _k3, _k4, _k5, _k6, _k7, _k8, _k9, _kq, _kr, _m1, _q1, _q2, _qa, _qb, _right, _slide, _v1, _v2, _w, settle, strikeAt, strikeShare, wrap, Avatar, type ArmRig, type Eased } from '../avatar';
 
 const _way = new THREE.Vector3();
 
@@ -493,6 +494,8 @@ export const updateMethods = {
     const over = gone ? 0 : this.leanT * alive;
     // (leaning, the hips go a little the same way: the head ends up where the eyes of whoever is leaning are)
     if (over) this.root.position.addScaledVector(_right.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw)), over * POSE.leanHips);
+    // (whatever the movement does with the head, it looks where the body does: see eyes-ahead.ts)
+    if (!firstPerson && !mv && !this.emo && pos.distanceToSquared(Avatar.eye) < 80 * 80) eyesAhead(this, alive * (1 - lying) * (1 - this.danceT) * (1 - this.stayT));
     if (!gone && (lean || Math.abs(this.twist) > 0.003 || Math.abs(lift) > 0.003 || Math.abs(over) > 0.003 || pr > 0.003)) {
       settle(this.root);
       // the legs have turned; from the waist up the body still faces the aim
@@ -535,24 +538,42 @@ export const updateMethods = {
           this.turn(this.collarR, UP, POSE.hold.reachRight * welded);
           this.turn(this.collarR, _fwd, -c.shrug * welded);
         }
-        // The head is laid over onto the stock and nodded,
-        for (const b of this.neck) this.turn(b, _fwd, (c.tilt * k * (1 - c.body)) / this.neck.length);
-        this.turn(this.neck[this.neck.length - 1], _right, -c.nod * k);
-        // and the neck is craned to the gun: toward it, forward, and down until the eye is level with the sights
-        // (the butt is where the shoulder will hold it: see the hold, below).
+        // The head is laid over onto the stock and nodded, craned a little ahead,
+        const head = this.neck[this.neck.length - 1];
+        this.turn(head, _fwd, c.tilt * k * (1 - c.body));
+        this.turn(head, _right, -c.nod * k);
+        // and the neck is bent, over to the gun and down, until the eye is behind the sights. The gun does not come to
+        // the head: its butt is in the shoulder (the owner, 2026-12-28: "the shoulder pads of the guns should be in the
+        // shoulder but its like the arms are holding the gun too high"), and the head goes to it. Bent and not moved
+        // over whole, as it was, which could reach no gun held where a shoulder is.
         const chest = this.gearRest.get('spine_03'), face = this.gearRest.get('Head');
         if (neck.parent && chest && face) {
           chest.bone.updateWorldMatrix(true, false);
-          face.bone.updateWorldMatrix(true, false);
           const up = _k7.set(0, 1, 0).applyQuaternion(this.heldPivot.getWorldQuaternion(_kr)), a = POSE.hold.butt.aim;
           const butt = this.armR.arm.getWorldPosition(_k8).add(_k6.set(a[0], a[1], a[2]).applyQuaternion(_kr.setFromRotationMatrix(_m1.multiplyMatrices(chest.bone.matrixWorld, chest.inv))));
-          _m1.multiplyMatrices(face.bone.matrixWorld, face.inv);
-          let over = _k6.set(c.eye[0], c.eye[1], c.eye[2]).applyMatrix4(_m1).sub(butt).dot(up) - held.sight[1];
-          // (under a visor that is down, only until its lower edge is on the top of the stock)
-          if (g.under !== null) over = Math.min(over, _k6.set(c.plate, g.under, -0.1).applyMatrix4(_m1).sub(butt).dot(up) - held.sight[0] - 0.006);
-          neck.getWorldPosition(_k6).addScaledVector(_right, c.crane[0] * k).addScaledVector(_fwd, c.crane[1] * k).addScaledVector(up, -THREE.MathUtils.clamp(over, 0, c.drop) * welded);
-          neck.position.copy(neck.parent.worldToLocal(_k6));
+          neck.position.copy(neck.parent.worldToLocal(neck.getWorldPosition(_k6).addScaledVector(_fwd, c.crane * k)));
           settle(neck);
+          let bent = 0, left = 0, off = 0;
+          for (let pass = 0; pass < 4; pass++) {
+            face.bone.updateWorldMatrix(true, false);
+            _m1.multiplyMatrices(face.bone.matrixWorld, face.inv);
+            const eye = _k6.set(c.eye[0], c.eye[1], c.eye[2]).applyMatrix4(_m1), side = _k5.copy(butt).sub(eye).dot(_right);
+            let over = _k5.copy(eye).sub(butt).dot(up) - held.sight[1];
+            // (under a visor that is down, only until its lower edge is on the top of the stock)
+            if (g.under !== null) over = Math.min(over, _k5.set(c.plate, g.under, -0.1).applyMatrix4(_m1).sub(butt).dot(up) - held.sight[0] - 0.006);
+            // (being raised, as far as the gun has come up)
+            if (!pass) [left, off] = [over * (1 - welded), side * (1 - k)];
+            // (from the root of the neck to the eye, and to where the eye is to be: the neck is swung from the one to the other)
+            eye.sub(neck.getWorldPosition(_k5));
+            const to = _k5.copy(eye).addScaledVector(up, left - over).addScaledVector(_right, side - off), swing = Math.min(eye.angleTo(to), c.bend - bent);
+            if (swing < 0.004) break;
+            bent += swing;
+            const axis = _k9.crossVectors(eye, to).normalize();
+            this.turn(neck, axis, swing);
+            // (the head itself held nearer level than the neck it is on: it is looking ahead)
+            this.turn(head, axis, -swing * c.level);
+            settle(neck);
+          }
         }
       }
       // Aiming a pistol, the head goes to the sights the same way, without a stock to lay it on: forward and down.
@@ -634,10 +655,8 @@ export const updateMethods = {
           put(set.aim, POSE.hold.butt.aim, _k4);
           const face = butt && chest && wAim > 0.001 && pr < 0.999 ? this.gearRest.get('Head') : undefined;
           if (face && chest) {
-            // Aimed, the gun is put under the eye: its butt at the height the shoulder holds it at (or as high as
-            // a stock passes under what is worn in front of the cheek, if that is lower), in line with the right
-            // eye, which the head has been brought down and over to it for, and back along the aim to the chest's
-            // front, where the butt rests.
+            // Aimed, the gun is where the shoulder has it, its butt in the pocket (or as high as a stock passes under
+            // what is worn in front of the cheek, if that is lower), and the eye has been brought down and over to it.
             // (Worked in the aim's own frame, the pivot's: x to the aim's right, y up, z back. The gun stands
             // upright in that; the head is tipped in it.)
             const c = POSE.hold.cheek, g = this.faceGear(), [half, rise] = held.sight;
@@ -645,18 +664,13 @@ export const updateMethods = {
             chest.bone.updateWorldMatrix(true, false);
             _m1.multiplyMatrices(face.bone.matrixWorld, face.inv);
             const eye = this.heldPivot.worldToLocal(_k6.set(c.eye[0], c.eye[1], c.eye[2]).applyMatrix4(_m1));
-            const a = POSE.hold.butt.aim, high = this.heldPivot.worldToLocal(_k7.set(a[0], a[1], a[2]).applyQuaternion(_kq).add(_k1)).y;
+            // (and the shoulder's pocket, where the butt is)
+            const a = POSE.hold.butt.aim, pocket = this.heldPivot.worldToLocal(_k9.set(a[0], a[1], a[2]).applyQuaternion(_kq).add(_k1));
             const mid = this.heldPivot.worldToLocal(face.bone.getWorldPosition(_k7));
             const out = Math.max(g.under !== null ? c.plate : c.jaw, g.cheek ? g.cheek + c.beside : 0);
-            const line = _k8.set(Math.max(eye.x + c.x, mid.x + out), Math.min(high, eye.y - rise), eye.z), eyeY = eye.y;
+            const line = _k8.set(Math.max(pocket.x, mid.x + out), Math.min(pocket.y, eye.y - rise), pocket.z);
             // (under a visor: no higher than its lower edge lets the top of the butt pass, where the gun's line is)
             if (g.under !== null) line.y = Math.min(line.y, this.heldPivot.worldToLocal(_k6.set(line.x - mid.x, g.under, -0.1).applyMatrix4(_m1)).y - half - 0.006);
-            // and back along the aim to the chest's front, where the butt rests
-            const front = _k6.set(0, 0, -1).applyQuaternion(_kq).applyQuaternion(this.heldPivot.getWorldQuaternion(_kr).invert());
-            // (a butt held lower than the collar bone, under a visor, rests further down the chest, which stands further forward there)
-            const lower = Math.max(0, eyeY - line.y - 0.1) * c.slope;
-            const chestAt = this.heldPivot.worldToLocal(_k7.set(0, 1.45, -c.front - lower).applyMatrix4(_m1.multiplyMatrices(chest.bone.matrixWorld, chest.inv)));
-            line.z += chestAt.sub(line).dot(front) / Math.min(-0.3, front.z);
             _k4.lerp(put(set.aim, POSE.hold.butt.aim, _k7, this.heldPivot.localToWorld(line)), 1 - pr);
           }
           obj.position.set(0, 0, 0).addScaledVector(_k3, wReady).addScaledVector(_k5.set(carried.p[0], carried.p[1], carried.p[2]), carry).addScaledVector(_k4, wAim);
@@ -738,8 +752,10 @@ export const updateMethods = {
           // the gun hand of a long gun (whose other hand slides), are on it with a bend left in the elbow.
           for (let pass = 0; pass < 3; pass++) {
             const far = (grip: HandGrip | null, r: ArmRig) => (grip ? _a.copy(grip.pos).applyMatrix4(obj.matrixWorld).distanceTo(r.arm.getWorldPosition(_b)) - (r.la + r.lb) * POSE.hold.within : 0);
-            // (and of a long gun, its forward hand too, by up to 15 cm: the hand on the fore-end, not slid back to the magazine)
-            const over = Math.max(far(grips.right, this.armR), hold < 0.8 ? 0 : long ? Math.min(0.15, far(loads ? grips.left : gripL, this.armL)) : far(grips.left, this.armL));
+            // (and of a long gun, its forward hand too, by up to 15 cm: the hand on the fore-end, not slid back to the magazine.
+            // One with its butt in the shoulder has nowhere further back to go: 2 cm, and the hand slides: a pump gun was
+            // drawn back through a small body's shoulder)
+            const over = Math.max(far(grips.right, this.armR), hold < 0.8 ? 0 : long ? Math.min(butt ? 0.15 * carry : 0.15, far(loads ? grips.left : gripL, this.armL)) : far(grips.left, this.armL));
             if (over <= 0.001) break;
             const back = this.armL.arm.getWorldPosition(_a).add(this.armR.arm.getWorldPosition(_b)).multiplyScalar(0.5).sub(obj.getWorldPosition(_w));
             // (aimed, hardly downward at all: the sights stay at the eye)

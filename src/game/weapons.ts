@@ -463,7 +463,8 @@ const SMG_STAND = {
   aim: { p: [0.035, 0.06, -0.37] as [number, number, number], r: [0, 0, 0] as [number, number, number] },
 };
 const SMG_CARRY = {
-  pistol: { p: [0.2, -0.06, -0.2] as [number, number, number], r: [1.25, 0, 0] as [number, number, number], free: true },
+  // (muzzle up in front of the chest: at the ear it was a film's policeman)
+  pistol: { p: [0.14, -0.24, -0.31] as [number, number, number], r: [0.6, 0.2, 0] as [number, number, number], free: true },
   smg: { p: [0.2, -0.2, -0.22] as [number, number, number], r: [1.2, 0, 0] as [number, number, number], free: true },
 };
 /** a stroke of the spade when something is being buried or dug up, seconds */

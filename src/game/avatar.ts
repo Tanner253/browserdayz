@@ -251,7 +251,7 @@ export const emoteClips = () => (emoteLib ??= assets.loadGLTF('assets/characters
 // `ST` in src/dev/stance.ts: the first measure was against the bare body, and a plate carrier is 3 cm thicker.)
 export const GUN_ELBOW = {
   r: new THREE.Vector3(1.2, -0.75, -0.1), l: new THREE.Vector3(-1.3, -0.85, 0.05),
-  stockR: new THREE.Vector3(0.9, -0.5, -0.3), stockL: new THREE.Vector3(-0.5, -0.85, 0.05),
+  stockR: new THREE.Vector3(0.45, -0.9, -0.1), stockL: new THREE.Vector3(-0.45, -0.85, 0.05),
   // (aimed: the firing elbow down and close, the other under the gun)
   aimR: new THREE.Vector3(0.55, -0.8, -0.2), aimL: new THREE.Vector3(-0.35, -0.9, 0.05),
   // (a pistol, held at the belt or out at the eye: the elbows down along the ribs and only a little out. Pointed out
@@ -260,7 +260,7 @@ export const GUN_ELBOW = {
   pistolR: new THREE.Vector3(1.2, -1, -0.05), pistolL: new THREE.Vector3(-1.2, -1, 0.05),
 };
 
-export const _k6 = new THREE.Vector3(), _k7 = new THREE.Vector3(), _k8 = new THREE.Vector3();
+export const _k6 = new THREE.Vector3(), _k7 = new THREE.Vector3(), _k8 = new THREE.Vector3(), _k9 = new THREE.Vector3();
 
 export const _k1 = new THREE.Vector3(), _k2 = new THREE.Vector3(), _k3 = new THREE.Vector3(), _k4 = new THREE.Vector3(), _k5 = new THREE.Vector3();
 

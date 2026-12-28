@@ -143,7 +143,7 @@ export const POSE = {
      * of the upper arm and of the forearm inside the vest. The user's, 2026-10-13: "the arm clips into the body",
      * "in real life the stock would be against the shoulder".)
      */
-    butt: { ready: [0, 0.025, -0.143], aim: [0.03, 0.09, -0.125], prone: [-0.02, 0.1, -0.07] } as Record<'ready' | 'aim' | 'prone', [number, number, number]>,
+    butt: { ready: [-0.07, -0.02, -0.1], aim: [-0.08, 0.03, -0.085], prone: [-0.02, 0.1, -0.07] } as Record<'ready' | 'aim' | 'prone', [number, number, number]>,
     /**
      * A long gun with no stock (the submachine gun) is held the same way, by where the butt of a stock this long
      * would be, metres: both hands on it in front of the firing shoulder. (It was held out on the middle line of
@@ -179,15 +179,15 @@ export const POSE = {
      *            cheek that is behind a steel plate: it goes under the plate's lower edge and the sights stand in
      *            front of the plate, as high as that lets them (see `faceGear`).
      */
-    cheek: { eye: [0.029, 1.66, -0.09] as [number, number, number], x: 0, jaw: 0.05, plate: 0.1, beside: 0.025, front: 0.09, slope: 0.5, tilt: 0.35, body: 0.3, nod: 0.12, crane: [0.03, 0.04] as [number, number], drop: 0.07, shrug: 0.18, lean: 0.09, visored: 0.4 },
+    cheek: { eye: [0.029, 1.66, -0.09] as [number, number, number], jaw: 0.045, plate: 0.1, beside: 0.025, tilt: 0.3, body: 0.5, nod: 0.05, crane: 0.02, bend: 0.9, level: 0.6, shrug: 0.32, lean: 0.12, visored: 0.4 },
     /** aimed, the chest is turned this far off the aim (less than at the ready: the right shoulder comes round to the gun), the left shoulder comes this far forward, and the right this far */
-    bladeAim: 0.6,
+    bladeAim: 0.35,
     // (Half what they were, 0.75 and 0.6, 2026-11-11: 43 and 34 degrees of collarbone is past what a shoulder blade
     // does, and the survivors' bodies carry their upper backs on the collarbones, so aiming the back behind each shoulder
     // swelled into a hump, the owner: "the player character models need polish theres tering and sdtratching all over".
     // The hands keep the gun where it was: progress/anim-polish/half-full.jpg.)
     reachAim: 0.38,
-    reachRight: 0.3,
+    reachRight: 0.5,
     /** how far both shoulders come forward to a pistol, radians (see GUN_ELBOW.pistolR) */
     protract: 0.14,
     // (A pistol at the ready and carried was a hand's width nearer the chest and off to the right: the left arm
@@ -200,7 +200,8 @@ export const POSE = {
       // (And lower again, out at the belt, the muzzle further down, with the elbows down along the ribs and not out to
       // the sides: the owner, 2026-10-14: "the arms and shoulders look weird in 3rd person when holding the pistol
       // not ADS ... the shoulder profile looks too narrow when holding weapon in front". See GUN_ELBOW.pistolR.)
-      ready: { p: [0.03, -0.4, -0.46], r: [-0.72, 0, 0] },
+      // (and up from the belt to the ribs, the elbows bent: at arm's length down it was held as a thing is handed over)
+      ready: { p: [0.03, -0.3, -0.36], r: [-0.6, 0, 0] },
       // (At the eye it was 44 cm out: 6 cm further than the gun hand can reach and 10 further than the other. The
       // hands stopped short of it, behind its grip, wherever on it they were told to hold, and the pistol stood in
       // front of the fists that were meant to be round it. It is within reach, with a bend left in the elbows.)
@@ -217,7 +218,7 @@ export const POSE = {
     /** where the head is from that same point with the body standing, which is what `aim` was set for: [up, back] */
     eye: [0.146, -0.028] as [number, number],
     /** long guns: the chest turns this far off the aim, left shoulder leading, radians (at 0.5 the left hand could not reach a rifle's fore-end) */
-    blade: 0.75,
+    blade: 0.45,
     /** and the left shoulder comes forward this much more */
     reach: 0.3,
     /** the most the left hand moves back along the stock toward the right when the grip is beyond its reach, metres */
