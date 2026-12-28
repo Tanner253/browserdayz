@@ -456,6 +456,9 @@ async function boot() {
     // (a page in a tab behind draws none: it is not waited for)
     for (const from = r.shaders.frames; r.shaders.frames < from + 2 && !document.hidden; ) await frame();
     game.still = true;
+    // (and of what is beside their picture, which the menu's eye turns to, and has come to stand since: one of the props' was
+    // asked for by the first frame that lacked it, with all the rest made, and was a second or more of the wait by itself)
+    if (!TOUCH) await r.compileSoftly([], true, Infinity, true).catch((e) => console.error('shaders asked for early', e));
   }
   // (the rifle, the range and the shaders of all the menu does not see: a computer goes on without them, src/game/game.ts)
   game.buildBehind();
