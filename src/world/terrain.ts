@@ -5,6 +5,7 @@ import { TOUCH } from '../core/device';
 import { physics } from '../core/physics';
 import { SHADOW_FRUSTA, castsAnywhere, groundUnder, type Atmosphere } from './atmosphere';
 import { GROUND_NORMAL, GROUND_PARS, GROUND_SAMPLE } from './ground-paint';
+import { Beyond } from './beyond';
 import { MAX_WELLS, TERRAIN_AO, TERRAIN_NORMAL, TERRAIN_PARS, TERRAIN_SAMPLE, WELL_CUT, WELL_PARS } from './terrain-paint';
 import { macroTexture } from './macro';
 import { CRAG_MOSS, KINDS, KIND_NAMES, SNOW_GROUND, paintKind, type Ground, type Kind } from './ground';
@@ -574,11 +575,15 @@ export class Terrain {
       if (this.later) for (const t of this.drawn) this.later(t, camera);
     };
     one(true);
+    this.beyond = new Beyond(this.world.surface, mat);
+    this.mesh.add(this.beyond.group);
     if (this.area) this.shown(this.area);
   }
 
   /** every tile */
   tiles: Tile[] = [];
+  /** the country past the map's edge (none in a game cut down to a part of the map) */
+  beyond: Beyond | null = null;
   /** the tiles that can throw a shadow into any of the sun's maps now (null: not asked yet, any can) */
   private casting: Tile[] | null = null;
   /** the west's far tiles drawn coarser (see COARSE_AT); false, every tile is drawn fine, as the square's are */
@@ -620,6 +625,7 @@ export class Terrain {
    */
   shown(area: ((x0: number, z0: number, x1: number, z1: number) => boolean) | null) {
     this.area = area;
+    if (this.beyond) this.beyond.group.visible = !area && !this.only;
     this.hidden = new Set(this.tiles.filter((t) => {
       const b = t.boundingBox!;
       return area && !area(b.min.x, b.min.z, b.max.x, b.max.z);
@@ -645,6 +651,7 @@ export class Terrain {
   update(camera: THREE.Camera) {
     const c = this.eye.copy(camera.position), casting = (this.casting ??= []);
     casting.length = 0;
+    if (this.beyond?.group.visible) this.beyond.update(c, (camera as THREE.PerspectiveCamera).far);
     for (const t of this.tiles) {
       const s = t.boundingSphere!;
       if (t.userData.lods.length > 1) {
