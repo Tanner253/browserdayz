@@ -739,9 +739,9 @@ export class Economy {
       if (!ITEMS[l.item.id]) continue;
       if (l.point >= 0 && (!keepPoints || l.point >= this.points.length)) continue;
       // (a place moved since it was kept, the pillboxes' shelves out of their walls 2026-10-19: what lies at it is put
-      // where the place is now, not left in the wall; a thing is laid within 8 cm of its place)
+      // where the place is now, not left in the wall; a thing is laid within 8 cm of its place either way, and at its height)
       const p = l.point >= 0 ? this.points[l.point] : null;
-      if (p && Math.hypot(l.x - p.x, l.z - p.z) > 0.2) [l.x, l.y, l.z] = [p.x, p.y, p.z];
+      if (p && (Math.max(Math.abs(l.x - p.x), Math.abs(l.z - p.z)) > 0.081 || Math.abs(l.y - p.y) > 0.01)) [l.x, l.y, l.z] = [p.x, p.y, p.z];
       this.inject(l);
     }
   }

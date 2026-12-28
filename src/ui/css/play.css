@@ -269,29 +269,16 @@ body.touch .hud-progress.idle .hud-progress-label { top: 70px; }
   background: #1b1f17;
 }
 .hud-minimap canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
-.hud-minimap.big canvas { border-radius: 4px; }
 /* the bookmark out of view: the player's yellow arrow outside the ring, the distance inside it */
 .hud-mm-pin svg { position: absolute; width: 16px; height: 16px; overflow: visible; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8)); }
 .hud-mm-pin path { fill: var(--accent); stroke: rgba(0, 0, 0, 0.85); stroke-width: 1.6; stroke-linejoin: round; }
-.hud-mm-pin em { position: absolute; transform: translate(-50%, -50%); font: 700 var(--t2) 'Barlow Condensed', 'Bahnschrift', sans-serif; font-style: normal; white-space: nowrap; color: #fff8e0; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.hud-mm-pin em { position: absolute; font: 700 var(--t2) 'Barlow Condensed', 'Bahnschrift', sans-serif; font-style: normal; white-space: nowrap; color: #fff8e0; text-shadow: 0 0 3px #000, 0 0 3px #000; }
 /* this player has just been shown to everyone (they carry a tag they took) */
 .hud-minimap.marked { box-shadow: 0 0 0 2px rgba(255, 92, 60, 0.85), 0 0 18px rgba(255, 92, 60, 0.45); }
 .hud-minimap b { position: absolute; top: 3px; left: 50%; transform: translateX(-50%); font-size: var(--t2); font-weight: 700; color: #fff; text-shadow: var(--shade); }
 .hud-minimap span { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: var(--t2); color: var(--ink); text-shadow: var(--shade); font-weight: 500; }
 .hud-minimap kbd { font-size: 12px; padding: 0 5px; margin-right: 4px; line-height: 16px; min-width: 18px; }
 /* M: the whole map, in the middle of the screen */
-.hud-minimap.big {
-  top: 50%;
-  left: 50%;
-  /* the HUD is zoomed with the window: the map takes its size from the screen all the same */
-  width: calc(min(78vh, 78vw) / var(--ui-zoom, 1));
-  height: calc(min(78vh, 78vw) / var(--ui-zoom, 1));
-  transform: translate(-50%, -50%);
-  border-radius: 6px;
-  z-index: 5;
-}
-.hud-minimap.big b { top: 8px; font-size: var(--t4); }
-.hud-minimap.big span { display: none; }
 .hud-compass-needle { position: absolute; left: 50%; bottom: 0; width: 1px; height: 7px; background: var(--accent); }
 
 .hud-area { position: absolute; top: 22%; left: 0; right: 0; text-align: center; opacity: 0; }
@@ -558,3 +545,4 @@ body.touch .hud-voice { top: 34%; }
 .hud-restart b { font-family: var(--font); font-size: var(--t4); font-weight: 700; letter-spacing: var(--ls3); text-transform: uppercase; color: #ffb49a; }
 .hud-restart span { font-size: var(--t5); font-weight: 600; line-height: 1.15; color: var(--ink); overflow-wrap: anywhere; }
 .hud-restart small { font-size: var(--t2); color: var(--ink-dim); }
+.hud-mm-pin svg, .hud-mm-pin em { left: 50%; top: 50%; }

@@ -70,6 +70,8 @@ export function clinicPlan(): Blueprint {
       { id: 'painted_wooden_cabinet', x: -3.7, z: -3.2, rot: 0 },
       { id: 'Shelf_01', x: -2.2, z: 3.41, rot: Math.PI },
       { id: 'painted_wooden_chair_01', x: -3.5, z: 0.2, rot: 1.3 },
+      { id: 'med_sink', x: -1.66, z: 2.3, rot: -Math.PI / 2 },
+      { id: 'painted_wooden_nightstand', x: -4.8, z: 0.42, rot: 0 },
       // waiting room
       { id: 'metal_office_desk', x: 3.9, z: 1.4, rot: 0 },
       { id: 'SchoolChair_01', x: 3.9, z: 0.4, rot: 0 },

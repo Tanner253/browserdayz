@@ -77,6 +77,27 @@ export const baseKind = (kind: string) => kind.split(/[#@]/)[0];
  */
 export const furnitureId = (x: number, y: number, z: number) => `furn_${Math.round(x * 10)}_${Math.round(y * 10)}_${Math.round(z * 10)}`;
 
+/**
+ * Searched things that stand elsewhere than when they were saved, each by its old id: an id says where a thing stands, so
+ * one moved with its house's plan (ten were, 2026-12-27, by up to 1.2 m) had another, and what was in it was in nothing.
+ * Only an id nothing has any more, given to the nearest thing of its sort within a pace and a half that no save knows.
+ */
+export function heirs(saved: Iterable<string>, now: Iterable<string>): Map<string, string> {
+  const at = (id: string) => { const m = /^(crate|furn)_(-?\d+)(?:_(-?\d+))?_(-?\d+)$/.exec(id); return m && { sort: m[1], x: +m[2] / 10, y: m[3] ? +m[3] / 10 : 0, z: +m[4] / 10 }; };
+  const had = new Set(saved), has = new Set(now), fresh = [...has].filter((id) => !had.has(id)), out = new Map<string, string>();
+  for (const id of had) {
+    const a = !has.has(id) && at(id);
+    if (!a) continue;
+    let best = '', least = 1.5;
+    for (const f of fresh) {
+      const b = at(f), d = b && b.sort === a.sort ? Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) : Infinity;
+      if (d < least) [best, least] = [f, d];
+    }
+    if (best) out.set(id, best), fresh.splice(fresh.indexOf(best), 1);
+  }
+  return out;
+}
+
 /** a searchable thing's id by what it is and where it stands: furniture's, or a crate's */
 export const storageId = (kind: string, x: number, y: number, z: number) => (FURNITURE[baseKind(kind)] ? furnitureId(x, y, z) : crateId(x, z));
 
