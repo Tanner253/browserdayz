@@ -8,7 +8,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { audio } from '../core/audio';
 import { TOUCH } from '../core/device';
 import { GAS, breathe, cloudDepth, cloudEdge, freshLungs, type GasCloud, type GasZone } from '../sim/gas';
-import type { Atmosphere } from '../world/atmosphere';
+import { SHADOW_FRUSTA, type Atmosphere } from '../world/atmosphere';
+import { cullSpots } from '../world/batch-cull';
 import { heightAt, type World } from '../world/worldgen';
 
 export interface GasHost {
@@ -181,7 +182,7 @@ export class Gas {
     // (Every post, every board's edge and every board's face, each made one thing where they stand: thirty-five
     // signs were seven things each to draw (a box of six faces is six), up to a hundred and fifty of a frame's draws
     // for eight hundred triangles, and again in every shadow map.)
-    const posts: THREE.BufferGeometry[] = [], edges: THREE.BufferGeometry[] = [], faces: THREE.BufferGeometry[] = [];
+    const posts: THREE.BufferGeometry[] = [], edges: THREE.BufferGeometry[] = [], faces: THREE.BufferGeometry[] = [], spots: THREE.Sphere[] = [];
     // (the board's six faces in the box's own order: the fifth, looking down +z, is the one painted)
     const ix = Array.from(board.index!.array), faceIx = ix.slice(24, 30), edgeIx = [...ix.slice(0, 24), ...ix.slice(30)];
     const placed = (geo: THREE.BufferGeometry, m: THREE.Matrix4, index?: number[]) => {
@@ -203,6 +204,7 @@ export class Gas {
       sign.updateMatrix();
       const p = new THREE.Matrix4().makeTranslation(0, SIGNS.post / 2 - 0.25, 0).premultiply(sign.matrix);
       const b = new THREE.Matrix4().makeTranslation(0, SIGNS.post - 0.25 - bh / 2 - 0.04, 0.05).premultiply(sign.matrix);
+      spots.push(new THREE.Sphere(new THREE.Vector3().setFromMatrixPosition(sign.matrix), SIGNS.post + bh));
       posts.push(placed(post, p));
       edges.push(placed(board, b, edgeIx));
       faces.push(placed(board, b, faceIx));
@@ -242,6 +244,7 @@ export class Gas {
       mesh.castShadow = mesh.receiveShadow = true;
       mesh.matrixAutoUpdate = false;
       mesh.name = 'gas signs';
+      cullSpots(mesh, spots, 500, SHADOW_FRUSTA);
       this.signGroup.add(mesh);
     }
   }
