@@ -193,6 +193,12 @@ export default defineConfig({
             }
           })();
         });
+        // (and what is not here says so: the page itself came back for it, read as an answer, and a hundred false errors a run hid the true ones)
+        server.middlewares.use('/api', (_req, res) => {
+          res.statusCode = 404;
+          res.setHeader('content-type', 'application/json');
+          res.end('{}');
+        });
       },
     },
   ],
