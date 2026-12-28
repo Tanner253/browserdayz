@@ -121,7 +121,7 @@ export async function inUse(id: string, act: string, get: (id: string) => Promis
     if (Math.max(held.size.x, held.size.y, held.size.z) > 0.34) return null;
     const r = held.grips.right!;
     // (held by its lower edge, the rest of it out of the fist)
-    if (id === 'keycard') return { ...held, grips: { left: null, right: { ...r, pos: r.pos.clone().setY(-held.size.y * 0.62), curl: [0.7, 0.85, 1, 1.1] } } };
+    if (id === 'keycard') return { ...held, grips: { left: null, right: { ...r, pos: r.pos.clone().setY(-held.size.y * 0.62), curl: [0.7, 0.85, 1, 1.1] as [number, number, number, number] } } };
     const m = (v: THREE.Vector3) => v.clone().setX(-v.x);
     return { ...held, left: true as const, grips: { right: null as never, left: { ...r, pos: m(r.pos), palm: m(r.palm) } } };
   }
