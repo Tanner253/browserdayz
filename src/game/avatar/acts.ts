@@ -7,6 +7,7 @@ import { ITEMS } from '../../sim/items';
 import { POSE, DEATHS, type Gesture, type Move, type Hold, type SeatPose, type Clip, CLIPS } from './pose';
 import { CUT, _a, _q1, _q2, _q3, emoteClips, type Avatar } from '../avatar';
 import { MOVES, type Deed, type Stay } from './deeds';
+import { closeLoop } from './close-loop';
 import type { Killed } from './husk';
 
 export const actsMethods = {
@@ -138,7 +139,7 @@ export const actsMethods = {
       .then((lib) => {
         const clip = lib.get(id);
         if (!clip || !this.mixer) return;
-        const a = this.mixer.clipAction(clip);
+        const a = this.mixer.clipAction(this.emo?.id === id && !this.emo.once ? closeLoop(clip) : clip);
         // (scrubbed by hand, as every clip is: see update())
         a.timeScale = 0;
         a.setEffectiveWeight(0);
