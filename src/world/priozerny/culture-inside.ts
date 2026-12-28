@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { mark } from './marks';
+import { cultureHallPlan } from './public';
 import { type Laid, type Stock, die, frame, solidSlab, spot } from './mesher';
 
 /** cloth hung in folds between two places: seen from both sides; `foot(u)`: how high its hem is, u from 0 to 1 */
@@ -33,6 +34,10 @@ export function cultureInside(st: Stock, f: THREE.Matrix4, h: THREE.Matrix4) {
   mark(f, -0.96, 0.96, 0.94, 2.86, 'mosaic', 1, back);
   for (const [x, y, cell, w, t] of [[-4.6, 1.2, 'poster0', 0.44, 1.28], [4.55, 1.25, 'poster1', 0.44, 1.28], [6.6, 1.3, 'poster2', 0.4, 1.16], [-7.2, 1.35, 'notice', 0.24, 0.64]] as const) mark(f, x - w, x + w, y, y + t, cell, 0.95, back);
   mark(f, -13.4, -9, 1.9, 3.7, 'damp0', 0.8, back); mark(f, 7.4, 8.9, 0.2, 1.5, 'write3', 0.85, back);
+
+  // (the seats' lower board is all but black in the bench's own picture, and grey in this light: a board of the floor's wood over it)
+  const wood = st.of('floor_wood', 'upper');
+  for (const b of cultureHallPlan().furniture) if (b.id === 'painted_wooden_bench') wood.slab(h.clone().multiply(frame(b.x, 0, b.z, b.rot)), -0.535, 0.545, 0.2, 0.226, -0.235, 0.235, '-y');
 
   // the stage: its bar, the half that is still on its rings, the half that is not
   const Z = -4.2, bar = 5.5;
