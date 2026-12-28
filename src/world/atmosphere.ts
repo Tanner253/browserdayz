@@ -17,7 +17,7 @@ import { roomUniforms } from './room-light';
 import { type GasCloud, type GasZone } from '../sim/gas';
 
 /** the sky paints the country past the draw distance (far-land.ts); a phone has its haze as it was, and `?nofar` shows anybody that */
-export const FAR_COUNTRY = !TOUCH && !LEAN && !(import.meta.env.DEV && new URLSearchParams(location.search).has('nofar'));
+export const FAR_COUNTRY = !TOUCH && !LEAN && !(import.meta.env?.DEV && new URLSearchParams(location.search).has('nofar'));
 
 /** how thick the air itself is, to look through: three.js's own measure of it (what `FogExp2` is made with) */
 export const AIR = 0.00076;

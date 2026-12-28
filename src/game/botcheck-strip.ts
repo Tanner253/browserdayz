@@ -316,7 +316,7 @@ export class BotCheck {
     const head = done ? 'Bot check passed' : !this.begun ? (this.h.playing() ? 'Bot check · setting up the range' : 'Bot check · click to begin') : `Bot check · ${this.fell.size} of ${need} down · ${left} s`;
     const how = `Bring down all ${need} figures that walk behind the walls. Move along the line to find them, and hold your sights on each before you fire.`;
     const sub = done ? 'Going in.' : this.go > 1 ? `Not passed. A new range: go ${this.go} of 4. ${how}` : how;
-    const html = `<div style="font-size:24px;font-weight:700;color:${done ? '#9fe08a' : '#ffd35a'}">${head}</div><div style="margin-top:4px;font-size:15px;font-weight:500;color:#d8cfb8;letter-spacing:0.06em">${sub}</div>`;
+    const html = `<div style="font-size:24px;font-weight:700;color:${done ? '#9fe08a' : '#ec8a3e'}">${head}</div><div style="margin-top:4px;font-size:15px;font-weight:500;color:#d8cfb8;letter-spacing:0.06em">${sub}</div>`;
     if (this.sign.dataset.said !== html) {
       this.sign.dataset.said = html;
       this.sign.innerHTML = html;

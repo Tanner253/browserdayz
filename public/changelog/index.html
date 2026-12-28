@@ -24,7 +24,7 @@
       is fetched and played when somebody presses play, and is not opened large by a click.
     -->
     <style>
-      :root { --bg: #0d100c; --ink: #e9e4d8; --dim: rgba(233, 228, 216, 0.66); --faint: rgba(233, 228, 216, 0.34); --line: rgba(233, 228, 216, 0.14); --brand: #ffd35a; --ok: #8fae6b; --font: 'Barlow Condensed', system-ui, sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace; }
+      :root { --bg: #0d100c; --ink: #e9e4d8; --dim: rgba(233, 228, 216, 0.66); --faint: rgba(233, 228, 216, 0.34); --line: rgba(233, 228, 216, 0.14); --brand: #ec8a3e; --ok: #8fae6b; --font: 'Barlow Condensed', system-ui, sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace; }
       * { box-sizing: border-box; }
       html { scroll-behavior: smooth; }
       body { margin: 0; font-family: var(--font); font-size: 19px; line-height: 1.45; color: var(--ink); background: var(--bg) radial-gradient(1200px 600px at 70% -10%, rgba(255, 211, 90, 0.06), transparent 70%) no-repeat; }
@@ -32,9 +32,7 @@
       a:hover { text-decoration: underline; }
       .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 26px; padding: 12px clamp(16px, 4vw, 44px); background: rgba(10, 12, 10, 0.86); border-bottom: 1px solid var(--line); backdrop-filter: blur(8px); }
       .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 24px; font-weight: 700; letter-spacing: 0.22em; }
-      .brand img { width: 30px; height: 30px; }
-      /* the mark alive, and the season's pieces beside the word (scripts/live-mark.mjs) */
-      .brand img.season { width: auto; height: 26px; }
+      .brand img { display: block; width: auto; height: 46px; margin: -4px 0; }
       .top nav { display: flex; gap: 20px; margin-left: auto; font-family: var(--mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; }
       .top nav a { color: var(--dim); }
       .top nav a:hover { color: var(--brand); text-decoration: none; }
@@ -131,7 +129,7 @@
   </head>
   <body>
     <header class="top">
-      <a class="brand" href="/"><img src="/brand/zona-mark-live.svg" alt="" />ZONA<img class="season" src="/brand/season.svg" alt="" /></a>
+      <a class="brand" href="/"><img src="/brand/zona.webp" width="125" height="46" alt="ZONA" /></a>
       <nav>
         <a href="https://x.com/zonaSOL_" target="_blank" rel="noopener noreferrer">X</a>
         <a href="https://discord.com/invite/8ECdSH2vWE" target="_blank" rel="noopener noreferrer">Discord</a>
