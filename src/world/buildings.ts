@@ -4,7 +4,6 @@
 // spawn points. All static geometry is merged per material for the whole map.
 
 import * as THREE from 'three';
-import { pen } from '../core/pen';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { assets } from '../core/assets';
@@ -51,6 +50,7 @@ import { homeThings } from './homes';
 import { Rooms } from './house/rooms';
 import type { LitHouse } from './room-light';
 import { HANDLE_IN, handleMetal, handles, leafLine, leafLook, leafOf } from './door-look';
+import { hangBoards, type SignBoard } from './house/boards';
 import { canopy, glazing, shutters, openSashes } from './house/openings';
 import { roofing } from './house/roofs';
 import { isKam } from '../sim/kamenka-sizes';
@@ -2823,7 +2823,7 @@ export class Buildings {
   /** the doors plans were given since the map's were numbered: hung after every other (see Opening.added) */
   private addedDoors: Buildings['doorSpecs'] = [];
   /** sign boards to hang (police station): world matrix of the board's centre, facing +z */
-  private signs: { m: THREE.Matrix4; text: string; sub: string; board?: string; ink?: string; size?: number }[] = [];
+  private signs: SignBoard[] = [];
 
   private planVillageProps() {
     const rng = new RNG(4711);
@@ -2994,51 +2994,9 @@ export class Buildings {
 
   /** What else a building is drawn with: signs, doors, the containers' leaves, the outsides that are models. */
   private buildRest(scene: THREE.Scene) {
-    for (const sg of this.signs) {
-      const c = document.createElement('canvas');
-      c.width = 1024;
-      c.height = 256;
-      const g = pen(c);
-      g.fillStyle = sg.board ?? '#16305c';
-      g.fillRect(0, 0, 1024, 256);
-      g.strokeStyle = sg.ink ?? '#d9dde4';
-      g.lineWidth = 10;
-      g.strokeRect(14, 14, 996, 228);
-      g.fillStyle = sg.ink ?? '#e8ebf0';
-      g.textAlign = 'center';
-      g.font = '700 132px "Arial Narrow", Arial, sans-serif';
-      g.fillText(sg.text, 512, 150);
-      g.font = '600 50px Arial, sans-serif';
-      g.fillText(sg.sub, 512, 214);
-      // weathering: streaks and chips
-      for (let i = 0; i < 260; i++) {
-        g.fillStyle = `rgba(${40 + Math.random() * 60 | 0}, ${36 + Math.random() * 40 | 0}, 30, ${Math.random() * 0.16})`;
-        const w = 2 + Math.random() * 10;
-        g.fillRect(Math.random() * 1024, Math.random() * 256, w, w * (1 + Math.random() * 14));
-      }
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 8;
-      const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0.25 });
-      this.atmo.register(mat);
-      // (One face of it is the sign and the other five its edge: two things to draw, the edge and the face, where
-      // each of the six faces was one, and again in every shadow map. The fifth face changes places with the sixth
-      // so that the five of the edge come together.)
-      const slab = new THREE.BoxGeometry(2.6 * (sg.size ?? 1), 0.65 * (sg.size ?? 1), 0.04), ix = slab.index!.array;
-      for (let k = 0; k < 6; k++) [ix[24 + k], ix[30 + k]] = [ix[30 + k], ix[24 + k]];
-      slab.clearGroups();
-      slab.addGroup(0, 30, 0);
-      slab.addGroup(30, 6, 1);
-      // (its edge in a copy of the trim's paint: the houses' own is drawn as a batch, and one paint on both kinds had
-      // three look its shader up anew at every change from one to the other, some of them every frame)
-      const board = new THREE.Mesh(slab, [this.material('trim', ' boards'), mat]);
-      board.applyMatrix4(sg.m);
-      board.castShadow = board.receiveShadow = true;
-      board.name = `sign: ${sg.text}`;
-      scene.add(board);
-      // (drawn or not with the buildings, by the draw distance and by the ground a game is played on: see `only`)
-      this.far.push({ show: (on) => (board.visible = on), shown: true, x: board.position.x, z: board.position.z, r: 2 * (sg.size ?? 1), cover: false });
-    }
+    // (drawn or not with the buildings, by the draw distance and by the ground a game is played on: see `only`. Their edges in
+    // a copy of the trim's paint: the houses' own is asked for its place in the walls' weather, which a board has none of)
+    hangBoards(scene, this.signs, this.material('trim', ' boards'), (m) => this.atmo.register(m), (show, x, z, r) => this.far.push({ show, shown: true, x, z, r, cover: false }));
 
     const doorMat = this.material('planks', ' doors', { patch: leafLook, key: 'leaf' }) as THREE.MeshStandardMaterial;
     const handleMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.85, roughness: 0.42 });
