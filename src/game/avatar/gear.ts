@@ -92,8 +92,8 @@ export const GEAR: Record<string, Worn> = {
   armor_vest: { bone: 'spine_03', p: [0, 1.0, -0.014], r: [0.15, 0, 0], s: [1.0, 0.88, 1.1] },
   heavy_armor: { bone: 'spine_03', p: [0, 0.95, 0.07], r: [-0.18, Math.PI, 0], s: [1.2, 1.02, 1.15] },
   // (the cap and the soft hat: their bands at the brow. The cap's peak is toward +z as its model lies, so it is turned round.)
-  patrol_cap: { bone: 'Head', p: [0, 1.62, 0.01], r: [-0.12, Math.PI, 0], s: [1, 1, 1] },
-  fishermans_hat: { bone: 'Head', p: [0, 1.64, 0.0], r: [0, 0, 0], s: [1, 1, 1] },
+  patrol_cap: { bone: 'Head', p: [0, 1.603, 0.012], r: [-0.08, Math.PI, 0], s: [1, 1, 1] },
+  fishermans_hat: { bone: 'Head', p: [0, 1.63, 0.012], r: [0.05, 0, 0], s: [1, 1, 1] },
   // (the steel pot: its brow is toward -z, as the K6-3's is. It is a smaller helmet than the other two, as it was made.)
   helmet_m1: { bone: 'Head', p: [0, 1.62, 0.012], r: [0, 0, 0], s: [1, 1, 1] },
   // (the gas mask: see MASK)
@@ -102,11 +102,11 @@ export const GEAR: Record<string, Worn> = {
   // round to face the way the body does; fitted on the four bodies in the sandbox, `&gear=`. The soft ones press into
   // the hair as the suit's hood did not: the cap and the boonie set lower than on the suit, the cap tipped forward.)
   // (said against the suit's head, its crown at 1.749 and some 26 cm across both ways, its middle 1.6 cm before the joint)
-  beanie: { bone: 'Head', p: [0, 1.61, -0.016], r: [0, Math.PI, 0], s: [1.08, 0.72, 1.35] },
+  beanie: { bone: 'Head', p: [0, 1.612, 0.006], r: [0.2, Math.PI, 0], s: [1.08, 0.78, 1.3] },
   // (the ushanka's front, its fur turned up over the brow, is toward +x as it came: turned a quarter, not a half; it
   // sat with its ear flaps over the brow and the nape, the owner, 2026-10-25: "the russian hat is not rotated properly")
-  ushanka: { bone: 'Head', p: [0, 1.595, -0.016], r: [0, Math.PI / 2, 0], s: [0.88, 0.8, 0.88] },
-  beret: { bone: 'Head', p: [0, 1.633, -0.016], r: [0, Math.PI, 0], s: [1.0, 0.6, 1.0] },
+  ushanka: { bone: 'Head', p: [0, 1.595, 0.002], r: [0, Math.PI / 2, 0], s: [0.88, 0.8, 0.88] },
+  beret: { bone: 'Head', p: [0, 1.632, 0.008], r: [0.12, Math.PI, 0], s: [1.04, 0.72, 1.12] },
   // (the ghillie hood, a bell of strips 50 cm tall from its hem: it faced back and stood 17 cm over the crown with its
   // hem at the mouth, the owner, 2026-10-25: "the ghillie hood is backwards and doesnt fit on the body properly"; now
   // its front forward, its hem on the shoulders and its top 3 cm over the skull; the scalp hidden under it, see BARE in src/game/survivors.ts)

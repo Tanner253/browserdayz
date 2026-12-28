@@ -90,7 +90,7 @@ export const WEAR_ITEMS: ItemDef[] = [
   {
     id: 'trainers', name: 'Trainers', model: 'ground_trainers', tint: 0xd8d8d2, w: 2, h: 2, weight: 0.6, category: 'clothing', slot: 'feet',
     desc: 'Cheap running shoes. Better than bare feet, and that is all.', wear: {},
-    dress: { model: 'trainers', hides: ['foot'] },
+    dress: { model: 'trainers', cuts: true, hides: ['foot'] },
     colours: [{ name: 'White' }, { name: 'Grey', tint: 0x7d7f80 }, { name: 'Black', tint: 0x2a2a2c }],
     loot: { pair: 'AthleticShoes_Grey', at: [8, 0, 0, 0, 0], restock: 600, usage: [...HOMES, 'Shop'] },
     worth: 1,
@@ -208,7 +208,7 @@ export const WEAR_ITEMS: ItemDef[] = [
   {
     id: 'hiking_boots', name: 'Hiking Boots', model: 'combat_boots', tint: 0x7a6a58, w: 2, h: 2, weight: 1.1, category: 'clothing', slot: 'feet',
     desc: 'Suede hiking boots with a padded ankle. A fifth off a bad landing.', wear: { fall: 0.8 },
-    dress: { model: 'hiking_boots', hides: ['foot'] },
+    dress: { model: 'hiking_boots', cuts: true, hides: ['foot'] },
     colours: [{ name: 'Grey' }, { name: 'Brown', tint: 0x5a3e2a }],
     loot: { pair: 'HikingBootsLow_Grey', at: [0, 0, 10, 0, 0], restock: 900, usage: ['Hunting'] },
     worth: 4,
@@ -302,7 +302,7 @@ export const WEAR_ITEMS: ItemDef[] = [
   {
     id: 'winter_boots', name: 'Winter Boots', model: 'combat_boots', tint: 0x3a3632, w: 2, h: 2, weight: 1.6, category: 'clothing', slot: 'feet',
     desc: 'Insulated army winter boots with a deep tread. A third off a bad landing.', wear: { fall: 0.67 },
-    dress: { model: 'winter_boots', hides: ['foot'] },
+    dress: { model: 'winter_boots', cuts: true, hides: ['foot'] },
     colours: [{ name: 'Black' }, { name: 'Brown', tint: 0x5a3e2a }],
     loot: { pair: 'MilitaryBoots_Black', at: [0, 0, 0, 0, 2], restock: 1800, usage: ARMY },
     worth: 10,
@@ -389,6 +389,7 @@ export const WEAR_ITEMS: ItemDef[] = [
     // (armour by weight: the rig in sheds and houses, the soft vest where the police and the army were, the
     // armoured vest in Kamenka and one that got as far as the village, the plate carrier under the gas, the heavy
     // armour only down the bunker)
+    dress: { model: 'chest_rig', cuts: true, hides: [] },
     loot: { pair: 'ChestHolster', at: [0, 0, 20, 0, 0], restock: 600, usage: [...SHEDS, 'Town'] },
     worth: 6,
   },
@@ -402,12 +403,14 @@ export const WEAR_ITEMS: ItemDef[] = [
   {
     id: 'armor_vest', name: 'Armoured Vest', model: 'vest_t2', w: 3, h: 3, weight: 3.8, category: 'clothing', slot: 'vest',
     desc: 'An army vest with plates sewn in. 28% less damage from every hit to the body, and 12 slots.', wear: { cargo: [4, 3], armor: 0.72 },
+    dress: { model: 'armor_vest', cuts: true, hides: [] },
     loot: { pair: 'PressVest_LightBlue', at: [0, 0, 0, 4, 0], restock: 1200, usage: ARMY, favour: { Military: 3 }, lean: 2.5 },
     worth: 18,
   },
   {
     id: 'heavy_armor', name: 'Heavy Armour', model: 'heavy_armor', w: 3, h: 3, weight: 8.5, category: 'clothing', slot: 'vest',
     desc: 'Plates front, back and sides, and a collar. Half the damage from every hit to the body. It weighs what it looks as if it weighs, and carries 12 slots.', wear: { cargo: [4, 3], armor: 0.5 },
+    dress: { model: 'heavy_armor', cuts: true, hides: [] },
     loot: { pair: 'PlateCarrierVest', at: [0, 0, 0, 0, 2], lifetime: 7200, restock: 1800 },
     worth: 32,
   },
@@ -415,6 +418,7 @@ export const WEAR_ITEMS: ItemDef[] = [
     // (still `life_vest`, which is what was worn here before: it is a plate carrier now)
     id: 'life_vest', name: 'Plate Carrier', model: 'plate_carrier', w: 3, h: 3, weight: 5.2, category: 'clothing', slot: 'vest',
     desc: 'Hard plates front and back, pouches all round. 20 more slots, and 40% less damage from every hit to the body.', wear: { cargo: [5, 4], armor: 0.6 },
+    dress: { model: 'plate_carrier', cuts: true, hides: [] },
     loot: { pair: 'PlateCarrierVest_Camo', at: [0, 0, 0, 5, 0], restock: 900 },
     worth: 22,
   },
