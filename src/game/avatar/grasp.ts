@@ -63,7 +63,7 @@ function skinOf(gun: THREE.Object3D, toHand: THREE.Matrix4): Skin {
 
 const P = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);
 /** the gun hand: its fingers forward across the grip and a little down it, its palm on the grip's right side; its first finger in to the trigger */
-const GUN_HAND = { fingers: new THREE.Vector3(0.95, -0.24, -0.16).normalize(), palm: new THREE.Vector3(0.12, -0.06, -1), first: [0.2, 0.75, 0.35] as [number, number, number] };
+const GUN_HAND = { fingers: new THREE.Vector3(0.97, -0.1, -0.16).normalize(), palm: new THREE.Vector3(0.12, -0.03, -1), first: [0.2, 0.75, 0.35] as [number, number, number] };
 /** from the trigger to the wrist where a gun's trigger is not known, as weapons.ts has it */
 const BEHIND = new THREE.Vector3(0.095, 0.005, -0.028);
 
@@ -138,7 +138,8 @@ function close(r: ArmRig, gun: THREE.Object3D, grip: HandGrip, how: 'fore' | 'po
     // (the grip itself, below the guard: from its back forward to the first gap wider than two centimetres, which is where
     // a magazine or nothing comes next. The fingers' middle joints go just past its front, so that they turn round it: laid
     // by the trigger alone they reached 4 cm past it and closed on air. A stock with no grip of its own runs on: by the trigger.)
-    const zs = [open[2][0].z, open[3][0].z], a = Math.min(...zs) - 0.008, b = Math.max(...zs) + 0.004, row: [number, number][] = [];
+    // (looked for from the third finger down: a small hand's second is level with the guard, and the guard was taken for the grip)
+    const zs = [open[2][0].z - 0.003 * toIndex, open[3][0].z - 0.012 * toIndex], a = Math.min(...zs), b = Math.max(...zs), row: [number, number][] = [];
     for (let i = 0; i < pts.length; i += 3) if (pts[i + 2] > a && pts[i + 2] < b && pts[i] > knuckle * 0.25 && pts[i + 1] < low + 0.05) row.push([pts[i], pts[i + 1]]);
     row.sort((p, q) => p[0] - q[0]);
     let front = row[0]?.[0] ?? 1;
@@ -149,7 +150,7 @@ function close(r: ArmRig, gun: THREE.Object3D, grip: HandGrip, how: 'fore' | 'po
       thick = deep[Math.floor(deep.length * 0.97)] - low;
     }
     // (and never so far back that the first finger, all but straight, is short of the trigger: a stock with a wrist and no grip)
-    off.x = Math.max(off.x, trig.x + 0.004 - tip(0, [0.15, 0.4, 0.2]).x);
+    off.x = Math.max(off.x, trig.x + 0.008 - tip(0, [0.2, 0.6, 0.3]).x);
     low = over(off.x + knuckle * 0.4, off.x + knuckle) ?? low;
   }
   off.y = low - FLESH.palm * k;
