@@ -96,6 +96,8 @@ export const actsMethods = {
   act(this: Avatar, kind: Gesture | null, dur = 1) {
     // (the glasses kept at the eyes: said again before the last word of it runs out, they are not raised again)
     if (kind === 'drink' && this.gesture?.kind === kind && this.gesture.stop === undefined && this.used && ITEMS[this.used.id]?.look) return void (this.gesture.dur = this.gesture.t + dur);
+    // (round after round into a magazine, each said by itself: the hands stay at it, where they went down and came up again for every one)
+    if (kind === 'open' && this.gesture?.kind === kind && this.gesture.stop === undefined) return void (this.gesture.dur = this.gesture.t + dur);
     // (broken off, the hands are not put back where they were in one frame: see `stop`)
     if (kind) this.gesture = { kind, t: 0, dur };
     else if (this.gesture && this.gesture.stop === undefined) this.gesture.stop = this.gesture.t + CUT;

@@ -491,7 +491,7 @@ export const updateMethods = {
     // (and what is in the fist is put away as a gun is, while the hands are at something else)
     if (this.inHand) this.inHand.obj.visible = !using;
     // (and what is being used is in it only while it is used)
-    if (this.used) this.used.fist.visible = !dead && !!ges && (ges.kind === 'eat' || ges.kind === 'drink' || ges.kind === 'bandage') && ges.t < Math.min(ges.dur, ges.stop ?? Infinity) - 0.1;
+    if (this.used) this.used.fist.visible = !dead && !!ges && (ges.kind === 'eat' || ges.kind === 'drink' || ges.kind === 'bandage' || ges.kind === 'open') && ges.t < Math.min(ges.dur, ges.stop ?? Infinity) - 0.1;
     this.heldPivot.rotation.set(pitch, -this.twist, 0);
     this.toward('aimT', aiming && !dead ? 1 : 0, 12, dt);
     this.carryT += (THREE.MathUtils.smoothstep(speed, 2.6, 3.6) * (1 - this.aimT) - this.carryT) * ease(7);

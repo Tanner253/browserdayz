@@ -5,8 +5,8 @@
 import * as THREE from 'three';
 import type { Grips, HandGrip } from './arms';
 
-/** a ladder's line in the world: where it stands, the way out from its rungs to whoever climbs it, its foot and top */
-export interface Rungs { x: number; z: number; nx: number; nz: number; y0: number; y1: number }
+/** a ladder's line in the world: where it stands, the way out from its rungs to whoever climbs it, its foot and top; and how far out from that line its rungs are */
+export interface Rungs { x: number; z: number; nx: number; nz: number; y0: number; y1: number; proud?: number }
 
 /**
  * `apart`: from rung to rung (as they are all built: src/sim/build/solids.ts, src/world/kupol.ts, pump-works.ts). `round`:
@@ -45,9 +45,9 @@ export class Climb {
     const top = Math.floor((c.y1 - c.y0 - 0.05) / LADDER.apart);
     const rung = (i: number) => THREE.MathUtils.clamp(Math.round(((i + L.at[side]) * LADDER.round + L.up) / LADDER.apart), what === 'foot' ? 0 : 1, what === 'foot' ? top : top + 1) * LADDER.apart;
     const go = f < L.keep ? 0 : THREE.MathUtils.smootherstep(f, L.keep, 1), here = go < 0.5 ? rung(n) : rung(n + 1);
-    const y = THREE.MathUtils.lerp(THREE.MathUtils.lerp(rung(n), rung(n + 1), go), here, this.still), s = (side ? 1 : -1) * L.wide;
+    const out0 = c.proud ?? 0, y = THREE.MathUtils.lerp(THREE.MathUtils.lerp(rung(n), rung(n + 1), go), here, this.still), s = (side ? 1 : -1) * L.wide;
     // (the climber's right, facing the ladder)
-    out.set(c.x + c.nz * s, c.y0 + y, c.z - c.nx * s);
+    out.set(c.x + c.nz * s + c.nx * out0, c.y0 + y, c.z - c.nx * s + c.nz * out0);
     return Math.sin(Math.PI * go) * L.off * (1 - this.still);
   }
 }
