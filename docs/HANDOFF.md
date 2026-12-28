@@ -27,6 +27,31 @@ assemble and run releases on their word.
 ## 2. Where things stand right now
 
 ### THE REWORK OF 2026-12-27
+The owner: "keep building polishing optimizing and making zona better", "everything is on the table to be reworked and improved", "we want everything ti look hyper realistic and consistent across the entire game", "and performance we need super smooth gameplay". The bar: `progress/up/bar.jpg` (four pictures of Red Canyon). Red Canyon itself is parked.
+
+**What is new**
+- Sky photographed and not painted, far mountains and mesas (`src/world/sky.ts`, `scripts/sky.mjs`), warm light and tone (`daylight.ts`), Astra's grounds: sand, snow, meadow, wood floor, street (`ground-paint.ts`, `terrain-paint.ts`).
+- Desert: stones, scrub and pebbles by the square (`strewn.ts`), ridges of boulders (`worldgen/rock-heaps.ts`).
+- Grass in clumps from one root, coloured by the ground under it (`src/world/grass.ts`); trees' far pictures (`tree-cards.ts`).
+- Buildings: plans redrawn with a checker (`scripts/plan-check.ts`: 205 faults to 16 across 304 buildings), rooms in the brick block and the works office, walls, plaster, floors, ceilings repainted (page: `tools/walls.html`).
+- Water with ripples, foam, depth; rods, worms, carp and mackerel (`src/sim/fishing.ts`, `server/fishing.ts`). PROTOCOL 82.
+- Guns' flash, smoke, impacts, look (`src/game/gun-look.ts`); screens: menu, HUD, inventory.
+- Lamps in one list (`src/core/lamplight.ts`, `light-reach.ts`, `test/lamps-lit.test.ts`): they had gone dark on the branch and are lit again.
+- Shadows start at the foot of a thing (`atmosphere.ts` register: DoubleSide; each map's own normalBias).
+- Arena and battle royale off in one place: `src/core/arcade.ts`.
+- Counted: players by week and month (`server/roster.ts`), how far visitors get and how long their start took (`server/came.ts`, the admin panel's "Where visitors stop").
+
+**Ways of working made on the way**
+- `node scripts/lane.mjs add|remove <name>`: a copy of the tree for one piece of work. `scripts/card-lock.mjs`: two pictures at once.
+- `?quick` on a dev page: the world alone, no loading screen. `progress/up/look.sh <name> <views> [w h] "&quick&cost&looks=now,better"`.
+- `src/dev/`: the walls, the sky, the water, a gun and the screens each alone on a page of its own (`docs/ARCHITECTURE.md`).
+- `node scripts/test-changed.mjs`: only the tests a change can touch. `scripts/ship-check.mjs [main]`: what a release needs. `scripts/look-audit.mjs`: every model and picture against real measures. `scripts/dead.ts`, `scripts/plan-check.ts`.
+
+**Before it is released**
+1. The owner has played it.
+2. Walls baked again (`node scripts/solid-bake.mjs`, dev page up): nearly every building and the desert's boulders.
+3. WORLD_REV and LOOT_REV stay as they are (no reset): whoever or whatever now stands in a wall is set beside it (`server/replan.ts`).
+4. `node scripts/lean.mjs`; `node scripts/ship-check.mjs`; changelog entry with pictures; `node scripts/architecture.mjs`.
 
 ### What is live, and what is in it
 - **Live:** the server and `main` are `a10fbe27` (2026-11-15, PROTOCOL 81); the site is `e987f62e` (2026-12-15). `battle-royale` is PROTOCOL 82 and not live.
