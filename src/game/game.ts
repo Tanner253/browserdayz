@@ -568,12 +568,16 @@ export class Game {
     this.cellars = new Cellars(r.scene, world.basements ?? []);
     // (the fort: stood where the map says, on the ground as the map has it; the earth round its hatch is drawn as the ground is)
     // (and what it draws is got ready before it is shown, as the bunker's is: a dozen kinds of surface made in the frame it first came into sight stood the game still on the way up to it)
+    // (On a computer what the menu does not show is got ready once the menu is up: before it, each of its shaders stood in the
+    // card's line with those the first picture waits for. 61 of the 147 asked for by then were for nothing the menu draws, 2026-12-27.)
+    const early = () => !TOUCH && !assets.isUp;
+    const soon = (job: () => Promise<unknown>): Promise<void> => (early() ? new Promise<void>((done) => assets.later(() => void job().then(() => done(), () => done()))) : job().then(() => {}));
     if (world.castle) this.castle = new CastleSite(world.castle, atmo, r.scene, { ground: (x, z) => heightAt(world.surface, x, z), earth: this.s.terrain.lid ?? undefined, ready: (o) => r.ready(o) });
     // (and the jeep that burns before its gate: where the fort's plan has it, on the ground as the map has it there.
     // Whoever rests by it is warmed as by a fireplace that is alight, and after dark the fires' lamp is its own
     // while it stands at it: its place and its lamp are told to the fires.)
     if (world.castle) {
-      this.wreck = new WreckFire(world.castle, (x, z) => heightAt(world.surface, x, z), r.scene, atmo, this.effects, (o) => r.ready(o));
+      this.wreck = new WreckFire(world.castle, (x, z) => heightAt(world.surface, x, z), r.scene, atmo, this.effects, (o) => soon(() => r.ready(o)));
       this.fires.always.push({ at: this.wreck.foot, lamp: this.wreck.lamp });
     }
     // (a fall inside the fort is as long as its plan's: the speed of one a fifth shorter. See `landsAs`.)
@@ -630,7 +634,9 @@ export class Game {
     // only, whole: their pictures are the model's own, sent with what is shown of it.)
     this.loot.models.onMade = (tpl) => {
       tpl.group.userData.onlyShown = true;
-      const both = Promise.all([r.ready(tpl.group, true), r.ready(this.loot.drawnWith(tpl), false, false)]).then(() => {});
+      const wait = !early(), both = soon(() => Promise.all([r.ready(tpl.group, true), r.ready(this.loot.drawnWith(tpl), false, false)])).then(() => {});
+      // (put off, it is handed over as it is: a frame leaves out what has no shader yet)
+      if (!wait) return Promise.resolve();
       return Promise.race([both, new Promise<void>((done) => setTimeout(done, 6000))]);
     };
     this.loot.models.cold = (tpl) => r.keep.offCard(tpl.group);
@@ -643,9 +649,10 @@ export class Game {
     Avatar.onMade = (parts, kind) => {
       const first = !bodies.has(kind);
       bodies.add(kind);
-      const all = r.ready(parts).then(async () => {
+      const wait = !early(), all = soon(() => r.ready(parts).then(async () => {
         if (first) for (const o of parts) await r.send(o);
-      });
+      }));
+      if (!wait) return Promise.resolve();
       return Promise.race([all, new Promise<void>((done) => setTimeout(done, first ? 8000 : 2000))]);
     };
     // (and what is put on any body: see Avatar.onDressed)
@@ -653,8 +660,8 @@ export class Game {
     // RemotePlayer.readyHeld readies it; readied whole here, each gun on anybody sent all its parts)
     Avatar.onDressed = (parts) => {
       const guns = parts.filter((o) => o.userData.onlyShown);
-      if (guns.length) void r.ready(guns, true).then(() => guns.forEach((o) => r.keep.comeBack(o)));
-      if (guns.length < parts.length) void r.ready(parts.filter((o) => !o.userData.onlyShown));
+      if (guns.length) void soon(() => r.ready(guns, true)).then(() => guns.forEach((o) => r.keep.comeBack(o)));
+      if (guns.length < parts.length) void soon(() => r.ready(parts.filter((o) => !o.userData.onlyShown)));
     };
     // (and a gun in another player's hands, likewise: see RemotePlayer.readyHeld)
     // (What is shown of it only: it is made again for whatever is fitted to it, and every part it could take hangs on it,

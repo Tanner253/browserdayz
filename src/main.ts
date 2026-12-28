@@ -460,8 +460,9 @@ async function boot() {
     // asked for by the first frame that lacked it, with all the rest made, and was a second or more of the wait by itself)
     if (!TOUCH) await r.compileSoftly([], true, Infinity, true).catch((e) => console.error('shaders asked for early', e));
   }
-  // (the rifle, the range and the shaders of all the menu does not see: a computer goes on without them, src/game/game.ts)
-  game.buildBehind();
+  // (the rifle, the range and the shaders of all the menu does not see: a phone's menu waits for them; a computer's does not,
+  // src/game/game.ts, and they are begun when its first picture is made, below)
+  if (TOUCH) game.buildBehind();
   await game.loaded;
   game.onReadied = null;
   game.still = false;
@@ -482,6 +483,7 @@ async function boot() {
       game.still = false;
     }
   }
+  game.buildBehind();
   r.shaders.unhurried = false;
   rush(false);
   game.afterBoot();

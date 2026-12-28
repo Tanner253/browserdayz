@@ -4,6 +4,7 @@
 // as the eye goes in under it; and what the survivor is told, on the screen and in their ears.
 
 import * as THREE from 'three';
+import { pen } from '../core/pen';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { audio } from '../core/audio';
 import { TOUCH } from '../core/device';
@@ -40,7 +41,7 @@ function signPaint(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 358;
-  const g = c.getContext('2d')!;
+  const g = pen(c);
   g.fillStyle = '#d2ae1c';
   g.fillRect(0, 0, 512, 358);
   g.strokeStyle = '#16140f';

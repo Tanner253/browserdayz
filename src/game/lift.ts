@@ -3,6 +3,7 @@
 // what the floor did this step, as a body in the wagon is. Everything of it is said in the bunker's own measure.
 
 import * as THREE from 'three';
+import { pen } from '../core/pen';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { audio } from '../core/audio';
 import { WORLD_GROUPS, physics } from '../core/physics';
@@ -16,7 +17,7 @@ const canvas = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => voi
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  draw(c.getContext('2d')!);
+  draw(pen(c));
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(u, v);

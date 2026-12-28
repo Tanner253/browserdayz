@@ -3,6 +3,7 @@
 // scripts/fx.mjs); the rest of the textures are made here. A blast is not made here any more: see blast.ts.
 
 import * as THREE from 'three';
+import { pen } from '../core/pen';
 import { LampLight } from '../core/lamplight';
 import { assets } from '../core/assets';
 import '../core/physics';
@@ -39,7 +40,7 @@ export const _UP_OF = new THREE.Vector3();
 function canvasTex(size: number, draw: (g: CanvasRenderingContext2D, s: number) => void, srgb = true) {
   const c = document.createElement('canvas');
   c.width = c.height = size;
-  draw(c.getContext('2d')!, size);
+  draw(pen(c), size);
   const t = new THREE.CanvasTexture(c);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   return t;

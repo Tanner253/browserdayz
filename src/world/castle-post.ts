@@ -11,6 +11,7 @@
 // much of it as lies on the fort.
 
 import * as THREE from 'three';
+import { pen } from '../core/pen';
 import { GLASS_GROUPS, WORLD_GROUPS, physics, type Surface } from '../core/physics';
 import { SHADOW_FRUSTA, type Atmosphere } from './atmosphere';
 import { CASTLE_SCALE, castleAt, castleGround, castleLoose, looseLocal, type GroundAt, type Loose, type Place } from '../sim/castle';
@@ -40,7 +41,7 @@ const rnd = (i: number, j = 0) => { let h = (Math.imul(i | 0, 374761393) + Math.
 function weave(): THREE.Texture {
   const c = document.createElement('canvas'), S = 128;
   c.width = c.height = S;
-  const x = c.getContext('2d')!, img = x.createImageData(S, S);
+  const x = pen(c), img = x.createImageData(S, S);
   for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
     const over = (Math.floor(i / 2) + Math.floor(j / 2)) % 2, v = 200 + over * 26 + rnd(i, j) * 26;
     img.data.set([v, v, v, 255], (j * S + i) * 4);
@@ -57,7 +58,7 @@ function weave(): THREE.Texture {
 function netting(): THREE.Texture {
   const c = document.createElement('canvas'), S = 512;
   c.width = c.height = S;
-  const x = c.getContext('2d')!;
+  const x = pen(c);
   x.clearRect(0, 0, S, S);
   x.strokeStyle = '#3a3d30';
   x.lineWidth = 2.2;
@@ -91,7 +92,7 @@ function netting(): THREE.Texture {
 function halo(): THREE.Texture {
   const c = document.createElement('canvas'), S = 64;
   c.width = c.height = S;
-  const x = c.getContext('2d')!, g = x.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+  const x = pen(c), g = x.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
   g.addColorStop(0, 'rgba(255,255,255,1)');
   g.addColorStop(0.18, 'rgba(255,255,255,0.85)');
   g.addColorStop(0.45, 'rgba(255,255,255,0.22)');

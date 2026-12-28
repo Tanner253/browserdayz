@@ -465,6 +465,11 @@ export class Assets {
     else job();
   }
 
+  /** whether the game is up: before it is, `later` puts off */
+  get isUp() {
+    return !this.putOff;
+  }
+
   /** The game is up: what was put off is sent for now. */
   up() {
     // (the walls' pictures ahead of everything else: whoever deploys now is indoors in half a minute)

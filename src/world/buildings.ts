@@ -4,6 +4,7 @@
 // spawn points. All static geometry is merged per material for the whole map.
 
 import * as THREE from 'three';
+import { pen } from '../core/pen';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { assets } from '../core/assets';
@@ -2892,7 +2893,7 @@ export class Buildings {
       const c = document.createElement('canvas');
       c.width = 1024;
       c.height = 256;
-      const g = c.getContext('2d')!;
+      const g = pen(c);
       g.fillStyle = sg.board ?? '#16305c';
       g.fillRect(0, 0, 1024, 256);
       g.strokeStyle = sg.ink ?? '#d9dde4';
