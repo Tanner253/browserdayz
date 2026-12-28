@@ -249,7 +249,7 @@ Each says at its head how it is used and why it is there.
 | `loading.ts` | 221 | A gun being loaded, as everybody else sees it (the owner, 2026-12-27: |
 | `make.ts` | 440 | The body: making it from its file (the skeleton the clips play on, the one drawn, the first-person copy), its look, and putting it away. |
 | `pose.ts` | 220 | The body's clips and the numbers they are played by: which clips there are, lying, sitting, the live-tunable POSE table and the stances a gun is held in. |
-| `seated.ts` | 194 | A body sat in a vehicle: put on the cushion by its hips, laid back against the seat, its head kept under the roof with whatever it wears on it, its feet on the floor and its hands at the wheel, whoever it is and... |
+| `seated.ts` | 192 | A body sat in a vehicle: put on the cushion by its hips, laid back against the seat, its head kept under the roof with whatever it wears on it, its feet on the floor and its hands at the wheel, whoever it is and... |
 | `sick.ts` | 56 | The infected's feet kept on the ground, and a joint of theirs turned: what src/game/avatar/husk.ts works them with. |
 | `stow.ts` | 86 | Something put away and something else taken out, as everybody else sees it (the owner, 2026-12-27: |
 | `swimming.ts` | 45 | A body afloat: the captured strokes (deeds.ts: |
@@ -478,12 +478,12 @@ Each says at its head how it is used and why it is there.
 | `rod-in-hand.ts` | 99 | A fishing rod as it is held (2026-12-27; the fishing itself is src/game/fishing.ts): stood on its butt with its own line up the middle of the fist and its reel away from the holder, its blank bent toward the reel by... |
 | `rungs.ts` | 72 | Hands and feet on a ladder: which rung each has hold of, from how high the body has got. |
 | `shell-load.ts` | 58 | The shotgun loaded a shell at a time (2026-12-28): the pack's magazine movement put an empty hand under the gun once for every shell, and none was seen. |
-| `shredder.ts` | 274 | The recycler as it is seen and heard (2026-12-27; the owner: |
+| `shredder.ts` | 276 | The recycler as it is seen and heard (2026-12-27; the owner: |
 | `sites.ts` | 287 | The way down's stops as this game has them (the rules are src/sim/sites.ts, and the server runs them: server/sites.ts): the prompts at readers, gates and rides, the strong room's lock and the plant on Level 2. |
 | `strikes.ts` | 177 | Dust, chips and sparks share the existing billboard pool. |
 | `supply.ts` | 23 | Supply drops: the crates standing, the ones in the air, the ones called for on a radio, and when the next is due. |
 | `survivors.ts` | 812 | The survivors a player can be, and what they wear over their own skin (the owner, 2026-10-24: |
-| `swim.ts` | 154 | Swimming (2026-12-28; the owner, of the lake: |
+| `swim.ts` | 156 | Swimming (2026-12-28; the owner, of the lake: |
 | `throwing.ts` | 166 | G, in the game: a tap puts what is in the hands down at the feet; held, a throw winds up, the bar filling with how long it is held, and letting go throws it along the way the player looks, as hard as the bar says... |
 | `tool-swing.ts` | 225 | A tool or a blade in one's own hands: how it stands in the picture, the blows struck with it said a moment at a time, and how the fists lie round its handle whichever way that points. |
 | `toys.ts` | 96 | What is left in the air by the small wins of 2026-10-31: a smoke grenade's smoke, and a flare hanging under its parachute. |
@@ -668,7 +668,7 @@ Each says at its head how it is used and why it is there.
 | `rules.ts` | 125 | What an item's `loot` says: |
 | `tools.ts` | 98 | Tools and odds and ends, the dog tag, and what things are kept in. |
 | `toys.ts` | 74 | The small wins of 2026-10-31 (the owner: |
-| `wear.ts` | 467 | What is worn and carried. |
+| `wear.ts` | 463 | What is worn and carried. |
 
 ## src/sim/
 
@@ -1178,7 +1178,7 @@ Each says at its head how it is used and why it is there.
 | `ruins-far.ts` | 101 | The ruined town as it is drawn from far off: what stops a body, and no more than that, but broken as the town is (2026-12-27; it was plain blocks painted one brown, and read as cardboard against the sand). |
 | `ruins-shape.ts` | 564 | The shape of each piece of the ruined town, worked out from its parts (src/sim/ruins.ts): what is drawn, as triangles joined by what they are painted with, and what stops a body, as plain boxes, hulls and sheets. |
 | `ruins.ts` | 266 | The ruined town as it is built (see src/sim/ruins.ts for what and where, src/world/ruins-shape.ts for its shape and for which pictures it is painted with): each piece stood in the world at its own place and turn, and... |
-| `seat.ts` | 184 | HOW A THING THAT STANDS ON THE GROUND IS SEATED IN IT. |
+| `seat.ts` | 185 | HOW A THING THAT STANDS ON THE GROUND IS SEATED IN IT. |
 | `shanty-lay.ts` | 173 | The plank house on piles came as six pictures of all of it, a blur from a few steps off ("this building is too low quality", the owner, 2026-12-27). |
 | `shell-lay.ts` | 74 | The town house came as one picture of all of it, 9 mm a dot at its best: its walls, boards and ceilings were a smear from across a room ("the buildings textures dont look that good", the owner, 2026-12-27). |
 | `sky.ts` | 264 | The sky as it is kept (scripts/sky.mjs): a small smooth picture of its light, a sheet of detail over it, and the far country standing on the horizon; under half a megabyte where the photograph itself was 22. |
@@ -1239,7 +1239,7 @@ Each says at its head how it is used and why it is there.
 |---|---:|---|
 | `camps.ts` | 85 | THE CAMPS' GROUND (src/sim/camps.ts): the army camp's trenches dug and their spoil thrown up along one side, the level its helicopters' mat lies on, the track worn in past the gate and round the fire. |
 | `coast-starts.ts` | 47 | Where anybody starts: on the beach of the far west coast (the owner, 2026-10-18: |
-| `crags.ts` | 68 | The bare tops of the eastern mountain broken into ridges and gullies (2026-12-28). |
+| `crags.ts` | 72 | The bare tops of the eastern mountain broken into ridges and gullies (2026-12-28). |
 | `generate.ts` | 2793 | generateWorld: the whole map made from its seed, stage by stage (see the index below). |
 | `ground.ts` | 233 | Questions of the ground's net: the height and slope at a point, the ground as it is drawn over the fort's cuts, a curve through points, and the evening and softening of a field. |
 | `kamenka.ts` | 133 | KAMENKA BUILT AGAIN (2026-12-28), on the ground and among the lists the old town left. |

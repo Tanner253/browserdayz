@@ -59,12 +59,18 @@ The owner, 09:30 UTC: "we should build everything we discussed you should nto st
 - **The far mountains** are rock: `src/world/worldgen/crags.ts` breaks the bare tops into ridges, keeping off all that stands there; `beyond.ts` goes on with them past the edge, `far-land.ts` paints cracks and ledges on the cliffs.
 - **Weather** (`src/sim/weather.ts`): reckoned from the server's clock (`now` in the welcome) and nothing else sent, so everybody has the same sky; nine minutes a spell, two thirds of them clear. `src/game/weather.ts` drives it, `src/world/rain.ts` drops, splashes and the map of roofs, `src/world/weather-paint.ts` what every lit shader, the haze, the sky and the waters read of it, `src/core/weather-sound.ts` its sound. LOOKS AND SOUND ONLY: cold, wet clothes, sickness and drowned fires wait for the owner's word. On this machine `?weather=clear|grey|fog|rain|storm` holds one; pictures (`?quick`, `?view=`) are under a clear sky unless told.
 - **Homes** lived in (`src/world/homes/`): 164 of them; the wall calendars say September 1991 (`scripts/homes-sheet.mjs`).
+- **Worn gear** is the raw models hung as they came, never bent and never made anew (the owner, 2026-12-28): one line each in `GEAR` (`src/game/avatar/gear.ts`), found by measure (`progress/up/gear-fit.js`, `cap-fit.js`, `belt-gap.js`). No straps drawn by us.
+- **Seats**: every body measured into every vehicle (`src/game/garage/seats.ts`, `avatar/seated.ts`; `tools/sandbox.html?car=jeep,police,heli&measure=1`).
+- **Payouts are paused** (`api/_lib/paused.ts`): nothing paid or settled, the book kept as it stands, tags still counted.
+- **Admin**: a page for the hour and the weather, for everybody at once (`server/sky.ts`, `/time`, `/weather`).
+- **The front page** (`index.html`, `src/front/`) starts none of the game before PLAY; its pictures and films are in `public/front/`.
 - Anything the server loads must read `import.meta.env?.DEV`, with the question mark: without it the server does not start, and only its own log says so.
 
 **Ways of working made on the way**
 - `node scripts/lane.mjs add|remove <name>`: a copy of the tree for one piece of work. `scripts/card-lock.mjs`: two pictures at once.
 - `bash progress/up/view.sh "<name:x,y,z,yaw,pitch[,hour];...>" [w h]`: any views of the world, one run (y as `g1.7` is over the ground; the first view of a run may be off: put a throwaway first). `bash progress/up/rooms.sh "<type:floor>,..."`: any room of any building, the best corner found by itself.
 - `tools/all.html?m=<regex>`: every model on one sheet.
+- `node scripts/flight.mjs`: the start and a flight over the whole map, frame by frame, with what cost what; wants a quiet PC (about an hour, or one of `load`, `full`, `laptop`). `node scripts/flight/start-profile.mjs`: what the page is busy with till its menu.
 - `?quick` on a dev page: the world alone, no loading screen.
 - `src/dev/`: the walls, the sky, the water, a gun and the screens each alone on a page of its own (`docs/ARCHITECTURE.md`).
 - `node scripts/test-changed.mjs`: only the tests a change can touch. `scripts/ship-check.mjs [main]`: what a release needs. `scripts/look-audit.mjs`: every model and picture against real measures. `scripts/dead.ts`, `scripts/plan-check.ts`.
@@ -84,7 +90,7 @@ The owner, 09:30 UTC: "we should build everything we discussed you should nto st
 **Before it is released**
 1. The owner has played it.
 2. Walls baked again (`node scripts/solid-bake.mjs`, dev page up) if anything solid has moved since 2026-12-27 19:01: 40 seconds. Start the dev page afresh first if code was saved while it ran (it hands out a second copy of a saved file; the bake says so).
-3. **The players' stashes** (the owner, 2026-10-23: "we cannot change the map around user stashes"): ground and houses moved in every new place. The owner types `/stashes` in the live game, the STASHES lines go in a file under `progress/`, then `npx tsx scripts/stash-guard.ts <file> --base main`. NOT YET RUN: nobody has the live list.
+3. **Stashes and bases** settle themselves when the server starts: one that something new stands on is moved to open ground near by with everything in it (`server/rehome.ts`; the owner: "make sure player bases are not ruined or deleted"). `/healthz` says how many (`stashGuard`, `bases`).
 4. `node scripts/ship-check.mjs` (it says what of the rest is owed: lean copies, changelog entry, map of the files).
 
 ### What is live, and what is in it
