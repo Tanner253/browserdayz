@@ -84,7 +84,7 @@ export function kamThings(): KamThing[] {
   by('kam_chemist', 0.6, 5.3, 'utility_box_01', 0, RISE);
   // the gate: whoever held it had sandbags at the foot of it and on its roof
   for (const [r, a, t] of [[-5.6, 5.1, 0.1], [5.7, 5.2, -0.15], [-5.4, -5, 0]] as const) by('kam_gate', r, a, 'sandbag_wall', t);
-  { const y = 7.38; by('kam_gate', 5.3, 2.2, 'sandbag_wall', 0, { y }); by('kam_gate', -1.6, -2.3, 'sandbag_wall', 0, { y }); by('kam_gate', 1.6, 1.4, 'painted_wooden_chair_01', 2.4, { y }); by('kam_gate', 0.4, 0.8, 'fire_drum', 0, { y }); }
+  { const y = 7.38; by('kam_gate', 5.3, 2.2, 'sandbag_wall', 0, { y }); by('kam_gate', 1.2, -2.3, 'sandbag_wall', 0, { y }); by('kam_gate', 1.6, 1.4, 'painted_wooden_chair_01', 2.4, { y }); by('kam_gate', 0.4, 0.8, 'fire_drum', 0, { y }); }
   // the police's forecourt
   by('kam_police', 4.4, 6.6, 'concrete_road_barrier', 0.1, { up: 0.02 }); by('kam_police', -4.6, 6.4, 'sandbag_wall', 0); by('kam_police', 2.5, 6.6, 'concrete_road_barrier', -0.15);
   // the works': cars, a tractor nobody mended, iron
@@ -93,7 +93,7 @@ export function kamThings(): KamThing[] {
   // ---- the yards behind the west row, up to the feet of the upper street's houses
   put('firewood_stack', -20.05, 15.6, 0); by('kam_grocer', 3.2, -5.2, 'metal_trash_can', 0); by('kam_arch', -4.6, -5, 'barrel_03', 0); by('kam_arch', -4.0, -5.1, 'barrel_03', 1);
   put('junk_heap', -17.2, -13, 0.4); put('painted_wooden_bench', -20.35, -1.6, Q); put('painted_wooden_table', -18.6, 9.4, 0.1); put('painted_wooden_stool', -19.4, 10.6, 0); junk(-16.4, 29.3, 4); put('wooden_ladder', -20.3, 27, Q);
-  by('kam_tailor', -1.4, -5.3, 'firewood_stack', Q); by('kam_lodging', 2, -5.9, 'covered_car', Q + 0.1); by('kam_baker', 1.4, -5.3, 'firewood_stack', Q); by('kam_baker', -3.4, -5, 'metal_trash_can', 0);
+  by('kam_tailor', -1.4, -5.3, 'firewood_stack', Q); by('kam_lodging', -2.7, -5.9, 'covered_car', Q + 0.1); by('kam_baker', 1.4, -5.3, 'firewood_stack', Q); by('kam_baker', -3.4, -5, 'metal_trash_can', 0);
   by('kam_teacher', 1.2, -5, 'firewood_stack', Q); by('kam_burnt', 2, -5.6, 'junk_heap', 1.2); by('kam_teacher', -3.6, -5.6, 'Television_01', 2);
   // ---- behind the east one, to the hospital's fence
   by('kam_smith', 0.4, -5.6, 'timber_stack', Q); by('kam_brick', 1.2, -5.2, 'firewood_stack', Q); by('kam_chemist', 3, -6.4, 'covered_car', 0.1); by('kam_chemist', -3.6, -5.2, 'metal_trash_can', 0); by('kam_corner', 1, -5.4, 'junk_heap', Q);
