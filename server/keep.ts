@@ -110,6 +110,8 @@ const NEW_PLACES: [number, number, number, number][] = [
   [-1190, -350, -890, 170],
   // Rudnogorsk and its mine, on both rims of the canyon
   [-2110, -640, -1860, -180],
+  // Kamenka, built again where it stood
+  [520, 275, 680, 450],
 ];
 
 /**

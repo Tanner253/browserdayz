@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-28T12:21:57.628Z",
+ "generated": "2026-12-28T12:39:15.141Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -456,6 +456,21 @@
    "diff": "assets/tex/cracked_concrete_diff.webp",
    "nor": "assets/tex/cracked_concrete_nor.webp",
    "arm": "assets/tex/cracked_concrete_arm.webp"
+  },
+  "cobblestone_floor_08": {
+   "diff": "assets/tex/cobblestone_floor_08_diff.webp",
+   "nor": "assets/tex/cobblestone_floor_08_nor.webp",
+   "arm": "assets/tex/cobblestone_floor_08_arm.webp"
+  },
+  "floor_pattern_02": {
+   "diff": "assets/tex/floor_pattern_02_diff.webp",
+   "nor": "assets/tex/floor_pattern_02_nor.webp",
+   "arm": "assets/tex/floor_pattern_02_arm.webp"
+  },
+  "wall_bricks_plaster": {
+   "diff": "assets/tex/wall_bricks_plaster_diff.webp",
+   "nor": "assets/tex/wall_bricks_plaster_nor.webp",
+   "arm": "assets/tex/wall_bricks_plaster_arm.webp"
   }
  },
  "models": {
@@ -3000,45 +3015,58 @@
   "bunker_terminal": {
    "url": "assets/models/bunker_terminal.glb",
    "tags": [
-    "prop"
+    "prop",
+    "box"
    ],
-   "bytes": 332020,
-   "srcTris": 8436,
-   "tris": 332,
+   "bytes": 874364,
+   "srcTris": 17608,
+   "tris": 17608,
    "min": [
     -0.75,
     0,
-    -0.6292
+    -0.49
    ],
    "max": [
     0.75,
-    1.1989,
-    0.6292
+    1.2,
+    0.49
    ],
-   "lods": [],
-   "hi": "assets/models/hi/bunker_terminal.glb",
-   "hiBytes": 1712408,
-   "hiCard": 85
+   "lods": [
+    {
+     "url": "assets/models/bunker_terminal_lod1.glb",
+     "tris": 2392,
+     "far": 2,
+     "of": "874364:1798461554099"
+    }
+   ]
   },
   "bunker_machine": {
    "url": "assets/models/bunker_machine.glb",
    "tags": [
-    "prop"
+    "prop",
+    "box"
    ],
-   "bytes": 1797556,
-   "srcTris": 8436,
-   "tris": 1590,
+   "bytes": 1457332,
+   "srcTris": 36218,
+   "tris": 36218,
    "min": [
     -1.8,
     0,
-    -0.8069
+    -0.8
    ],
    "max": [
     1.8,
-    2.2181,
-    0.8069
+    2.2,
+    0.8
    ],
-   "lods": []
+   "lods": [
+    {
+     "url": "assets/models/bunker_machine_lod1.glb",
+     "tris": 10320,
+     "far": 2,
+     "of": "1457332:1798461555133"
+    }
+   ]
   },
   "bunker_grate": {
    "url": "assets/models/bunker_grate.glb",

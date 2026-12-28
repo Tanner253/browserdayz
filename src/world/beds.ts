@@ -12,8 +12,8 @@ export const BED = 'old_bed_frame';
 /** how high its springs are over its feet: the bedding lies on them */
 const SPRINGS = 0.485;
 
-const WARDS = new Set<BuildingType>(['hut', 'barracks', 'hospital', 'hospital_wing', 'hospital_lobby', 'clinic', 'police', 'police_hq', 'police_cells', 'cells', 'works_office', 'refectory']);
-const ROUGH = new Set<BuildingType>(['guardpost', 'blockhouse', 'garage', 'police_garage', 'shed', 'tent', 'tower', 'barn', 'boathouse', 'smithy', 'sawmill', 'smokehouse', 'works_hall', 'store']);
+const WARDS = new Set<BuildingType>(['hut', 'barracks', 'hospital', 'hospital_wing', 'hospital_lobby', 'clinic', 'police', 'police_hq', 'police_cells', 'cells', 'works_office', 'refectory', 'kam_police', 'kam_gate', 'kam_hall']);
+const ROUGH = new Set<BuildingType>(['guardpost', 'blockhouse', 'garage', 'police_garage', 'shed', 'tent', 'tower', 'barn', 'boathouse', 'smithy', 'sawmill', 'smokehouse', 'works_hall', 'store', 'kam_works', 'kam_burnt']);
 
 /** how the cloth lies: centimetres over 0.59 m, where things on a bed are kept; 5 across from its left, 14 along from its head (scripts/beds-fit.mjs --measure) */
 const CLOTH: Record<string, number[]> = {

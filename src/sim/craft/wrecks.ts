@@ -36,11 +36,13 @@ const BESIDE: Partial<Record<string, WreckKind[]>> = {
   police_garage: ['pirozhok', 'zil'],
   works_hall: ['zil', 'junk'],
   works_office: ['pirozhok', 'zil'],
+  // (Kamenka's: of the workshop and the barn that stood in the old town, so that the dice fall as they did)
+  kam_works: ['zil', 'pirozhok', 'junk'], kam_long: ['tractor', 'junk'],
 };
 /** the layer's own seed; how many at most, and of each kind; how far apart, m */
 const SEED = 0x5c4a77, MOST = 30, EACH: Record<WreckKind, number> = { zil: 8, pirozhok: 8, tractor: 10, junk: 10 }, APART = 55;
 /** the works first (fewer of them), then the farms */
-const WORKS = new Set(['garage', 'police_garage', 'works_hall', 'works_office']);
+const WORKS = new Set(['garage', 'police_garage', 'works_hall', 'works_office', 'kam_works']);
 
 /** the wrecks' layer, the same for the game and the server (the world as generateWorld makes it) */
 export function wreckLayer(world: LayerWorld): Wreck[] {
