@@ -9,7 +9,7 @@ import { prune, cloneDocument, resample } from '@gltf-transform/functions';
 import * as THREE from 'three';
 import { readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { heelFirst, leftOf, reshape, trim, wayOf, facing, readClip, goes, stoop, flat, relax, plant } from './mocap-pose.mjs';
+import { heelFirst, leftOf, reshape, trim, wayOf, facing, readClip, goes, stoop, flat, relax, plant, close } from './mocap-pose.mjs';
 import { ROOT, SRC, io, loadBody, carry as carryOnto } from './mocap-carry.mjs';
 export { meshyBone } from './mocap-carry.mjs';
 import { INFECTED_MOVES, warp } from './mocap-infected.mjs';
@@ -112,6 +112,9 @@ if (!cands) {
     const m = ALL[name];
     await carry(m.from, name, { mirror: !!m.mirror, still: m.still ?? !!m.way, dir: m.dir ?? SRC });
     const said = {};
+    // (a loop whose end is more than a frame and a half from its beginning is brought round: it jerked there every time.
+    // Before anything else is done to it: its join is moved into the middle of it by heelFirst)
+    if (report[name].open > 1.5) close(doc, sk, name), (said.closed = report[name].open);
     said.was = facing(doc, sk, name);
     if (m.square !== undefined || m.stand || m.head) Object.assign(said, reshape(doc, sk, name, { keep: m.square ?? 0, ref: m.stand ?? null, head: m.head ?? null }));
     if (m.stoop) stoop(doc, sk, name, m.stoop);

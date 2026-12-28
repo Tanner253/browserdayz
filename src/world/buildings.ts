@@ -1864,8 +1864,10 @@ export class Buildings {
           if (o.kind === 'window') {
             // (a board under it indoors; outdoors its sill, src/world/house/walls.ts)
             addBox(key, o.a - 0.04, o.b + 0.04, o.bottom - 0.04, o.bottom + 0.02, fz0 - 0.04, mine ? -0.014 : fz1 + 0.06, F, false);
-            addBox(key, (o.a + o.b) / 2 - 0.025, (o.a + o.b) / 2 + 0.025, o.bottom, o.top, mz - 0.03, mz + 0.03, F, false);
-            addBox(key, o.a, o.b, (o.bottom + o.top) / 2 + 0.15, (o.bottom + o.top) / 2 + 0.2, mz - 0.03, mz + 0.03, F, false);
+            // (the post stands on the board, and the bar across is a little thicker than the post, as a joiner has them: in
+            // one plane where they cross, each showed through the other. The owner, 2026-12-27: "windows have overlapping textures in the center")
+            addBox(key, (o.a + o.b) / 2 - 0.025, (o.a + o.b) / 2 + 0.025, o.bottom + 0.019, o.top - fw + 0.001, mz - 0.03, mz + 0.03, F, false);
+            addBox(key, o.a + fw - 0.001, o.b - fw + 0.001, (o.bottom + o.top) / 2 + 0.15, (o.bottom + o.top) / 2 + 0.2, mz - 0.036, mz + 0.036, F, false);
             // (boarded up: its glass went long ago)
             const glazed = throws.chance(0.7) && !o.boards;
             if (glazed && !(mine && roll() < 0.45)) this.push('glass', boxGeo(o.a + fw, o.b - fw, o.bottom, o.top - fw, mz - 0.006, mz + 0.006, 1, F));

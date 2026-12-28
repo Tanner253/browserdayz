@@ -10,6 +10,7 @@ import { Beyond } from './beyond';
 import { MAX_WELLS, TERRAIN_AO, TERRAIN_NORMAL, TERRAIN_PARS, TERRAIN_SAMPLE, WELL_CUT, WELL_PARS } from './terrain-paint';
 import { macroTexture } from './macro';
 import { CRAG_MOSS, KINDS, KIND_NAMES, SNOW_GROUND, paintKind, type Ground, type Kind } from './ground';
+import { NearGround } from './ground-fine';
 import { COARSE_AT, groundWork, type GroundWork } from './ground-work';
 import { snowOn, snowUniforms, tellSnow } from './snow';
 import { CELL, SNOW, WORLD_NX, WORLD_NZ, WORLD_X0, WORLD_X1, WORLD_Z0, WORLD_Z1, bunkerPlace, groundField, heightAt, idx, slopeAt, type World } from './worldgen';
@@ -292,7 +293,12 @@ export class Terrain {
       // ground, read between their points. None in a world with no such place: the paint is then told of grounds
       // no bigger than nothing, and never looks.
       const ruts = { value: null as THREE.Texture | null }, picBox: { value: Float32Array } = { value: new Float32Array(16) }, picAt: { value: Float32Array } = { value: new Float32Array(16) }, wind = new THREE.Vector2();
-      told = ({ ground, snow: pic }) => {
+      const leans = { value: null as THREE.Texture | null };
+      told = ({ ground, snow: pic, lean }) => {
+        const tex = new THREE.DataTexture(lean, NX, NZ, THREE.RGFormat, THREE.HalfFloatType);
+        tex.minFilter = tex.magFilter = THREE.LinearFilter;
+        tex.needsUpdate = true;
+        leans.value = tex;
         ground.weights.forEach((w, i) => (kindsAt[i].value = picture(w, NX, NZ)));
         if (!pic) return;
         ruts.value = picture(pic.data, pic.w, pic.h);
@@ -309,6 +315,7 @@ export class Terrain {
         tColour: { value: made.colour },
         tRelief: { value: made.loud },
         tReliefQuiet: { value: made.soft },
+        tLean: leans,
         tKindsA: kindsAt[0],
         tKindsB: kindsAt[1],
         tKindsC: kindsAt[2],
@@ -438,6 +445,9 @@ export class Terrain {
     one(true);
     this.beyond = new Beyond(this.world.surface, mat);
     this.mesh.add(this.beyond.group);
+    this.near = new NearGround(this.world, mat);
+    this.mesh.add(this.near.group);
+    this.desert = this.tiles.filter((t) => t.boundingBox!.max.x <= -1000);
     if (this.area) this.shown(this.area);
   }
 
@@ -445,6 +455,9 @@ export class Terrain {
   tiles: Tile[] = [];
   /** the country past the map's edge (none in a game cut down to a part of the map) */
   beyond: Beyond | null = null;
+  /** the desert's tiles, and those of them drawn finer about the eye (ground-fine.ts) */
+  private desert: Tile[] = [];
+  near: NearGround | null = null;
   /** the tiles that can throw a shadow into any of the sun's maps now (null: not asked yet, any can) */
   private casting: Tile[] | null = null;
   /** the west's far tiles drawn coarser (see COARSE_AT); false, every tile is drawn fine, as the square's are */
@@ -462,7 +475,7 @@ export class Terrain {
   private lay(runs: Runs, f: THREE.Frustum | THREE.FrustumArray, of: Tile[] | null): boolean {
     const shade = SHADOW_FRUSTA.has(f), into: Tile[] = shade ? _shading : this.drawn;
     into.length = 0;
-    for (const t of of ?? this.tiles) if (!this.hidden.has(t) && f.intersectsSphere(t.boundingSphere!)) into.push(t);
+    for (const t of of ?? this.tiles) if (!this.hidden.has(t) && !this.near?.stands.has(t) && f.intersectsSphere(t.boundingSphere!)) into.push(t);
     if (!shade) {
       for (const t of into) t.userData.away = t.boundingBox!.distanceToPoint(this.eye);
       into.sort((a, b) => a.userData.away - b.userData.away);
@@ -513,6 +526,7 @@ export class Terrain {
     const c = this.eye.copy(camera.position), casting = (this.casting ??= []);
     casting.length = 0;
     if (this.beyond?.group.visible) this.beyond.update(c, (camera as THREE.PerspectiveCamera).far);
+    if (!this.area && !this.only && this.coarse) this.near?.update(this.desert, c);
     for (const t of this.tiles) {
       const s = t.boundingSphere!;
       if (t.userData.lods.length > 1) {

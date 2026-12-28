@@ -8,7 +8,9 @@ import { BUILDING_FOOTPRINT, heightAt, type World } from '../world/worldgen';
 
 type Of = { b: string; e: [number, number]; l: [number, number, number]; eye?: number; /** everything over this height above its floor left out: a building with its lid off */ cut?: number };
 type On = { at: [number, number]; to: [number, number]; up: number; eye?: number };
-export type WallView = Of | On;
+/** where somebody stood and which way they looked: a pin's `view` (scripts/pins.mjs), looked at here without the game */
+type Eye = { eye: [number, number, number]; yaw: number; pitch: number; fov?: number };
+export type WallView = Of | On | Eye;
 const of = (b: string, ex: number, ez: number, lx: number, ly: number, lz: number, eye?: number): Of => ({ b, e: [ex, ez], l: [lx, ly, lz], eye });
 const on = (x: number, z: number, tx: number, tz: number, up: number, eye?: number): On => ({ at: [x, z], to: [tx, tz], up, eye });
 
@@ -46,11 +48,15 @@ export const WALL_VIEWS: Record<string, WallView> = {
  * A view by its name: one of those above; or any building on the map, by its id. `house_two_3@2_1_-3_1.2_-2`: inside
  * it, the eye at (2, 1) looking at (-3, 1.2, -2), its own frame (a sixth figure: how high the eye is over the floor).
  * `open.house_two_3`: it with its lid off, from over its front, every room at once; `open.house_two_3.1` its first
- * floor up.
+ * floor up. `eye@-3460.23_-10.33_76.73_-1.34_-0.46_62`: a pin's own numbers (x, y, z, yaw, pitch, fov), its commas as `_`.
  */
 export function wallView(world: World, name: string): WallView {
   const known = WALL_VIEWS[name];
   if (known) return known;
+  if (name.startsWith('eye@')) {
+    const [x, y, z, yaw, pitch, fov] = name.slice(4).split('_').map(Number);
+    return { eye: [x, y, z], yaw, pitch, fov };
+  }
   const [, id, floor] = /^open\.([^.]+)\.?(.*)$/.exec(name) ?? [], plot = world.buildings.find((p) => p.id === (id ?? name.split('@')[0]));
   if (!plot) throw new Error(`no view or building ${name}`);
   if (!id) {
@@ -64,7 +70,11 @@ export function wallView(world: World, name: string): WallView {
 }
 
 /** a view's eye and what it looks at, in the world */
-export function seatAt(world: World, v: WallView): { x: number; z: number; y?: number; lx: number; ly: number; lz: number; cut?: number } {
+export function seatAt(world: World, v: WallView): { x: number; z: number; y?: number; lx: number; ly: number; lz: number; cut?: number; fov?: number } {
+  if ('yaw' in v) {
+    const [x, y, z] = v.eye, c = Math.cos(v.pitch) * 4;
+    return { x, y, z, lx: x - Math.sin(v.yaw) * c, ly: y + Math.sin(v.pitch) * 4, lz: z - Math.cos(v.yaw) * c, fov: v.fov };
+  }
   if ('b' in v) {
     const b = world.buildings.find((p) => p.id === v.b)!, c = Math.cos(b.rot), s = Math.sin(b.rot);
     const at = (x: number, z: number) => [b.x + x * c + z * s, b.z - x * s + z * c];

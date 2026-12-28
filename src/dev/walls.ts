@@ -1,6 +1,9 @@
 // WHAT IS BUILT, BY ITSELF (2026-12-27): the real light, ground, houses, roads, bridges and yard props of the map, and
 // nothing else (no forest, loot, people or game), so that a change to a wall's paint is seen in half a minute and not two.
 //   /tools/walls.html?views=small,brick&w=1600&h=900[&hour=0.36]      window.walls(name) stands the eye at a view and draws it
+// `&only=<id>[,<id>]`: those buildings alone, on a patch of plain ground and with the props about them: no land, roads or
+// towns made, so that on the processor (PLAY_GL=swiftshader, the card left to whoever is playing) it is up in a quarter
+// of the time. `eye@x_y_z_yaw_pitch_fov` in views: where a pin was made (scripts/pins.mjs).
 // The eyes are in a building's own frame (its front +z): WALL_VIEWS; `in.<id>[.<room>]` stands inside any building by itself. Taken by assets-src/_wf/me/play.mjs with
 // progress/up/walls-shot.js (progress/up/walls-soft.sh), in the card's queue: fifteen views in a minute.
 import * as THREE from 'three';
@@ -16,15 +19,34 @@ import { loadWorld } from '../world/load-world';
 import { buildRoad } from '../world/road';
 import { Terrain } from '../world/terrain';
 import { Towns } from '../world/towns';
-import { setLand } from '../world/wear-data';
+import { setLand, wearUniforms } from '../world/wear-data';
 import { buildWells } from '../world/wells';
 import { buildWorks } from '../world/works';
-import { heightAt, type Instance } from '../world/worldgen';
+import { heightAt, WORLD_NX, WORLD_NZ, type Instance, type World } from '../world/worldgen';
 import { insideOf, seatAt, wallView } from './walls-views';
 import { ruinsPlan } from '../sim/ruins';
 import { Ruins } from '../world/ruins';
 
 const q = new URLSearchParams(location.search), W = +(q.get('w') ?? 1600), H = +(q.get('h') ?? 900);
+
+/** the ground round a few houses and no more: its true heights, in one plain colour, and what the walls' foot is told of it */
+function patch(world: World, scene: THREE.Scene) {
+  const sand = world.buildings[0].x < -2400, c = sand ? [186, 152, 112, 10] : [98, 86, 62, 168], G = new THREE.PlaneGeometry(120, 120, 120, 120).rotateX(-Math.PI / 2);
+  const land = new THREE.DataTexture(new Uint8Array(c), 1, 1), high = new THREE.DataTexture(Float32Array.from(world.heights), WORLD_NX, WORLD_NZ, THREE.RedFormat, THREE.FloatType);
+  land.colorSpace = THREE.SRGBColorSpace;
+  high.magFilter = high.minFilter = THREE.LinearFilter;
+  land.needsUpdate = high.needsUpdate = true;
+  wearUniforms.tWearLand.value = land;
+  wearUniforms.tWearGround.value = high;
+  for (const b of world.buildings) {
+    const g = G.clone(), P = g.getAttribute('position');
+    for (let i = 0; i < P.count; i++) P.setXYZ(i, P.getX(i) + b.x, heightAt(world.heights, P.getX(i) + b.x, P.getZ(i) + b.z), P.getZ(i) + b.z);
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: new THREE.Color(`rgb(${c.slice(0, 3)})`).multiplyScalar(0.5), roughness: 1 }));
+    m.receiveShadow = true;
+    scene.add(m);
+  }
+}
 
 async function main() {
   const canvas = document.createElement('canvas');
@@ -36,19 +58,25 @@ async function main() {
   assets.maxAnisotropy = Math.min(16, r.maxAnisotropy);
   assets.usePacked(r.renderer);
   await Promise.all([physics.init(), assets.init()]);
-  const world = await worldReady, atmo = new Atmosphere(r.renderer, r.scene, r.camera);
+  const world = await worldReady, atmo = new Atmosphere(r.renderer, r.scene, r.camera), only = q.get('only')?.split(',');
   await atmo.init();
-  const terrain = new Terrain(world, atmo);
-  await terrain.build(r.scene);
-  if (terrain.ground) setLand(terrain.heightTex, terrain.ground.top);
+  if (only) {
+    world.buildings = world.buildings.filter((b) => only.includes(b.id));
+    if (!world.buildings.length) throw new Error(`no building ${only}`);
+    world.towns = world.kalat = undefined;
+    world.props = world.props.filter((p) => world.buildings.some((b) => Math.hypot(b.x - p.x, b.z - p.z) < 45));
+  }
+  const terrain = only ? null : new Terrain(world, atmo);
+  await terrain?.build(r.scene);
+  if (terrain?.ground) setLand(terrain.heightTex, terrain.ground.top);
+  if (only) patch(world, r.scene);
   const buildings = new Buildings(world, atmo);
   buildings.plan();
-  terrain.openWells(world.basements ?? []);
+  terrain?.openWells(world.basements ?? []);
   buildings.multiDraw = r.renderer.extensions.has('WEBGL_multi_draw');
   buildings.build(r.scene);
   lightHouses(buildings.lit);
-  buildRoad(world, atmo, r.scene);
-  buildWorks(world, atmo, r.scene);
+  if (!only) buildRoad(world, atmo, r.scene), buildWorks(world, atmo, r.scene);
   void buildWells;
   const towns = world.towns?.length ? new Towns(atmo, r.scene, world.towns, buildings, async () => {}, world.buildings) : null;
   await towns?.build();
@@ -96,7 +124,7 @@ async function main() {
     cam.lookAt(v.lx, v.ly, v.lz);
     // (a building with its lid off: what is over the cut is not drawn)
     r.renderer.clippingPlanes = v.cut === undefined ? [] : [new THREE.Plane(new THREE.Vector3(0, -1, 0), v.cut)];
-    cam.fov = 75;
+    cam.fov = v.fov ?? 75;
     cam.aspect = W / H;
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld(true);
@@ -109,7 +137,7 @@ async function main() {
       towns?.update(cam.position);
       ruins?.update(cam.position);
       atmo.update();
-      terrain.update(cam);
+      terrain?.update(cam);
       if (i === 5) (r.renderer.info.autoReset = false), r.renderer.info.reset();
       r.render(1 / 60);
       await new Promise((k) => setTimeout(k, i < 3 ? 250 : 20));

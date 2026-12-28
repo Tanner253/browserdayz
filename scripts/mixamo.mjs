@@ -34,7 +34,7 @@ export function rigOf(doc, prefix = '') {
  * @param prefix what stands before every joint's name in the file (see ours)
  * @param onTheSpot a run: whatever way it drifts over its length is taken out, so it loops where it stands
  */
-export function runOf(cop, prefix = '', onTheSpot = true) {
+export function runOf(cop, prefix = '', onTheSpot = true, loop = false) {
   const rig = rigOf(cop, prefix);
   const { joints, bind, parent } = rig;
   const n = joints.length;
@@ -100,8 +100,33 @@ export function runOf(cop, prefix = '', onTheSpot = true) {
     const a = Array.from(v.subarray(k * size, k * size + size)), b = Array.from(v.subarray((k + 1) * size, (k + 1) * size + size));
     return size === 4 ? new THREE.Quaternion(...a).slerp(new THREE.Quaternion(...b), u) : new THREE.Vector3(...a).lerp(new THREE.Vector3(...b), u);
   };
-  const frames = Math.round(dur * FPS);
   const hips = rig.name.indexOf('pelvis');
+  // (`loop`: a file of one round of a loop whose keys begin a frame in, as Meshy's all do. Read from nothing, it stood
+  // still for that frame and leapt the next, once in every stride of every walk and run. Its last key is in some the
+  // first again and in some the one before it: how much of a frame lies between the two is read from how far apart
+  // they are, against how fast the keys beside them go)
+  let from = 0, last = Infinity, along = null, open = 0;
+  if (loop) {
+    let gap = 0, beside = 0;
+    from = Infinity;
+    last = 0;
+    for (const [key, { t, v }] of tracks) {
+      from = Math.min(from, t[0]);
+      last = Math.max(last, t[t.length - 1]);
+      if (!key.endsWith(':rotation') || t.length < 4) continue;
+      const q = (i) => new THREE.Quaternion(...v.subarray(i * 4, i * 4 + 4)), n = t.length;
+      gap += q(n - 1).angleTo(q(0));
+      beside += (q(n - 2).angleTo(q(n - 1)) + q(0).angleTo(q(1))) / 2;
+    }
+    const u = gap / Math.max(1e-6, beside);
+    // (how many frames' worth its end is from its beginning: past one, it does not come round, see mocap-pose.mjs close)
+    open = u;
+    dur = last - from + (u < 0.15 || u > 1.5 ? 0 : Math.min(1, u)) / FPS;
+    // (and the hips go on across it as far as the round has taken them; one drawn on the spot comes back to where it began)
+    const tr = tracks.get(`${hips}:translation`), a = new THREE.Vector3(...tr.v.subarray(0, 3)), b = new THREE.Vector3(...tr.v.subarray(tr.v.length - 3)), went = b.clone().sub(a);
+    along = { a: a.clone(), b, on: went.length() > 0.1 * new THREE.Vector3(...tr.v.subarray(0, 3)).length() ? went.multiplyScalar(dur / (last - from)) : went.set(0, 0, 0) };
+  }
+  const frames = Math.round(dur * FPS);
   const turned = [], moved = [], where = [];
   const _p = new THREE.Vector3(), _s = new THREE.Vector3();
   const rot = (m) => {
@@ -111,9 +136,13 @@ export function runOf(cop, prefix = '', onTheSpot = true) {
   };
   const boundQ = bind.map(rot), hipsAt = new THREE.Vector3().setFromMatrixPosition(bind[hips]);
   for (let f = 0; f <= frames; f++) {
-    const time = (f / frames) * dur;
+    const time = from + (f / frames) * dur, over = time > last + 1e-6 ? (time - last) / (from + dur - last) : 0;
     const Q = restQ.map((q, i) => (tracks.has(`${i}:rotation`) ? sample(tracks.get(`${i}:rotation`), time, 4) : q));
     const T = restT.map((p, i) => (i === hips && tracks.has(`${i}:translation`) ? sample(tracks.get(`${i}:translation`), time, 3) : p));
+    if (over) {
+      for (const i of Q.keys()) if (tracks.has(`${i}:rotation`)) Q[i].slerp(sample(tracks.get(`${i}:rotation`), from, 4), over);
+      T[hips] = along.b.clone().lerp(along.a.clone().add(along.on), over);
+    }
     const W = pose(Q, T);
     turned.push(W.map((m, i) => rot(m).multiply(boundQ[i].clone().invert())));
     moved.push(new THREE.Vector3().setFromMatrixPosition(W[hips]).sub(hipsAt));
@@ -129,7 +158,7 @@ export function runOf(cop, prefix = '', onTheSpot = true) {
     m.z -= mean.z;
   }
   // (`where`: every joint's place, frame by frame, as the file has it: what the feet do on the ground is read from it)
-  return { rig, dur, frames, turned, moved, hipsHigh: hipsAt.y, travel, where };
+  return { rig, dur, frames, open, turned, moved, hipsHigh: hipsAt.y, travel, where };
 }
 
 const ID = new THREE.Quaternion();

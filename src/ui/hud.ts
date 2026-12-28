@@ -385,6 +385,7 @@ export class HUD {
               <button class="start-out" type="button" title="Log out" aria-label="Log out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4H5v16h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b></b></button>
               <div class="sm-tag" title="Your dog tag: whoever kills you takes it"></div>
             </div>
+            <div class="sm-give"><button type="button" data-say="feedback">Give feedback</button><button type="button" data-say="support">Support the dev</button></div>
             <div class="start-queue"><div class="sq-pos"></div><div class="sq-sub"></div><button class="sq-leave" type="button">Play on your own instead</button></div>
             <div class="start-online"></div>
             <ol class="sm-loop" aria-label="How a life goes">
@@ -443,6 +444,8 @@ export class HUD {
         </div>
         <footer class="sm-foot start-links">
           <a class="sl-x" href="https://x.com/${X_HANDLE}" target="_blank" rel="noopener noreferrer">@${X_HANDLE}</a>
+          <button type="button" class="sl-x" data-say="feedback">Feedback</button>
+          <button type="button" class="sl-x" data-say="support">Support the dev</button>
           <a class="sm-back" data-back title="${BACK_WHY}"><b>Back ZONA on X</b><em>Like · Reply · Repost</em></a>
           ${ARCADE ? '' : '<a class="sl-x" href="/privacy/" target="_blank" rel="noopener">Privacy</a>'}
           <div class="sm-live"><i></i><span></span></div>
@@ -452,6 +455,11 @@ export class HUD {
     document.getElementById('ui')!.appendChild(this.root);
     // (the store, over the menu: src/ui/store/)
     this.root.querySelector('.sm-store:not(.sm-guide)')!.addEventListener('click', () => void import('./store/panel').then((m) => m.openStore()));
+    // (what a player has to say, and a tip to the dev: src/ui/feedback.ts)
+    for (const b of this.root.querySelectorAll<HTMLElement>('[data-say]')) b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      void import('./feedback').then((m) => (b.dataset.say === 'support' ? m.openSupport() : m.openFeedback()));
+    });
     // (the building and crafting guide, at any time: src/ui/guide.ts)
     this.root.querySelector('.sm-guide')!.addEventListener('click', () => this.onGuide());
     this.root.querySelector('.sm-guide-set')!.addEventListener('click', () => this.onGuide());

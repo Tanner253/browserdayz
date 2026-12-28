@@ -35,7 +35,8 @@ import { actsMethods } from './avatar/acts';
 import { sickMethods } from './avatar/sick';
 import { updateMethods } from './avatar/update';
 import { gesturesMethods } from './avatar/gestures';
-import type { Gait, Leg } from './avatar/gait';
+import type { Gait } from './avatar/gait';
+import type { Feet, Floors, Leg } from './avatar/feet';
 import type { Deeds, Deed, Stay } from './avatar/deeds';
 
 export { DEATHS, DEATH_REST, PRONE, SIT, CAR_SIT, POSE } from './avatar/pose';
@@ -107,7 +108,7 @@ export function strikeAt(u: number, hit = 0.35): number {
 }
 
 /** how much of the body is given over to it: taken up quickly at the start, handed back over the last quarter */
-export const strikeShare = (u: number) => THREE.MathUtils.smoothstep(u, 0, 0.1) * (1 - THREE.MathUtils.smoothstep(u, 0.74, 1));
+export const strikeShare = (u: number) => THREE.MathUtils.smoothstep(u, 0, 0.18) * (1 - THREE.MathUtils.smoothstep(u, 0.74, 1));
 
 /** how much of a clip laid over the body each bone takes: all of it from the chest out, less at the waist and the head, none below the waist (unless the legs are given over too) */
 export const LAID: [RegExp, number][] = [
@@ -166,6 +167,9 @@ export const RAISE = {
  * a hammer hung across the hips pointing in (the navigator's sweep, 2026-10-25). The grip on it is production's.
  */
 export const HANG = [0.32, -0.92, 0.22] as [number, number, number];
+
+/** the amounts of a body eased from rest to rest (see `toward` in avatar/update.ts) */
+export type Eased = 'danceT' | 'groundT' | 'crawlK' | 'handsT' | 'seatT' | 'fistsT' | 'crouchT' | 'airT' | 'moveT' | 'aimT' | 'limpT' | 'holdT';
 
 export interface ArmRig {
   arm: THREE.Bone;
@@ -473,7 +477,7 @@ export class Avatar {
   /** the joints a shot is judged by (see frame) */
   joints: { head?: THREE.Bone; neck?: THREE.Bone; pelvis?: THREE.Bone } = {};
   /** the feet of a body that is to be kept standing on them (the infected): its ankles as it was made, and how far it is let down just now */
-  soles: { foot: THREE.Bone; ball: THREE.Bone; /** how high its ankle is over its sole, as it was made */ high: number; /** how the foot lies, as it was made (in the body's own space) */ made: THREE.Quaternion; /** how its toes lie on the foot, as it was made */ toe: THREE.Quaternion }[] = [];
+  soles: { foot: THREE.Bone; ball: THREE.Bone; /** how high its ankle is over its sole, as it was made */ high: number; /** how far it is laid on the ground now (eased) */ down: number; /** how the foot lies, as it was made (in the body's own space) */ made: THREE.Quaternion; /** how its toes lie on the foot, as it was made */ toe: THREE.Quaternion }[] = [];
   sunk = 0;
   backing = false;
   layerMask = 1;
@@ -492,6 +496,10 @@ export class Avatar {
    * the belt and coming up from it. (They left it and found it in a single frame: half a metre in one step.)
    */
   holdT = 0;
+  /** what each of the eased amounts is on its way to (see `toward`) */
+  leads: Partial<Record<Eased, number>> = {};
+  /** how much of an infected's going is its run, eased */
+  sickK = 0;
   /** what is to be in the hands once what is in them now has been lowered */
   nextHeld: { obj: THREE.Object3D | null; grips: Grips | null; kind: 'rifle' | 'pistol' | 'auto' | 'melee' } | null = null;
   /** a one-handed weapon in the right fist */
@@ -526,6 +534,9 @@ export class Avatar {
   /** the steps on motion capture (src/game/avatar/gait.ts), and the legs they are stretched on; none for the infected, who keep their own */
   gait?: Gait;
   legs: Leg[] = [];
+  /** its feet held to the ground, and how far off it its movements have them (src/game/avatar/feet.ts) */
+  feet?: Feet;
+  floors?: Floors;
   /** the rest of a survivor's motion capture (src/game/avatar/deeds.ts); a performance done once (seconds into it), and one kept up */
   deeds?: Deeds;
   deed: { name: Deed; t: number; dur: number; legs: number; k: number; from: number; to: number } | null = null;
@@ -655,6 +666,8 @@ export interface Avatar {
   load: Methods<typeof makeMethods>['load'];
   make: Methods<typeof makeMethods>['make'];
   veil: Methods<typeof makeMethods>['veil'];
+  stand: Methods<typeof updateMethods>['stand'];
+  toward: Methods<typeof updateMethods>['toward'];
   setLook: Methods<typeof makeMethods>['setLook'];
   makeArm: Methods<typeof makeMethods>['makeArm'];
   proportion: Methods<typeof dressMethods>['proportion'];
