@@ -219,7 +219,8 @@ for (const x of uniqMods) {
   }
   // (the imports of the methods, after the file's own; and the interface and the putting back, after the class)
   const lastImport = importDecls[importDecls.length - 1].getEnd();
-  const imps = uniqMods.map((x) => `import { ${objName(x.name)} } from './${path.basename(plan.dir)}/${x.name}';`).join(eol);
+  const at = path.relative(path.dirname(fileAbs), path.resolve(root, plan.dir)).split(path.sep).join('/'), beside = at ? `./${at}/` : './'; // (the parts may be beside an index.ts)
+  const imps = uniqMods.map((x) => `import { ${objName(x.name)} } from '${beside}${x.name}';`).join(eol);
   cuts.push([lastImport, lastImport, eol + imps]);
   const after = [
     '',

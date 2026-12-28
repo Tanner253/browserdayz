@@ -134,14 +134,14 @@ export class WaterPlay {
   }
 
   /**
-   * A round going into the world at a point: over the water there it strikes the water first, and says so (true: no dust
+   * A round going into the world at a point: over the water there it strikes the water first, and says so (how high it stands: no dust
    * of the bed's is thrown up).
    */
-  struck(point: THREE.Vector3): boolean {
+  struck(point: THREE.Vector3): number | null {
     const w = this.over(point.x, point.z);
-    if (!w || point.y > w.surface - 0.004) return false;
+    if (!w || point.y > w.surface - 0.004) return null;
     this.plunge(point.x, w.surface, point.z, 0.55);
-    return true;
+    return w.surface;
   }
 
   private drip(dt: number) {

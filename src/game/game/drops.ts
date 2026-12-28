@@ -6,6 +6,7 @@ import { inMine } from '../../sim/mine';
 import * as THREE from 'three';
 import { fullIfWanted } from '../../core/leave';
 import { physics, SOLID_GROUPS } from '../../core/physics';
+import { rush } from '../../core/breathe';
 import { assets } from '../../core/assets';
 import { audio } from '../../core/audio';
 import { heightAt } from '../../world/worldgen';
@@ -368,6 +369,8 @@ export const dropsMethods = {
     if (!this.started && !this.isLoaded) {
       this.wantIn = true;
       this.hud.showStart(true, false, this.readyText);
+      // (somebody is waiting on it now: it is no longer done a few milliseconds of a frame at a time, until the way is open)
+      rush(true);
       return;
     }
     document.title = this.title;
@@ -594,8 +597,9 @@ export const dropsMethods = {
     // (its scenes are played among what stands about the world)
     void this.s.veg.rest.then(() => this.menu.load());
     // (the map's sheet printed behind the menu: printed during the loading screen it was a tenth of what the page did there,
-    // for a map nobody opens before they are in. The owner, 2026-11-08: "people click off of the game before it even loads")
-    this.map.ahead();
+    // for a map nobody opens before they are in. The owner, 2026-11-08: "people click off of the game before it even loads".
+    // And once the way in is open, which stood waiting its turn with it)
+    void this.s.veg.rest.then(() => this.map.ahead());
   },
 
   start(this: Game) {

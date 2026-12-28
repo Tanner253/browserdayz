@@ -165,22 +165,6 @@ export interface HouseJob {
   part: (p: HousePart) => void;
 }
 
-/** A box with its picture laid by the metre, the way the walls' are; the grain of boards along its longest side. */
-export function box(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, tile: number, wood = false): THREE.BufferGeometry {
-  const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), P = g.getAttribute('position'), U = g.getAttribute('uv');
-  g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-  const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, across = [dz > dy, dx > dz, dx > dy];
-  for (let i = 0; i < 24; i++) {
-    const f = i >> 3, u = f === 0 ? P.getZ(i) : P.getX(i), v = f === 1 ? P.getZ(i) : P.getY(i);
-    if (wood && across[f]) U.setXY(i, v / tile, u / tile);
-    else U.setXY(i, u / tile, v / tile);
-  }
-  return g;
-}
-
-/** several shapes as one */
-export const joined = (list: THREE.BufferGeometry[]): THREE.BufferGeometry => mergeGeometries(list.map((g) => (g.index ? g.toNonIndexed() : g)), false)!;
-
 const _m = new THREE.Matrix4();
 /** moved to a place */
 export const at = (x: number, y: number, z: number) => new THREE.Matrix4().makeTranslation(x, y, z);

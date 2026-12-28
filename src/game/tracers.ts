@@ -11,7 +11,7 @@ export interface Streak { p: THREE.Vector3; way: THREE.Vector3; size: number; gl
 /** what a round that is seen carries: how far its muzzle was from the line it is flown on, and how far out it is first seen */
 export interface Trace { off: THREE.Vector3; from: number }
 
-const EXPOSURE = 1 / 60, HOT = new THREE.Color(7.2, 2.5, 0.5);
+const EXPOSURE = 1 / 60, HOT = new THREE.Color(6.2, 3.5, 0.45);
 const _dir = new THREE.Vector3(), _head = new THREE.Vector3(), _to = new THREE.Vector3();
 
 export class Tracers {
@@ -50,8 +50,9 @@ export class Tracers {
     this.used++;
     s.p.copy(_head).addScaledVector(_dir, -long / 2);
     s.way.copy(_dir).multiplyScalar(long);
-    // (never thinner than about a pixel: less, and it comes and goes as it flies. Far off it is the fainter for it)
-    s.size = Math.max(0.022, far * 0.0013);
+    // (the card three pixels wide wherever it is, its bright middle about one: at one pixel for the card nothing was seen
+    // of it at all. Far off it is the fainter for it)
+    s.size = Math.max(0.035, far * 0.0034);
     s.glow = Math.min(1, 0.45 + 24 / (24 + far)) * Math.min(1, (flown - t.from) / 12);
   }
 

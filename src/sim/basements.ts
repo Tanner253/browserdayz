@@ -261,18 +261,19 @@ function layoutRooms(layout: Layout, W: number, sx0: number, sx1: number, foot: 
   return { rooms, links, inner: [] as Flight[] };
 }
 
-/** is (x, z) on a road, or near one */
-function roadNear(world: World, x: number, z: number, margin: number): boolean {
+/** the lengths of road that could come near a place reaching so far, for whoever then asks it of many points there */
+function roadsBy(world: World, cx: number, cz: number, reach: number): (x: number, z: number, margin: number) => boolean {
+  const near: [ax: number, az: number, dx: number, dz: number, half: number][] = [];
   for (const r of [world.road, ...(world.roads ?? [])]) {
     const p = r.points;
-    for (let i = 0; i + 5 < p.length; i += 3) {
-      const ax = p[i], az = p[i + 2], dx = p[i + 3] - ax, dz = p[i + 5] - az;
-      if (Math.abs(ax - x) > 40 || Math.abs(az - z) > 40) continue;
-      const t = clamp01(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1));
-      if (Math.hypot(x - ax - dx * t, z - az - dz * t) < r.width / 2 + margin) return true;
-    }
+    for (let i = 0; i + 5 < p.length; i += 3)
+      if (Math.abs(p[i] - cx) <= 41 + reach && Math.abs(p[i + 2] - cz) <= 41 + reach) near.push([p[i], p[i + 2], p[i + 3] - p[i], p[i + 5] - p[i + 2], r.width / 2]);
   }
-  return false;
+  return (x, z, margin) => near.some(([ax, az, dx, dz, half]) => {
+    if (Math.abs(ax - x) > 40 || Math.abs(az - z) > 40) return false;
+    const t = clamp01(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1));
+    return Math.hypot(x - ax - dx * t, z - az - dz * t) < half + margin;
+  });
 }
 
 /** One house's basement of a layout, its steps down the side `mx` (1: +x) of it; null if the ground there will not have it. */
@@ -438,23 +439,27 @@ function furnish(b: Basement, dice: RNG) {
 function clearWell(world: World, b: Basement): boolean {
   const pts: [number, number][] = [];
   for (let x = b.well.x0 - 0.4; x <= b.well.x1 + 0.4 + 1e-6; x += 0.35) for (let z = b.well.z0 - 0.4; z <= b.well.z1 + 0.6 + 1e-6; z += 0.35) pts.push(frameToWorld(b, x, z));
+  // (only what could reach this place is asked of each of its points: asked of the whole map it was a tenth of the start)
+  const [cx, cz] = frameToWorld(b, (b.well.x0 + b.well.x1) / 2, (b.well.z0 + b.well.z1) / 2), reach = Math.hypot(b.well.x1 - b.well.x0, b.well.z1 - b.well.z0) / 2 + 1.2;
+  const onRoad = roadsBy(world, cx, cz, reach), close = world.buildings.filter((o) => {
+    const [w, d] = BUILDING_FOOTPRINT[o.type], far = reach + Math.hypot(w, d) / 2 + 1;
+    return o.id !== b.plot && (o.x - cx) ** 2 + (o.z - cz) ** 2 < far * far;
+  });
   for (const [x, z] of pts) {
-    if (roadNear(world, x, z, 0.4)) return false;
-    for (const o of world.buildings) {
-      if (o.id === b.plot) continue;
+    if (onRoad(x, z, 0.4)) return false;
+    for (const o of close) {
       const [w, d] = BUILDING_FOOTPRINT[o.type], [lx, lz] = worldToFrame(o, x, z);
       if (Math.abs(lx) < w / 2 + 0.6 && Math.abs(lz) < d / 2 + 0.6) return false;
     }
   }
-  const [cx, cz] = frameToWorld(b, (b.well.x0 + b.well.x1) / 2, (b.well.z0 + b.well.z1) / 2), reach = Math.hypot(b.well.x1 - b.well.x0, b.well.z1 - b.well.z0) / 2 + 1.2;
   // (what stands out of doors: a house's own furniture, stood against the inside of the wall the steps run down, is no hindrance)
   const indoors = (x: number, z: number) =>
     world.buildings.some((o) => {
       const [w, d] = BUILDING_FOOTPRINT[o.type], [lx, lz] = worldToFrame(o, x, z);
       return Math.abs(lx) < w / 2 && Math.abs(lz) < d / 2;
     });
-  for (const q of world.props) if (Math.hypot(q.x - cx, q.z - cz) < reach && pts.some(([x, z]) => Math.hypot(q.x - x, q.z - z) < 0.9) && !indoors(q.x, q.z)) return false;
-  for (const t of world.trees) if (Math.hypot(t.x - cx, t.z - cz) < reach + 1 && pts.some(([x, z]) => Math.hypot(t.x - x, t.z - z) < 1.3)) return false;
+  for (const q of world.props) if (Math.abs(q.x - cx) < reach && Math.hypot(q.x - cx, q.z - cz) < reach && pts.some(([x, z]) => Math.hypot(q.x - x, q.z - z) < 0.9) && !indoors(q.x, q.z)) return false;
+  for (const t of world.trees) if (Math.abs(t.x - cx) < reach + 1 && Math.hypot(t.x - cx, t.z - cz) < reach + 1 && pts.some(([x, z]) => Math.hypot(t.x - x, t.z - z) < 1.3)) return false;
   return true;
 }
 

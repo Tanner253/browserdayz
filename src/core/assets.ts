@@ -240,6 +240,38 @@ const sharpPictures = {
 };
 
 /**
+ * A model's pictures read out of its file where they lie. The loader's own way is: copy a picture's bytes out of the
+ * file, wrap the copy as a file of its own (a second copy), give that an address, and fetch the address (a third, and a
+ * trip through the browser's network code, which holds the page while it is had). For a model of fifteen megabytes that
+ * was 25 to 45 ms in one go, on the page's own thread. The packed ones go to their own unpacker's worker as they are.
+ */
+function fromWhereTheyLie(parser: unknown, unpack: (file: Blob) => Promise<ImageBitmap>) {
+  const p = parser as SharpParser, itsOwn = p.loadImageSource.bind(p);
+  p.loadImageSource = (index, loader) => {
+    const def = p.json.images?.[index];
+    const view = def?.bufferView !== undefined ? p.json.bufferViews?.[def.bufferView] : undefined;
+    // (bytes that are packed some way of their own are left to the loader, which knows how)
+    if (!def || !view || view.extensions) return itsOwn(index, loader);
+    const had = p.sourceCache[index];
+    if (had !== undefined) return had.then((t) => t.clone());
+    const made = p.getDependency('buffer', view.buffer).then(async (bin) => {
+      const from = view.byteOffset ?? 0;
+      let t: THREE.Texture;
+      if (loader instanceof KTX2Loader) t = await new Promise<THREE.Texture>((done, not) => loader.parse(bin.slice(from, from + view.byteLength), done, not));
+      else {
+        t = new THREE.Texture(await unpack(new Blob([new Uint8Array(bin, from, view.byteLength)], { type: def.mimeType })));
+        t.needsUpdate = true;
+      }
+      if (def.extras && typeof def.extras === 'object') Object.assign(t.userData, def.extras);
+      t.userData.mimeType = def.mimeType;
+      return t;
+    });
+    p.sourceCache[index] = made;
+    return made;
+  };
+}
+
+/**
  * The world's own pictures (its ground, walls, bark, leaves) unpacked as they arrive, not as they are first drawn
  * (2026-10-12). They came as image elements, and an image element is unpacked by the browser at the moment it is
  * first put on the graphics card, on the page's own thread: 15 to 45 ms for each, three to a surface, so the first
@@ -374,37 +406,17 @@ export class Assets {
 
   constructor() {
     this.gltf.setMeshoptDecoder(MeshoptDecoder);
+    // (every model of the start came the long way round, a thousand pictures of them: 2.2 s of the page's thread, 2026-12-27)
+    if (UNPACK_AHEAD) this.gltf.register((parser) => (fromWhereTheyLie(parser, (file) => createImageBitmap(file, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })), { name: 'ZONA_pictures' }));
     this.paint.setMeshoptDecoder(MeshoptDecoder);
     this.paint.register((parser) => {
       // (on a phone the pictures are made smaller as they are read, which is its own asking: left as it was)
       if (TOUCH) return { name: 'ZONA_sharp_pictures' };
-      const p = parser as unknown as SharpParser;
-      p.textureLoader = sharpPictures;
-      // The loader's own way to a picture inside a model's file is: copy its bytes out of the file, wrap the copy
-      // as a file of its own (a second copy), give that an address, and fetch the address (a third, and a trip
-      // through the browser's network code). For a model of fifteen megabytes that was 25 to 45 ms in one go, on
-      // the page's own thread. Here the bytes are wrapped where they lie, once, a picture to a frame's spare time.
-      const itsOwn = p.loadImageSource.bind(p);
-      p.loadImageSource = (index, loader) => {
-        const def = p.json.images?.[index];
-        const view = def?.bufferView !== undefined ? p.json.bufferViews?.[def.bufferView] : undefined;
-        // (bytes that are packed some way of their own are left to the loader, which knows how)
-        if (!def || !view || view.extensions) return itsOwn(index, loader);
-        const had = p.sourceCache[index];
-        if (had !== undefined) return had.then((t) => t.clone());
-        const made = p.getDependency('buffer', view.buffer).then(async (bin) => {
-          await breathe();
-          const file = new Blob([new Uint8Array(bin, view.byteOffset ?? 0, view.byteLength)], { type: def.mimeType });
-          const picture = (await plainPicture(file)) ? await createImageBitmap(file) : await createImageBitmap(file, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-          const t = new THREE.Texture(picture);
-          t.needsUpdate = true;
-          if (def.extras && typeof def.extras === 'object') Object.assign(t.userData, def.extras);
-          t.userData.mimeType = def.mimeType;
-          return t;
-        });
-        p.sourceCache[index] = made;
-        return made;
-      };
+      (parser as unknown as SharpParser).textureLoader = sharpPictures;
+      fromWhereTheyLie(parser, async (file) => {
+        await breathe();
+        return (await plainPicture(file)) ? createImageBitmap(file) : createImageBitmap(file, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+      });
       return { name: 'ZONA_sharp_pictures' };
     });
     this.paint.register(() => ({ name: 'ZONA_paint_only', loadMesh: () => Promise.resolve(new THREE.Group()), loadAnimation: () => Promise.resolve(new THREE.AnimationClip('', 0, [])) }) as never);

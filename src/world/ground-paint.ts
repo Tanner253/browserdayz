@@ -568,11 +568,13 @@ float iceGlint = 0.0, snowCover = 0.0;
       // A single unstretched scan keeps the crust granular in the scoured patches.
       vec4 sn = textureGrad(tSnow, vTerrainPos.xz * SNOW_TILE + macro2.rg * 0.16, dPx * SNOW_TILE, dPy * SNOW_TILE);
       frostGrain = (sn.b - 0.5) * close;
-      snow *= 1.0 + (0.32 + 0.26 * scourNose) * frostGrain;
-      hollow += close * clamp((0.55 - sn.a) * 3.2 - frostGrain, 0.0, 0.38);
+      snow *= 1.0 + (0.32 + 0.26 * scourNose) * max(frostGrain, -0.12);
+      // (the scan's own few splits come round every two metres: they are left as faint as the crust about them)
+      float whole = smoothstep(0.40, 0.60, sn.a);
+      hollow += close * clamp((0.55 - sn.a) * 3.2 - frostGrain, 0.0, 0.07);
       // Both slopes of snow_02 centre at 148/255. Remove that tilt before limiting the deepest cuts.
       vec2 crystal = (sn.rg - 0.58) * vec2(2.0, -2.0);
-      snowLean.xz = crystal * (close * 0.82 * inversesqrt(1.0 + 17.0 * dot(crystal, crystal)));
+      snowLean.xz = crystal * (close * mix(0.16, 0.82, whole) * inversesqrt(1.0 + 17.0 * dot(crystal, crystal)));
       // A few exposed facets flash as the eye moves. Only direct light sees this term.
       vec3 eye = (cameraPosition - vTerrainPos) / max(camDist, 0.01);
       float flash = abs(dot(crystal, vec2(2.7, 4.1)) + dot(eye.xz, vec2(0.73, -0.59)));
