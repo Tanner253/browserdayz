@@ -10,6 +10,7 @@ import type { World } from './types';
 import { catmullRom, heightAt } from './ground';
 import { generateWorld } from './generate';
 import { inZona } from '../zona';
+import { RUDNIK_FOOTPRINT, type RudnikType } from '../../sim/rudnogorsk-sizes';
 
 /**
  * The world made without the mountain road and the fort's place (the tenth step, below): the ground as every step
@@ -379,6 +380,8 @@ export type BuildingType = 'house_small' | 'house_brick' | 'barn' | 'shed' | 'ca
   | 'boathouse' | 'smokehouse'
   // (the flooded hamlet's: a log house the water stands in, the barn sunk waist-deep: src/world/mokroye-plans.ts)
   | 'izba_wet' | 'barn_sunk'
+  // (the mining town's: src/world/rudnik/)
+  | RudnikType
   // (the city on the lake's own: src/world/priozerny/)
   | CityType;
 
@@ -435,6 +438,7 @@ export const BUILDING_FOOTPRINT: Record<BuildingType, [number, number]> = {
   works_hall: [36, 15],
   works_office: [18, 12],
   zavod_flats: [24, 9],
+  ...RUDNIK_FOOTPRINT,
   ...(CITY_SIZE as Record<CityType, readonly [number, number]> as Record<CityType, [number, number]>),
 };
 

@@ -333,7 +333,7 @@ const WALL = /* glsl */ `
       c = mix(c, vec3(0.285, 0.28, 0.215), (0.35 + 0.65 * wet) * (1.0 - 0.7 * iron) * lichen * ledge * 0.46);
       c *= 1.0 + dry * 0.21;
     }
-    float dust = (0.10 + 0.36 * dry) * ledge * (0.49 + fleck + pit * 0.54);
+    float dust = (0.10 + 0.36 * dry * (roof > 0.0 && roof < 0.9 ? 0.3 : 1.0)) * ledge * (0.49 + fleck + pit * 0.54);
     dust += splash * (0.37 + 0.26 * dry) + dry * foot * 0.22;
     dust = min(dust, 0.83);
     c = mix(c, earth * (0.76 + 0.49 * stain.b + grit * 0.45), dust);
@@ -474,18 +474,20 @@ export function weatherWall(key: MatKey, surface: Surface): Wear {
   const silver = key === 'brick_bared' ? -2 : key.startsWith('paint_') ? -1 : key === 'trim' ? 1 : key === 'planks' ? 0.57 : wood && !floor ? 0.24 : 0;
   const ao = key === 'roof_slate' ? 0.64 : key === 'roof_iron' ? 0.79 : key === 'brick_red' || key === 'brick_bared' ? 0.85 : 0.93;
   return weather('wall', new Vector4(porosity, painted ? 1 : block ? 0.37 : 0.14, oxide, block || wood ? 1 : metal ? 0.46 : 0.84),
-    new Vector4(silver, +roof, key === 'floor_concrete' || key === 'floor_garage' ? 2 : +floor, ao), rowsOf(key));
+    // (a roof the wind sweeps, 0.6: the mining town's, on its rim)
+    new Vector4(silver, /^roof_(tar|tin|sage|shifer)$/.test(key) ? 0.6 : +roof, key === 'floor_concrete' || key === 'floor_garage' ? 2 : +floor, ao), rowsOf(key));
 }
 // (measured on the pictures: the dark lines between the boards, the light ones between the courses)
 const rowsOf = (key: MatKey) =>
   key.startsWith('planks_') ? new Vector4(13, 0.508) : key === 'planks' ? new Vector4(9, 0.46, 1) : key === 'boards_blue' ? new Vector4(6, 0.66)
   : key === 'brick_red' || key === 'brick_bared' ? new Vector4(14, 0.1, 0, 1) : undefined;
 
+// (`trodden`: boards walked on, which keep no more dust than my roofs of felt do)
 export function weatherShell(name: string): Wear {
   const roof = /roof|tile|slate/i.test(name), wood = /wood|plank|timber|door/i.test(name);
   const steel = /metal|iron|steel|tin_/i.test(name);
   return weather('wall', new Vector4(steel ? 0.27 : 0.84, 0.5, steel ? 0.64 : 0, 0.72),
-    new Vector4(wood ? 0.38 : 0, +roof, 0, 0.9));
+    new Vector4(wood ? 0.38 : 0, /trodden/i.test(name) ? 0.6 : +roof, 0, 0.9));
 }
 
 // Props use oxidation, chalking, drum profile and shelter.

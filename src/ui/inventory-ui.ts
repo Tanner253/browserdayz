@@ -30,11 +30,12 @@ import { combinePiles, goesWith, gridWeight, pileGrids, sortAll, sortGrid, would
 import { BAG_FOR, bagFor, setBagFor, typable, wants } from './inv-types';
 import { LOAD, breathOf, heavy, paceOf } from '../sim/load';
 import { actIcon } from './act-icons';
-import { lookOf, type ItemId, type Look } from '../../api/_lib/shop-items';
+import { type ItemId, type Look } from '../../api/_lib/shop-items';
 
 /** a finish's name, as the menu says it */
 const LOOK_NAME: Partial<Record<Look, string>> = { carbon: 'carbon fibre', nightcamo: 'night camo' };
 import { kindIcon, kindView, setKindView } from './kind-icons';
+import { ownPicture, type OwnPicture } from './own-picture';
 import { searchMatch, searchTerms } from './inv-search';
 import { TAKE_GROUPS, fitsGuns, inTakeGroup, type TakeGroup } from './inv-take';
 import { KEY, does, kindOf, rows, type Action, type Deed, type Row, type Stat } from './inv-card';
@@ -109,8 +110,8 @@ export interface InvActions {
   finishFor(item: ItemInstance): { id: ItemId; look: Look | null; form: string | null }[];
   /** that finish put on it for good, by the server (server/plates.ts) */
   applyFinish(item: ItemInstance, f: ItemId): void;
-  /** a plated gun's picture drawn, once, from its model with the finish on: put in `icons` as `<id>|<finish>` */
-  plateIcon(id: string, f: Look): void;
+  /** a gun's own picture drawn, once, from its model as it is fitted out and finished: put in `icons` as `<id>|<look>` */
+  drawOwn(id: string, own: OwnPicture): void;
   /** everything on this player's own body, open, back onto them as it was worn and carried (src/game/game/reclaim.ts) */
   reclaim(): void;
   /** whether two carried things dragged onto each other go into a hand recipe (src/game/crafting.ts) */
@@ -1994,13 +1995,13 @@ export class InventoryUI {
     return box;
   }
 
-  /** a thing's picture: a plated gun's own, gold or nickel, once it has been drawn (until then, the plain one) */
+  /** a thing's picture: a gun's own, with what is on it, once it has been drawn (until then, the plain one) */
   private iconOf(it: ItemInstance): string {
-    const f = lookOf(it.finish);
-    if (f) {
-      const own = this.icons[`${it.id}|${f}`];
-      if (own) return own;
-      this.actions.plateIcon(it.id, f);
+    const own = ownPicture(it);
+    if (own) {
+      const pic = this.icons[`${it.id}|${own.look}`];
+      if (pic) return pic;
+      this.actions.drawOwn(it.id, own);
     }
     return this.icons[it.id] ?? '';
   }

@@ -12,7 +12,7 @@ import { physics } from '../core/physics';
 import { Renderer } from '../core/renderer';
 import { extractParts, groundParts, joinByPaint } from '../core/gltf-utils';
 import { Atmosphere } from '../world/atmosphere';
-import { Buildings, CONTAINER, paintBlue } from '../world/buildings';
+import { Buildings, CONTAINER, containerShell, paintBlue } from '../world/buildings';
 import { lightHouses } from '../world/room-light';
 import { foliagePatch } from '../world/foliage';
 import { loadWorld } from '../world/load-world';
@@ -97,7 +97,7 @@ async function main() {
       try {
         if (!paints.has(kind)) {
           const model = await assets.model(id), child = kind.includes('#') ? model.children[+kind.split('#')[1] % model.children.length].name : null;
-          const parts = extractParts(model, child === null ? undefined : (n) => n === child);
+          const parts = extractParts(model, child === null ? (id === CONTAINER.id ? containerShell : undefined) : (n) => n === child);
           if (kind === CONTAINER.blue) for (const p of parts) paintBlue(p.geometry);
           groundParts(parts);
           // (seated in the ground as the game seats it: see Vegetation)

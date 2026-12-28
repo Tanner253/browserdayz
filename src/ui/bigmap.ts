@@ -36,6 +36,7 @@ import { RECYCLER_MARK, STALLS, STALL_MARK } from '../sim/camp';
 import { peopleMethods } from './bigmap/people';
 import { sheetMethods } from './bigmap/sheet';
 import { drawMethods } from './bigmap/draw';
+import { RUDNIK_CALLED } from '../sim/rudnogorsk-sizes';
 
 type Pt = { x: number; z: number };
 /** what stands about the world now, as the corner map is told it */
@@ -91,7 +92,7 @@ const CALLED: Record<string, string> = {
   // (the new towns', 2026-10-16)
   cathedral: 'Cathedral', cathedral_arm: 'Cathedral', cathedral_apse: 'Cathedral', belfry: 'Belfry', cells: "Monks' cells", refectory: 'Refectory', abbot: "Abbot's house",
   tavern: 'Tavern', merchant: "Merchant's house", smithy: 'Smithy', izba: 'Log house', izba_two: 'Two-floor log house', izba_wet: 'Flooded log house', chapel: 'Chapel', sawmill: 'Sawmill',
-  works_hall: 'Works hall', works_office: 'Works office', zavod_flats: "Workers' flats", boathouse: 'Boathouse', smokehouse: 'Smokehouse', barn_sunk: 'Sunken barn',
+  works_hall: 'Works hall', works_office: 'Works office', zavod_flats: "Workers' flats", boathouse: 'Boathouse', smokehouse: 'Smokehouse', barn_sunk: 'Sunken barn', ...RUDNIK_CALLED,
 };
 /** the kinds of thing kept in a place, by what the place is said to be used for (what is not here says where a place is, not what is in it) */
 const KIND: Record<string, string> = { Village: 'Residential', Town: 'Residential', Farm: 'Farm', Industrial: 'Industrial', Military: 'Military', Hunting: 'Hunting', Medic: 'Medical', Hospital: 'Medical', Police: 'Police', Shop: 'Food and supplies', Bunker: 'Military' };

@@ -18,6 +18,7 @@ import os from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
 import WebSocket from 'ws';
+import { takeCard } from './card-lock.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const OUT = path.join(ROOT, 'public', 'assets', 'icons');
@@ -29,6 +30,8 @@ const CHROME = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Pro
 if (!CHROME) throw new Error('no Chrome or Edge found');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// (in turn with the other headless runs, as they are)
+await takeCard('icons');
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'zona-icons-'));
 const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, '--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--mute-audio', '--window-size=480,270', 'about:blank'], { stdio: 'ignore' });
 const quit = () => { try { chrome.kill(); } catch { /* gone */ } };

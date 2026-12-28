@@ -37,6 +37,8 @@ import { infectedMoves } from '../game/infected-moves';
 import { infectedLook, sizeOf } from '../game/infected-look';
 import { PlayerInventory } from '../sim/inventory';
 import { ITEMS, makeItem } from '../sim/items';
+import { closeOn, type Wish } from './fp-close';
+import type { HoldSide } from '../game/fp-hold';
 
 const Q = new URLSearchParams(location.search);
 const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -239,6 +241,17 @@ const B = {
     return at ? (new THREE.Vector3().setFromMatrixPosition((at as THREE.Object3D).matrixWorld).toArray() as [number, number, number]) : null;
   },
   /** a gun or a thing to hit with given to the `i`th body, or taken from it, as the game gives it (Game.makeHeld) */
+  /** a hand of ours closed on the gun that is held (./fp-close.ts): put on it at once, and its figures for FP_HOLDS given back */
+  close(side: HoldSide, wish: Wish, without: string[] = []) {
+    const m = (weapons as unknown as { current: { rig?: import('../game/rig').WeaponRig; pieces?: Map<string, THREE.Object3D>; shown?: [THREE.Object3D, string][] } }).current;
+    const ours = m?.rig?.ours, on = m?.pieces?.get(wish.on ?? 'base') ?? m?.rig?.filed(wish.on ?? 'base'), plan = ours?.planOf(side);
+    if (!m.rig || !ours || !on || !plan) return null;
+    m.rig.rest();
+    m.rig.root.updateWorldMatrix(true, true);
+    const h = closeOn(plan, m.pieces?.size ? [...m.pieces].filter(([k]) => !without.includes(k)).map(([, o]) => o).concat((m.shown ?? []).filter(([o]) => o.visible).map(([o]) => o)) : [m.rig.root], on, wish);
+    ours.hold(side, on, h);
+    return h;
+  },
   arm(i: number, id: string, mods: string[] = []) {
     const obj = id ? weapons.worldModel(id, mods) : null, grips = id ? weapons.gripsOf(id, mods) : null, w = ITEMS[id]?.weapon;
     bodies[i]?.setHeld(obj, grips, !id ? 'rifle' : w ? (w.akimbo ? 'pistol' : w.kind) : 'melee');

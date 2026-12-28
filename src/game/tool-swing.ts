@@ -64,7 +64,96 @@ const HEAVE_BACK: Blow = [
   { at: 0.36, p: [0.1, -0.12, -0.43], tip: [-0.16, 0.3, -0.94], edge: [0.9, -0.35, -0.25] },
   { at: 0.55, p: [0.07, -0.13, -0.42], tip: [0.5, 0.22, -0.84], edge: [0.8, -0.35, 0.45] },
 ];
-export const BLOWS = { one: [CHOP, ACROSS], close: [SWING, SWING_BACK], wide: [HEAVE, HEAVE_BACK] };
+/** a short blade in the fist, its point ahead: a cut across, the cut back, and a thrust */
+const CUT: Blow = [
+  { at: 0.2, p: [0.21, -0.03, -0.4], tip: [0.55, 0.62, -0.55], edge: [-0.6, -0.3, -0.75] },
+  { at: 0.36, p: [0.04, -0.06, -0.52], tip: [-0.12, 0.34, -0.93], edge: [-0.95, -0.25, 0] },
+  { at: 0.55, p: [-0.12, -0.1, -0.46], tip: [-0.84, 0.16, -0.5], edge: [-0.5, -0.3, 0.8] },
+];
+const CUT_BACK: Blow = [
+  { at: 0.21, p: [-0.06, -0.06, -0.41], tip: [-0.72, 0.6, -0.35], edge: [0.5, -0.2, -0.85] },
+  { at: 0.36, p: [0.05, -0.06, -0.52], tip: [0, 0.34, -0.94], edge: [0.96, -0.2, 0] },
+  { at: 0.55, p: [0.19, -0.1, -0.47], tip: [0.78, 0.2, -0.6], edge: [0.55, -0.2, 0.8] },
+];
+const THRUST: Blow = [
+  { at: 0.2, p: [0.17, -0.09, -0.35], tip: [-0.05, 0.32, -0.94], edge: [0, -0.95, -0.3] },
+  { at: 0.36, p: [0.05, -0.06, -0.62], tip: [-0.07, 0.14, -0.99], edge: [0, -0.99, -0.1] },
+  { at: 0.52, p: [0.06, -0.07, -0.58], tip: [-0.07, 0.15, -0.98], edge: [0, -0.99, -0.1] },
+];
+/** and under the fist, a karambit's: the claw drawn across, back, and hooked down and in (`tip` is the ring, over the thumb) */
+const CLAW: Blow = [
+  { at: 0.2, p: [0.2, 0.01, -0.4], tip: [0.5, 0.84, -0.1], edge: [-0.6, 0.1, -0.8] },
+  { at: 0.36, p: [0.03, -0.03, -0.5], tip: [0.05, 0.88, -0.45], edge: [-0.95, -0.1, -0.25] },
+  { at: 0.55, p: [-0.12, -0.08, -0.45], tip: [-0.35, 0.82, -0.42], edge: [-0.75, -0.1, 0.6] },
+];
+const CLAW_BACK: Blow = [
+  { at: 0.21, p: [-0.05, -0.03, -0.41], tip: [-0.35, 0.88, -0.3], edge: [0.6, 0, -0.8] },
+  { at: 0.36, p: [0.05, -0.04, -0.51], tip: [0.05, 0.88, -0.45], edge: [0.9, -0.1, -0.4] },
+  { at: 0.55, p: [0.19, -0.08, -0.46], tip: [0.45, 0.8, -0.4], edge: [0.8, -0.1, 0.55] },
+];
+const HOOK: Blow = [
+  { at: 0.2, p: [0.17, 0.05, -0.4], tip: [0.2, 0.75, 0.6], edge: [-0.2, 0.45, -0.85] },
+  { at: 0.36, p: [0.05, -0.02, -0.53], tip: [0.05, 0.95, -0.3], edge: [-0.2, -0.3, -0.93] },
+  { at: 0.55, p: [0.02, -0.12, -0.48], tip: [0, 0.7, -0.72], edge: [-0.15, -0.75, -0.6] },
+];
+/** a rod's cast: up and back over the right shoulder, sent forward, stopped high (the line is let go as it comes through) */
+const CAST: Blow = [
+  { at: 0.4, p: [0.17, -0.01, -0.4], tip: [0.16, 0.93, 0.32], edge: [-0.1, -0.35, -0.9] },
+  { at: 0.6, p: [0.09, -0.07, -0.5], tip: [-0.08, 0.5, -0.86], edge: [-0.05, -0.85, -0.5] },
+  { at: 0.8, p: [0.1, -0.1, -0.49], tip: [-0.1, 0.42, -0.9], edge: [-0.06, -0.9, -0.42] },
+];
+/**
+ * Digging, a stroke at a time (the eye is on the ground at one's feet): driven in at 0.3, borne down on, and lifted out at
+ * 0.7 with what it has loosened, turned off to the left. (A spade was swung at the ground as an axe is at a tree.) A blade
+ * goes in point first, is worked round in the hole and pulled up.
+ */
+export const DIG: Record<'spade' | 'blade', Blow> = {
+  spade: [
+    { at: 0.17, p: [0.16, -0.1, -0.33], tip: [-0.24, 0.02, -0.97], edge: [-0.1, -0.98, -0.1] },
+    { at: 0.3, p: [0.11, -0.13, -0.47], tip: [-0.16, -0.12, -0.98], edge: [-0.1, -0.98, 0.1] },
+    { at: 0.5, p: [0.14, -0.23, -0.4], tip: [-0.18, 0.13, -0.97], edge: [-0.12, -0.98, -0.12] },
+    { at: 0.74, p: [0.1, -0.13, -0.39], tip: [-0.6, 0.2, -0.77], edge: [-0.65, -0.72, 0.1] },
+  ],
+  blade: [
+    { at: 0.17, p: [0.14, -0.03, -0.38], tip: [-0.12, 0.12, -0.98], edge: [-0.1, -0.98, -0.1] },
+    { at: 0.3, p: [0.06, -0.08, -0.55], tip: [-0.08, -0.22, -0.97], edge: [-0.1, -0.96, 0.2] },
+    { at: 0.5, p: [0.08, -0.12, -0.53], tip: [-0.34, 0.02, -0.94], edge: [-0.8, -0.6, 0.2] },
+    { at: 0.74, p: [0.07, -0.08, -0.45], tip: [0.12, 0.2, -0.97], edge: [0.6, -0.78, 0] },
+  ],
+};
+/**
+ * The hand after a grenade has left it, added to where it held it: out over the top to the end of the arm, the wrist
+ * snapping down after it, then falling on across the body. [share of it, right, up, back, pitch, yaw, roll]
+ */
+export const LET_GO = 0.52;
+const _dq = new THREE.Quaternion(), _de = new THREE.Euler();
+const AFTER = [
+  [0, 0, 0, 0, 0, 0, 0], [0.16, -0.05, 0.05, -0.15, -0.25, 0.1, 0.35], [0.36, -0.13, 0.01, -0.22, -0.6, 0.25, 0.8],
+  [0.66, -0.25, -0.15, -0.14, -0.85, 0.5, 1.05], [1, -0.34, -0.5, 0, -1, 0.7, 1.15],
+];
+export function afterThrow(k: number, p: THREE.Vector3, r: THREE.Euler) {
+  let i = 0;
+  while (i < AFTER.length - 2 && k > AFTER[i + 1][0]) i++;
+  const a = AFTER[i], b = AFTER[i + 1], before = AFTER[Math.max(0, i - 1)], next = AFTER[Math.min(AFTER.length - 1, i + 2)];
+  const span = b[0] - a[0], t = THREE.MathUtils.clamp((k - a[0]) / span, 0, 1), t2 = t * t, t3 = t2 * t;
+  // (a curve through them whose pace is the same on both sides of each: no corner where one ends)
+  const on = (c: number) => {
+    const out = i === 0 ? ((b[c] - a[c]) / span) * 1.5 : (b[c] - before[c]) / (b[0] - before[0]), into = i === AFTER.length - 2 ? 0 : (next[c] - a[c]) / (next[0] - a[0]);
+    return (2 * t3 - 3 * t2 + 1) * a[c] + (t3 - 2 * t2 + t) * span * out + (3 * t2 - 2 * t3) * b[c] + (t3 - t2) * span * into;
+  };
+  p.set(p.x + on(1), p.y + on(2), p.z + on(3));
+  // (turned about the eye's own ways, whichever way round the thing was held: a stick's hand showed its palm, a frag's its back)
+  _q.setFromEuler(r);
+  r.setFromQuaternion(_dq.setFromEuler(_de.set(on(4), on(5), on(6))).multiply(_q));
+}
+/** the same for a knife in its own pack's hands: how far the whole of it is moved, and how turned */
+export function digAt(k: number, p: THREE.Vector3, r: THREE.Euler) {
+  const s = THREE.MathUtils.smoothstep, up = s(k, 0, 0.17) * (1 - s(k, 0.17, 0.28)), t = THREE.MathUtils.clamp((k - 0.17) / 0.13, 0, 1), into = t * t * (1 - s(k, 0.62, 0.9));
+  const work = s(k, 0.34, 0.62) * (1 - s(k, 0.68, 0.95)) * Math.sin((k - 0.34) * 24);
+  p.set(-0.05 * into, 0.05 * up - 0.02 * into, 0.05 * up - 0.17 * into);
+  r.set(0.12 * up - 0.42 * into, 0.12 * work, 0.3 * work);
+}
+export const BLOWS = { one: [CHOP, ACROSS], close: [SWING, SWING_BACK], wide: [HEAVE, HEAVE_BACK], knife: [CUT, CUT_BACK, THRUST], claw: [CLAW, CLAW_BACK, HOOK], cast: [CAST] };
 
 /** where a thing is, `k` of the way through a blow: `p` and `q` come in as it is held and go out as it is then */
 export function blowAt(blow: Blow, k: number, p: THREE.Vector3, q: THREE.Quaternion) {
@@ -79,6 +168,39 @@ export function blowAt(blow: Blow, k: number, p: THREE.Vector3, q: THREE.Quatern
   if (to) p.set(...to.p), stanceQuat(to, q);
   p.lerpVectors(p0, p, e);
   q.copy(q0.slerp(q, e));
+}
+
+/**
+ * A blow that has met something at `met` of its way: it goes no further. (Whatever it struck, the head went on through it
+ * and round, as in air.) Off stone or iron it springs back up the way it came; in wood, earth or a body it is held for a
+ * tenth of a second and pulled out; and then it is brought home from there. `p` and `q` as in `blowAt`.
+ */
+export function blowMet(blow: Blow, k: number, met: number, hard: boolean, p: THREE.Vector3, q: THREE.Quaternion) {
+  const s = THREE.MathUtils.smoothstep, u = k - met, back = hard ? 0.11 * s(u, 0, 0.1) : 0.035 * s(u, 0.12, 0.24);
+  const home = hard ? s(u, 0.08, 1 - met) : s(u, 0.16, 1 - met);
+  const p0 = _hp.copy(p), q0 = _hq.copy(q);
+  blowAt(blow, Math.max(0.2, Math.min(met, 0.36) - back), p, q);
+  // (and the shock of it, over in a twentieth of a second)
+  if (u < 0.09) p.y += 0.008 * Math.sin(u * 140) * (1 - u / 0.09);
+  p.lerp(p0, home);
+  q.slerp(q0, home);
+}
+const _hp = new THREE.Vector3(), _hq = new THREE.Quaternion();
+
+/**
+ * A long fork driven straight in, both hands on its shaft: drawn back a hand's breadth, sent forward an arm's length to
+ * arrive as the blow does (0.35), and pulled out. Every other one goes in low and is lifted. (Its pack threw it back past
+ * the eye: two empty frames, and the points in the picture again a sixth of a second after the blow had been heard.)
+ * @returns through `p` how far the whole of it is moved, and through `r` how it is turned (the eye's space)
+ */
+export function forkAt(k: number, met: number | undefined, second: boolean, p: THREE.Vector3, r: THREE.Euler) {
+  const s = THREE.MathUtils.smoothstep, back = s(k, 0, 0.19) * (1 - s(k, 0.19, 0.3));
+  const sent = THREE.MathUtils.clamp((k - 0.2) / 0.16, 0, 1), far = sent * sent * (1.4 - 0.4 * sent);
+  const home = met ? s(k, met + 0.2, 1) : s(k, 0.46, 1), out = (met ? 0.27 : 0.27 + 0.05 * s(k, 0.36, 0.46)) * far * (1 - home);
+  const lift = second ? s(k, 0.36, 0.62) * (1 - home) : 0, low = second ? s(k, 0.02, 0.2) * (1 - s(k, 0.3, 0.6)) : 0;
+  p.set(-0.12 * out + 0.03 * back, 0.1 * out - 0.03 * back - 0.05 * low + 0.03 * lift, 0.13 * back - out);
+  r.set(-0.06 * back + 0.05 * far * (1 - home) - 0.1 * low + 0.16 * lift, 0.05 * back, (second ? 0.22 : -0.16) * far * (1 - home));
+  if (met && k - met < 0.1) p.z += 0.008 * Math.sin((k - met) * 120) * (1 - (k - met) / 0.1);
 }
 
 /**

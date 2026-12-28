@@ -218,7 +218,8 @@ export interface TimedAction {
 // (27, 2026-10-18: the desert's places, see WORLD_REV 30)
 // (28, 2026-10-19: the cellars' places stand elsewhere, see PROTOCOL 51)
 // (29, 2026-10-25: Kalat's keep, the trader camp, the recyclers and wrecks: 4739 places, from 4726)
-export const LOOT_REV = 29;
+// (30, 2026-12-28: the new places, see WORLD_REV 33)
+export const LOOT_REV = 30;
 /** how far over the ridge's crest its invisible wall stands, metres: past it a helicopter flies over */
 const RIDGE_OVER = 18;
 /** the new places of the map three times over, as the map and the menu say them: what is there, the kind of mark, and its step where PLAN.tiers has none */
@@ -238,6 +239,8 @@ const WEST_PLACES: Record<string, [string, MenuSpot['kind'], Tier]> = {
   Peski: ['A hamlet by the beach where the main road leaves the coast: plank houses, a shed, and a shop with food and water on its shelves.', 'town', 1],
   Karavan: ['A roadhouse halfway from the coast to the pass: a tavern, a shop and a workshop on the main road.', 'shop', 1],
   Blokpost: ['The army\'s post on the track down to Kalat: a guard post, a barracks, a garage and a watchtower.', 'army', 2],
+  Rudnogorsk: ['A miners\' town on the canyon\'s south rim: a street of shops, a club and a canteen about its square, and houses stepping down the bank to the river on walls of stone. Food in the houses, and a truck stop up on the main road.', 'town', 2],
+  Rudnik: ['The ore mine across the canyon from its town: a headframe seen for miles, the works going down the cliff house by house, a trestle and a rope incline over the drop. Tools and ammunition. A door by the river goes in under all of it, and comes up in the headframe.', 'site', 3],
   Bereg: ['Fishermen\'s houses on the north coast, at the end of the coast track.', 'town', 1],
   Mys: ['A farmstead on the south coast, where the road round Kalat comes down to the beach.', 'town', 1],
 };
@@ -1252,7 +1255,7 @@ export class Game {
       note: (text) => this.hud.note(text, 'info'),
       finishFor: (item) => this.finishFor(item),
       applyFinish: (item, f) => this.applyFinish(item, f),
-      plateIcon: (id, f) => this.plateIcon(id, f),
+      drawOwn: (id, own) => this.drawOwn(id, own),
       reclaim: () => this.reclaimGear(),
       craftWith: (a, b) => this.craft.recipesFor(a, b).length > 0,
       craftOnto: (a, b, at) => this.craftCard.float(this.craft.recipesFor(a, b), at, [a.uid, b.uid]),
@@ -2152,6 +2155,7 @@ export interface Game {
   burnWood: Methods<typeof itemsMethods>['burnWood'];
   skinPrompt: Methods<typeof huntMethods>['skinPrompt'];
   wormPrompt: Methods<typeof huntMethods>['wormPrompt'];
+  dugUp: Methods<typeof huntMethods>['dugUp'];
   onSkin: Methods<typeof huntMethods>['onSkin'];
   reclaimGear: Methods<typeof reclaimMethods>['reclaimGear'];
   reclaimed: Methods<typeof reclaimMethods>['reclaimed'];
@@ -2209,7 +2213,7 @@ export interface Game {
   syncHeld: Methods<typeof interactMethods>['syncHeld'];
   finishFor: Methods<typeof interactMethods>['finishFor'];
   applyFinish: Methods<typeof interactMethods>['applyFinish'];
-  plateIcon: Methods<typeof interactMethods>['plateIcon'];
+  drawOwn: Methods<typeof interactMethods>['drawOwn'];
   finished: Methods<typeof interactMethods>['finished'];
   frame: Methods<typeof frameMethods>['frame'];
 }

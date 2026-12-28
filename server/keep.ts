@@ -104,6 +104,14 @@ export const KEPT = {
 
 export const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
+/** the ground of the places new on 2026-12-28: west, north, east and south of each (see REMADE) */
+const NEW_PLACES: [number, number, number, number][] = [
+  // Priozerny, on the lake
+  [-1190, -350, -890, 170],
+  // Rudnogorsk and its mine, on both rims of the canyon
+  [-2110, -640, -1860, -180],
+];
+
 /**
  * Where the ground was made again by the release that raised WORLD_REV past each number: a character kept from a world
  * of an older number is set down afresh only if they stood where some release since remade it. A number not here: all
@@ -118,6 +126,8 @@ const REMADE: Record<number, (x: number, z: number) => boolean> = {
   30: (x, z) => [...WATCHTOWERS, ...HUNTING_TOWERS].some((t) => Math.hypot(t.x - x, t.z - z) < 16) || inPokrovCourt(x, z),
   // (31 -> 32: Kalat's keep, 2026-10-25, on ground nobody stood in a wall of before)
   31: (x, z) => keepNear(x, z),
+  // (32 -> 33: the new places of 2026-12-28, each with the ground laid for it and a few steps about)
+  32: (x, z) => NEW_PLACES.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1),
 };
 /** within the keep's walls or a step off them (it reaches 24 m from its middle, found as the middle of its places for loot) */
 let keepMid: [number, number] | null | undefined;

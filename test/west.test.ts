@@ -16,8 +16,11 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import * as WG from '../src/world/worldgen';
 import { BUNKER } from '../src/sim/bunker';
 import { moundAt, townPoint, townTrees } from '../src/sim/towns';
+import { isRudnik } from '../src/sim/rudnogorsk';
+import { STREETS } from '../src/sim/priozerny-ground';
 import { HUNTING_TOWERS, WATCHTOWERS } from '../src/sim/watchtowers';
 import { hamletClear } from '../src/world/worldgen/west-towns';
+import { cityOff } from '../src/world/worldgen/priozerny';
 import { generateWorld, heightAt, slopeAt, type World } from '../src/world/worldgen';
 
 const SQ = 769, HALF = 768, CELL = 2;
@@ -294,7 +297,7 @@ const ridge = (z: number) => RL.ridgeAt(z);
 {
   const towns = world.towns!;
   // (the desert's first, since 2026-10-18: src/sim/desert.ts; and those laid later last, since 2026-10-23: LATER_TOWNS)
-  assert.deepEqual(towns.map((t) => t.town.name), ['Peski', 'Karavan', 'Blokpost', 'Bereg', 'Mys', 'Pokrov', 'Lipki', 'Zavod', 'Ozerki', 'Mokroye', 'Zastava', 'LipkiLane', 'MokroyeReeds', 'Lager', 'Kolodets', 'Aerodrom', "Kar'yer", 'Rybaki', 'Kemping', "Ust'ye", 'Nasosnaya', 'Brod', "Mel'nitsa", 'Khutor', 'Kordon', 'Gorodok', 'Stolovaya', 'Bolotnaya', 'Kupol', 'Kupol Siding', 'Old Mine', 'Old Mine East']);
+  assert.deepEqual(towns.map((t) => t.town.name), ['Peski', 'Karavan', 'Blokpost', 'Bereg', 'Mys', 'Pokrov', 'Lipki', 'Zavod', 'Ozerki', 'Mokroye', 'Zastava', 'LipkiLane', 'MokroyeReeds', 'Lager', 'Kolodets', 'Aerodrom', "Kar'yer", 'Rybaki', 'Kemping', "Ust'ye", 'Nasosnaya', 'Brod', "Mel'nitsa", 'Khutor', 'Kordon', 'Gorodok', 'Stolovaya', 'Bolotnaya', 'Kupol', 'Kupol Siding', 'Old Mine', 'Old Mine East', 'Priozerny', 'Rudnogorsk', 'Rudnik', 'Avtobaza', 'Estakada', 'Podnozhye']);
   for (const { town, padY } of towns) {
     const ids = world.buildings.filter((b) => b.id.startsWith(`${town.name.toLowerCase()}_`));
     // (the siding and the mine's two gates are stops with no roof: src/sim/outposts.ts)
@@ -304,11 +307,17 @@ const ridge = (z: number) => RL.ridgeAt(z);
     const planted = townTrees(town).map(([, lx, lz]) => townPoint(town, lx, lz));
     // (the swamp's hamlet is no pad since 2026-10-23: the swamp's bushes grow in it, but none at a house, on a boardwalk or by a thing)
     const hamlet = (town.part ?? town.name) === 'Mokroye', mok = towns.find((p) => p.town.name === 'Mokroye')!.town;
+    // (nor is the city on the lake a pad: the woods come up to its yards, but none within four metres of a wall or a street)
     // (what the way down's stops shrank to nothing stays on the list, to keep the numbers: src/world/worldgen/generate.ts)
-    const on = [...world.trees, ...world.rocks].filter((t) => { const dx = t.x - town.x, dz = t.z - town.z; return t.scale > 0.02 && Math.abs(dx * c - dz * s) < town.pad[0] && Math.abs(dx * s + dz * c) < town.pad[1] && !planted.some(([x, z]) => Math.hypot(t.x - x, t.z - z) < 0.01) && (!hamlet || !hamletClear(mok, t.x, t.z)); });
+    const on = [...world.trees, ...world.rocks].filter((t) => { const dx = t.x - town.x, dz = t.z - town.z; return t.scale > 0.02 && Math.abs(dx * c - dz * s) < town.pad[0] && Math.abs(dx * s + dz * c) < town.pad[1] && !planted.some(([x, z]) => Math.hypot(t.x - x, t.z - z) < 0.01) && (!hamlet || !hamletClear(mok, t.x, t.z)) && (town.name !== 'Priozerny' || cityOff(t.x, t.z) < 11); });
     assert.equal(on.length, 0, `${on.length} trees or rocks on ${town.name}'s pad${hamlet ? ' by its houses, walks or things' : ''}`);
     // (but in a hollow: Mokroye's barn stands sunk to the waist, as it was drawn up)
+    // (nor the mining town on the canyon and the city on the lake, which have no pad: each of its houses stands at a height of its own down the bank, and is held to the ground under it)
     for (const b of ids) {
+      if (isRudnik(town) || town.name === 'Priozerny') {
+        assert.ok(Math.abs(heightAt(world.heights, b.x, b.z) - b.floorY) < 0.3 + (b.under ?? 1.4), `${b.id}'s floor ${(heightAt(world.heights, b.x, b.z) - b.floorY).toFixed(2)} m off its ground`);
+        continue;
+      }
       const dx = b.x - town.x, dz = b.z - town.z;
       assert.ok(b.floorY >= padY + Math.min(0, moundAt(town, dx * c - dz * s, dx * s + dz * c)) - 0.5 - (b.under ?? 0), `${b.id} sunk under its town's pad`);
     }
@@ -323,7 +332,7 @@ const ridge = (z: number) => RL.ridgeAt(z);
 // --- the roads
 {
   // (the west's, all that begin west of the square's rim: the main road first; since 2026-10-18 the desert's too)
-  const fresh = world.roads.filter((r) => r.points[0] < -600), river = world.water!.rivers[0].pts;
+  const fresh = world.roads.filter((r) => r.points[0] < -600), river = world.water!.rivers[0].pts, city = new Set(world.roads.slice(-STREETS.filter((q) => !q.earth).length));
   for (const r of fresh) {
     const p = r.points;
     let steep = 0;
@@ -332,7 +341,8 @@ const ridge = (z: number) => RL.ridgeAt(z);
       if (river.some(([x, z]) => Math.hypot(x - p[i], z - p[i + 2]) < 16)) continue;
       steep = Math.max(steep, Math.abs(p[i + 1] - p[i - 2]) / Math.hypot(p[i] - p[i - 3], p[i + 2] - p[i - 1]));
     }
-    assert.ok(steep <= PLAN.road.steep + 0.02, `a new road ${steep.toFixed(3)} steep`);
+    // (a street of the city on the lake climbs from its shore to the houses above, laid on the ground as it is: at its steepest where it goes down to the water)
+    assert.ok(steep <= PLAN.road.steep + (city.has(r) ? 0.1 : 0.02), `a new road ${steep.toFixed(3)} steep`);
     // (every point, but where it goes down into a ford: the river's bed is carved after the road's, up to 0.66 m under
     // it at the pass's two mouths, which a fifth of the points sampled had missed until two more points down Pokrov's
     // lane, 2026-10-23, moved which were sampled. The road is drawn on the ground there, not over it.)

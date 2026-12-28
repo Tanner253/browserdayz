@@ -111,7 +111,7 @@ export const mouseSvg = (on: HandAct['on']) => `<svg viewBox="26 4 68 108" aria-
 export interface HotbarEntry {
   key: string;
   id: string | null;
-  /** a plated gun's finish: its own picture (`<id>|<finish>` in the icons) */
+  /** a gun fitted out or finished: its own picture (`<id>|<look>` in the icons: src/ui/own-picture.ts) */
   look?: string;
   label: string;
   active: boolean;

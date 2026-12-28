@@ -243,9 +243,10 @@ function swingOf(prim, land, parts, back) {
  * Does to the islands of every shape in a file what `isles` says (see the settings at the top of this file). The
  * shapes are taken as they are in the file: where its pieces are moved or turned by their nodes, whoever calls
  * this puts those moves into the shapes first (as `processProp` does).
+ * @param only the shapes it is done to (all in the file, where not said: of a download with more in it than is used, those used)
  * @returns how many islands were left out, swung, and kept as glass
  */
-export function islesIn(doc, isles) {
+export function islesIn(doc, isles, only = doc.getRoot().listMeshes()) {
   let to = (v) => v, back = (v) => v;
   if (isles.tall) {
     const b0 = getBounds(doc.getRoot().listScenes()[0]);
@@ -255,7 +256,7 @@ export function islesIn(doc, isles) {
   }
   const done = { dropped: 0, swung: 0, glass: 0 };
   const solid = new Map();
-  for (const mesh of doc.getRoot().listMeshes()) {
+  for (const mesh of only) {
     for (const prim of mesh.listPrimitives()) {
       let land = islesOf(prim, to);
       if (isles.drop) {
@@ -374,7 +375,7 @@ export async function processProp(id, cfg, { io, SRC, OUT, FORCE, exists, countT
       if (!left) throw new Error(`${id}: the cut keeps nothing`);
     }
     if (cfg.isles) {
-      const done = islesIn(doc, cfg.isles);
+      const done = islesIn(doc, cfg.isles, meshes);
       console.log(`      ${id}: of its islands ${done.dropped} left out, ${done.swung} swung, ${done.glass} kept as glass`);
     }
     if (cfg.pair) {
