@@ -17,14 +17,19 @@ import { dedup, flatten, join, prune, weld, simplify, textureCompress, meshopt }
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 
-/** what gets one: what lies about to be picked up, and what is driven. (Not furniture, buildings or trees: those have their own.) */
-const WANTS = (entry) => (entry.tags ?? []).some((t) => t === 'loot' || t === 'weapon' || t === 'vehicle') && !(entry.tags ?? []).includes('viewmodel');
+/** what gets one: what lies about to be picked up, what is driven, and the beds (six to a hut, twenty to a ward). (Not other furniture, buildings or trees: those have their own.) */
+const WANTS = (entry) => (entry.tags ?? []).some((t) => t === 'loot' || t === 'weapon' || t === 'vehicle' || t === 'bed') && !(entry.tags ?? []).includes('viewmodel');
 /** lighter than this it is light enough as it is */
 const HEAVY = 2500;
 /** how many triangles to aim at, and how big its pictures: a thing in the hand's reach, and a car */
-const AIM = { loot: { tris: 1600, tex: 256 }, vehicle: { tris: 14000, tex: 512 } };
+const AIM = { loot: { tris: 1600, tex: 256 }, vehicle: { tris: 14000, tex: 512 }, bed: { tris: 900, tex: 256 } };
 /** how far from its own shape it may go, as a share of its size: tried in turn until it is light enough */
 const ERRORS = [0.004, 0.01, 0.02, 0.04, 0.07];
+/**
+ * and a gun no further than this: it is many pieces, each held to its own size, so past here its grip and stock bent
+ * and little more came off it (the VSSK: 7,500 triangles, against 5,500 with a grip like a bent card)
+ */
+const GUN_ERROR = 0.01;
 const V = 2;
 
 const countTris = (doc) => {
@@ -48,11 +53,12 @@ export async function farModels(models, { OUT, force = false, only = null, log =
       kept++;
       continue;
     }
-    const aim = (entry.tags ?? []).includes('vehicle') ? AIM.vehicle : AIM.loot;
+    const aim = (entry.tags ?? []).includes('vehicle') ? AIM.vehicle : (entry.tags ?? []).includes('bed') ? AIM.bed : AIM.loot;
     const named = (entry.tags ?? []).some((t) => t === 'weapon' || t === 'vehicle');
     let doc, tris = entry.tris;
     try {
     for (const error of ERRORS) {
+      if (error > GUN_ERROR && (entry.tags ?? []).includes('weapon')) break;
       doc = await io.read(src);
       // (A thing that is many small pieces, a box of fifty rounds, is made one piece first: each piece by itself
       // is held to a share of its OWN size, which for a round is a hair, and nothing of it could be let go. A gun

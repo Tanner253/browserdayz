@@ -100,6 +100,7 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Changes made: held in our own arms (its own arms left out), its pieces parted by joint, textures at 2048
 - This work is based on "Animated AKs-74u" (https://sketchfab.com/3d-models/animated-aks-74u-34220aaa62e44b34b7d5ac30701f2b5f) by Vlasov Daniil (https://sketchfab.com/dan741vlasov) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: held in our own arms (its own arms left out), its pieces parted by joint, textures at 2048
+  Also: held in our own arms (its own arms left out), its pieces parted by joint, painted with Poly Haven's walnut veneer (CC0) and blued steel, textures at 2048
 - This work is based on "sniper animated" (https://sketchfab.com/3d-models/sniper-animated-eae1ba5b43ae4bc89b0647fb5d8a2d27) by DJMaesen (https://sketchfab.com/bumstrum) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: held in our own arms (its own arms left out), its one animation cut into movements, textures at 2048
 - This work is based on "Barrett-M82 (Optimized)" (https://sketchfab.com/3d-models/barrett-m82-optimized-af16e974a47e463989311bcda6f51f87) by Gintoki1234 (https://sketchfab.com/Gintoki1234) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
@@ -122,6 +123,7 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Changes made: set in rigid pieces and held in our own arms moved as the .50 sniper pack moves its own, textures at 1024
 - This work is based on "Shotgun animation set" (https://sketchfab.com/3d-models/shotgun-animation-set-c24e049dccfe4a1d837b1b0ae1461636) by Vlasov Daniil (https://sketchfab.com/dan741vlasov) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: held in our own arms (its own arms left out), its gun stood at the size and the turn its joints were bound in, its pieces parted by joint, textures at 2048
+  Also: held in our own arms (its own arms left out), its gun stood at the size and the turn its joints were bound in, its pieces parted by joint, painted with Poly Haven's lacquered cherry wood (CC0) and blued steel, textures at 2048
 - Gun Rack by Javier_Fernandez (https://sketchfab.com/Javier.Fernandez), CC-BY-4.0
   Changes made: stood on the ground at a locker's height, textures at 2048
 - This work is based on "FPS Red Dot Sight (Game Model)" (https://sketchfab.com/3d-models/fps-red-dot-sight-game-model-0cf999d9363940c2b149dcd80c448554) by Michael Makivic (https://sketchfab.com/makivic) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
@@ -184,12 +186,10 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Changes made: Stood head up, 36 cm long as made; textures re-encoded as WebP at 1024 (they came at 2048 and more); geometry compressed.
 - "Machete" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms
   Changes made: Stood head up, 60 cm long as made; textures re-encoded as WebP at 1024 (they came at 2048 and more); geometry compressed.
-- "Crowbar" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms
-  Changes made: Stood head up, 60 cm long as made; textures re-encoded as WebP at 1024 (they came at 2048 and more); geometry compressed.
+  Also: Stood head up, 60 cm long as made, its handle and blade pressed to half their thickness, as a real one's are; textures re-encoded as WebP at 1024 (they came at 2048 and more); geometry compressed.
 - "Baseball bat" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms
   Changes made: Stood head up, 84 cm long as made; textures re-encoded as WebP at 1024 (they came at 2048 and more); geometry compressed.
-- "Shovel" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms
-  Changes made: Stood head up, 95 cm long as made; textures re-encoded as WebP at 1024 (they came at 2048 and more); geometry compressed.
+  Also: Stood head up, 84 cm long as made, pressed to a real one's 68 mm across the barrel (it came 114); textures re-encoded as WebP at 1024 (they came at 2048 and more); geometry compressed.
 - This work is based on "Isopropyl Rubbing Alcohol Bottle Game Ready" (https://sketchfab.com/3d-models/isopropyl-rubbing-alcohol-bottle-game-ready-a323700f7c93400aba8000f2f2a7e8e0) by KQ92 (https://sketchfab.com/KQ92) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: Stood on the ground about its own middle; textures re-encoded as WebP at 1024 (they came at 4096); geometry compressed.
 - This work is based on "Blacksmith Ingots (game ready asset)" (https://sketchfab.com/3d-models/blacksmith-ingots-game-ready-asset-6ea0ab1141de40d68db5bcdccdb91d68) by Pixel Life (https://sketchfab.com/pixellife) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
@@ -210,8 +210,6 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Changes made: Stood on its base on the ground, about its own middle, at the size it was made; textures re-encoded as WebP at 1024; geometry compressed.
 - "Forge" made for ZONA with Higgsfield (Tripo text-to-3D), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms
   Changes made: Stood on the ground about its own middle, at the size it was made, simplified to about 10,000 triangles; textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.
-- "Sledgehammer" made for ZONA with Higgsfield (Tripo text-to-3D), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms
-  Changes made: Stood straight up its handle, at its true length of 0.9 m, about its own middle; textures at 1024; geometry compressed.
 - "Coiled rope" made for ZONA with Higgsfield (Tripo text-to-3D), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms
   Changes made: Stood on the ground about its own middle, 30 cm across; textures at 1024; geometry compressed.
 - "Rags" made for ZONA with Higgsfield (Tripo text-to-3D), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms
@@ -230,19 +228,13 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Changes made: Kept at the real size it was made to, stood on the ground about its own middle; textures re-encoded as WebP at 1024; geometry compressed.
 - "Sheet metal" made for ZONA with Higgsfield (text-to-3D), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms
   Changes made: Kept at the real size it was made to, stood on the ground about its own middle; textures re-encoded as WebP at 1024; geometry compressed.
-- "Felling axe" made for ZONA with Higgsfield (text-to-3D), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms
-  Changes made: Kept at the real size it was made to, stood on the ground about its own middle; textures re-encoded as WebP at 1024; geometry compressed.
 - "Claw hammer" made for ZONA with Higgsfield (text-to-3D), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms
-  Changes made: Kept at the real size it was made to, stood on the ground about its own middle; textures re-encoded as WebP at 1024; geometry compressed.
-- "Pickaxe" made for ZONA with Higgsfield (text-to-3D), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms
   Changes made: Kept at the real size it was made to, stood on the ground about its own middle; textures re-encoded as WebP at 1024; geometry compressed.
 - "Torch" made for ZONA with Higgsfield (text-to-3D), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms
   Changes made: Kept at the real size it was made to, stood on the ground about its own middle; textures re-encoded as WebP at 1024; geometry compressed.
 - "Code lock" made for ZONA with Higgsfield (text-to-3D), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms
   Changes made: Kept at the real size it was made to, stood on the ground about its own middle; textures re-encoded as WebP at 1024; geometry compressed.
 - "Sleeping bag" made for ZONA with Higgsfield (text-to-3D), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms
-  Changes made: Kept at the real size it was made to, stood on the ground about its own middle; textures re-encoded as WebP at 1024; geometry compressed.
-- "Panel saw" made for ZONA with Higgsfield (text-to-3D), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms
   Changes made: Kept at the real size it was made to, stood on the ground about its own middle; textures re-encoded as WebP at 1024; geometry compressed.
 - "Key lock" made for ZONA with Higgsfield (text-to-3D), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms
   Changes made: Kept at the real size it was made to, stood on the ground about its own middle; textures re-encoded as WebP at 1024; geometry compressed.
@@ -316,8 +308,6 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Changes made: Kept at the size it was made to, stood on the ground about its own middle; textures re-encoded as WebP at 1024; geometry compressed.
 - "Stab vest" made for ZONA with Higgsfield (gpt_image_2_5 and Meshy multi-image-to-3D, front and back views), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms
   Changes made: Its worn piece let go of the body and laid flat; scaled to 60 cm at its longest and stood on the ground about its own middle; textures re-encoded as WebP at 1024; geometry compressed.
-- "Crowbar" made for ZONA with Higgsfield (gpt_image_2_5 views and Meshy multi-image to 3D), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms
-  Changes made: Stood head up, 60 cm long as made; textures re-encoded as WebP at 1024 (they came at 2048 and more); geometry compressed.
 - "Trader stall" made for ZONA with Higgsfield (Meshy multi-image-to-3D, from three pictures made for it), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms
   Changes made: Stood on the ground about its own middle, 2.8 m across as made, turned so its counter faces +x; textures re-encoded as WebP at 2048; geometry compressed.
   Also: Stood on the ground about its own middle, 2.8 m across as made, turned so its counter faces +x; the holes in its texture atlas filled from their neighbours; textures re-encoded as WebP at 2048; geometry compressed.
@@ -394,8 +384,31 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Changes made: Scaled to 13 cm tall; textures re-encoded as WebP at 512; geometry compressed.
 - "Modular Electricity Poles" (https://polyhaven.com/a/modular_electricity_poles) and "Hanging Industrial Lamp" (https://polyhaven.com/a/hanging_industrial_lamp) by Poly Haven: CC0
   Changes made: Parts of the two sets put together on one sheet of pictures (scripts/lamp-pole.mjs), the lamp without its chain; brought down to about 5,000 triangles; textures re-encoded as WebP; geometry compressed.
+- "Picke Dirty 01" (https://polyhaven.com/a/picke_dirty_01) by Dennis Halbeck (Poly Haven): CC0
+  Changes made: Stood head up, 90 cm long; textures re-encoded as WebP at the 2048 they came; geometry compressed.
+- "Wooden Axe 02" (https://polyhaven.com/a/wooden_axe_02) by Ulan Cabanilla (Poly Haven): CC0
+  Changes made: Stood head up, 80 cm long; textures re-encoded as WebP at the 2048 they came; geometry compressed.
+- "Handsaw Wood" (https://polyhaven.com/a/handsaw_wood) by Konrad Szałankiewicz (Poly Haven): CC0
+  Changes made: Stood head up, 63 cm long as scanned; textures re-encoded as WebP at the 2048 they came; geometry compressed.
+- "Crowbar 01" (https://polyhaven.com/a/crowbar_01) by Alexander Otterbeck (Poly Haven): CC0
+  Changes made: Stood head up, 60 cm long; textures re-encoded as WebP at the 2048 they came; geometry compressed.
+- "Rusted Spade 01" (https://polyhaven.com/a/rusted_spade_01) by Blemonade (Poly Haven): CC0
+  Changes made: Stood head up, 1.1 m long as scanned; textures re-encoded as WebP at the 2048 they came; geometry compressed.
+- "Sledgehammer 01" (https://polyhaven.com/a/sledgehammer_01) and "Picke Dirty 01" (https://polyhaven.com/a/picke_dirty_01) by Dylan Guzman; Dennis Halbeck (Poly Haven): CC0
+  Changes made: Stood head up, 90 cm long, the first's head on the second's wooden shaft (scripts/sledge.mjs); textures re-encoded as WebP at the 2048 they came; geometry compressed.
+- This work is based on "ACOG Scope" (https://sketchfab.com/3d-models/acog-scope-286f48a9123c4f05be81147c85f8d0d7) by GC_3D_ART (https://sketchfab.com/GC_3D_ART) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Changes made: Turned to look along +x and stood on the ground about its own middle, at the size it came; its one material, which came see-through, is cut out where its colour picture is clear (the lid over its fibre) and drawn solid everywhere else, but for its two panes of glass, which are given a dark glass of their own; textures re-encoded as WebP at no more than 1024 a side; geometry compressed.
+- "Barracks bedding" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Laid head to the north, made its real size and stood on the ground about its own middle; thinned a little; textures re-encoded as WebP at 2048; geometry compressed.
+  Also: Laid head to the north, made its real size and stood on the ground about its own middle; thinned a little; its colour darkened; textures re-encoded as WebP at 2048; geometry compressed.
+- "Bare mattress and thrown blanket" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Laid head to the north, made its real size and stood on the ground about its own middle; thinned a little; textures re-encoded as WebP at 2048; geometry compressed.
+- "Wooden bed" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Laid head to the north, made its real size and stood on the ground about its own middle; thinned a little; textures re-encoded as WebP at 2048; geometry compressed.
+- "Folding cot" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Laid head to the north, made its real size and stood on the ground about its own middle; thinned a little; textures re-encoded as WebP at 2048; geometry compressed.
 - "Uaz-469" (https://skfb.ly/6x8RE) by Yo.Ri is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
-  Changes made: Scaled to metres and turned to face the way the game drives; each wheel re-centred on its own middle; textures re-encoded as WebP; geometry compressed.
+  Changes made: Scaled to metres and turned to face the way the game drives; each wheel re-centred on its own middle; textures re-encoded as WebP; geometry compressed. The two halves of the body brought together at the middle, where they lay through one another; the canvas top painted afresh, its left half on a piece of the picture of its own (scripts/jeep-canvas.mjs).
 - This work is based on "Crouch To Prone" (https://sketchfab.com/3d-models/crouch-to-prone-2f89619f6b994a61a7fa68be73085913) by TarkovMarck (https://sketchfab.com/Marck_TK) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: Only its movement is used, carried onto the game's own skeleton bone by bone; its hips eased to begin over the feet and end where the game's lying body lies.
 - This work is based on "Prone Forward" (https://sketchfab.com/3d-models/prone-forward-6797a2e24be34fef94634887b07e6254) by TarkovMarck (https://sketchfab.com/Marck_TK) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

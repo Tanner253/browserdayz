@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-28T02:06:14.989Z",
+ "generated": "2026-12-28T05:43:56.103Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -1547,7 +1547,7 @@
    "tags": [
     "furniture"
    ],
-   "bytes": 498068,
+   "bytes": 498104,
    "srcTris": 182,
    "tris": 182,
    "min": [
@@ -2842,7 +2842,7 @@
    "tags": [
     "prop"
    ],
-   "bytes": 1260280,
+   "bytes": 358732,
    "srcTris": 5148,
    "tris": 5148,
    "min": [
@@ -2857,8 +2857,8 @@
    ],
    "lods": [],
    "hi": "assets/models/hi/shanty_mansion.glb",
-   "hiBytes": 4028412,
-   "hiCard": 128
+   "hiBytes": 946868,
+   "hiCard": 21
   },
   "military_backpack": {
    "url": "assets/models/military_backpack.glb",
@@ -2916,7 +2916,7 @@
    "tags": [
     "vehicle"
    ],
-   "bytes": 183976,
+   "bytes": 224108,
    "srcTris": 12488,
    "tris": 12488,
    "min": [
@@ -2931,7 +2931,7 @@
    ],
    "lods": [],
    "hi": "assets/models/hi/uaz_469.glb",
-   "hiBytes": 534816,
+   "hiBytes": 855252,
    "hiCard": 85
   },
   "police_car": {
@@ -4568,7 +4568,7 @@
    "tags": [
     "furniture"
    ],
-   "bytes": 465688,
+   "bytes": 465800,
    "srcTris": 484,
    "tris": 484,
    "min": [
@@ -4583,7 +4583,7 @@
    ],
    "lods": [],
    "hi": "assets/models/hi/steel_locker.glb",
-   "hiBytes": 3912168,
+   "hiBytes": 3912280,
    "hiCard": 192
   },
   "fuel_station": {
@@ -11020,7 +11020,7 @@
    "tags": [
     "weapon"
    ],
-   "bytes": 224880,
+   "bytes": 308860,
    "srcTris": 8143,
    "tris": 8143,
    "min": [
@@ -11038,7 +11038,7 @@
      "url": "assets/models/aks74u_lod1.glb",
      "tris": 1964,
      "far": 2,
-     "of": "224880:1792238360405"
+     "of": "308860:1798435771616"
     }
    ],
    "holds": {
@@ -11054,15 +11054,15 @@
     ]
    },
    "hi": "assets/models/hi/aks74u.glb",
-   "hiBytes": 698692,
-   "hiCard": 43
+   "hiBytes": 935044,
+   "hiCard": 64
   },
   "aks74u_fp": {
    "url": "assets/models/aks74u_fp.glb",
    "tags": [
     "viewmodel"
    ],
-   "bytes": 273928,
+   "bytes": 269964,
    "srcTris": 20476,
    "tris": 20476,
    "min": [
@@ -11300,9 +11300,9 @@
    "tags": [
     "weapon"
    ],
-   "bytes": 2874888,
-   "srcTris": 85258,
-   "tris": 85258,
+   "bytes": 2993424,
+   "srcTris": 88560,
+   "tris": 88560,
    "min": [
     -0.3655,
     -0.0735,
@@ -11316,9 +11316,9 @@
    "lods": [
     {
      "url": "assets/models/vssk_lod1.glb",
-     "tris": 5273,
+     "tris": 7532,
      "far": 2,
-     "of": "2874888:1792401217042"
+     "of": "2993424:1798435943238"
     }
    ],
    "holds": {
@@ -11787,7 +11787,7 @@
    "tags": [
     "weapon"
    ],
-   "bytes": 45868,
+   "bytes": 215040,
    "srcTris": 5054,
    "tris": 5054,
    "min": [
@@ -11803,9 +11803,9 @@
    "lods": [
     {
      "url": "assets/models/db12_lod1.glb",
-     "tris": 1928,
+     "tris": 1964,
      "far": 2,
-     "of": "45868:1792256844690"
+     "of": "215040:1798435771972"
     }
    ],
    "holds": {
@@ -11819,14 +11819,17 @@
      -0.01208,
      -0.06616
     ]
-   }
+   },
+   "hi": "assets/models/hi/db12.glb",
+   "hiBytes": 619680,
+   "hiCard": 43
   },
   "db12_fp": {
    "url": "assets/models/db12_fp.glb",
    "tags": [
     "viewmodel"
    ],
-   "bytes": 152060,
+   "bytes": 148928,
    "srcTris": 10842,
    "tris": 10842,
    "min": [
@@ -11905,8 +11908,8 @@
      0,
      0,
      0,
-     -0.0687075,
-     0.1422778,
+     -0.0687073,
+     0.1422779,
      -0.1189769,
      1
     ]
@@ -12255,7 +12258,7 @@
    "tags": [
     "weapon"
    ],
-   "bytes": 2914132,
+   "bytes": 2878524,
    "srcTris": 11192,
    "tris": 11192,
    "min": [
@@ -12271,9 +12274,9 @@
    "lods": [
     {
      "url": "assets/models/a91_lod1.glb",
-     "tris": 2666,
+     "tris": 5646,
      "far": 2,
-     "of": "2914132:1792484273016"
+     "of": "2878524:1798435948069"
     }
    ],
    "holds": {
@@ -12752,16 +12755,16 @@
    "tags": [
     "loot"
    ],
-   "bytes": 454708,
+   "bytes": 452592,
    "srcTris": 13288,
    "tris": 13288,
    "min": [
-    -0.041,
+    -0.0205,
     0,
     -0.0469
    ],
    "max": [
-    0.041,
+    0.0205,
     0.6,
     0.0469
    ],
@@ -12770,7 +12773,7 @@
      "url": "assets/models/melee_machete_lod1.glb",
      "tris": 1600,
      "far": 2,
-     "of": "454708:1792907544839"
+     "of": "452592:1798433145998"
     }
    ]
   },
@@ -12779,45 +12782,48 @@
    "tags": [
     "loot"
    ],
-   "bytes": 683912,
-   "srcTris": 16376,
-   "tris": 16376,
+   "bytes": 205920,
+   "srcTris": 2300,
+   "tris": 2300,
    "min": [
-    -0.0445,
+    -0.0218,
     0,
-    -0.1088
+    -0.0689
    ],
    "max": [
-    0.0445,
+    0.0218,
     0.6,
-    0.1088
+    0.0689
    ],
-   "lods": []
+   "lods": [],
+   "hi": "assets/models/hi/melee_crowbar.glb",
+   "hiBytes": 1305584,
+   "hiCard": 64
   },
   "melee_bat": {
    "url": "assets/models/melee_bat.glb",
    "tags": [
     "loot"
    ],
-   "bytes": 604328,
+   "bytes": 602664,
    "srcTris": 11524,
    "tris": 11524,
    "min": [
-    -0.0781,
+    -0.0469,
     0,
-    -0.0543
+    -0.0326
    ],
    "max": [
-    0.0781,
+    0.0469,
     0.84,
-    0.0543
+    0.0326
    ],
    "lods": [
     {
      "url": "assets/models/melee_bat_lod1.glb",
      "tris": 1600,
      "far": 2,
-     "of": "604328:1792909129965"
+     "of": "602664:1798433145645"
     }
    ]
   },
@@ -12826,27 +12832,30 @@
    "tags": [
     "loot"
    ],
-   "bytes": 556928,
-   "srcTris": 15004,
-   "tris": 15004,
+   "bytes": 337720,
+   "srcTris": 11436,
+   "tris": 11436,
    "min": [
-    -0.091,
+    -0.0841,
     0,
-    -0.0746
+    -0.0228
    ],
    "max": [
-    0.091,
-    0.95,
-    0.0746
+    0.0841,
+    1.1009,
+    0.0228
    ],
    "lods": [
     {
      "url": "assets/models/melee_shovel_lod1.glb",
      "tris": 1600,
      "far": 2,
-     "of": "556928:1792907546371"
+     "of": "337720:1798433173721"
     }
-   ]
+   ],
+   "hi": "assets/models/hi/melee_shovel.glb",
+   "hiBytes": 2141268,
+   "hiCard": 64
   },
   "alcohol_bottle": {
    "url": "assets/models/alcohol_bottle.glb",
@@ -13086,33 +13095,6 @@
    "hiBytes": 996788,
    "hiCard": 64
   },
-  "sledgehammer_slim": {
-   "url": "assets/models/sledgehammer_slim.glb",
-   "tags": [
-    "loot"
-   ],
-   "bytes": 294608,
-   "srcTris": 2955,
-   "tris": 2955,
-   "min": [
-    -0.0938,
-    0,
-    -0.1838
-   ],
-   "max": [
-    0.0938,
-    0.9108,
-    0.1838
-   ],
-   "lods": [
-    {
-     "url": "assets/models/sledgehammer_slim_lod1.glb",
-     "tris": 1599,
-     "far": 2,
-     "of": "294608:1792900899107"
-    }
-   ]
-  },
   "rope_coil_hemp": {
    "url": "assets/models/rope_coil_hemp.glb",
    "tags": [
@@ -13331,45 +13313,41 @@
    "tags": [
     "loot"
    ],
-   "bytes": 430992,
-   "srcTris": 2950,
-   "tris": 2950,
+   "bytes": 350964,
+   "srcTris": 2218,
+   "tris": 2218,
    "min": [
-    -0.0402,
+    -0.0289,
     0,
-    -0.1083
+    -0.1282
    ],
    "max": [
-    0.0402,
+    0.0289,
     0.8,
-    0.1083
+    0.1282
    ],
-   "lods": [
-    {
-     "url": "assets/models/felling_axe_lod1.glb",
-     "tris": 1600,
-     "far": 2,
-     "of": "430992:1793008961937"
-    }
-   ]
+   "lods": [],
+   "hi": "assets/models/hi/felling_axe.glb",
+   "hiBytes": 2446608,
+   "hiCard": 64
   },
   "hammer": {
    "url": "assets/models/hammer.glb",
    "tags": [
     "loot"
    ],
-   "bytes": 391248,
+   "bytes": 391048,
    "srcTris": 2478,
    "tris": 2478,
    "min": [
-    -0.0276,
+    -0.021,
     0,
-    -0.0892
+    -0.0714
    ],
    "max": [
-    0.0276,
+    0.021,
     0.33,
-    0.0892
+    0.0714
    ],
    "lods": []
   },
@@ -13378,38 +13356,48 @@
    "tags": [
     "loot"
    ],
-   "bytes": 397860,
-   "srcTris": 2986,
-   "tris": 2986,
+   "bytes": 346068,
+   "srcTris": 6196,
+   "tris": 6196,
    "min": [
-    -0.1159,
+    -0.0279,
     0,
-    -0.2257
+    -0.2218
    ],
    "max": [
-    0.1159,
+    0.0279,
     0.9,
-    0.2257
+    0.2218
    ],
-   "lods": []
+   "lods": [
+    {
+     "url": "assets/models/pickaxe_lod1.glb",
+     "tris": 1600,
+     "far": 2,
+     "of": "346068:1798433178151"
+    }
+   ],
+   "hi": "assets/models/hi/pickaxe.glb",
+   "hiBytes": 1936904,
+   "hiCard": 64
   },
   "torch": {
    "url": "assets/models/torch.glb",
    "tags": [
     "loot"
    ],
-   "bytes": 527948,
+   "bytes": 527592,
    "srcTris": 2394,
    "tris": 2394,
    "min": [
-    -0.062,
+    -0.0459,
     0,
-    -0.0665
+    -0.0492
    ],
    "max": [
-    0.062,
+    0.0459,
     0.6,
-    0.0665
+    0.0492
    ],
    "lods": []
   },
@@ -13458,20 +13446,30 @@
    "tags": [
     "loot"
    ],
-   "bytes": 423324,
-   "srcTris": 7316,
-   "tris": 7316,
+   "bytes": 369356,
+   "srcTris": 2548,
+   "tris": 2548,
    "min": [
-    -0.0298,
+    -0.0204,
     0,
-    -0.31
+    -0.3165
    ],
    "max": [
-    0.0298,
-    0.1877,
-    0.31
+    0.0204,
+    0.1665,
+    0.3165
    ],
-   "lods": []
+   "lods": [
+    {
+     "url": "assets/models/hand_saw_lod1.glb",
+     "tris": 1599,
+     "far": 2,
+     "of": "369356:1798433178916"
+    }
+   ],
+   "hi": "assets/models/hi/hand_saw.glb",
+   "hiBytes": 2289412,
+   "hiCard": 64
   },
   "key_lock": {
    "url": "assets/models/key_lock.glb",
@@ -15202,6 +15200,188 @@
    "hi": "assets/models/hi/lamp_pole.glb",
    "hiBytes": 2280840,
    "hiCard": 64
+  },
+  "sledgehammer_wood": {
+   "url": "assets/models/sledgehammer_wood.glb",
+   "tags": [
+    "loot"
+   ],
+   "bytes": 238012,
+   "srcTris": 3014,
+   "tris": 3014,
+   "min": [
+    -0.0452,
+    0,
+    -0.1042
+   ],
+   "max": [
+    0.0452,
+    0.9054,
+    0.1042
+   ],
+   "lods": [
+    {
+     "url": "assets/models/sledgehammer_wood_lod1.glb",
+     "tris": 1600,
+     "far": 2,
+     "of": "238012:1798433182708"
+    }
+   ],
+   "hi": "assets/models/hi/sledgehammer_wood.glb",
+   "hiBytes": 1176160,
+   "hiCard": 64
+  },
+  "bedding_ward": {
+   "url": "assets/models/bedding_ward.glb",
+   "tags": [
+    "furniture",
+    "bed"
+   ],
+   "bytes": 245620,
+   "srcTris": 5600,
+   "tris": 5600,
+   "min": [
+    -0.425,
+    0,
+    -0.935
+   ],
+   "max": [
+    0.425,
+    0.1548,
+    0.935
+   ],
+   "lods": [
+    {
+     "url": "assets/models/bedding_ward_lod1.glb",
+     "tris": 1330,
+     "far": 2,
+     "of": "245620:1798435243124"
+    }
+   ],
+   "hi": "assets/models/hi/bedding_ward.glb",
+   "hiBytes": 686604,
+   "hiCard": 64
+  },
+  "bedding_bare": {
+   "url": "assets/models/bedding_bare.glb",
+   "tags": [
+    "furniture",
+    "bed"
+   ],
+   "bytes": 294956,
+   "srcTris": 5600,
+   "tris": 5600,
+   "min": [
+    -0.425,
+    0,
+    -0.935
+   ],
+   "max": [
+    0.425,
+    0.1861,
+    0.935
+   ],
+   "lods": [
+    {
+     "url": "assets/models/bedding_bare_lod1.glb",
+     "tris": 1318,
+     "far": 2,
+     "of": "294956:1798435243392"
+    }
+   ],
+   "hi": "assets/models/hi/bedding_bare.glb",
+   "hiBytes": 889860,
+   "hiCard": 64
+  },
+  "bed_wood": {
+   "url": "assets/models/bed_wood.glb",
+   "tags": [
+    "furniture",
+    "bed"
+   ],
+   "bytes": 293060,
+   "srcTris": 6498,
+   "tris": 6498,
+   "min": [
+    -0.46,
+    0,
+    -0.9999
+   ],
+   "max": [
+    0.46,
+    0.9612,
+    0.9999
+   ],
+   "lods": [
+    {
+     "url": "assets/models/bed_wood_lod1.glb",
+     "tris": 1536,
+     "far": 2,
+     "of": "293060:1798435243628"
+    }
+   ],
+   "hi": "assets/models/hi/bed_wood.glb",
+   "hiBytes": 789352,
+   "hiCard": 64
+  },
+  "bed_cot": {
+   "url": "assets/models/bed_cot.glb",
+   "tags": [
+    "furniture",
+    "bed"
+   ],
+   "bytes": 231720,
+   "srcTris": 6500,
+   "tris": 6500,
+   "min": [
+    -0.43,
+    0,
+    -0.99
+   ],
+   "max": [
+    0.43,
+    0.6592,
+    0.99
+   ],
+   "lods": [
+    {
+     "url": "assets/models/bed_cot_lod1.glb",
+     "tris": 1684,
+     "far": 2,
+     "of": "231720:1798435243849"
+    }
+   ],
+   "hi": "assets/models/hi/bed_cot.glb",
+   "hiBytes": 704864,
+   "hiCard": 64
+  },
+  "acog_sight": {
+   "url": "assets/models/acog_sight.glb",
+   "tags": [
+    "loot",
+    "attachment"
+   ],
+   "bytes": 881948,
+   "srcTris": 71178,
+   "tris": 71178,
+   "min": [
+    -0.0716,
+    0,
+    -0.0242
+   ],
+   "max": [
+    0.0716,
+    0.0671,
+    0.0242
+   ],
+   "lods": [
+    {
+     "url": "assets/models/acog_sight_lod1.glb",
+     "tris": 1707,
+     "far": 2,
+     "of": "881948:1798436760569"
+    }
+   ]
   }
  }
 }

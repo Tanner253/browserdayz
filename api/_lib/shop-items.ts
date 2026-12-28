@@ -58,7 +58,7 @@ export const isItem = (v: unknown): v is ItemId => typeof v === 'string' && v in
  * The address of the owner's Stripe payment link, where a tip is paid by card (the amount the giver's to pick): a public
  * address, https://buy.stripe.com/... Empty: the menu's Support button opens the store.
  */
-export const CARD_TIP = '';
+export const CARD_TIP = 'https://buy.stripe.com/4gM3cu60LapAa5ybFe4ko00';
 
 /** the coffee's amounts in dollars: the least, the most, and the three offered */
 export const COFFEE = { min: 1, max: 1000, picks: [3, 5, 10] };

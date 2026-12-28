@@ -4,8 +4,12 @@
 
 import * as THREE from 'three';
 import { MOCAP, MOVES } from './deeds';
-import { slashAt } from '../held-mocap';
+import { chopAt, HEAVE_BACK, heaveAt, slashAt } from '../held-mocap';
 import { MOCAP_HANDS } from '../mocap-switch';
+/** which way a hatchet lies when its chop has landed: right, up, back, as the body faces */
+const CHOPPED = [-0.15, -0.1, -0.95];
+/** and where a two-handed one brings the upper fist to: from the head, right, up, back, metres (as captured it ends at the ground, its back unbent it ends before the eyes) */
+const HEAVED = [0.06, -0.36, -0.42];
 import type { HandGrip } from '../arms';
 import { POSE, type Clip, CLIPS, type Stride, STRIDES, SIT, PRONE, type Stance } from './pose';
 import { CLAW, CLAW_HIT, CUT, FP_BACK, HANG, HOLD_GONE, RAISE, READY, READY_CLAW, SHOULDER, SICK_GAIT, THUMB_SEEN, UP, _X, _Z, _a, _aimQ, _b, _euler, _fwd, _head, _k1, _k2, _k3, _k4, _k5, _k6, _k7, _k8, _kq, _kr, _m1, _q1, _q2, _qa, _qb, _right, _slide, _v1, _v2, _w, settle, strikeAt, strikeShare, wrap, Avatar, type ArmRig, type Eased } from '../avatar';
@@ -355,11 +359,22 @@ export const updateMethods = {
     if (this.strikeT >= 0) {
       this.strikeT += dt;
       const u = this.strikeT / this.strikeDur;
-      // (a survivor's on the motion capture: the slash, as the eye sees its own: see held-mocap.ts)
-      const slash = MOCAP_HANDS ? deeds?.get('slash') : undefined;
+      // On the motion capture, the whole body behind it: standing, the legs step into it too (walking, they go on
+      // walking). What takes two hands comes down over the head in both; a hatchet or a hammer chops, and cuts across
+      // every other time; a knife cuts. (It was the library's one blow for everything, a spade's and a sledgehammer's
+      // too: one arm flung round, the other flung out, on legs that stood like posts.)
+      const h = this.inHand, by = h?.two ? 'hammer' : h && !h.ready && this.strikeN % 2 ? 'chop' : 'slash';
+      const blow = deeds?.get(by) ?? deeds?.get('slash');
       if (u >= 1 || dead) this.strikeT = -1;
-      else if (slash) this.layer(slash, slashAt(u), strikeShare(u));
-      else this.layer('strike', strikeAt(u), strikeShare(u));
+      else if (blow) {
+        const name = blow.getClip().name, share = strikeShare(u);
+        this.layer(blow, (name === 'hammer' ? heaveAt : name === 'chop' ? chopAt : slashAt)(u), share, (1 - this.moveT) * (1 - this.crouchT) * (1 - this.airT));
+        if (name === 'hammer') {
+          settle(this.root);
+          _right.set(1, 0, 0).applyQuaternion(_aimQ.setFromAxisAngle(UP, this.yaw));
+          for (const b of this.spine) this.turn(b, _right, (HEAVE_BACK * share * THREE.MathUtils.smoothstep(u, 0.2, 0.36)) / this.spine.length);
+        }
+      } else this.layer('strike', strikeAt(u), strikeShare(u));
     }
     if (this.sick && this.sick.claw >= 0 && !dead) {
       // (it throws its whole body after its arm: the lunge is the clip's own)
@@ -733,9 +748,31 @@ export const updateMethods = {
       }
     }
 
+    // --- a blow in both hands: the tool along the line from the one fist to the other, the left on its handle. As it
+    // lands the head goes on over the fists (a chop's too): captured round a longer axe, they came down with it still up
+    if (this.strikeT >= 0 && !dead && this.inHand && this.armR && this.armL) {
+      const h = this.inHand, u = this.strikeT / this.strikeDur, share = strikeShare(u), R = this.armR.hand, tool = h.obj.children[0];
+      const over = THREE.MathUtils.smoothstep(u, 0.2, 0.37), k = h.two ? share : !h.ready && this.strikeN % 2 ? share * over : 0;
+      if (k > 0.01) {
+        settle(this.root);
+        if (h.two && over > 0.01 && this.neck.length) {
+          const aimQ = _aimQ.setFromAxisAngle(UP, this.yaw), to = new THREE.Vector3(HEAVED[0], HEAVED[1], HEAVED[2]).applyQuaternion(aimQ).add(this.neck[this.neck.length - 1].getWorldPosition(_head));
+          this.reach(this.armR, to, new THREE.Vector3(-0.3, -0.6, -0.5).applyQuaternion(aimQ).normalize(), new THREE.Vector3(-1, 0.2, 0).applyQuaternion(aimQ).normalize(), h.curl, aimQ, share * over * over);
+          settle(R);
+        }
+        const now = _k3.set(0, 1, 0).applyQuaternion(tool.getWorldQuaternion(_qa)), way = _k2;
+        way.set(CHOPPED[0], CHOPPED[1], CHOPPED[2]).applyQuaternion(_aimQ.setFromAxisAngle(UP, this.yaw)).normalize();
+        if (h.two) way.lerp(_k1.copy(R.getWorldPosition(_k1)).sub(this.armL.hand.getWorldPosition(_k4)).normalize(), 1 - over).normalize();
+        this.setWorldQuat(R, _q2.identity().slerp(_q1.setFromUnitVectors(now, way), k).multiply(R.getWorldQuaternion(_qa)));
+        settle(R);
+        if (h.two) this.solveArm(this.armL, h.two, tool, _aimQ.setFromAxisAngle(UP, this.yaw), undefined, k);
+      }
+    }
+
     // --- a bat, carried: laid back over the right shoulder, the fist on it in front of the chest
     {
-      const laid = !!this.inHand?.shoulder && !dead && !using && this.strikeT < 0 && this.swingT < 0 && this.fistsT < 0.02;
+      // (back on its way there as soon as the blow is spent, not hung down first and then lifted)
+      const laid = !!this.inHand?.shoulder && !dead && !using && (this.strikeT < 0 || this.strikeT > this.strikeDur * 0.72) && this.swingT < 0 && this.fistsT < 0.02;
       this.shoulderT += ((laid ? 1 : 0) - this.shoulderT) * ease(laid ? 6 : 14);
       if (this.shoulderT > 0.02 && this.inHand && this.armR && this.neck.length) {
         settle(this.root);

@@ -469,7 +469,8 @@ export function fitAtRandom(item: ItemInstance, rnd: () => number): ItemInstance
     // (a long magazine is a magazine: it goes where the magazine goes, with nothing in it yet)
     if (rnd() >= chance) continue;
     if (ITEMS[mod]?.mag) item.mag = mod;
-    else if (!item.mods?.includes(mod)) (item.mods ??= []).push(mod);
+    // (one thing to a place: a gun with a dot sight on its rail has no room there for the ACOG)
+    else if (!item.mods?.some((m) => m === mod || ITEMS[m]?.attach?.slot === ITEMS[mod]?.attach?.slot)) (item.mods ??= []).push(mod);
   }
   // (and more often than not, the one it was made with: a gun found is not always a gun that can be fired twice)
   const w = ITEMS[item.id].weapon;
