@@ -78,7 +78,7 @@ export class GameWeather {
     w.mist = now.mist < 0.004 ? 0 : now.mist;
     w.rain = now.rain;
     w.storm = now.storm;
-    w.wet = this.wet * (1 - cold);
+    w.wet = this.wet * (1 - cold) * east;
     w.flash = flash;
     w.turn = b.turn;
     w.bolt = b.n;
