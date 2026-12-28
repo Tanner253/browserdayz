@@ -176,6 +176,8 @@ for (const x of uniqMods) {
       while (text[e] === ' ') e++;
       cuts.push([k.getStart(sf), e, '']);
     }
+    // (a field said in the constructor's own brackets is one only by that word: it is made public, not left bare)
+    if (ts.isConstructorDeclaration(m)) for (const q of m.parameters) for (const k of ts.getModifiers(q) ?? []) if (k.kind === ts.SyntaxKind.PrivateKeyword || k.kind === ts.SyntaxKind.ProtectedKeyword) cuts.push([k.getStart(sf), k.getEnd(), 'public']);
   }
   for (const s of exportTop) {
     const mods = ts.canHaveModifiers(s) ? ts.getModifiers(s) ?? [] : [];

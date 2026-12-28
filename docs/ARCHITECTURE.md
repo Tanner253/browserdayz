@@ -672,13 +672,40 @@ Each says at its head how it is used and why it is there.
 |---|---:|---|
 | `act-icons.ts` | 47 | What an entry of the inventory's menu does, as a small solid symbol before its words (the right button on a thing): so that a long menu is read at a glance. |
 | `admin-store.ts` | 466 | The admin panel's STORE tab (2026-10-22). |
-| `admin-ui.ts` | 1880 | The panel of somebody with a role (2026-10-11; laid out again 2026-10-12). |
+| `admin-ui.ts` | 862 | The panel of somebody with a role (2026-10-11; laid out again 2026-10-12). |
+
+## src/ui/admin/
+
+| file | lines | what it is |
+|---|---:|---|
+| `pages.ts` | 405 | The pages about everything else: entities, the server, everybody who ever played, reports, bans, roles. |
+| `parts.ts` | 194 | What the panel's pages are made of: buttons, switches, lists of switches, fields, cards. |
+| `player.ts` | 407 | The pages about one player: what can be done to them, what they can be given, what they carry. |
+| `window.ts` | 97 | The admin panel's window: where it stands, how large it is, dragged and kept. |
+
+## src/ui/
+
+| file | lines | what it is |
+|---|---:|---|
 | `ads.ts` | 52 | Google Ads: its tag on the site, and its conversion sent once a page as the page is loaded (the owner, 2026-10-18, giving Google's own event snippet for the account's "Page view" conversion: |
 | `adsense.ts` | 60 | Ads in the game's page (2026-10-22), through public/ads.js, on the live site only and never for a VIP or a no-ads buyer (what this browser has bought, asked of the site afresh, at most an hour old). |
 | `arena-hud.ts` | 174 | The arena's own screen (2026-10-14). |
 | `arena-menu.ts` | 233 | The Arena's own front (2026-10-14), its menu and the screens between matches. |
 | `bigmap-names.ts` | 158 | Where the big map's names go, so that none lies on another (the owner, 2026-10-19, of the whole map: |
-| `bigmap.ts` | 1741 | The map, opened large (M), drawn as the owner's picture of it is (2026-10-17: |
+| `bigmap.ts` | 732 | The map, opened large (M), drawn as the owner's picture of it is (2026-10-17: |
+
+## src/ui/bigmap/
+
+| file | lines | what it is |
+|---|---:|---|
+| `draw.ts` | 423 | The map as it is drawn each time: the marks, what lies under the pointer, and everything on the paper. |
+| `people.ts` | 333 | The admin's own layer of the big map: who is where, their dots, names and trails, and what a click on one does. |
+| `sheet.ts` | 329 | The map's paper: the sheet it is drawn on once, ahead of time, and its words. |
+
+## src/ui/
+
+| file | lines | what it is |
+|---|---:|---|
 | `bookmark.ts` | 83 | A place the player marks on the map for themself (double-click or double-tap the sheet opened large, M): a pin there, and the same pin on the corner map, on its rim when the place is out of its view, with how far it is. |
 
 ## src/ui/br/

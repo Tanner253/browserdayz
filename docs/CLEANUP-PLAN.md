@@ -14,18 +14,19 @@ Taken 2026-12-27, ranked by the time each saves for an hour spent on it. How to 
 | `src/game/game.ts` | 2304 lines | 2180 |
 | `src/sim/ruins.ts` | 1308 lines | 34, and five parts in `src/sim/ruins/`, the largest 565 |
 | Finding the jeeps' places, at every start of a server and in every game | 5.4 s (8.1 on a busy PC) | 0.08 s, the same places |
-| A house redrawn inside | a reset for everybody | what is kept in it is set clear of its new walls (`server/replan.ts`) |
+| A house redrawn inside | a reset for everybody | what is kept in it is set clear of its new walls (`server/replan.ts`), and a boulder where there was none the same |
+| What whoever starts here reads | 160 KB | 13 (`docs/HANDOFF.md`); what was, `docs/HISTORY.md` |
 
 ## Next, best first
 
-1. **`server/world.ts` `buildWorldData`: still some 6 s at every start of a server**, nearly all of it `planBuilding`:
-   every building planned from nothing, though most of them are of a kind already planned. Keep each kind's plan and
-   lay it at the next one's place. It pays in every test that starts a server and in every restart of the live one.
-   Look with a profiler first: the jeeps' places, above, were not slow for the reason they seemed to be.
+1. **`server/world.ts` `buildWorldData`: still some 6 s at every start of a server**, on top of the map, nearly all of it
+   `plan` in `src/world/buildings.ts`: a third is `planBuilding`, planning every building from nothing though most are of a
+   kind already planned; then the basements, the bunker's walls cut clear of each other (`bunker-unclip.ts`) and the ways
+   out. Keep each kind's plan and lay it at the next one's place. It pays in every test that starts a server and in every
+   restart of the live one. To profile it: `node --cpu-prof --import tsx <script>` (through `npx tsx` only the launcher is seen).
 2. **The slowest tests.** admin 500 s (679 under load), clothes 277, handover 199, bunker-door 160, probation 158,
    keep 125, death 123. Most of it is servers started and waited for. With the PC
-   at its limit a server can take over a minute, and some forty tests wait sixty seconds and no longer: a failure that says
-   only "the server did not start" is that, and passes alone.
+   at its limit a server can take over a minute; the tests wait three before they say it did not start.
 3. **Files over 800 lines: 40, holding 60,300 lines.** Every read of one is paid for. No other work was in these, and
    they part cleanly: `ui/admin-ui.ts` 1864, `ui/bigmap.ts` 1729, `game/infected.ts` 1442, `server/index.ts` 1438,
    `game/blast.ts` 1415, `sim/inventory.ts` 1259, `server/npcs.ts` 1223, `game/loot.ts` 1178,
