@@ -11,7 +11,7 @@ type Ground = (x: number, z: number) => number;
 export function layCrossings(ground: Ground): Timber {
   const t = new Timber([0, 0, 0], 0, 2);
   for (const c of CROSSINGS) {
-    const [ax, az] = c.a, [bx, bz] = c.b, L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, y0 = ground(ax, az), y1 = ground(bx, bz);
+    const [ax, az] = c.a, [bx, bz] = c.b, L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, lift = c.kind === 'planks' ? 0.16 : 0, y0 = ground(ax, az) + lift, y1 = ground(bx, bz) + lift;
     const p = (d: number, off: number, up: number): V3 => [ax + ux * d - uz * off, y0 + ((y1 - y0) * d) / L + up, az + uz * d + ux * off];
     if (c.kind === 'trunk') {
       // (a pine that came down over the water, its top side worn flat and its bark gone where it is walked on)

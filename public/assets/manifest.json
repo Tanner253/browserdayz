@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-28T11:12:00.660Z",
+ "generated": "2026-12-28T11:35:47.966Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -15654,7 +15654,7 @@
     "prop",
     "vehicle"
    ],
-   "bytes": 474488,
+   "bytes": 474584,
    "srcTris": 58244,
    "tris": 21994,
    "min": [
@@ -15670,13 +15670,13 @@
    "lods": [
     {
      "url": "assets/models/an2_wreck_lod1.glb",
-     "tris": 13986,
+     "tris": 13978,
      "far": 2,
-     "of": "474488:1798456325776"
+     "of": "474584:1798457749798"
     }
    ],
    "hi": "assets/models/hi/an2_wreck.glb",
-   "hiBytes": 984196,
+   "hiBytes": 984288,
    "hiCard": 64
   },
   "an2_wing": {
@@ -15685,7 +15685,7 @@
     "prop",
     "vehicle"
    ],
-   "bytes": 275668,
+   "bytes": 275704,
    "srcTris": 23356,
    "tris": 6998,
    "min": [
@@ -15700,7 +15700,7 @@
    ],
    "lods": [],
    "hi": "assets/models/hi/an2_wing.glb",
-   "hiBytes": 648348,
+   "hiBytes": 648388,
    "hiCard": 64
   }
  }

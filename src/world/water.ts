@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 import type { Atmosphere } from './atmosphere';
 import { Ocean, ROOMS_GLSL, roomsFor, sharedWaves, skyOf } from './ocean';
-import { LAKE_LOOK, RIVER_LOOK, SWAMP_LOOK, WATER_MAIN, WATER_PARS, lookOf, wetMaterial } from './water-shade';
+import { LAKE_LOOK, PEAT_LOOK, RIVER_LOOK, SWAMP_LOOK, WATER_MAIN, WATER_PARS, lookOf, wetMaterial } from './water-shade';
 import { behind } from './water-behind';
 import { WADE, inside, type River, type WaterRoom, type Waters } from '../sim/water';
 
@@ -65,7 +65,7 @@ export class Waterways {
           tile: 128,
           cell: 2,
           depthAt: (x, z) => (inside(lake.outline, x, z) ? lake.level - ground(x, z) : -1),
-          look: { ...(lake.swamp ? SWAMP_LOOK : LAKE_LOOK), cut: true },
+          look: { ...(lake.swamp ? SWAMP_LOOK : lake.peat ? PEAT_LOOK : LAKE_LOOK), cut: true },
           rooms: waters.rooms,
         }),
       );
@@ -271,7 +271,8 @@ export function riverPieces(river: River, ground: (x: number, z: number) => numb
   // along it: how far, which way, how steeply it falls, how white, how much of it is drawn
   const along = [0];
   for (let i = 1; i < line.length; i++) along.push(along[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
-  const total = along[along.length - 1];
+  // (a brook a stone's throw long would be all fade)
+  const total = along[along.length - 1], long = Math.min(RIVER.fade, total * 0.08);
   const fadeStart = into(line[0][0], line[0][1], line[0][2]), fadeEnd = into(line[line.length - 1][0], line[line.length - 1][1], line[line.length - 1][2]);
   const N = line.length, way: [number, number][] = [], fall: number[] = [], white: number[] = [];
   for (let i = 0; i < N; i++) {
@@ -283,7 +284,7 @@ export function riverPieces(river: River, ground: (x: number, z: number) => numb
   for (let i = 0, carried = 0; i < N; i++) {
     const here = Math.min(1, Math.max(0, (fall[i] - RIVER.white * 0.4) / (RIVER.white * 0.6)));
     carried = Math.max(here, carried * Math.exp(-(i ? along[i] - along[i - 1] : 0) / 15));
-    white.push(carried);
+    white.push(carried * (river.white ?? 1));
   }
   // the pieces: each its points' rows, sharing its first row with the last of the one before
   const out: THREE.BufferGeometry[] = [], A = RIVER.across, per = Math.max(2, Math.round(RIVER.piece / RIVER.step));
@@ -294,7 +295,7 @@ export function riverPieces(river: River, ground: (x: number, z: number) => numb
       const i = i0 + r, [cx, cz, y, width] = line[i], [wx, wz] = way[i], half = width / 2 + RIVER.margin;
       const speed = Math.min(WADE.fastest, WADE.pace[0] + WADE.pace[1] * fall[i] * 100);
       // (into a lake or the sea it thins away over RIVER.fade; an end that runs into nothing, a spring, over a few metres)
-      const shown = Math.min(1, along[i] / (fadeStart ? RIVER.fade : 6), (total - along[i]) / (fadeEnd ? RIVER.fade : 6));
+      const shown = Math.min(1, along[i] / (fadeStart ? long : 6), (total - along[i]) / (fadeEnd ? long : 6));
       for (let k = 0; k < A; k++) {
         const u = -1 + (2 * k) / (A - 1), x = cx - wz * u * half, z = cz + wx * u * half, o = r * A + k;
         pos.set([x, y, z], o * 3);

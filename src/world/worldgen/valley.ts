@@ -73,18 +73,21 @@ function streamWater(H: Float32Array, net: Net, line: readonly P[], from: number
   for (let k = 1; k < n; k++) {
     let low = Infinity;
     for (const [dx, dz] of [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) low = Math.min(low, at(H, net, pts[k][0] + dx, pts[k][1] + dz));
+    // (nor over the ground a few paces off it: along a slope it stood behind its own bank, higher than who walked beside it)
+    for (const [dx, dz] of [[4.5, 0], [-4.5, 0], [0, 4.5], [0, -4.5], [3.2, 3.2], [-3.2, 3.2], [3.2, -3.2], [-3.2, -3.2]]) low = Math.min(low, at(H, net, pts[k][0] + dx, pts[k][1] + dz) + 0.7);
     y[k] = Math.max(to, Math.min(y[k - 1] - 0.002 * (run[k] - run[k - 1]), low - under));
   }
   // (into steps: every so far along, what it falls in that stretch comes at the stretch's end)
   let a = 0;
   while (a < n - 1) {
     let b = a + 1;
-    const long = 4.2 + 1.6 * n1.noise(a * 0.7, 3.3);
+    const long = 5.2 + 4 * n1.noise(a * 0.37 + line[0][0], 3.3), sharp = n2.noise(a * 0.53, line[0][1]);
     while (b < n - 1 && run[b] - run[a] < long) b++;
     const fall = y[a] - y[b], L = run[b] - run[a];
+    // (each its own: some a clean drop, some a slide; the steeper the hillside, the less of a step there is in it)
     if (fall / L > 0.1) for (let k = a + 1; k < b; k++) {
-      const u = (run[k] - run[a]) / L;
-      y[k] = y[a] - fall * (0.1 * u + 0.9 * smoothstep(0.66, 1, u));
+      const u = (run[k] - run[a]) / L, step = clamp(0.6 + 0.4 * sharp, 0.15, 0.95) * (1 - 0.6 * smoothstep(0.5, 1, fall / L));
+      y[k] = y[a] - fall * ((1 - step) * u + step * smoothstep(0.5 + 0.25 * sharp, 1, u));
     }
     a = b;
   }
@@ -105,6 +108,9 @@ function cutStream(H: Float32Array, net: Net, pts: River['pts'], deep: number, b
   });
 }
 
+/** the valley's running water, by name: its stones are laid along it (src/world/valley/rocks.ts) */
+export const VALLEY_WATER = ['the gully', 'the brook', 'the outlet'];
+
 /** is a spot inside a closed line? */
 export function within(o: readonly P[], x: number, z: number) {
   let inn = false;
@@ -113,7 +119,7 @@ export function within(o: readonly P[], x: number, z: number) {
 }
 
 /** the shore of a pond: from its middle out, each way, to where the ground first stands over its water */
-function shoreOf(H: Float32Array, net: Net, c: P, level: number, most: number): P[] {
+function shoreOf(H: Float32Array, net: Net, c: P, level: number, most: number, full = most): P[] {
   const N = 40, r: number[] = [];
   for (let k = 0; k < N; k++) {
     const a = (k / N) * Math.PI * 2;
@@ -123,8 +129,9 @@ function shoreOf(H: Float32Array, net: Net, c: P, level: number, most: number): 
   }
   // (each no further out than a little past its neighbours: a gap in the rim is the outlet's, not the pond's)
   for (let p = 0; p < 3; p++) for (let k = 0; k < N; k++) r[k] = Math.min(r[k], (r[(k + 1) % N] + r[(k + N - 1) % N]) / 2 + 0.7);
-  // (and no compass drew it)
-  for (let k = 0; k < N; k++) r[k] += 0.9 * n1.noise(Math.cos((k / N) * Math.PI * 2) * 2.3 + c[0], Math.sin((k / N) * Math.PI * 2) * 2.3) - 0.3;
+  // (and no compass drew it: where the hollow is wider than `full`, a wet margin is left round it)
+  const turn = (k: number, f: number): P => [Math.cos((k / N) * Math.PI * 2) * f + c[0], Math.sin((k / N) * Math.PI * 2) * f + c[1]];
+  for (let k = 0; k < N; k++) r[k] = Math.max(2, Math.min(r[k], full * (1 + 0.32 * n1.noise(...turn(k, 1.3)))) + 0.9 * n2.noise(...turn(k, 3.1)) - 0.3);
   return r.map((d, k) => [c[0] + Math.cos((k / N) * Math.PI * 2) * d, c[1] + Math.sin((k / N) * Math.PI * 2) * d]);
 }
 /** a pond's bed deepened to its middle, and its shore held a hand over its water */
@@ -195,7 +202,7 @@ export function shapeValley(H: Float32Array, net: Net, padY: Map<string, number>
     return h;
   });
   // THE POND in its hollow, the brook down to it from the plunge pool, and on from it to the mere in the low ground
-  const pond = shoreOf(H, net, POND.at, POND.level, 26), mere = shoreOf(H, net, MERE.at, MERE.level, 24);
+  const pond = shoreOf(H, net, POND.at, POND.level, 26, 15), mere = shoreOf(H, net, MERE.at, MERE.level, 24, 19);
   const brook = streamWater(H, net, BROOK.line, F.pool, POND.level, BROOK.width), outlet = streamWater(H, net, OUTLET.line, POND.level, MERE.level, OUTLET.width);
   cutPond(H, net, pond, POND.level, POND.deep);
   cutPond(H, net, mere, MERE.level, MERE.deep);
@@ -217,8 +224,8 @@ export function shapeValley(H: Float32Array, net: Net, padY: Map<string, number>
   const wet = [gully, brook, outlet];
   for (const w of WAYS) benchPath(H, net, w.line, (x, z) => wet.some((s) => { const o = onLine(s, x, z); return o.d < lerp(s[o.k][3], s[o.k + 1][3], o.t) / 2 + 2.4; }));
   return {
-    lakes: [{ name: 'the pond', level: POND.level, outline: pond }, { name: 'the mere', level: MERE.level, outline: mere }, { name: 'the plunge pool', level: F.pool, outline: pool }],
-    rivers: [{ name: 'the gully', pts: gully }, { name: 'the brook', pts: brook }, { name: 'the outlet', pts: outlet }],
+    lakes: [{ name: 'the pond', level: POND.level, outline: pond, peat: true }, { name: 'the mere', level: MERE.level, outline: mere, peat: true }, { name: 'the plunge pool', level: F.pool, outline: pool }],
+    rivers: [{ name: 'the gully', pts: gully, white: 0.6 }, { name: 'the brook', pts: brook, white: 0.36 }, { name: 'the outlet', pts: outlet, white: 0.36 }],
   };
 }
 
@@ -311,6 +318,6 @@ export function takenByValley(x: number, z: number, more: number, water: { lakes
   const near = (line: readonly (readonly number[])[], d: number) => onLine(line, x, z).d < d + more, box = (x0: number, z0: number, rx: number, rz: number) => Math.abs(x - x0) < rx + more && Math.abs(z - z0) < rz + more;
   return Math.hypot(x - FALL.x, z - FALL.z) < FALL.r + 5 + more || box(ADIT.x, (ADIT.yard.z0 + ADIT.face) / 2, ADIT.yard.half + 1, (ADIT.face - ADIT.yard.z0) / 2 + 1) || box(ADIT.x + ADIT.tip.bend / 2, (ADIT.tip.z1 + ADIT.yard.z0) / 2, 5, 9) ||
     near(CRASH.scar, 4) || CRASH.clear.some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r + more) || box(CABIN.level.x, CABIN.level.z, 9, 8) || box(CHAPEL.level.x, CHAPEL.level.z, 9, 7) || box(TOWER.level.x, TOWER.level.z, 7, 7) ||
-    water.rivers.some((r) => near(r.pts, 2.2)) || water.lakes.some((l) => l.outline.length && near([...l.outline, l.outline[0]], 0.8)) || water.lakes.some((l) => onLine([l.outline[0], l.outline[20]], x, z).d < 6) || WAYS.some((w) => near(w.line, waySide)) ||
+    water.rivers.some((r) => near(r.pts, 2.2)) || water.lakes.some((l) => l.outline.length && near([...l.outline, l.outline[0]], 0.8)) || water.lakes.some((l) => within(l.outline, x, z)) || WAYS.some((w) => near(w.line, waySide)) ||
     CHAPEL.graves.some(([gx, gz]) => Math.hypot(x - gx, z - gz) < 1.6 + more);
 }

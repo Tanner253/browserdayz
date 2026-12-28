@@ -22,7 +22,7 @@ export const FALL = {
   /** the plunge pool's middle, how far its water reaches, its height; the ledge the water lands on; the lip it comes over */
   x: -721, z: 446, r: 7, pool: 31, ledge: 42.5, lip: 60.6,
   /** where each of its two leaps leaves the rock, how fast, and how wide; and the scramble up the bowl's west side to the ledge */
-  leaps: [{ z: 464.6, y: 60.6, fast: 2.1, wide: 2.6 }, { z: 458.2, y: 42.85, fast: 1.9, wide: 3.6 }], climb: [[-732.5, 440.5], [-732, 446], [-730.4, 451], [-727.4, 457]] as P[],
+  leaps: [{ z: 464.6, y: 60.6, fast: 2.1, wide: 3.2 }, { z: 458.2, y: 42.85, fast: 1.9, wide: 4.4 }], climb: [[-732.5, 440.5], [-732, 446], [-730.4, 451], [-727.4, 457]] as P[],
 };
 export const GULLY: { line: P[]; width: [number, number] } = { line: [[-711, 513], [-713, 503], [-710, 492], [-713, 482], [-718, 473], [-720.5, 468.5], [-721, 465.4]], width: [2.2, 3.4] };
 export const POND = { at: [-770, 377] as P, level: 8, deep: 2.6 };
@@ -83,7 +83,7 @@ export const WAYS: { line: P[] }[] = [
 /** metres either side of a path's middle that stay clear of trunks */
 export const waySide = 1.5;
 /** where the paths cross the water: the plank bridge over the brook, the trunk over the outlet; each its two ends */
-export const CROSSINGS: { kind: 'planks' | 'trunk'; a: P; b: P }[] = [{ kind: 'planks', a: [-743.4, 404.2], b: [-749.6, 409] }, { kind: 'trunk', a: [-788.4, 394.6], b: [-789.2, 385.4] }];
+export const CROSSINGS: { kind: 'planks' | 'trunk'; a: P; b: P }[] = [{ kind: 'planks', a: [-744.5, 405.1], b: [-750.8, 410] }, { kind: 'trunk', a: [-788.4, 394.6], b: [-789.2, 385.4] }];
 
 // ---- what is under the mine: one cave, and a side chamber off it, carved as the pass's are (src/sim/pass.ts)
 const S0 = -700, T0 = 430, node = (x: number, z: number, y: number, w: number, h: number) => ({ s: S0 - x, t: z - T0, y, w, h });
@@ -148,22 +148,21 @@ const fence = (a: P, b: P, gone: number[]): TownThing[] => {
   return Array.from({ length: n }, (_, k) => k).filter((k) => !gone.includes(k)).map((k) => crash('fence_grey', a[0] + ((b[0] - a[0]) * (k + 0.5)) / n, a[1] + ((b[1] - a[1]) * (k + 0.5)) / n, rot));
 };
 export const VALLEY_BUILDINGS: Record<string, TownSpot[]> = {
-  [ADIT.name]: [], [CRASH.name]: [], [TOWER.name]: [], [FALL.name]: [],
+  [ADIT.name]: [], [CRASH.name]: [], [TOWER.name]: [], [FALL.name]: [], [CHAPEL.name]: [],
   [CABIN.name]: [{ type: 'cabin', x: 0, z: -1.6, rot: 0, under: 0.9 }],
-  [CHAPEL.name]: [{ type: 'chapel', x: 0, z: 0, rot: 0, under: 1.2 }],
 };
 export const VALLEY_THINGS: Record<string, TownThing[]> = {
   // (the yard before the mine: its timber stacked to dry, a bench, the odds and ends of a yard nobody has worked in for years)
   [ADIT.name]: [
     { ...mine('mine_portal', ADIT.x, 436.2, Q), y: ADIT.y - 0.1 },
-    mine('timber_stack', -795.2, 431.2, Q + 0.06), mine('timber_stack', -795.6, 426.6, Q - 0.2), mine('Barrel_01', -785.6, 434.6, 0.4), mine('old_tyre', -785.8, 432.9, 0.9), mine('wooden_crate_01', -794.4, 434.8, 0.3), mine('wooden_crate_01', -794.4, 434.8, 0.5, 0.31),
+    mine('timber_stack', -794.1, 429.8, Q + 0.05), mine('Barrel_01', -785.6, 434.6, 0.4), mine('old_tyre', -785.8, 432.9, 0.9), mine('wooden_crate_01', -794.2, 434.4, 0.3), mine('wooden_crate_01', -794.2, 434.4, 0.5, 0.31),
     mine('junk_heap', -784.6, 428.4, 0.8), mine('barrel_03', -786.6, 426.6, 2.1), mine('tree_stump_01', -797.6, 421.8, 0.7),
   ],
   // (what it was carrying, thrown out ahead of it and along the furrow; the pasture's fence it went through)
   [CRASH.name]: [
     crash('wooden_military_crate', -615.4, 404.8, 0.7), crash('old_military_crate', -622.6, 404.2, 2.1), crash('wooden_military_crate', -626.2, 399.8, -0.5), crash('cardboard_box_01', -624.4, 402.6, 0.9), crash('cardboard_box_01', -617.2, 406.6, 2.4), crash('cardboard_box_01', -618, 406, 0.2, 0.28),
-    crash('vintage_suitcase', -627.4, 395.4, 1.3), crash('vintage_suitcase', -631.6, 394.6, -0.6), crash('cardboard_box_01', -636.4, 383.2, 1.7), crash('wooden_crate_01', -640.6, 379.8, 0.4), crash('trashbag', -625.4, 404.8, 0.1), crash('metal_jerrycan_green', -623.8, 397.2, 1.2),
-    crash('Barrel_01', -614.2, 409, 0.3), crash('field_bag', -621, 406.8, 0.8), crash('oxygen_bottles', -628.8, 402.6, 0.6),
+    crash('vintage_suitcase', -627.4, 395.4, 1.3), crash('vintage_suitcase', -631.6, 394.6, -0.6), crash('cardboard_box_01', -636.4, 383.2, 1.7), crash('wooden_crate_01', -640.6, 379.8, 0.4), crash('cardboard_box_01', -625.4, 404.8, 0.1), crash('metal_jerrycan_green', -623.8, 397.2, 1.2),
+    crash('Barrel_01', -614.2, 409, 0.3), crash('field_bag', -621, 406.8, 0.8),
     ...fence([-662, 386], [-617, 353.6], [8, 9, 10, 11, 12, 13]),
   ],
   // (in its own frame: its front looks along +z, to the fire)
@@ -174,7 +173,10 @@ export const VALLEY_THINGS: Record<string, TownThing[]> = {
   ],
   [TOWER.name]: [],
   [FALL.name]: [{ kind: 'weapons_case', x: 5.6, z: 13, rot: 0.35, y: FALL.ledge + 0.25 }],
-  [CHAPEL.name]: [{ kind: 'painted_wooden_bench', x: -6.6, z: -2.6, rot: Q }, { kind: 'dead_tree_trunk_02', x: 3.6, z: 6.6, rot: 0.5 }, { kind: 'wooden_ladder', x: 5.4, z: -1.2, rot: Q }],
+  [CHAPEL.name]: [
+    { kind: 'painted_wooden_bench', x: -2.4, z: -2.2, rot: 0 }, { kind: 'painted_wooden_bench', x: -1, z: -2.15, rot: 0.1 }, { kind: 'painted_wooden_bench', x: -2.5, z: 2.1, rot: PI + 0.2 }, { kind: 'painted_wooden_cabinet', x: 3.3, z: -2.15, rot: 0.05 }, { kind: 'dry_branches_medium_01', x: 2.9, z: 1.9, rot: 0.6 },
+    { kind: 'dead_tree_trunk_02', x: 3.6, z: 6.6, rot: 0.5 }, { kind: 'wooden_crate_01', x: -3.6, z: -2.1, rot: 0.2 },
+  ],
 };
 
 /** places for things out of doors and under the ground, which no building's plan has: after every other place on the map */
@@ -184,9 +186,9 @@ export function valleyPlaces(): { x: number; y: number | null; z: number; usage:
   add(ADIT.name, ['Military', 'Industrial'], 3, [[-812.2, 455.6, 18.02], [-815.4, 456, 18.02], [-811.6, 458.4, 18.02]]);
   add(CRASH.name, ['Medic', 'Village'], 2, [[-616.4, 403.4, null], [-624.8, 405.8, null], [-627.6, 401.4, null], [-629.8, 392, null], [-634.6, 385.4, null], [-613.6, 406.4, null], [-619.6, 408.2, null]]);
   const T = TOWER.level, top = T.y + LOOKOUT.deck + 0.03;
-  add(TOWER.name, ['Military', 'Hunting'], 3, [[T.x + 1.9, T.z - 1.9, top], [T.x + 2.1, T.z + 0.6, top], [T.x + 0.4, T.z + 2.1, top], [T.x, T.z - 0.6, top]]);
+  add(TOWER.name, ['Military', 'Hunting'], 3, [[T.x + 2.05, T.z - 1.3, top + 0.5], [T.x + 2.1, T.z + 0.6, top], [T.x + 0.4, T.z + 2.1, top], [T.x, T.z - 0.6, top]]);
   add(FALL.name, ['Hunting', 'Military'], 3, [[FALL.x + 7, FALL.z + 12.4, null], [FALL.x + 4.6, FALL.z + 12, null]]);
-  add(CHAPEL.name, ['Village', 'Hunting'], 2, [[-792.4, 279.6, null], [-798.4, 288.8, null]]);
+  add(CHAPEL.name, ['Village', 'Hunting'], 2, [[-792.4, 279.6, null], [-798.4, 288.8, null], [-803.4, 281.9, null], [-801.2, 280.2, null], [-797.6, 280, null], [-798.4, 282.6, null], [-804, 279.9, null]]);
   add(CABIN.name, ['Hunting'], 2, [[-728.6, 330.4, null], [-741.8, 322.4, null]]);
   return out;
 }
@@ -205,5 +207,5 @@ export const LOOKOUT = {
 };
 /** whatever of the valley's a body may stand up on: for the server, rings of ground (x, z, metres) */
 export const valleyPerches = (): [number, number, number][] => [
-  [TOWER.level.x, TOWER.level.z, 5], [CRASH.at.x, CRASH.at.z, 9], [FALL.x, FALL.z + 6, 18], ...CROSSINGS.map(({ a, b }): [number, number, number] => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 6]),
+  [TOWER.level.x, TOWER.level.z, 5], [CRASH.at.x, CRASH.at.z, 9], [FALL.x, FALL.z + 6, 18], [CHAPEL.level.x, CHAPEL.level.z, 6], ...CROSSINGS.map(({ a, b }): [number, number, number] => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 6]),
 ];

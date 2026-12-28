@@ -3,47 +3,70 @@
 // every height and lies fallen at their feet. Read off the ground itself, so that a piece is always in the wall it is
 // of, by its own numbers and no chance: the same rock for everybody.
 
-import { ADIT, FALL, waySide } from '../../sim/valley';
+import { ADIT, CROSSINGS, FALL, waySide } from '../../sim/valley';
+import type { River } from '../../sim/water';
 import { onLine } from '../worldgen/valley';
 import type { FieldPiece } from '../rock-field';
 
 type Ground = (x: number, z: number) => number;
 const hash = (x: number, z: number, k: number) => { const s = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return s - Math.floor(s); };
 
-export function valleyRocks(ground: Ground): FieldPiece[] {
+export function valleyRocks(ground: Ground, waters: River[]): FieldPiece[] {
   const out: FieldPiece[] = [], fall = (x: number, z: number, d = 1) => [(ground(x + d, z) - ground(x - d, z)) / (2 * d), (ground(x, z + d) - ground(x, z - d)) / (2 * d)];
   const put = (id: string, x: number, y: number, z: number, turn: number, tilt: [number, number], scale: number, small = false) => out.push({ id, at: [x, y, z], turn, tilt, scale, ...(small ? { small } : {}) });
-  // THE WALLS: a piece every few metres over whatever is as good as sheer, its face out along the ground's fall
-  const wall = (x0: number, x1: number, z0: number, z1: number, step: number, keep: (x: number, z: number) => boolean) => {
-    for (let gx = x0; gx < x1; gx += step) for (let gz = z0; gz < z1; gz += step) {
-      const x = gx + (hash(gx, gz, 1) - 0.5) * step * 0.8, z = gz + (hash(gx, gz, 2) - 0.5) * step * 0.8, [dx, dz] = fall(x, z, 1.4), s = Math.hypot(dx, dz);
-      if (s < 1.5 || !keep(x, z)) continue;
-      const turn = Math.atan2(-dx, -dz), big = hash(gx, gz, 3), k = 0.62 + 0.55 * hash(gx, gz, 4), y = ground(x, z);
-      // (set back in it by what its rock goes back, its foot below the spot, its head leaning a little into the wall)
-      if (big > 0.42) put('rock_face_01', x + Math.sin(turn) * 0.35, y - 1.7 * k, z + Math.cos(turn) * 0.35, turn + (hash(gx, gz, 5) - 0.5) * 0.7, [-0.12 - 0.2 * hash(gx, gz, 6), (hash(gx, gz, 7) - 0.5) * 0.4], k * 1.15);
-      else put('namaqualand_boulder_04', x, y - 1.1 * k, z, hash(gx, gz, 8) * 6.28, [0.3 * (hash(gx, gz, 9) - 0.5), 0.3 * (hash(gx, gz, 10) - 0.5)], 0.9 + k);
+  // THE WALLS: great plates of cliff over whatever is as good as sheer, each its face out along the ground's fall, at
+  // whatever height the wall is there; then lesser ones in what they left and beside the water and the way up
+  const wall = (x0: number, x1: number, z0: number, z1: number, apart: number, size: number, keep: (x: number, z: number) => boolean, small = false, path = 0) => {
+    const spots: [number, number, number][] = [];
+    for (let gx = x0; gx < x1; gx += 0.8) for (let gz = z0; gz < z1; gz += 0.8) spots.push([gx + 0.7 * (hash(gx, gz, 1) - 0.5), gz + 0.7 * (hash(gx, gz, 2) - 0.5), hash(gx, gz, 3)]);
+    for (const [x, z] of spots.sort((a, b) => a[2] - b[2])) {
+      const [dx, dz] = fall(x, z, 1.4), s = Math.hypot(dx, dz), y = ground(x, z);
+      if (s < 1.5 || !keep(x, z) || (path && blocks(x, y, z, 5 * size, path)) || taken.some((q) => Math.hypot(q[0] - x, q[1] - y, q[2] - z) < apart)) continue;
+      taken.push([x, y, z]);
+      const turn = Math.atan2(-dx, -dz), k = size * (0.85 + 0.35 * hash(x, z, 4)), t = turn + (hash(x, z, 5) - 0.5) * 0.5;
+      // (its middle at the spot: its foot half its height below, set out by as much as the wall leans, its head back)
+      // (and no higher than the ground behind it: a plate's head stood up out of the rim like a horn)
+      const lean = Math.atan(1 / s) * 0.85, back = 0.55 * k, over = Math.max(0, y + 5.2 * k * Math.cos(lean) - 0.7 - ground(x + (dx / s) * 3.4 * k, z + (dz / s) * 3.4 * k));
+      put('mountainside', x + Math.sin(turn) * (4.6 * k * Math.sin(lean) - back), y - 4.6 * k * Math.cos(lean) - Math.min(over, 5 * k), z + Math.cos(turn) * (4.6 * k * Math.sin(lean) - back), t, [-lean, (hash(x, z, 7) - 0.5) * 0.5], k, small);
     }
   };
-  const wet = (x: number, z: number) => Math.abs(x - FALL.x) < 2.3 && z > FALL.z + 4, up = (x: number, z: number) => onLine(FALL.climb, x, z).d < 1.9;
-  wall(FALL.x - 15, FALL.x + 17, FALL.z - 6, FALL.z + 21, 2.7, (x, z) => !wet(x, z) && !up(x, z));
-  wall(ADIT.x - 13, ADIT.x + 13, ADIT.yard.z0, ADIT.face + 3, 2.6, (x, z) => Math.abs(x - ADIT.x) > 3.6 && z > ADIT.yard.z0 + 2);
-  // (over the mine's mouth, where the brow is likeliest to come down on whoever stands there)
-  for (const [dx, dy, k] of [[-3.4, 4.6, 0.95], [0.4, 6.1, 1.1], [3.6, 4.9, 0.9]]) put('rock_face_01', ADIT.x + dx, ADIT.y + dy, ADIT.face + 0.7, Math.PI + dx * 0.1, [-0.1, dx * 0.05], k);
-  // THE FALL'S LIP: rock either side of the notch, and mossed slabs on the ledge the water breaks on
-  for (const [dx, y, z, k] of [[-3.1, 58.6, 464.2, 1], [3.2, 58.9, 464, 0.95], [-4.4, 60.6, 466.8, 1.1], [4.6, 61, 467, 1.1]]) put('namaqualand_boulder_04', FALL.x + dx, y, z, dx * 2.1, [0.1, -0.06 * dx], k);
-  for (const [dx, dz, k, r] of [[-3.6, 12.6, 0.42, 0.4], [3.4, 12.2, 0.38, 2.2], [0.4, 14.4, 0.3, 4.2]]) put('rock_moss_set_02', FALL.x + dx, FALL.ledge + 0.02, FALL.z + dz, r, [0, 0], k);
+  const taken: [number, number, number][] = [], off = (x: number) => Math.abs(x - FALL.x), up = (x: number, z: number, d = 1.9) => onLine(FALL.climb, x, z).d < d;
+  // (would a plate `half` high there stand in the way up? not if its head is under the path, nor if its foot is over a body on it)
+  const blocks = (x: number, y: number, z: number, half: number, d: number) => {
+    const o = onLine(FALL.climb, x, z), [a, b] = [FALL.climb[o.k], FALL.climb[o.k + 1]], way = ground(a[0] + (b[0] - a[0]) * o.t, a[1] + (b[1] - a[1]) * o.t);
+    return o.d < d && y + half * 0.8 > way && y - half < way + 2.1;
+  };
+  const bowl: [number, number, number, number] = [FALL.x - 18, FALL.x + 18, FALL.z - 6, FALL.z + 22];
+  wall(...bowl, 6.4, 0.82, (x, z) => off(x) > 6 || z < FALL.z + 4, false, 4.6);
+  wall(...bowl, 3.4, 0.42, (x, z) => off(x) > 3.4 || z < FALL.z + 4, false, 2.9);
+  wall(...bowl, 1.7, 0.27, (x, z) => off(x) > 2.6 || z < FALL.z + 4, true, 1.45);
+  // (the mine's face and cheeks, and the brow over its mouth: the timbers stand proud of the rock)
+  const M = ADIT;
+  for (const [dx, dy, dz, k, r] of [[-7.4, -0.6, 0.4, 0.86, 0.12], [7.2, -0.5, 0.5, 0.82, -0.1], [-4.2, -0.3, -0.2, 0.36, 0.25], [4.3, -0.2, -0.2, 0.38, -0.3], [-3.9, 2.8, -0.1, 0.38, -0.2], [4, 2.9, 0, 0.36, 0.2], [0.2, 4.15, -0.45, 0.4, 0.08], [-2.4, 4.3, -0.25, 0.36, 0.35], [2.5, 4.25, -0.2, 0.38, -0.3], [-1.2, 6.9, 0.1, 0.42, -0.2], [1.8, 7.1, 0.2, 0.4, 0.25]]) put('mountainside', M.x + dx, M.y + dy, M.face + dz, Math.PI + r, [-0.12, 0.05 * dx * r], k);
+  for (const [dx, dz, s] of [[-1.9, 0, 0.75], [-0.6, -0.25, 0.55], [0.7, 0.05, 0.9], [2.1, -0.1, 0.6]]) put('boulder_01', M.x + dx, M.y + 4.28, M.face - 0.45 + dz, dx * 3, [0.2 * dx, 0.15], s);
+  wall(M.x - 15, M.x + 15, M.yard.z0 + 1, M.face + 5, 3.4, 0.36, (x, z) => Math.abs(x - M.x) > 4.6 || z > M.face + 3);
   // THE FEET: what has come down, big in the pool's edge and small beyond it, none on the way in
   for (let k = 0; k < 74; k++) {
     const a = hash(k, 1, 20) * 6.283, r = 5.5 + 8.5 * hash(k, 2, 21), x = FALL.x + Math.sin(a) * r, z = FALL.z + 1 + Math.cos(a) * r * (Math.cos(a) > 0 ? 0.8 : 1.35), [dx, dz] = fall(x, z), s = hash(k, 3, 22);
-    if (Math.hypot(dx, dz) > 1.1 || (Math.abs(x - FALL.x) < 1.7 && z > FALL.z) || up(x, z) || onLine([[-734, 435], [-729, 439.5]], x, z).d < waySide) continue;
-    const y = ground(x, z), big = s > 0.62, id = big ? (k % 3 ? 'namaqualand_boulder_03' : 'boulder_01') : k % 2 ? 'boulder_01' : 'namaqualand_boulder_05', scale = big ? 0.8 + 0.9 * hash(k, 4, 23) : 0.35 + 0.5 * hash(k, 4, 23);
-    put(id, x, y - 0.28 * scale, z, hash(k, 5, 24) * 6.28, [0.25 * (hash(k, 6, 25) - 0.5), 0.25 * (hash(k, 7, 26) - 0.5)], scale, !big);
+    if (Math.hypot(dx, dz) > 1.1 || (off(x) < 1.7 && z > FALL.z) || up(x, z) || onLine([[-734, 435], [-729, 439.5]], x, z).d < waySide) continue;
+    const y = ground(x, z), big = s > 0.62, scale = big ? 1.1 + 1.3 * hash(k, 4, 23) : 0.3 + 0.6 * hash(k, 4, 23);
+    put('boulder_01', x, y - 0.28 * scale, z, hash(k, 5, 24) * 6.28, [0.25 * (hash(k, 6, 25) - 0.5), 0.25 * (hash(k, 7, 26) - 0.5)], scale, !big);
   }
-  for (const [x, z, k, r] of [[-729.6, 436.4, 0.5, 0.3], [-711.4, 441.2, 0.55, 2.1], [-714.8, 434.4, 0.42, 4]]) put('rock_moss_set_01', x, ground(x, z) - 0.08, z, r, [0, 0], k);
+  // THE BROOK'S STONES: along both its edges and in it, more and bigger where it drops, so that it falls among rock
+  for (const [n, river] of waters.entries()) for (let k = 0; k + 1 < river.pts.length; k++) {
+    const [x0, z0, y0, w] = river.pts[k], [x1, z1, y1] = river.pts[k + 1], L = Math.hypot(x1 - x0, z1 - z0) || 1, drop = (y0 - y1) / L, nx = (z0 - z1) / L, nz = (x1 - x0) / L;
+    for (let j = 0; j < 5; j++) {
+      const h = (i: number) => hash(k * 7 + j, n * 13 + 1, 40 + i), mid = j === 4, chance = mid ? 0.2 + 1.2 * drop : 0.16 + 1.5 * drop;
+      if (h(0) > chance) continue;
+      const s = (mid ? 0.35 : 0.3) + 0.75 * h(1) ** 2 + Math.min(0.7, drop) * 0.9 * h(2), o = mid ? (h(3) - 0.5) * w * 0.7 : (j % 2 ? 1 : -1) * (w / 2 + 0.7 * h(3) - 0.15), x = x0 + (x1 - x0) * h(4) + nx * o, z = z0 + (z1 - z0) * h(4) + nz * o;
+      if (CROSSINGS.some(({ a, b }) => onLine([a, b], x, z).d < 1.5)) continue;
+      put('boulder_01', x, ground(x, z) - 0.3 * s, z, h(5) * 6.28, [0.4 * (h(6) - 0.5), 0.4 * (h(7) - 0.5)], s, s < 0.85);
+    }
+  }
   // (and at the mine: waste too big to barrow, off either side of the yard and down the tip)
   for (let k = 0; k < 60; k++) {
     const u = hash(k, 8, 30), z = ADIT.tip.z1 - 7 + u * 24, side = k % 2 ? 1 : -1, x = ADIT.x + ADIT.tip.bend * Math.max(0, 1 - u * 1.25) + side * (ADIT.tip.half + 0.7 + 6.5 * hash(k, 9, 31) ** 1.6), s = 0.25 + 0.55 * hash(k, 10, 32) ** 2;
-    put(k % 3 ? 'namaqualand_boulder_05' : 'boulder_01', x, ground(x, z) - 0.2 * s, z, hash(k, 11, 33) * 6.28, [0.4 * (hash(k, 12, 34) - 0.5), 0.4 * (hash(k, 13, 35) - 0.5)], s, true);
+    put('boulder_01', x, ground(x, z) - 0.2 * s, z, hash(k, 11, 33) * 6.28, [0.4 * (hash(k, 12, 34) - 0.5), 0.4 * (hash(k, 13, 35) - 0.5)], s, true);
   }
   return out;
 }

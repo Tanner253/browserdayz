@@ -13,6 +13,8 @@ export interface Lake {
   outline: [number, number][];
   /** a swamp: still, shallow, murky water with the grass standing in it (drawn as such: src/world/water.ts SWAMP) */
   swamp?: boolean;
+  /** a pond in a wood: brown with the wood's own leaves, its bed lost a metre down */
+  peat?: boolean;
 }
 
 /**
@@ -22,6 +24,8 @@ export interface Lake {
 export interface River {
   name?: string;
   pts: [x: number, z: number, surface: number, width: number][];
+  /** how white its white water is, of a river's (all of it): a brook a pace wide breaks in patches, not from bank to bank */
+  white?: number;
 }
 
 /**

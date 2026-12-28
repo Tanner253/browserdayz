@@ -84,7 +84,7 @@ export class Fall {
           float gaps = texture2D(tNoise, vec2(vFall.y * 0.35 + seed * 2.0, left * 0.42)).g;
           float body = strings * 0.55 + fine * 0.25 + gaps * 0.35;
           // (whole at the lip, torn by the foot, ragged at its sides)
-          float side = 1.0 - smoothstep(0.55, 1.0, abs(vFall.y) + (strings - 0.5) * 0.7), need = mix(0.40, 0.56, k) + (1.0 - side) * 0.35;
+          float side = (1.0 - smoothstep(0.55, 1.0, abs(vFall.y) + (strings - 0.5) * 0.7)) * (1.0 - smoothstep(0.72, 0.98, abs(vFall.y))), need = mix(0.40, 0.56, k) + (1.0 - side) * 0.35;
           float a = smoothstep(need - 0.12, need + 0.16, body) * smoothstep(-0.35, -0.1, vFall.x) * side;
           diffuseColor.rgb *= mix(0.62, 1.12, smoothstep(0.35, 0.8, body)) * mix(vec3(0.80, 0.92, 0.95), vec3(1.0), smoothstep(0.0, 0.4, k));
           diffuseColor.a = a * mix(0.72, 0.9, k);`);
