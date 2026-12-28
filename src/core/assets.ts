@@ -110,7 +110,9 @@ const leanDir = (cap: Cap) => `assets/lean/${cap.colour}-${cap.other}/`;
 /** somebody's body, on a phone: it is not one of the things made sharper when near, and is never far when it matters */
 const PHONE_BODY = { colour: 512, other: 256 };
 type Cap = typeof PHONE_CAP;
-const SLOTS: [string, keyof typeof PHONE_CAP][] = [['map', 'colour'], ['emissiveMap', 'colour'], ['normalMap', 'other'], ['roughnessMap', 'other'], ['metalnessMap', 'other'], ['aoMap', 'other'], ['alphaMap', 'other']];
+const SLOTS: [string, keyof typeof PHONE_CAP][] = [['map', 'colour'], ['emissiveMap', 'colour'], ['normalMap', 'other'], ['roughnessMap', 'other'], ['metalnessMap', 'other'], ['aoMap', 'other'], ['alphaMap', 'other'],
+  // (how much a thing shines, by place: a thousand pixels a side of it on a wreck, whole on a phone until 2026-12-28)
+  ...(TOUCH ? ([['specularIntensityMap', 'other'], ['specularColorMap', 'other'], ['transmissionMap', 'other']] as [string, keyof typeof PHONE_CAP][]) : [])];
 
 type Picture = ImageBitmap | HTMLImageElement | HTMLCanvasElement;
 
