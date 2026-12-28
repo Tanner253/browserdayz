@@ -53,7 +53,7 @@ const SOLID: Record<string, [Surface, number]> = {
   breaker_box: ['metal', 0.85],
   ore_cart: ['metal', 0.92],
   // (Kamenka's barricades and yards)
-  zil_wreck: ['metal', 0.9], pirozhok_wreck: ['metal', 0.92], tractor_wreck: ['metal', 0.8], junk_heap: ['metal', 0.7], candle_stand: ['metal', 0.5], coat_stand: ['wood', 0.5], engine_stand: ['metal', 0.86], tool_cart: ['metal', 0.9], portable_welding_cart: ['metal', 0.8], barrel_stove: ['metal', 0.9], vintage_grandfather_clock_01: ['wood', 0.9], plastic_crate_02: ['wood', 0.95], plastic_crate_03: ['wood', 0.95], street_bench: ['wood', 0.92], sandbag_wall: ['dirt', 0.9], fire_drum: ['metal', 0.9], trade_kiosk: ['metal', 0.95],
+  zil_wreck: ['metal', 0.9], pirozhok_wreck: ['metal', 0.92], tractor_wreck: ['metal', 0.8], junk_heap: ['metal', 0.7], candle_stand: ['metal', 0.5], coat_stand: ['wood', 0.5], engine_stand: ['metal', 0.86], tool_cart: ['metal', 0.9], portable_welding_cart: ['metal', 0.8], barrel_stove: ['metal', 0.9], vintage_grandfather_clock_01: ['wood', 0.9], plastic_crate_02: ['wood', 0.95], street_bench: ['wood', 0.92], sandbag_wall: ['dirt', 0.9], fire_drum: ['metal', 0.9], trade_kiosk: ['metal', 0.95],
   tree_stump_01: ['wood', 0.8],
   dead_tree_trunk: ['wood', 0.8],
   Barrel_01: ['metal', 0.9],

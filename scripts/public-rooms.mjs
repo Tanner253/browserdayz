@@ -55,6 +55,11 @@ const stripe = (a, b) => cloth(256, 384, Array.from({ length: 8 }, (_, k) => `<r
 const post = await svg(256, 128, `<rect width="256" height="128" fill="#2a1c12"/>${Array.from({ length: 5 }, (_, k) => `<rect x="${8 + k * 48}" y="${18 + roll() * 22}" width="42" height="120" fill="${['#d8cdb0', '#c9bb96', '#dfd8c6', '#b9c0bd', '#d2c3a0'][k]}" transform="rotate(${(roll() - 0.5) * 9} ${30 + k * 48} 80)"/>`).join('')}`);
 const tags = await svg(512, 64, Array.from({ length: 8 }, (_, k) => `<g transform="translate(${k * 64} 0)"><rect width="64" height="64" fill="#2a1c12"/><path d="M32 4L52 18V60H12V18z" fill="#b08a3e"/><circle cx="32" cy="14" r="4" fill="#2a1c12"/>${text(32, 47, String(201 + k), 24, '#2c1f0c', `${mid} ${bold}`)}</g>`).join(''));
 
+/** the board the garage's tools hung on, each one's place painted so that it came back: all gone but the paint */
+const spanner = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-9 -78a22 22 0 1 0 18 0v26h-18zM-7 -44h14V60h-14zM-20 78a20 20 0 1 1 40 0a20 20 0 1 1 -40 0M-9 78a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" fill-rule="evenodd"/></g>`;
+const tools = await svg(512, 320, `<rect width="512" height="320" fill="#4d3a26"/><rect x="10" y="10" width="492" height="300" fill="#5e6f63"/>${Array.from({ length: 23 * 11 }, (_, k) => `<circle cx="${28 + (k % 23) * 20.8}" cy="${74 + Math.floor(k / 23) * 22}" r="1.6" fill="#2b332d"/>`).join('')}${text(256, 50, 'ИНСТРУМЕНТ — НА МЕСТО!', 34, '#e6dcc0', `${mid} ${bold}`)}
+<g fill="#d9d3bd">${[0.98, 0.88, 0.78, 0.68, 0.58, 0.48].map((k, n) => spanner(50 + n * 38, 178 - (0.98 - k) * 80, k)).join('')}
+<path d="M290 82h64v26h-22v110h-18V108h-24zM386 84l12 -4l14 60l14 -60l12 4l-14 74q26 40 22 92h-14q0 -46 -20 -76q-20 30 -20 76h-14q-4 -52 22 -92z"/><path d="M462 84h20v70h-6v76h-8v-76h-6zM270 262h150l30 -22h36v44H440l-20 -6H270z"/></g>`);
 const wood = await sharp(WOOD).resize(512, 512).modulate({ brightness: 0.95, saturation: 0.95 }).png().toBuffer(), rug = await sharp(path.join(HF, 'rug.png')).resize(448, 1024, { fit: 'fill' }).png().toBuffer();
 const at = (input, left, top) => ({ input, left, top });
 const lay = [at(wood, 0, 0), at(rug, 512, 0), at(notices, 1024, 0), at(times, 0, 1024), at(banner, 0, 1664)];
@@ -62,7 +67,7 @@ for (const [k, s] of signs.entries()) lay.push(at(await board(512, 96, ...s), 10
 for (const [k, p] of [['СОМ', '4–20'], ['КАРП', '2–80'], ['КАРТОФЕЛЬ', '0–15'], ['КАПУСТА', '0–12'], ['ТВОРОГ', '1–60'], ['САЛО', '5–00']].entries()) lay.push(at(await price(...p), 1024 + k * 170, 1024));
 for (const [k, r] of [['НЕ СТОЙ', 'ПОД ГРУЗОМ!', 'KEEP CLEAR OF THE LOAD', load], ['НЕ КУРИТЬ!', 'БЕНЗИН', 'NO SMOKING: PETROL', smoke], ['ПРОВЕРЬ', 'УПОРЫ!', 'CHECK THE CHOCKS', jack]].entries()) lay.push(at(await rule(...r), 1024 + k * 256, 1152));
 for (const [k, b] of [['АДМИНИСТРАТОР', 'RECEPTION', '#4a2c18', '#d8b96a'], ['МЕСТ НЕТ', 'NO VACANCY', '#d8d2bf', '#8c2a22']].entries()) lay.push(at(await board(512, 96, ...b), k * 512, 1888));
-lay.push(at(await stripe('#9a3a2c', '#d8ceb4'), 1792, 1152), at(await stripe('#3d6b52', '#d8ceb4'), 1024, 1536), at(post, 0, 512), at(tags, 0, 640), at(await cloth(512, 384, '<rect width="512" height="384" fill="#cfc6ae"/>'), 1280, 1536));
+lay.push(at(await stripe('#9a3a2c', '#d8ceb4'), 1792, 1152), at(await stripe('#3d6b52', '#d8ceb4'), 1024, 1536), at(post, 0, 512), at(tags, 0, 640), at(tools, 0, 704), at(await cloth(512, 384, '<rect width="512" height="384" fill="#cfc6ae"/>'), 1280, 1536));
 const sheet = await sharp({ create: { width: S, height: S, channels: 3, background: '#241a12' } }).composite(lay).png().toBuffer();
 // the same years over all of it: broad stains, and dust in the grain
 const fog = async (side, soft, by, low) => sharp(await sharp({ create: { width: side, height: side, channels: 3, background: '#808080', noise: { type: 'gaussian', mean: 128, sigma: 60 } } }).greyscale().blur(soft).normalise().png().toBuffer()).resize(S, S, { kernel: 'cubic' }).linear(by, low).toColourspace('srgb').png().toBuffer();
