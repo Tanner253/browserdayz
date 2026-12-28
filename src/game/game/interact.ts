@@ -25,6 +25,7 @@ import { _lampPos, _sealedLook, type Game } from '../game';
 import { finishDay, finishOn, type Finish } from '../finish';
 import { formOf, lookOf, type ItemId } from '../../../api/_lib/shop-items';
 import { renderIcons } from '../../ui/icons';
+import { readyHold } from '../avatar/grasp';
 import { ownPicture, type OwnPicture } from '../../ui/own-picture';
 
 export const interactMethods = {
@@ -403,7 +404,11 @@ export const interactMethods = {
     this.heldKey = key;
     // (with what is fitted to it and the magazine in it, and its finish from the store, as everybody else is shown it)
     const h = it ? this.makeHeld(it.id, fittedOf(it), finish) : null;
-    this.avatar.setHeld(h?.obj ?? null, h?.grips ?? null, h?.kind);
+    const put = () => void (this.heldKey === key && this.avatar.setHeld(h?.obj ?? null, h?.grips ?? null, h?.kind));
+    // (one's own body has it a moment after one's own eye does, the first time each gun is held: its hands are closed on it first)
+    const closed = h && readyHold(this.avatar, h.obj, h.grips, h.kind);
+    if (closed) void closed.then(put, put);
+    else put();
   },
 
   /** the store finishes of theirs this gun can be given, but the one it wears; and the kinds a knife can be made (server/plates.ts) */

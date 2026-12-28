@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { ITEMS } from '../sim/items';
 import { assets } from '../core/assets';
+import { breathe } from '../core/breathe';
 import { pen } from '../core/pen';
 import type { ItemModels } from '../game/loot';
 import { wearFinish, type Finish } from '../game/finish';
@@ -183,14 +184,13 @@ export async function renderIcons(renderer: THREE.WebGLRenderer, models: ItemMod
   rim.position.set(-3, 2, -2);
   scene.add(key, rim);
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 50);
-  const prevTarget = renderer.getRenderTarget();
   const canvas = document.createElement('canvas');
   const ctx = pen(canvas);
   // Drawing a thing puts every picture it is painted with on the graphics card, and there they stay: the pictures
   // of every item in the game, most of which are never seen in a given hour, sat there from the first second (with
   // every model at the size it came, some gigabytes of them: more than many cards have). What was put there for
   // these pictures is taken off again when they are made, and goes back the first time the thing itself is drawn.
-  const used = new Set<THREE.Texture>(), copies: THREE.Material[] = [];
+  const used = new Set<THREE.Texture>(), sent = new Set<THREE.Texture>(), copies: THREE.Material[] = [];
 
   for (const [id, def] of Object.entries(ITEMS)) {
     if (only && !only.includes(id)) continue;
@@ -314,7 +314,7 @@ export async function renderIcons(renderer: THREE.WebGLRenderer, models: ItemMod
     // (and one that reads upside down as it then stands is turned right over, in the plane of the picture)
     if (headUp(id)) frame.rotation.z += Math.PI;
     /** the thing as it stands in the scene, drawn to fill a picture of this many pixels each way */
-    const shoot = (pw: number, ph: number, target: THREE.WebGLRenderTarget): string => {
+    const shoot = async (pw: number, ph: number, target: THREE.WebGLRenderTarget): Promise<string> => {
       frame.updateMatrixWorld(true);
       const bb = new THREE.Box3().setFromObject(frame), ss = bb.getSize(new THREE.Vector3()), c2 = bb.getCenter(new THREE.Vector3());
       const aspect = pw / ph;
@@ -326,12 +326,30 @@ export async function renderIcons(renderer: THREE.WebGLRenderer, models: ItemMod
       cam.position.set(c2.x, c2.y, c2.z + 10);
       cam.lookAt(c2);
       cam.updateProjectionMatrix();
-      renderer.setRenderTarget(target);
-      renderer.setClearColor(0x000000, 0);
-      renderer.clear();
-      renderer.render(scene, cam);
+      // (Its shaders and its pictures there before it is drawn, and the drawing fetched when the card has done it: a gun
+      // drawn with a sight just put on it stopped the game for 300 to 600 ms while the card made its shader, 2026-12-28.)
+      const into = <T>(f: () => T): T => {
+        const had = renderer.getRenderTarget();
+        renderer.setRenderTarget(target);
+        const out = f();
+        renderer.setRenderTarget(had);
+        return out;
+      };
+      await into(() => renderer.compileAsync(scene, cam));
+      for (const t of used) {
+        if (sent.has(t)) continue;
+        sent.add(t);
+        await breathe();
+        renderer.initTexture(t);
+      }
+      await breathe();
+      into(() => {
+        renderer.setClearColor(0x000000, 0);
+        renderer.clear();
+        renderer.render(scene, cam);
+      });
       const buf = new Uint8Array(pw * ph * 4);
-      renderer.readRenderTargetPixels(target, 0, 0, pw, ph, buf);
+      await renderer.readRenderTargetPixelsAsync(target, 0, 0, pw, ph, buf);
       canvas.width = pw;
       canvas.height = ph;
       const img = ctx.createImageData(pw, ph);
@@ -343,7 +361,7 @@ export async function renderIcons(renderer: THREE.WebGLRenderer, models: ItemMod
       return canvas.toDataURL('image/png');
     };
     if (finish) wearFinish(obj, id, finish, true);
-    out[own ? `${id}|${own.look}` : finish ? `${id}|${finish}` : id] = shoot(w * 2, h * 2, rt);
+    out[own ? `${id}|${own.look}` : finish ? `${id}|${finish}` : id] = await shoot(w * 2, h * 2, rt);
     // What is worn has a second picture, for the place on the body it is worn in: the thing by itself, as big as a
     // square will hold. (Its picture for a pocket is the shape of its place in a pocket: a pair of gloves two cells
     // wide and one tall was a small pair of gloves in the middle of a wide picture, and smaller again in a slot.
@@ -354,13 +372,12 @@ export async function renderIcons(renderer: THREE.WebGLRenderer, models: ItemMod
       if (size.y < Math.max(size.x, size.z) * 0.62) pivot.rotation.x = def.slot === 'hands' ? 1.02 : 0.72;
       const side = 3 * PX;
       const sq = new THREE.WebGLRenderTarget(side, side, { samples: 4, colorSpace: THREE.SRGBColorSpace });
-      out[`slot:${id}`] = shoot(side, side, sq);
+      out[`slot:${id}`] = await shoot(side, side, sq);
       sq.dispose();
     }
     scene.remove(frame);
     rt.dispose();
   }
-  renderer.setRenderTarget(prevTarget);
   // (Only what can go back from the page's own copy: not a full-size picture on the card, sent there in strips or
   // with its page copy let go of, which the gun in the hands is painted with. Taken off, it came back blank: the
   // Scorpion in the hands was drawn black from the moment its magazine's picture was made, 2026-10-17.)
