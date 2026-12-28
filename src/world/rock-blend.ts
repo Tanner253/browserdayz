@@ -108,20 +108,25 @@ export function blendPatch(heightTex: THREE.Texture, flat: Flat = 'grit', holes:
           vec3 bFold = texture2D( tCanyonMacro, desertFold(vBlendPos) ).rgb;
           vec3 bChip = texture2D( tCanyonMacro, desertChip(vBlendPos) ).rgb - 0.5;
           float bBreak = dot(vec3(bFold.g - 0.5, bChip.rb), vec3(0.8, 0.76, 0.44)) * uBlendSize.w;
-          float bGap = vBlendPos.y - bGround + bBreak;
-          float bK = ( 1.0 - smoothstep( 0.0, uBlendSize.z, bGap ) ) * smoothstep( -4.5, -3.5, bGap );
+          float bStone = smoothstep(0.34, 0.73, canyonExposure(1.0 - bN.y, canyonRubble(bFold.rb, bChip.rb)));
+          // (on level ground what lies on a rock is what the wind left there: thick where the rock lies back, a hand high
+          // against a steep side. A metre of it up a boulder's upright face was a pale skirt)
+          vec3 bRock = inverseTransformDirection( normalize( vNormal ), viewMatrix );
+          float bLies = max( bStone, mix( 0.24, 1.0, smoothstep( 0.3, 0.85, bRock.y ) ) );
+          float bGap = vBlendPos.y - bGround + bBreak * bLies;
+          float bK = ( 1.0 - smoothstep( 0.0, uBlendSize.z * bLies, bGap ) ) * smoothstep( -4.5, -3.5, bGap );
           // (in its beds, read as the terrain reads the canyon on a face: src/world/canyon-beds.ts)
           float bBow;
           vec3 bBeds = canyonBeds( vBlendPos, bBow );
           vec2 bUv = canyonFaceUv( vBlendPos, bN, bBow ) / uBlendSize.x;
           vec3 bFace = canyonFace( tBlendFace, bUv, dFdx( bUv ), dFdy( bUv ), ${KINDS.canyon.far.toFixed(3)}, vBlendPos ) * uBlendFaceTint * bBeds;
-          vec3 bLevel = texture2D( tBlendLevel, vBlendPos.xz / uBlendSize.y ).rgb * uBlendLevelTint;
+          // (folded up the rock's side as paper is, never let down on it from above: that drew it out in streaks)
+          vec3 bLevel = texture2D( tBlendLevel, ( vBlendPos.xz + bRock.xz * max( vBlendPos.y - bGround, 0.0 ) ) / uBlendSize.y ).rgb * uBlendLevelTint;
           float bSun = 0.0;
           #ifdef ATMO_SUN_DIR
             bSun = max(0.0, dot(bN, ATMO_SUN_DIR)) * uDaylight;
           #endif
           bFace = canyonFinish(bFace, bSun, smoothstep(0.44, 0.82, bN.y));
-          float bStone = smoothstep(0.34, 0.73, canyonExposure(1.0 - bN.y, canyonRubble(bFold.rb, bChip.rb)));
           vec3 bFoot = mix(bLevel, bFace, bStone) * (1.0 - 0.72 * bStone * (1.0 - bStone));
           diffuseColor.rgb = mix( diffuseColor.rgb, groundKnee(bFoot), bK );`,
         )

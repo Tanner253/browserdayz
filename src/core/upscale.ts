@@ -68,13 +68,15 @@ void main() {
 
 export class Upscale extends Pass {
   private drawn = new Vector2();
-  private screen = new Vector2();
+  // (not `screen`: the library keeps a pass's own triangle under that name, and a size there instead of it meant nothing was
+  // ever drawn: at any scale under 1 the last picture stood still on the screen)
+  private target = new Vector2();
   constructor() {
     super('Upscale');
     this.needsSwap = false;
     this.fullscreenMaterial = new ShaderMaterial({
       name: 'Upscale',
-      uniforms: { tDrawn: new Uniform<Texture | null>(null), uDrawn: new Uniform(this.drawn), uScreen: new Uniform(this.screen) },
+      uniforms: { tDrawn: new Uniform<Texture | null>(null), uDrawn: new Uniform(this.drawn), uScreen: new Uniform(this.target) },
       vertexShader: 'void main() { gl_Position = vec4(position.xy, 1.0, 1.0); }',
       fragmentShader: EASU,
       blending: NoBlending, depthTest: false, depthWrite: false, toneMapped: false,
@@ -83,8 +85,8 @@ export class Upscale extends Pass {
   override render(renderer: WebGLRenderer, input: WebGLRenderTarget, output: WebGLRenderTarget) {
     (this.fullscreenMaterial as ShaderMaterial).uniforms.tDrawn.value = input.texture;
     this.drawn.set(input.width, input.height);
-    if (this.renderToScreen) renderer.getDrawingBufferSize(this.screen);
-    else this.screen.set(output.width, output.height);
+    if (this.renderToScreen) renderer.getDrawingBufferSize(this.target);
+    else this.target.set(output.width, output.height);
     renderer.setRenderTarget(this.renderToScreen ? null : output);
     renderer.render(this.scene, this.camera);
   }
