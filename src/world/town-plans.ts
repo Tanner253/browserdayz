@@ -69,20 +69,20 @@ export function cathedralPlan(): Blueprint {
   g.floor([-13.5, -6.8], [-9.0, 6.4]);
   const tall = (x: number) => win(x - 0.8, x + 0.8, 4.5, 9.0), arm = join(CROSS - 5.9, CROSS + 5.9, 8.0);
   return {
-    w: HW * 2, d: HD * 2, h: 11.0, ext: 'church_ochre', int: 'int_painted', floor: 'floor_wood', roof: 'roof_green_paint', roofType: 'gable',
+    w: HW * 2, d: HD * 2, h: 11.0, ext: 'church_ochre', int: 'limewash', floor: 'floor_wood', roof: 'roof_green_paint', roofType: 'gable',
     walls: [
-      { side: 'left', ext: 'church_ochre', int: 'int_painted', openings: [door(-1.5, 1.5, 4.2), win(-6.2, -4.6, 5.8, 9.0), win(4.6, 6.2, 5.8, 9.0), win(-0.8, 0.8, 6.0, 9.0)] },
+      { side: 'left', ext: 'church_ochre', int: 'limewash', openings: [door(-1.5, 1.5, 4.2), win(-6.2, -4.6, 5.8, 9.0), win(4.6, 6.2, 5.8, 9.0), win(-0.8, 0.8, 6.0, 9.0)] },
       // (the east gable opens into the apse, the long walls into the arms: see cathedralArmPlan, cathedralApsePlan)
-      { side: 'right', ext: 'church_ochre', int: 'int_painted', openings: [join(-5.4, 5.4, 8.0)] },
-      { side: 'front', ext: 'church_ochre', int: 'int_painted', openings: [tall(-13.2), tall(-9.0), tall(-4.8), arm, win(13.6, 14.8, 4.5, 9.0), door(-16.4, -15.0, 2.6)] },
-      { side: 'back', ext: 'church_ochre', int: 'int_painted', openings: [tall(-13.2), tall(-9.0), tall(-4.8), arm, door(13.7, 14.9, 2.4)] },
+      { side: 'right', ext: 'church_ochre', int: 'limewash', openings: [join(-5.4, 5.4, 8.0)] },
+      { side: 'front', ext: 'church_ochre', int: 'limewash', openings: [tall(-13.2), tall(-9.0), tall(-4.8), arm, win(13.6, 14.8, 4.5, 9.0), door(-16.4, -15.0, 2.6)] },
+      { side: 'back', ext: 'church_ochre', int: 'limewash', openings: [tall(-13.2), tall(-9.0), tall(-4.8), arm, door(13.7, 14.9, 2.4)] },
       // the iconostasis: the royal doors, and a deacon's door each side
-      inner([I, -HD + 0.2], [I, HD - 0.2], [gap(-1.4, 1.4, 3.6), door(-5.6, -4.6, 2.4), door(4.6, 5.6, 2.4)], 'int_painted', 'int_painted'),
+      inner([I, -HD + 0.2], [I, HD - 0.2], [gap(-1.4, 1.4, 3.6), door(-5.6, -4.6, 2.4), door(4.6, 5.6, 2.4)], 'limewash', 'limewash'),
     ],
     furniture: g.furniture, loot: g.loot,
     // (white piers between the bays and at the corners, as such a church's walls are divided: the owner, 2026-10-23,
     // "the church is missing character")
-    dress: { plinth: { h: 0.9, key: 'plinth' }, bands: 'trim_white', trim: 'trim_white', piers: { front: [-17.6, -14.5, -11.1, -6.9, -3.4, 11.6, 17.6], back: [-17.6, -14.5, -11.1, -6.9, -3.4, 11.6, 17.6], left: [-8.6, -3.0, 3.0, 8.6], right: [-8.6, 8.6], w: 0.8, key: 'trim_white' } },
+    dress: { dado: { limewash: 'cell_paint' }, plinth: { h: 0.9, key: 'plinth' }, bands: 'trim_white', trim: 'trim_white', piers: { front: [-17.6, -14.5, -11.1, -6.9, -3.4, 11.6, 17.6], back: [-17.6, -14.5, -11.1, -6.9, -3.4, 11.6, 17.6], left: [-8.6, -3.0, 3.0, 8.6], right: [-8.6, 8.6], w: 0.8, key: 'trim_white' } },
     // (what is kept in it is the army's: see above)
     usage: ['Military'],
   };
@@ -101,15 +101,15 @@ export function cathedralArmPlan(): Blueprint {
   for (const x of [-2.0, 0.2]) g.put('wooden_military_crate', x, -HD + 2.65, 0).put('wooden_military_crate', x, HD - 2.65, PI);
   g.put('painted_wooden_chair_01', 2.2, -HD + 0.6, 0).put('painted_wooden_chair_01', 2.2, HD - 0.6, PI).top('painted_wooden_cabinet', HW - 0.49, -4.2, -Q, 1.2).put('steel_locker', HW - 0.48, 4.2, -Q).floor([-0.5, 1.6], [-0.8, -1.6]);
   return {
-    w: HW * 2, d: HD * 2, h: 9.0, ext: 'church_ochre', int: 'int_painted', floor: 'floor_wood', roof: 'roof_green_paint', roofType: 'gable',
+    w: HW * 2, d: HD * 2, h: 9.0, ext: 'church_ochre', int: 'limewash', floor: 'floor_wood', roof: 'roof_green_paint', roofType: 'gable',
     walls: [
-      { side: 'right', ext: 'church_ochre', int: 'int_painted', openings: [door(-0.8, 0.8, 3.0), win(-0.6, 0.6, 4.5, 7.5)] },
-      { side: 'front', ext: 'church_ochre', int: 'int_painted', openings: [win(-0.6, 0.6, 3.4, 6.8)] },
-      { side: 'back', ext: 'church_ochre', int: 'int_painted', openings: [win(-0.6, 0.6, 3.4, 6.8)] },
+      { side: 'right', ext: 'church_ochre', int: 'limewash', openings: [door(-0.8, 0.8, 3.0), win(-0.6, 0.6, 4.5, 7.5)] },
+      { side: 'front', ext: 'church_ochre', int: 'limewash', openings: [win(-0.6, 0.6, 3.4, 6.8)] },
+      { side: 'back', ext: 'church_ochre', int: 'limewash', openings: [win(-0.6, 0.6, 3.4, 6.8)] },
     ],
     joined: ['left'],
     furniture: g.furniture, loot: g.loot,
-    dress: { plinth: { h: 0.9, key: 'plinth' }, bands: 'trim_white', trim: 'trim_white', piers: { front: [-3.1, 3.1], back: [-3.1, 3.1], right: [-6.1, 6.1], w: 0.8, key: 'trim_white' } },
+    dress: { dado: { limewash: 'cell_paint' }, plinth: { h: 0.9, key: 'plinth' }, bands: 'trim_white', trim: 'trim_white', piers: { front: [-3.1, 3.1], back: [-3.1, 3.1], right: [-6.1, 6.1], w: 0.8, key: 'trim_white' } },
     usage: ['Military'],
   };
 }
@@ -121,15 +121,15 @@ export function cathedralApsePlan(): Blueprint {
   g.top('painted_wooden_table', 1.2, 0, Q, 0.98, 2).put('painted_wooden_chair_01', -1.8, 4.0, 2.6).floor([2.7, -3.6]);
   g.put('wooden_candlestick', 1.2, -1.05, 0, 0.96).put('wooden_candlestick', 1.2, 1.05, 0, 0.96).put('painted_wooden_bench', HW - 0.45, 3.6, -Q).put('painted_wooden_bench', HW - 0.45, -3.6, -Q);
   return {
-    w: HW * 2, d: HD * 2, h: 8.5, ext: 'church_ochre', int: 'int_painted', floor: 'floor_wood', roof: 'roof_green_paint', roofType: 'gable',
+    w: HW * 2, d: HD * 2, h: 8.5, ext: 'church_ochre', int: 'limewash', floor: 'floor_wood', roof: 'roof_green_paint', roofType: 'gable',
     walls: [
-      { side: 'right', ext: 'church_ochre', int: 'int_painted', openings: [win(-0.8, 0.8, 3.2, 7.0)] },
-      { side: 'front', ext: 'church_ochre', int: 'int_painted', openings: [win(-0.6, 0.6, 3.6, 6.2)] },
-      { side: 'back', ext: 'church_ochre', int: 'int_painted', openings: [win(-0.6, 0.6, 3.6, 6.2)] },
+      { side: 'right', ext: 'church_ochre', int: 'limewash', openings: [win(-0.8, 0.8, 3.2, 7.0)] },
+      { side: 'front', ext: 'church_ochre', int: 'limewash', openings: [win(-0.6, 0.6, 3.6, 6.2)] },
+      { side: 'back', ext: 'church_ochre', int: 'limewash', openings: [win(-0.6, 0.6, 3.6, 6.2)] },
     ],
     joined: ['left'],
     furniture: g.furniture, loot: g.loot,
-    dress: { plinth: { h: 0.9, key: 'plinth' }, bands: 'trim_white', trim: 'trim_white', piers: { front: [-4.1, 4.1], back: [-4.1, 4.1], right: [-5.6, -2.0, 2.0, 5.6], w: 0.8, key: 'trim_white' } },
+    dress: { dado: { limewash: 'cell_paint' }, plinth: { h: 0.9, key: 'plinth' }, bands: 'trim_white', trim: 'trim_white', piers: { front: [-4.1, 4.1], back: [-4.1, 4.1], right: [-5.6, -2.0, 2.0, 5.6], w: 0.8, key: 'trim_white' } },
     usage: ['Town'],
   };
 }

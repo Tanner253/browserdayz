@@ -11,6 +11,8 @@ import type { MatKey } from './buildings';
 /** the houses' own tools: a box of a stuff in a frame (solid unless said), and a straight flight of steps along z */
 export interface Kit {
   box: (M: THREE.Matrix4, key: Exclude<MatKey, 'glass'>, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, solid?: boolean) => void;
+  /** what stops a body and a shot and is not seen: the solid of something drawn a little smaller */
+  solid: Kit['box'];
   flight: (M: THREE.Matrix4, plot: string, st: { x0: number; x1: number; foot: number; top: number }, y0: number, y1: number, key: MatKey) => void;
 }
 
@@ -21,6 +23,8 @@ const STUFF: Record<Skin, { wall: Exclude<MatKey, 'glass'>; floor: Exclude<MatKe
 };
 
 const T = 0.2;
+/** how far a slab's hidden face stops short of the ends of the walls it runs into: in one plane with them it flickered */
+const SHY = 0.012;
 const DOOR_TOP = 2.05;
 
 /** the stretches of [lo, hi] left when `cuts` are taken out of it */
@@ -64,10 +68,21 @@ export function buildBasement(world: World, b: Basement, kit: Kit) {
     for (const sd of sides) {
       // (the head of the steps is how they are gone into: no wall across it)
       if (r.kind === 'stair' && sd.line === 'z' && Math.abs(sd.at - (dz > 0 ? r.z1 : r.z0)) < 1e-3) continue;
-      const skip: [number, number][] = [], cuts: [number, number][] = [];
+      const skip: [number, number][] = [], cuts: [number, number][] = [], e = 1e-3;
+      // (what is seen of a wall stops at the face of a wall made before it: run on through that, its end was a patch
+      // of its own stuff in the other's, and the two flickered)
+      let seen0 = -Infinity, seen1 = Infinity;
+      const made: [number, number][] = [];
       b.rooms.forEach((o, j) => {
         if (j === i || o.level !== r.level) return;
-        const e = 1e-3;
+        if (j < i) {
+          const [ends, lo, hi] = sd.line === 'x' ? [[o.z0, o.z1], o.x0, o.x1] : [[o.x0, o.x1], o.z0, o.z1];
+          if ((Math.abs(lo - sd.at) < e || Math.abs(hi - sd.at) < e) && !(o.kind === 'stair' && sd.line === 'z' && Math.abs(sd.at - (dz > 0 ? o.z1 : o.z0)) < e)) made.push([ends[0] - T / 2, ends[1] + T / 2]);
+          if (lo < sd.at + e && hi > sd.at - e) for (const at of ends) {
+            if (Math.abs(at - sd.lo) < e) seen0 = sd.lo + T / 2 - 0.03;
+            if (Math.abs(at - sd.hi) < e) seen1 = sd.hi - T / 2 + 0.03;
+          }
+        }
         if (sd.line === 'x' && (Math.abs(o.x0 - sd.at) < e || Math.abs(o.x1 - sd.at) < e)) {
           const lo = Math.max(sd.lo, o.z0), hi = Math.min(sd.hi, o.z1);
           if (hi - lo > e && j < i) skip.push([lo, hi]);
@@ -86,8 +101,11 @@ export function buildBasement(world: World, b: Basement, kit: Kit) {
       for (const [p, q] of spans(sd.lo - T / 2, sd.hi + T / 2, skip)) {
         const doorCuts = cuts.filter(([a, c]) => c > p && a < q);
         const pieces = spans(p, q, doorCuts);
-        const one = (a: number, c: number, ya: number, yb: number) =>
-          sd.line === 'x' ? kit.box(M, st.wall, sd.at - T / 2, sd.at + T / 2, ya, yb, a, c) : kit.box(M, st.wall, a, c, ya, yb, sd.at - T / 2, sd.at + T / 2);
+        const one = (a: number, c: number, ya: number, yb: number) => {
+          const put = (how: Kit['box'], u: number, v: number, solid: boolean) => (sd.line === 'x' ? how(M, st.wall, sd.at - T / 2, sd.at + T / 2, ya, yb, u, v, solid) : how(M, st.wall, u, v, ya, yb, sd.at - T / 2, sd.at + T / 2, solid));
+          put(kit.solid, a, c, true);
+          for (const [u, v] of spans(Math.max(a, seen0), Math.min(c, seen1), made)) put(kit.box, u, v, false);
+        };
         for (const [a, c] of pieces) {
           if (r.kind !== 'stair') {
             one(a, c, y0, y1);
@@ -115,8 +133,12 @@ export function buildBasement(world: World, b: Basement, kit: Kit) {
   for (const r of b.rooms) {
     const st = STUFF[r.skin];
     const fl = r.floor === undefined ? [r.z0, r.z1] : r.floor;
-    if (fl) kit.box(M, st.floor, r.x0, r.x1, r.y - CELLAR.slab, r.y, Math.min(fl[0], fl[1]), Math.max(fl[0], fl[1]));
-    if (r.ceil) kit.box(M, st.ceil, r.x0, r.x1, r.y + r.h, r.y + r.h + CELLAR.slab, r.z0, r.z1);
+    const slab = (key: Exclude<MatKey, 'glass'>, y0: number, y1: number, up: boolean, z0: number, z1: number) => {
+      kit.solid(M, key, r.x0, r.x1, y0, y1, z0, z1);
+      kit.box(M, key, r.x0, r.x1, up ? y0 + SHY : y0, up ? y1 : y1 - SHY, z0, z1, false);
+    };
+    if (fl) slab(st.floor, r.y - CELLAR.slab, r.y, true, Math.min(fl[0], fl[1]), Math.max(fl[0], fl[1]));
+    if (r.ceil) slab(st.ceil, r.y + r.h, r.y + r.h + CELLAR.slab, false, r.z0, r.z1);
   }
   // the steps' room is roofed where it is not open, under the earth's line, half a metre at a time; and across the
   // end of the opening a beam stands a hand over the ground, so that the earth's edge there is not seen from under it
