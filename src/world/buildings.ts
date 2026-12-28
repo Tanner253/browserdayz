@@ -1439,8 +1439,10 @@ export class Buildings {
     return key === 'glass' ? 1 : MATS[key].tile;
   }
 
+  /** told of every box that stops a body while a plan is made with no collision world, by its building's number (server/replan.ts) */
+  solid?: (building: number, hx: number, hy: number, hz: number, m: THREE.Matrix4) => void;
   private collider(hx: number, hy: number, hz: number, m: THREE.Matrix4, surface: Surface, groups?: number) {
-    if (!physics.world) return; // planning only (server): no collision world
+    if (!physics.world) return void (this.owner >= 0 && this.solid?.(this.owner, hx, hy, hz, m)); // planning only (server): no collision world
     const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
     m.decompose(p, q, s);
     physics.addStaticQuat(physics.R.ColliderDesc.cuboid(hx, hy, hz), surface, p, q, undefined, groups);
