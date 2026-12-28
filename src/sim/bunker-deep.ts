@@ -193,7 +193,7 @@ export const LEVEL2: Deep = {
     { id: 'autopsy_table', r: -37.5, f: 1.2, rot: 0, y: -2.4, solid: true }, { id: 'covered_body', r: -37.5, f: 1.2, rot: 0, y: -1.57 }, { id: 'surgical_lamp', r: -37.5, f: 1.2, rot: 0, y: 1.4 },
     { id: 'instrument_tray', r: -35.4, f: 2.4, rot: 0.3, y: -1.61 }, { id: 'surgical_trolley', r: -35.4, f: 2.4, rot: 0.3, y: -2.4 }, { id: 'xray_viewer', r: -37.5, f: 3.76, rot: Math.PI, y: -1 },
     // the prep room behind it: nobody looks here
-    { id: 'body_lockers', r: -37.5, f: 8.35, rot: Math.PI, y: -2.4, solid: true }, { id: 'steel_table', r: -40, f: 6.6, rot: Q, y: -2.4, on: [0.79], solid: true }, { id: 'weapons_case', r: -34.6, f: 5.2, rot: 0.2, y: -2.4 }, { id: 'med_cabinet', r: -33.5, f: 8.2, rot: -Q, y: -2.4, solid: true },
+    { id: 'body_lockers', r: -36.6, f: 8.35, rot: Math.PI, y: -2.4, solid: true }, { id: 'steel_table', r: -40, f: 6.6, rot: Q, y: -2.4, on: [0.79], solid: true }, { id: 'weapons_case', r: -34.6, f: 5.2, rot: 0.2, y: -2.4 }, { id: 'med_cabinet', r: -33.5, f: 8.2, rot: -Q, y: -2.4, solid: true },
     // the benches of the theatre's rows
     ...[0, 1, 2, 3, 4, 5].flatMap((k) => [-44, -41.6, -33.6, -31.2].map((r) => ({ id: 'painted_wooden_bench', r, f: -6.55 + k * 0.9, rot: 0, y: -k * 0.4 } as Things))),
     // behind the morgue: what somebody put by, and the wall they lay against to do it
