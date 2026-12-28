@@ -36,11 +36,11 @@ export const WALL_VIEWS: Record<string, WallView> = {
   car: on(-3415, 60, -3420, 56, 0.6),
   street: on(38, 58, 24, 0, 2),
   yellow: on(56, -16, 39, -1, 1.5),
-  townhouse: of('townhouse_98', -13, 3, -4, 3, -1),
+  townhouse: of('townhouse_77', -13, 3, -4, 3, -1),
   kalatfar: on(-3080, 60, -3215, 230, 10),
   kalat: on(-3226, 252, -3215, 236, 2.5),
-  hutarm: of('hut_107', 8, 6, 2, 1.4, 2.5),
-  hutin: of('hut_107', -5.9, 1.6, 1, 1.1, -1.5, 1.7),
+  hutarm: of('hut_74', 8, 6, 2, 1.4, 2.5),
+  hutin: of('hut_74', -5.9, 1.6, 1, 1.1, -1.5, 1.7),
   boxes: on(-2738, -358, -2746, -366, 1.2),
 };
 

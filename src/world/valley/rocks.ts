@@ -64,7 +64,7 @@ export function valleyRocks(ground: Ground): FieldPiece[] {
     if (s < 1.1 || off(x) < 5 || hash(gx, gz, 63) > 0.8) continue;
     // (a wall's lump at any height of the wall under the spot)
     const y = ground(x, z) - (hash(gx, gz, 64) - 0.5) * Math.min(3, s), o = onLine(FALL.climb, x, z);
-    if (o.d < 0.75 + 0.75 * k || taken.some((q) => Math.hypot(q[0] - x, q[1] - y, q[2] - z) < 1.1)) continue;
+    if (o.d < 0.7 + 1.3 * k || taken.some((q) => Math.hypot(q[0] - x, q[1] - y, q[2] - z) < 1.1)) continue;
     lump(x - (dx / s) * 0.1, y - 0.5 * k, z - (dz / s) * 0.1, hash(gx, gz, 65) * 6.28, [1.2 * (hash(gx, gz, 66) - 0.5), 1.2 * (hash(gx, gz, 67) - 0.5)], k, true);
   }
   // (the mine's face and cheeks, and the brow over its mouth: the timbers stand proud of the rock)

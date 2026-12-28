@@ -20,7 +20,9 @@ export type MatKey =
   | 'paper_ochre' | 'paper_green' | 'paper_blue' | 'paper_bare' | 'paint_rose' | 'paint_green'
   | 'frame_white' | 'frame_blue' | 'frame_green'
   | 'brick_bared' | 'log_end' | 'shell_floor' | 'floor_terrazzo' | 'floor_quarry'
-  | 'boards_blue' | 'boards_green' | 'boards_pale' | 'lime_brick' | 'roof_green_paint' | 'church_ochre';
+  | 'boards_blue' | 'boards_green' | 'boards_pale' | 'lime_brick' | 'roof_green_paint' | 'church_ochre' | 'stone_ext' | 'boards_red'
+  | 'roof_tar' | 'roof_tin' | 'roof_sage' | 'roof_shifer'
+  | 'kam_fallen' | 'kam_rose' | 'kam_blue' | 'kam_cream' | 'kam_dust' | 'kam_ash';
 
 export interface Opening {
   a: number; // start along wall (building-local coordinate on the wall axis)
@@ -48,6 +50,8 @@ export interface Dress {
   plinth?: { h: number; key: MatKey };
   /** a band round the building at every floor, and one under the wall round the roof */
   bands?: MatKey;
+  /** the coping on the wall round its roof, where it is not of concrete */
+  cope?: MatKey;
   /** a lintel over every window and a sill under it */
   trim?: MatKey;
   /** flat piers up the face, from the plinth to the top: where along each side (the building's own x, or z for its ends), how wide */

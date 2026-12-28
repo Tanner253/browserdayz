@@ -42,7 +42,8 @@ ok('no thing outside a building stands in the way out of a door or in its swing'
   }
   assert.deepEqual(bad, []);
   // (64 of them since the houses were given a door to the yard, 2026-12-27: 238 doors more on the map)
-  assert.ok(plan.waysCleared > 0 && plan.waysCleared < 80, `${plan.waysCleared} things slid clear`);
+  // (109 with the city on the lake, the mining town and Kamenka, 2026-12-28)
+  assert.ok(plan.waysCleared > 0 && plan.waysCleared < 125, `${plan.waysCleared} things slid clear`);
 });
 
 ok('the drums are all there, and every water barrel slid clear has its lid place with it', () => {
@@ -50,8 +51,8 @@ ok('the drums are all there, and every water barrel slid clear has its lid place
   // lane and farm, Mokroye's houses in the reeds and the dig camp by Kalat, 2026-10-23: theirs and their yards'; 304
   // with the open country's eleven places, src/sim/outposts.ts; 338 with the way down's stops and the bunker's two levels under the first;
   // 344 with the empty valley's, 2026-12-28: three about the cabin, two at the mine, one thrown out of the plane; 372 with the
-  // city's twenty-eight, the same day)
-  assert.equal(world.props.filter((p) => p.kind === 'Barrel_01').length, 372);
+  // city's twenty-eight, 438 with the mining town's and those of Kamenka's yards, all the same day)
+  assert.equal(world.props.filter((p) => p.kind === 'Barrel_01').length, 438);
   // (a place on a water barrel's lid lies at its middle: none is left hanging where a barrel was)
   const lids = world.props.filter((p) => p.kind === 'barrel_03' && p.far === undefined);
   for (const q of plan.lootPoints) if (!q.floor && q.surf && q.surf.hx === 0.17 && q.surf.hz === 0.17) assert.ok(lids.some((p) => Math.hypot(p.x - q.x, p.z - q.z) < 0.01), `a lid's place at ${q.x.toFixed(1)},${q.z.toFixed(1)} with no barrel under it`);

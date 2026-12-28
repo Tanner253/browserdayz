@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { assets } from '../core/assets';
+import { extractParts } from '../core/gltf-utils';
 import { physics, AJAR_GROUPS, BODY_QUERY, GLASS_GROUPS, WORLD_GROUPS, type Surface } from '../core/physics';
 import { RNG } from '../core/noise';
 import { SHADOW_FRUSTA, type Atmosphere, type ShaderPatch } from './atmosphere';
@@ -19,9 +20,10 @@ import { bunkerAt, bunkerPlan, bunkerWings, LEVELS, levelY } from '../sim/bunker
 import { mineProps, minePlaces } from '../sim/mine';
 import { shtolnyaThings, valleyPlaces } from '../sim/valley';
 import { wreckUnder } from '../sim/bridge';
-import { LATER_TOWNS, TOWNS } from '../sim/towns';
+import { LATER_TOWNS, NEWEST_TOWNS, TOWNS } from '../sim/towns';
 import { castleLoot, castleProps } from '../sim/castle';
 import { CRATE_KINDS, SEARCHED_KINDS, markInside } from '../sim/storage';
+import { aditPlaces, benchAt, inPassages } from '../sim/rudnik-works';
 import { frameToWorld, planBasements, type RoomKind } from '../sim/basements';
 import { buildBasement, roomVolume, type Kit } from './basement-build';
 import { ballOf, boxGeo, laidOut } from './box-geo';
@@ -44,6 +46,11 @@ import type { LitHouse } from './room-light';
 import { HANDLE_IN, handleMetal, handles, leafLine, leafLook, leafOf } from './door-look';
 import { canopy, glazing, shutters, openSashes } from './house/openings';
 import { roofing } from './house/roofs';
+import { isKam } from '../sim/kamenka-sizes';
+import { kamDress } from './kamenka/dress';
+import { against as kamAgainst } from './kamenka/plans';
+import { KAM_COUNTED } from '../sim/kamenka-things';
+import { type Over, kamBlock, lengths, settle } from './kamenka/numbers';
 import { weatherGlass, weatherShell, weatherWall } from './weathering';
 import { blueprint } from './blueprints';
 import { PLATED, SLAB, T, type Blueprint, type Furn, type MatKey, type Side, type Stairs, type Usage, type WallDef, type Well } from './blueprints/types';
@@ -87,6 +94,8 @@ export { CRATE_KINDS, SEARCHED_KINDS } from '../sim/storage';
 export const TOWN_PLOT = new RegExp(`^(${TOWNS.map((t) => t.name.toLowerCase()).join('|')})_\\d+$`);
 /** the plots of the towns laid last of all (LATER_TOWNS): the last of the world's buildings */
 const LATER_PLOT = new RegExp(`^(${LATER_TOWNS.map((t) => t.name.toLowerCase()).join('|')})_\\d+$`);
+/** and the plots of the towns laid after those again (NEWEST_TOWNS) */
+const NEWEST_PLOT = new RegExp(`^(${NEWEST_TOWNS.map((t) => t.name.toLowerCase()).join('|')})_\\d+$`);
 /** how far from Kalat's middle the things set down in it lie (its pieces reach some 200 m) */
 const KALAT_REACH = 260;
 
@@ -271,12 +280,30 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   // (the monastery's: old limewash, the brick showing where it has fallen. It was white_bricks, which read as grey
   // rubble in the game's light; the owner, 2026-10-23: "its ugly its textures around the walls dont look good")
   lime_brick: { tex: 'damaged_plaster', tile: 2.2, gain: 1.3, surface: 'plaster' },
+  // (rough stone laid as it came out of the canyon: Rudnogorsk's footings and its foremen's houses)
+  stone_ext: { tex: 'rock_wall_10', tile: 2.6, color: 0xe6bd9c, gain: 2.2, surface: 'concrete' },
+  // (boards in the red iron oxide a mine was painted with, gone brown where the weather had them)
+  // (the mining town's roofs: tar paper, zinc, green paint, and the grey asbestos sheet half the country is roofed with.
+  // It stands on a rim the wind sweeps: these keep their own colour where the desert's dust makes one brown of the rest)
+  roof_tar: { tex: 'bitumen', tile: 2.6, color: 0x9a958e, gain: 2.4, surface: 'concrete' },
+  roof_tin: { tex: 'worn_corrugated_iron', tile: 1.5, color: 0xe2ebf2, gain: 1.35, surface: 'metal' },
+  roof_sage: { tex: 'worn_corrugated_iron', tile: 1.5, color: 0x7f9f86, gain: 1.9, surface: 'metal' },
+  roof_shifer: { tex: 'dirty_concrete', tile: 2.2, color: 0xd9dcdc, gain: 1.5, surface: 'concrete' },
+  boards_red: { tex: 'weathered_brown_planks', tile: 1.9, color: 0xc4705a, gain: 2.6, surface: 'wood' },
   // sheet iron not yet rusted through: bare, and painted
   roof_iron_clean: { tex: 'worn_corrugated_iron', tile: 1.5, surface: 'metal' },
   roof_iron_green: { tex: 'worn_corrugated_iron', tile: 1.5, color: 0x86b08a, gain: 2.1, surface: 'metal' },
   roof_iron_red: { tex: 'worn_corrugated_iron', tile: 1.5, color: 0xb0705c, gain: 2.3, surface: 'metal' },
   // (the cathedral's: ochre limewash, its piers, bands and window surrounds white, as these churches are painted)
   church_ochre: { tex: 'painted_plaster_wall', tile: 3.2, color: 0xeccc8a, surface: 'plaster' },
+  // (Kamenka's, 2026-12-28: plaster come off its bricks in sheets, and three old limewashes no other town has)
+  kam_fallen: { tex: 'wall_bricks_plaster', tile: 2.6, surface: 'plaster' },
+  kam_rose: { tex: 'grey_plaster_02', tile: 2.3, color: 0xe0ab95, gain: 1.35, surface: 'plaster' },
+  kam_blue: { tex: 'grey_plaster_02', tile: 2.5, color: 0x8fafc9, gain: 1.4, surface: 'plaster' },
+  kam_cream: { tex: 'painted_plaster_wall', tile: 2.9, color: 0xf2e6c9, surface: 'plaster' },
+  // (what its bands and lintels were limewashed with, gone dun, and gone grey)
+  kam_dust: { tex: 'grey_plaster_02', tile: 2.1, color: 0xc9b996, gain: 1.15, surface: 'plaster' },
+  kam_ash: { tex: 'grey_plaster_02', tile: 2.4, color: 0x9a9a92, gain: 1.05, surface: 'plaster' },
   // (the monastery's: sheet iron painted green, as these churches' roofs are; bare metal with the sky in it came out black)
   roof_green_paint: { tex: 'worn_corrugated_iron', tile: 1.5, color: 0x74ad88, gain: 2.1, surface: 'metal' },
   roof_slate: { tex: 'grey_roof_tiles_02', tile: 1.9, surface: 'concrete' },
@@ -436,9 +463,10 @@ function wedgeGeo(len: number, rise: number, thick: number, tile: number, frame:
 // ------------------------------------------------------------------ containers
 
 /**
- * A shipping container that can be gone into. Its shell is the pack's open one (2.4 m by 2.2 by 6, a leaf's
- * width left open at each end and the other half of the end plated), drawn with the props; what stops a body,
- * and the two leaves, which open and shut as doors do, are made here. `@0` is the orange one and `@1` the blue.
+ * A shipping container that can be gone into: 2.4 m by 2.2 by 6, a leaf's width left open at each end and the other
+ * leaf of the end shut for good. Its shell is drawn with the props; what stops a body is made here, and the two
+ * leaves, which open and shut as doors do, are hung here: one piece of the same model (`leaf`, its hinge on x = 0:
+ * scripts/yard-two.mjs). `@0` is the red one and `@1` the blue.
  */
 export const CONTAINER = { id: 'container_shell', orange: 'container_shell@0', blue: 'container_shell@1', hx: 1.2, hz: 3, h: 2.2, leaf: 1.2 };
 
@@ -449,22 +477,14 @@ export function containerMatrix(it: Instance) {
   return new THREE.Matrix4().compose(new THREE.Vector3(it.x, it.lean ? it.lean[2] : it.y, it.z), q, new THREE.Vector3(1, 1, 1));
 }
 
-/** The picture the shell is painted from has two containers in it, the orange below the blue: this moves a shape from the one to the other. */
+/** The picture it is painted from has it twice, red on the left and blue on the right: this moves a shape from the one to the other. */
 export function paintBlue(g: THREE.BufferGeometry) {
   const uv = g.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setY(i, 0.022 + (uv.getY(i) - 0.522) * 0.9776);
+  for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) + 0.5);
   uv.needsUpdate = true;
 }
-
-/** one leaf: hinge at x = 0, across to +x, painted as that half of the end is (the same picture inside as out) */
-function containerLeaf(blue: boolean) {
-  const g = new THREE.BoxGeometry(CONTAINER.leaf - 0.008, CONTAINER.h, 0.03);
-  g.translate(CONTAINER.leaf / 2, CONTAINER.h / 2, 0);
-  const pos = g.getAttribute('position'), uv = g.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.001 + (pos.getX(i) / CONTAINER.leaf) * 0.187, 0.99 - (pos.getY(i) / CONTAINER.h) * 0.468);
-  if (blue) paintBlue(g);
-  return g;
-}
+/** its shell's pieces and not its leaf's (for what draws the shell) */
+export const containerShell = (name: string) => !/_leaf/.test(name);
 
 // ------------------------------------------------------------------ doors
 
@@ -751,28 +771,41 @@ export class Buildings {
     // that no place for a thing, fire pit or drum before them is renumbered: what the towns' plots make (places,
     // racks' places, furniture) is taken out as it is made, and the things the west set down in the towns and Kalat
     // are taken out now; all of it goes back at the very end. (Their plots are the last of the world's buildings.)
-    const firstTown = this.world.buildings.findIndex((b) => TOWN_PLOT.test(b.id)), firstLater = this.world.buildings.findIndex((b) => LATER_PLOT.test(b.id));
-    const site = this.world.kalat, inPlace = (q: Instance) => (!!site && Math.hypot(q.x - site.x, q.z - site.z) < KALAT_REACH) || (this.world.towns ?? []).some(({ town: t }) => {
+    const firstTown = this.world.buildings.findIndex((b) => TOWN_PLOT.test(b.id)), firstLater = this.world.buildings.findIndex((b) => LATER_PLOT.test(b.id)), firstNewest = this.world.buildings.findIndex((b) => NEWEST_PLOT.test(b.id));
+    const site = this.world.kalat, inPlace = (q: Instance) => !!q.later || (!!site && Math.hypot(q.x - site.x, q.z - site.z) < KALAT_REACH) || (this.world.towns ?? []).some(({ town: t }) => {
       const c = Math.cos(t.rot), s = Math.sin(t.rot), dx = q.x - t.x, dz = q.z - t.z;
       return Math.abs(dx * c - dz * s) < t.pad[0] + 10 && Math.abs(dx * s + dz * c) < t.pad[1] + 10;
     });
     const placed = this.world.props.filter(inPlace);
     if (placed.length) this.world.props = this.world.props.filter((q) => !inPlace(q));
-    let cut = -1, rackCut = -1, propCut = -1, laterCut = -1, laterRack = -1, laterProp = -1, laterDoor = -1;
-    for (const [i, plot] of this.world.buildings.entries()) {
+    let cut = -1, rackCut = -1, propCut = -1, laterCut = -1, laterRack = -1, laterProp = -1, laterDoor = -1, newest: number[] | null = null;
+    // (Kamenka's houses make as many places, doors and drums as the old town's did where those stood in the list, what is
+    // over going to the very end: src/world/kamenka/numbers.ts)
+    const kam = kamBlock(this.world.buildings), lists = { places: this.lootPoints, racked: this.racked, doors: this.doorSpecs, added: this.addedDoors, props: this.world.props };
+    let kamWas = lengths(lists), kamOver: Over = { doors: [], added: [], props: [] };
+    for (const i of this.world.buildings.keys()) {
+      if (kam?.rest.includes(i)) continue;
+      if (i === kam?.first) kamWas = lengths(lists);
       if (i === firstTown) [cut, rackCut, propCut] = [this.lootPoints.length, this.racked.length, this.world.props.length];
       if (i === firstLater) [laterCut, laterRack, laterProp, laterDoor] = [this.lootPoints.length, this.racked.length, this.world.props.length, this.doorSpecs.length];
-      // (for scripts/overlap-audit.ts: every piece of the first building of each kind, as it is laid)
-      if (this.pieces && !this.piecesOf.has(plot.type)) {
-        this.piecesOf.add(plot.type);
-        this.noting = { type: plot.type, x: plot.x, y: plot.floorY, z: plot.z, rot: plot.rot };
+      if (i === firstNewest) newest = [this.lootPoints.length, this.racked.length, this.world.props.length, this.doorSpecs.length];
+      for (const k of i === kam?.last ? [i, ...kam.rest] : [i]) {
+        const plot = this.world.buildings[k];
+        // (for scripts/overlap-audit.ts: every piece of the first building of each kind, as it is laid)
+        if (this.pieces && !this.piecesOf.has(plot.type)) {
+          this.piecesOf.add(plot.type);
+          this.noting = { type: plot.type, x: plot.x, y: plot.floorY, z: plot.z, rot: plot.rot };
+        }
+        this.owner = k;
+        this.planBuilding(plot);
+        this.owner = -1;
+        this.house = this.face = null;
+        this.noting = null;
       }
-      this.owner = i;
-      this.planBuilding(plot);
-      this.owner = -1;
-      this.house = this.face = null;
-      this.noting = null;
+      if (i === kam?.last) kamOver = settle(lists, kamWas);
     }
+    // (the newest towns' taken out before those: see NEWEST_TOWNS)
+    const newestLoot = newest ? [...this.lootPoints.splice(newest[0]), ...this.racked.splice(newest[1])] : [], newestProps = newest ? this.world.props.splice(newest[2]) : [], newestDoors = newest ? this.doorSpecs.splice(newest[3]) : [];
     // (the later towns' places, furniture and doors taken out first: the last made, they go after every other, the
     // places after Kalat's and the caves' too. Their things the west laid are marked `later`.)
     this.laterLoot = laterCut < 0 ? [] : [...this.lootPoints.splice(laterCut), ...this.racked.splice(laterRack)];
@@ -870,9 +903,11 @@ export class Buildings {
     if (this.world.towns) for (const p of mineProps()) this.world.props.push({ ...p, scale: 1, far: 46 });
     // (and what lies in them, after everything else's places)
     if (this.world.towns) for (const q of minePlaces()) this.deepLoot.push({ x: q.x, y: q.y + 0.02, z: q.z, usage: ['Industrial', 'Military'], building: 'mine', floor: true, tier: 3 });
+    // (and in the adit of the mine on the canyon: src/sim/rudnik-works.ts. Of that mine's share, and told as a house of it that is none)
+    if (this.world.towns) for (const [x, y, z] of aditPlaces()) newestLoot.push({ x, y: y + 0.02, z, usage: ['Industrial', 'Military'], building: 'rudnik_99', floor: true, tier: 3 });
     // (and the empty valley's mine, and what lies out of doors at its places: src/sim/valley.ts)
-    if (this.world.towns) for (const p of shtolnyaThings()) this.world.props.push({ scale: 1, ...p, ...(p.z > 440 ? { far: 46 } : {}) });
-    if (this.world.towns) for (const q of valleyPlaces()) this.deepLoot.push({ x: q.x, y: (q.y ?? heightAt(this.world.heights, q.x, q.z)) + 0.02, z: q.z, usage: q.usage, building: q.at, floor: true, tier: q.tier });
+    if (this.world.towns) for (const p of shtolnyaThings()) newestProps.push({ scale: 1, ...p, ...(p.z > 440 ? { far: 46 } : {}) });
+    if (this.world.towns) for (const q of valleyPlaces()) newestLoot.push({ x: q.x, y: (q.y ?? heightAt(this.world.heights, q.x, q.z)) + 0.02, z: q.z, usage: q.usage, building: q.at, floor: true, tier: q.tier });
     // And the places on the boards of the racks (RACKS): after every other place on the map, the bunker's too, so
     // that not one of those is renumbered. Each is of the kind its building is, and on the step of the map that
     // building stands on, as that building's other places are.
@@ -881,12 +916,18 @@ export class Buildings {
     // (and the field posts' places, the last of the map's own: every place stocked apart comes after them)
     this.postPlaces();
     // The leaves of the containers, one at each end: after every other door, so that none of those is renumbered.
+    // (Those of the newest towns' containers go with those towns' doors: here they had moved every later town's on.)
+    const newestGround = (this.world.towns ?? []).filter((p) => NEWEST_TOWNS.some((t) => t.name === p.town.name)).map((p) => p.town);
+    const inNewest = (q: Instance) => newestGround.some((t) => {
+      const c = Math.cos(t.rot), s = Math.sin(t.rot), dx = q.x - t.x, dz = q.z - t.z;
+      return Math.abs(dx * c - dz * s) < t.pad[0] + 10 && Math.abs(dx * s + dz * c) < t.pad[1] + 10;
+    });
     const lot = new RNG(4471);
     this.containers.forEach((it, n) => {
       const m = containerMatrix(it);
       const { hx, hz, h, leaf } = CONTAINER;
       const ends = [new THREE.Matrix4().makeTranslation(-hx, 0, hz - 0.015), new THREE.Matrix4().makeTranslation(hx, 0, -hz + 0.015).multiply(new THREE.Matrix4().makeRotationY(Math.PI))];
-      ends.forEach((e, k) => this.doorSpecs.push({ m: m.clone().multiply(e), w: leaf, h, id: `container${n}_${k}`, open: lot.chance(0.5), swing: 1, leaf: it.kind === CONTAINER.blue ? 1 : 0 }));
+      ends.forEach((e, k) => (inNewest(it) ? newestDoors : this.doorSpecs).push({ m: m.clone().multiply(e), w: leaf, h, id: `container${n}_${k}`, open: lot.chance(0.5), swing: 1, leaf: it.kind === CONTAINER.blue ? 1 : 0 }));
     });
     // and what stands in the grounds of the two big buildings: after every other thing, so that none is renumbered
     this.planGrounds();
@@ -937,6 +978,8 @@ export class Buildings {
     this.laterLoot.push(...this.laterCellars);
     // (and the bunker's levels under the first, after all of those: nothing on the live map is renumbered)
     this.laterLoot.push(...this.deepLoot);
+    mark(newestLoot);
+    this.laterLoot.push(...newestLoot, ...this.newestCellars);
     // (and the new places' things, the towns' buildings' furniture first. A crate stacked on another is set a hand's
     // breadth askew, as the fort's are: what is searched is told by where it stands)
     const searched = (q: Instance) => CRATE_KINDS.has(q.kind.split(/[#@]/)[0]) || SEARCHED_KINDS.has(q.kind.split(/[#@]/)[0]);
@@ -956,7 +999,7 @@ export class Buildings {
       }
     }
     // (and the later towns' furniture and things, last of all)
-    for (const q of laterProps) {
+    for (const q of [...laterProps, ...newestProps, ...kamOver.props]) {
       while (searched(q) && taken.has(`${Math.round(q.x * 10)}_${Math.round(q.z * 10)}`)) q.x += 0.11;
       if (searched(q)) taken.add(`${Math.round(q.x * 10)}_${Math.round(q.z * 10)}`);
       this.world.props.push(q);
@@ -972,6 +1015,9 @@ export class Buildings {
     // (and the later towns' doors after every other door)
     this.doorSpecs.push(...laterDoors);
     for (const d of this.addedDoors) this.doorSpecs.push({ ...d, id: d.id + this.doorSpecs.length });
+    for (const d of newestDoors) this.doorSpecs.push(d.id.startsWith('container') ? d : { ...d, id: d.id.replace(/\d+$/, String(this.doorSpecs.length)) });
+    // (and what Kamenka has over what stood there before)
+    for (const d of [...kamOver.doors, ...kamOver.added]) this.doorSpecs.push({ ...d, id: d.id + this.doorSpecs.length });
   }
   /** the later towns' places for things (LATER_TOWNS), for whoever plans the map to add after every other (main.ts, server/world.ts) */
   laterLoot: LootPoint[] = [];
@@ -1017,14 +1063,17 @@ export class Buildings {
     points.forEach((p, i) => (p.tier = Math.min(4, (p.tier ?? 1) + better[i]) as Tier));
     // (a cellar under a house of a town laid later (LATER_TOWNS) has its places after every other place, with that
     // town's: here they had renumbered every town's)
-    const later = new Set(list.filter((b) => LATER_PLOT.test(b.plot)).flatMap((b) => b.spots.map((s) => `${b.plot}|${s.x}|${s.z}`))), own: LootPoint[] = [], last: LootPoint[] = [];
+    const own: LootPoint[] = [], last: LootPoint[] = [], newest: LootPoint[] = [];
     let k = 0;
-    for (const b of list) for (const s of b.spots) (later.has(`${b.plot}|${s.x}|${s.z}`) ? last : own).push(points[k++]);
+    for (const b of list) for (const _ of b.spots) (NEWEST_PLOT.test(b.plot) ? newest : LATER_PLOT.test(b.plot) ? last : own).push(points[k++]);
     this.lootPoints.push(...own);
     this.laterCellars = last;
+    this.newestCellars = newest;
   }
   /** the later towns' cellars' places (see planBasements), added to laterLoot */
   private laterCellars: LootPoint[] = [];
+  /** and the newest towns' (NEWEST_TOWNS), after those again */
+  private newestCellars: LootPoint[] = [];
 
   /**
    * What stands in the grounds of the hospital and of the headquarters (2026-10-12: "the new buildings need more,
@@ -1400,19 +1449,8 @@ export class Buildings {
       bunker: [],
       // the army's camp: a fire where the lane crosses, cases and drums about it, blocks across the way in past the tower
       tents: [['stone_fire_pit', 0, 0], ['weapons_case', 2.4, -1.6], ['wooden_military_crate', -2.6, 1.4], ['old_military_crate@0', 2.2, 14.5], ['Barrel_01', -3.2, -14], ['barrel_03', -4.1, -13.1], ['crate_big', 3.4, -15], ['concrete_road_barrier', -5, 31], ['concrete_road_barrier', 0, 32], ['concrete_road_barrier', 5, 31], ['old_tyre', -4, 13], ['dry_branches_medium_01', 4.5, 3]],
-      // Kamenka: cars left in the street, what a shop and a workshop put out, and two containers in the yard behind
-      // the workshop. (The way out of the town was shut with two blocks across the end of its street, where the road
-      // stopped. The road goes on from there now (LOOP in the generator), and the blocks lie where they were dragged
-      // to, either side of it.)
-      town: [
-        ['covered_car', 5.3, -36], ['covered_car', -5.4, 30], ['covered_car', 5.2, 78], ['covered_car', -5.3, -70],
-        ['concrete_road_barrier', -6.3, 96.5, 0], ['concrete_road_barrier', 6.6, 99, 0],
-        ['wooden_crate_01', 17, -51], ['cardboard_box_01', 16.2, -38.5], ['Barrel_01', 17.2, -37.5], ['metal_trash_can@1', 5.6, -6], ['trashbag', 5.9, -7.2],
-        ['old_tyre', 17.5, 61], ['Barrel_01', 17.8, 72], ['barrel_03', 18.9, 73], ['weapons_case', 18.5, 22],
-        [CONTAINER.orange, 27, 80, 0.15], [CONTAINER.blue, 24, -74, Math.PI / 2], ['crate_big', 22, 76], ['crate_big', 23.2, 77],
-        ['metal_trash_can@0', -5.7, -14], ['trashbag', -6.4, 46], ['stone_fire_pit', -25, 24], ['dry_branches_medium_01', 26, 44],
-        ['wooden_crate_01', -24, -27], ['Barrel_01', -25, 6], ['old_tyre', -23, 47], ['wooden_crate_01', 26, -14],
-      ],
+      // (Kamenka's streets are laid by its own list, src/sim/kamenka-things.ts; of it only what is told by its number comes here)
+      town: KAM_COUNTED,
       // the squat: a fire, drums, what was dragged there
       squat: [['stone_fire_pit', 7.5, 13], ['Barrel_01', -7.5, 10], ['barrel_03', -8.4, 11.2], ['wooden_crate_01', 8, 9], ['old_tyre', 9, 4], ['dry_branches_medium_01', -5, 15], ['covered_car', -11, -2]],
       // the camp: containers, crates, a fire between the huts
@@ -1570,7 +1608,7 @@ export class Buildings {
 
     // (its outside is ours to dress, src/world/house: not a model's; and only where it is drawn, not on the server)
     const BI = B.clone().invert(), ours = !bp.whole && !bp.shell?.model && !!physics.world, holes: Hole[] = [], worn: HousePart[] = [], roll = dice(plot.seed ^ 0x3d1b);
-    const homely = /^(house_|cabin|izba|tavern|merchant)/.test(plot.type), painted: MatKey[] = homely ? ['frame_white', 'frame_white', 'frame_blue', 'trim', 'frame_green'] : bp.dress ? ['frame_white'] : ['trim', 'trim', 'frame_white', 'frame_green'];
+    const homely = /^(house_|cabin|izba|tavern|merchant|kam_(?!works|police|gate|nave|belfry|burnt|hall))/.test(plot.type), painted: MatKey[] = homely ? ['frame_white', 'frame_white', 'frame_blue', 'trim', 'frame_green'] : bp.dress ? ['frame_white'] : ['trim', 'trim', 'frame_white', 'frame_green'];
     const logs = isLogs(plot.type, bp.ext, plot.seed);
     /** what its frames are painted: not what its boards are */
     const FR = ours ? painted.filter((k) => k.slice(6) !== bp.ext.slice(7))[Math.floor(roll() * 0.999 * painted.filter((k) => k.slice(6) !== bp.ext.slice(7)).length)] : 'trim';
@@ -1689,7 +1727,8 @@ export class Buildings {
         };
         // (the weather's: how far under the eave a corner is, whatever floor its wall is of)
         const face: WearFace = { inv: F.clone().invert(), length: L, height: wd.side === 'inner' ? h : bp.roofType !== 'flat' && (wd.side === 'left' || wd.side === 'right') ? 30 : H - y0, outer: wd.side !== 'inner' };
-        const blind = wd.side === 'left' ? walled[0] : wd.side === 'right' && walled[1];
+        // (Kamenka's houses are of many heights: over a lower neighbour's roof there are windows)
+        const blind = isKam(plot.type) ? (wd.side === 'left' || wd.side === 'right') && y0 + 0.8 < kamAgainst(plot.type, wd.side) : wd.side === 'left' ? walled[0] : wd.side === 'right' && walled[1];
         const ops = wd.openings
           .map((o) => {
             const p0 = axisCoord(o.a), p1 = axisCoord(o.b);
@@ -2079,7 +2118,7 @@ export class Buildings {
           if (joined.has(side)) continue;
           for (const [a, b] of spans(-hw, hw, gaps(side))) {
             addBox(bp.ext, a, b, p0, p1, za, zb, B);
-            addBox('concrete', a - (a === -hw ? 0.05 : 0), b + (b === hw ? 0.05 : 0), p1, p1 + 0.07, za - 0.05, zb + 0.05, B, false);
+            addBox(bp.dress?.cope ?? 'concrete', a - (a === -hw ? 0.05 : 0), b + (b === hw ? 0.05 : 0), p1, p1 + 0.07, za - 0.05, zb + 0.05, B, false);
           }
         }
         const zlo = joined.has('back') ? -hd : -hd + T, zhi = joined.has('front') ? hd : hd - T;
@@ -2087,7 +2126,7 @@ export class Buildings {
           if (joined.has(side)) continue;
           for (const [a, b] of spans(zlo, zhi, gaps(side))) {
             addBox(bp.ext, xa, xb, p0, p1, a, b, B);
-            addBox('concrete', xa - 0.05, xb + 0.05, p1, p1 + 0.07, a === zlo && !joined.has('back') ? a + 0.05 : a, b === zhi && !joined.has('front') ? b - 0.05 : b, B, false);
+            addBox(bp.dress?.cope ?? 'concrete', xa - 0.05, xb + 0.05, p1, p1 + 0.07, a === zlo && !joined.has('back') ? a + 0.05 : a, b === zhi && !joined.has('front') ? b - 0.05 : b, B, false);
           }
         }
         // what stands over each stair, and its roof
@@ -2233,14 +2272,14 @@ export class Buildings {
     // (where a gable stands against a neighbour's, a row's houses wall to wall as Pokrov's lanes are, the roof stops
     // at it: 0.45 m out each, two roofs went through each other where houses stood 0.2 m apart. The owner,
     // 2026-10-23: "the buildings to the south east of pokrov are clipping into each other")
-    const against = this.abuts(plot), over: [number, number] = bp.roofType === 'gable' ? [against[0] ? 0.04 : 0.45, against[1] ? 0.04 : 0.45] : bp.roofType === 'shed' ? [0.3, 0.3] : [0.25, 0.25];
+    const kt = plot.type, against: [boolean, boolean] = isKam(kt) ? [kamAgainst(kt, 'left') > H - 0.3, kamAgainst(kt, 'right') > H - 0.3] : this.abuts(plot), over: [number, number] = bp.roofType === 'gable' ? [against[0] ? 0.04 : 0.45, against[1] ? 0.04 : 0.45] : bp.roofType === 'shed' ? [0.3, 0.3] : [0.25, 0.25];
     /** what stands proud of its walls and roof is told this much of it (src/world/house/parts.ts) */
     const job: HouseJob = {
       type: plot.type, seed: Math.abs(plot.seed), ext: bp.ext, roof: bp.roof, roofType: bp.roofType, w, d, H, rise: pitch, ang: lean,
       slope: bp.roofType === 'gable' ? hd / Math.cos(lean) + 0.45 : d / Math.cos(lean) + 0.35, over, against, deck: bp.levels && bp.deck ? roofY : null, holes,
       storeys: bp.levels ? storeyY.slice() : bp.upper ? [0, h + SLAB] : [0], sides: (['front', 'back', 'left', 'right'] as const).filter((q) => !joined.has(q)),
       dressed: !!bp.dress, frames: FR, lived: homely,
-      ground: (x, z) => { at.set(x, 0, z).applyMatrix4(B); return heightAt(this.world.heights, at.x, at.z) - at.y; },
+      ground: (x, z) => { at.set(x, 0, z).applyMatrix4(B); return Math.max(heightAt(this.world.heights, at.x, at.z), benchAt(at.x, at.z)) - at.y; },
       tile: (key) => this.tile(key),
       solid: (key, x0, x1, y0, y1, z0, z1, frame) => addBox(key, x0, x1, y0, y1, z0, z1, frame ? B.clone().multiply(frame) : B, false),
       part: (p) => { worn.push(p); },
@@ -2254,7 +2293,7 @@ export class Buildings {
       let foot = -0.14;
       for (const x of [o.a - 0.22, (o.a + o.b) / 2, o.b + 0.22]) for (const z of [T / 2, T / 2 + 0.72]) {
         at.set(x, 0, z).applyMatrix4(o.F);
-        foot = Math.min(foot, heightAt(this.world.heights, at.x, at.z) - at.y - 0.03);
+        foot = Math.min(foot, Math.max(heightAt(this.world.heights, at.x, at.z), benchAt(at.x, at.z)) - at.y - 0.03);
       }
       const stairs = plot.under !== undefined && foot < -STEP_DOWN;
       addBox('concrete', o.a - 0.22, o.b + 0.22, foot < -STEP_DOWN && !stairs ? -0.14 : foot, -0.012, T / 2 - 0.03, T / 2 + 0.72, o.F, stairs);
@@ -2276,6 +2315,7 @@ export class Buildings {
     }
     if (ours) {
       const sides = outsideWalls(job);
+      if (isKam(plot.type)) kamDress(job, sides, B);
       if (isCity(plot.type)) cityDress(job, sides, B);
       roofing(job);
       // (indoors: a home and a public building have mouldings, a barn and a shed bare walls)
@@ -2474,7 +2514,8 @@ export class Buildings {
     for (let k = 0; k < (bp.threw ?? 0); k++) rng.next();
     const later = this.world.buildings.indexOf(plot) >= this.world.buildings.findIndex((o) => o.type === 'hospital');
     const yard = ['Barrel_01', 'barrel_03', 'wooden_crate_01', 'cardboard_box_01', 'metal_trash_can', 'old_tyre', 'trashbag', 'trashbag', 'cardboard_box_01'];
-    const n = plot.type === 'guardpost' || plot.type === 'blockhouse' ? 1 : rng.int(2, 5);
+    // (Kamenka's yards are laid by hand: src/sim/kamenka-things.ts)
+    const n = isKam(plot.type) ? 0 : plot.type === 'guardpost' || plot.type === 'blockhouse' ? 1 : rng.int(2, 5);
     const placed: THREE.Vector3[] = [];
     for (let i = 0; i < n; i++) {
       const side = rng.int(0, 3);
@@ -2487,7 +2528,7 @@ export class Buildings {
       // (Round a building built since the hospital, which is every one that stands close to others or is one part
       // of several: not where another building stands, nor against its wall, nor on what already lies in the next
       // yard. The buildings before that are left to their dice: what lies round them lies where it has always lain.)
-      if (later && (this.world.buildings.some((o) => {
+      if (later && (inPassages(p.x, p.z) || this.world.buildings.some((o) => {
         if (o === plot) return false;
         const [ow, od] = BUILDING_FOOTPRINT[o.type], dx = p.x - o.x, dz = p.z - o.z, oc = Math.cos(o.rot), os = Math.sin(o.rot);
         return Math.abs(dx * oc - dz * os) < ow / 2 + 0.7 && Math.abs(dx * os + dz * oc) < od / 2 + 0.7;
@@ -2940,13 +2981,13 @@ export class Buildings {
     const doorMat = this.material('planks', ' doors', { patch: leafLook, key: 'leaf' }) as THREE.MeshStandardMaterial;
     const handleMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.85, roughness: 0.42 });
     this.atmo.register(handleMat);
-    // (a container's leaves: painted as the shell is, once that has come; not drawn from further off than the shell)
-    const leaves: THREE.Mesh[] = [];
-    const leafGeo = [containerLeaf(false), containerLeaf(true)];
+    // (a container's leaves: there once its model has come; not drawn from further off than the shell)
+    const leaves: { mesh: THREE.Mesh; blue: number }[] = [], none = new THREE.BufferGeometry();
     const hang = (blue: number) => {
-      const mesh = new THREE.Mesh(leafGeo[blue], handleMat);
+      const mesh = new THREE.Mesh(none, handleMat);
+      mesh.visible = false;
       mesh.castShadow = mesh.receiveShadow = true;
-      leaves.push(mesh);
+      leaves.push({ mesh, blue });
       const lod = new THREE.LOD();
       lod.addLevel(mesh, 0);
       lod.addLevel(new THREE.Object3D(), 345);
@@ -2982,15 +3023,12 @@ export class Buildings {
     new DoorBatch(scene, this.doors, doorMat, handleMat);
     if (leaves.length) {
       void assets.model(CONTAINER.id).then((model) => {
-        let src: THREE.Material | undefined;
-        model.traverse((o) => {
-          const m = o as THREE.Mesh;
-          if (m.isMesh) src = m.material as THREE.Material;
-        });
-        if (!src) return;
-        const paint = src.clone();
+        const [part] = extractParts(model, (n) => !containerShell(n));
+        if (!part) return;
+        const paint = part.material.clone(), shapes = [part.geometry, part.geometry.clone()];
+        paintBlue(shapes[1]);
         this.atmo.register(paint);
-        for (const l of leaves) l.material = paint;
+        for (const { mesh, blue } of leaves) Object.assign(mesh, { geometry: shapes[blue], material: paint, visible: true });
       });
     }
     // The outsides that are models, painted as the walls are (in the weather, and before what grows). (All the copies

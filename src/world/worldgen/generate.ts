@@ -39,6 +39,7 @@ import { coastStarts } from './coast-starts';
 import { toWorld } from './west';
 import { passPlan } from './west-relief';
 import { openSquare, type Kept } from './opening';
+import { rebuildKamenka, restOfKamenka } from './kamenka';
 
 // ------------------------------------------------------------------ generation
 
@@ -2695,6 +2696,9 @@ function* worldStages(seed: number): Generator<string, World, void> {
 
   // The square laid into the world, and the ground west of it (src/world/worldgen/west.ts): last of all, so that
   // nothing of the square is moved by it.
+  // (and Kamenka built again over the old one, in its houses' places in the list: src/world/worldgen/kamenka.ts)
+  yield 'Kamenka';
+  const kamenka = rebuildKamenka({ heights, surface, splat, grass, roadDist, trees, rocks, props, buildings, roads, paint, noise: n3 });
   yield 'the west';
   // (the square opened to the west, its bunker and trading post moved there: plan v2, src/world/worldgen/opening.ts)
   const seen = surface ?? heights;
@@ -2705,6 +2709,7 @@ function* worldStages(seed: number): Generator<string, World, void> {
   const posts = POSTS.map((p) => ({ ...p, y: seatPost(p, world, { cell: CELL, x0: WORLD_X0, z0: WORLD_Z0, nx: WORLD_NX, nz: WORLD_NZ }) }));
   // (and a stash at the back of each of the pass's caves: src/sim/pass.ts caveStashes)
   for (const st of caveStashes(passPlan)) props.push({ kind: 'weapons_case', x: st.x, y: st.y, z: st.z, rot: st.rot, scale: 1, far: 40 });
+  restOfKamenka(kamenka, { buildings, trees, props }, (x, z) => heightAt(world.heights, x, z));
   // (and where anybody starts, on the far west beach: coast-starts.ts. `starts`, the old valley's, is no longer handed out)
   const coast = coastStarts(world.heights, { trees, rocks, props, buildings });
   // (the way down's stops stand clear of the woods: a pine grew through the boxcar. A tree is told by its number, so what is in the way is
@@ -2744,6 +2749,7 @@ function* worldStages(seed: number): Generator<string, World, void> {
     water: world.water,
     sand: world.sand,
     reeds: world.reeds,
+    bankReeds: world.bankReeds,
     posts,
   };
 }

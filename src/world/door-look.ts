@@ -9,9 +9,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { ShaderPatch } from './atmosphere';
 
 export const BOARDS = 0, PANELLED = 1, FLUSH = 2;
+/** added to a leaf that is an old street's front door: painted, and over again, in a colour somebody chose */
+const STREET = 4;
 
 /** which leaf a doorway of a building has. @param inner between two rooms */
 export function leafOf(type: string, homely: boolean, wooden: boolean, inner: boolean): number {
+  if (type.startsWith('kam_')) return /works|gate|nave|belfry/.test(type) && !inner ? BOARDS : homely || /hall|hotel/.test(type) ? PANELLED + (inner ? 0 : STREET) : FLUSH + (inner ? 0 : STREET);
   if (/^(barn|shed|sawmill|boathouse|smithy|smokehouse|shanty)/.test(type)) return BOARDS;
   if (type === 'hut') return inner ? FLUSH : BOARDS;
   if (homely || /^(townhouse|abbot|cells|flats)/.test(type)) return wooden && !inner ? BOARDS : PANELLED;
@@ -21,11 +24,14 @@ export function leafOf(type: string, homely: boolean, wooden: boolean, inner: bo
 
 const HOME = [0xd9d5c6, 0xd9d5c6, 0xcfc8b2, 0x9fb0b0, 0xa3ad92, 0x9a7a55].map((c) => new THREE.Color(c));
 const PUBLIC = [0xd3d5cf, 0xc3c8c2, 0xa9b3ab, 0x8f9a98, 0x8c8473].map((c) => new THREE.Color(c));
+const FRONT = [0x5f7a63, 0x6b4630, 0x4f6d80, 0x8a4334, 0x8f8160, 0x54605a, 0x7a5a3c].map((c) => new THREE.Color(c));
 const METALS = [0xb4b0a6, 0xb4b0a6, 0x94825c].map((c) => new THREE.Color(c));
 
 /** a leaf's line of the list: its paint, and in the last which leaf it is and a number of its own under one */
 export function leafLine(kind: number, seed: number, into: Float32Array, at: number) {
-  const list = kind === PANELLED ? HOME : PUBLIC, c = list[Math.floor(seed * 7919) % list.length];
+  const street = kind >= STREET;
+  if (street) kind -= STREET;
+  const list = street ? FRONT : kind === PANELLED ? HOME : PUBLIC, c = list[Math.floor(seed * 7919) % list.length];
   c.toArray(into, at);
   into[at + 3] = kind + Math.min(0.99, seed);
 }

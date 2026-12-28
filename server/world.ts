@@ -1,6 +1,7 @@
 // The server builds the same world the clients do, from the same code and seed, so
 // loot points, crates, doors and spawn points line up exactly without sending the map.
 
+import { rudnikStands } from '../src/sim/rudnik-works';
 import { animalGround } from '../src/sim/animal-ground';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -100,6 +101,8 @@ function supports(world: ReturnType<typeof generateWorld>, crates: { x: number; 
     for (const k of placedWalls(t)) add(k.at[0], k.at[2], 6 + REACH);
     for (const g of placedKits(t)) add(g.x, g.z, g.r + REACH);
   }
+  // (the mining town's benches and stairs, its trestle, headframe and incline: src/sim/rudnik-works.ts)
+  if (world.towns) for (const [x, z, r] of rudnikStands()) add(x, z, r + REACH);
   // (the rock that dresses the pass's walls and lines its caves)
   for (const r of rockPieces(passPlan)) { const m = ROCKS[r.id]; add(r.at[0], r.at[2], (m ? Math.max(m.long, m.tall) / 2 : 4) * r.scale + REACH); }
   if (world.kalat) for (const { piece, place } of ruinsPlan(world.kalat)) {

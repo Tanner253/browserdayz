@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-28T10:33:13.231Z",
+ "generated": "2026-12-28T12:21:57.628Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -456,6 +456,21 @@
    "diff": "assets/tex/cracked_concrete_diff.webp",
    "nor": "assets/tex/cracked_concrete_nor.webp",
    "arm": "assets/tex/cracked_concrete_arm.webp"
+  },
+  "cobblestone_floor_08": {
+   "diff": "assets/tex/cobblestone_floor_08_diff.webp",
+   "nor": "assets/tex/cobblestone_floor_08_nor.webp",
+   "arm": "assets/tex/cobblestone_floor_08_arm.webp"
+  },
+  "floor_pattern_02": {
+   "diff": "assets/tex/floor_pattern_02_diff.webp",
+   "nor": "assets/tex/floor_pattern_02_nor.webp",
+   "arm": "assets/tex/floor_pattern_02_arm.webp"
+  },
+  "wall_bricks_plaster": {
+   "diff": "assets/tex/wall_bricks_plaster_diff.webp",
+   "nor": "assets/tex/wall_bricks_plaster_nor.webp",
+   "arm": "assets/tex/wall_bricks_plaster_arm.webp"
   }
  },
  "models": {
@@ -2817,42 +2832,58 @@
   "container_shell": {
    "url": "assets/models/container_shell.glb",
    "tags": [
-    "prop"
+    "prop",
+    "box"
    ],
-   "bytes": 216216,
-   "srcTris": 2808,
-   "tris": 44,
+   "bytes": 1213324,
+   "srcTris": 15982,
+   "tris": 15982,
    "min": [
-    -1.1979,
+    -1.2,
     0,
     -3
    ],
    "max": [
-    1.1979,
-    2.1961,
+    1.2,
+    2.2,
     3
    ],
-   "lods": []
+   "lods": [
+    {
+     "url": "assets/models/container_shell_lod1.glb",
+     "tris": 3081,
+     "far": 2,
+     "of": "1213324:1798460516666"
+    }
+   ]
   },
   "crate_big": {
    "url": "assets/models/crate_big.glb",
    "tags": [
-    "prop"
+    "prop",
+    "box"
    ],
-   "bytes": 129852,
-   "srcTris": 2808,
-   "tris": 108,
+   "bytes": 1053736,
+   "srcTris": 6701,
+   "tris": 6701,
    "min": [
-    -0.5,
+    -0.4913,
     0,
     -0.5
    ],
    "max": [
-    0.5,
-    1,
+    0.4913,
+    0.925,
     0.5
    ],
-   "lods": []
+   "lods": [
+    {
+     "url": "assets/models/crate_big_lod1.glb",
+     "tris": 3323,
+     "far": 2,
+     "of": "1053912:1798460576167"
+    }
+   ]
   },
   "shanty_mansion": {
    "url": "assets/models/shanty_mansion.glb",
@@ -4700,18 +4731,18 @@
    "tags": [
     "prop"
    ],
-   "bytes": 632408,
-   "srcTris": 3004,
-   "tris": 2946,
+   "bytes": 1189096,
+   "srcTris": 13820,
+   "tris": 13820,
    "min": [
-    -0.725,
+    -0.7181,
     0,
-    -0.6958
+    -0.725
    ],
    "max": [
-    0.725,
-    0.8895,
-    0.6958
+    0.7181,
+    0.3741,
+    0.725
    ],
    "lods": []
   },
@@ -4720,18 +4751,18 @@
    "tags": [
     "prop"
    ],
-   "bytes": 588464,
-   "srcTris": 3004,
-   "tris": 2946,
+   "bytes": 1093008,
+   "srcTris": 13820,
+   "tris": 13820,
    "min": [
-    -0.725,
+    -0.7181,
     0,
-    -0.6958
+    -0.725
    ],
    "max": [
-    0.725,
-    0.8895,
-    0.6958
+    0.7181,
+    0.3741,
+    0.725
    ],
    "lods": []
   },

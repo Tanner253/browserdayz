@@ -234,7 +234,7 @@ export function jeepSpots(world: World, count = JEEP.count, outlying = JEEP.outl
   // And wherever on the whole map a place is furthest from any car, the police cars counted (they are stood after
   // these, beside their stations): any place there is, built first or later, in the valley or out of it. Behind
   // its buildings as the others are, or wherever round it the ground is level and clear.
-  const stations = world.buildings.filter((b) => b.type === 'police');
+  const stations = world.buildings.filter((b) => b.type === 'police' || b.type === 'kam_police');
   const open = (x: number, z: number) => {
     // (on the square: the ground west of it has no ways as yet, 2026-10-16)
     if (!(Math.max(Math.abs(x), Math.abs(z)) < SQUARE_HALF - 30)) return false;
@@ -289,10 +289,11 @@ export function policeSpots(world: World, taken: { x: number; z: number }[] = []
   };
   for (const b of world.buildings) {
     // (the stations, in the order they were built; and the headquarters, built after them all)
-    if (b.type !== 'police' && b.type !== 'police_hq') continue;
+    if (b.type !== 'police' && b.type !== 'police_hq' && b.type !== 'kam_police') continue;
     const [w, d] = BUILDING_FOOTPRINT[b.type], c = Math.cos(b.rot), s = Math.sin(b.rot);
     // (beside it first, then before its door, then behind: [to its right, toward its front])
-    for (const [right, fwd] of [[w / 2 + 3.6, 1], [-(w / 2 + 3.6), 1], [w / 2 + 3.6, d / 2 + 2.5], [-(w / 2 + 3.6), d / 2 + 2.5], [3, d / 2 + 6], [-3, d / 2 + 6], [w / 2 + 6.5, -2], [-(w / 2 + 6.5), -2], [0, -(d / 2 + 5.5)], [w / 2 + 9, 3], [-(w / 2 + 9), 3]]) {
+    // (Kamenka's first in the yard behind it: before its door there is a car's length and then the road)
+    for (const [right, fwd] of [...(b.type === 'kam_police' ? [[1.5, -(d / 2 + 5)], [-1.5, -(d / 2 + 6)]] : []), [w / 2 + 3.6, 1], [-(w / 2 + 3.6), 1], [w / 2 + 3.6, d / 2 + 2.5], [-(w / 2 + 3.6), d / 2 + 2.5], [3, d / 2 + 6], [-3, d / 2 + 6], [w / 2 + 6.5, -2], [-(w / 2 + 6.5), -2], [0, -(d / 2 + 5.5)], [w / 2 + 9, 3], [-(w / 2 + 9), 3]]) {
       const x = b.x + right * c + fwd * s, z = b.z - right * s + fwd * c;
       if (!free(x, z)) continue;
       // (a building's front is the way its rot turns +z; a car at yaw 0 looks down -z)

@@ -20,6 +20,7 @@ import { startAds } from './ui/ads';
 import { DEATHS, DIED_AT, LEAN, TOUCH, bootDone, bootStage } from './core/device';
 import { loadGraphics } from './core/settings';
 import { SEA_LEVEL, WORLD_X0, WORLD_Z0, WORLD_Z1, heightAt } from './world/worldgen';
+import { RudnikWorks } from './world/rudnik';
 import { Towns } from './world/towns';
 import { Ruins } from './world/ruins';
 import { ruinLoot, ruinsPlan } from './sim/ruins';
@@ -37,6 +38,7 @@ import { Valley } from './world/valley';
 import { STATION_MOUTHS } from './sim/train-line';
 import { boltMouth } from './sim/bunker-wings';
 import { MINE_MOUTHS, onMineLine } from './sim/mine';
+import { RUDNIK_MOUTHS, inAdit } from './sim/rudnik-works';
 import { bunkerPlace } from './world/worldgen';
 import { caveLootPoints, inCave } from './world/caves-carved';
 import { PassCaves } from './world/caves';
@@ -69,6 +71,7 @@ import { LoadingScreen } from './ui/loading-screen';
 import { hangSign } from './ui/loading-sign';
 import { gasClouds } from './sim/gas';
 import { buildWorks } from './world/works';
+import { buildKamenka } from './world/kamenka/town';
 import { buildCity } from './world/priozerny/city';
 import { buildWells } from './world/wells';
 import { wellSpots } from './sim/wells';
@@ -317,7 +320,7 @@ async function boot() {
   valley.rocks.camera = valley.stones.camera = r.camera;
   zonaOnly.push(valley.group, valley.rocks.group, valley.stones.group);
   const place = bunkerPlace(world);
-  terrain.openWells(world.basements ?? [], [...caveMouths(passPlan), ...STATION_MOUTHS, ...MINE_MOUTHS, ...MINE_MOUTH, ...(place ? [boltMouth(place)] : [])]);
+  terrain.openWells(world.basements ?? [], [...caveMouths(passPlan), ...STATION_MOUTHS, ...MINE_MOUTHS, ...RUDNIK_MOUTHS, ...MINE_MOUTH, ...(place ? [boltMouth(place)] : [])]);
   const opened = physics.holes;
   physics.holes = (x, z) => !!opened?.(x, z) || onMineLine(x, z);
   // (and its walls' rock got ready as the outcrops' is: each of its lists empty until the eye comes near, none was in
@@ -349,9 +352,13 @@ async function boot() {
     r.scene.add(g);
     return g;
   };
+  // (the mining town's benches, stairs and iron: src/world/rudnik/)
+  const rudnikPart = part('rudnik'), rudnik = new RudnikWorks(world, terrain, atmo, rudnikPart);
+  zonaOnly.push(rudnikPart);
   const road = part('road'), works = part('works'), wellsGroup = part('wells'), wells = wellSpots(world);
   buildRoad(world, atmo, road, (o) => r.ready(o));
   buildWorks(world, atmo, works);
+  buildKamenka(world, atmo, works, buildings);
   buildCity(world, atmo, works, buildings);
   buildWells(wells, atmo, wellsGroup);
   zonaOnly.push(road, works);
@@ -384,7 +391,7 @@ async function boot() {
   await frame();
   const veg = new Vegetation(world, atmo, terrain.heightTex);
   await veg.build(r.renderer, r.scene);
-  const grass = new Grass(terrain, atmo, world.surface, world.reeds, swardMap(world, terrain, buildings.fences));
+  const grass = new Grass(terrain, atmo, world.surface, world.reeds, swardMap(world, terrain, buildings.fences), world.bankReeds);
   grass.build(r.scene);
   // (stones, bushes and sticks over the ground: src/world/strewn.ts)
   const strewn = new Strewn(atmo, terrain, world, more?.strewn);
@@ -409,6 +416,11 @@ async function boot() {
   if (kalatRuins) game.beside.push((_dt, eye) => zona() && kalatRuins.update(eye));
   game.beside.push((_dt, eye) => zona() && caves.update(eye));
   game.beside.push((_dt, eye) => zona() && outcrops.update(eye));
+  game.beside.push((_dt, eye) => zona() && rudnik.update(eye));
+  game.darkBeside.push(rudnik.dark);
+  // (and the ground is no wall in the mine's adit, as it is none in the bunker)
+  const dug = physics.dugOut;
+  physics.dugOut = (x, y, z) => !!dug?.(x, y, z) || inAdit(x, y, z, 0.6);
   game.beside.push((_dt, eye, camera) => zona() && strewn.update(eye, camera));
   game.beside.push((dt, eye) => zona() && valley.update(dt, eye));
   game.darkBeside.push((x, y, z) => Math.max(caves.dark(x, y, z), valley.dark(x, y, z)));

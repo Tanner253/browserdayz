@@ -129,6 +129,10 @@ export const TEXTURES = {
   // floors
   garage_floor: { res: '2k', tex: 1024 },
   concrete_tiles_02: { res: '2k', tex: 1024 },
+  // Kamenka's old streets (2026-12-28): round cobbles, setts laid in fans for its square, and plaster fallen from the brick of its houses
+  cobblestone_floor_08: { res: '2k', tex: 1024 },
+  floor_pattern_02: { res: '2k', tex: 1024 },
+  wall_bricks_plaster: { res: '2k', tex: 1024 },
   // bark for procedural trees
   pine_bark: { res: '1k', tex: 1024 },
   bark_brown_02: { res: '1k', tex: 1024 },
@@ -595,21 +599,14 @@ export const LOCAL_MODELS = {
   // The container that can be gone into: the pack's open one, with the leaves it was drawn with cut away (they are
   // hung on it in the game, where they open and shut: see CONTAINER in src/world/buildings.ts).
   container_shell: {
-    dir: 'containers_barrels',
-    only: /^Object_12 /,
-    cut: { tall: 2.2, keep: (x, _y, z) => x > -1.13 && x < 1.33 && z > -3.05 && z < 3.01 },
-    size: 6.0,
-    tex: 1024,
-    tags: ['prop'],
-    changes: 'One piece of the pack with its two door leaves cut away, stood on the ground about its own middle; textures re-encoded as WebP; geometry compressed.',
+    dir: '../incoming/higgsfield/container', file: 'shell.glb', scale: 1, tex: 2048, hung: { leaf: /^Leaf/ }, tags: ['prop', 'box'],
+    changes: 'Its two ends each given a doorway, one leaf kept as a piece of its own, a floor laid in it and a second paint made beside the first (scripts/yard-two.mjs); textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.',
+    credit: { name: 'Shipping container with doors', author: 'ZONA (Higgsfield, Tripo image-to-3D)', url: 'https://higgsfield.ai', line: '"Shipping container with doors" made for ZONA with Higgsfield (Tripo from a picture made for it), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms' },
   },
   crate_big: {
-    dir: 'containers_barrels',
-    only: /^Object_32 /,
-    size: 1.0,
-    tex: 1024,
-    tags: ['prop'],
-    changes: 'One piece of the pack, stood on the ground about its own middle; textures re-encoded as WebP; geometry compressed.',
+    dir: '../incoming/higgsfield/crate', file: 'crate.glb', scale: 1, tex: 2048, tags: ['prop', 'box'],
+    changes: 'A metre the longest way, stood on the ground about its own middle; the light painted into its upward faces taken down (scripts/yard-two.mjs); textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.',
+    credit: { name: 'Large wooden crate', author: 'ZONA (Higgsfield, Tripo image-to-3D)', url: 'https://higgsfield.ai', line: '"Large wooden crate" made for ZONA with Higgsfield (Tripo from a picture made for it), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms' },
   },
   // (2026-12-27, the owner: "all these wood piles look bad": laid a piece at a time by scripts/wood-piles.mjs, which also
   // makes their copies for far off, with `--far`, after these are built)
@@ -883,8 +880,16 @@ export const LOCAL_MODELS = {
   // (The stones, the logs and the scorched ground under them, without the twenty-nine cards its flames are drawn on:
   // the game makes its own fire. And the same ring with its colour greyed, for a fire that is out: the picture has
   // the glow of the fire painted into it.)
-  campfire_ring: { dir: 'campfire', only: /Campfire_MAT/, size: 1.45, tex: 1024, tags: ['prop'], changes: 'Its stones, logs and scorched ground: scaled to metres and stood on the ground about its own middle; textures re-encoded as WebP at the size they came; geometry compressed. While it burns, its colour picture is darkened to charred wood as it is drawn, and only the orange parts of it give light. Its flames and their animation are used as well, for the campfire and, larger, for a burning vehicle: the sheet of flame pictures re-encoded as WebP at the size it came, with its colour carried outward under its clear parts; its twenty-nine cards and every key of their movement written out as data, in metres. As they are played, each card runs over the frames in which it is to be seen, on its own time and two or three times over, fading in and out at the ends of its run (the animation as it came swelled once a loop, and jumped where the loop turned over); the cards turn to face the eye; their pictures are laid on by their own alpha, pushed about by a pattern that climbs, and coloured anew from the photograph\'s brightness and hue; the small flames are let go lower than the animation carries them, and the smoke is painted pale.' },
-  campfire_ring_cold: { dir: 'campfire', only: /Campfire_MAT/, size: 1.45, tex: 1024, dye: { saturation: 0.15, brightness: 0.7 }, tags: ['prop'], changes: 'The same again with its colour picture greyed and darkened, for a fire that is not lit.' },
+  campfire_ring: {
+    dir: '../incoming/higgsfield/campfire', file: 'lit.glb', scale: 1, tex: 2048, tags: ['prop'],
+    changes: 'A metre and a half across, stood on the ground about its own middle; the light painted into its upward faces taken down; embers painted into the cracks of what is burnt (scripts/yard-two.mjs); textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.',
+    credit: { name: 'Campfire ring', author: 'ZONA (Higgsfield, Tripo image-to-3D)', url: 'https://higgsfield.ai', line: '"Campfire ring" made for ZONA with Higgsfield (Tripo from a picture made for it), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms' },
+  },
+  campfire_ring_cold: {
+    dir: '../incoming/higgsfield/campfire', file: 'cold.glb', scale: 1, tex: 2048, tags: ['prop'],
+    changes: 'A metre and a half across, stood on the ground about its own middle; the light painted into its upward faces taken down (scripts/yard-two.mjs); textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.',
+    credit: { name: 'Campfire ring', author: 'ZONA (Higgsfield, Tripo image-to-3D)', url: 'https://higgsfield.ai', line: '"Campfire ring" made for ZONA with Higgsfield (Tripo from a picture made for it), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms' },
+  },
   // (The canopy a supply drop comes down under: src/game/airdrop.ts. Unpack assets-src/army_parachute.zip into
   // assets-src/models/army_parachute/. It came to be drawn half clear, by blending: its cloth is 53 to 80 parts in
   // a hundred solid in its colour picture and its lines wholly so, and nothing of it is cut out by that picture (the

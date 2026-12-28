@@ -20,7 +20,7 @@ const cars = policeSpots(world, jeeps);
 const west = westSpots(world, [...jeeps, ...cars]);
 
 ok('a police car beside each police station: the village\'s and Kamenka\'s, and the headquarters\', on level ground, clear of every wall and of every jeep', () => {
-  const stations = world.buildings.filter((b) => b.type === 'police' || b.type === 'police_hq');
+  const stations = world.buildings.filter((b) => b.type === 'police' || b.type === 'police_hq' || b.type === 'kam_police');
   assert.equal(stations.length, 3);
   assert.equal(cars.length, stations.length, `${cars.length} police cars for ${stations.length} stations`);
   cars.forEach((c, k) => {

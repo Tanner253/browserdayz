@@ -8,7 +8,7 @@
 
 import type { Town, TownGround, TownSpot } from './towns';
 import type { TownThing } from './zavod';
-import { VALLEY, VALLEY_BUILDINGS, VALLEY_THINGS, VALLEY_TIERS } from './valley';
+import { VALLEY_BUILDINGS, VALLEY_THINGS, VALLEY_TIERS } from './valley';
 
 const PI = Math.PI, Q = PI / 2;
 
@@ -54,7 +54,7 @@ export const MINE_W: Town = { name: 'Old Mine', x: -2389, z: 540, pad: [8, 8], r
 export const MINE_E: Town = { name: 'Old Mine East', x: -2104.5, z: 540, pad: [8, 8], rot: -0.478, asIs: true };
 
 // (new ones at the end: what is laid after them keeps its numbers)
-export const OUTPOSTS: Town[] = [KOLODETS, AERODROM, KARYER, RYBAKI, KEMPING, USTYE, NASOSNAYA, BROD, MELNITSA, KHUTOR, KORDON, GORODOK, STOLOVAYA, BOLOTNAYA, KUPOL, SIDING, MINE_W, MINE_E, ...VALLEY];
+export const OUTPOSTS: Town[] = [KOLODETS, AERODROM, KARYER, RYBAKI, KEMPING, USTYE, NASOSNAYA, BROD, MELNITSA, KHUTOR, KORDON, GORODOK, STOLOVAYA, BOLOTNAYA, KUPOL, SIDING, MINE_W, MINE_E];
 /** their loot steps: the coast's and the desert's first and second, the valley's second (see westTier) */
 export const OUTPOST_TIERS: Record<string, 1 | 2 | 4> = { ...VALLEY_TIERS, Gorodok: 4, Stolovaya: 2, Bolotnaya: 2, Kupol: 4, 'Kupol Siding': 2, 'Old Mine': 2, 'Old Mine East': 2, Kolodets: 1, Aerodrom: 2, "Kar'yer": 2, Rybaki: 1, Kemping: 1, "Ust'ye": 1, Nasosnaya: 1, Brod: 1, "Mel'nitsa": 2, Khutor: 2, Kordon: 2 };
 

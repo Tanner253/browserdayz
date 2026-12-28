@@ -241,6 +241,8 @@ export function shapeValley(H: Float32Array, net: Net, padY: Map<string, number>
     const dx = Math.abs(x - F.x);
     if (dx < 4.6 && z > 463 && z < 467) h = Math.min(h, F.lip - 0.5);
     if (dx < 3.4 && z > F.z && z < 457) h = Math.min(h, F.pool - 0.9);
+    // (where it comes out on the ledge: a bay let into the wall's corner, room to turn round in beside the water)
+    if (x > F.x - 8.9 && x < F.x - 4.1 && z > 455 && z < 462.9) return F.ledge + 0.2;
     const o = onLine(climb, x, z);
     return o.d < 3.3 && o.along > 0 ? lerp(h, lerp(32, F.ledge + 0.2, Math.min(1, (o.k + o.t) / (climb.length - 2))), 1 - smoothstep(1.8, 3.3, o.d)) : h;
   });

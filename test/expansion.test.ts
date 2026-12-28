@@ -3,6 +3,7 @@
 // `npx tsx test/expansion.test.ts`.
 
 import { MINE, mineSpots } from '../src/sim/mine';
+import { ADIT, aditSpots } from '../src/sim/rudnik-works';
 import assert from 'node:assert/strict';
 import * as WG from '../src/world/worldgen';
 const { ARMY_CAMP, CELL, KAMENKA, LOOP, MOUNTAIN, OUTLYING, PASS, PLAY_FIRST, TOWN, TRADE_AT, catmullRom, kamenkaQ, loopFence, loopLine, worldWithoutMountain, EXPANSION: E, PLAY_AREAS, PLAY_RADIUS, generateWorld, heightAt, inPlay, playOutline, seenGround, slopeAt, BUILDING_FOOTPRINT } = WG;
@@ -17,8 +18,9 @@ const WORLD_X0 = (WGX.WORLD_X0 ?? -768) as number, WORLD_Z0 = (WGX.WORLD_Z0 ?? -
 import { buildWorldData } from '../server/world';
 import { TOWN_PLOT } from '../src/world/buildings';
 import { GAS, gasDepth, gasZone } from '../src/sim/gas';
-import { CITY_HOMES, INFECTED, IN_CAVES, WEST_HOMES, openGround } from '../src/sim/infected';
 import { SHTOLNYA_SPOTS, VALLEY_HOMES } from '../src/sim/valley';
+import { STREETS } from '../src/sim/priozerny-ground';
+import { INFECTED, IN_CAVES, CITY_HOMES, WEST_HOMES, openGround } from '../src/sim/infected';
 import { deckWidth, onBridge, spanOf, wreckUnder } from '../src/sim/bridge';
 import { CASTLE, CASTLE_SCALE, UNDER, castleAt, castleFoot, castleHomes, castleLocal, castleLoose, castleOpen, castleUnder, hatchLine, looseLocal } from '../src/sim/castle';
 import { castleShapeIn } from '../src/world/castle-shape';
@@ -53,6 +55,7 @@ const ok = (name: string, fn: () => void) => {
 // compared place by place, before and after, with assets-src/_wf/me/loot-points.ts. None was added or renumbered.)
 import { JEEP } from '../src/sim/vehicles';
 import { HUNTING_TOWERS, WATCHTOWERS } from '../src/sim/watchtowers';
+import { KAM_SIZE, isKam } from '../src/sim/kamenka-sizes';
 // (2026-10-12, with the village fenced off (see VILLAGE_FENCE), off the map as it was live that day. They were: 190604
 // cells, 3515396887; all 72 buildings, 2448790248; 9494 trees, 1630127803; all 675 loot points, 2826555666.)
 // (2026-10-13, with the hillside behind the bunker fenced off as well (BUNKER_FENCE), off the map as it was live that
@@ -111,6 +114,8 @@ const BUNKER_FENCE = 190;
 const FORT_FENCE = { x0: 438, z0: -452, z1: -262 };
 
 const world = generateWorld();
+/** the ways to the fort: every path but the footpaths trodden in the empty valley, each marked faint (src/world/worldgen/valley.ts) */
+const fortWays = world.paths.filter((p) => !p.faint);
 /** the map as it was first made: 513 samples a side, 1024 m, in the middle of whatever the grid is now */
 const OLD_RES = 513, OLD_HALF = 512, OFF = (SQUARE_RES - OLD_RES) / 2;
 /** a sample of the square (the map until 2026-10-16, which is still made first and whole) in the world's net: (ix, iz) from the square's own corner */
@@ -337,19 +342,19 @@ ok('the infected keep to it too, and nowhere else has fewer for it', () => {
   // (the fort's are its own, over and above the map's: as many as its own file says)
   const forts = castleHomes(world.castle!).reduce((a, h) => a + h.n, 0);
   // (and the west's, its own as the fort's are, 2026-10-19: about its places and in the pass's caves)
-  const west = world.pois.reduce((a, q) => a + (WEST_HOMES[q.name]?.[0] ?? 0), 0) + IN_CAVES;
-  // (and the way down's, its own too, 2026-10-31: asleep on Levels 2 and 3, in Level 1's wings and in the Old Mine)
-  const deep = 14 + 15 + 16 + mineSpots().length;
-  // (and what 2026-12-28 brought with it: the city's square and its lower town, the empty valley's places and the dark of its mine)
-  const city = CITY_HOMES.reduce((a, q) => a + q[3], 0), valley = Object.values(VALLEY_HOMES).reduce((a, q) => a + q[0], 0) + SHTOLNYA_SPOTS.length;
-  assert.equal(homes.reduce((s, h) => s + h.n, 0), INFECTED.max + forts + west + deep + city + valley);
+  const west = world.pois.reduce((a, q) => a + (WEST_HOMES[q.name]?.[0] ?? 0), 0) + IN_CAVES + CITY_HOMES.reduce((a, h) => a + h[3], 0);
+  // (and the way down's, its own too, 2026-10-31: asleep on Levels 2 and 3, in Level 1's wings and in the Old Mine; and in the adit under Rudnik)
+  const deep = 14 + 15 + 16 + mineSpots().length + aditSpots().length;
+  // (and the empty valley's, its places' and its mine's)
+  const valley = Object.values(VALLEY_HOMES).reduce((a, q) => a + q[0], 0) + SHTOLNYA_SPOTS.length;
+  assert.equal(homes.reduce((s, h) => s + h.n, 0), INFECTED.max + forts + west + deep + valley);
   // (the valley held thirty-three before there was a works, or a bunker with its own shut in it)
   // (the bunker's: the fort on the mountain has a dark of its own under its terrace, counted further down)
   const atFort = (h: { x: number; z: number }) => Math.hypot(h.x - MOUNTAIN.castle.x, h.z - MOUNTAIN.castle.z) < 160;
   // (nor the empty valley's and its mine's, counted above)
   const inDale = (h: { x: number; z: number }) => h.x < -500 && h.x > -1000 && h.z > 230 && h.z < 560;
   // (nor the pass's caves', the west's own: one round home over all their places, IN_CAVES strong)
-  const below = homes.filter((h) => h.inside && !atFort(h) && !(h.n === IN_CAVES && h.r === 400) && h.x !== MINE.hall.x && !inDale(h));
+  const below = homes.filter((h) => h.inside && !atFort(h) && !(h.n === IN_CAVES && h.r === 400) && h.x !== MINE.hall.x && h.x !== ADIT.x && !inDale(h));
   // (two homes there since 2026-10-19, the ones that rush the door and the still ones all through it: each with a place
   // inside for every one of it)
   assert.ok(below.length >= 1 && below.every((h) => Math.hypot(h.x - below[0].x, h.z - below[0].z) < 40 && h.inside!.length >= h.n) && below.reduce((a, h) => a + h.n, 0) >= 4, 'none in the bunker, or nowhere for them to stand');
@@ -444,18 +449,15 @@ ok('the east country: a town out of the valley by the road, two places far out, 
   const built = world.buildings.filter((b) => !inOld(b.x, b.z) && b.x > -half && Math.hypot(b.x - TRADE_AT.x, b.z - TRADE_AT.z) > 60);
   assert.ok(built.length >= 18, `${built.length} buildings out there`);
   for (const b of built) assert.ok(Math.abs(b.x) < half - 20 && Math.abs(b.z) < half - 20, `${b.id} is off the ground`);
-  // every one of the downloaded buildings is used: the brick block four times in the town, the plank house far out, the long hut at both
   const of = (type: string, x: number, z: number, r: number) => built.filter((b) => b.type === type && Math.hypot(b.x - x, b.z - z) < r).length;
-  // (and they are most of the town: the owner's word for it is that they dominate it)
-  assert.equal(of('townhouse', town.x, town.z, 110), 8);
-  assert.equal(of('hut', town.x, town.z, 110), 4);
-  assert.equal(of('shanty', town.x, town.z, 110), 3);
+  // (the town built again, 2026-12-28, the owner: "lot of building reuse here ... work in some new building layouts": each of its own houses stands once, and of the old copied ones none)
+  for (const type of Object.keys(KAM_SIZE)) assert.equal(of(type, town.x, town.z, 110), 1, `${type} does not stand once`);
+  for (const type of ['townhouse', 'hut', 'shanty', 'police', 'clinic', 'store', 'garage']) assert.equal(of(type, town.x, town.z, 110), 0, `one of the old ${type}s is left`);
   const inTown = built.filter((b) => Math.hypot(b.x - town.x, b.z - town.z) < 110);
-  assert.ok(inTown.length >= 24 && inTown.filter((b) => ['townhouse', 'hut', 'shanty'].includes(b.type)).length * 2 > inTown.length, 'the new buildings are not most of the town');
+  assert.ok(inTown.length >= 38, `${inTown.length} buildings in the town`);
   const squat = OUTLYING.find((o) => o.kind === 'squat')!, camp = OUTLYING.find((o) => o.kind === 'camp')!;
   assert.equal(of('shanty', squat.x, squat.z, 30), 1);
   assert.equal(of('hut', camp.x, camp.z, 40), 2);
-  for (const type of ['police', 'clinic', 'store', 'garage']) assert.equal(of(type, town.x, town.z, 110), 1, `the town has no ${type}`);
   // nothing stands in anything else, and each stands on its floor
   for (const b of built) {
     // (neither's ground plan reaches into the other's: tried at the corners and the middles of the sides of each)
@@ -463,13 +465,17 @@ ok('the east country: a town out of the valley by the road, two places far out, 
       if (o === b) continue;
       // (the hospital is three buildings stood against one another: its main block, its wing and the block before its doors)
       if (b.type.startsWith('hospital') && o.type.startsWith('hospital')) continue;
+      // (Kamenka's stand wall to wall: touching, and none in another)
+      const row = isKam(b.type) && isKam(o.type) ? -0.12 : 0.5;
       const [ow, od] = BUILDING_FOOTPRINT[o.type], [bw, bd] = BUILDING_FOOTPRINT[b.type], oc = Math.cos(o.rot), os = Math.sin(o.rot), bc = Math.cos(b.rot), bs = Math.sin(b.rot);
       for (const [fx, fz] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1], [0, 0]]) {
         const lx = (fx * bw) / 2, lz = (fz * bd) / 2;
         const wx = b.x + lx * bc + lz * bs - o.x, wz = b.z - lx * bs + lz * bc - o.z;
-        assert.ok(Math.abs(wx * oc - wz * os) > ow / 2 + 0.5 || Math.abs(wx * os + wz * oc) > od / 2 + 0.5, `${b.id} stands in ${o.id}`);
+        assert.ok(Math.abs(wx * oc - wz * os) > ow / 2 + row || Math.abs(wx * os + wz * oc) > od / 2 + row, `${b.id} stands in ${o.id}`);
       }
     }
+    // (and Kamenka's between its two levels, on masonry: test/kamenka.test.ts)
+    if (isKam(b.type)) continue;
     const [w, d] = BUILDING_FOOTPRINT[b.type], c = Math.cos(b.rot), sn = Math.sin(b.rot);
     for (const [lx, lz] of [[w / 2 + 1.5, 0], [-w / 2 - 1.5, 0], [0, d / 2 + 1.5], [0, -d / 2 - 1.5]]) {
       const g = ground(b.x + lx * c + lz * sn, b.z - lx * sn + lz * c);
@@ -484,9 +490,8 @@ ok('the east country: a town out of the valley by the road, two places far out, 
   // see the last check)
   assert.ok(!world.roads[0].side && world.roads.slice(1, 5).every((r) => r.side), 'a second road that is not a street');
   // (and since plan v5, 2026-10-16, the west's: its main road and three branches; and since 2026-10-18 the desert's six,
-  // to Peski, Karavan, Blokpost and Bereg, round Kalat's south and on from Peski)
-  // (and the city's seven streets, 2026-12-28)
-  assert.equal(world.roads.length, 5 + 4 + 4 + 6 + 7);
+  // to Peski, Karavan, Blokpost and Bereg, round Kalat's south and on from Peski; and Priozerny's paved streets, 2026-12-28)
+  assert.equal(world.roads.length, 5 + 4 + 4 + 6 + STREETS.filter((q) => !q.earth).length);
   const p = world.roads[0].points, n = p.length / 3, last = world.road.points.length - 3;
   assert.ok(Math.hypot(p[0] - world.road.points[last], p[2] - world.road.points[last + 2]) < 0.01 && Math.abs(p[1] - world.road.points[last + 1]) < 0.01, 'the new road does not begin where the old one ends');
   let nearest = 1e9, steep = 0;
@@ -507,7 +512,8 @@ ok('the east country: a town out of the valley by the road, two places far out, 
     }
     return false;
   };
-  for (const b of built) assert.ok(!onRoad(b.x, b.z, Math.min(...BUILDING_FOOTPRINT[b.type]) / 2 + 3.2), `${b.id} stands in the road`);
+  // (but the one the road goes through)
+  for (const b of built) if (b.type !== 'kam_gate') assert.ok(!onRoad(b.x, b.z, Math.min(...BUILDING_FOOTPRINT[b.type]) / 2 + 3.2), `${b.id} stands in the road`);
   // (on the square: the woods of the west, past it since 2026-10-16, are west.test.ts's)
   const planted = world.trees.filter((t) => !inOld(t.x, t.z) && t.x >= -half);
   assert.ok(planted.length > 5000 && planted.length < 15000, `${planted.length} trees out there`);
@@ -602,8 +608,8 @@ ok('the road is a loop: out of the far end of Kamenka, over the bridge, round by
   // geography of the castle"; 2026-10-14: "i simply want it roatated so the draw bdige faces the road"): ONE cart
   // track, driven, from the road's end up the shoulder to the trampled place before the gate; ONE lane, walked, off
   // it to the three ruined houses that lie off the way. And no other.
-  assert.deepEqual(world.paths.map((p) => p.driven), [true, false], 'the ways to the fort are not one cart track and one lane');
-  const track = world.paths[0].line, way = world.paths[1].line, fort = world.castle!, F = MOUNTAIN.castle;
+  assert.deepEqual(fortWays.map((p) => p.driven), [true, false], 'the ways to the fort are not one cart track and one lane');
+  const track = fortWays[0].line, way = fortWays[1].line, fort = world.castle!, F = MOUNTAIN.castle;
   assert.ok(Math.hypot(track[0][0] - hp[hp.length - 3], track[0][1] - hp[hp.length - 1]) < 0.01, "the cart track does not begin at the road's end");
   // The fort: where the map says, its TERRACE at the height the map says (it stands on its terrace, as it was
   // first laid out, and no yard is levelled for it), named on the map; and the cart track ends before its gate
@@ -630,7 +636,7 @@ ok('the road is a loop: out of the far end of Kamenka, over the bridge, round by
     const end = track[track.length - 1], homes = fort.loose!.filter((l) => l.kind === 'house'), last = way[way.length - 1];
     assert.ok(homes.filter((h) => Math.hypot(h.x - last[0], h.z - last[1]) < 12).length === 2, 'the lane does not end between two of the houses');
     for (const [x, z] of catmullRom(track, 2)) if (castleFoot(fort, x, z) < 15) assert.ok(castleLocal(fort, x, 0, z)[0] > rampFoot, `the cart track comes within ${castleFoot(fort, x, z).toFixed(0)} m of the fort's walls at ${x.toFixed(0)}, ${z.toFixed(0)}, and not before its gate`);
-    for (const p of world.paths.slice(1)) assert.ok(track.some((q) => Math.hypot(p.line[0][0] - q[0], p.line[0][1] - q[1]) < 0.01), 'a walked way does not begin on the track');
+    for (const p of fortWays.slice(1)) assert.ok(track.some((q) => Math.hypot(p.line[0][0] - q[0], p.line[0][1] - q[1]) < 0.01), 'a walked way does not begin on the track');
     assert.ok(world.worn.some((q) => q.driven && q.line.length === 1 && Math.hypot(q.line[0][0] - end[0], q.line[0][1] - end[1]) < 4), "no turning place at the track's end");
     assert.ok(world.worn.some((q) => !q.driven && q.line.length === 1 && castleFoot(fort, q.line[0][0], q.line[0][1]) <= 0), "no trodden apron before the ramp's foot");
     assert.ok(world.worn.some((q) => !q.driven && q.line.length === 1 && Math.hypot(q.line[0][0] - last[0], q.line[0][1] - last[1]) < 1), "no trodden yard at the lane's end");
@@ -711,7 +717,7 @@ ok('the road is a loop: out of the far end of Kamenka, over the bridge, round by
   {
     const hatch = fort.loose!.find((l) => l.kind === 'hatch')!;
     assert.ok(offTrack(hatch.x, hatch.z) > 12, `the cart track comes within ${offTrack(hatch.x, hatch.z).toFixed(1)} m of the hatch`);
-    for (const [name, p] of [['the lane', world.paths[1]]] as const) {
+    for (const [name, p] of [['the lane', fortWays[1]]] as const) {
       const pts = catmullRom(p.line, 1), run: number[] = [0];
       for (let k = 1; k < pts.length; k++) run.push(run[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
       for (let k = 0; k < pts.length; k++) {
@@ -753,7 +759,7 @@ ok('the road is a loop: out of the far end of Kamenka, over the bridge, round by
       const e = ends(w), next = world.walls[k + 1], n = next && ends(next);
       for (const [q, foot] of [[e.a, e.footA], [e.b, e.footB]] as [number[], number][]) assert.ok(Math.abs(heightAt(world.surface, q[0], q[1]) - foot) < 0.03, `a dry-stone wall's foot is ${(foot - heightAt(world.surface, q[0], q[1])).toFixed(2)} m off the ground at ${q[0].toFixed(0)}, ${q[1].toFixed(0)}`);
       if (n && Math.hypot(n.a[0] - e.b[0], n.a[1] - e.b[1]) < 0.01) assert.ok(Math.abs(n.topA - e.topB) < 0.06 && Math.abs(n.footA - e.footB) < 0.03, `a dry-stone wall's top steps by ${(n.topA - e.topB).toFixed(2)} m at ${e.b[0].toFixed(0)}, ${e.b[1].toFixed(0)}`);
-      for (const p of world.paths.slice(1)) for (const [x, z] of catmullRom(p.line, 1)) assert.ok(Math.hypot(w.x - x, w.z - z) > 1, `a dry-stone wall stands across a walked way at ${x.toFixed(0)}, ${z.toFixed(0)}`);
+      for (const p of fortWays.slice(1)) for (const [x, z] of catmullRom(p.line, 1)) assert.ok(Math.hypot(w.x - x, w.z - z) > 1, `a dry-stone wall stands across a walked way at ${x.toFixed(0)}, ${z.toFixed(0)}`);
     });
   }
   // The bridge: nothing is dropped from the sky under it (a supply drop is set down on level, clear ground: there is
@@ -792,7 +798,7 @@ ok('the road is a loop: out of the far end of Kamenka, over the bridge, round by
     // (and a body can walk to it and back: the ground about it is no hillside, and nothing of the way from the wall's foot is steeper than one is walked both ways)
     for (let t = 0; t <= 1; t += 0.02) { const x = wx + (heli.x - wx) * t, z = wz + (heli.z - wz) * t; if (footOf(x, z) > 1) assert.ok(slopeAt(world.heights, x, z) < Math.tan((33 * Math.PI) / 180), `the way to the helicopter is a steep hillside at ${x.toFixed(0)}, ${z.toFixed(0)}`); }
     // (no foot path is drawn down the bluff: none there can be walked both ways. The two ways there are, are told above.)
-    assert.equal(world.paths.length, 2, 'a path is drawn that is neither the cart track nor the foot path to the ramp');
+    assert.equal(fortWays.length, 2, 'a path is drawn that is neither the cart track nor the foot path to the ramp');
   }
   for (const q of about) assert.ok(q.building === 'wreck' && q.tier === 4 && Math.abs(q.y - ground(q.x, q.z)) < 0.05 && Math.hypot(q.x - heli.x, q.z - heli.z) < 9, 'a place for a thing by the helicopter is not on the ground beside it');
 });
@@ -813,7 +819,7 @@ ok('the fort is no trap for tags and no window on the end of the map: the line t
   // (a tag carried outside the line is void after fifteen seconds: the whole way in is inside it, and the ground round the fort)
   const road = world.roads[world.roads.length - 1].points;
   for (let i = 0; i < road.length; i += 3) assert.ok(inRounds(road[i], road[i + 2]), `the mountain road leaves the Zona at ${road[i].toFixed(0)}, ${road[i + 2].toFixed(0)}`);
-  for (const [x, z] of world.paths.flatMap((p) => p.line)) assert.ok(inRounds(x, z, 25), `a way to the fort leaves the Zona, or all but, at ${x}, ${z}`);
+  for (const [x, z] of fortWays.flatMap((p) => p.line)) assert.ok(inRounds(x, z, 25), `a way to the fort leaves the Zona, or all but, at ${x}, ${z}`);
   assert.ok(inRounds(fort.x, fort.z) && inRounds(world.wreck!.x, world.wreck!.z, 15));
   for (let a = 0; a < 16; a++) {
     const x = fort.x + Math.sin((a / 16) * 6.283) * 100, z = fort.z + Math.cos((a / 16) * 6.283) * 100;

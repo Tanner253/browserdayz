@@ -12,7 +12,7 @@ import { physics } from '../core/physics';
 import { Renderer } from '../core/renderer';
 import { extractParts, groundParts, joinByPaint } from '../core/gltf-utils';
 import { Atmosphere } from '../world/atmosphere';
-import { Buildings, CONTAINER, paintBlue } from '../world/buildings';
+import { Buildings, CONTAINER, containerShell, paintBlue } from '../world/buildings';
 import { lightHouses } from '../world/room-light';
 import { foliagePatch } from '../world/foliage';
 import { loadWorld } from '../world/load-world';
@@ -22,6 +22,7 @@ import { Towns } from '../world/towns';
 import { setLand, wearUniforms } from '../world/wear-data';
 import { buildWells } from '../world/wells';
 import { buildWorks } from '../world/works';
+import { buildKamenka } from '../world/kamenka/town';
 import { buildCity } from '../world/priozerny/city';
 import { SEAT, footOf, groundLine, seat, seatKind, type Foot } from '../world/seat';
 import { heightAt, WORLD_NX, WORLD_NZ, type Instance, type World } from '../world/worldgen';
@@ -79,7 +80,7 @@ async function main() {
   buildings.multiDraw = r.renderer.extensions.has('WEBGL_multi_draw');
   buildings.build(r.scene);
   lightHouses(buildings.lit);
-  if (!only) buildRoad(world, atmo, r.scene), buildWorks(world, atmo, r.scene), buildCity(world, atmo, r.scene, buildings);
+  if (!only) buildRoad(world, atmo, r.scene), buildWorks(world, atmo, r.scene), buildKamenka(world, atmo, r.scene, buildings), buildCity(world, atmo, r.scene, buildings);
   void buildWells;
   const towns = world.towns?.length ? new Towns(atmo, r.scene, world.towns, buildings, async () => {}, world.buildings) : null;
   await towns?.build();
@@ -97,7 +98,7 @@ async function main() {
       try {
         if (!paints.has(kind)) {
           const model = await assets.model(id), child = kind.includes('#') ? model.children[+kind.split('#')[1] % model.children.length].name : null;
-          const parts = extractParts(model, child === null ? undefined : (n) => n === child);
+          const parts = extractParts(model, child === null ? (id === CONTAINER.id ? containerShell : undefined) : (n) => n === child);
           if (kind === CONTAINER.blue) for (const p of parts) paintBlue(p.geometry);
           groundParts(parts);
           // (seated in the ground as the game seats it: see Vegetation)

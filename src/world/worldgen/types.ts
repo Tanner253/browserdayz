@@ -118,6 +118,8 @@ export interface World {
   sand?: Uint8Array;
   /** the swamp's reeds over its box, a metre a point, 0 to 255: where the grass grows tall as reeds (src/world/grass.ts), made by src/world/worldgen/west.ts */
   reeds?: Reeds;
+  /** and the desert river's, along its banks (river-banks.ts) */
+  bankReeds?: Reeds;
   /** the pass's caves as carved under the ground (src/world/cave-carve.ts): made where the world is made for the game (src/world/caves-carved.ts), not on the server */
   caves?: Carved[];
   /** and the mine's under the empty valley's scarp (src/sim/valley.ts MINE_PASS), likewise */

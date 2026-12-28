@@ -19,6 +19,9 @@ import { DESERT_LATER, DESERT_TOWNS, desertBuildings, desertGround, desertThings
 import { TOWER_ROOM, towerCuts, wallCuts, type TowerPlace } from './pokrov-towers';
 import { TOWN_PARTS, partBuildings, partGround, partPosts, partThings, partWalks } from './town-parts';
 import { OUTPOSTS, isOutpost, outpostBuildings, outpostGround, outpostThings } from './outposts';
+import { VALLEY } from './valley';
+import { RUDNIK_TOWNS, isRudnik, rudnikBuildings, rudnikGround } from './rudnogorsk';
+import { rudnikThings } from './rudnogorsk-things';
 import { PRIOZERNY } from './priozerny-ground';
 import { CITY_WALKS, cityBuildings } from './priozerny';
 import { CITY_GROUND, CITY_TREES, cityThings } from './priozerny-things';
@@ -37,6 +40,8 @@ export interface Town {
   part?: string;
   /** the ground left as it is: no pad levelled, no road laid to it (the camp over the bunker's own dig; the mesa's flat top) */
   asIs?: boolean;
+  /** the height its frame lies at, where that is not the ground's middle height under its pad (Rudnogorsk's, whose floors say their own heights: src/sim/rudnogorsk.ts) */
+  level?: number;
 }
 /** a building of a town, in the town's frame: `rot` turns its front (+z of its own) toward (sin, cos) */
 export interface TownSpot { type: BuildingType; x: number; z: number; rot: number; arms?: number; /** how far its foundation goes down under its floor, where the ground falls away under it */ under?: number; /** a well through its floor, in its own frame */ trap?: { x: number; z: number; half: number }; /** its floor so high over the pad, where it does not stand on the ground (a boathouse on a pier) */ up?: number }
@@ -114,6 +119,7 @@ export interface PlacedTown { town: Town; padY: number }
 
 /** the buildings of a town by its name */
 export function townBuildings(t: Town): TownSpot[] {
+  if (isRudnik(t)) return rudnikBuildings(t);
   if (t.part) return partBuildings(t);
   if (isOutpost(t)) return outpostBuildings(t);
   if (t.name === PRIOZERNY.name) return cityBuildings();
@@ -127,6 +133,7 @@ export function townTrees(t: Town): [string, number, number, number][] {
 }
 
 export function townThings(t: Town): TownThing[] {
+  if (isRudnik(t)) return rudnikThings(t);
   if (t.part) return partThings(t);
   if (isOutpost(t)) return outpostThings(t);
   if (t.name === PRIOZERNY.name) return cityThings();
@@ -155,6 +162,7 @@ export interface TownGround {
   terraces?: { poly: [number, number][]; h: number; out: number }[];
 }
 export function townGround(t: Town): TownGround {
+  if (isRudnik(t)) return rudnikGround(t);
   if (t.part) return partGround(t);
   if (isOutpost(t)) return outpostGround(t) ?? { yards: [], lanes: [] };
   if (t.name === PRIOZERNY.name) return CITY_GROUND;
@@ -228,19 +236,25 @@ export function placedSlabs(t: Town): SlabRun[] {
 // (and the desert's three on its roads, 2026-10-18: src/sim/desert.ts. First: they are the map's own steps, and the
 // map's own places come before every place apart in the list of places, see test/loot.test.ts)
 // (the towns' parts last of all, 2026-10-23: nothing laid before them is renumbered for them)
-export const TOWNS: Town[] = [...DESERT_TOWNS, POKROV, LIPKI, ZAVOD, OZERKI, MOKROYE, ZASTAVA, ...TOWN_PARTS, ...DESERT_LATER, ...OUTPOSTS, PRIOZERNY];
+export const TOWNS: Town[] = [...DESERT_TOWNS, POKROV, LIPKI, ZAVOD, OZERKI, MOKROYE, ZASTAVA, ...TOWN_PARTS, ...DESERT_LATER, ...OUTPOSTS, PRIOZERNY, ...RUDNIK_TOWNS, ...VALLEY];
 /** the towns laid after everything else of the map, their places for things after every other place (Buildings.laterLoot) */
-export const LATER_TOWNS: Town[] = [...TOWN_PARTS, ...DESERT_LATER, ...OUTPOSTS, PRIOZERNY];
+export const LATER_TOWNS: Town[] = [...TOWN_PARTS, ...DESERT_LATER, ...OUTPOSTS, PRIOZERNY, ...RUDNIK_TOWNS, ...VALLEY];
+/**
+ * And the towns laid after those (2026-12-28: the city on the lake, and the mining town): what a restart gives back it gives back by
+ * number (scripts/numbering.ts), and since the later towns there are the mine's places, the deep bunker's and the
+ * doors put in since. So what these towns' plots make goes after all of that. The next town added goes at this list's end.
+ */
+export const NEWEST_TOWNS: Town[] = [PRIOZERNY, ...RUDNIK_TOWNS, ...VALLEY];
 export const isLater = (t: Town) => LATER_TOWNS.some((l) => l.name === t.name);
 
 /** a town's kit pieces that are not walkways: the stilts under Mokroye's house on stilts (on the pad at y) */
 export function townPosts(t: Town, y: number): KitPiece[] {
-  return t.part ? partPosts(t, y) : t.name === MOKROYE.name ? mokroyePosts(y) : [];
+  return t.part && !isRudnik(t) ? partPosts(t, y) : t.name === MOKROYE.name ? mokroyePosts(y) : [];
 }
 
 /** a town's walkways of boards on posts (Ozerki's piers, Mokroye's boardwalks), in its frame */
 export function townWalks(t: Town): WalkRun[] {
-  return t.part ? partWalks(t) : t.name === PRIOZERNY.name ? CITY_WALKS : t.name === OZERKI.name ? OZERKI_WALKS : t.name === MOKROYE.name ? MOKROYE_WALKS : [];
+  return t.part && !isRudnik(t) ? partWalks(t) : t.name === PRIOZERNY.name ? CITY_WALKS : t.name === OZERKI.name ? OZERKI_WALKS : t.name === MOKROYE.name ? MOKROYE_WALKS : [];
 }
 
 /**
