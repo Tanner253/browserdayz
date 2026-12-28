@@ -477,7 +477,7 @@ vec3 transformed;
   float cured = smoothstep(0.34, 0.92, 0.46 * dry + 0.34 * lot + 0.2 * fine.g + 0.12 * (0.5 - lush) - 0.34 * lie.g);
   vec3 bladeCol = soil * mix(vec3(0.84, 1.06, 0.72), vec3(1.2, 1.12, 0.94), cured) * (0.86 + 0.28 * r2);
   // (sedge, by water: a greyer, darker green than the meadow's, the more so the nearer it stands. Only greener, it was lime in the sun)
-  bladeCol *= mix(vec3(1.0), vec3(0.55, 0.74, 0.62), lie.g);
+  bladeCol *= mix(vec3(1.0), vec3(0.43, 0.72, 0.64), lie.g);
   bladeCol = mix(bladeCol, soil * vec3(1.45, 1.24, 0.98), dead);
   bladeCol = mix(bladeCol, vec3(0.27, 0.224, 0.132), head);
   if (marsh) {
