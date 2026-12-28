@@ -49,7 +49,7 @@ const LAYERS: Layer[] = [
   { name: 'pebbles', of: [['pebble', 1, 0.5, 1.25]], side: 4, many: 10, pick: [1, 0, 0, 0], bands: [[8, 0, 1], [34, 1, 2]], look: 'stone', sink: 0.12, tilt: 1 },
   // (a scan of a rock is 15 to 30 cm across: from a fist to a thing a man steps over, many small to one large)
   { name: 'rocks', of: [['rock', 1, 0.45, 2.6]], side: 8, many: 21, pick: [0, 1, 0, 0], bands: [[10, 0, 1], [48, 1, 2], [150, 2, 4]], look: 'stone', sink: 0.24, tilt: 0.8, shade: 26, high: 0.3 },
-  { name: 'bushes', of: [['wild_rooibos', 0.44, 0.85, 2.1], ['searsia', 0.06, 0.8, 1.5], ['tuft', 0.42, 0.75, 1.6], ['stick', 0.08, 0.7, 1.3]], side: 16, many: 38, pick: [0, 0, 1, 0], bands: [[16, 0, 1], [52, 1, 1], [300, 9, 4]], look: 'plant', sink: 0.02, tilt: 0.15, shade: 30 },
+  { name: 'bushes', of: [['wild_rooibos', 0.46, 0.85, 2.1], ['tuft', 0.44, 0.75, 1.6], ['stick', 0.1, 0.7, 1.3]], side: 16, many: 38, pick: [0, 0, 1, 0], bands: [[16, 0, 1], [52, 1, 1], [300, 9, 4]], look: 'plant', sink: 0.02, tilt: 0.15, shade: 30 },
   { name: 'litter', of: [['stick', 1, 0.5, 1.1]], side: 8, many: 5, pick: [0, 0, 0, 1], bands: [[12, 0, 1], [34, 1, 2]], look: 'plant', sink: 0.1, tilt: 1 },
 ];
 /**
@@ -169,9 +169,9 @@ ${as === 'lying' ? /* glsl */ `
   // its shadow, laid along the ground away from the sun: a card as wide as it is and as long as the sun is low
   float flatly = length(uSun.xz), wide = abs(position.x) * size, tall = aItem.w * size * min(flatly / max(uSun.y, 0.1), 3.5);
   vec2 way = -uSun.xz / max(flatly, 1e-3), off = vec2(way.y, -way.x) * position.x * size + way * (position.z * (tall + wide) - 0.6 * wide);
-  transformed = vec3(wp.x + off.x, base + dot(grad, off) + 0.035, wp.y + off.y);
+  transformed = vec3(wp.x + off.x, base + dot(grad, off) + 0.03 + dist * 0.0012, wp.y + off.y);
   sNormal = vec3(0.0, 1.0, 0.0);
-  vStrewn = vec4(sign(position.x), position.z * 2.0 - 1.0, smoothstep(uBand.w, uBand.w * 1.6, dist) * smoothstep(0.03, 0.12, uSun.y), 0.0);
+  vStrewn = vec4(sign(position.x), position.z * 2.0 - 1.0, smoothstep(uBand.w, uBand.w * 1.35, dist) * smoothstep(0.03, 0.12, uSun.y), 0.0);
 ` : as === 'photo' ? /* glsl */ `
   // a photograph turned to the eye, of the side it is seen from
   vec2 to = uStrewnEye.xz - wp;
@@ -252,6 +252,8 @@ export class Strewn {
         const to = upTo * reach, photo = lod === 9, look = photo ? 'card' : l.look, step = l.side * tiles;
         const own = { ...uniforms, uPick: { value: new THREE.Vector4(...l.pick) }, uSquare: { value: new THREE.Vector4(l.side, LAYERS.indexOf(l) * 7.3, l.tilt, l.sink) }, uBand: { value: new THREE.Vector4(from, to, all, l.look === 'plant' && !photo ? 0.09 : 0) }, uHigh: { value: l.high ?? 0 } };
         const mat = this.material(look, pics[look], own, photo), shade = l.shade && from < l.shade ? this.shade(look, pics[look][1], own) : null;
+        // (a wood's fallen sticks are weathered, not bleached: the plants' lift, meant for dull green leaves, had them glow like bone)
+        if (l.name === 'litter') mat.color.setRGB(0.32, 0.34, 0.42);
         const most = Math.ceil((2 * to) / step + 2) ** 2;
         for (let k = 0; k + 1 < SHARES.length; k++) {
           const geo = this.shape(l, items.filter((it) => it.there >= SHARES[k] && it.there < SHARES[k + 1]), lod, from / reach, tiles);
@@ -290,12 +292,12 @@ export class Strewn {
   private shadows(l: Layer, items: Item[], uniforms: Record<string, THREE.IUniform>, far: number, reach: number) {
     const from = l.shade! * 0.62, to = far * 0.62 * reach, tiles = 4, step = l.side * tiles, most = Math.ceil((2 * to) / step + 2) ** 2;
     const own = { ...uniforms, uPick: { value: new THREE.Vector4(...l.pick) }, uSquare: { value: new THREE.Vector4(l.side, LAYERS.indexOf(l) * 7.3, 0, 0) }, uBand: { value: new THREE.Vector4(from, to, far * reach, from) }, uHigh: { value: l.high ?? 0 } };
-    const mat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: false });
+    const mat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, fog: false });
     mat.onBeforeCompile = (shader) => {
       this.stand(shader, own, 'lying');
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', '#include <common>\nvarying vec4 vStrewn;')
-        .replace('#include <map_fragment>', `diffuseColor.a = ${l.look === 'plant' ? '0.34' : '0.46'} * vStrewn.z * (1.0 - smoothstep(0.3, 1.0, length(vStrewn.xy)));\nif (diffuseColor.a < 0.004) discard;`);
+        .replace('#include <map_fragment>', `diffuseColor.a = ${l.look === 'plant' ? '0.5' : '0.62'} * vStrewn.z * (1.0 - smoothstep(0.5, 1.0, length(vStrewn.xy)));\nif (diffuseColor.a < 0.004) discard;`);
     };
     mat.customProgramCacheKey = () => `strewn lying ${l.look}`;
     for (let k = 0; k + 1 < SHARES.length; k++) {

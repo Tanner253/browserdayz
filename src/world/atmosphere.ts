@@ -275,13 +275,12 @@ export class Atmosphere {
       lightNear: 1,
       lightFar: 900,
       lightMargin: 160,
-      shadowBias: -0.00012,
+      shadowBias: -0.00003,
     });
     this.csm.fade = true;
     this.csm.lights.forEach((l, i) => {
       l.color.copy(this.sunColor);
       l.shadow.camera.layers.enable(2);
-      l.shadow.normalBias = 0.035;
       l.shadow.radius = i === 0 ? 1.65 : 1.15;
       SHADOW_FRUSTA.add(l.shadow.getFrustum());
       CASCADE_OF.set(l.shadow.getFrustum(), i);
@@ -324,6 +323,9 @@ export class Atmosphere {
 
   private padCascades() {
     const csm = this.csm, cam = this.camera;
+    // (each map's own push off the surface, by the size of its points: one figure for all three stood every stone and
+    // crate half a pace off its own shadow, 2026-12-27)
+    const press = () => csm.lights.forEach((l) => { const c = l.shadow.camera; l.shadow.normalBias = Math.max(0.02, (1.6 * (c.right - c.left)) / l.shadow.mapSize.x); });
     csm.lights.forEach((l, i) => {
       if (i === 0) return;
       if (this.fitToView) {
@@ -365,6 +367,7 @@ export class Atmosphere {
       c.updateProjectionMatrix();
       this.round[i] = { reach, pad };
     });
+    press();
     this.drawn.length = 0;
   }
 
@@ -481,6 +484,10 @@ export class Atmosphere {
     if (!(mat as THREE.MeshStandardMaterial).isMeshStandardMaterial && !(mat as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial && !(mat as THREE.MeshLambertMaterial).isMeshLambertMaterial && !(mat as THREE.MeshPhongMaterial).isMeshPhongMaterial) {
       return mat;
     }
+    // (a thing throws its shadow with the side the sun is on as well as the far one. By three's rule it is the far side
+    // alone, and that side of a stone sunk in the ground is under the ground: the shadow began a hand's breadth or a
+    // pace away, and everything looked set down on air. The ground itself says otherwise: terrain.ts)
+    if (mat.side === THREE.FrontSide) mat.shadowSide ??= THREE.DoubleSide;
     this.csm.setupMaterial(mat);
     const csmHook = mat.onBeforeCompile;
     mat.onBeforeCompile = (shader, r) => {

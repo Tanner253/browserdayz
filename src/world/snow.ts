@@ -612,6 +612,7 @@ function makePicture(world: SnowWorld): SnowPicture | null {
  * All nothing until a world is told (`tellSnow`), and for a world with no snowy place.
  */
 export const snowUniforms = {
+  uRimeWind: { value: new Float32Array([0.91, -0.41]) },
   uSnowA: { value: new Float32Array(SNOW_PATCHES * 4) },
   uSnowB: { value: new Float32Array(SNOW_PATCHES * 4) },
   uSnowBound: { value: new Float32Array(4) },
@@ -620,6 +621,7 @@ export const snowUniforms = {
 /** A world's snowy places told to the shaders. Whoever builds the world's ground says it, once. */
 export function tellSnow(world: SnowWorld): SnowPlaces {
   const P = snowPlaces(world), A = snowUniforms.uSnowA.value, B = snowUniforms.uSnowB.value;
+  snowUniforms.uRimeWind.value.set(P.falls ? [-P.falls[0], -P.falls[1]] : [0.91, -0.41]);
   A.fill(0);
   for (let i = 0; i < SNOW_PATCHES; i++) {
     const p = P.patches[i];
@@ -630,6 +632,36 @@ export function tellSnow(world: SnowWorld): SnowPlaces {
   }
   snowUniforms.uSnowBound.value.set([P.bound.x, P.bound.z, P.bound.r * P.bound.r, P.patches.length]);
   return P;
+}
+
+// The eastern mountain and the western sands never overlap. Borrow the east
+// of the sand channels for the lee and the scoured nose of each obstacle.
+export function packSnowShelter(world: World, sand: Uint8Array) {
+  const [wx, wz] = snowUniforms.uRimeWind.value;
+  function bank(x: number, z: number, scale: number) {
+    if (x < -900) return;
+    const ix = (x - WORLD_X0) / CELL, iz = (z - WORLD_Z0) / CELL;
+    const span = Math.min(1.45, Math.max(0.8, scale));
+    const r = Math.ceil(5.8 * span / CELL);
+    for (let j = Math.max(0, Math.ceil(iz - r)); j <= Math.min(WORLD_NZ - 1, iz + r); j++) {
+      for (let i = Math.ceil(ix - r); i <= Math.min(WORLD_NX - 1, ix + r); i++) {
+        const dx = (i - ix) * CELL / span, dz = (j - iz) * CELL / span;
+        const along = dx * wx + dz * wz, across = dz * wx - dx * wz;
+        const side = 1 - across * across * 0.22;
+        const lee = side - (along - 2.0) ** 2 * 0.078;
+        const scour = side - (along + 1.25) ** 2 * 0.29;
+        const o = (j * WORLD_NX + i) * 4;
+        if (lee > 0) sand[o] = Math.max(sand[o], Math.round(255 * lee * lee));
+        if (scour > 0) sand[o + 1] = Math.max(sand[o + 1], Math.round(255 * scour * scour));
+      }
+    }
+  }
+  const { x, z, r } = snowPlaces(world).bound;
+  for (const list of [world.trees, world.rocks, world.props]) for (const it of list) {
+    if (it.y < SNOW.from - 16 && (Math.abs(it.x - x) > r || Math.abs(it.z - z) > r)) continue;
+    if (list === world.props && !it.kind.includes('stump')) continue;
+    if (!it.kind.startsWith('bush')) bank(it.x, it.z, list === world.props ? 0.83 : it.scale);
+  }
 }
 
 /**

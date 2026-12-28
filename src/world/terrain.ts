@@ -8,7 +8,7 @@ import { GROUND_NORMAL, GROUND_PARS, GROUND_SAMPLE } from './ground-paint';
 import { MAX_WELLS, TERRAIN_AO, TERRAIN_NORMAL, TERRAIN_PARS, TERRAIN_SAMPLE, WELL_CUT, WELL_PARS } from './terrain-paint';
 import { macroTexture } from './macro';
 import { CRAG_MOSS, KINDS, KIND_NAMES, SNOW_GROUND, layGround, paintKind, type Ground, type Kind } from './ground';
-import { snowNet, snowOn, snowPicture, snowThinsGrass, snowUniforms, tellSnow } from './snow';
+import { packSnowShelter, snowNet, snowOn, snowPicture, snowThinsGrass, snowUniforms, tellSnow } from './snow';
 import { CELL, SNOW, SQUARE_HALF, WORLD_NX, WORLD_NZ, WORLD_X0, WORLD_X1, WORLD_Z0, WORLD_Z1, bunkerPlace, groundField, heightAt, idx, seenGround, slopeAt, type World } from './worldgen';
 import { frameToWorld, inWell, type Basement } from '../sim/basements';
 import { BUNKER, bunkerAt, bunkerLocal } from '../sim/bunker';
@@ -527,6 +527,8 @@ export class Terrain {
       if (KIND_NAMES.length !== 18) throw new Error('the paint reads eighteen kinds of ground, four to a picture of weights');
       const kinds: Kind[] = [...KIND_NAMES.map((k) => paintKind(k, t)), CRAG_MOSS];
       const made = await buildGround(kinds, kinds.map((k) => t[k.tex]));
+      // Underfoot and the dominant material were settled before packing the display channels.
+      packSnowShelter(this.world, this.ground.weights[3]);
       const weights = this.ground.weights.map((w) => {
         const tex = new THREE.DataTexture(w, NX, NZ, THREE.RGBAFormat);
         tex.magFilter = tex.minFilter = THREE.LinearFilter;
@@ -601,6 +603,8 @@ export class Terrain {
         .replace('#include <normal_fragment_maps>', OLD_PAINT ? TERRAIN_NORMAL : GROUND_NORMAL)
         .replace('#include <aomap_fragment>', TERRAIN_AO);
     };
+    // (a hill throws its shadow with its far side, as everything did: lit ground is not to be measured against itself)
+    mat.shadowSide = THREE.BackSide;
     this.atmo.register(mat, paint, 'terrain');
     // The same paint for something laid level with the ground over a hole in it (the bunker's roof): drawn a hair
     // nearer the eye than it is, so that where the ground itself lies a finger under it the two do not flicker.
