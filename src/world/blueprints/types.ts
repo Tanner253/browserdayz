@@ -14,7 +14,7 @@ export type MatKey =
   | 'plaster_ext' | 'brick_ext' | 'planks_ext' | 'planks' | 'int_plaster' | 'int_painted'
   | 'floor_wood' | 'floor_lino' | 'floor_concrete' | 'roof_iron' | 'roof_tiles' | 'concrete' | 'trim' | 'mattress' | 'glass'
   | 'ceiling' | 'ward_wall' | 'office_wall' | 'tile_wall' | 'steel' | 'bitumen' | 'cell_wall'
-  | 'hosp_ext' | 'ochre_ext' | 'trim_white' | 'limewash' | 'int_whole' | 'cell_paint' | 'plinth' | 'cold_steel' | 'ward_dado' | 'office_dado' | 'tile_dado' | 'cell_dado' | 'lamp'
+  | 'hosp_ext' | 'ochre_ext' | 'trim_white' | 'limewash' | 'int_whole' | 'cell_paint' | 'wall_concrete' | 'floor_earth' | 'plinth' | 'cold_steel' | 'ward_dado' | 'office_dado' | 'tile_dado' | 'cell_dado' | 'lamp'
   | 'brick_red' | 'brick_white' | 'brick_rough' | 'plaster_grey' | 'plaster_yellow' | 'plaster_green' | 'planks_green' | 'planks_blue' | 'planks_brown'
   | 'roof_iron_clean' | 'roof_iron_green' | 'roof_iron_red' | 'roof_slate' | 'slab' | 'paving' | 'floor_garage'
   | 'paper_ochre' | 'paper_green' | 'paper_blue' | 'paper_bare' | 'paint_rose' | 'paint_green'
@@ -212,8 +212,12 @@ export interface Blueprint {
    */
   whole?: {
     model: string; lift: number; surface: Surface; floors: number[]; doors: { x: number; y: number; z: number; rot: number; w: number; h: number }[];
+    /** the walls between rooms the model has not got, floor by floor over the ground one (that one's are `walls`): how high over it, how tall */
+    rooms?: { y: number; h: number; walls: WallDef[] }[];
     /** rooms that stand off the model's own feet (a house on piles): how high, and each one's plan [x0, x1, z0, z1] (see `seatDrop`) */
     off?: { y: number; rooms: [number, number, number, number][] };
+    /** how high over its floor its uppermost room's ceiling is: under it is indoors (else its ground floor's rooms alone) */
+    top?: number;
     /** the holes in its walls where a window was (scripts/model-holes.mjs finds them): which wall, how far out its face is, from and to along it, foot and top over the floor */
     sashes?: ['front' | 'back' | 'left' | 'right', number, number, number, number, number][];
   };

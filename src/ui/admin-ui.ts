@@ -1665,6 +1665,19 @@ export class AdminUI {
       this.line('Cheat checks', el('b', '', this.lists.checks || '?'), this.button('Who has been flagged', () => this.send('/flagged'), '', 'flag'), this.button('Who left lately', () => this.send('/recent'), '', 'clock'), this.button('Reports', () => this.send('/reports'), '', 'flag')),
       el('div', 'dim', 'What these find is listed along the bottom.'),
     ));
+    // (the last seven days' visitors, how far each got: server/came.ts)
+    if (st?.came?.steps[0]) {
+      const [opened, ...rest] = st.came.steps, share = (n: number, of: number) => `${Math.round((100 * n) / Math.max(1, of))}%`, starts = st.came.waits.reduce((a, b) => a + b, 0);
+      const far = el('div', 'adm-tiles'), one = (n: number, label: string) => {
+        const t = el('div', 'adm-tile');
+        t.append(icon('eye'), el('b', '', String(n)), el('span', '', label));
+        far.append(t);
+      };
+      one(opened, 'opened the page');
+      for (const [k, label] of ['saw the menu', 'pressed Deploy', 'stood in the world', 'stayed 5 minutes'].entries()) one(rest[k], `${label}, ${share(rest[k], opened)}`);
+      grid.append(this.card('Where visitors stop, the last 7 days', 'eye', far,
+        el('div', 'dim', `How long the start took them: ${['under 10 s', '10 to 20 s', '20 to 40 s', '40 to 80 s', 'longer'].map((w, k) => `${w} ${share(st.came!.waits[k], starts)}`).join(', ')}.`)));
+    }
     const keys = el('div', 'adm-keys');
     const key = (k: string, does: string) => {
       const r = el('div');

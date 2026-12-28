@@ -3,3 +3,5 @@
 *.hdr binary
 *.webp binary
 *.png binary
+# (made by scripts/architecture.mjs, never by hand: a merge keeps the one that is here, and the script is run after. It needs, once in a clone: git config merge.ours.driver true)
+docs/ARCHITECTURE.md merge=ours

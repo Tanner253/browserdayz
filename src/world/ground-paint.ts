@@ -234,7 +234,11 @@ vec2 jitter = (macro2.rg - 0.5) * (2.6 / uWorld.zw);
 vec4 wA = texture2D(tKindsA, splatUv + jitter);
 vec4 wB = texture2D(tKindsB, splatUv + jitter);
 vec4 wC = texture2D(tKindsC, splatUv + jitter);
-vec4 wD = texture2D(tKindsD, splatUv + jitter);
+// Keep the lee attached to the planted foot, free of the sand's UV jitter.
+bool eastern = vTerrainPos.x > -1000.0;
+vec4 wD = texture2D(tKindsD, eastern ? splatUv : splatUv + jitter);
+vec2 shelter = eastern ? wD.rg : vec2(0.0);
+if (eastern) wD = vec4(0.0);
 vec4 wE = texture2D(tKindsE, splatUv + jitter);
 float bankFoot = wE.b;
 float desert = clamp(dot(wD, vec4(1.0)) + wE.r + wE.g, 0.0, 1.0);
@@ -483,7 +487,7 @@ diffuseColor.rgb *= tAlb.rgb;
 tRough = clamp(tRough * 1.05, 0.35, 1.0) * (1.0 - 0.18 * damp);
 float tAO = tAlb.a;
 // The fort has its own snow line. Leave the ruts, bare paths and wall drifts over the wind crust.
-float iceGlint = 0.0;
+float iceGlint = 0.0, snowCover = 0.0;
 {
   float ragged = (macro.r - 0.5) * 16.0 + (macro2.b - 0.5) * 5.0;
   vec2 place = snowPlace(vTerrainPos.xz);
@@ -499,56 +503,80 @@ float iceGlint = 0.0;
     float hollow = snowPic(2, buv).r * 2.0 - 1.0;
     belt = (hollow * BELT_HOLLOW - gN.z * BELT_NORTH + (macro2.r - 0.5) * BELT_PATCHY) * (1.0 - smoothstep(4.0, 12.0, lifted - SNOW_FULL)) * smoothstep(0.0, 10.0, place.x);
   }
-  float lies = smoothstep(SNOW_FROM, SNOW_FULL, lifted + ragged + belt) * smoothstep(SNOW_STEEP - 0.07 - place.y, SNOW_STEEP + 0.05 - place.y, gN.y);
+  float cold = smoothstep(SNOW_FROM - 4.0, SNOW_FULL + 2.0, lifted + ragged + belt);
+  float seat = gN.y + place.y;
+  float rock = min(1.0, wC.b + wC.a);
+  if (cold * rock > 0.001) {
+    // The scan's own lips hold snow. Below each lip the wet seam freezes in narrow runs.
+    float lip = clamp(gLean.y, -0.42, 0.55);
+    float facing = gN.y + lip + 0.19 * (tAO - 0.78);
+    float seam = smoothstep(0.31, 0.68, facing) * (1.0 - smoothstep(0.67, 0.84, facing));
+    float ice = seam * smoothstep(0.47, 0.73, macro2.b + 0.36 * (0.8 - tAO));
+    float face = cold * rock;
+    seat = mix(seat, facing + 0.05 + 0.5 * place.y, rock);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.46, 0.53, 0.60) + ice * vec3(0.14, 0.21, 0.27), face);
+    tRough = mix(tRough, 0.42 - 0.17 * ice, face);
+  }
+  float lies = cold * smoothstep(SNOW_STEEP - 0.115, SNOW_STEEP + 0.075, seat);
   float thin = lies;
   float frostGrain = 0.0;
-  vec3 snow = uSnowIs.rgb * (0.96 + 0.06 * macro2.g);
+  float bank = shelter.x, scourNose = shelter.y;
+  vec3 snow = uSnowIs.rgb * (0.96 + 0.38 * (macro.a - 0.5) + 0.15 * (macro2.r - 0.5));
   vec3 snowLean = vec3(0.0);
+  float driftHeight = 0.0;
   if (lies > 0.0) {
     vec2 wind = dot(uSnowWind, uSnowWind) > 0.1 ? uSnowWind : airFlow;
     vec2 crossWind = vec2(-wind.y, wind.x);
     vec2 along = vec2(dot(vTerrainPos.xz, wind), dot(vTerrainPos.xz, crossWind));
     vec2 wx = vec2(dot(dPx, wind), dot(dPx, crossWind)), wy = vec2(dot(dPy, wind), dot(dPy, crossWind));
-    vec4 roll = textureLod(tMacro, along * vec2(0.008, 0.046) + macro.rg * 0.065, 2.5);
-    float hollow = 0.48 * bankFoot + 0.44 * (1.0 - smoothstep(0.26, 0.62, roll.a));
-    float visible = (1.0 - smoothstep(28.0, 74.0, camDist)) * (1.0 - smoothstep(0.045, 0.15, abs(wx.y) + abs(wy.y)));
+    float hollow = 0.41 * bankFoot + 0.38 * scourNose + 0.24 * (1.0 - macro2.a);
+    float visible = (1.0 - farBlend) * (1.0 - smoothstep(0.045, 0.17, abs(wx.y) + abs(wy.y)));
     if (visible > 0.0) {
-      // Narrow crests tail off into broad troughs. Tip the normal by the slope of the same profile.
-      float phase = 9.4 * along.y + 6.8 * roll.r + 3.2 * macro2.r;
-      float wave = sin(phase);
-      float ridge = visible * smoothstep(0.24, 0.67, roll.g + 0.23 * (macro2.b - 0.5));
-      float lip = cos(phase) * (0.74 + 0.52 * wave) * ridge;
-      snowLean.xz = crossWind * ((roll.a - 0.5) * 0.24 * visible - 0.19 * lip);
-      hollow += ridge * (0.5 - 0.5 * wave) * 0.54;
-      snow *= 1.0 + ridge * 0.052 * wave;
+      // Isolated tongues between polished sheets. Filter the smaller octaves before taking the slope.
+      vec2 scale = vec2(0.018, 0.083);
+      vec2 bend = (macro.ra - 0.5) * 0.048;
+      vec4 roll = textureLod(tMacro, along * scale + bend, 1.65);
+      float sheet = smoothstep(0.32, 0.70, macro.g + 0.34 * (macro2.a - 0.5));
+      float crest = smoothstep(0.49, 0.81, roll.a + 0.34 * (roll.r - 0.5));
+      float ridge = sheet * crest * (1.0 - 0.86 * max(bank, scourNose));
+      driftHeight = visible * (0.105 * ridge + 0.25 * bank - 0.045 * scourNose);
+      hollow += visible * sheet * (1.0 - crest) * 0.31;
+      snow *= 1.0 + 0.085 * visible * ridge + 0.08 * bank - 0.065 * scourNose;
     }
     float close = uSnowIs.a * (1.0 - smoothstep(28.0, 60.0, camDist));
     if (close > 0.0) {
-      // Keep one full-resolution crust and stretch the other copy downwind.
+      // A single unstretched scan keeps the crust granular in the scoured patches.
       vec4 sn = textureGrad(tSnow, vTerrainPos.xz * SNOW_TILE + macro2.rg * 0.16, dPx * SNOW_TILE, dPy * SNOW_TILE);
-      vec2 scale = vec2(0.13, 0.83);
-      vec4 blown = textureGrad(tSnow, along * scale + roll.ra * 0.12, wx * scale, wy * scale);
       frostGrain = (sn.b - 0.5) * close;
-      snow *= 1.0 + 0.24 * frostGrain + 0.19 * (blown.b - 0.5) * close;
-      hollow += close * clamp((0.55 - blown.a) * 3.2 - frostGrain, 0.0, 0.38);
+      snow *= 1.0 + (0.32 + 0.26 * scourNose) * frostGrain;
+      hollow += close * clamp((0.55 - sn.a) * 3.2 - frostGrain, 0.0, 0.38);
       // Both slopes of snow_02 centre at 148/255. Remove that tilt before limiting the deepest cuts.
       vec2 crystal = (sn.rg - 0.58) * vec2(2.0, -2.0);
-      vec2 cut = crystal + wind * (blown.r - 0.58) * 0.46 - crossWind * (blown.g - 0.58) * 1.72;
-      snowLean.xz += cut * (close * 0.81 * inversesqrt(1.0 + 17.0 * dot(cut, cut)));
+      snowLean.xz = crystal * (close * 0.82 * inversesqrt(1.0 + 17.0 * dot(crystal, crystal)));
       // A few exposed facets flash as the eye moves. Only direct light sees this term.
       vec3 eye = (cameraPosition - vTerrainPos) / max(camDist, 0.01);
       float flash = abs(dot(crystal, vec2(2.7, 4.1)) + dot(eye.xz, vec2(0.73, -0.59)));
-      iceGlint = (1.0 - smoothstep(0.008, 0.062, flash)) * smoothstep(0.53, 0.63, sn.b) * 1.8 * closeGrain * uDaylight;
+      iceGlint = (1.0 - smoothstep(0.002, 0.024, flash)) * smoothstep(0.56, 0.66, sn.b) * 1.6 * closeGrain * uDaylight;
     }
-    snow *= (0.99 + 0.15 * (roll.r - 0.5)) * (1.0 - vec3(0.15, 0.075, 0.012) * min(1.0, hollow));
+    snow *= 1.0 - vec3(0.18, 0.095, 0.015) * min(1.0, hollow);
+  }
+  // Recover the world slope of the same snow surface across the whole pixel quad.
+  vec2 dh = vec2(dFdx(driftHeight), dFdy(driftHeight));
+  if (driftHeight != 0.0) {
+    float det = dPx.x * dPy.y - dPx.y * dPy.x;
+    vec2 slopeXZ = (dPx.yx * dh.y - dPy.yx * dh.x) * vec2(1.0, -1.0);
+    snowLean.xz += slopeXZ * sign(det) * inversesqrt(max(1e-18, det * det + 5.0 * dot(slopeXZ, slopeXZ)));
   }
   // Snow settles in the spaces between tufts first. Use the same boundary when
   // the close snow scan fades out, so the hillside doesn't turn into a gradient.
   if (lies > 0.0 && lies < 1.0) {
-    float pocket = 0.38 * bankFoot + 0.85 * (0.78 - tAO) - 0.74 * tussock + 0.32 * frostGrain;
+    // Fill gaps in the grass while the tops of the clumps and stones are still bare.
+    float pocket = 0.32 * bankFoot + 1.08 * (0.78 - tAO) + 0.46 * frostGrain
+                 + pasture * (0.14 - 0.89 * tussock) - 0.16 * (wC.g + rock)
+                 + 0.39 * bank - 0.28 * scourNose + 0.48 * (macro2.a - 0.5);
     float cover = lies + pocket * (4.0 * lies * (1.0 - lies));
-    float width = 0.105 + 0.18 * farBlend;
-    thin = smoothstep(0.48 - width, 0.48 + width, cover);
+    float width = 0.16 + 0.14 * farBlend;
+    thin = mix(lies, smoothstep(0.43 - width, 0.43 + width, cover), 0.84);
     float spent = smoothstep(0.0, 0.22, lies) * pasture;
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.24, 0.65, 0.11))) * vec3(0.71, 0.67, 0.6), spent * 0.72);
   }
@@ -651,9 +679,11 @@ float iceGlint = 0.0;
     }
   }
   float duff = canopy * smoothstep(0.37, 0.76, macro2.g + 0.35 * (windField.b - 0.5) + 0.4 * (1.0 - tAlb.a));
-  thin *= 1.0 - duff * 0.55;
+  duff *= (1.0 - 0.76 * cold) * (1.0 - bank);
+  thin *= 1.0 - duff * 0.48;
   snow *= mix(vec3(1.0), vec3(0.82, 0.78, 0.71), duff);
   iceGlint *= thin * (1.0 - wet);
+  snowCover = thin;
   diffuseColor.rgb = mix(diffuseColor.rgb, snow, thin);
   gLean = mix(gLean * (1.0 - 0.8 * thin), snowLean, thin) + placeLean;
   tRough = mix(mix(tRough, ${SNOW_GROUND.rough.toFixed(2)}, thin), 0.42, wet * 0.7);

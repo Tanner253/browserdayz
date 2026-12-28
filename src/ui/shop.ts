@@ -39,7 +39,7 @@ const CSS = `
 .shop-credit { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: var(--t3); font-weight: 500; color: var(--ink-dim); }
 .shop-credit b { margin-left: 2px; font-size: var(--t6); font-weight: 600; color: var(--accent); }
 .shop-credit i, .shop-row b i { display: inline-block; width: 18px; height: 18px; vertical-align: -3px; margin-right: 3px; background: center / contain no-repeat; }
-.shop-row b i { width: 15px; height: 15px; }
+.shop-row b i { width: 19px; height: 19px; }
 .shop.busy .shop-row, .shop.busy .shop-job button { pointer-events: none; opacity: 0.6; }
 .shop-cols { display: grid; grid-template-columns: 1fr 1fr; min-height: 0; }
 .shop-col { min-height: 0; overflow-y: auto; padding: 13px 16px 16px; }

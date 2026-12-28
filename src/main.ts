@@ -38,6 +38,7 @@ import { caveLootPoints, inCave } from './world/caves-carved';
 import { PassCaves } from './world/caves';
 import { RockField } from './world/rock-field';
 import { CANYON_ROCK_TINT } from './world/ground';
+import { came } from './net/came';
 import { Strewn } from './world/strewn';
 import { outcropPieces } from './world/outcrops';
 import { passPlan } from './world/worldgen';
@@ -118,6 +119,7 @@ function tell(how: 'ok' | 'failed' | 'slow' | 'died' | 'lost', err = '') {
   }
 }
 
+came('page');
 // (the last start here never finished: said before this one has had the chance to go the same way)
 if (DIED_AT) tell('died');
 
@@ -438,6 +440,7 @@ async function boot() {
   // headless browser is a first visit: the owner, "when running locally simply disable the how to play modal")
   if (mode === 'zona' && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) game.hud.howTo(false);
   B.done = true;
+  came('menu', (Date.now() - B.t0) / 1000);
   screen.done();
   B.stage = 'up';
   bootDone();

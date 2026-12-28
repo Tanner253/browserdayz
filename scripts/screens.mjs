@@ -10,7 +10,7 @@ import sharp from 'sharp';
 /** name: [address, width, height] */
 const PC = [2560, 1440], PHONE = [844, 390];
 export const SCREENS = {
-  play: ['ui=play', ...PC], hurt: ['ui=play&hurt=1&bg=snow', ...PC], chat: ['ui=play&chat=1&map=0&bg=woods', ...PC], ride: ['ui=play&ride=1&map=0', ...PC], aim: ['ui=play&aim=1&map=0', ...PC],
+  play: ['ui=play', ...PC], hurt: ['ui=play&hurt=1&bg=snow', ...PC], chat: ['ui=play&chat=1&map=0&bg=woods', ...PC], ride: ['ui=play&ride=1&party=1&map=0', ...PC], aim: ['ui=play&aim=1&map=0&offline=1', ...PC],
   menu: ['ui=menu&bg=woods', ...PC], pause: ['ui=pause', ...PC], queue: ['ui=queue&bg=snow', ...PC], howto: ['ui=howto', ...PC], menumap: ['ui=menumap&bg=woods', ...PC], updates: ['ui=updates&bg=snow', ...PC],
   controls: ['ui=set&page=controls', ...PC], audio: ['ui=set&page=audio', ...PC], video: ['ui=set&page=video&bg=snow', ...PC], gameset: ['ui=set&page=game', ...PC], account: ['ui=set&page=account', ...PC],
   loading: ['ui=loading', ...PC], dead: ['ui=dead', ...PC], map: ['ui=map', ...PC], fatal: ['ui=fatal', ...PC],

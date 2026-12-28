@@ -37,6 +37,8 @@ export interface FoliageOpts {
    * 'solid': bark and stone, on what faces the sky and not on what stands upright.
    */
   snow?: 'leaf' | 'solid';
+  /** Meltwater freezes on stone below the snow cap. */
+  icyRock?: boolean;
   /**
    * WHERE IT MEETS THE GROUND, for a thing seated in it (src/world/seat.ts; with `snow: 'solid'`): [how far over
    * its lowest point the ground meets it, its model's own measure; how high snow is drifted against it, metres].
@@ -62,6 +64,14 @@ float snowLies(vec3 o) {
   return smoothstep(${SNOW.from.toFixed(1)}, ${SNOW.full.toFixed(1)}, o.y + ragged + snowLift(o.xz));
 }`;
 export { snowUniforms };
+// The whole tree shares its foot's climate, including during the atlas handover.
+export const TREE_SNOW = /* glsl */ `${SNOW_LIFT}
+uniform vec2 uRimeWind;
+float treeSnow(vec3 foot) {
+  float altitude = foot.y + snowLift(foot.xz);
+  float frost = smoothstep(${(SNOW.from - 13).toFixed(1)}, ${(SNOW.from + 27).toFixed(1)}, altitude);
+  return frost * (1.64 - 0.64 * frost);
+}`;
 /** snow, as paint: what the ground's own is (src/world/terrain.ts) */
 export const SNOW_PAINT = 'vec3(0.80, 0.83, 0.88)';
 
@@ -113,10 +123,17 @@ const LEAF_VERTEX = /* glsl */ `
     openSky = mix(0.26 + 0.74 * exposure, 0.86 + 0.35 * shell + 0.15 * top, uPine);
     vec3 heart = mix(vec3(0.83, 0.60, 0.52), vec3(0.73, 0.86, 0.92), uPine);
     tint *= mix(heart, vec3(1.03, 1.0, 1.0), shell);
-    tint *= mix(vec3(1.0), vec3(0.98, 1.0, 0.9), uPine);
+    tint *= mix(vec3(1.0), vec3(0.86, 0.9, 0.9), uPine);
   }
   vLeaf = vec4(tint, openSky);
-  vSpray = vec4(uv.y, bough, shell, exposure);
+  vSpray = vec4(0.0);
+  if (vFolSnow > 0.0 || uFolBake) {
+    vec2 reach = (mat3(modelMatrix) * rot * vec3(q.x, 0.0, q.z)).xz;
+    float upwind = -dot(reach, uRimeWind) * inversesqrt(0.12 + dot(reach, reach));
+    float outer = smoothstep(0.04, 0.62, length(q.xz) + 0.42 * top * top);
+    // Local coordinates keep the same gaps in the winter atlas and on the mesh.
+    vSpray = vec4(uv.y, fract(lp * 0.32) * 2.0 - 1.0, outer, 0.34 * top + 0.14 * upwind);
+  }
 `;
 
 // Close by the leaf's picture is read sharper than its size asks, which gives each needle its edge. Kept up further off it
@@ -132,20 +149,24 @@ const LEAF_CUT = THREE.ShaderChunk.map_fragment
 
 const LEAF_PAINT = /* glsl */ `
 vec3 leaf = diffuseColor.rgb;
-leaf.rb += (leaf.gg - leaf.rb) * (vec2(0.06, 0.09) * uPine);
+leaf.rb += (leaf.gg - leaf.rb) * (vec2(0.1, 0.17) * uPine);
+// (a broadleaf crown against the sky was a brighter green than any May has)
+if (uPine < 0.5 && uCrown.y > 0.0) leaf = mix(vec3(dot(leaf, vec3(0.25, 0.65, 0.1))), leaf, 0.74) * 0.9;
 diffuseColor.rgb = leaf * vLeaf.rgb;
 float cap = 0.0;
 if (vFolSnow > 0.0 || uFolBake) {
-  // The card itself can hang below the crown normal. Only its upper face carries the blanket.
-  float tip = smoothstep(0.69, 1.0, vSpray.x);
-  float tuft = sin(vSpray.x * 14.0 + vSpray.y * 4.0) * 0.10 + vSpray.y * 0.19;
-  float catchment = 0.48 * folSlope + 0.34 * vSpray.w + 0.23 * vSpray.z + tuft - 0.40 * tip;
-  cap = smoothstep(0.32, 0.57, catchment) * smoothstep(0.07, 0.48, vSpray.z);
+  // Rime wraps the whole spray. The thick plate stops short of the drooping tips.
+  float up = dot(vNormal, viewMatrix[1].xyz);
+  float seat = 0.42 * up + vSpray.w + 0.19 * vSpray.y - 0.52 * vSpray.x;
+  float plate = smoothstep(-0.19, 0.09, seat);
+  float hoar = clamp(0.23 + vSpray.w + 0.29 * vSpray.z, 0.12, 0.92);
+  cap = mix(hoar, 0.99, plate) * (0.30 + 0.70 * vSpray.z);
 }
 float laid = cap * vFolSnow;
-diffuseColor.rgb = mix(diffuseColor.rgb, ${SNOW_PAINT}, laid);
+vec3 rime = mix(vec3(0.36, 0.48, 0.64), ${SNOW_PAINT}, cap);
+diffuseColor.rgb = mix(diffuseColor.rgb, rime, laid);
 float plantSky = mix(vLeaf.a, 0.94, laid);
-vec3 plantThrough = mix(vec3(1.28, 1.04, 0.32), vec3(1.44, 0.96, 0.18), uPine)
+vec3 plantThrough = mix(vec3(1.14, 0.98, 0.42), vec3(1.44, 0.96, 0.18), uPine)
                   * (uTrans * (1.0 - laid) * vLeaf.a);
 `;
 
@@ -173,7 +194,7 @@ export function foliagePatch(opts: FoliageOpts): { patch: ShaderPatch; lod: { va
   const pars = /* glsl */ `
 varying float vFolVis;
 ${opts.snow ? 'varying float vFolSnow;' : ''}
-${foot ? 'uniform vec2 uFoot; varying float vFolOver; varying vec3 vFolWorld;' : ''}
+${foot ? 'uniform vec2 uFoot; uniform bool uIcyRock; varying float vFolOver; varying vec3 vFolWorld;' : ''}
 ${moving ? 'uniform vec4 uCrown; uniform bool uFolBake; uniform float uPine;' : ''}
 ${bark ? 'varying float vBarkShade;' : ''}
 ${leaf ? 'varying vec4 vLeaf; varying vec4 vSpray;' : ''}`;
@@ -187,7 +208,7 @@ ${leaf ? 'varying vec4 vLeaf; varying vec4 vSpray;' : ''}`;
       uPine: { value: opts.of === 'pine' ? 1 : 0 },
       uTrans: { value: opts.translucency ?? 0 },
       uFolBake: { value: false },
-    }, opts.snow ? snowUniforms : null, foot ? { uFoot: foot } : null);
+    }, opts.snow ? snowUniforms : null, foot ? { uFoot: foot, uIcyRock: { value: !!opts.icyRock } } : null);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', /* glsl */ `#include <common>
 uniform float uTime;
@@ -197,7 +218,7 @@ uniform vec3 uFol;
 uniform vec4 uLod;
 ${pars}
 ${leaf ? TREE_TINT : ''}
-${opts.snow ? SNOW_LIES : ''}`)
+${moving ? TREE_SNOW : opts.snow ? SNOW_LIES : ''}`)
       .replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
 {
   vec3 instO = vec3(0.0);
@@ -212,7 +233,7 @@ ${opts.snow ? SNOW_LIES : ''}`)
   // trunk was half holes all the way through the change. Under nothing: coming in)
   float comes = smoothstep(uLod.x, uLod.y, d);
   vFolVis = comes < 1.0 ? comes - 1.0 : 1.0 - smoothstep(uLod.z, uLod.w, d);
-  ${opts.snow ? 'vFolSnow = snowLies(origin);' : ''}
+  ${moving ? 'vFolSnow = treeSnow(origin);' : opts.snow ? 'vFolSnow = snowLies(origin);' : ''}
   ${moving ? `
   if (uFolBake) vFolSnow = 0.0;
   float phase = dot(origin.xz, vec2(0.071, 0.113));
@@ -236,11 +257,6 @@ ${opts.snow ? SNOW_LIES : ''}`)
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${pars}\nuniform float uTrans;`)
       .replace('#include <clipping_planes_fragment>', /* glsl */ `#include <clipping_planes_fragment>
-${leaf ? `float folSlope = 0.0;
-if (vFolSnow > 0.0 || uFolBake) {
-  vec3 plane = cross(dFdx(vViewPosition), dFdy(vViewPosition));
-  folSlope = dot(plane, viewMatrix[1].xyz) * inversesqrt(max(dot(plane, plane), 1e-24));
-}` : ''}
 if (vFolVis < 0.999) {
   float dots = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   if (vFolVis < 0.0 ? dots < -vFolVis : dots >= vFolVis) discard;
@@ -248,37 +264,60 @@ if (vFolVis < 0.999) {
 
     if (leaf) {
       shader.fragmentShader = thinLight(shader.fragmentShader, true)
-        .replace('#include <map_fragment>', LEAF_CUT)
+        .replace('#include <map_fragment>', LEAF_CUT + `
+// Preserve the stem of each deciduous spray and a few sheltered clusters.
+float shed = 0.0;
+#ifdef USE_MAP
+if (${opts.crown ? 'uPine < 0.5' : 'false'} && (vFolSnow > 0.0 || uFolBake)) {
+  shed = clamp(0.18 + 1.52 * abs(vMapUv.x - 0.5) + 0.31 * vSpray.y + 0.16 * vSpray.x, 0.0, 1.0);
+  if (vFolSnow * shed > 0.46) discard;
+}
+#endif`)
         .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${LEAF_PAINT}`)
         .replace('#include <normal_fragment_begin>', `${opts.crown ? THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '') : '#include <normal_fragment_begin>'}
-if (laid > 0.0) normal = normalize(normal + viewMatrix[1].xyz * (1.35 * laid));`)
+if (laid > 0.0) normal = normalize(normal + viewMatrix[1].xyz * (1.35 * laid * cap));`)
         .replace('#include <opaque_fragment>', /* glsl */ `
 #if NUM_DIR_LIGHTS > 0 && !defined(USE_CSM)
   if (uFolBake) {
     // Reuse the bake's shadow for the upturned snow, without the green light through the needle.
-    vec3 snowN = normalize(normal + viewMatrix[1].xyz * 1.35);
+    vec3 snowN = normalize(normal + viewMatrix[1].xyz * (1.35 * cap * cap));
     float sun = directLight.color.g * max(0.0, 0.75 * dot(snowN, directLight.direction) + 0.25);
-    outgoingLight.b = cap * RECIPROCAL_PI * (sun + 0.94 * (irradiance.g + iblIrradiance.g));
+    // Bias the winter mask above zero so the bake's firefly clamp preserves shed leaves.
+    outgoingLight.b = 1.0 + (shed > 0.46 ? -shed : cap * (rime.g / 0.83) * RECIPROCAL_PI * (sun + 0.94 * (irradiance.g + iblIrradiance.g)));
   }
 #endif
 #include <opaque_fragment>`);
     } else if (opts.snow === 'solid') {
       shader.fragmentShader = shader.fragmentShader.replace('#include <metalnessmap_fragment>', /* glsl */ `#include <metalnessmap_fragment>
+${bark ? 'float twigFrost = 0.0;' : ''}
 {
   vec3 folN = normalize(vNormal) * mat3(viewMatrix);
   ${bark && foot ? BARK_PAINT : ''}
   ${foot ? `
   float footRag = 0.5 + 0.5 * sin(vFolWorld.x * 9.1 + vFolWorld.z * 7.3) * sin(vFolWorld.z * 11.7 - vFolWorld.x * 5.3);
   diffuseColor.rgb *= 1.0 - 0.5 * (1.0 - smoothstep(0.0, 0.12 + 0.22 * footRag, vFolOver));` : ''}
+  ${bark ? `if (vFolSnow > 0.0 || uFolBake) {
+    float twig = smoothstep(0.14, 0.36, 1.0 - vBarkShade);
+    twigFrost = mix(0.16 * (1.0 - twig), 0.96, smoothstep(-0.08, 0.61, folN.y));
+  }` : ''}
   if (vFolSnow > 0.0) {
-    float laid = vFolSnow * smoothstep(0.3, 0.7, folN.y);
+    float laid = vFolSnow * ${bark ? 'twigFrost' : 'smoothstep(0.3, 0.7, folN.y)'};
+    ${foot && !bark ? `if (uIcyRock) {
+      // Keep the run in one place down the face. Break the snow lip with its grain.
+      float grain = diffuseColor.g - 0.14;
+      float up = folN.y + 0.25 * (footRag - 0.5) - 0.42 * grain;
+      float ice = smoothstep(0.56, 0.91, footRag - grain) * smoothstep(-0.16, 0.35, up);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.48, 0.55, 0.63) + ice * vec3(0.14, 0.21, 0.27), vFolSnow);
+      roughnessFactor = mix(roughnessFactor, 0.42 - 0.17 * ice, vFolSnow);
+      laid = vFolSnow * smoothstep(0.37, 0.71, up);
+    }` : ''}
     ${foot ? 'laid = max(laid, vFolSnow * (1.0 - smoothstep(0.0, uFoot.y * (0.45 + 1.1 * footRag), vFolOver)));' : ''}
     diffuseColor.rgb = mix(diffuseColor.rgb, ${SNOW_PAINT}, laid);
     roughnessFactor = mix(roughnessFactor, 0.65, laid);
     metalnessFactor *= 1.0 - laid;
   }
 }`);
-      if (bark) shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', 'if (uFolBake) outgoingLight.b = 0.0;\n#include <opaque_fragment>');
+      if (bark) shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', 'if (uFolBake) outgoingLight.b = 1.0 + twigFrost * min(1.0, outgoingLight.g / max(0.025, diffuseColor.g));\n#include <opaque_fragment>');
     }
     wear?.patch(shader);
   };

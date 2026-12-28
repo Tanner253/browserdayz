@@ -535,4 +535,3 @@ body.touch .inv-scroll, body.touch .inv-inspect { touch-action: pan-x pan-y; }
 
 /* (a thing flying from one pile to the one it joins: Combine all, InventoryUI.combineAll) */
 .inv-fly { position: fixed; z-index: 60; pointer-events: none; background-size: contain; background-repeat: no-repeat; background-position: center; filter: drop-shadow(0 0 4px rgba(var(--accent-rgb), 0.8)); }
-.inv-part .slot-label { left: 2px; right: 0; font-size: 9.6px; letter-spacing: 0; white-space: nowrap; overflow: hidden; }
