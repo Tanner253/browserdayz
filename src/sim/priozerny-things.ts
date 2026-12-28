@@ -18,16 +18,18 @@ const at = (x: number, z: number) => CITY.reduce((q, b, i) => (Math.hypot(b.x - 
 const die = (a: number, b: number) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
 
 /** `kind`: a picket fence and its paint, a fence of boards, or the works' cast panels; `gates`: how far along it, and how wide */
-export interface Fence { line: P2[]; kind: 'blue' | 'green' | 'pale' | 'boards' | 'cast'; gates?: [number, number][] }
+export interface Fence { line: P2[]; kind: 'blue' | 'green' | 'pale' | 'boards' | 'cast'; gates?: [number, number][]; /** it ends on a post of its own, at a neighbour's fence */ post?: boolean }
 
 // ------------------------------------------------------------------------------------------------ the wooden houses' yards
 
 /** a house's yard: which house, how far its fence is from the walls to the left, right, before and behind, what it is of, and what is kept there */
-interface Yard { n: number; l: number; r: number; f: number; b: number; kind: Fence['kind']; back?: Fence['kind']; gate?: number; bed?: [number, number, number, number]; crop?: string; wood?: [number, number]; open?: boolean }
+interface Yard { n: number; l: number; r: number; f: number; b: number; kind: Fence['kind']; back?: Fence['kind']; gate?: number; bed?: [number, number, number, number]; crop?: string; wood?: [number, number]; /** its fence where neighbours' serve it on the other sides: its front, and what else is its own */ own?: [P2[], P2[]] }
 const YARDS: Yard[] = [
   { n: at(-1070, -56), l: 5, r: 4, f: 3.4, b: 7, kind: 'blue', back: 'boards', bed: [-1.5, -8.6, 7, 4], crop: 'cabbage', wood: [6.2, -1] },
   { n: at(-1041.5, -53), l: 3.5, r: 6, f: 3.8, b: 6.2, kind: 'green', bed: [6.6, 0.5, 3.4, 6], crop: 'pumpkin', wood: [-7.4, -1.5] },
-  { n: at(-1071, -36), l: 3, r: 4.5, f: 3.6, b: 3.4, kind: 'pale', wood: [6.4, 0.6], bed: [2, 5.8, 6, 2] },
+  // (one fence between two yards: the cabin's boards to its left and the boards of the house behind it are its own as well.
+  // All four of its corners went through one or the other. The owner, 2026-12-28: "fences clip into eachother")
+  { n: at(-1071, -36), l: 3, r: 4.5, f: 3.6, b: 3.4, own: [[[-1077.65, -26.85], [-1059.9, -31.9]], [[-1059.9, -31.9], [-1065.04, -45.84]]], kind: 'pale', wood: [6.4, 0.6], bed: [2, 5.8, 6, 2] },
   { n: at(-1038.5, -30), l: 5, r: 5, f: 3.6, b: 5.7, kind: 'blue', bed: [-7, 0, 3.4, 7], crop: 'cabbage', wood: [6.2, 0] },
   { n: at(-1088, -33), l: 4, r: 5, f: 3.2, b: 5.4, kind: 'boards', wood: [6, -1] },
   { n: at(-1036.5, -8), l: 5.4, r: 4, f: 3.8, b: 5.8, kind: 'green', bed: [-7.2, -1, 3.6, 7], crop: 'pumpkin' },
@@ -46,6 +48,7 @@ const corners = (y: Yard): P2[] => { const [w, d] = half(CITY[y.n].type); return
 
 export const FENCES: Fence[] = [
   ...YARDS.flatMap((y): Fence[] => {
+    if (y.own) { const [[a, b]] = y.own; return [{ line: y.own[0], kind: y.kind, gates: [[Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.42, 1.3]] }, { line: y.own[1], kind: y.kind, post: true }]; }
     const [a, b, c, d] = corners(y), wide = Math.hypot(b[0] - a[0], b[1] - a[1]);
     // (the front with its gate, off the middle; the rest in one run, a way out left at the back corner)
     return [{ line: [a, b], kind: y.kind, gates: [[wide * (y.gate ?? 0.42), 1.3]] }, { line: [b, c, d, a], kind: y.back ?? (y.kind === 'boards' ? 'boards' : 'pale'), gates: [[Math.hypot(b[0] - c[0], b[1] - c[1]) + wide - 2.6, 1.6]] }];

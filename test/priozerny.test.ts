@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { RNG } from '../src/core/noise';
 import { CITY, RETAIN } from '../src/sim/priozerny';
 import { PRIOZERNY, STEPS, type P2 } from '../src/sim/priozerny-ground';
-import { cityThings } from '../src/sim/priozerny-things';
+import { FENCES, cityThings } from '../src/sim/priozerny-things';
 import { isCity } from '../src/sim/priozerny-sizes';
 import { blueprint } from '../src/world/blueprints';
 import { BUILDING_FOOTPRINT } from '../src/world/worldgen';
@@ -60,6 +60,15 @@ ok('no two buildings stand nearer than a metre and a half, but those built as on
     const A = cornersOf(a), B = cornersOf(b), d = Math.min(...A.flatMap((p, k) => B.map((q, j) => apart(p, A[(k + 1) % 4], q, B[(j + 1) % 4]))));
     if (d < 1.5) bad.push(`${a.type} ${a.x},${a.z} and ${b.type} ${b.x},${b.z}: ${d.toFixed(2)} m`);
   }));
+  assert.equal(bad.length, 0, bad.join('; '));
+});
+
+ok('no fence goes through another nor stands in a building', () => {
+  const bad: string[] = [], all = FENCES.flatMap((f, n) => f.line.slice(1).map((b, k) => ({ n, k, a: f.line[k], b }))), say = (p: P2) => p.map((v) => v.toFixed(1)).join(',');
+  all.forEach((p, i) => {
+    for (const q of all.slice(i + 1)) if (cross(p.a, p.b, q.a, q.b)) bad.push(`${say(p.a)} to ${say(p.b)} through ${say(q.a)} to ${say(q.b)}`);
+    for (const b of CITY) { const B = cornersOf(b); if (Math.hypot(b.x - p.a[0], b.z - p.a[1]) < 60 && Math.min(...B.map((c, k) => apart(p.a, p.b, c, B[(k + 1) % 4]))) < 0.4) bad.push(`${say(p.a)} to ${say(p.b)} in the ${b.type}`); }
+  });
   assert.equal(bad.length, 0, bad.join('; '));
 });
 
