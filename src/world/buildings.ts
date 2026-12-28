@@ -48,6 +48,7 @@ import { hang, hungThings } from './house/hung';
 import { insides, roomLook, type RoomFace, type RoomLook } from './house/insides';
 import { CHURCH, greatRooms } from './house/great-rooms';
 import { flues } from './house/flues';
+import { RISE, TREAD, alongWall, wayDown } from './house/door-steps';
 import { litter } from './house/litter';
 import { homeThings } from './homes';
 import { Rooms } from './house/rooms';
@@ -1617,6 +1618,15 @@ export class Buildings {
     }
   }
 
+  /** does another house than this one stand at a spot */
+  private within(x: number, z: number, but: BuildingPlot): boolean {
+    return this.world.buildings.some((p) => {
+      if (p === but || (p.x - x) ** 2 + (p.z - z) ** 2 > FARTHEST) return false;
+      const [w, d] = BUILDING_FOOTPRINT[p.type], c = Math.cos(p.rot), s = Math.sin(p.rot), dx = x - p.x, dz = z - p.z;
+      return Math.abs(dx * c - dz * s) < w / 2 && Math.abs(dx * s + dz * c) < d / 2;
+    });
+  }
+
   /** where the gas lies (see src/sim/gas.ts), once asked */
   private gasField?: ReturnType<typeof gasZone>;
   /** does a building stand under the gas (its floor, a man's height up, in air that cannot be breathed) */
@@ -2393,9 +2403,15 @@ export class Buildings {
         foot = Math.min(foot, Math.max(heightAt(this.world.heights, at.x, at.z), benchAt(at.x, at.z)) - at.y - 0.03);
       }
       const stairs = plot.under !== undefined && foot < -STEP_DOWN;
+      // (and from a door the ground has fallen away from, real stairs down to it, the way there is room for them)
+      const spot = (x: number, z: number) => at.set(x, 0, z).applyMatrix4(o.F), ground = (x: number, z: number) => { spot(x, z); return Math.max(heightAt(this.world.heights, at.x, at.z), benchAt(at.x, at.z)) - at.y; };
+      const down = stairs ? wayDown(o.a, o.b, foot, ground, (x, z) => { spot(x, z); return this.within(at.x, at.z, plot); }) : null;
+      if (down && down.way !== 'out') {
+        alongWall(o.a, o.b, down, foot, ground, (x0, x1, y0, y1, z0, z1) => addBox('concrete', x0, x1, y0, y1, z0, z1, o.F), (xa, za, xb, zb, ya, yb) => this.rail(o.F, xa, za, xb, zb, ya, yb, 'steel'));
+        continue;
+      }
       addBox('concrete', o.a - 0.22, o.b + 0.22, foot < -STEP_DOWN && !stairs ? -0.14 : foot, -0.012, T / 2 - 0.03, T / 2 + 0.72, o.F, stairs);
-      // (and from a door the ground has fallen away from, real stairs down to it)
-      if (stairs) for (let k = 0, top = -0.25; top > foot; k++, top -= 0.24) addBox('concrete', o.a - 0.22, o.b + 0.22, foot, top, T / 2 + 0.72 + k * 0.3, T / 2 + 1.02 + k * 0.3, o.F);
+      if (stairs) for (let k = 0, top = -0.25; top > foot; k++, top -= RISE) addBox('concrete', o.a - 0.22, o.b + 0.22, foot, top, T / 2 + 0.72 + k * TREAD, T / 2 + 0.72 + (k + 1) * TREAD, o.F);
       // (not a shop's: its board hangs there)
       if (!o.front || !(lived || plot.type === 'clinic')) continue;
       // and over the front one a little roof on two brackets

@@ -125,12 +125,16 @@ export function retaining(st: Stock, H: Height) {
     });
     const at = (i: number, o: number, y: number) => new THREE.Vector3(P[i].x + side[i].x * o, y, P[i].z + side[i].z * o);
     const land = (i: number, o: number) => { const v = at(i, o, 0); return H(v.x, v.z); };
-    // (how wide the walk is there: no further than the back of a street's pavement)
-    const wide = P.map((_, i) => { let o = 0.7; for (; o < walk; o += 0.15) { const v = at(i, o + 0.15, 0), s = streetAt(v.x, v.z, 6); if (s && s.d < (STREETS[s.k].walk ? 2.45 : 0.4)) break; } return Math.min(o, walk); });
     // (the walk clears the ground under all of it, and is a line without a step: the mean of the ground about, lifted by as much as any of it stands over that)
     const three = (q: number[], f: (...v: number[]) => number) => q.map((_, i) => f(q[Math.max(0, i - 1)], q[i], q[Math.min(n - 1, i + 1)])), mean = (...v: number[]) => (v[0] + v[1] + v[2]) / 3;
     const over = (q: number[]) => { const m = three(q, mean), lift = three(three(q.map((y, i) => Math.max(0, y - m[i])), Math.max), mean); return m.map((y, i) => y + lift[i]); };
-    const out = over(P.map((_, i) => land(i, wide[i]))).map((y) => y + 0.05), top = over(P.map((_, i) => land(i, Math.max(0.6, wide[i] - 0.7)))).map((y, i) => Math.min(Math.max(y + 0.06, out[i] - 0.35), out[i] + 0.12));
+    // (how wide it is: its edge just under the back of a street's pavement, or as far over it as the cut's own slope
+    // reaches under it, to the kerb at most, so that nothing of the cut is seen between them; and beside a street as high as the street, whatever the cut has left of the ground there)
+    const by = (i: number, o: number) => { const v = at(i, o, 0); return streetAt(v.x, v.z, 6); };
+    const reach = (i: number, kerb: boolean) => { let o = 1.4; for (; o < walk + 1.2; o += 0.15) { const s = by(i, o + 0.15); if (s ? s.d < (kerb || !STREETS[s.k].walk ? 0.2 : 1.8) && (kerb || land(i, o) > s.y - 0.15) || s.d < 0.2 : o >= walk) break; } return o; };
+    const most = P.map((_, i) => reach(i, true)), wide = three(three(P.map((_, i) => reach(i, false)), Math.max), mean).map((o, i) => Math.min(o, Math.max(1.4, most[i])));
+    const level = (i: number, o: number) => by(i, o)?.y ?? land(i, o);
+    const out = over(P.map((_, i) => level(i, wide[i]))).map((y) => y + 0.05), top = over(P.map((_, i) => level(i, wide[i] - 0.7))).map((y, i) => Math.min(Math.max(y + 0.06, out[i] - 0.35), out[i] + 0.12));
     const foot = P.map((_, i) => Math.min(land(i, -0.5), land(i, 0)) - 0.9), low = P.map((_, i) => Math.min(land(i, wide[i]), land(i, wide[i] + 0.6)) - 0.35), stands = (i: number) => i >= 0 && i + 1 < n && Math.max(top[i] - foot[i], top[i + 1] - foot[i + 1]) >= 1.2;
     for (let i = 0; i + 1 < n; i++) {
       if (!stands(i)) continue;
