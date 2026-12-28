@@ -22,7 +22,8 @@ function church(job: HouseJob, faces: RoomFace[], st: { y: number; h: number }) 
     make: () => {
       const s = new Shape(), z = job.d / 2 - T, x0 = -job.w / 2 + T, step = (job.w - 2 * T) / count;
       for (let k = 0; k < count; k++) {
-        const x = x0 + step * (k + 0.5), lie = { along: 'z' as const, shift: [k * 0.27, k * 0.4] as [number, number] };
+        const x = x0 + step * (k + 0.5), lie = { along: 'x' as const, shift: [k * 0.27, k * 0.4] as [number, number] };
+        // (this picture's boards lie, where the others' stand: turned on the faces seen from below, and the grain runs with the beam)
         s.box(x - wide / 2, x + wide / 2, -deep, 0.02, -z, z, t, { not: 'zZY', ...lie });
         // (its ends on corbels, cut back under it in two steps)
         for (const e of [-1, 1]) for (const [out, y0, y1] of [[0.62, -deep - 0.16, -deep + 0.01], [0.34, -deep - 0.34, -deep - 0.15]]) {
@@ -31,7 +32,7 @@ function church(job: HouseJob, faces: RoomFace[], st: { y: number; h: number }) 
         }
       }
       // (and the plate along each long wall that they lie on)
-      for (const e of [-1, 1]) s.box(x0, -x0, -0.2, 0.02, Math.min(e * z, e * (z - 0.16)), Math.max(e * z, e * (z - 0.16)), t, { not: e > 0 ? 'ZY' : 'zY', along: 'x' });
+      for (const e of [-1, 1]) s.box(x0, -x0, -0.2, 0.02, Math.min(e * z, e * (z - 0.16)), Math.max(e * z, e * (z - 0.16)), t, { not: e > 0 ? 'ZY' : 'zY' });
       return s.made();
     },
   });
