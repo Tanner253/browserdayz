@@ -26,7 +26,7 @@ export function hang(job: HouseJob, faces: Face[], rooms: { y: number; h: number
     put(kind + sub, e[0] * x + e[8] * z + e[12], mid - (s.h / 2) * scale, e[2] * x + e[10] * z + e[14], Math.atan2(e[8], e[10]), scale, far);
   };
   const free = (f: Face, x: number, y: number, hw: number, hh: number) => Math.abs(x) + hw < f.L / 2 - 0.45 && !f.cuts.some((c) => c.x0 - 0.16 < x + hw && c.x1 + 0.16 > x - hw && c.y0 - 0.12 < y + hh && c.y1 + 0.2 > y - hh);
-  const home = /^(house_|cabin|izba|tavern|merchant)/.test(job.type), shop = /^(store|clinic|police|works_office|barracks|flats|zavod_flats|hospital|police_)/.test(job.type), yard = /^(garage|works_hall|sawmill|smithy|guardpost)/.test(job.type);
+  const home = /^(house_|cabin|izba|tavern|merchant)/.test(job.type), shop = /^(store|clinic|brick_|tower_|militia|post_office|city_clinic|school|bus_station|police|works_office|barracks|flats|zavod_flats|hospital|police_)/.test(job.type), yard = /^(garage|works_hall|sawmill|smithy|guardpost)/.test(job.type);
   if (!home && !shop && !yard) return;
   for (const f of faces) {
     if (f.against) continue;

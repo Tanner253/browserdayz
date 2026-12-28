@@ -6,6 +6,8 @@
 import { BUILDING_FOOTPRINT, TOWN, heightAt, type World } from '../world/worldgen';
 import { POKROV, townPoint } from './towns';
 import { outpostWell } from './outposts';
+import { PRIOZERNY } from './priozerny-ground';
+import { CITY_WELL } from './priozerny-things';
 import { POKROV_WELL } from './pokrov';
 
 export const WELL = {
@@ -106,5 +108,7 @@ export function wellSpots(world: World): Well[] {
     const [x, z] = townPoint(p.town, w.x, w.z);
     out.push({ x, y: heightAt(H, x, z), z, rot: p.town.rot + w.rot, town: p.town.name });
   }
+  // (and where Priozerny's wooden houses have it, by their lane, 2026-12-28)
+  for (const p of world.towns ?? []) if (p.town.name === PRIOZERNY.name) out.push({ x: CITY_WELL.x, y: heightAt(H, CITY_WELL.x, CITY_WELL.z), z: CITY_WELL.z, rot: CITY_WELL.rot, town: PRIOZERNY.name });
   return out;
 }

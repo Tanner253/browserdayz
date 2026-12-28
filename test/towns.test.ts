@@ -91,7 +91,7 @@ const box = (t: Town, s: TownSpot) => {
   return corners(x, z, w, d, t.rot + s.rot);
 };
 /** the parts of one building of several stand against each other, and are let touch */
-const PARTS = new Set(['cathedral', 'cathedral_arm', 'cathedral_apse']);
+const PARTS = new Set(['cathedral', 'cathedral_arm', 'cathedral_apse', 'culture_front', 'culture_hall', 'school', 'school_gym', 'tower_core', 'tower_fallen']);
 for (const t of TOWNS) {
   const spots = townBuildings(t);
   for (let i = 0; i < spots.length; i++) for (let j = i + 1; j < spots.length; j++) {

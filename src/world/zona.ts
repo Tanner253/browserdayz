@@ -55,7 +55,7 @@ export const ROUNDS: [string, number, number, number][] = [
   ['Chemical Works', -368, 368, 119], ['Bunker 17', -1450, -320, 110], ['Kamenka', 625, 365, 135],
   ['Orlinoye', 537, -371, 130], ['Pokrov', -1850, -30, 202], ['Lipki', -1180, 350, 157],
   ['Ozerki', -1250, -120, 132], ['Mokroye', -1855, 585, 146], ["Mel'nitsa", -1760, -505, 79],
-  ['Khutor', -1560, -575, 79], ['Kordon', -1300, -480, 72],
+  ['Khutor', -1560, -575, 79], ['Kordon', -1300, -480, 72], ['Priozerny', -1040, -90, 235],
 ];
 /** how far either side of its line a corridor reaches (the lines are src/world/zona-ways.ts, from scripts/zona-ways.ts) */
 const BAND = 34;
