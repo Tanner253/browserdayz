@@ -631,7 +631,7 @@ export class Door {
       this.body,
     );
     // (a door of boards lets a round through: 2026-10-12, "wooden doors should be wall bangable". A leaf of steel does not.)
-    physics.tag(this.collider, { surface: leaf?.surface ?? 'wood', owner: this, thin: !leaf, wall: true });
+    physics.tag(this.collider, { surface: leaf?.surface ?? 'wood', owner: this, thin: !leaf, wall: !leaf });
   }
 
   /** shut, still, and nobody standing where the leaf is: then it is a wall. Otherwise bodies pass. */
