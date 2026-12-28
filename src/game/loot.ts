@@ -8,14 +8,14 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { assets } from '../core/assets';
 import { physics, G_TRIGGER, groups, WORLD_GROUPS, SOLID_GROUPS } from '../core/physics';
-import { extractPartsSlowly, groundPartsSlowly, restWhileHidden, type MeshPart } from '../core/gltf-utils';
+import { extractPartsSlowly, groundPartsSlowly, restWhileHidden, saidOf, sayAlike, type MeshPart } from '../core/gltf-utils';
 import { breathe, Line } from '../core/breathe';
 import { ITEMS, type ItemInstance, fittedOf, pieceShown } from '../sim/items';
 import { liftPack } from './rig';
 import { proceduralParts } from './procedural';
 import { Container } from '../sim/inventory';
 import type { WorldLoot } from '../sim/economy';
-import { SHADOW_FRUSTA, type Atmosphere } from '../world/atmosphere';
+import { SHADOW_FRUSTA, anyCasts, type Atmosphere } from '../world/atmosphere';
 import type { LootPoint } from '../world/buildings';
 import type { StoredItem } from '../net/protocol';
 
@@ -341,10 +341,9 @@ export class ItemModels {
       const made: MeshPart[] = [];
       for (const [material, list] of by) {
         // (they can be made one if the same things are said of every point of each, and each says its triangles the same way)
-        const said = (g: THREE.BufferGeometry) => `${!!g.index}|${Object.keys(g.attributes).sort().map((k) => `${k}${g.attributes[k].itemSize}${g.attributes[k].array.constructor.name}${g.attributes[k].normalized}`).join()}|${Object.keys(g.morphAttributes).length}`;
-        const alike = list.every((p) => said(p.geometry) === said(list[0].geometry));
+        const shapes = sayAlike(list.map((p) => p.geometry)), said = saidOf(shapes[0]);
         await breathe();
-        const one = list.length > 1 && alike ? mergeGeometries(list.map((p) => p.geometry), false) : null;
+        const one = list.length > 1 && shapes.every((g) => saidOf(g) === said) ? mergeGeometries(shapes, false) : null;
         if (one) made.push({ ...list[0], geometry: one, material });
         else made.push(...list);
       }
@@ -417,7 +416,7 @@ export class LootBatches {
     if (cast) {
       // (in the shadow maps and not in the view: three asks this of every pass it draws)
       im.frustumCulled = true;
-      im.intersectsFrustum = (f) => SHADOW_FRUSTA.has(f);
+      im.intersectsFrustum = (f) => SHADOW_FRUSTA.has(f) && anyCasts(f, im.instanceMatrix.array, im.count, 0.7);
     } else im.frustumCulled = false;
     im.name = `loot${cast ? ' shadows' : ''}`;
     this.scene.add(im);
@@ -536,6 +535,10 @@ export class WorldItem {
   private within = true;
   private seen = true;
   private casts = true;
+  /** when a look from the eye last reached it, when it was last in view, and how many looks have been stopped since (LootManager.lookAbout) */
+  sawAt = -9;
+  askedAt = -9;
+  looks = 0;
   /** half the size of what holds all of it, for asking whether it is in sight */
   readonly reach: number;
 
@@ -1112,6 +1115,7 @@ export class LootManager {
       this.due.delete(best!.uid);
       this.make(best!);
     }
+    this.lookAbout(cam);
     const s2 = this.shadowDist * this.shadowDist;
     for (const w of this.items.values()) {
       // (the height counted too: from a helicopter sixty metres up, everything lying in the town below was drawn, a
@@ -1124,7 +1128,8 @@ export class LootManager {
         _ball.radius = w.reach + 1.5;
         seen = _frustum.intersectsSphere(_ball);
       }
-      w.show(near, seen, d2 < s2);
+      const open = !seen || d2 < 36 || !this.behindWall(w);
+      w.show(near, seen && open, d2 < s2 && open);
       if (near) {
         w.tpl.seen = this.clock;
         w.tpl.cold = false;
@@ -1173,6 +1178,43 @@ export class LootManager {
   }
   private clock = 0;
   private swept = 0;
+
+  /** what is in view and may lie behind a wall, and how far down the list has been asked about */
+  private doubtful: WorldItem[] = [];
+  private asking = 0;
+  /**
+   * What lies in a house the eye is not in is not drawn, nor its shadow (2026-12-27: a village's cupboards were forty
+   * to sixty draws a frame, nearly all of them behind walls). A few looks a frame go from the eye to one thing after
+   * another, straight at it and from two feet to either side, so that a thing is there before the door it lies behind
+   * is quite passed; it goes only when no look has reached it for a second. A wall, a floor or a shut door hides it
+   * (`wall` in core/physics.ts); furniture, trees and the ground do not, as they are not the shape they are solid as.
+   */
+  private lookAbout(cam: THREE.Vector3) {
+    const list = this.doubtful, n = Math.min(10, list.length);
+    for (let i = 0; i < n; i++) {
+      const w = list[this.asking++ % list.length], l = w.loot;
+      const dx = l.x - cam.x, dy = l.y + Math.min(0.2, w.reach) - cam.y, dz = l.z - cam.z, flat = Math.hypot(dx, dz) || 1;
+      const side = ((w.looks++ % 3) - 1) * 0.6, sx = (-dz / flat) * side, sz = (dx / flat) * side;
+      const tx = dx - sx, tz = dz - sz, d = Math.hypot(tx, dy, tz);
+      const hit = physics.raycast({ x: cam.x + sx, y: cam.y, z: cam.z + sz }, { x: tx / d, y: dy / d, z: tz / d }, d - 0.3, SOLID_GROUPS);
+      if (!hit?.tag?.wall) {
+        w.sawAt = this.clock;
+        w.looks = 0;
+      }
+    }
+    list.length = 0;
+  }
+
+  private behindWall(w: WorldItem) {
+    // (come back into view: seen, till it has been asked about again, from every side)
+    if (this.clock - w.askedAt > 0.3) {
+      w.sawAt = this.clock;
+      w.looks = 0;
+    }
+    w.askedAt = this.clock;
+    this.doubtful.push(w);
+    return w.looks > 2 && this.clock - w.sawAt > 1;
+  }
   /** the whole model of each lighter copy that has been needed so far */
   private wholes = new Map<ItemTemplate, ItemTemplate>();
 }

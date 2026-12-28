@@ -148,11 +148,54 @@ const SHADOW_OWN = { many: new THREE.MeshDepthMaterial(), boned: new THREE.MeshD
  */
 let draws = 0;
 const skeletonUpdate = THREE.Skeleton.prototype.update;
-THREE.Skeleton.prototype.update = function onceADraw(this: THREE.Skeleton & { drawn?: number }) {
+/**
+ * And none of whose bones has moved since it was last worked out (each says when it last was: src/core/bones.ts) it is
+ * as it was, and is not sent to the card again. Those that have are put straight into the list the card is sent, twelve
+ * numbers of each: three makes a whole matrix of each and copies that over, a twentieth of the village's frame, 2026-12-27.
+ */
+THREE.Skeleton.prototype.update = function onceADraw(this: THREE.Skeleton & { drawn?: number; stood?: number; into?: Float32Array | null }) {
   if (this.drawn === draws) return;
   this.drawn = draws;
-  skeletonUpdate.call(this);
+  const { bones, boneInverses, boneMatrices } = this;
+  let last = 0;
+  for (let i = 0; i < bones.length; i++) {
+    const v = (bones[i] as (THREE.Bone & { _v?: number }) | undefined)?._v;
+    // (a skeleton with a bone that says nothing, or none in a place: as three does it)
+    if (v === undefined || !boneMatrices) {
+      this.stood = undefined;
+      return skeletonUpdate.call(this);
+    }
+    if (v > last) last = v;
+  }
+  if (this.stood === last && this.into === boneMatrices) return;
+  this.stood = last;
+  this.into = boneMatrices as Float32Array;
+  const to = this.into;
+  for (let i = 0, k = 0; i < bones.length; i++, k += 16) {
+    const a = bones[i].matrixWorld.elements, b = boneInverses[i].elements;
+    const a0 = a[0], a1 = a[1], a2 = a[2], a4 = a[4], a5 = a[5], a6 = a[6], a8 = a[8], a9 = a[9], a10 = a[10];
+    for (let c = 0; c < 16; c += 4) {
+      const x = b[c], y = b[c + 1], z = b[c + 2], w = c === 12 ? 1 : 0;
+      to[k + c] = a0 * x + a4 * y + a8 * z + a[12] * w;
+      to[k + c + 1] = a1 * x + a5 * y + a9 * z + a[13] * w;
+      to[k + c + 2] = a2 * x + a6 * y + a10 * z + a[14] * w;
+      to[k + c + 3] = w;
+    }
+  }
+  if (this.boneTexture !== null) this.boneTexture.needsUpdate = true;
 };
+/** how often a shape's lists of points have been given or taken away: three asks this count before a draw, not each list by its name (scripts/one-shader.ts) */
+{
+  const P = THREE.BufferGeometry.prototype as THREE.BufferGeometry & { _lists?: number }, { setAttribute, deleteAttribute } = P;
+  P.setAttribute = function (this: typeof P, name, attribute) {
+    this._lists = (this._lists ?? 0) + 1;
+    return setAttribute.call(this, name, attribute) as typeof P;
+  };
+  P.deleteAttribute = function (this: typeof P, name) {
+    this._lists = (this._lists ?? 0) + 1;
+    return deleteAttribute.call(this, name) as typeof P;
+  };
+}
 /** three gives a material that is seen through where its picture is (and the like) a shadow material of its own: those are left to it */
 const shadowOfItsOwn = (m: THREE.Material) => {
   const s = m as THREE.MeshStandardMaterial;
@@ -776,7 +819,7 @@ export class Renderer {
   private tendAt = [0, 0];
   /**
    * What has come into the world since is looked at, a little every frame: the scenes' groups in turn, the whole of
-   * each in about half a second. (All at once every second, it was two to six milliseconds of the one frame online,
+   * each in about a second. (All at once every second, it was two to six milliseconds of the one frame online,
    * with every body's bones to go through.) Each thing: drawn in one go if it is seen through from both sides (see
    * src/core/one-draw.ts), and given its shadow material (SHADOW_OWN).
    */
@@ -784,7 +827,7 @@ export class Renderer {
     [this.scene, this.vmScene].forEach((scene, s) => {
       const kids = scene.children, n = kids.length;
       if (!n) return;
-      const per = Math.ceil(n / 30);
+      const per = Math.ceil(n / 60);
       for (let k = 0; k < per; k++) {
         const o = kids[(this.tendAt[s] + k) % n];
         oneDraw(o);

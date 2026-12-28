@@ -45,6 +45,8 @@ export interface ColliderTag {
   zone?: 'head' | 'torso' | 'legs' | 'arms';
   /** a round goes through it and flies on: a curtain, a door of boards. A body, a look and a thrown thing are stopped by it as by anything */
   thin?: boolean;
+  /** a wall, a floor or a door of a house, with nothing to be seen through it: what lies behind it need not be drawn (LootManager) */
+  wall?: boolean;
 }
 
 export class Physics {

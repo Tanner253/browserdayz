@@ -618,7 +618,7 @@ export class Door {
       this.body,
     );
     // (a door of boards lets a round through: 2026-10-12, "wooden doors should be wall bangable". A leaf of steel does not.)
-    physics.tag(this.collider, { surface: leaf?.surface ?? 'wood', owner: this, thin: !leaf });
+    physics.tag(this.collider, { surface: leaf?.surface ?? 'wood', owner: this, thin: !leaf, wall: true });
   }
 
   /** shut, still, and nobody standing where the leaf is: then it is a wall. Otherwise bodies pass. */
@@ -1455,7 +1455,9 @@ export class Buildings {
     if (!physics.world) return void (this.owner >= 0 && this.solid?.(this.owner, hx, hy, hz, m)); // planning only (server): no collision world
     const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
     m.decompose(p, q, s);
-    physics.addStaticQuat(physics.R.ColliderDesc.cuboid(hx, hy, hz), surface, p, q, undefined, groups);
+    const c = physics.addStaticQuat(physics.R.ColliderDesc.cuboid(hx, hy, hz), surface, p, q, undefined, groups);
+    // (a pace wide and a pace high at the least: a wall or a floor, and no rail, post or step)
+    if (groups === undefined && Math.max(hx, hz) > 0.5 && Math.max(hy, Math.min(hx, hz)) > 0.5) physics.tagOf(c)!.wall = true;
   }
 
   /**
@@ -2883,9 +2885,12 @@ export class Buildings {
       slab.clearGroups();
       slab.addGroup(0, 30, 0);
       slab.addGroup(30, 6, 1);
-      const board = new THREE.Mesh(slab, [this.material('trim'), mat]);
+      // (its edge in a copy of the trim's paint: the houses' own is drawn as a batch, and one paint on both kinds had
+      // three look its shader up anew at every change from one to the other, some of them every frame)
+      const board = new THREE.Mesh(slab, [this.material('trim', ' boards'), mat]);
       board.applyMatrix4(sg.m);
       board.castShadow = board.receiveShadow = true;
+      board.name = `sign: ${sg.text}`;
       scene.add(board);
       // (drawn or not with the buildings, by the draw distance and by the ground a game is played on: see `only`)
       this.far.push({ show: (on) => (board.visible = on), shown: true, x: board.position.x, z: board.position.z, r: 2 * (sg.size ?? 1), cover: false });

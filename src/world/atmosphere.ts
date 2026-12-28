@@ -71,6 +71,8 @@ const CASCADE_OF = new Map<THREE.Frustum | THREE.FrustumArray, number>();
 export const cascadeOf = (f: THREE.Frustum | THREE.FrustumArray) => CASCADE_OF.get(f);
 /** the eye, the way it looks, how long the shadow of a man's height is now, and the depths each cascade is read at: kept by Atmosphere.update */
 const SEEN = { eye: new THREE.Vector3(), fwd: new THREE.Vector3(), long: 10, lo: [] as number[], hi: [] as number[],
+  /** across the view; and half its width as an angle, wider for the wider cascades (TURN) */
+  right: new THREE.Vector3(1, 0, 0), sin: [] as number[], cos: [] as number[],
   /** toward the sun; how far across from the eye the widest map reaches (square to the sun), and how far toward and away from the sun its box goes */
   sun: new THREE.Vector3(0, 1, 0), across: Infinity, toward: Infinity, away: Infinity };
 const _cast = new THREE.Vector3();
@@ -88,17 +90,47 @@ export function flying(x: number, y: number, z: number, ground: number) {
 }
 
 /**
+ * How far past the sides of the view what is there is still drawn into each cascade, radians: the nearest is drawn every
+ * frame, the wider ones every second and every fourth, and a turn of more than this between has them drawn again at
+ * once (Atmosphere.update).
+ */
+const TURN = [0.05, 0.2, 0.42];
+/** the ground's height at a place, for how far below a thing its shadow falls (said by the terrain; null: as if it stood on it) */
+let under: ((x: number, z: number) => number) | null = null;
+export const groundUnder = (f: typeof under) => void (under = f);
+
+/**
  * Whether a thing `r` round `at` is to be drawn into this map of the sun's shadow: true for anything that is not one
- * of the cascades; for a cascade, whether it is read anywhere the thing or its shadow can lie (the depths in the
- * view the cascade is read at, its fade into the next included, as the shader reads them: CSMShader). The wider
- * cascades are round the eye and hold what is near as well, and every body was drawn into all three: a body beside
- * the eye is read from the nearest only (2026-10-15).
+ * of the cascades; for a cascade, whether the thing or its shadow can lie in the part of the view the cascade is read
+ * at (its depths, its fade into the next included, as the shader reads them: CSMShader; and between the view's sides).
+ * The cascades are round the eye and hold what is behind it and what is nearer or further than they are read at as
+ * well: a body beside the eye was drawn into all three (2026-10-15), and of a village's rooms, wherever one stood,
+ * every chair, stove and lamp within twenty metres, a hundred and more draws a frame, for shadows nobody saw (2026-12-27).
  */
 export function castsInto(f: THREE.Frustum | THREE.FrustumArray, at: THREE.Vector3, r: number): boolean {
   const i = CASCADE_OF.get(f);
   if (i === undefined || !SEEN.hi.length) return true;
-  const z = (at.x - SEEN.eye.x) * SEEN.fwd.x + (at.y - SEEN.eye.y) * SEEN.fwd.y + (at.z - SEEN.eye.z) * SEEN.fwd.z, reach = r + SEEN.long;
-  return z + reach >= SEEN.lo[i] && z - reach <= SEEN.hi[i];
+  // (from the thing along the sun's line to the ground under it, and half as far again and a man's height for ground that falls away: a ball round all of that)
+  const above = under ? Math.max(0, at.y - under(at.x, at.z)) : r;
+  const half = Math.min(250, (above * 1.5 + r + 2.2) / Math.max(SEEN.sun.y, 0.04)) / 2;
+  const x = at.x - SEEN.sun.x * half - SEEN.eye.x, y = at.y - SEEN.sun.y * half - SEEN.eye.y, z = at.z - SEEN.sun.z * half - SEEN.eye.z;
+  const R = r + half + (i ? 1.5 : 0);
+  const deep = x * SEEN.fwd.x + y * SEEN.fwd.y + z * SEEN.fwd.z, slack = R + (i ? Math.sqrt(x * x + y * y + z * z) * Math.sin(TURN[i] ?? 0.42) : 0);
+  if (deep + slack < SEEN.lo[i] || deep - slack > SEEN.hi[i]) return false;
+  const aside = Math.abs(x * SEEN.right.x + y * SEEN.right.y + z * SEEN.right.z);
+  return deep * SEEN.sin[i] - aside * SEEN.cos[i] >= -R;
+}
+
+const _one = new THREE.Vector3(), _ball = new THREE.Sphere();
+/** whether any of these copies of a thing (their matrices, one after another), each `r` round and standing on its place, is to be drawn into this map: see castsInto */
+export function anyCasts(f: THREE.Frustum | THREE.FrustumArray, matrices: ArrayLike<number>, count: number, r: number): boolean {
+  for (let k = 0; k < count; k++) {
+    _one.set(matrices[k * 16 + 12], matrices[k * 16 + 13] + r * 0.5, matrices[k * 16 + 14]);
+    _ball.center.copy(_one);
+    _ball.radius = r;
+    if (f.intersectsSphere(_ball) && castsInto(f, _one, r)) return true;
+  }
+  return false;
 }
 
 /**
@@ -474,6 +506,7 @@ export class Atmosphere {
     this.gasDomes.push(...this.gasPass.marks);
   }
 
+  private parts: THREE.IUniform | null = null;
   /**
    * Every lit material must go through here: CSM needs per-material uniforms and
    * custom shader patches must compose with it.
@@ -492,6 +525,9 @@ export class Atmosphere {
     const csmHook = mat.onBeforeCompile;
     mat.onBeforeCompile = (shader, r) => {
       csmHook.call(mat, shader, r);
+      // (the depths the sun's maps part at are the same for every paint: one list for all of them, so that it is sent
+      // to a shader once a drawing and not at each change of paint. See `numbers` in scripts/one-shader.ts.)
+      shader.uniforms.CSM_cascades = this.parts ??= shader.uniforms.CSM_cascades;
       // (the hour, for whatever a patch writes into the shader that is light of its own)
       shader.uniforms.uDaylight = this.daylight;
       Object.assign(shader.uniforms, lampUniforms);
@@ -655,12 +691,16 @@ export class Atmosphere {
     {
       cam.getWorldPosition(SEEN.eye);
       cam.getWorldDirection(SEEN.fwd);
+      SEEN.right.setFromMatrixColumn(cam.matrixWorld, 0).normalize();
+      const wide = Math.atan(Math.tan(THREE.MathUtils.degToRad(cam.getEffectiveFOV()) / 2) * cam.aspect);
       const d = csm.lightDirection, span = Math.min(cam.far, csm.maxFar) - cam.near;
       SEEN.long = Math.min(60, (2.2 * Math.hypot(d.x, d.z)) / Math.max(Math.abs(d.y), 0.04));
       for (let i = 0; i < csm.breaks.length; i++) {
         const a = csm.breaks[i - 1] ?? 0, b = csm.breaks[i], m = 0.25 * b * b;
         SEEN.lo[i] = (a - m) * span + cam.near;
         SEEN.hi[i] = (b + m) * span + cam.near;
+        SEEN.sin[i] = Math.sin(wide + (TURN[i] ?? 0.42));
+        SEEN.cos[i] = Math.cos(wide + (TURN[i] ?? 0.42));
       }
       // (each map's box: how far across from the eye it reaches at its corners, and along the sun's line toward it and away)
       SEEN.sun.copy(d).negate().normalize();
@@ -693,9 +733,9 @@ export class Atmosphere {
     // The nearest cascade is redrawn every frame. The two wider ones cover ground further
     // off, where a shadow a few frames old cannot be told from a fresh one, so they take
     // turns (for what moves in them): unless the eye has gone far enough to need them now.
-    // Turning never needs them: they are round the eye.
+    // Turning needs them no more than going: they are round the eye, and only what is far to the side or behind is left out (castsInto).
     this.frame++;
-    if (this.fitToView) cam.getWorldDirection(_dir);
+    cam.getWorldDirection(_dir);
     // (the cascades a flying thing's shadow lies in: where a line from it along the sun meets the ground under it, by
     // its depth in the view as the shader reads it)
     const ld = csm.lightDirection;
@@ -723,13 +763,16 @@ export class Atmosphere {
         ? drawn.pos.distanceToSquared(cam.position) > 1
         : this.fitToView
           ? drawn.pos.distanceToSquared(cam.position) > (i === 1 ? 0.5 : 4) || drawn.dir.dot(_dir) < (i === 1 ? 0.9986 : 0.9976)
-          : !now || !r || Math.hypot(now.x - drawn.pos.x, now.y - drawn.pos.y) > r.pad * 0.9;
+          : !now || !r || Math.hypot(now.x - drawn.pos.x, now.y - drawn.pos.y) > r.pad * 0.9 || drawn.dir.dot(_dir) < Math.cos((TURN[i] ?? 0.42) * 0.9);
       if ((i === 0 && !near) || turn || gone || due & (1 << i) || !s.map) {
         s.needsUpdate = true;
         if (near || this.fitToView) {
           drawn.pos.copy(cam.position);
           drawn.dir.copy(_dir);
-        } else if (now) drawn.pos.copy(now);
+        } else {
+          if (now) drawn.pos.copy(now);
+          drawn.dir.copy(_dir);
+        }
       }
     });
   }

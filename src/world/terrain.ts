@@ -3,7 +3,7 @@ import { caveMouths, inMouth } from '../sim/pass';
 import { assets } from '../core/assets';
 import { TOUCH } from '../core/device';
 import { physics } from '../core/physics';
-import { SHADOW_FRUSTA, castsAnywhere, type Atmosphere } from './atmosphere';
+import { SHADOW_FRUSTA, castsAnywhere, groundUnder, type Atmosphere } from './atmosphere';
 import { GROUND_NORMAL, GROUND_PARS, GROUND_SAMPLE } from './ground-paint';
 import { MAX_WELLS, TERRAIN_AO, TERRAIN_NORMAL, TERRAIN_PARS, TERRAIN_SAMPLE, WELL_CUT, WELL_PARS } from './terrain-paint';
 import { macroTexture } from './macro';
@@ -300,13 +300,17 @@ export const worldUniforms = () => ({
 });
 
 
-/** tiles drawn at one go (see Terrain.update): the run's own mesh, its tiles, and the smaller runs inside it */
-interface Run {
-  mesh: THREE.Mesh;
-  of: THREE.Mesh[];
-  parts: Run[];
+/** runs of one shape's list of triangles, drawn at one go: how many bytes in each begins, how many corners each has, and how many runs there are (see `runs` in scripts/one-shader.ts) */
+export interface Runs {
+  starts: Int32Array;
+  counts: Int32Array;
+  n: number;
 }
-const _pv = new THREE.Matrix4(), _view = new THREE.Frustum(), _wide = new THREE.Frustum();
+/** a tile of the ground: where it lies, and each fineness of it as a run of the list (`userData.lods`) */
+type Tile = THREE.BufferGeometry;
+const fine = (t: Tile) => (t.userData.lods as [number, number][])[(t.userData.lod as number | undefined) ?? 0];
+
+const _shading: Tile[] = [];
 
 export class Terrain {
   /** the ground, as a group of tiles */
@@ -378,8 +382,8 @@ export class Terrain {
   ground: Ground | null = null;
   /** the relief of the ground's pictures comes after the game is up: 'flat' until it has */
   relief: 'flat' | 'sharp' = 'flat';
-  /** what a tile being drawn sets going, of the things that are not waited for before play */
-  private later: ((tile: THREE.Mesh, camera: THREE.Camera) => void) | null = null;
+  /** what a tile being drawn sets going, of the things that are not waited for before play (null: all of it has gone) */
+  private later: ((tile: Tile, camera: THREE.Camera) => void) | null = null;
 
   constructor(private world: World, private atmo: Atmosphere) {}
 
@@ -421,7 +425,7 @@ export class Terrain {
       }
     }
     // The ground is cut into tiles that share one set of vertices. Each tile is culled on
-    // its own, by the camera and by every shadow cascade. As a single piece all 524 000
+    // its own, by the camera and by every shadow cascade (see `lay`). As a single piece all 524 000
     // triangles were drawn four times a frame, whichever way you looked.
     const posAttr = new THREE.BufferAttribute(pos, 3);
     const nrmAttr = new THREE.BufferAttribute(nrm, 3);
@@ -580,8 +584,8 @@ export class Terrain {
           begun = true;
           setTimeout(() => void made.sharpen().then(() => (this.relief = 'sharp'), (e) => console.warn('ground relief', e)), 1200);
         }
-        const box = tile.geometry.boundingBox;
-        if (snowAsked || !box || (tile.geometry.userData.snowTop ?? box.max.y) < SNOW.from - 12 || box.distanceToPoint(camera.position) > 140) return;
+        const box = tile.boundingBox;
+        if (snowAsked || !box || (tile.userData.snowTop ?? box.max.y) < SNOW.from - 12 || box.distanceToPoint(camera.position) > 140) return;
         snowAsked = true;
         void buildSnow(t[SNOW_GROUND.tex]).then((tex) => {
           uniforms.tSnow.value = tex;
@@ -613,184 +617,118 @@ export class Terrain {
 
     this.mesh = new THREE.Group();
     this.mesh.name = 'terrain';
-    const at = new Map<string, THREE.Mesh>();
-    const piece = (geo: THREE.BufferGeometry) => {
-      const tile = new THREE.Mesh(geo, mat);
-      tile.receiveShadow = true;
-      tile.castShadow = true;
-      tile.name = 'terrain';
-      tile.matrixAutoUpdate = false;
+    this.tiles = tiles;
+    // (One thing to draw in the picture and one in each of the sun's maps, whatever part of the ground is in sight: every
+    // tile is a run of one list in one paint, and the card takes the runs of a drawing all together. Tile by tile, and
+    // run by run where a whole square of them was in sight, the ground was 18 draws of the village's picture and 25 of
+    // its shadows, a tenth of all the page had to say for a frame, 2026-12-27.)
+    const whole = new THREE.BufferGeometry();
+    whole.setAttribute('position', posAttr);
+    whole.setAttribute('normal', nrmAttr);
+    whole.setIndex(shared);
+    whole.boundingBox = new THREE.Box3();
+    for (const t of tiles) whole.boundingBox.union(t.boundingBox!);
+    whole.boundingSphere = whole.boundingBox.getBoundingSphere(new THREE.Sphere());
+    const all1 = (shade: boolean) => {
+      const runs: Runs = { starts: new Int32Array(tiles.length), counts: new Int32Array(tiles.length), n: 0 };
+      const m = Object.assign(new THREE.Mesh(whole, mat), { runs });
+      m.name = 'terrain';
+      m.receiveShadow = true;
+      m.castShadow = shade;
+      m.matrixAutoUpdate = false;
       // drawn after everything else that is opaque: in a forest most of the ground is hidden behind
       // trunks, leaves and grass, and those pixels then skip the terrain's heavy shader entirely
-      tile.renderOrder = 5;
-      if (this.later) tile.onBeforeRender = (_r, _s, camera) => this.later?.(tile, camera);
-      this.mesh.add(tile);
-      return tile;
+      m.renderOrder = 5;
+      m.intersectsFrustum = (f) => SHADOW_FRUSTA.has(f) === shade && this.lay(runs, f, shade ? this.casting : null);
+      this.mesh.add(m);
+      return m;
     };
-    for (const geo of tiles) {
-      const tile = piece(geo);
-      // (a tile drawn in a run is not drawn on its own in the view: the sun's shadow maps draw it as they did, see `update`)
-      tile.intersectsFrustum = (f) => (!tile.userData.inRun || SHADOW_FRUSTA.has(f)) && f.intersectsObject(tile);
-      at.set(String(geo.userData.tile), tile);
-      this.tiles.push(tile);
-      if (geo.userData.lods.length > 1) this.far.push(tile);
-    }
-    // the runs: four by four, and two by two inside each, where every tile of one is there to draw
-    const run = (i0: number, j0: number, n: number): Run | null => {
-      const of: THREE.Mesh[] = [];
-      for (let j = j0; j < j0 + n; j++) for (let i = i0; i < i0 + n; i++) {
-        const t = at.get(`${i},${j}`);
-        if (!t) return null;
-        of.push(t);
-      }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', posAttr);
-      geo.setAttribute('normal', nrmAttr);
-      geo.setIndex(shared);
-      // (each fineness of a run is a run of the index too: its tiles are laid one after another at each)
-      const most = Math.min(...of.map((t) => (t.geometry.userData.lods as [number, number][]).length));
-      const lods = Array.from({ length: most }, (_, L) => {
-        const starts = of.map((t) => t.geometry.userData.lods[L][0] as number), ends = of.map((t) => (t.geometry.userData.lods[L][0] + t.geometry.userData.lods[L][1]) as number);
-        return [Math.min(...starts), Math.max(...ends) - Math.min(...starts)];
-      });
-      geo.userData.lods = lods;
-      geo.setDrawRange(lods[0][0], lods[0][1]);
-      geo.boundingBox = new THREE.Box3();
-      for (const t of of) geo.boundingBox.union(t.geometry.boundingBox!);
-      geo.boundingSphere = geo.boundingBox.getBoundingSphere(new THREE.Sphere());
-      geo.userData.snowTop = Math.max(...of.map((t) => t.geometry.userData.snowTop as number));
-      const mesh = piece(geo);
-      mesh.castShadow = false;
-      mesh.visible = false;
-      return { mesh, of, parts: [] };
+    const seen = all1(false);
+    seen.onBeforeRender = (_r, _s, camera) => {
+      if (this.later) for (const t of this.laid) this.later(t, camera);
     };
-    for (let bj = 0; bj < sideZ; bj += 4) for (let bi = 0; bi < sideX; bi += 4) {
-      const big = run(bi, bj, 4);
-      for (let sj = bj; sj < bj + 4; sj += 2) for (let si = bi; si < bi + 4; si += 2) {
-        const small = run(si, sj, 2);
-        if (small) (big ? big.parts : this.runs).push(small);
-      }
-      if (big) this.runs.push(big);
-    }
+    all1(true);
     scene.add(this.mesh);
 
     // --- physics heightfield (column-major, rows along Z)
     const R = physics.R;
     const f = groundField(heights);
+    groundUnder((x, z) => heightAt(heights, x, z));
     physics.ground = physics.addStatic(R.ColliderDesc.heightfield(f.rows, f.cols, f.heights, f.scale), 'grass', f.at);
   }
 
-  /** runs of tiles drawn at one go (see `update`) */
-  private runs: Run[] = [];
   /** every tile */
-  private tiles: THREE.Mesh[] = [];
-  /** the tiles that are also laid coarser (the west's: see COARSE_AT) */
-  private far: THREE.Mesh[] = [];
+  tiles: Tile[] = [];
+  /** the tiles that can throw a shadow into any of the sun's maps now (null: not asked yet, any can) */
+  private casting: Tile[] | null = null;
   /** the west's far tiles drawn coarser (see COARSE_AT); false, every tile is drawn fine, as the square's are */
   coarse = true;
+  /** the tiles not drawn (see `shown`, `apart`) */
+  private hidden = new Set<Tile>();
+  private eye = new THREE.Vector3();
+  /** the tiles of the picture as last laid, nearest first */
+  private laid: Tile[] = [];
 
-  /**
-   * The ground is a hundred and forty-four tiles, each its own thing to draw: seventy-seven of a frame's draws in the
-   * street. Where every tile of a run of them (two by two, four by four) is in sight, the run is drawn instead, at
-   * one go: the same triangles in the same paint, since a tile in sight is drawn whole either way. The sun's shadow
-   * maps go on drawing tile by tile. Not called (a page of its own that draws the world), the runs stay as they were
-   * last chosen: a run drawn where a tile of it is now out of sight draws nothing more that is seen.
-   */
-  /** the tiles not drawn (see `shown`), and the runs with any of them in, which are then never drawn at one go */
-  private hidden: Set<THREE.Mesh> | null = null;
-  private hiddenRuns: Set<Run> | null = null;
+  /** The tiles this frustum holds, as the runs to draw: those that lie one after another in the list as one. In the picture nearest first, so that a hill hides what is behind it before that is coloured. */
+  private lay(runs: Runs, f: THREE.Frustum | THREE.FrustumArray, of: Tile[] | null): boolean {
+    const shade = SHADOW_FRUSTA.has(f), into: Tile[] = shade ? _shading : this.laid;
+    into.length = 0;
+    for (const t of of ?? this.tiles) if (!this.hidden.has(t) && f.intersectsSphere(t.boundingSphere!)) into.push(t);
+    if (!shade) {
+      for (const t of into) t.userData.away = t.boundingBox!.distanceToPoint(this.eye);
+      into.sort((a, b) => a.userData.away - b.userData.away);
+    }
+    let n = 0;
+    for (const t of into) {
+      const [from, count] = fine(t);
+      if (n && runs.starts[n - 1] + runs.counts[n - 1] * 4 === from * 4) runs.counts[n - 1] += count;
+      else {
+        runs.starts[n] = from * 4;
+        runs.counts[n++] = count;
+      }
+    }
+    runs.n = n;
+    return n > 0;
+  }
 
   /**
    * Only the tiles whose corners `area` takes are drawn (null: all of them): the Arena's page draws the ground about its
    * fort out to the hills round it, as `only` had it built (src/game/modes.ts). What stops a body is all of it still.
    */
   shown(area: ((x0: number, z0: number, x1: number, z1: number) => boolean) | null) {
-    if (!area) {
-      this.hidden = this.hiddenRuns = null;
-      for (const t of this.tiles) t.visible = true;
-      return;
-    }
-    const hidden = new Set(this.tiles.filter((t) => {
-      const b = t.geometry.boundingBox!;
-      return !area(b.min.x, b.min.z, b.max.x, b.max.z);
+    this.hidden = new Set(this.tiles.filter((t) => {
+      const b = t.boundingBox!;
+      return area && !area(b.min.x, b.min.z, b.max.x, b.max.z);
     }));
-    const runs = new Set<Run>();
-    const look = (r: Run) => {
-      if (r.of.some((t) => hidden.has(t))) runs.add(r);
-      r.parts.forEach(look);
-    };
-    this.runs.forEach(look);
-    this.hidden = hidden;
-    this.hiddenRuns = runs;
   }
 
+  /** one tile drawn by itself in a paint of its own (a trial of another ground: src/dev/ruins.ts) */
+  apart(t: Tile, paint: THREE.Material) {
+    const geo = new THREE.BufferGeometry(), like = (this.mesh.children[0] as THREE.Mesh).geometry;
+    for (const k in like.attributes) geo.setAttribute(k, like.attributes[k]);
+    geo.setIndex(like.index);
+    geo.boundingBox = t.boundingBox;
+    geo.boundingSphere = t.boundingSphere;
+    geo.setDrawRange(...fine(t));
+    const m = new THREE.Mesh(geo, paint);
+    m.castShadow = m.receiveShadow = true;
+    m.renderOrder = 5;
+    this.hidden.add(t);
+    this.mesh.add(m);
+  }
+
+  /** Where the eye is: how fine each of the west's tiles is drawn, by how far its nearest point is, and which tiles can shade anything now. */
   update(camera: THREE.Camera) {
-    if (!this.runs.length) return;
-    _pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-    _view.setFromProjectionMatrix(_pv);
-    // (the view without its far end: a run of the west's tiles is drawn at one go wherever it is in sight but for
-    // going on past the end of the view, which the card cuts off; from the square's east the end of the view ran
-    // through the west's runs, and they were drawn tile by tile: 49 draws of the ground where there had been 16)
-    _wide.copy(_view);
-    _wide.planes[4].constant = Infinity;
-    // (how fine each of the west's tiles is drawn, by how far its nearest point is from the eye)
-    const c = camera.position;
-    for (const t of this.far) {
-      const b = t.geometry.boundingBox!;
-      const d = Math.hypot(Math.max(b.min.x - c.x, 0, c.x - b.max.x), Math.max(b.min.y - c.y, 0, c.y - b.max.y), Math.max(b.min.z - c.z, 0, c.z - b.max.z));
-      const L = !this.coarse ? 0 : d > COARSE_AT[1] ? 2 : d > COARSE_AT[0] ? 1 : 0;
-      if (t.userData.lod === L) continue;
-      t.userData.lod = L;
-      const [from, n] = t.geometry.userData.lods[L];
-      t.geometry.setDrawRange(from, n);
-    }
-    for (const r of this.runs) this.choose(r);
-    // (A tile past the end of the view that can throw no shadow into any of the sun's maps is not gone through at all:
-    // the four hundred-odd tiles were each looked at against the view and against every map drawn, every frame, wherever
-    // on the map they lay, a thousand tests a frame for the twenty-odd drawn, found counting them in the game,
-    // 2026-10-20. What can be seen or can shade is as it was.)
-    const reach = (globalThis as { __allTiles?: boolean }).__allTiles ? Infinity : (camera as THREE.PerspectiveCamera).far ?? Infinity;
+    const c = this.eye.copy(camera.position), casting = (this.casting ??= []);
+    casting.length = 0;
     for (const t of this.tiles) {
-      const s = t.geometry.boundingSphere!;
-      t.visible = !this.hidden?.has(t) && (s.center.distanceTo(c) - s.radius <= reach || castsAnywhere(s.center, s.radius));
+      const s = t.boundingSphere!;
+      if (t.userData.lods.length > 1) {
+        const d = this.coarse ? t.boundingBox!.distanceToPoint(c) : 0;
+        t.userData.lod = d > COARSE_AT[1] ? 2 : d > COARSE_AT[0] ? 1 : 0;
+      }
+      if (castsAnywhere(s.center, s.radius)) casting.push(t);
     }
-  }
-
-  /** whether every tile of a run is in sight: then it is drawn at one go (and its parts and tiles not), else each part is chosen for itself */
-  private choose(r: Run): boolean {
-    // (a run with a tile in it that is not drawn is never drawn at one go: its parts, or its tiles, each for itself)
-    if (this.hiddenRuns?.has(r)) {
-      r.mesh.visible = false;
-      for (const t of r.of) t.userData.inRun = false;
-      for (const p of r.parts) this.choose(p);
-      return false;
-    }
-    // (far off in the west, a run is drawn whole wherever any of it is in sight: its tiles are at their coarsest, a
-    // four by four of them is eleven thousand triangles, and a draw of its own for each costs more than that)
-    if (this.coarse && r.of.every((t) => t.userData.lod === 2) && r.of.some((t) => _view.intersectsSphere(t.geometry.boundingSphere!))) {
-      const [from, n] = r.mesh.geometry.userData.lods[2];
-      r.mesh.geometry.setDrawRange(from, n);
-      r.mesh.visible = true;
-      for (const p of r.parts) p.mesh.visible = false;
-      for (const t of r.of) t.userData.inRun = true;
-      return true;
-    }
-    let all = true;
-    if (r.parts.length) {
-      for (const p of r.parts) if (!this.choose(p)) all = false;
-    } else for (const t of r.of) if (!(t.geometry.userData.lods.length > 1 ? _wide : _view).intersectsSphere(t.geometry.boundingSphere!)) all = false;
-    // (at one go, a run is drawn as fine as the finest of its tiles: their edges are all fine, so tiles of any
-    // fineness meet, and it is one draw)
-    let L = 2;
-    for (const t of r.of) L = Math.min(L, (t.userData.lod as number | undefined) ?? 0);
-    if (all) {
-      const [from, n] = r.mesh.geometry.userData.lods[L];
-      r.mesh.geometry.setDrawRange(from, n);
-    }
-    r.mesh.visible = all;
-    if (all) for (const p of r.parts) p.mesh.visible = false;
-    if (all || !r.parts.length) for (const t of r.of) t.userData.inRun = all;
-    return all;
   }
 
   /** dominant surface for footsteps / bullet impacts */
