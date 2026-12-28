@@ -121,7 +121,11 @@ export const bitFragment = (additive: boolean) => /* glsl */ `
       vec2 q = p * mix(vec2(2.31, 1.89), vec2(4.8, 1.35), jet);
       q += vec2(vKind.w * 31.7, vKind.z * 0.2 - age * 1.82);
       float roll = dustRoll(q);
-      float tear = dustRoll(mat2(2.53, 1.92, -1.92, 2.53) * q + vec2(roll * 1.9, age));
+      // (small on the picture, its grit and its tears are a stipple a pixel or two wide: a strike fifty metres off was an
+      // ear of corn. It is a plain cloud there)
+      float close = 1.0 - smoothstep(0.012, 0.055, fwidth(p.x));
+      d = mix(0.46, d, close);
+      float tear = dustRoll(mat2(2.53, 1.92, -1.92, 2.53) * q + vec2(roll * 1.9, age)) * mix(0.3, 1.0, close);
       float splay = mix(1.0, 1.24 - 0.63 * p.y, jet);
       vec2 bent = vec2(p.x * splay + roll * 0.43, p.y + tear * 0.24);
       float r = dot(bent, bent) + 0.34 * roll + 0.17 * tear;
