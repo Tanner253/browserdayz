@@ -28,6 +28,8 @@ export const SWAMP_MIST = { sheets: [0.25, 0.7, 1.3], thick: [0.55, 0.4, 0.22], 
 export const RIVER = {
   /** metres between the points it is laid through along its way, and how many across it */
   step: 3,
+  /** and through a brook, whose steps are a pace long */
+  fine: 0.7,
   across: 9,
   /** metres either side past its water's edge that the ribbon reaches (under the bank, where the ground hides it) */
   margin: 3,
@@ -98,7 +100,7 @@ export class Waterways {
       polygonOffsetUnits: -2,
     });
     skyOf(atmo, this.material);
-    this.wet = wetMaterial(this.material.uniforms, {}, RIVER_VERTEX, false);
+    this.wet = wetMaterial(this.material.uniforms, { WATER_LEANS: '' }, RIVER_VERTEX, false);
     const into = (x: number, z: number, y: number) =>
       (o.seaLevel !== undefined && y <= o.seaLevel + 0.3) || waters.lakes.some((l) => Math.abs(l.level - y) < 0.4 && inside(l.outline, x, z));
     for (const river of waters.rivers) for (const piece of riverPieces(river, ground, into)) {
@@ -264,7 +266,7 @@ export function riverPieces(river: River, ground: (x: number, z: number) => numb
   };
   const line: number[][] = [];
   for (let k = 0; k + 1 < P.length; k++) {
-    const n = Math.max(1, Math.round(Math.hypot(P[k + 1][0] - P[k][0], P[k + 1][1] - P[k][1]) / RIVER.step));
+    const n = Math.max(1, Math.round(Math.hypot(P[k + 1][0] - P[k][0], P[k + 1][1] - P[k][1]) / (river.edge ? RIVER.fine : RIVER.step)));
     for (let s = 0; s < n; s++) line.push(at(k, s / n));
   }
   line.push([...P[P.length - 1]]);
@@ -281,18 +283,19 @@ export function riverPieces(river: River, ground: (x: number, z: number) => numb
     fall.push(Math.max(0, a[2] - b[2]) / len);
   }
   // (white below a fall as well as on it: carried on downstream, dying away over some fifteen metres)
-  // (a brook's only on its slides, and a pace or two under them)
-  const [from, full, tail] = river.edge ? [0.22, 0.6, 1.6] : [RIVER.white * 0.4, RIVER.white, 15];
+  // (a brook's only where a slide of it ends in quieter water, and gone within a pace; on the slide itself a hint)
+  const [from, full, tail] = river.edge ? [0.12, 0.42, 0.8] : [RIVER.white * 0.4, RIVER.white, 15];
+  const drop = (i: number) => { let up = 0; for (let k = i; k >= 0 && along[i] - along[k] < 1.6; k--) up = Math.max(up, fall[k]); return Math.max(up - fall[i], 0.75 * Math.min(fall[i], 0.6) - 0.1); };
   for (let i = 0, carried = 0; i < N; i++) {
-    const here = Math.min(1, Math.max(0, (fall[i] - from) / (full - from)));
+    const here = Math.min(1, Math.max(0, ((river.edge ? drop(i) : fall[i]) - from) / (full - from)));
     carried = Math.max(here, carried * Math.exp(-(i ? along[i] - along[i - 1] : 0) / tail));
     white.push(carried * (river.white ?? 1));
   }
   // the pieces: each its points' rows, sharing its first row with the last of the one before
-  const out: THREE.BufferGeometry[] = [], A = RIVER.across, per = Math.max(2, Math.round(RIVER.piece / RIVER.step));
+  const out: THREE.BufferGeometry[] = [], A = RIVER.across, per = Math.max(2, Math.round(RIVER.piece / (river.edge ? RIVER.fine : RIVER.step)));
   for (let i0 = 0; i0 < N - 1; i0 += per) {
     const i1 = Math.min(N - 1, i0 + per), rows = i1 - i0 + 1;
-    const pos = new Float32Array(rows * A * 3), uv = new Float32Array(rows * A * 2), flow = new Float32Array(rows * A * 3), water = new Float32Array(rows * A * 4);
+    const pos = new Float32Array(rows * A * 3), uv = new Float32Array(rows * A * 2), flow = new Float32Array(rows * A * 4), water = new Float32Array(rows * A * 4);
     for (let r = 0; r < rows; r++) {
       const i = i0 + r, [cx, cz, y, width] = line[i], [wx, wz] = way[i], half = width / 2 + (river.edge ?? RIVER.margin);
       const speed = Math.min(WADE.fastest, WADE.pace[0] + WADE.pace[1] * fall[i] * 100);
@@ -302,8 +305,8 @@ export function riverPieces(river: River, ground: (x: number, z: number) => numb
         const u = -1 + (2 * k) / (A - 1), x = cx - wz * u * half, z = cz + wx * u * half, o = r * A + k;
         pos.set([x, y, z], o * 3);
         uv.set([u * (half / (width / 2)), along[i]], o * 2);
-        flow.set([wx, wz, speed], o * 3);
-        water.set([y - ground(x, z), white[i], shown, width], o * 4);
+        flow.set([wx, wz, speed, fall[i]], o * 4);
+        water.set([y - ground(x, z), white[i], shown, river.edge ? -width : width], o * 4);
       }
     }
     const index: number[] = [];
@@ -315,7 +318,7 @@ export function riverPieces(river: River, ground: (x: number, z: number) => numb
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    g.setAttribute('aFlow', new THREE.BufferAttribute(flow, 3));
+    g.setAttribute('aFlow', new THREE.BufferAttribute(flow, 4));
     g.setAttribute('aWater', new THREE.BufferAttribute(water, 4));
     g.setIndex(index);
     out.push(g);
@@ -327,11 +330,11 @@ const RIVER_VERTEX = /* glsl */ `
   #ifdef USE_FOG
     varying vec3 vFogWorldPos;
   #endif
-  attribute vec3 aFlow;
+  attribute vec4 aFlow;
   attribute vec4 aWater;
   varying vec3 vSea;
   varying vec2 vUv;
-  varying vec3 vFlow;
+  varying vec4 vFlow;
   varying vec4 vWater;
   void main() {
     vSea = position;
@@ -346,19 +349,25 @@ const RIVER_VERTEX = /* glsl */ `
 
 const RIVER_FRAGMENT = /* glsl */ `
   varying vec2 vUv;
-  varying vec3 vFlow;
+  varying vec4 vFlow;
   varying vec4 vWater;
   ${WATER_PARS}
+  // (a brook's foam: soft threads drawn out along it, from the smooth of the waves' picture)
+  float threads( vec2 q ) { return 0.5 * texture2D( uWaves, q * vec2( 0.43, 0.13 ) ).b + 0.5 * texture2D( uWaves, q * vec2( 1.1, 0.29 ) + 0.41 ).b; }
 
   void main() {
-    float depth = vWater.x, white = vWater.y, shown = vWater.z, width = vWater.w;
+    float depth = vWater.x, white = vWater.y, shown = vWater.z, width = abs( vWater.w ), brook = step( vWater.w, 0.0 ); // (a brook's width is given under nought)
     // (nothing where the bank is over it)
     if ( depth < -0.3 ) discard;
     vec3 toEye = cameraPosition - vSea;
     float dist = length( toEye );
     vec3 V = toEye / max( dist, 1e-4 );
     vec2 p = vSea.xz, way = normalize( vFlow.xy ), side = vec2( -way.y, way.x );
-    float foot = dist * uPix / max( V.y, 0.12 );
+    // (a brook goes down in steps: its surface leans down the fall, and is looked at from below as often as from above)
+    vec2 lean = -way * vFlow.w * brook;
+    float facing = dot( V, normalize( vec3( -lean.x, 1.0, -lean.y ) ) ), foot = dist * uPix / max( facing, 0.12 );
+    // (and thins to nothing over the wet stones of its edge)
+    shown *= mix( 1.0, smoothstep( 0.0, 0.1, depth ) * thinned( dist, max( facing, 0.1 ) ), brook );
     // where on it, in metres: across it and along it; and how fast it runs here: its middle faster than its banks, in
     // threads that wander down it (\`seam\`), smoother in one and rougher in the next
     vec2 q = vec2( vUv.x * width * 0.5, vUv.y );
@@ -389,23 +398,27 @@ const RIVER_FRAGMENT = /* glsl */ `
     // (over stones it stands in small crests that stay where they are, the water running through them)
     vec4 stand = vec4( uWave[ 1 ].xy, uWave[ 1 ].z * 1.6, 0.05 );
     wave( q + run * 0.4, stand, uSteep.y * 1.5 * riffle * smoothstep( 0.2, 0.9, pace ), foot, run, rough, crest );
-    float stirs = ( 0.55 + 0.9 * smoothstep( 0.3, 0.7, seam ) ) * ( 0.6 + 0.4 * smoothstep( 0.1, 0.8, pace ) ) * ( 1.0 + 1.1 * riffle + 2.6 * white );
+    float stirs = ( 0.55 + 0.9 * smoothstep( 0.3, 0.7, seam ) ) * ( 0.6 + 0.4 * smoothstep( 0.1, 0.8, pace ) ) * ( 1.0 + mix( 1.1, 0.3, brook ) * riffle + mix( 2.6, 0.5, brook ) * white + 1.8 * brook * min( vFlow.w, 1.0 ) );
     // (smooth lanes and rough ones, drawn out along the current and carried down it)
     stirs *= 0.55 + smoothstep( 0.25, 0.75, texture2D( uWaves, vec2( q.x / 2.1, ( q.y - uTime * 0.85 ) / 27.0 ) ).b );
     run *= stirs;
     rough *= stirs * stirs;
-    vec2 slope = run.x * side + run.y * way;
+    vec2 slope = run.x * side + run.y * way + lean;
 
     // White only where it falls, in streaks drawn out downstream, and in the lee of what stands in it; and a few
     // bubbles riding the threads of the current, which show it running even to somebody standing still
-    // (a brook's finer than a river's, and softer: on water three metres wide a river's lay in spots like a hide)
-    float brook = 1.0 - smoothstep( 5.0, 7.5, width ), grain = mix( 0.55, 1.5, brook );
-    float net = mix( texture2D( uWaves, vec2( q1.x, q1.y * 0.35 ) * grain ).a, texture2D( uWaves, vec2( q0.x, q0.y * 0.35 ) * grain ).a, w0 );
-    if ( brook > 0.0 ) net = mix( net, 0.45 * net + 0.55 * mix( texture2D( uWaves, vec2( q1.x * 2.3, q1.y * 0.6 ) * 1.5 ).a, texture2D( uWaves, vec2( q0.x * 2.3, q0.y * 0.6 ) * 1.5 ).a, w0 ), brook );
-    float cover = white * 0.62 + collar( depth, dist ) * smoothstep( 0.15, 0.9, pace ) * 0.5;
-    float foam = smoothstep( 1.0 - cover - 0.12 * brook, 1.25 - cover + 0.12 * brook, net ) * sqrt( cover ) * mix( 0.9, 0.75, brook );
+    float net = mix( texture2D( uWaves, vec2( q1.x, q1.y * 0.35 ) * 0.55 ).a, texture2D( uWaves, vec2( q0.x, q0.y * 0.35 ) * 0.55 ).a, w0 ), rim = collar( depth, dist );
+    float cover = white * 0.62 + rim * smoothstep( 0.15, 0.9, pace ) * 0.5;
+    float foam = smoothstep( 1.0 - cover, 1.25 - cover, net ) * sqrt( cover ) * 0.9;
     float fleck = mix( texture2D( uWaves, q1 * 0.83 ).a, texture2D( uWaves, q0 * 0.83 ).a, w0 ) * smoothstep( 0.6, 0.75, seam );
     foam = max( foam, smoothstep( 0.93, 0.99, fleck ) * uFoam * ( 1.0 - lost( foot, 0.83 * 3.0 ) ) ) * smoothstep( 0.0, 0.05, depth );
+    // (a brook's is another thing: on water three metres wide a river's net lay in spots like a hide, and drew both
+    // banks round in white. Only at the foot of a step and round a stone out in it, in a few soft threads)
+    if ( brook > 0.0 ) {
+      float soft = mix( threads( q1 ), threads( q0 ), w0 ), stone = rim * smoothstep( 0.16, 0.34, depth ) * ( 1.0 - smoothstep( 0.5, 0.75, u ) );
+      float own = smoothstep( 0.6 - 0.12 * white, 0.86 - 0.12 * white, soft ) * white * 0.7 + stone * smoothstep( 0.35, 0.7, soft ) * 0.45;
+      foam = mix( foam, own * smoothstep( 0.03, 0.14, depth ), brook );
+    }
 
     ${WATER_MAIN}
     #include <colorspace_fragment>

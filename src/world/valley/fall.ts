@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { audio } from '../../core/audio';
 import { FALL } from '../../sim/valley';
 import type { Atmosphere } from '../atmosphere';
+import { BEHIND } from '../water-behind';
 
 const G = 9.81;
 const clock = { value: 0 };
@@ -56,10 +57,6 @@ function sheets(): THREE.BufferGeometry {
       }
     });
   });
-  // (the run over the ledge between the two: as wide as all the strands that land on it)
-  const [A, B] = FALL.leaps, z0 = lands(A, B.y, 2).z + 0.8, base = pos.length / 3;
-  for (let r = 0; r <= 4; r++) for (let c = 0; c <= C; c++) { const u = (c / C) * 2 - 1, half = 3.9 + r * 0.1; pos.push(FALL.x + 0.1 + u * half, B.y - 0.09 + 0.04 * Math.sin(u * 9 + r), z0 + ((B.z - 0.1 - z0) * r) / 4); fall.push(0.9 - r * 0.15, u, 6); len.push(1.2, u * half); }
-  rows(base, 4);
   const g = new THREE.BufferGeometry().setIndex(index);
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('aFall', new THREE.Float32BufferAttribute(fall, 3));
@@ -69,13 +66,29 @@ function sheets(): THREE.BufferGeometry {
   return g;
 }
 
+/** the water on the ledge between the two leaps: a film over the rock, no thicker than a hand, laid on the rock itself; `aBy`: metres from where a strand comes down (that strand's own breadth off), how far in from the film's edge */
+function film(ground: (x: number, z: number) => number): THREE.BufferGeometry {
+  const [A, B] = FALL.leaps, z0 = B.z - 0.35, z1 = 461.6, half = 4.6, nx = 24, nz = 9, pos: number[] = [], by: number[] = [], index: number[] = [];
+  for (let r = 0; r <= nz; r++) for (let c = 0; c <= nx; c++) {
+    const u = (c / nx) * 2 - 1, v = r / nz, x = FALL.x + 0.1 + u * half, z = z0 + (z1 - z0) * v;
+    pos.push(x, Math.min(ground(x, z), B.y + 0.25) + 0.03, z);
+    by.push(Math.max(0, Math.min(...A.strands.map(([dx, w, fast]) => Math.hypot(Math.max(0, Math.abs(x - FALL.x - dx) - w * 0.45), z - lands(A, B.y, fast).z)))), Math.min((1 - Math.abs(u)) * half, (1 - v) * (z1 - z0)));
+    if (r < nz && c < nx) { const a = r * (nx + 1) + c, b = a + nx + 1; index.push(a, b, a + 1, a + 1, b, b + 1); }
+  }
+  const g = new THREE.BufferGeometry().setIndex(index);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aBy', new THREE.Float32BufferAttribute(by, 2));
+  g.computeVertexNormals();
+  return g;
+}
+
 const PUFFS = 88;
 export class Fall {
   readonly group = new THREE.Group();
   private voice: ReturnType<typeof audio.fall> = null;
   private mist: THREE.Mesh;
 
-  constructor(atmo: Atmosphere) {
+  constructor(atmo: Atmosphere, ground: (x: number, z: number) => number) {
     const noise = { value: noiseTex() }, see = '#include <common>\nuniform float uClock;\nuniform sampler2D tNoise;\n';
     const water = new THREE.MeshLambertMaterial({ color: 0xe6eef0, transparent: true, depthWrite: false, side: THREE.DoubleSide });
     atmo.register(water, (s) => {
@@ -95,13 +108,30 @@ export class Fall {
           float side = (1.0 - smoothstep(0.55, 1.0, abs(vFall.y) + (strings - 0.5) * 0.7)) * (1.0 - smoothstep(0.72, 0.98, abs(vFall.y))), need = mix(0.40, 0.56, k) + (1.0 - side) * 0.35;
           float a = smoothstep(need - 0.12, need + 0.16, body) * smoothstep(-0.35, -0.1, vFall.x) * side;
           diffuseColor.rgb *= mix(0.62, 1.12, smoothstep(0.35, 0.8, body)) * mix(vec3(0.80, 0.92, 0.95), vec3(1.0), smoothstep(0.0, 0.4, k));
-          diffuseColor.a = a * mix(0.72, 0.9, k);`);
+          diffuseColor.a = a * mix(0.72, 0.9, k) * (1.0 - smoothstep(0.86, 0.99, k + (strings - 0.5) * 0.12));`);
     }, 'valley-fall');
     const fall = new THREE.Mesh(sheets(), water);
     fall.receiveShadow = true;
     fall.renderOrder = 3;
     this.group.add(fall);
-    // THE BOIL: where each leap lands, rings of white thrown out and breaking up
+    // THE FILM on the ledge: seen as wet rock and the shine of the sky on it, running; white only under the strands
+    const wet = new THREE.MeshStandardMaterial({ color: 0x1b2022, roughness: 0.16, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    atmo.register(wet, (s) => {
+      Object.assign(s.uniforms, { uClock: clock, tNoise: noise });
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aBy;\nvarying vec2 vBy;\nvarying vec3 vOn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBy = aBy; vOn = position;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', see + 'varying vec2 vBy;\nvarying vec3 vOn;\nfloat ran( vec2 o ) { vec2 q = vec2( ( vOn.x + o.x ) * 0.21, ( vOn.z + o.y ) * 0.07 + uClock * 0.11 ); return texture2D( tNoise, q ).g * 0.6 + texture2D( tNoise, q * 2.7 + 0.37 ).g * 0.4; }')
+        .replace('#include <map_fragment>', /* glsl */ `
+          float n0 = ran( vec2( 0.0 ) ), froth = ( 1.0 - smoothstep( 0.05, 0.8, vBy.x + ( n0 - 0.5 ) * 1.3 ) ) * smoothstep( 0.3, 0.62, n0 ) * 0.75;
+          diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.52, 0.57, 0.58 ), froth );
+          diffuseColor.a = max( 0.46, froth * 0.85 ) * smoothstep( 0.0, 1.1, vBy.y + ( n0 - 0.5 ) * 1.4 );`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( roughnessFactor, 0.9, froth );')
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize( normal - ( viewMatrix * vec4( ran( vec2( 0.07, 0.0 ) ) - n0, 0.0, ran( vec2( 0.0, 0.16 ) ) - n0, 0.0 ) ).xyz * 0.9 );');
+    }, 'valley-film');
+    const over = new THREE.Mesh(film(ground), wet);
+    over.receiveShadow = true;
+    over.renderOrder = 1;
+    this.group.add(over);
+    // THE BOIL: where the water lands in the pool, rings of white thrown out and breaking up
     const boil = new THREE.MeshLambertMaterial({ color: 0xe6eef0, transparent: true, depthWrite: false });
     atmo.register(boil, (s) => {
       Object.assign(s.uniforms, { uClock: clock, tNoise: noise });
@@ -111,7 +141,7 @@ export class Fall {
         diffuseColor.a = smoothstep(0.34, 0.75, n + 0.34 * (1.0 - r * 1.3)) * (1.0 - smoothstep(0.55, 1.0, r)) * 0.85;`);
     }, 'valley-boil');
     const [A, B] = FALL.leaps;
-    const boils = [...B.strands.map(([dx, w, v]) => [FALL.x + dx, FALL.pool + 0.05, lands(B, FALL.pool, v).z - 0.3, 1.5 + w]), ...A.strands.map(([dx, w, v]) => [FALL.x + dx, B.y + 0.09, lands(A, B.y, v).z - 0.2, 0.6 + 0.5 * w])];
+    const boils = [...B.strands.map(([dx, w, v]) => [FALL.x + dx, FALL.pool + 0.05, lands(B, FALL.pool, v).z - 0.3, 1.5 + w])];
     for (const [x, y, z, r] of boils) {
       const g = new THREE.CircleGeometry(r, 28).rotateX(-Math.PI / 2), m = new THREE.Mesh(g, boil);
       m.position.set(x, y, z);
@@ -133,7 +163,7 @@ export class Fall {
     g.instanceCount = PUFFS;
     const mist = new THREE.MeshLambertMaterial({ color: 0xdfe8ea, transparent: true, depthWrite: false });
     atmo.register(mist, (s) => {
-      Object.assign(s.uniforms, { uClock: clock, tNoise: noise });
+      Object.assign(s.uniforms, { uClock: clock, tNoise: noise, uSceneDepth: BEHIND.uSceneDepth, uScreen: BEHIND.uScreen, uGrab: BEHIND.uGrab });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aFoot;\nattribute vec4 aLife;\nvarying vec3 vPuff;\nvarying float vSeed;\nuniform float uClock;')
         .replace('#include <begin_vertex>', /* glsl */ `
           float at = fract(aLife.x + uClock * aLife.y), grow = 0.55 + 1.5 * sqrt(at);
@@ -141,9 +171,13 @@ export class Fall {
           vec3 transformed = aFoot + vec3((aLife.w - 0.5) * 5.0 * at, 3.4 * sqrt(at) - 1.2 * at * at, -5.5 * at) + (rightW * position.x + upW * position.y) * aLife.z * grow;
           vSeed = aLife.w;
           vPuff = vec3(uv, smoothstep(0.0, 0.16, at) * (1.0 - at) * (1.0 - at) );`);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', see + 'varying vec3 vPuff;\nvarying float vSeed;').replace('#include <map_fragment>', /* glsl */ `
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', see + 'varying vec3 vPuff;\nvarying float vSeed;\nuniform highp sampler2D uSceneDepth;\nuniform vec4 uScreen;\nuniform float uGrab;\nfloat metres( float d ) { return uScreen.z * uScreen.w / ( uScreen.w - d * ( uScreen.w - uScreen.z ) ); }').replace('#include <map_fragment>', /* glsl */ `
         float r = length(vPuff.xy - 0.5) * 2.0;
-        diffuseColor.a = (1.0 - smoothstep(0.0, 1.0, r)) * mix(0.35, 1.0, texture2D(tNoise, vPuff.xy * 0.42 + vSeed * vec2(3.7, 9.1) + uClock * 0.013).g) * vPuff.z * 0.3;`);
+        diffuseColor.a = (1.0 - smoothstep(0.0, 1.0, r)) * mix(0.35, 1.0, texture2D(tNoise, vPuff.xy * 0.42 + vSeed * vec2(3.7, 9.1) + uClock * 0.013).g) * vPuff.z * 0.3;
+        // (soft where it meets the rock, by the ground behind the water as drawn: a puff was cut off in a straight line)
+        float off = metres( gl_FragCoord.z );
+        diffuseColor.a *= smoothstep( 0.3, 2.2, off );
+        if ( uGrab > 0.5 ) diffuseColor.a *= smoothstep( 0.0, 1.4, metres( textureLod( uSceneDepth, gl_FragCoord.xy * uScreen.xy, 0.0 ).r ) - off );`);
     }, 'valley-spray');
     this.mist = new THREE.Mesh(g, mist);
     this.mist.frustumCulled = false;

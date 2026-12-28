@@ -32,7 +32,7 @@ export class Valley {
 
   constructor(scene: THREE.Scene, atmo: Atmosphere, ground: (x: number, z: number) => number, carved: Carved[] | undefined, water: { rivers: River[]; lakes: Lake[] } | undefined, ready: (o: THREE.Object3D) => Promise<unknown>) {
     this.group.name = 'valley';
-    this.fall = new Fall(atmo);
+    this.fall = new Fall(atmo, ground);
     this.group.add(this.fall.group);
     if (carved) this.group.add(mineRock(atmo, carved));
     this.group.add(layTower(ground).build(atmo, 'fire tower'), layCrossings(ground).build(atmo, 'crossings'), layMouth().build(atmo, 'mine mouth'), layYard(ground).build(atmo, 'cabin yard'), layGraves(ground).build(atmo, 'graves'), layChapel(ground).build(atmo, 'ruined chapel'));

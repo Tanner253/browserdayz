@@ -236,6 +236,18 @@ export const WATER_PARS = /* glsl */ `
     #endif
   }
 
+  // How much of a thin water is there: nothing where the ground comes up to it, all of it a hand further out (by the
+  // ground as drawn: a depth read at the ribbon's corners left a line along the bank)
+  float thinned( float dist, float facing ) {
+    #ifdef WATER_SOLID
+      return 1.0;
+    #else
+      if ( uGrab < 0.5 ) return 1.0;
+      float mine = metres( gl_FragCoord.z );
+      return smoothstep( 0.0, 0.16, ( behindAt( gl_FragCoord.xy * uScreen.xy ) - mine ) * dist / mine * facing );
+    #endif
+  }
+
   #ifndef WATER_SOLID
   // The far bank in it: the mirrored ray walked through the world as drawn, in longer and longer steps, until it goes
   // behind something; then back and forth to where it did. What it met, and how sure (0: nothing, or off the screen).
@@ -412,6 +424,10 @@ export function wetMaterial(uniforms: Record<string, THREE.IUniform>, defines: R
       #ifdef WATER_SEA
         varying vec4 vRun;
       #endif
+      #ifdef WATER_LEANS
+        varying vec4 vFlow;
+        varying vec4 vWater;
+      #endif
       void main() {
         if ( uGrab < 0.5 ) discard;
         vec2 uv = gl_FragCoord.xy * uScreen.xy;
@@ -419,6 +435,10 @@ export function wetMaterial(uniforms: Record<string, THREE.IUniform>, defines: R
         if ( far > 70.0 * ${moves ? '4.0' : '1.0'} ) discard;
         vec3 G = cameraPosition + rayAt( uv ) * far;
         float up = G.y - vSea.y, n = texture2D( uWaves, G.xz * 0.29 ).b * 0.6 + texture2D( uWaves, G.xz * 0.07 ).b * 0.7;
+        #ifdef WATER_LEANS
+          // (a brook's surface leans down its fall: so far over that, not over the point of it behind the ground)
+          if ( vWater.w < 0.0 ) up += dot( G.xz - vSea.xz, normalize( vFlow.xy ) ) * vFlow.w;
+        #endif
         if ( up < -0.05 || up > uWet.x * 1.6 ) discard;
         // (the plane met far past the ground that hides it is another shore's)
         float near = 1.0 - smoothstep( ${moves ? '200.0, 280.0' : '45.0, 70.0'}, far );
