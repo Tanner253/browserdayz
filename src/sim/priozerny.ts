@@ -89,14 +89,16 @@ export const inCity = (x: number, z: number, more = 0) => x > -1190 && x < -880 
 /** the boat station's jetties, out over the lake: in the town's frame, their decks over the water */
 const jetty = (a: [number, number], b: [number, number], more: Partial<WalkRun> = {}): WalkRun => ({ a: [a[0] - PRIOZERNY.x, a[1] - PRIOZERNY.z], b: [b[0] - PRIOZERNY.x, b[1] - PRIOZERNY.z], deck: 0.85, ...more });
 export const CITY_WALKS: WalkRun[] = [
-  jetty([-1135.5, -214], [-1160, -209], { gate: true, posts: true }), jetty([-1160, -209], [-1163, -196]), jetty([-1137, -178], [-1152, -176], { posts: true }),
+  jetty([-1138, -214], [-1162, -209], { gate: true, posts: true }), jetty([-1162, -209], [-1165, -196]), jetty([-1136.6, -178], [-1152, -176], { posts: true }),
 ];
 
 /** what is paved that is not a street: the square, the yards before the public buildings, the embankment. `skin`: concrete slabs, old asphalt, or poured concrete */
-export interface Paved { poly: P2[]; skin: 'slabs' | 'asphalt' | 'concrete' }
+export interface Paved { poly: P2[]; skin: 'slabs' | 'asphalt' | 'concrete'; /** left out of it: a bed of flowers once */ bare?: P2[] }
 export const PAVED: Paved[] = [
-  { skin: 'slabs', poly: [[-1109, -236.5], [-1063, -236.5], [-1062, -200.5], [-1106, -200.5], [-1111.5, -206], [-1112.5, -222]] },
+  { skin: 'slabs', poly: [[-1110.6, -235], [-1052.5, -235], [-1052.5, -227], [-1062, -226], [-1062, -200.5], [-1106, -200.5], [-1111, -208], [-1111.2, -222]] },
   { skin: 'concrete', poly: [[-1147, -249], [-1135.5, -223], [-1133, -205], [-1136.5, -177], [-1141, -153], [-1131, -149.5], [-1126.5, -175], [-1124.5, -204], [-1130, -231], [-1140, -252]] },
+  // the House of Culture's yard behind, and the way round it
+  { skin: 'concrete', poly: [[-1110.6, -237], [-1109.6, -248.5], [-1105.6, -259], [-1101, -265.2], [-1052, -265.2], [-1052, -237]] },
   { skin: 'asphalt', poly: [[-1077, -90.5], [-1048, -90.5], [-1048, -83.5], [-1077, -83.5]] },
   { skin: 'asphalt', poly: [[-1040, -91], [-1010, -91], [-1010, -83], [-1040, -83]] },
   { skin: 'asphalt', poly: [[-990, -94], [-963, -93], [-963, -85.5], [-990, -85.5]] },
@@ -104,3 +106,24 @@ export const PAVED: Paved[] = [
   { skin: 'concrete', poly: [[-984, -240], [-974, -231], [-960, -231], [-934, -224], [-934, -240], [-938, -240.5], [-980, -240.5]] },
   { skin: 'concrete', poly: [[-1005, -228], [-992, -248], [-986, -244], [-988, -232], [-996, -222]] },
 ];
+
+/** the embankment's quay: the line of its water face from the south (the land to its right), and where the jetties go out through its rail */
+export const QUAY: { line: P2[]; gates: P2[] } = {
+  line: [[-1140.6, -151.5], [-1136.9, -176], [-1133.2, -200], [-1140.4, -221], [-1149.6, -247]],
+  gates: [[-1137.9, -214], [-1136.6, -178]],
+};
+/** walls that hold a cut bank (CUTS in priozerny-ground.ts): their line, which side of it the bank is on (1: the right of the way it is told, -1: the left), and how wide the walk along their top is, out to the bank */
+export const RETAIN: { line: P2[]; high: 1 | -1; walk: number }[] = [
+  { line: [[-1111.6, -211], [-1111.3, -236], [-1110.2, -249.3], [-1106.2, -259.8], [-1101.6, -265.7], [-1060.7, -265.7]], high: -1, walk: 3.2 },
+  { line: [[-1055.9, -265.7], [-1051.6, -265.7], [-1051.6, -227.5]], high: -1, walk: 2.6 },
+  { line: [[-1124.2, -210.5], [-1125, -220], [-1126.6, -231], [-1129.5, -235]], high: 1, walk: 2 },
+  { line: [[-1077.4, -89], [-1077.4, -111.2], [-1046.5, -111.2]], high: -1, walk: 2.8 },
+  { line: [[-1042, -110.5], [-1042, -98]], high: 1, walk: 2.6 }, { line: [[-1042, -94], [-1042, -88.5]], high: 1, walk: 2.6 },
+];
+/** the dry fountain's middle, and the war's stele with its turn, on the square */
+export const FOUNTAIN: P2 = [-1084, -218];
+export const STELE: [number, number, number] = [-1105, -209, Q + 0.35];
+/** the bus stops' shelters: where, and which way they look */
+export const SHELTERS: [number, number, number][] = [[-1015, -84.4, 0], [-1033, -73.2, PI], [-1089.6, -183, Q]];
+/** the works' chimney: where, how high, how thick at its foot */
+export const STACK: [number, number, number, number] = [-934, -247, 34, 1.9];

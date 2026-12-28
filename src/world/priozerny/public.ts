@@ -29,7 +29,7 @@ const level = (h: number, int: MatKey, floor: MatKey, walls: WallDef[], f: Floor
 export function culturePlan(): Blueprint {
   const HW = 17, HD = 5, X = HW - T, Z = HD - T, ext: MatKey = 'church_ochre', H = 3.8, U = 3.4;
   const wells: Well[] = [{ x0: -X, x1: -X + 3, land: -0.6, far: -Z }, { x0: X - 3, x1: X, land: -0.6, far: -Z }];
-  const doors = [-3.4, 0, 3.4].map((x) => door(x - 0.85, x + 0.85, 2.5)), wide = (x: number): Opening => win(x - 0.8, x + 0.8, 0.8, 2.9);
+  const doors = [-3.7, 0, 3.7].map((x) => door(x - 0.85, x + 0.85, 2.7)), wide = (x: number): Opening => win(x - 0.8, x + 0.8, 0.55, 3.2);
   const g = new Floor();
   // the foyer: the cloakroom's counter to one side, the tickets to the other, benches along the wall, a barricade nobody came back to
   g.top('hospital_desk', 11.0, 1.9, -Q, 0.78, 2).put('SchoolChair_01', 12.1, 1.9, -Q).top('lab_counter', -9.6, 1.0, Q, 0.9, 1).top('lab_counter', -9.6, 3.1, Q, 0.9, 1);
@@ -40,10 +40,11 @@ export function culturePlan(): Blueprint {
   // over it: the library (its cases in rows), the readers' tables on the windows, the director at the end
   for (const x of [-9.4, -7.6, -5.8]) for (const z of [-1.0, 1.0]) u.case('wooden_bookshelf_worn', x, z, Q, roll(x, z) < 0.5 ? [0.67] : [1.28]);
   for (const x of [-9, -5, 5]) u.top('WoodenTable_01', x, 3.4, 0, 0.57).put('painted_wooden_chair_01', x - 0.4, 2.6, 0.1).put('painted_wooden_chair_01', x + 0.5, 2.55, -0.2);
-  u.top('metal_office_desk', 10.4, 2.8, -Q, 0.81).put('GreenChair_01', 11.4, 2.8, -Q).put('sofa_02', 9.4, -0.7, 0).put('filing_cabinet', 12.9, 4.3, PI);
+  u.top('metal_office_desk', 10.4, 2.8, -Q, 0.81).put('GreenChair_01', 11.4, 2.8, -Q).put('sofa_02', 11.0, -0.7, 0).put('filing_cabinet', 12.9, 4.3, PI);
   u.put('steel_table', 0, -3.2, 0).put('hospital_pc', 0.1, -3.4, PI, 0.8).put('SchoolChair_01', 1.2, -2.8, -Q).floor([-1.8, -2.2], [-11.6, 3.4], [6.2, 1.2], [2.2, 3.6]);
   const f0: Fitting[] = [
     // the portico: a floor on the square's level, its steps, the columns with their feet and heads, what lies over them
+    // (the fascias and the columns' round selves: src/world/priozerny/culture.ts)
     box('concrete', -10.4, 10.4, -1.6, -0.035, HD, HD + 3.7), ...steps(-10.4, 10.4, HD + 3.7, 5),
     ...[-9.3, -5.6, -1.9, 1.9, 5.6, 9.3].flatMap((x) => [
       box('trim_white', x - 0.5, x + 0.5, -0.035, 0.22, HD + 2.55, HD + 3.55),
@@ -53,27 +54,26 @@ export function culturePlan(): Blueprint {
     lamp(H, -8, 0.4), lamp(H, 0, 0.4), lamp(H, 8, 0.4),
   ];
   const levels = [level(U, 'office_wall', 'floor_wood', [
-    { side: 'front', ext, int: 'office_wall', openings: row(9, -14.8, 3.7, (x) => win(x - 0.75, x + 0.75, 0.7, 2.6)) },
+    { side: 'front', ext, int: 'office_wall', openings: row(9, -14.8, 3.7, (x) => win(x - 0.8, x + 0.8, 0.5, 2.85)) },
     { side: 'back', ext, int: 'office_wall', openings: [win(-15.8, -14.9, 1.9, 2.8), joins(gap(-1.6, -0.9, 1.6)), joins(gap(0.6, 1.3, 1.6)), win(14.9, 15.8, 1.9, 2.8)].map((o) => (o.kind === 'gap' ? { ...o, bottom: 1.05 } : o)), covered: [[-11, 11]] },
     { side: 'left', ext, int: 'office_wall', openings: [win(1.4, 2.8, 0.7, 2.6)] }, { side: 'right', ext, int: 'office_wall', openings: [win(1.4, 2.8, 0.7, 2.6)] },
     lengthways(-X + 3.1, -Z, Z, [door(1.2, 2.2)], 'int_painted', 'office_wall'), lengthways(X - 3.1, -Z, Z, [door(1.2, 2.2)], 'office_wall', 'int_painted'),
-    lengthways(7.6, -Z, Z, [door(1.4, 2.3)], 'office_wall', 'office_wall'), across(-1.6, -3.0, 7.5, [door(4.4, 5.3)], 'office_wall', 'int_plaster'), lengthways(-3.1, -Z, -1.5, [], 'office_wall', 'int_plaster'),
+    lengthways(9.0, -Z, Z, [door(1.4, 2.3)], 'office_wall', 'office_wall'), across(-1.6, -3.0, 8.9, [door(4.4, 5.3)], 'office_wall', 'int_plaster'), lengthways(-3.1, -Z, -1.5, [], 'office_wall', 'int_plaster'),
   ], u)];
   const heads = wells.map((w) => stairHead(w, -HD, 0.9, ext));
   return {
     w: HW * 2, d: HD * 2, h: H, ext, int: 'office_wall', floor: 'floor_terrazzo', roof: 'bitumen', roofType: 'flat',
     walls: [
-      { side: 'front', ext, int: 'office_wall', openings: [wide(-14.6), wide(-11.6), wide(-7.2), ...doors, wide(7.2), wide(11.6), wide(14.6)] },
+      { side: 'front', ext, int: 'office_wall', openings: [wide(-14.8), wide(-11.1), wide(-7.4), ...doors, wide(7.4), wide(11.1), wide(14.8)] },
       { side: 'back', ext, int: 'office_wall', openings: [win(-15.8, -14.9, 2.2, 3.1), joins(gap(-3.6, -1.6, 2.6)), joins(gap(1.6, 3.6, 2.6)), win(14.9, 15.8, 2.2, 3.1)], covered: [[-11, 11]] },
       { side: 'left', ext, int: 'int_painted', openings: [door(1.4, 2.5, 2.3)] }, { side: 'right', ext, int: 'int_painted', openings: [door(1.4, 2.5, 2.3)] },
       lengthways(-X + 3.1, -Z, Z, [gap(1.2, 2.6, 2.5)], 'int_painted', 'office_wall'), lengthways(X - 3.1, -Z, Z, [gap(1.2, 2.6, 2.5)], 'office_wall', 'int_painted'),
-      lengthways(-7.9, 0.4, Z, [gap(1.0, 2.4, 2.4)], 'office_wall', 'office_wall'), across(0.3, -13.6, -7.8, [door(-9.4, -8.5)], 'office_wall', 'office_wall'),
+      lengthways(-8.7, 0.4, Z, [gap(1.0, 2.4, 2.4)], 'office_wall', 'office_wall'), across(0.3, -13.6, -8.6, [door(-11.4, -10.5)], 'office_wall', 'office_wall'),
     ],
     furniture: g.furniture, loot: g.loot, levels, wells,
     deck: { parapet: 0.9, h: heads[0].h, walls: heads.flatMap((q) => q.walls), roofs: heads.flatMap((q) => q.roofs), boxes: heads.flatMap((q) => q.boxes) as Deck['boxes'], furniture: [], loot: [[2, 0.05, 1.2]], open: [{ side: 'back', a: -1.2, b: 1.2 }] },
     fittings: [{ level: 0, list: f0 }, { level: 1, list: [lamp(U, -8, 0.4), lamp(U, 3, 0.4)] }],
-    sign: { x: 0, y: 7.32, out: 3.77, size: 2.1, text: 'ДОМ КУЛЬТУРЫ', sub: 'HOUSE OF CULTURE', board: '#ded8c8', ink: '#5b2a22' },
-    dress: { plinth: { h: 0.8, key: 'plinth' }, bands: 'trim_white', trim: 'trim_white', piers: { front: [-16.6, -13.1, 13.1, 16.6], left: [-4.6, 4.6], right: [-4.6, 4.6], w: 0.5, key: 'trim_white' }, dado: { int_painted: 'office_dado' } },
+    dress: { plinth: { h: 0.8, key: 'plinth' }, bands: 'trim_white', trim: 'trim_white', piers: { front: [-16.6, -12.95, 12.95, 16.6], left: [-4.6, 4.6], right: [-4.6, 4.6], w: 0.5, key: 'trim_white' }, dado: { int_painted: 'office_dado' } },
     usage: ['Town'],
   };
 }

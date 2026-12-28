@@ -33,6 +33,8 @@ import { SHANTY_HUNG, shantyParts } from './house/shanty';
 import { HouseParts, type Hole, type HouseJob, type HousePart } from './house/parts';
 import { dice } from './house/shape';
 import { isLogs, outsideWalls } from './house/walls';
+import { isCity } from '../sim/priozerny-sizes';
+import { cityDress } from './priozerny/dress';
 import { hang, hungThings } from './house/hung';
 import { insides, roomLook, type RoomFace, type RoomLook } from './house/insides';
 import { CHURCH, greatRooms } from './house/great-rooms';
@@ -2270,6 +2272,7 @@ export class Buildings {
     }
     if (ours) {
       const sides = outsideWalls(job);
+      if (isCity(plot.type)) cityDress(job, sides, B);
       roofing(job);
       // (indoors: a home and a public building have mouldings, a barn and a shed bare walls)
       const fine = homely || !!bp.dress || (ours && /^(clinic|store|police|guardpost|barracks|works_office|flats|zavod_flats)$/.test(plot.type));
@@ -3193,8 +3196,8 @@ export class Buildings {
   }
 
   /** Something else drawn or not by the draw distance as the buildings are (a town's walls, a dome), and counted as cover by `hides`: where it stands and how far it reaches. */
-  keepFar(show: (on: boolean) => void, x: number, z: number, r: number) {
-    this.far.push({ show, shown: true, x, z, r });
+  keepFar(show: (on: boolean) => void, x: number, z: number, r: number, within?: number) {
+    this.far.push({ show, shown: true, x, z, r, ...(within ? { within } : {}) });
     this.drawnFrom = null;
   }
 

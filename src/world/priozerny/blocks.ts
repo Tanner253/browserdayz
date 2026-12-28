@@ -5,6 +5,7 @@
 
 import { type Deck, type Well } from '../buildings';
 import { door, gap, win } from '../blueprints/types';
+import { porch } from './public';
 import { type Blueprint, type Box, type Fitting, type Level, type MatKey, type Opening, type WallDef, BEDROOM, Floor, KITCHEN, LIVING, across, along, lamp, lengthways, pick, roll, stairHead } from './rooms';
 
 const PAPERS: MatKey[] = ['paper_ochre', 'paper_green', 'paper_blue', 'paper_bare', 'paint_rose', 'paint_green'];
@@ -34,6 +35,17 @@ export function balcony(x0: number, x1: number, z: number, out: 1 | -1, kind: 'p
     b('glass', x0 + 0.06, x1 - 0.06, 1.06, top, deep - 0.055, deep - 0.045, { glass: true });
     for (const x of [x0 + 0.03, x1 - 0.03]) b('glass', x - 0.005, x + 0.005, 1.06, top, 0.04, deep - 0.09, { glass: true });
     b('roof_iron', x0 - 0.05, x1 + 0.05, top + 0.07, top + 0.1, 0, deep + 0.12, { soft: true });
+  }
+  return f;
+}
+
+/** what is left where a balcony fell: the root of its slab, broken off uneven, its iron sticking out of it */
+function stub(x0: number, x1: number, z: number, seed: number): Fitting[] {
+  const f: Fitting[] = [], n = 6;
+  for (let k = 0; k < n; k++) {
+    const a = x0 + ((x1 - x0) * k) / n, b = x0 + ((x1 - x0) * (k + 1)) / n, out = 0.12 + 0.34 * roll(seed, k + 60);
+    f.push({ key: 'concrete', x0: a, x1: b, y0: -0.18, y1: -0.02 - 0.03 * roll(seed, k + 70), z0: z - 0.02, z1: z + out, soft: true });
+    for (const o of [0.3, 0.7]) if (roll(seed, k * 2 + o) < 0.8) { const x = a + (b - a) * o; f.push({ key: 'steel', x0: x - 0.007, x1: x + 0.007, y0: -0.11, y1: -0.096, z0: z + out - 0.05, z1: z + out + 0.2 + 0.5 * roll(seed, k + o + 9), soft: true }); }
   }
   return f;
 }
@@ -80,6 +92,7 @@ export function blockPlan(o: BlockOf): Blueprint {
       const c = mid(k), seed = o.seed + n * 17 + k * 5;
       // the passage and its stair
       front.push(n === 0 ? door(c - 0.62, c + 0.62, 2.15) : win(c - 0.6, c + 0.6, 0.9, 2.05));
+      if (n === 0) list.push(...porch(c, hd, 2.6, 2.42, 1.5));
       back.push(win(c - 0.55, c + 0.55, 1.85, 2.55));
       const ways: Record<number, Opening[]> = { [-1]: [], 1: [] };
       for (const s of [-1, 1] as const) {
@@ -89,14 +102,14 @@ export function blockPlan(o: BlockOf): Blueprint {
         if (!shop) {
           ways[s].push(door(z0 + 4.5, z0 + 5.4));
           flat({ hall, far, z0, z1, seed: id, floor: f, walls });
-          front.push({ ...win(...on(...FRONT.win), 0.85, 2.2), ...(roll(id, 20) < 0.12 ? { boards: true } : {}) });
-          back.push({ ...win(...on(...BACK), 0.9, 2.15), ...(roll(id, 21) < 0.15 ? { boards: true } : {}) });
+          front.push({ ...win(...on(...FRONT.win), 0.85, 2.2), ...(roll(id, 20) < 0.2 ? { boards: true } : {}) });
+          back.push({ ...win(...on(...BACK), 0.9, 2.15), ...(roll(id, 21) < 0.2 ? { boards: true } : {}) });
           if (o.section > 13) front.push(win(...on(4.35, 5.4), 0.85, 2.2)), back.push(win(...on(4, 5.1), 0.9, 2.15));
           if (n > 0) {
             // (some balconies have come down: their doors are nailed up)
-            const gone = roll(id, 22) < 0.1;
-            if (gone) front.push({ ...win(...on(...FRONT.bal), 0.15, 2.2), boards: true });
-            else front.push(door(...on(...FRONT.bal), 2.2)), list.push(...balcony(...on(...FRONT.slab), hd, 1, roll(id, 23) < 0.3 ? 'glazed' : roll(id, 24) < 0.5 ? 'bars' : 'panel', o.rail));
+            const gone = roll(id, 22) < 0.14;
+            if (gone) front.push({ ...win(...on(...FRONT.bal), 0.15, 2.2), boards: true }), list.push(...stub(...on(...FRONT.slab), hd, id));
+            else front.push(door(...on(...FRONT.bal), 2.2)), list.push(...balcony(...on(...FRONT.slab), hd, 1, roll(id, 23) < 0.3 ? 'glazed' : roll(id, 24) < 0.5 ? 'bars' : 'panel', pick([o.rail, o.rail, o.rail, 'boards_pale', 'cell_dado', 'boards_green', 'roof_iron'], id, 25)));
           } else front.push(win(...on(...FRONT.bal), 0.85, 2.2));
         } else if (last) {
           // (an end shop: its door and its window on the street, a store behind)

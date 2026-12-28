@@ -51,7 +51,7 @@ export const STREETS: Street[] = [
   // down from the upper town to the lower round the cliff's south end
   { name: 'Podgornaya', w: 5, walk: true, line: [[-1090, -127, 16.0], [-1074, -123.5, 14.9], [-1056, -121, 12.8], [-1038, -119, 10.4], [-1020, -118, 8.6], [-1006, -117, 7.8]] },
   // the lower town's own: north from the main road to the works
-  { name: 'Zavodskaya', w: 6, walk: true, line: [[-1003, -77, 4.6], [-1005, -90, 6.0], [-1006, -117, 7.8], [-1004, -142, 9.5], [-1000, -168, 10.1], [-996, -194, 10.4], [-986, -214, 10.7], [-970, -227, 10.9]] },
+  { name: 'Zavodskaya', w: 6, walk: true, line: [[-1003, -77, 3.65], [-1003.7, -82, 4.0], [-1005, -92, 5.3], [-1006, -105, 6.7], [-1006, -117, 7.8], [-1004, -142, 9.5], [-1000, -168, 10.1], [-996, -194, 10.4], [-986, -214, 10.7], [-970, -227, 10.9]] },
   // round by the school and back to the main road
   { name: 'Shkolnaya', w: 5, walk: true, line: [[-1005, -128, 8.6], [-986, -127, 8.6], [-966, -132, 9.1], [-948, -142, 9.8], [-938, -160, 10.1], [-935, -184, 10.4], [-941, -208, 10.6], [-954, -222, 10.8], [-970, -227, 10.9]] },
   { name: 'Shkolny pereulok', w: 4.5, walk: false, line: [[-950, -140.5, 9.7], [-944, -122, 8.9], [-943, -100, 8.4], [-944, -76.5, 8.1]] },
@@ -114,8 +114,24 @@ export const STEPS: Steps[] = [
   { foot: [-1127.5, -203.5, 19.4], head: [-1122.6, -203.5, 21.0], w: 3 },
   // from the houses' yard down to the embankment
   { foot: [-1123.5, -176, 19.35], head: [-1121.5, -176, 19.6], w: 3 },
+  // from the House of Culture's yard up to the towers
+  { foot: [-1058.3, -249.5, 20.9], head: [-1058.3, -265.8, 27.62], w: 4 },
   // from the market down to the bus station
   { foot: [-1037.5, -96, 6.9], head: [-1044.5, -96, 10.4], w: 3.2 },
+];
+
+/** ground cut to a height with no bank round it, right up to a wall that holds the land behind (RETAIN in priozerny.ts stands it): laid after the plots and the streets */
+export const CUTS: { poly: P2[]; y: number }[] = [
+  // the House of Culture's yard, sunk between the street to the towers and their terrace; the square's own edge under that street
+  { poly: [[-1112.4, -236], [-1111.4, -249.5], [-1107.4, -260.4], [-1102.4, -267], [-1050.2, -267], [-1050.2, -236]], y: 20.85 },
+  { poly: [[-1112.7, -213], [-1112.4, -236], [-1100, -236], [-1100, -213]], y: 20.4 },
+  { poly: [[-1055, -236], [-1050.2, -236], [-1050.2, -227.4], [-1055, -227.4]], y: 20.5 },
+  // where the boat station stands, under the street
+  { poly: [[-1134, -212], [-1134, -230], [-1127.5, -234.5], [-1125.2, -231], [-1123.6, -220], [-1122.8, -211]], y: 19.42 },
+  // the market's yard, cut back into the hill
+  { poly: [[-1078.6, -89], [-1078.6, -112.4], [-1046, -112.4], [-1046, -89]], y: 10.48 },
+  // the bus station's, under it
+  { poly: [[-1043.9, -89], [-1043.9, -110], [-1036, -110], [-1036, -89]], y: 6.62 },
 ];
 
 /** where a building's plot is level: its middle, its turn, half its size, and the height of the ground about it */
@@ -151,13 +167,14 @@ export function cityGround(x: number, z: number, was: number, plots: Plot[]): nu
     const c = Math.cos(p.rot), s = Math.sin(p.rot), e = Math.max(Math.abs(dx * c - dz * s) - p.hw, Math.abs(dx * s + dz * c) - p.hd);
     if (e < 2.4 && y > p.y) y = lerp(y, p.y, 1 - smooth(0.9, 2.4, e));
   }
+  for (const c of CUTS) if (off(c.poly, x, z) <= 0) y = c.y;
   for (const f of STEPS) {
     const ex = f.head[0] - f.foot[0], ez = f.head[1] - f.foot[1], L = Math.hypot(ex, ez), ux = ex / L, uz = ez / L, a = (x - f.foot[0]) * ux + (z - f.foot[1]) * uz, b = Math.abs(-(x - f.foot[0]) * uz + (z - f.foot[1]) * ux);
     if (a < -2 || a > L + 2 || b > f.w / 2 + 6) continue;
     const under = f.foot[2] + (f.head[2] - f.foot[2]) * Math.min(1, Math.max(0, a / L)) - 0.35;
-    // (never up to it from below: a flight over a hollow stands on its own sides)
+    // (nor up to it from far below: a flight over a hollow stands on its own walls)
     if (y > under) y = lerp(y, under, 1 - smooth(f.w / 2 + 0.6, f.w / 2 + 3.4, b));
-    else if (b < f.w / 2 + 2) y = lerp(y, under, 1 - smooth(f.w / 2, f.w / 2 + 2, b));
+    else if (under - y < 0.8 && b < f.w / 2 + 2) y = lerp(y, under, 1 - smooth(f.w / 2, f.w / 2 + 2, b));
   }
   return y;
 }
