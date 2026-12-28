@@ -13,9 +13,13 @@ export class Rooms {
   private nz: number;
   private id: Int16Array;
   readonly list: RoomSpot[] = [];
+  /** the faces of the walls that run along z, and along x: where rooms can end */
+  private xs: number[];
+  private zs: number[];
 
   /** @param hw half the width of the building, @param hd half its depth, over the outside of its walls */
   constructor(private hw: number, private hd: number, walls: WallDef[]) {
+    this.xs = [T - hw, hw - T], this.zs = [T - hd, hd - T];
     const nx = (this.nx = Math.ceil((2 * hw) / CELL)), nz = (this.nz = Math.ceil((2 * hd) / CELL)), id = (this.id = new Int16Array(nx * nz).fill(-2));
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
       const x = -hw + (i + 0.5) * CELL, z = -hd + (j + 0.5) * CELL;
@@ -24,6 +28,8 @@ export class Rooms {
     for (const w of walls) {
       if (w.side !== 'inner' || !w.from || !w.to) continue;
       const [ax, az] = w.from, [bx, bz] = w.to, reach = T / 2 + 0.02;
+      if (Math.abs(ax - bx) < 0.05) this.xs.push(ax - T / 2, ax + T / 2);
+      if (Math.abs(az - bz) < 0.05) this.zs.push(az - T / 2, az + T / 2);
       const i0 = this.col(Math.min(ax, bx) - reach), i1 = this.col(Math.max(ax, bx) + reach), j0 = this.row(Math.min(az, bz) - reach), j1 = this.row(Math.max(az, bz) + reach);
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) id[j * nx + i] = -1;
     }
@@ -55,6 +61,11 @@ export class Rooms {
   }
   private row(z: number) {
     return Math.max(0, Math.min(this.nz - 1, Math.floor((z + this.hd) / CELL)));
+  }
+  /** the box a room lies in, to the faces of its walls: x0, z0, x1, z1 (the net's own squares stop up to a hand short of them) */
+  box(room: RoomSpot): [number, number, number, number] {
+    const to = (at: number, faces: number[]) => faces.reduce((best, v) => (Math.abs(v - at) < Math.abs(best - at) && Math.abs(v - at) < 0.27 ? v : best), at + 9) , or = (v: number, at: number) => (Math.abs(v - at) > 1 ? at : v);
+    return [or(to(room.x0, this.xs), room.x0), or(to(room.z0, this.zs), room.z0), or(to(room.x0 + room.w, this.xs), room.x0 + room.w), or(to(room.z0 + room.d, this.zs), room.z0 + room.d)];
   }
   /** the room a place is in, or -1 in a wall */
   at(x: number, z: number) {

@@ -36,6 +36,7 @@ import { waterAt } from './sim/water';
 import { caveMouths } from './sim/pass';
 import { MINE_MOUTH } from './sim/valley';
 import { Valley } from './world/valley';
+import { Camps } from './world/camps';
 import { STATION_MOUTHS } from './sim/train-line';
 import { boltMouth } from './sim/bunker-wings';
 import { MINE_MOUTHS, onMineLine } from './sim/mine';
@@ -321,7 +322,8 @@ async function boot() {
   await caves.build({ carved: world.caves, heightTex: terrain.heightTex });
   const valley = new Valley(r.scene, atmo, ground, world.hillCaves, world.water, ready);
   valley.rocks.camera = valley.stones.camera = r.camera;
-  zonaOnly.push(valley.group, valley.rocks.group, valley.stones.group);
+  const camps = new Camps(r.scene, atmo, ground, ready);
+  zonaOnly.push(valley.group, valley.rocks.group, valley.stones.group, camps.group);
   const place = bunkerPlace(world);
   terrain.openWells(world.basements ?? [], [...caveMouths(passPlan), ...STATION_MOUTHS, ...MINE_MOUTHS, ...RUDNIK_MOUTHS, ...MINE_MOUTH, ...(place ? [boltMouth(place)] : [])]);
   const opened = physics.holes;
@@ -426,7 +428,7 @@ async function boot() {
   const dug = physics.dugOut;
   physics.dugOut = (x, y, z) => !!dug?.(x, y, z) || inAdit(x, y, z, 0.6);
   game.beside.push((_dt, eye, camera) => zona() && strewn.update(eye, camera));
-  game.beside.push((dt, eye) => zona() && valley.update(dt, eye));
+  game.beside.push((dt, eye) => zona() && (valley.update(dt, eye), camps.update(eye)));
   game.darkBeside.push((x, y, z) => Math.max(caves.dark(x, y, z), valley.dark(x, y, z)));
   // (what touches the water: its rings, splashes, what floats on it. A phone keeps no picture of the world behind it)
   behind.on = !TOUCH;

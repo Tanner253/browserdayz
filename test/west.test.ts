@@ -81,9 +81,11 @@ const ok = (what: string) => { checks++; console.log(`  ok  ${what}`); };
 // --- the east half of today's map as it was (prints taken 2026-10-16 off f1d0ca0, the last tree with the square alone)
 // (but for the trees shrunk to nothing from the Kupol's yard and its siding, 2026-10-31: src/world/worldgen/generate.ts, they keep their numbers; and the
 // Kupol's own things and buildings, which were added to the end of each list; and its siding's track and wagon, gone with the rides, 2026-11-01. Its ground, paint and grass are to the byte what they were)
+// (taken again 2026-12-28 for Zelenaya Dolina, its streets bent and its houses set each its own way: every change of ground, paint, tree, thing and
+// house lies within x -92 to 146, z -72 to 132)
 const WAS = {
-  heights: '14427a3f3d11934c', surface: '8ee69bea0cd56483', splat: '923477a037360be9', grass: '4b1b8689cbae223d', trees: 'd269e052fd23c1f6', rocks: 'bcd491c1f1364858',
-  props: 'e28107ba829ff432', buildings: '7ab849ccd049b116', spawns: 'a8a476dff69fa1c0', roads: '95da58638ea3b21c', rest: 'fe19584da53b1ed2',
+  heights: '74e34e6c8baf3968', surface: '23f183aeccf4c7dd', splat: '89f9edbc61f45a65', grass: 'a0debe5f28dd6ace', trees: '57da7d3a306afac8', rocks: 'bcd491c1f1364858',
+  props: '499b952bce793298', buildings: '083ef0516d2c9277', spawns: 'a8a476dff69fa1c0', roads: '29e59b63c59403de', rest: 'fe19584da53b1ed2',
 };
 for (const [k, v] of Object.entries(WAS)) assert.equal(prints[k as keyof typeof prints], v, `the east's ${k} are not what they were`);
 ok(`the east of today's map as it was, to the byte (but within ${KEEP} m of where the bunker was): its ground, paint and grass, ${world.trees.filter(east).length} trees, ${world.rocks.filter(east).length} rocks, ${world.props.filter(east).length} props, ${world.buildings.filter(east).length} buildings, the roads, the fort, Kamenka (made in ${made.toFixed(0)} ms)`);
@@ -305,12 +307,14 @@ const ridge = (z: number) => RL.ridgeAt(z);
   // (the desert's first, since 2026-10-18: src/sim/desert.ts; and those laid later last, since 2026-10-23: LATER_TOWNS)
   assert.deepEqual(towns.map((t) => t.town.name), ['Peski', 'Karavan', 'Blokpost', 'Bereg', 'Mys', 'Pokrov', 'Lipki', 'Zavod', 'Ozerki', 'Mokroye', 'Zastava', 'LipkiLane', 'MokroyeReeds', 'Lager', 'Kolodets', 'Aerodrom', "Kar'yer", 'Rybaki', 'Kemping', "Ust'ye", 'Nasosnaya', 'Brod', "Mel'nitsa", 'Khutor', 'Kordon', 'Gorodok', 'Stolovaya', 'Bolotnaya', 'Kupol', 'Kupol Siding', 'Old Mine', 'Old Mine East', 'Priozerny', 'Rudnogorsk', 'Rudnik', 'Avtobaza', 'Estakada', 'Podnozhye',
     // (the empty valley's six, 2026-12-28)
-    "Shtol'nya", 'Kukuruznik', "Zimov'ye", 'Vyshka', 'Vodopad', 'Chasovnya']);
+    "Shtol'nya", 'Kukuruznik', "Zimov'ye", 'Vyshka', 'Vodopad', 'Chasovnya',
+    // (and what is laid about the army's camp: src/sim/camps.ts)
+    'ArmyCampLines', 'DolinaYards']);
   for (const { town, padY } of towns) {
     const ids = world.buildings.filter((b) => b.id.startsWith(`${town.name.toLowerCase()}_`));
     // (the siding and the mine's two gates are stops with no roof: src/sim/outposts.ts)
     // (nor has the valley's mine, plane, tower, fall or chapel one of the map's: src/sim/valley.ts)
-    if (!['Kupol Siding', 'Old Mine', 'Old Mine East', "Shtol'nya", 'Kukuruznik', 'Vyshka', 'Vodopad', 'Chasovnya'].includes(town.name)) assert.ok(ids.length > 0, `${town.name} has no buildings`);
+    if (!['Kupol Siding', 'Old Mine', 'Old Mine East', "Shtol'nya", 'Kukuruznik', 'Vyshka', 'Vodopad', 'Chasovnya', 'ArmyCampLines', 'DolinaYards'].includes(town.name)) assert.ok(ids.length > 0, `${town.name} has no buildings`);
     const c = Math.cos(town.rot), s = Math.sin(town.rot);
     // (but what the town planted itself: Pokrov's court has its trees, 2026-10-19)
     const planted = townTrees(town).map(([, lx, lz]) => townPoint(town, lx, lz));

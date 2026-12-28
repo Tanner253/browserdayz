@@ -31,14 +31,14 @@ export function onLine(line: readonly (readonly number[])[], x: number, z: numbe
 }
 
 /** each sample of the net in a box, its height given and taken back */
-function brush(H: Float32Array, net: Net, b: { x0: number; x1: number; z0: number; z1: number }, f: (x: number, z: number, h: number, i: number) => number) {
+export function brush(H: Float32Array, net: Net, b: { x0: number; x1: number; z0: number; z1: number }, f: (x: number, z: number, h: number, i: number) => number) {
   for (let iz = Math.max(0, Math.floor((b.z0 - net.z0) / CELL)); iz <= Math.min(net.nz - 1, Math.ceil((b.z1 - net.z0) / CELL)); iz++)
     for (let ix = Math.max(0, Math.floor((b.x0 - net.x0) / CELL)); ix <= Math.min(net.nx - 1, Math.ceil((b.x1 - net.x0) / CELL)); ix++) {
       const i = iz * net.nx + ix;
       H[i] = f(net.x0 + ix * CELL, net.z0 + iz * CELL, H[i], i);
     }
 }
-const around = (line: readonly (readonly number[])[], more: number) => ({
+export const around = (line: readonly (readonly number[])[], more: number) => ({
   x0: Math.min(...line.map((p) => p[0])) - more, x1: Math.max(...line.map((p) => p[0])) + more, z0: Math.min(...line.map((p) => p[1])) - more, z1: Math.max(...line.map((p) => p[1])) + more,
 });
 const at = (H: Float32Array, net: Net, x: number, z: number) => {
@@ -207,7 +207,7 @@ function edgeOf(H: Float32Array, net: Net, c: P, level: number, was: P[], stream
 }
 
 /** ground brought level round a spot, laid back to what was there; `r` level, `out` over which it is */
-function level(H: Float32Array, net: Net, x0: number, z0: number, rx: number, rz: number, y: number, out: number, rot = 0) {
+export function level(H: Float32Array, net: Net, x0: number, z0: number, rx: number, rz: number, y: number, out: number, rot = 0) {
   const c = Math.cos(rot), s = Math.sin(rot), m = Math.hypot(rx, rz) + out + 2;
   brush(H, net, { x0: x0 - m, x1: x0 + m, z0: z0 - m, z1: z0 + m }, (x, z, h) => {
     const dx = x - x0, dz = z - z0, u = Math.max(Math.abs(dx * c - dz * s) - rx, 0), v = Math.max(Math.abs(dx * s + dz * c) - rz, 0), d = Math.hypot(u, v) * (1 + 0.22 * n1.noise(x * 0.13, z * 0.13));

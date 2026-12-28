@@ -163,7 +163,9 @@ export class WorldItem {
       this.own = this.model;
       this.obj.updateMatrixWorld(true);
     }
-    this.obj.visible = this.within;
+    // (behind a wall it is neither, as every other thing lying about: thirty-six bags of saline in Kamenka's hospital were
+    // drawn through its walls, sixty-six of the street's draws, 2026-12-28. Out of the eye's view three leaves it out itself.)
+    this.obj.visible = this.within && (this.seen || this.casts);
     for (const m of this.meshes) m.castShadow = this.casts;
   }
 

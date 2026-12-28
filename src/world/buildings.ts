@@ -20,6 +20,7 @@ import { BUILDING_FOOTPRINT, CELL, TOWN, WORLD_NX, WORLD_NZ, WORLD_X0, WORLD_Z0,
 import { bunkerAt, bunkerPlan, bunkerWings, LEVELS, levelY } from '../sim/bunker';
 import { mineProps, minePlaces } from '../sim/mine';
 import { shtolnyaThings, valleyPlaces } from '../sim/valley';
+import { ARMY_ABOUT, campPlaces } from '../sim/camps';
 import { wreckUnder } from '../sim/bridge';
 import { LATER_TOWNS, NEWEST_TOWNS, TOWNS } from '../sim/towns';
 import { castleLoot, castleProps } from '../sim/castle';
@@ -43,6 +44,8 @@ import { cityDress } from './priozerny/dress';
 import { hang, hungThings } from './house/hung';
 import { insides, roomLook, type RoomFace, type RoomLook } from './house/insides';
 import { CHURCH, greatRooms } from './house/great-rooms';
+import { flues } from './house/flues';
+import { litter } from './house/litter';
 import { Rooms } from './house/rooms';
 import type { LitHouse } from './room-light';
 import { HANDLE_IN, handleMetal, handles, leafLine, leafLook, leafOf } from './door-look';
@@ -188,7 +191,7 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   floor_wood: { tex: 'wood_floor_worn', tile: 2.2, surface: 'wood' },
   floor_lino: { tex: 'old_linoleum_flooring_01', tile: 1.6, color: 0xd6e2ee, gain: 0.95, surface: 'wood' },
   // (a public building's: grey terrazzo; a shop's and a police post's: red quarry tile. Every floor that was not of boards was the one lino)
-  floor_terrazzo: { tex: 'terrazzo_tiles', tile: 2.4, color: 0xc6dcea, gain: 0.95, surface: 'wood' },
+  floor_terrazzo: { tex: 'terrazzo_tiles', tile: 2.4, color: 0xcfdfcb, gain: 0.82, surface: 'wood' },
   floor_quarry: { tex: 'dirty_tiles', tile: 2, color: 0xf0fbff, gain: 1.9, surface: 'wood' },
   // (the town house's own: src/world/shell-lay.ts)
   shell_floor: { tex: 'wood_floor_worn', tile: 2.2, surface: 'wood' },
@@ -313,6 +316,8 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   slab: { tex: 'concrete_panels', tile: 2.5, color: 0xb9b6ad, gain: 2.2, surface: 'concrete' },
   paving: { tex: 'concrete_tiles_02', tile: 1.6, gain: 1.75, surface: 'concrete' },
   floor_garage: { tex: 'garage_floor', tile: 3, surface: 'concrete' },
+  // (what lies on them: one picture of its own, see `material` and src/world/house/litter.ts)
+  floor_litter: { tex: 'garage_floor', tile: 1, surface: 'plaster' },
 };
 /**
  * What a building is faced and roofed with is one of several, chosen by its own number (and by no dice that
@@ -924,6 +929,8 @@ export class Buildings {
     // (and the empty valley's mine, and what lies out of doors at its places: src/sim/valley.ts)
     if (this.world.towns) for (const p of shtolnyaThings()) newestProps.push({ scale: 1, ...p, ...(p.z > 440 ? { far: 46 } : {}) });
     if (this.world.towns) for (const q of valleyPlaces()) newestLoot.push({ x: q.x, y: (q.y ?? heightAt(this.world.heights, q.x, q.z)) + 0.02, z: q.z, usage: q.usage, building: q.at, floor: true, tier: q.tier });
+    // (and out of doors in the army's camp: src/sim/camps.ts)
+    if (this.world.towns) for (const q of campPlaces()) newestLoot.push({ x: q.x, y: heightAt(this.world.heights, q.x, q.z) + 0.02, z: q.z, usage: q.usage, building: q.at, floor: true, tier: q.tier });
     // And the places on the boards of the racks (RACKS): after every other place on the map, the bunker's too, so
     // that not one of those is renumbered. Each is of the kind its building is, and on the step of the map that
     // building stands on, as that building's other places are.
@@ -1463,8 +1470,8 @@ export class Buildings {
         ['utility_box_01', -25, 24], ['utility_box_01', 25.5, 15], ['metal_trash_can@1', 24.5, -8], ['trashbag', 25.6, -9.2], ['old_tyre', -17, 33], ['old_tyre', 16, 20], ['old_tyre', -14, -26],
       ],
       bunker: [],
-      // the army's camp: a fire where the lane crosses, cases and drums about it, blocks across the way in past the tower
-      tents: [['stone_fire_pit', 0, 0], ['weapons_case', 2.4, -1.6], ['wooden_military_crate', -2.6, 1.4], ['old_military_crate@0', 2.2, 14.5], ['Barrel_01', -3.2, -14], ['barrel_03', -4.1, -13.1], ['crate_big', 3.4, -15], ['concrete_road_barrier', -5, 31], ['concrete_road_barrier', 0, 32], ['concrete_road_barrier', 5, 31], ['old_tyre', -4, 13], ['dry_branches_medium_01', 4.5, 3]],
+      // the army's camp: what lies about its fire, its fuel and its gate (src/sim/camps.ts)
+      tents: ARMY_ABOUT,
       // (Kamenka's streets are laid by its own list, src/sim/kamenka-things.ts; of it only what is told by its number comes here)
       town: KAM_COUNTED,
       // the squat: a fire, drums, what was dragged there
@@ -1481,7 +1488,7 @@ export class Buildings {
         // nor on top of what already lies in the yard
         const room = kind === 'covered_car' ? 3.2 : box ? 3.4 : 1.15;
         if (this.world.props.some((q) => !q.far && Math.hypot(q.x - x, q.z - z) < (q.kind.startsWith('covered_car') ? 3.2 : room))) continue;
-        const turn = kind === 'concrete_road_barrier' ? st.rot + Math.atan2(right, 9) * 0.6 : kind === 'covered_car' ? st.rot + rng.range(-0.3, 0.3) : turned !== undefined ? st.rot + turned : rng.range(0, Math.PI * 2);
+        const turn = kind === 'concrete_road_barrier' && turned === undefined ? st.rot + Math.atan2(right, 9) * 0.6 : kind === 'covered_car' ? st.rot + rng.range(-0.3, 0.3) : turned !== undefined ? st.rot + turned : rng.range(0, Math.PI * 2);
         const it: Instance = { kind, x, y: heightAt(this.world.heights, x, z) + (kind === 'old_tyre' ? 0.08 : 0), z, rot: turn, scale: 1 };
         this.world.props.push(it);
         if (box) this.standContainer(it);
@@ -1703,7 +1710,7 @@ export class Buildings {
     const outside: { F: THREE.Matrix4; a: number; b: number; front: boolean }[] = [];
     const panes: { F: THREE.Matrix4; a: number; b: number; bottom: number; top: number; L: number }[] = [];
     /** @param under how high a wall between two rooms goes, when a floor is laid over it (the outside walls go on up past the floor's edge) */
-    const wooden = /^(planks|boards_)/.test(bp.ext), faces: RoomFace[] = [], floors: { y: number; h: number; rooms: Rooms }[] = [];
+    const wooden = /^(planks|boards_)/.test(bp.ext), faces: RoomFace[] = [], floors: { y: number; h: number; rooms: Rooms }[] = [], storeys: { y: number; h: number; stood: Furn[] }[] = [];
     const dadoOf = bp.dress?.dado;
     /** a big plain building's rooms are done as a public place's are, a church's as they were drawn */
     const roomy = ours && !/^(cathedral|chapel|belfry)/.test(plot.type);
@@ -1712,6 +1719,7 @@ export class Buildings {
       const rooms = ours ? new Rooms(hw, hd, walls) : null, level = floors.length;
       if (rooms) floors.push({ y: y0, h: under, rooms });
       const looks = new Map<number, RoomLook>(), stood = walls === bp.walls ? bp.furniture : ([bp.upper, ...(bp.levels ?? [])].find((q) => q?.walls === walls)?.furniture ?? []);
+      if (ours) storeys.push({ y: y0, h: under, stood });
       const lookOf = (room: number): RoomLook => {
         let look = looks.get(room);
         if (!look) {
@@ -1773,9 +1781,10 @@ export class Buildings {
           const open = o.join || o.kind === 'grille' ? 0 : o.kind === 'door' ? 0.16 : o.boards ? 0.25 : 1, m = (o.a + o.b) / 2;
           if (!open) continue;
           const ix = dir.y, iz = -dir.x, px = a.x + dir.x * m, pz = a.y + dir.y * m, room = rooms?.list[rooms.at(px + ix * (T / 2 + 0.35), pz + iz * (T / 2 + 0.35))];
+          const rect = room ? rooms!.box(room) : [-hw, -hd, hw, hd];
           lit.windows.push({
             x: px, y: y0 + (o.bottom + o.top) / 2, z: pz, way: Math.abs(ix) > 0.5 ? (ix > 0 ? 0 : 1) : iz > 0 ? 2 : 3, area: (o.b - o.a) * (o.top - o.bottom) * open,
-            x0: room ? room.x0 : -hw, z0: room ? room.z0 : -hd, x1: room ? room.x0 + room.w : hw, z1: room ? room.z0 + room.d : hd, y0, y1: y0 + under,
+            x0: rect[0], z0: rect[1], x1: rect[2], z1: rect[3], y0, y1: y0 + under,
           });
         }
         const cov = (wd.covered ?? []).map(([p, q]): [number, number] => [Math.min(axisCoord(p), axisCoord(q)), Math.max(axisCoord(p), axisCoord(q))]);
@@ -2347,6 +2356,8 @@ export class Buildings {
       const fine = homely || !!bp.dress || (ours && /^(clinic|store|police|guardpost|barracks|works_office|flats|zavod_flats)$/.test(plot.type));
       insides(job, faces, fine ? FR : 'trim', !fine ? null : wooden ? FR : 'ceiling', floors.filter((q) => !bp.deck || q.y < roofY - 0.1), homely && wooden);
       greatRooms(job, faces, floors, (bp.wells ?? []).map((q) => [q.x0, q.x1]));
+      flues(job, storeys);
+      litter(job, faces, [...(bp.wells ?? []).map((q) => ({ x0: q.x0, x1: q.x1, z0: Math.min(q.land, q.far), z1: Math.max(q.land, q.far) })), ...(bp.stairs ? [{ x0: bp.stairs.x0, x1: bp.stairs.x1, z0: Math.min(bp.stairs.top, bp.stairs.foot), z1: Math.max(bp.stairs.top, bp.stairs.foot) }] : [])], wooden, !fine);
       const beams = homely && wooden ? Math.max(2, Math.round((w - 0.4) / 1.25)) : 0;
       hang(job, sides, bp.levels ? [] : floors.map((q) => ({ y: q.y, h: q.h, list: q.rooms.list, beams })), (kind, x, y, z, rot, scale, far) => {
         at.set(x, y, z).applyMatrix4(B);
@@ -3218,6 +3229,13 @@ export class Buildings {
     if (m) return m;
     if (key === 'glass') {
       m = new THREE.MeshStandardMaterial({ color: 0x1d2622, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.32, depthWrite: false, envMapIntensity: 1.6 });
+    } else if (key === 'floor_litter') {
+      m = new THREE.MeshStandardMaterial({ color: 0xe8dcc6, map: assets.texture('assets/tex/litter.webp', { srgb: true, repeat: true, whenDrawn: true }), roughness: 0.95, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const mine = m as THREE.MeshStandardMaterial;
+      m.onBeforeRender = () => {
+        assets.want(mine.map);
+        delete (mine as { onBeforeRender?: unknown }).onBeforeRender;
+      };
     } else {
       const def = MATS[key];
       // (its pictures when it is first drawn with, or once the menu is up, but for what the menu shows, which comes down

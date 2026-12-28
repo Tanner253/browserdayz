@@ -20,6 +20,8 @@ import { TOWER_ROOM, towerCuts, wallCuts, type TowerPlace } from './pokrov-tower
 import { TOWN_PARTS, partBuildings, partGround, partPosts, partThings, partWalks } from './town-parts';
 import { OUTPOSTS, isOutpost, outpostBuildings, outpostGround, outpostThings } from './outposts';
 import { VALLEY } from './valley';
+import { CAMPS } from './camps';
+import { DOLINA_TREES, DOLINA_YARDS } from './dolina';
 import { RUDNIK_TOWNS, isRudnik, rudnikBuildings, rudnikGround } from './rudnogorsk';
 import { rudnikThings } from './rudnogorsk-things';
 import { PRIOZERNY } from './priozerny-ground';
@@ -120,8 +122,8 @@ export interface PlacedTown { town: Town; padY: number }
 /** the buildings of a town by its name */
 export function townBuildings(t: Town): TownSpot[] {
   if (isRudnik(t)) return rudnikBuildings(t);
-  if (t.part) return partBuildings(t);
   if (isOutpost(t)) return outpostBuildings(t);
+  if (t.part) return partBuildings(t);
   if (t.name === PRIOZERNY.name) return cityBuildings();
   return t.name === POKROV.name ? pokrovBuildings() : t.name === LIPKI.name ? lipkiBuildings() : t.name === ZAVOD.name ? zavodBuildings() : t.name === OZERKI.name ? ozerkiBuildings() : t.name === MOKROYE.name ? mokroyeBuildings() : t.name === ZASTAVA.name ? zastavaBuildings() : desertBuildings(t);
 }
@@ -129,13 +131,13 @@ export function townBuildings(t: Town): TownSpot[] {
 /** what lies about a town (containers, crates, drums), in its frame */
 /** the trees a town has planted in it (only Pokrov's court has any): kind, where in its frame, how big */
 export function townTrees(t: Town): [string, number, number, number][] {
-  return t.name === POKROV.name ? POKROV_TREES : t.name === PRIOZERNY.name ? CITY_TREES : [];
+  return t.name === POKROV.name ? POKROV_TREES : t.name === PRIOZERNY.name ? CITY_TREES : t.name === DOLINA_YARDS.name ? DOLINA_TREES : [];
 }
 
 export function townThings(t: Town): TownThing[] {
   if (isRudnik(t)) return rudnikThings(t);
-  if (t.part) return partThings(t);
   if (isOutpost(t)) return outpostThings(t);
+  if (t.part) return partThings(t);
   if (t.name === PRIOZERNY.name) return cityThings();
   return t.name === ZAVOD.name ? zavodThings() : t.name === LIPKI.name ? lipkiThings() : t.name === POKROV.name ? pokrovThings() : t.name === OZERKI.name ? ozerkiThings() : t.name === MOKROYE.name ? mokroyeThings() : t.name === ZASTAVA.name ? zastavaThings() : desertThings(t);
 }
@@ -163,8 +165,8 @@ export interface TownGround {
 }
 export function townGround(t: Town): TownGround {
   if (isRudnik(t)) return rudnikGround(t);
-  if (t.part) return partGround(t);
   if (isOutpost(t)) return outpostGround(t) ?? { yards: [], lanes: [] };
+  if (t.part) return partGround(t);
   if (t.name === PRIOZERNY.name) return CITY_GROUND;
   return t.name === ZAVOD.name ? ZAVOD_GROUND : t.name === LIPKI.name ? LIPKI_GROUND : t.name === POKROV.name ? POKROV_GROUND : t.name === OZERKI.name ? OZERKI_GROUND : t.name === MOKROYE.name ? MOKROYE_GROUND : t.name === ZASTAVA.name ? ZASTAVA_GROUND : desertGround(t) ?? { yards: [], lanes: [] };
 }
@@ -236,15 +238,15 @@ export function placedSlabs(t: Town): SlabRun[] {
 // (and the desert's three on its roads, 2026-10-18: src/sim/desert.ts. First: they are the map's own steps, and the
 // map's own places come before every place apart in the list of places, see test/loot.test.ts)
 // (the towns' parts last of all, 2026-10-23: nothing laid before them is renumbered for them)
-export const TOWNS: Town[] = [...DESERT_TOWNS, POKROV, LIPKI, ZAVOD, OZERKI, MOKROYE, ZASTAVA, ...TOWN_PARTS, ...DESERT_LATER, ...OUTPOSTS, PRIOZERNY, ...RUDNIK_TOWNS, ...VALLEY];
+export const TOWNS: Town[] = [...DESERT_TOWNS, POKROV, LIPKI, ZAVOD, OZERKI, MOKROYE, ZASTAVA, ...TOWN_PARTS, ...DESERT_LATER, ...OUTPOSTS, PRIOZERNY, ...RUDNIK_TOWNS, ...VALLEY, ...CAMPS];
 /** the towns laid after everything else of the map, their places for things after every other place (Buildings.laterLoot) */
-export const LATER_TOWNS: Town[] = [...TOWN_PARTS, ...DESERT_LATER, ...OUTPOSTS, PRIOZERNY, ...RUDNIK_TOWNS, ...VALLEY];
+export const LATER_TOWNS: Town[] = [...TOWN_PARTS, ...DESERT_LATER, ...OUTPOSTS, PRIOZERNY, ...RUDNIK_TOWNS, ...VALLEY, ...CAMPS];
 /**
  * And the towns laid after those (2026-12-28: the city on the lake, and the mining town): what a restart gives back it gives back by
  * number (scripts/numbering.ts), and since the later towns there are the mine's places, the deep bunker's and the
  * doors put in since. So what these towns' plots make goes after all of that. The next town added goes at this list's end.
  */
-export const NEWEST_TOWNS: Town[] = [PRIOZERNY, ...RUDNIK_TOWNS, ...VALLEY];
+export const NEWEST_TOWNS: Town[] = [PRIOZERNY, ...RUDNIK_TOWNS, ...VALLEY, ...CAMPS];
 export const isLater = (t: Town) => LATER_TOWNS.some((l) => l.name === t.name);
 
 /** a town's kit pieces that are not walkways: the stilts under Mokroye's house on stilts (on the pad at y) */

@@ -309,22 +309,19 @@ export const countryMethods = {
   },
 
   /**
-   * The army's camp: up the lane between its four tents toward the watchtower at the end of it, with one of them
-   * walking the lane ahead of the lens and one coming back down it from the tower.
+   * The army's camp: in along its track past the gate, one of them walking ahead of the lens to the fire and one
+   * crossing before the tents (where each lies: src/sim/camps.ts).
    */
   camp(this: MenuScenes): Vignette | null {
     const site = this.h.world.sites.find((s) => s.kind === 'tents');
     if (!site) return null;
-    // (the site's own "forward" is the way the lane runs, to the tower: see LAYOUT in src/world/worldgen.ts)
-    const f = V(Math.sin(site.rot), 0, Math.cos(site.rot)), r = V(Math.cos(site.rot), 0, -Math.sin(site.rot));
-    const P = (right: number, fwd: number, high = 0) => this.on(site.x + r.x * right + f.x * fwd, site.z + r.z * right + f.z * fwd).add(_c.set(0, high, 0));
-    const tents = this.h.world.buildings.filter((q) => q.type === 'tent' && Math.hypot(q.x - site.x, q.z - site.z) < 30).length;
-    const ways: [Extra, THREE.Vector3, THREE.Vector3][] = [[this.men[1], P(1.0, -9), P(1.0, 15)], [this.men[3], P(-1.3, 20), P(-1.3, -4)]];
-    const eyes = [P(-0.7, -23, 1.7), P(-0.7, -15.5, 1.7)], tower = P(0, 25, 4.6);
-    if (tents < 4 || ways.some(([, a, b]) => !this.room(a) || !this.way([a, b], 1.2)) || !this.way(eyes) || !this.clear(eyes[1], P(0, 14, 1.7))) return this.no('camp', 'the lane between the tents is not open');
+    const P = (x: number, z: number, high = 0) => this.on(x, z).add(_c.set(0, high, 0));
+    const ways: [Extra, THREE.Vector3, THREE.Vector3][] = [[this.men[1], P(-237, -19), P(-240.2, -2)], [this.men[3], P(-231.4, 2.5), P(-232.6, -12)]];
+    const eyes = [P(-236.2, -34.5, 1.8), P(-236.9, -27.8, 1.75)], tower = P(-240.5, 12, 2.2);
+    if (ways.some(([, a, b]) => !this.room(a) || !this.way([a, b], 1.2)) || !this.way(eyes) || !this.clear(eyes[1], P(-240, 4, 1.7))) return this.no('camp', 'the way in to the tents is not open');
     const seconds = 8.5;
     return {
-      caption: 'The Army Camp · four tents and a watchtower',
+      caption: 'The Army Camp · past the gate',
       seconds,
       setup: () => {
         for (const [m, a, b] of ways) {
