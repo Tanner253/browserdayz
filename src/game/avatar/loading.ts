@@ -108,8 +108,8 @@ export const loadingMethods = {
     const L = grips.left, R = grips.right;
     if (!L || !R || !this.armL) return null;
     const begin = ss(t, 0, 0.22) * live;
-    // (a pair: neither hand has the other free for it; both are brought down and in, and back up)
-    if (grips.pair) return { left: L, right: R, up: -1.1 * begin * (1 - ss(t, dur - 0.35, dur)), look: begin * (1 - ss(t, dur - 0.4, dur - 0.1)), carried: null };
+    // (a pair: neither hand has the other free for it; both are brought down to the belt, up and down on it again, and back up)
+    if (grips.pair) return { left: L, right: R, up: -1.1 * begin * (1 - ss(t, dur - 0.35, dur)) * (1 - 0.4 * Math.sin((Math.PI * 2 * t) / dur) ** 2), look: begin * (1 - ss(t, dur - 0.4, dur - 0.1)), carried: null };
     // the belt: a pouch at the front of the left hip (lying, the chest, by the shoulder)
     const hips = this.joints.pelvis!.getWorldPosition(new THREE.Vector3()), aim = _q.setFromAxisAngle(UP, this.yaw), low = this.proneT;
     const pouch = new THREE.Vector3(-0.2, 0.05, -0.16).applyQuaternion(aim).add(hips);
