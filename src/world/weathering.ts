@@ -268,7 +268,7 @@ const WALL = /* glsl */ `
         float crack = (1.0 - smoothstep(0.4 * thin, thin, line)) * smoothstep(0.50, 0.60, wide.r) * (0.0035 / thin);
         c *= 1.0 - 0.46 * crack;
         float flake = smoothstep(0.685, 0.70, small.r + 0.10 * (fleck - 0.5)) * smoothstep(0.42, 0.58, wide.g);
-        c = mix(c, c * vec3(0.72, 0.69, 0.64), 0.75 * flake);
+        c = mix(c, c * vec3(0.72, 0.69, 0.64), 0.5 * flake);
         c *= 0.95 + 0.10 * wide.g;
         vec2 cell = atM / 4.3, no = floor(cell);
         float lot = wearDie(no.x + 3.0, no.y + 11.0);

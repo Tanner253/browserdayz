@@ -5,7 +5,7 @@
 // (DoorBatch in buildings.ts): the panels, the plate and the chipped paint are worked out where the leaf is lit.
 
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { ShaderPatch } from './atmosphere';
 
 export const BOARDS = 0, PANELLED = 1, FLUSH = 2;
@@ -21,7 +21,7 @@ export function leafOf(type: string, homely: boolean, wooden: boolean, inner: bo
 
 const HOME = [0xd9d5c6, 0xd9d5c6, 0xcfc8b2, 0x9fb0b0, 0xa3ad92, 0x9a7a55].map((c) => new THREE.Color(c));
 const PUBLIC = [0xd3d5cf, 0xc3c8c2, 0xa9b3ab, 0x8f9a98, 0x8c8473].map((c) => new THREE.Color(c));
-const METALS = [0xb4b0a6, 0xb4b0a6, 0xa58a52].map((c) => new THREE.Color(c));
+const METALS = [0xb4b0a6, 0xb4b0a6, 0x94825c].map((c) => new THREE.Color(c));
 
 /** a leaf's line of the list: its paint, and in the last which leaf it is and a number of its own under one */
 export function leafLine(kind: number, seed: number, into: Float32Array, at: number) {
@@ -95,7 +95,8 @@ float leafNoise(vec2 p) {
 }
 /** how a moulding runs at d metres in from the edge of a panel: down into its groove, along it, and up onto the field */
 float leafMould(float d) { return -1.15 * step(0.0, d) * (1.0 - smoothstep(0.009, 0.013, d)) + 0.5 * smoothstep(0.027, 0.031, d) * (1.0 - smoothstep(0.05, 0.056, d)); }`)
-    .replace('#include <map_fragment>', `#include <map_fragment>
+    // (after the colour and not the map: the walls' own weather reads the map over again behind it)
+    .replace('#include <color_fragment>', `#include <color_fragment>
 float leafKind = floor(vLeafIs.w), leafSeed = fract(vLeafIs.w), leafRough = -1.0, leafMetal = 0.0;
 vec2 leafSlope = vec2(0.0);
 float leafPx = max(length(dFdx(vLeafAt.xy)), length(dFdy(vLeafAt.xy)));
@@ -158,9 +159,13 @@ if (leafKind > 0.5) {
 }`)
     .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
 if (leafRough >= 0.0) { roughnessFactor = leafRough; metalnessFactor = leafMetal; }`)
-    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+    // (after the walls' weather, whose own relief is the boards'; and the shade the boards' picture has in its joints left out)
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 if (leafKind > 0.5) {
   vec3 leafX = normalize(vLeafX), leafY = cross(nonPerturbedNormal, leafX) * (vLeafAt.w < 0.0 ? -1.0 : 1.0);
   normal = normalize(nonPerturbedNormal - leafSlope.x * leafX - leafSlope.y * leafY);
-}`);
+}`)
+    .replace('#include <aomap_fragment>', `ReflectedLight leafLit = reflectedLight;
+#include <aomap_fragment>
+if (leafKind > 0.5) reflectedLight = leafLit;`);
 };

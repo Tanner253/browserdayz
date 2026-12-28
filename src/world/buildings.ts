@@ -1604,7 +1604,7 @@ export class Buildings {
     }
     /** a church's: boards to look at, and what it was to a shot */
     const boarded: typeof addBox = (key, x0, x1, y0, y1, z0, z1, frame) => {
-      addBox('planks_brown', x0, x1, y0, y1, z0, z1, frame, false);
+      addBox('planks', x0, x1, y0, y1, z0, z1, frame, false);
       this.collider((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2, frame.clone().multiply(new THREE.Matrix4().makeTranslation((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)), surf(key));
     };
     // (The ceiling under a pitched roof: it stops a body. It was a picture of a ceiling and nothing else, and a jump in

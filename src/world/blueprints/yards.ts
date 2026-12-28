@@ -7,7 +7,7 @@ const BARN: Fitting[] = [-1, 1].flatMap((s): Fitting[] => {
   const x = s * 2.9, z = s < 0 ? 0.35 : 2.4, a = Math.min(s * 2.99, s * 5.9), b = Math.max(s * 2.99, s * 5.9);
   return [
     ...[z - 3.1, z].map((q): Fitting => ({ key: 'planks_brown', x0: x - 0.09, x1: x + 0.09, y0: 0, y1: 3.4, z0: q - 0.09, z1: q + 0.09 })),
-    { key: 'planks_brown', x0: x - 0.08, x1: x + 0.08, y0: 3.4, y1: 3.6, z0: -3.9, z1: 3.9 },
+    { key: 'planks_brown', x0: x - 0.08, x1: x + 0.08, y0: 3.4, y1: 3.6, z0: -3.86, z1: 3.86 },
     { key: 'planks', x0: a, x1: b, y0: 0.12, y1: 1.22, z0: z - 0.03, z1: z + 0.03 },
     { key: 'planks_brown', x0: a, x1: b, y0: 1.22, y1: 1.3, z0: z - 0.05, z1: z + 0.05 },
   ];

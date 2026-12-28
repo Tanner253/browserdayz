@@ -1,6 +1,6 @@
 // Faces of the buildings that lie in one plane, one over the other, both looking the same way, in two paints: which of
 // them is in front changes from frame to frame, and the wall flickers as somebody walks by. Counted from the shapes, so
-// no picture and no graphics card is needed. Run in the page:
+// no picture and no graphics card is needed (src/dev/flicker.ts counts the same from the plan, with no browser at all). Run in the page:
 //   PLAY_NOWAIT=1 PLAY_GL=swiftshader node assets-src/_wf/me/play.mjs scripts/look/flicker.js <out dir> 640 360 "http://127.0.0.1:5173/zona?server=http://127.0.0.1:9&quick"
 const NEAR = 0.0025, LEAST = 0.02;
 for (let k = 0; k < 1800 && !(window.__game?.s?.world && window.__game.started !== undefined && window.T); k++) await new Promise((r) => setTimeout(r, 200));
@@ -34,12 +34,16 @@ function lay(m, P, I, from, count, M) {
     const l = Math.hypot(nx, ny, nz);
     if (l / 2 < LEAST / 2) continue;
     nx /= l; ny /= l; nz /= l; read++;
+    // (measured from a point close by: a thin face's own way is a hair out, and two kilometres from the map's middle that
+    // hair was a metre: half the pairs it named were faces side by side)
+    const gx = Math.round(a[p] / 24) * 24, gz = Math.round(a[p + 2] / 24) * 24, x = (a[p] + a[q] + a[r]) / 3, z = (a[p + 2] + a[q + 2] + a[r + 2]) / 3;
+    const key = `${Math.round(nx * 200)},${Math.round(ny * 200)},${Math.round(nz * 200)},${gx},${gz}`;
+    for (const o of [p, q, r]) (a[o] -= gx), (a[o + 2] -= gz);
     const d = nx * a[p] + ny * a[p + 1] + nz * a[p + 2], w = Math.abs(ny) > 0.7 ? 1 : 0;
     const e1 = w ? [1, 0, 0] : [-nz / Math.hypot(nx, nz), 0, nx / Math.hypot(nx, nz)], e2 = [ny * e1[2] - nz * e1[1], nz * e1[0] - nx * e1[2], nx * e1[1] - ny * e1[0]];
     const flat = [p, q, r].map((o) => [a[o] * e1[0] + a[o + 1] * e1[1] + a[o + 2] * e1[2], a[o] * e2[0] + a[o + 1] * e2[1] + a[o + 2] * e2[2]]);
-    const key = `${Math.round(nx * 200)},${Math.round(ny * 200)},${Math.round(nz * 200)},${Math.round(a[p] / 24)},${Math.round(a[p + 2] / 24)}`;
     let list = planes.get(key); if (!list) planes.set(key, (list = []));
-    list.push({ d, flat, paint: m.name.replace(/^building( parts)?:/, ''), x: (a[p] + a[q] + a[r]) / 3, y: (a[p + 1] + a[q + 1] + a[r + 1]) / 3, z: (a[p + 2] + a[q + 2] + a[r + 2]) / 3, lo: [Math.min(...flat.map((f) => f[0])), Math.min(...flat.map((f) => f[1]))], hi: [Math.max(...flat.map((f) => f[0])), Math.max(...flat.map((f) => f[1]))] });
+    list.push({ d, flat, paint: m.name.replace(/^building( parts)?:/, ''), x, y: (a[p + 1] + a[q + 1] + a[r + 1]) / 3, z, lo: [Math.min(...flat.map((f) => f[0])), Math.min(...flat.map((f) => f[1]))], hi: [Math.max(...flat.map((f) => f[0])), Math.max(...flat.map((f) => f[1]))] });
   }
 }
 /** how much of one triangle lies over another, m² */
