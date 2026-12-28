@@ -24,7 +24,7 @@ import { MuzzleFlash, MuzzleGas, muzzleArt } from './muzzle';
 import { smokeMethods } from './effects/smoke';
 import { stainsMethods } from './effects/stains';
 
-const MAX_P = 600;
+const MAX_P = 600, _brake = new THREE.Vector3();
 export const MAX_DECALS = 160;
 export const MAX_BLOOD = 220;
 /** blood is on the ground and the walls this many seconds, and fades out over the last FADE of them (the owner,
@@ -465,8 +465,9 @@ export class Effects {
 
   /** @param flame the flame is drawn here too, this long (somebody else's shot: the player's own gun carries its own) */
   /** @param smoke how much smoke, of what a shot seen from outside gives (1): the one firing is given a good deal less (see tryFire) */
+  /** @param burns how long the flame is, whoever draws it: the light it throws goes by it; `braked`, its gas goes out to both sides too */
   /** @param dark how little other light there is where it goes off (1 at night or down a bunker, 0 in the open at noon, when a shot lights nothing) */
-  muzzle(worldPos: THREE.Vector3, dir: THREE.Vector3, big: boolean, suppressed = false, flame = 0, smoke = 1, dark = 1 - 0.8 * this.atmo.daylight.value) {
+  muzzle(worldPos: THREE.Vector3, dir: THREE.Vector3, big: boolean, suppressed = false, flame = 0, smoke = 1, dark = 1 - 0.8 * this.atmo.daylight.value, burns = flame, braked = false) {
     if (!suppressed && flame > 0) {
       const f = this.flames[this.flame++ % this.flames.length];
       if (!f) return;
@@ -480,7 +481,7 @@ export class Effects {
     // (Set back from the muzzle, and weaker, since the lamps came on again, 2026-12-27: hung at the barrel's end it was
     // half a metre from whoever had walked up to it, and burned them white from the waist up. A wall three metres off
     // has a little over half the light it had.)
-    const strong = big ? 34 : 20;
+    const strong = THREE.MathUtils.clamp(12 + burns * 46, 18, 48);
     if (!suppressed && this.blasts.glow.strength < strong) {
       this.flashLight.position.copy(worldPos).addScaledVector(dir, -0.4);
       this.flashLight.color.set(0xffc27a);
@@ -491,6 +492,11 @@ export class Effects {
     }
     // (its smoke: a jet that is gone in an eighth of a second, and two or three thin parcels the wind has: muzzle.ts)
     this.gas.puff(worldPos, dir, big ? 0.4 : 0.24, Math.min(1, smoke));
+    if (!braked || suppressed) return;
+    for (const s of [1, -1]) {
+      _brake.set(-dir.z * s, 0.1, dir.x * s).normalize().addScaledVector(dir, -0.35);
+      this.gas.puff(worldPos, _brake, 0.36, Math.min(1, smoke * 0.8));
+    }
   }
 
   update(dt: number) {

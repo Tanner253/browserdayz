@@ -18,7 +18,7 @@ import { type PlayerInventory } from '../sim/inventory';
 import type { Atmosphere } from '../world/atmosphere';
 import type { Player } from './player';
 import type { Effects } from './effects';
-import { MuzzleFlash, muzzleArt } from './muzzle';
+import { BRAKED, flameOf, MuzzleFlash, muzzleArt } from './muzzle';
 import type { Crowns } from './crowns';
 import type { Trace } from './tracers';
 import { WeaponRig, gunInWorld, gunStuff } from './rig';
@@ -1507,9 +1507,6 @@ function frontOf(obj: THREE.Object3D, within = 0.01): THREE.Vector3 | null {
   }
   return ring.getCenter(new THREE.Vector3()).setZ(z0);
 }
-
-/** how long the flame at the muzzle is, metres */
-const FLAME: Record<GunKind, number> = { pistol: 0.25, rifle: 0.58, auto: 0.43 };
 
 /** A pack gun standing in the hands: how much of the pack's own idle sway a full breath uses (see Breath). */
 const IDLE = { part: 0.22 };
@@ -3717,7 +3714,7 @@ export class Weapons {
     this.kickRot.v.y += (Math.random() - 0.5) * (big ? 6 : 4) * own;
     if (!side) this.climb.fire(item.id, big);
     if (!suppressed) {
-      flash.fire(FLAME[kind]);
+      flash.fire(flameOf(item.id, kind));
     }
     // The smoke of one's own shot: a breath of it, thrown well ahead and gone in under a second. (It was what a
     // shot seen from across a field gives, five puffs that hang two seconds: held open, a rifle stood a bank of
@@ -3726,7 +3723,7 @@ export class Weapons {
     // string held open gives a puff to every other shot after its first two. It comes from the end of the can.
     const ahead = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
     const thin = gun?.auto && this.burst > 2 && this.burst % 2 === 0 ? 0 : (suppressed ? 0.3 : kind === 'pistol' ? 0.45 : 0.8) * (gun?.auto ? 0.4 : 1) * THREE.MathUtils.lerp(1, 0.5, this.adsT);
-    this.fx.muzzle(suppressed ? muzzleWorld.addScaledVector(ahead, kind === 'pistol' ? 0.13 : 0.19) : muzzleWorld, ahead, big || kind === 'auto', suppressed, 0, thin, 1 - this.sunVis * Math.min(1, this.atmo.sunNow / 3.4));
+    this.fx.muzzle(suppressed ? muzzleWorld.addScaledVector(ahead, kind === 'pistol' ? 0.13 : 0.19) : muzzleWorld, ahead, big || kind === 'auto', suppressed, 0, thin, 1 - this.sunVis * Math.min(1, this.atmo.sunNow / 3.4), flameOf(item.id, kind), BRAKED.has(item.id));
     audio.gunshot(kind === 'auto' ? 'rifle' : kind, undefined, 0, kind === 'auto', suppressed, VOICE[item.id], VOICE[item.id]?.subsonic ? 0 : crackOf(v0));
 
     // (a pair: the hand that fired takes the shot by itself, at the pace of one gun of the two)
@@ -4450,7 +4447,7 @@ export class Weapons {
     // seen, a rifle's length out from the eye and a little under it.
     const seen = from && from.pos.distanceTo(origin) < 2.5 ? from : null;
     const at = seen ? seen.pos : origin.clone().addScaledVector(out, kind === 'pistol' ? 0.6 : 1).add(new THREE.Vector3(0, kind === 'pistol' ? 0 : -0.05, 0));
-    this.fx.muzzle(at, seen ? seen.dir : out, kind !== 'pistol', suppressed, FLAME[kind]);
+    this.fx.muzzle(at, seen ? seen.dir : out, kind !== 'pistol', suppressed, flameOf(weaponId, kind), 1, undefined, undefined, BRAKED.has(weaponId));
     // (heard as far as that gun carries, and fading out steeply past it: see src/sim/heard.ts)
     const heard = shotHeard(weaponId, suppressed);
     if (d < heard[1]) audio.gunshot(kind === 'auto' ? 'rifle' : kind, origin, d, false, suppressed, VOICE[weaponId], VOICE[weaponId]?.subsonic ? 0 : crackOf(v0), heardShare(heard, d));
