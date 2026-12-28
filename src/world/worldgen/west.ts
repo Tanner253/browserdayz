@@ -896,7 +896,7 @@ function roadLamps(p: Float32Array, from: 'start' | 'end', run: number, width: n
     const ux = (bx - ax) / len, uz = (bz - az) / len;
     for (; next <= walked + len && next <= run; next += 30) {
       const k = next - walked, x = ax + ux * k - uz * side * (width / 2 + 1.6), z = az + uz * k + ux * side * (width / 2 + 1.6);
-      if (!skip(x, z)) out.push({ kind: 'street_lamp_01', x, z, rot: Math.atan2(ux, uz) + (side > 0 ? -Math.PI / 2 : Math.PI / 2), scale: 1 });
+      if (!skip(x, z)) out.push({ kind: 'lamp_pole', x, z, rot: Math.atan2(ux, uz) + (side > 0 ? -Math.PI / 2 : Math.PI / 2), scale: 1 });
       side = -side;
     }
     walked += len;

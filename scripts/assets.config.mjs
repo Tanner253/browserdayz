@@ -970,6 +970,12 @@ export const LOCAL_MODELS = {
   // (fishing, 2026-12-27: src/sim/fishing.ts. The found rod is `fishing_rod`, above; the made one a Poly Haven scan of a
   // branch, cut out of its set by scripts/stick-rod.mjs, and gear as that is, for the same reason. Poly Haven has no fish,
   // worm or float.)
+  // (the street lamp, 2026-12-27: a wooden power pole and a factory lamp, put together by scripts/lamp-pole.mjs)
+  lamp_pole: {
+    dir: '../incoming/poles', file: 'lamp_pole.glb', scale: 1, pivot: /^lamp_pole$/, tex: 2048, budget: 5200, tags: ['prop'],
+    changes: 'Parts of the two sets put together on one sheet of pictures (scripts/lamp-pole.mjs), the lamp without its chain; brought down to about 5,000 triangles; textures re-encoded as WebP; geometry compressed.',
+    credit: { name: 'Modular Electricity Poles; Hanging Industrial Lamp', author: 'Poly Haven', url: 'https://polyhaven.com/a/modular_electricity_poles', line: '"Modular Electricity Poles" (https://polyhaven.com/a/modular_electricity_poles) and "Hanging Industrial Lamp" (https://polyhaven.com/a/hanging_industrial_lamp) by Poly Haven: CC0' },
+  },
   stick_rod: {
     dir: '../incoming/higgsfield/fishing', file: 'stick_rod_sized.glb', size: 1.75, tex: 1024, tags: ['gear'],
     changes: 'One branch of the set, stood thick end down and scaled to 1.75 m (scripts/stick-rod.mjs); textures re-encoded as WebP; geometry compressed.',
