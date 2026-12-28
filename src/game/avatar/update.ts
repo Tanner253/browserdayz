@@ -683,7 +683,7 @@ export const updateMethods = {
             const live = left(ges);
             const work = grips.work;
             obj.updateWorldMatrix(true, false);
-            const load = ges.kind === 'reload' && !work?.tube ? this.loading(ges.t, ges.dur, live, obj, grips, held.works, held.kind) : null;
+            const load = ges.kind === 'reload' ? this.loading(ges.t, ges.dur, live, obj, grips, held.works, held.kind) : null;
             if (load) {
               // brought up in front of the chest with its muzzle lifted, rolled over to the hand that feeds it, and looked down at
               gripL = load.left;
@@ -710,26 +710,6 @@ export const updateMethods = {
               held.works.moved = true;
               for (const s of held.works.bolts) s.o.position.copy(s.p).add(_v1.set(-0.08 * back * live, 0, 0));
               obj.quaternion.multiply(_q1.setFromAxisAngle(_X, 0.2 * off));
-            } else if (long && ges.kind === 'reload' && gripL && work?.feed) {
-              // The forward hand leaves the fore-end to feed the gun, and the gun is rolled over to it.
-              const t = ges.t, end = ges.dur;
-              let at: number;
-              if (work.tube) {
-                // a shell at a time into the tube: the hand in under the port as each goes home, and away for the next
-                at = THREE.MathUtils.smoothstep(t, 0.08, 0.5) * (1 - THREE.MathUtils.smoothstep(t, end - 0.5, end - 0.08));
-                // (in, and away between shells only while there are shells going in: eased, at both ends of the loading)
-                const fed = THREE.MathUtils.smoothstep(t, 0.3, 0.55) * (1 - THREE.MathUtils.smoothstep(t, end - 0.67, end - 0.42));
-                const push = 1 - fed * (0.5 - 0.5 * Math.cos(((t - 0.55) / 0.48) * Math.PI * 2));
-                _w.copy(work.feed).add(_v1.set(0.035 * push - 0.03 * (1 - push), 0.02 * push - 0.075 * (1 - push), -0.035 * (1 - push)));
-              } else {
-                // a magazine: the hand to it, down and away with the old one to the belt, back up with the new, and home
-                at = sm(0.06, 0.24) * (1 - sm(0.8, 0.97));
-                const away = sm(0.28, 0.42) * (1 - sm(0.48, 0.62));
-                _w.copy(work.feed).add(_v1.set(-0.06 * away, -0.26 * away, -0.07 * away));
-              }
-              at *= live;
-              gripL = { ...gripL, pos: gripL.pos.clone().lerp(_w, at) };
-              obj.quaternion.multiply(_q1.setFromAxisAngle(_X, (work.tube ? 0.34 : 0.18) * at));
             } else if (!long && gripL) {
               // a fresh magazine: the left hand goes down to the belt for it and comes back up under the grip
               // (to the belt at its own side: 30 cm straight down from the gun is further than the arm is long, and

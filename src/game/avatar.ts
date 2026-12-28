@@ -735,6 +735,7 @@ export interface Avatar {
   update: Methods<typeof updateMethods>['update'];
   gestures: Methods<typeof gesturesMethods>['gestures'];
   loading: Methods<typeof loadingMethods>['loading'];
+  feeding: Methods<typeof loadingMethods>['feeding'];
   carry: Methods<typeof loadingMethods>['carry'];
   keptAt: Methods<typeof stowMethods>['keptAt'];
   change: Methods<typeof stowMethods>['change'];

@@ -1159,6 +1159,8 @@ const WORK_ON: Record<string, Grips['work']> = {
   benelli: { feed: new THREE.Vector3(-0.262, -0.088, -0.04), tube: true },
   // (the Mosin: its bolt handle, and the top of its action, where its rounds are pushed in one at a time)
   mosin9130: { bolt: new THREE.Vector3(-0.29, 0.03, 0.035), feed: new THREE.Vector3(-0.25, 0.065, 0), tube: true },
+  // (the six-shot launcher: the back of its cylinder, from the left)
+  m32: { feed: new THREE.Vector3(0.0, -0.02, -0.075), tube: true },
 };
 /** how far under the ears of the shotgun's front sight the top of its post is (the eye is put level with the post) */
 const IRON_DROP = 0.004;

@@ -96,6 +96,7 @@ const mix = (a: HandGrip, b: { pos: THREE.Vector3; fingers: THREE.Vector3; palm:
   curl: k > 0.5 ? b.curl : a.curl,
   bend: b.bend && { to: b.bend.to, k: b.bend.k * k },
 });
+const _F = new THREE.Vector3();
 const BACK = new THREE.Vector3(-0.3, -0.5, 0.85);
 
 export const loadingMethods = {
@@ -116,6 +117,8 @@ export const loadingMethods = {
     const inGun = gun.getWorldQuaternion(new THREE.Quaternion()).invert();
     const belt = { pos: gun.worldToLocal(pouch), fingers: new THREE.Vector3(0.25, -1, -0.35).applyQuaternion(aim).applyQuaternion(inGun), palm: new THREE.Vector3(0.5, 0, 1).applyQuaternion(aim).applyQuaternion(inGun), curl: [0.9, 0.95, 1, 1.05] as HandGrip['curl'] };
 
+    const work = grips.work;
+    if (work?.tube && work.feed) return this.feeding(t, dur, live, work.feed, L, R, works, belt);
     if (works.barrels.length && works.hinge) {
       // broken open, two shells from the belt, and shut with a snap
       const k = t / dur, open = ss(k, 0.08, 0.2) * (1 - ss(k, 0.84, 0.9)) * live, away = ss(k, 0.22, 0.36) * (1 - ss(k, 0.42, 0.54)), at = ss(k, 0.1, 0.24) * (1 - ss(k, 0.7, 0.82)) * live;
@@ -161,6 +164,31 @@ export const loadingMethods = {
       else right = mix(R, { pos: k.clone().add(_v.set(-0.075 - travel * back, 0.015, 0.045)), fingers: new THREE.Vector3(0.9, 0.05, -0.3), palm: new THREE.Vector3(0.1, -0.4, -1), curl: [1.1, 1.2, 1.3, 1.35] }, on);
     }
     return { left, right, up: ss(u, from, from + 0.14) * (1 - ss(u, 0.86, 1)) * begin, look: ss(u, out - 0.12, out) * (1 - ss(u, home, home + 0.12)) * begin, carried: inHand && !stowed ? onMag : null };
+  },
+
+  /**
+   * A gun fed a round at a time (weapons.ts: 0.55 s, 0.48 s a round, 0.5 s): the left hand down to the belt and up with a
+   * few, each pushed in as it is heard, part of the way back between them and all but down again for the next few. (It
+   * dipped a hand's breadth under the port and fetched nothing.) A bolt is drawn before it and run home after.
+   */
+  feeding(this: Avatar, t: number, dur: number, live: number, port: THREE.Vector3, L: HandGrip, R: HandGrip, works: Works, belt: Parameters<typeof mix>[1]): Loading {
+    const n = Math.max(1, Math.round((dur - 1.05) / 0.48)), end = 0.55 + (n - 1) * 0.48, over = works.bolts.length > 0, top = port.y > 0;
+    const F = (top ? _F.set(0.3, -0.55, 0.8) : Math.abs(port.z) > 0.06 ? _F.set(0.75, 0.05, 0.6) : _F.set(0.9, 0.2, 0.4)).clone().normalize();
+    const N = (top ? _F.set(0.1, -0.85, -0.5) : Math.abs(port.z) > 0.06 ? _F.set(-0.6, 0.2, 0.75) : _F.set(-0.15, 0.95, -0.3)).clone();
+    const ph = THREE.MathUtils.clamp((t - 0.55) / 0.48, 0, n - 1), round = Math.min(n - 1, Math.floor(ph)), between = 0.5 - 0.5 * Math.cos((ph - Math.floor(ph)) * Math.PI * 2);
+    const push = 1 - between, off = Math.max(1 - ss(t, 0.3, 0.55), between * (round % 3 === 2 ? 0.8 : 0.36));
+    const at = ss(t, 0.02, 0.26) * (1 - ss(t, end + 0.1, end + 0.44)) * live;
+    const feed = { ...L, pos: port.clone().addScaledVector(F, -0.105 + 0.03 * push).addScaledVector(N, -0.035), fingers: F, palm: N, curl: [0.75, 0.85, 0.95, 1] as HandGrip['curl'] };
+    const left = mix(L, { ...mix(feed, belt, off), bend: { to: BACK, k: off } }, at);
+    let right = R;
+    if (over && works.knob) {
+      works.moved = true;
+      const open = ss(t, 0.16, 0.32) * (1 - ss(t, dur - 0.36, dur - 0.2)), on = Math.max(ss(t, 0, 0.12) * (1 - ss(t, 0.34, 0.5)), ss(t, dur - 0.54, dur - 0.38) * (1 - ss(t, dur - 0.18, dur - 0.02))) * live;
+      for (const s of works.bolts) s.o.position.copy(s.p).add(_v.set(-0.08 * open * live, 0, 0));
+      right = mix(R, { pos: works.knob.clone().add(_v.set(-0.075 - 0.08 * open, 0.015, 0.045)), fingers: new THREE.Vector3(0.9, 0.05, -0.3), palm: new THREE.Vector3(0.1, -0.4, -1), curl: [1.1, 1.2, 1.3, 1.35] }, on);
+    }
+    const up = ss(t, 0, 0.3) * (1 - ss(t, dur - 0.34, dur)) * live;
+    return { left, right, up: up * (top ? 0.5 : 1), look: up, carried: null };
   },
 
   /** the magazine put where the hand that carries it has it */
