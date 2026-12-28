@@ -74,6 +74,8 @@ export interface Sky {
   gain: { value: number };
   /** the same laid flat, to be lit by: its owner lets it go once the light is made of it */
   light: THREE.WebGLRenderTarget;
+  /** how clear of cloud the sky is that way, 0 to 1 */
+  clear(x: number, y: number, z: number): number;
 }
 
 /** @param air the colour of the air by day over the gain the sky is drawn with, and of the air on the sun's side as a share of it */
@@ -137,5 +139,10 @@ void main() {
   light.texture.mapping = THREE.EquirectangularReflectionMapping;
   flat.geometry.dispose();
   flat.material.dispose();
-  return { dome, gain, light };
+  const clear = (x: number, y: number, z: number) => {
+    const i = Math.floor((Math.atan2(z, x) / (2 * Math.PI) + 0.5) * BASE_W) % BASE_W, j = Math.min(BASE_H - 1, Math.floor((Math.acos(THREE.MathUtils.clamp(y, -1, 1)) / Math.PI) * BASE_H)), o = (j * BASE_W + i) * 3;
+    const r = THREE.DataUtils.fromHalfFloat(rgb[o]), b = THREE.DataUtils.fromHalfFloat(rgb[o + 2]);
+    return THREE.MathUtils.smoothstep((b - r) / Math.max(b, 1e-4), 0.34, 0.56);
+  };
+  return { dome, gain, light, clear };
 }

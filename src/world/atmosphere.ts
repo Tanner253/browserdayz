@@ -626,7 +626,8 @@ export class Atmosphere {
       const y = 0.08 + rnd() * 0.92, a = rnd() * Math.PI * 2, r = Math.sqrt(1 - y * y);
       pos.set([Math.cos(a) * r * 1500, y * 1500, Math.sin(a) * r * 1500], i * 3);
       // most are faint; a few are bright, and a few of those are a little blue or a little yellow
-      const b = 0.25 + Math.pow(rnd(), 5) * 1.6, t = rnd();
+      // (and none before a cloud: the photograph's clouds are there at night as well)
+      const b = (0.25 + Math.pow(rnd(), 5) * 1.6) * this.dome.clear(Math.cos(a) * r, y, Math.sin(a) * r), t = rnd();
       col.set([b * (t > 0.8 ? 1 : 0.9), b * 0.92, b * (t < 0.2 ? 1.1 : 0.95)], i * 3);
     }
     const geo = new THREE.BufferGeometry();
