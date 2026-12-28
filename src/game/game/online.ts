@@ -19,7 +19,7 @@ import { bloodOf, bleedOf } from '../../sim/blood';
 import { type Avatar, GEAR_SHOWN, facepiece, DEATH_REST } from '../avatar';
 import { MOCAP_REST } from '../avatar/deeds';
 import { lookFor } from '../look';
-import { inPalm } from '../in-fist';
+import { inUse } from '../in-fist';
 import { RemotePlayer, CorpseBody } from '../remote';
 import { Stash } from '../loot';
 import { JEEP } from '../../sim/vehicles';
@@ -980,19 +980,16 @@ export const onlineMethods = {
   /**
    * What a body's hands are eating, drinking or dressing a wound with, in its right fist (Avatar.useThing; 2026-11-11, the
    * owner: "the first person as well as 3rd perosn interactions for som eitems are not looking very good, or realistic").
-   * A first aid kit is not: it is worked from, in both hands.
+   * A first aid kit is held open on the left hand, and worked from with the right.
    */
   showUsed(this: Game, body: Avatar, a: Act, w?: string) {
     if (a !== 'eat' && a !== 'drink' && a !== 'bandage') return;
     // (the glasses kept at the eyes: they are in the hands already)
     if (w && ITEMS[w]?.look && body.used?.id === w) return;
     const models = this.weapons.itemModels;
-    // (nor the splint's tape, which is for a leg: the hands at work as they were)
-    if (!w || !ITEMS[w] || w === 'splint' || !models) return body.useThing(null);
-    void models.get(w).then((tpl) => {
-      if (body.gesture?.kind !== a) return;
-      const held = inPalm(tpl.group.clone(), !!ITEMS[w].look);
-      body.useThing(held && (a !== 'bandage' || Math.max(held.size.x, held.size.z) < 0.14) ? held : null, w);
+    if (!w || !ITEMS[w] || !models) return body.useThing(null);
+    void inUse(w, a, (n) => models.get(n)).then((held) => {
+      if (body.gesture?.kind === a) body.useThing(held, w);
     }).catch(() => {});
   },
 

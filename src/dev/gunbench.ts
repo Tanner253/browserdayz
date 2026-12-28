@@ -24,7 +24,7 @@ import { Player } from '../game/player';
 import { Effects } from '../game/effects';
 import { Weapons } from '../game/weapons';
 import { Avatar, type Gesture } from '../game/avatar';
-import { inPalm } from '../game/in-fist';
+import { inUse } from '../game/in-fist';
 import { lookFor } from '../game/look';
 import { sortWorn } from '../game/survivors';
 import { ItemModels } from '../game/loot';
@@ -249,8 +249,7 @@ const B = {
     if (!b) return;
     b.act(act, dur);
     if (act !== 'eat' && act !== 'drink' && act !== 'bandage') return;
-    const held = id && ITEMS[id] && id !== 'splint' ? inPalm((await weapons.itemModels!.get(id)).group.clone(), !!ITEMS[id].look) : null;
-    b.useThing(held && (act !== 'bandage' || Math.max(held.size.x, held.size.z) < 0.14) ? held : null, id);
+    b.useThing(id && ITEMS[id] ? await inUse(id, act, (n) => weapons.itemModels!.get(n)) : null, id);
   },
   /** what it has on its back */
   sling(i: number, list: [string, string[]][]) {

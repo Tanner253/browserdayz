@@ -10,6 +10,7 @@ import { atMouth } from '../held-mouth';
 import { MOCAP_HANDS } from '../mocap-switch';
 import { LOOK_BACK, PALM_BACK } from '../in-fist';
 import { ITEMS, isBag } from '../../sim/items';
+import { KITS } from '../held-kit';
 
 /**
  * Where a thing being used goes, from the head (ahead, up, right; metres): held before the chest, its top at the lips,
@@ -20,6 +21,9 @@ const USE = { rest: [0.3, -0.42, 0.1], lips: [0.1, -0.03, 0], sip: 0.035, eyes: 
 
 /** how much of a movement of the hands is left, if it was broken off: 1 until then */
 const left = (m: { t: number; stop?: number } | null) => (m?.stop === undefined ? 1 : 1 - THREE.MathUtils.smoothstep(m.t, m.stop - CUT, m.stop));
+
+/** the right hand's round from a wound to the kit: in it (1) or at the wound (0) */
+const into = (k: number) => THREE.MathUtils.smoothstep(k, 0.05, 0.28) * (1 - THREE.MathUtils.smoothstep(k, 0.42, 0.68));
 
 export const gesturesMethods = {
   gestures(this: Avatar, dt: number, dead: boolean, using: boolean, ges: { kind: Gesture; t: number; dur: number; stop?: number } | null, mv: { kind: Move; t: number; dur: number; stop?: number } | null, pitch: number) {
@@ -72,10 +76,10 @@ export const gesturesMethods = {
         const fwd = _fwd.set(0, 0, -1).applyQuaternion(aimQ);
         _right.set(1, 0, 0).applyQuaternion(aimQ);
         const head = this.neck[this.neck.length - 1].getWorldPosition(_head);
+        const wgt = THREE.MathUtils.smoothstep(ges.t, 0, 0.3) * (1 - THREE.MathUtils.smoothstep(ges.t, ges.dur - 0.25, ges.dur)) * left(ges);
         // a point measured from the head: ahead of it, above it, to its right
         const at = (f: number, u: number, r: number) => new THREE.Vector3().copy(head).addScaledVector(fwd, f).addScaledVector(UP, u).addScaledVector(_right, r);
         const dirOf = (f: number, u: number, r: number) => new THREE.Vector3().addScaledVector(fwd, f).addScaledVector(UP, u).addScaledVector(_right, r);
-        const wgt = THREE.MathUtils.smoothstep(ges.t, 0, 0.3) * (1 - THREE.MathUtils.smoothstep(ges.t, ges.dur - 0.25, ges.dur)) * left(ges);
         // (No hand is sent further than its arm goes with a bend left in it. These places are measured from the head,
         // and crouched the head is further from the shoulders: the arms went out dead straight and stopped short.)
         const near = (to: THREE.Vector3, r: ArmRig) => {
@@ -121,6 +125,26 @@ export const gesturesMethods = {
           palmed(c, u, dirOf(1, 0, -0.3).lerp(sip ? dirOf(0.1, 0.9, -0.4) : dirOf(0.25, 0.25, -1), m));
           // (and the head goes to it: down to a bite, back as the last of it is drunk)
           for (const b of this.neck) this.turn(b, _right, ((sip ? 0.5 * Math.max(0, tip) : -0.16) * m * wgt) / this.neck.length);
+        } else if (thing && ges.kind === 'bandage' && KITS[thing.id]) {
+          // a kit open on the left hand; the right goes into it, and to the wound in the side, and back for more
+          const m = into(ges.t % 1.5 / 1.5);
+          for (const b of this.neck) this.turn(b, _right, (-0.5 * wgt) / this.neck.length);
+          this.reach(L, near(at(0.34, -0.5, -0.1), L), dirOf(1, 0.02, 0.3), dirOf(0, 1, 0), thing.curl, aimQ, wgt);
+          const c = 0.9 - 0.3 * m;
+          this.reach(R, near(at(0.2, -0.52, 0.17).lerp(at(0.35, -0.35 + thing.size.y, -0.02), m), R), dirOf(0.15, 0.05, -1).lerp(dirOf(0.55, -0.8, -0.35), m), dirOf(-1, -0.1, 0).lerp(dirOf(-0.7, -0.6, 0), m), [c, c + 0.05, c + 0.1, c + 0.15], aimQ, wgt);
+        } else if (thing?.id === 'splint' && this.legs[1]) {
+          // the tape bound round the leg, over the knee, the body bent down to it (update.ts BOW)
+          const leg = this.legs[1], hip = leg.thigh.getWorldPosition(new THREE.Vector3()), down = leg.calf.getWorldPosition(new THREE.Vector3()).sub(hip);
+          const on = hip.clone().addScaledVector(down, 0.8);
+          down.normalize();
+          // (round the front of it from the outside to the inside, and back over what is on)
+          const turn = -0.15 + 1.05 * Math.sin(ges.t * 3.6), out = dirOf(Math.cos(turn), 0, Math.sin(turn));
+          out.addScaledVector(down, -out.dot(down)).normalize();
+          const side = new THREE.Vector3().crossVectors(down, out);
+          const c = on.clone().addScaledVector(out, 0.1 + thing.size.x / 2).addScaledVector(down, 0.02 * Math.sin(ges.t * 1.1));
+          const F = side.clone(), N = out.clone().negate();
+          this.reach(R, near(c.addScaledVector(N, -0.05).addScaledVector(F, -PALM_BACK), R), F, N, thing.curl, aimQ, wgt);
+          this.reach(L, near(on.clone().addScaledVector(down, -0.11).addScaledVector(fwd, 0.1).addScaledVector(_right, -0.12), L), dirOf(0.1, -0.35, 1), dirOf(-1, -0.3, 0), [0.45, 0.5, 0.55, 0.6], aimQ, wgt);
         } else if (thing && ges.kind === 'bandage' && isBag(thing.id)) {
           // a bag held up over the shoulder to run into the left forearm held out
           forearm();

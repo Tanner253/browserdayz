@@ -85,10 +85,11 @@ export const handsMethods = {
    * mouth, a bottle tipped up, a dressing wound on); null: nothing. Shown only while the hands are eating, drinking or
    * seeing to a wound (update.ts), and the poses for those know it is there (gestures.ts).
    */
-  useThing(this: Avatar, held: (Held & { size: THREE.Vector3 }) | null, id = '') {
+  /** (`left`: a kit, on the left hand: the right works from it) */
+  useThing(this: Avatar, held: (Pick<Held, 'obj' | 'grips'> & { size: THREE.Vector3; left?: boolean }) | null, id = '') {
     this.used?.fist.removeFromParent();
     this.used = null;
-    const r = this.armR, g = held?.grips.right;
+    const r = held?.left ? this.armL : this.armR, g = held?.left ? held.grips.left : held?.grips.right;
     if (!held || !r || !g) return;
     held.obj.traverse((o) => {
       o.layers.mask = this.layerMask;

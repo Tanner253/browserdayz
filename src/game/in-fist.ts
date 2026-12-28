@@ -6,6 +6,8 @@
 // someone's hands by everyone near, flame and light; at night it's the biggest tell there is").
 
 import * as THREE from 'three';
+import { ITEMS } from '../sim/items';
+import { KITS, kitInHand } from './held-kit';
 import { glasses } from './held-mouth';
 import type { Grips } from './arms';
 import { HELD_FIT } from './held-size';
@@ -105,6 +107,16 @@ export function inPalm(model: THREE.Object3D, look = false): (Held & { size: THR
   // (the fingers square across its top's way, so the poses that turn it (gestures.ts `palmed`) turn the hand by it)
   const right = { pos: new THREE.Vector3(0.012 + thick / 2, 0, look ? LOOK_BACK : PALM_BACK), fingers: new THREE.Vector3(0, 0, -1), palm: new THREE.Vector3(-1, 0, 0), curl: [curl, curl + 0.04, curl + 0.08, curl + 0.1] as [number, number, number, number], thumb: 0.9, tuck: thick > 0.095 ? 0.2 : 0.8 };
   return { obj, grips: { right, left: null }, kind: 'melee', size };
+}
+
+/** what others see in the hands of whoever eats, drinks or sees to a wound (Avatar.useThing), or null: nothing small enough to be seen in a fist */
+export async function inUse(id: string, act: string, get: (id: string) => Promise<{ group: THREE.Object3D }>) {
+  if (KITS[id]) {
+    const [kit, ...things] = await Promise.all([id, ...KITS[id].things].map(get));
+    return kitInHand(id, kit.group.clone(), things.map((t, i) => [KITS[id].things[i], t.group.clone()]));
+  }
+  const held = inPalm((await get(id)).group.clone(), !!ITEMS[id].look);
+  return held && (act !== 'bandage' || Math.max(held.size.x, held.size.z) < 0.14) ? held : null;
 }
 
 /** where the head of a torch held up is in the world: the top of it (it stands in the fist: RAISE in src/game/avatar.ts) */

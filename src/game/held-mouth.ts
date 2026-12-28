@@ -3,6 +3,7 @@
 // about a hand's length out in front of the face, tipped at nobody, on a beat that was not the sound's (2026-12-27).
 
 import * as THREE from 'three';
+import { pieces } from './pieces';
 
 /** the first bite or gulp is heard this far into it, and one more each time so long after (frame.ts plays them) */
 export const BITE = { first: 0.55, every: 1.05, last: 0.4 };
@@ -45,44 +46,6 @@ const LIPS = { sip: new THREE.Vector3(0.004, -0.072, -0.062), bite: new THREE.Ve
 /** a pair of glasses at the eyes, in the eye's space */
 export const atEyes = (size: THREE.Vector3) => new THREE.Vector3(0, 0.012, -(size.z / 2 + 0.016));
 
-/** what of a shape is not its strap: each piece of it that hangs together, but the ones nearly as long as the whole (the strap 23 cm of 29, both barrels 15) */
-function strapless(geo: THREE.BufferGeometry, whole: number): THREE.BufferGeometry {
-  const at = geo.getAttribute('position'), idx = geo.index;
-  if (!idx) return geo;
-  const seen = new Map<string, number>(), up = new Int32Array(at.count);
-  for (let i = 0; i < at.count; i++) {
-    const key = `${Math.round(at.getX(i) * 2e4)},${Math.round(at.getY(i) * 2e4)},${Math.round(at.getZ(i) * 2e4)}`, had = seen.get(key);
-    up[i] = had ?? i;
-    if (had === undefined) seen.set(key, i);
-  }
-  const top = (i: number) => {
-    while (up[i] !== i) i = up[i] = up[up[i]];
-    return i;
-  };
-  for (let i = 0; i < idx.count; i += 3) for (const j of [1, 2]) up[top(idx.getX(i + j))] = top(idx.getX(i));
-  const box = new Map<number, THREE.Box3>(), v = new THREE.Vector3();
-  for (let i = 0; i < idx.count; i++) {
-    const n = idx.getX(i), t = top(n);
-    let b = box.get(t);
-    if (!b) box.set(t, (b = new THREE.Box3()));
-    b.expandByPoint(v.fromBufferAttribute(at, n));
-  }
-  const keep: number[] = [];
-  for (let i = 0; i < idx.count; i += 3) {
-    const s = box.get(top(idx.getX(i)))!.getSize(v);
-    if (Math.max(s.x, s.y, s.z) < whole * 0.7) keep.push(idx.getX(i), idx.getX(i + 1), idx.getX(i + 2));
-  }
-  if (!keep.length || keep.length === idx.count) return geo;
-  const out = new THREE.BufferGeometry();
-  // (its points are the ones it had; only which of them are drawn is its own)
-  for (const n of Object.keys(geo.attributes)) out.setAttribute(n, geo.getAttribute(n));
-  out.setIndex(keep);
-  const b = (out.boundingBox = new THREE.Box3());
-  for (const n of keep) b.expandByPoint(v.fromBufferAttribute(at, n));
-  out.boundingSphere = b.getBoundingSphere(new THREE.Sphere());
-  return out;
-}
-
 const BARE = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
 /** a pair of glasses as they are held: their strap round the neck and not in the hands (its loop lay out flat, as on a table), standing on their middle; and how big they are without it */
 export function glasses(model: THREE.Object3D): { obj: THREE.Group; size: THREE.Vector3 } {
@@ -93,8 +56,9 @@ export function glasses(model: THREE.Object3D): { obj: THREE.Group; size: THREE.
     let bare = BARE.get(m.geometry);
     if (!bare) {
       if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
-      const s = m.geometry.boundingBox!.getSize(new THREE.Vector3());
-      BARE.set(m.geometry, (bare = strapless(m.geometry, Math.max(s.x, s.y, s.z))));
+      const long = (b: THREE.Box3) => Math.max(...b.getSize(new THREE.Vector3()).toArray()), whole = long(m.geometry.boundingBox!);
+      // (the strap is 23 cm of the 29, and both barrels together 15)
+      BARE.set(m.geometry, (bare = pieces(m.geometry, (b) => long(b) < whole * 0.7) ?? m.geometry));
     }
     m.geometry = bare;
   });

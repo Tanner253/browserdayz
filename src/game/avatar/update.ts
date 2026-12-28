@@ -22,6 +22,8 @@ const _hangNow = new THREE.Vector3(), _hangAt = new THREE.Vector3(), _hangWant =
 const _fpN = new THREE.Vector3(), _fpP = new THREE.Vector3(), _fpF = new THREE.Vector3();
 /** how far a body standing at ease carries its neck ahead of its hips, metres (the first-person body steps back for more) */
 const FP_UPRIGHT = 0.06;
+/** how far into its bend a body stops to bind its leg, how far it sways there, and how much of the bend it takes */
+const BOW = { at: 0.4, sway: 0.012, k: 0.72 };
 /** what of a body's movements its feet are told: see feet.ts Floors */
 const _floor = { low: 0, toes: 0 };
 
@@ -413,6 +415,12 @@ export const updateMethods = {
     if (act && !dead && act.k > 0.002) {
       this.layer(act.a, act.t, act.k, act.legs);
       act.a.setEffectiveWeight(0);
+    }
+    // (a leg bound up: the body bent down to it, as it is caught bending to pick something up; the hands: gestures.ts)
+    const bow = ges?.kind === 'bandage' && this.used?.id === 'splint' && !dead ? this.deeds?.get('pickUp') : null;
+    if (bow && ges) {
+      const over = Math.min(ges.dur, ges.stop ?? Infinity), k = THREE.MathUtils.smoothstep(ges.t, 0, 0.55) * (1 - THREE.MathUtils.smoothstep(ges.t, over - 0.4, over));
+      this.layer(bow, (BOW.at + BOW.sway * Math.sin(ges.t * 2.1)) * bow.getClip().duration, BOW.k * k * (1 - this.crouchT), 1 - this.moveT);
     }
     // --- on the motion capture: what is kept up (a ladder, the water, a bedroll), the whole body; and what is done once
     // over it, the legs too while standing (a pick-up, a swing, a throw), the arms alone for a drink
