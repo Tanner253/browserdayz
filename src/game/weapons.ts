@@ -563,7 +563,7 @@ export const HOLD = {
  */
 const SWUNG = { by: new THREE.Vector3(0.35, 0.3, 0.25), turn: 0.55 };
 /** the empty hand through a throw (see Weapons.throwOut): over which part of the captured throw, how long, how much of its way and its turn */
-const THROWN_OUT = { from: 0.06, to: 0.4, time: 0.5, by: new THREE.Vector3(0.3, 0.25, 0.3), turn: 0.4 };
+const THROWN_OUT = { from: 0.06, to: 0.32, time: 0.5, by: new THREE.Vector3(0.3, 0.25, 0.32), turn: 0.4, open: [0.16, 0.2, 0.26, 0.34] as [number, number, number, number] };
 const _swungP = new THREE.Vector3(), _swungQ = new THREE.Quaternion(), _swungI = new THREE.Quaternion(), _swungE = new THREE.Euler();
 
 export const LIVE = {
@@ -4201,7 +4201,7 @@ export class Weapons {
    */
   throwOut(then?: () => void): boolean {
     const h = this.held;
-    if (!MOCAP_HANDS || !h || h.ending || h.thrown !== undefined) return false;
+    if (!h || h.ending || h.thrown !== undefined) return false;
     h.thrown = 0;
     h.then = then;
     for (const c of h.root.children) c.visible = false;
@@ -5739,13 +5739,13 @@ export class Weapons {
       pos.set(L.at[0] + Math.sin(t * 37) * s, L.at[1] + Math.sin(t * 29 + 1) * s, L.at[2] + Math.sin(t * 23 + 2) * s * 0.5);
       rot.set(L.turn[0], L.turn[1], L.turn[2] + Math.sin(t * 31) * s * 6);
       // Thrown: the empty fist on from where it let go, forward and over and down, by a share of the captured throw's
-      // way (see THROWN_OUT), and let down out of the picture as it ends.
+      // way (see THROWN_OUT), the arm falling on across the body as it does after a thing thrown hard.
       if (h.thrown !== undefined) {
-        const k = Math.min(1, h.thrown / THROWN_OUT.time), u = THREE.MathUtils.lerp(THROWN_OUT.from, THROWN_OUT.to, Math.sqrt(k));
+        const k = Math.min(1, h.thrown / THROWN_OUT.time), u = THREE.MathUtils.lerp(THROWN_OUT.from, THROWN_OUT.to, Math.sqrt(k)), on = THREE.MathUtils.smoothstep(k, 0.2, 1);
         handMove('throw', 'r', u, THROWN_OUT.from, _swungP, _swungQ);
-        pos.set(L.at[0], L.at[1] - THREE.MathUtils.smoothstep(k, 0.5, 1) * 0.35, L.at[2]).add(_swungP.multiply(THROWN_OUT.by));
+        pos.set(L.at[0] - 0.2 * on, L.at[1] - 0.42 * on * on, L.at[2] + 0.08 * on).add(_swungP.multiply(THROWN_OUT.by));
         _swungE.setFromQuaternion(_swungQ.slerp(_swungI, 1 - THROWN_OUT.turn), 'XYZ');
-        rot.set(L.turn[0] + _swungE.x, L.turn[1] + _swungE.y, L.turn[2] + _swungE.z);
+        rot.set(L.turn[0] + _swungE.x - 0.5 * on, L.turn[1] + _swungE.y + 0.35 * on, L.turn[2] + _swungE.z);
       }
     } else {
       pos.set(H.work[0], H.work[1] + sy * H.workBy[0] + Math.sin(t * 9) * 0.004, H.work[2] + sy * H.workBy[1]);
@@ -5932,6 +5932,8 @@ export class Weapons {
       const palm = new THREE.Vector3().crossVectors(up, fingers);
       right = { pos: up.clone().multiplyScalar(S.grip).addScaledVector(fingers, -S.fist[0]).addScaledVector(palm, -S.fist[1]), fingers, palm, curl: S.curl, thumb: S.thumb, tuck: S.tuck };
     }
+    // (it lets go with an open hand)
+    if (h.thrown !== undefined) right = { ...right, curl: THROWN_OUT.open, thumb: 0.1, tuck: undefined };
     this.arms.update(h.root, { right, left }, this.vmCamera.quaternion, true);
   }
 }
