@@ -25,7 +25,7 @@ import { WeaponRig, gunInWorld, gunStuff } from './rig';
 import { Breath, aimHandShadow, caseLooks, caseShape, type CaseKind, groundGlow, handShadow, shadeEachOther, wander } from './weapon-feel';
 import { GUN_LIGHT, gunLook } from './gun-look';
 import { type Curl, FPArms, type Grips, type HandGrip, mixCurl } from './arms';
-import { type Blow, blowAt, blowMet, BLOWS, DIG, digAt, forkAt, roundHandle, type Stance, stanceQuat } from './tool-swing';
+import { type Blow, blowAt, afterThrow, blowMet, BLOWS, DIG, digAt, forkAt, LET_GO, roundHandle, type Stance, stanceQuat } from './tool-swing';
 import type { Look } from './look';
 import { MAX_STAMINA } from '../net/protocol';
 import { BULLET_STEP, GRAVITY, GUNS, QUIETED, SOUND, anywhereIn, coneOf, cooled, crackOf, damageKept, elevationFor, intervalOf, kickOf, scatterOf, shotOf, zeroOf } from '../sim/gunplay';
@@ -586,8 +586,8 @@ export const HOLD = {
  * much of the right hand's way it goes (`by`, each way: across, up, back), and how much of its turn.
  */
 const SWUNG = { by: new THREE.Vector3(0.35, 0.3, 0.25), turn: 0.55 };
-/** the empty hand through a throw (see Weapons.throwOut): over which part of the captured throw, how long, how much of its way and its turn */
-const THROWN_OUT = { from: 0.06, to: 0.32, time: 0.5, by: new THREE.Vector3(0.3, 0.25, 0.32), turn: 0.4, open: [0.16, 0.2, 0.26, 0.34] as [number, number, number, number] };
+/** the hand that has let a grenade go, its fingers open */
+const OPENED: [number, number, number, number] = [0.16, 0.2, 0.26, 0.34];
 const _swungP = new THREE.Vector3(), _swungQ = new THREE.Quaternion(), _swungI = new THREE.Quaternion(), _swungE = new THREE.Euler();
 
 export const LIVE = {
@@ -4169,6 +4169,8 @@ export class Weapons {
       // (the work was over before its model came: a card that took six seconds stayed in the hand for good)
       if (asked !== this.useAsked) return;
       if (this.held) this.vmRoot.remove(this.held.root);
+      (h.root.userData.hid as THREE.Object3D[] | undefined)?.forEach((c) => (c.visible = true));
+      h.root.userData.hid = undefined;
       this.held = { root: h.root, id, kind, t: 0, age: 0, dur, size: h.size, ending: 0, wait, round: h.round, kit: h.kit, strip: h.strip };
       // (not seen until it has been put where it goes: it is made at the eye itself)
       h.root.visible = false;
@@ -4190,15 +4192,17 @@ export class Weapons {
   }
 
   /**
-   * A grenade thrown: it has left the hand, and the hand goes on through the throw as the body everybody else sees
-   * throws (the motion capture's, see held-mocap.ts), then is let down. @returns false when there was nothing to throw from
+   * A grenade thrown: it has left the hand, and the hand goes on through the throw (`afterThrow`),
+   * then is let down. @returns false when there was nothing to throw from
    */
   throwOut(then?: () => void): boolean {
     const h = this.held;
     if (!h || h.ending || h.thrown !== undefined) return false;
     h.thrown = 0;
     h.then = then;
-    for (const c of h.root.children) c.visible = false;
+    // (hidden, and shown again when the next of its kind is taken up: what is held is made once and kept)
+    const hid: THREE.Object3D[] = (h.root.userData.hid = h.root.children.filter((c) => c.visible));
+    for (const c of hid) c.visible = false;
     return true;
   }
 
@@ -5597,7 +5601,7 @@ export class Weapons {
       return;
     }
     // (thrown: the hand goes on through the throw, see the grenade below, and then it is done)
-    if (h.thrown !== undefined && (h.thrown += dt) >= THROWN_OUT.time) {
+    if (h.thrown !== undefined && (h.thrown += dt) >= LET_GO) {
       this.vmRoot.remove(h.root);
       this.held = null;
       this.arms.update(null, null, this.vmCamera.quaternion, false);
@@ -5792,14 +5796,11 @@ export class Weapons {
       const L = h.size.z > 0.2 ? LIVE.stick : LIVE;
       pos.set(L.at[0] + Math.sin(t * 37) * s, L.at[1] + Math.sin(t * 29 + 1) * s, L.at[2] + Math.sin(t * 23 + 2) * s * 0.5);
       rot.set(L.turn[0], L.turn[1], L.turn[2] + Math.sin(t * 31) * s * 6);
-      // Thrown: the empty fist on from where it let go, forward and over and down, by a share of the captured throw's
-      // way (see THROWN_OUT), the arm falling on across the body as it does after a thing thrown hard.
+      // Thrown: the empty hand on from where it let go, forward and over and down (tool-swing.ts).
       if (h.thrown !== undefined) {
-        const k = Math.min(1, h.thrown / THROWN_OUT.time), u = THREE.MathUtils.lerp(THROWN_OUT.from, THROWN_OUT.to, Math.sqrt(k)), on = THREE.MathUtils.smoothstep(k, 0.2, 1);
-        handMove('throw', 'r', u, THROWN_OUT.from, _swungP, _swungQ);
-        pos.set(L.at[0] - 0.2 * on, L.at[1] - 0.42 * on * on, L.at[2] + 0.08 * on).add(_swungP.multiply(THROWN_OUT.by));
-        _swungE.setFromQuaternion(_swungQ.slerp(_swungI, 1 - THROWN_OUT.turn), 'XYZ');
-        rot.set(L.turn[0] + _swungE.x - 0.5 * on, L.turn[1] + _swungE.y + 0.35 * on, L.turn[2] + _swungE.z);
+        pos.set(L.at[0], L.at[1], L.at[2]);
+        rot.set(L.turn[0], L.turn[1], L.turn[2]);
+        afterThrow(Math.min(1, h.thrown / LET_GO), pos, rot);
       }
     } else {
       pos.set(H.work[0], H.work[1] + sy * H.workBy[0] + Math.sin(t * 9) * 0.004, H.work[2] + sy * H.workBy[1]);
@@ -5987,7 +5988,7 @@ export class Weapons {
       right = { pos: up.clone().multiplyScalar(S.grip).addScaledVector(fingers, -S.fist[0]).addScaledVector(palm, -S.fist[1]), fingers, palm, curl: S.curl, thumb: S.thumb, tuck: S.tuck };
     }
     // (it lets go with an open hand)
-    if (h.thrown !== undefined) right = { ...right, curl: THROWN_OUT.open, thumb: 0.1, tuck: undefined };
+    if (h.thrown !== undefined) right = { ...right, curl: OPENED, thumb: 0.1, tuck: undefined };
     this.arms.update(h.root, { right, left }, this.vmCamera.quaternion, true);
   }
 }

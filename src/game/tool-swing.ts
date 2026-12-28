@@ -121,6 +121,31 @@ export const DIG: Record<'spade' | 'blade', Blow> = {
     { at: 0.74, p: [0.07, -0.08, -0.45], tip: [0.12, 0.2, -0.97], edge: [0.6, -0.78, 0] },
   ],
 };
+/**
+ * The hand after a grenade has left it, added to where it held it: out over the top to the end of the arm, the wrist
+ * snapping down after it, then falling on across the body. [share of it, right, up, back, pitch, yaw, roll]
+ */
+export const LET_GO = 0.52;
+const _dq = new THREE.Quaternion(), _de = new THREE.Euler();
+const AFTER = [
+  [0, 0, 0, 0, 0, 0, 0], [0.16, -0.05, 0.05, -0.15, -0.25, 0.1, 0.35], [0.36, -0.13, 0.01, -0.22, -0.6, 0.25, 0.8],
+  [0.66, -0.25, -0.15, -0.14, -0.85, 0.5, 1.05], [1, -0.34, -0.5, 0, -1, 0.7, 1.15],
+];
+export function afterThrow(k: number, p: THREE.Vector3, r: THREE.Euler) {
+  let i = 0;
+  while (i < AFTER.length - 2 && k > AFTER[i + 1][0]) i++;
+  const a = AFTER[i], b = AFTER[i + 1], before = AFTER[Math.max(0, i - 1)], next = AFTER[Math.min(AFTER.length - 1, i + 2)];
+  const span = b[0] - a[0], t = THREE.MathUtils.clamp((k - a[0]) / span, 0, 1), t2 = t * t, t3 = t2 * t;
+  // (a curve through them whose pace is the same on both sides of each: no corner where one ends)
+  const on = (c: number) => {
+    const out = i === 0 ? ((b[c] - a[c]) / span) * 1.5 : (b[c] - before[c]) / (b[0] - before[0]), into = i === AFTER.length - 2 ? 0 : (next[c] - a[c]) / (next[0] - a[0]);
+    return (2 * t3 - 3 * t2 + 1) * a[c] + (t3 - 2 * t2 + t) * span * out + (3 * t2 - 2 * t3) * b[c] + (t3 - t2) * span * into;
+  };
+  p.set(p.x + on(1), p.y + on(2), p.z + on(3));
+  // (turned about the eye's own ways, whichever way round the thing was held: a stick's hand showed its palm, a frag's its back)
+  _q.setFromEuler(r);
+  r.setFromQuaternion(_dq.setFromEuler(_de.set(on(4), on(5), on(6))).multiply(_q));
+}
 /** the same for a knife in its own pack's hands: how far the whole of it is moved, and how turned */
 export function digAt(k: number, p: THREE.Vector3, r: THREE.Euler) {
   const s = THREE.MathUtils.smoothstep, up = s(k, 0, 0.17) * (1 - s(k, 0.17, 0.28)), t = THREE.MathUtils.clamp((k - 0.17) / 0.13, 0, 1), into = t * t * (1 - s(k, 0.62, 0.9));
