@@ -4,7 +4,7 @@
 // carpets, the washing, the board of honour. Where each is: src/sim/priozerny-things.ts.
 
 import * as THREE from 'three';
-import { BOARDS, FENCES, LINES, PLAY, RAILS, RUGS, type Fence } from '../../sim/priozerny-things';
+import { BOARDS, CABINS, FENCES, LINES, PLAY, RAILS, RUGS, SHADES, type Fence } from '../../sim/priozerny-things';
 import type { MatKey } from '../buildings';
 import { mark } from './marks';
 import { type Stock, die, frame, solid, solidSlab, spot } from './mesher';
@@ -113,8 +113,26 @@ function fallen(st: Stock, H: Height, x: number, z: number, rot: number) {
   iron.pipe(at(0).setY(at(0).y - 0.4), at(0).setY(at(0).y + 0.5), 0.1, 8); iron.pipe(at(6.6), at(7.3).add(new THREE.Vector3(0, 0.28, 0)), 0.03, 6); const h = at(7.7); st.at('roof_iron_clean', x, z).box(0.13, 0.07, 0.34, frame(h.x, h.y, h.z, rot + 0.5, 0.1, 0.5));
 }
 
+/** the beach: sunshades of iron painted as mushrooms, cabins to change in, a rag of either left */
+function beach(st: Stock, H: Height) {
+  SHADES.forEach(([x, z], k) => {
+    const m = frame(x, H(x, z), z, k, k === 2 ? 0.2 : 0.02, k === 1 ? 0.12 : 0), iron = st.at('steel', x, z), red = st.at(k % 2 ? 'roof_iron_green' : 'roof_iron_red', x, z), white = st.at('trim_white', x, z);
+    iron.pipe(spot(m, 0, -0.4, 0), spot(m, 0, 2.3, 0), 0.05, 8); solidSlab(m, -0.05, 0.05, 0, 2.3, -0.05, 0.05, 'metal');
+    for (let q = 0; q < 12; q++) { if (k === 3 && q > 7) continue; (q % 3 ? red : white).take(new THREE.CylinderGeometry(0.06, 1.35, 0.55, 2, 1, true, (q / 12) * 6.2832, 6.2832 / 12), m.clone().multiply(frame(0, 2.32, 0)), [0.7, 1.4]); }
+    for (let q = 0; q < 12; q += 2) { const a = (q / 12) * 6.2832; iron.pipe(spot(m, 0, 2.1, 0), spot(m, Math.sin(a) * 1.3, 2.06, Math.cos(a) * 1.3), 0.012, 4); }
+    st.at('planks', x, z).take(new THREE.CylinderGeometry(0.5, 0.5, 0.05, 12), m.clone().multiply(frame(0, 0.5, 0)), [1.5, 1]);
+  });
+  for (const [x, z, rot] of CABINS) {
+    const m = frame(x, H(x, z), z, rot), blue = st.at('boards_blue', x, z), iron = st.at('steel', x, z);
+    // (a wall bent into a hook either side of one down the middle: in at the end, round, and nobody sees)
+    for (const [x0, x1, z0, z1] of [[-1.5, 1.5, -0.02, 0.02], [-1.5, -1.46, 0, 1.2], [-1.5, 0.4, 1.18, 1.22], [1.46, 1.5, -1.2, 0], [-0.4, 1.5, -1.22, -1.18]]) { blue.slab(m, x0, x1, 0.32, 1.95, z0, z1); solidSlab(m, x0, x1, 0.32, 1.95, z0, z1, 'metal'); }
+    for (const [a, b] of [[-1.48, 0], [1.48, 0], [-1.48, 1.2], [0.38, 1.2], [1.48, -1.2], [-0.38, -1.2]]) iron.pipe(spot(m, a, -0.3, b), spot(m, a, 2.0, b), 0.028, 6);
+  }
+}
+
 export function cityYards(st: Stock, H: Height) {
   for (const f of FENCES) fence(st, H, f);
+  beach(st, H);
   for (const [x, z, rot] of PLAY) playground(st, H, x, z, rot);
   for (const [a, b] of LINES) washing(st, H, a, b);
   for (const [x, z, rot] of RUGS) rug(st, H, x, z, rot);

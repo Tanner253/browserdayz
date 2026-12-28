@@ -15,6 +15,7 @@ import { groundPaint } from './ground-paint';
 import { culture } from './culture';
 import { marksMade } from './marks';
 import { type GroundKey, Stock, type Zone, frame } from './mesher';
+import { skyline } from './skyline';
 import { chimney, flights, fountain, quay, retaining, shelters, stele } from './stone';
 import { rubble } from './rubble';
 import { crossing, pavements, yards } from './streets';
@@ -25,7 +26,8 @@ const PART: Record<Zone, [number, number, number]> = { upper: [-1092, -205, 95],
 const NEAR = 260;
 /** what lies on the ground: its picture, how many metres it covers, its colour and how much lighter */
 const GROUND: Record<GroundKey, [string, number, number, number]> = {
-  pavement: ['asphalt_02', 4, 0xefe6d6, 1.5], yard: ['asphalt_02', 5, 0xd8d4cc, 1], slabs: ['concrete_tiles_02', 3.2, 0xf4ecdc, 1.25], cast_ground: ['cracked_concrete', 3.6, 0xe6e4de, 1.1], rubble: ['concrete_debris', 3, 0xe4e0d8, 1.05],
+  // (cooler than their pictures, which are of warmer countries' stone)
+  pavement: ['asphalt_02', 4, 0xe8e8e8, 1.6], yard: ['asphalt_02', 5, 0xd8d4cc, 1], slabs: ['concrete_tiles_02', 3.2, 0xd6dfee, 1.5], cast_ground: ['cracked_concrete', 3.6, 0xc2cde2, 1.25], rubble: ['concrete_debris', 3, 0xe4e0d8, 1.05],
 };
 const isGround = (k: string): k is GroundKey => k in GROUND;
 
@@ -54,7 +56,7 @@ export function buildCity(world: World, atmo: Atmosphere, scene: THREE.Object3D,
       made.name = `priozerny ${zone}`;
       groups.set(zone, made);
       scene.add(made);
-      buildings.keepFar((on) => (made.visible = on), x, z, r, zone === 'far' ? undefined : NEAR);
+      buildings.keepFar((on) => (made.visible = on), x, z, r, zone === 'far' ? Infinity : NEAR);
     }
     return g;
   };
@@ -84,6 +86,7 @@ export function buildCity(world: World, atmo: Atmosphere, scene: THREE.Object3D,
     if (lies) mesh.renderOrder = -7;
     part(zone).add(mesh);
   }
+  skyline(atmo, scene, buildings);
   const marked = marksMade(TOUCH ? 1024 : 2048);
   if (marked) {
     const mesh = new THREE.Mesh(marked.geometry, weathered(atmo, marked.material, 'mark'));

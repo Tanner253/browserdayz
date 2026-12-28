@@ -28,6 +28,8 @@ export function shapeCity(H: Float32Array, net: Net, gap: Float32Array, lake: [n
   });
 }
 
+/** the strip the embankment is laid on (LEVELS) */
+const SHELF = LEVELS.find((l) => l.ease === 3)!.poly;
 const PLOTS = () => cityPlots(BUILDING_FOOTPRINT);
 let plots: ReturnType<typeof PLOTS> | null = null;
 /** how far a spot is from what is built, paved or levelled here: the city has no pad, and the woods come up to its yards */
@@ -89,6 +91,12 @@ export function paintCity(splat: Uint8Array, grass: Uint8Array, net: Net, noise:
       keep = Math.min(keep, smoothstep(1.4, 2.6, wall));
     }
     bare = clamp(bare, 0, 1);
+    // (the lawn between the embankment and its houses: the lake's shore had been sand up to where they stand)
+    if (bare < 1 && x > -1135 && x < -1110 && z < -140 && z > -262 && off(SHELF, x, z) <= 2) {
+      const green = 0.92 - 0.5 * smoothstep(0.25, 0.7, noise.noise(x * 0.12, z * 0.12 + 40));
+      for (let ch = 0; ch < 4; ch++) splat[i * 4 + ch] = Math.round(splat[i * 4 + ch] * (1 - green) + (ch === 0 ? 255 * green : 0));
+      grass[i] = Math.max(grass[i], Math.round(170 * green));
+    }
     if (bare > 0) for (let ch = 0; ch < 4; ch++) splat[i * 4 + ch] = Math.round(splat[i * 4 + ch] * (1 - bare) + (ch === 3 ? 255 * bare : 0));
     if (bare > 0 || keep < 1) grass[i] = Math.round(grass[i] * keep * (1 - 0.85 * bare));
   });

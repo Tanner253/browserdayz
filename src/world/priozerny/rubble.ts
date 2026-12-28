@@ -41,14 +41,17 @@ export function rubble(st: Stock, H: Height) {
     if (inside(x0 + CELL / 2, z0 + CELL / 2)) continue;
     const h = c.map(([x, z]) => heap(x, z)), g = c.map(([x, z]) => land(x, z));
     if (h.every((v, k) => v < g[k] + 0.03)) continue;
-    const p = c.map(([x, z], k) => spot(m, x, Math.max(h[k], g[k] - 0.12), z)), n = skin.pos.length / 3, v = verts.length / 3;
+    const p = c.map(([x, z], k) => spot(m, x, Math.max(h[k], g[k] - 0.12), z)), v = verts.length / 3;
     // (its two faces each their own, so that it is broken and not a dune)
     for (const [a, b, d] of (i + j) % 2 ? [[0, 1, 2], [0, 2, 3]] : [[0, 1, 3], [1, 2, 3]]) {
       const N = new THREE.Vector3().subVectors(p[b], p[a]).cross(new THREE.Vector3().subVectors(p[d], p[a])).normalize(), q = skin.pos.length / 3;
-      for (const k of [a, b, d]) skin.pos.push(p[k].x, p[k].y, p[k].z), skin.norm.push(N.x, N.y, N.z), skin.uv.push((p[k].x + p[k].y * 0.35) / skin.tile, (p[k].z + p[k].y * 0.25) / skin.tile);
+      // (its picture laid from the side it faces most: laid from over it, a steep flank was drawn out in stripes)
+      for (const k of [a, b, d]) {
+        const [u, w] = N.y > 0.62 ? [p[k].x, p[k].z] : Math.abs(N.x) > Math.abs(N.z) ? [p[k].z, p[k].y] : [p[k].x, p[k].y];
+        skin.pos.push(p[k].x, p[k].y, p[k].z); skin.norm.push(N.x, N.y, N.z); skin.uv.push(u / skin.tile, w / skin.tile);
+      }
       skin.idx.push(q, q + 1, q + 2);
     }
-    void n;
     for (const q of p) verts.push(q.x, q.y, q.z);
     tris.push(v, v + 1, v + 2, v, v + 2, v + 3);
   }
