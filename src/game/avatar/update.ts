@@ -86,7 +86,7 @@ export const updateMethods = {
     this.speed += (speedNow - this.speed) * ease(12);
     const speed = this.speed;
     const armed = !!this.held;
-    if (!dead) this.lost = null;
+    if (!dead) this.lost && this.gotUp();
     else if (!this.lost && this.downT === 0 && !firstPerson && this.placed) this.hadIt();
     if (this.gesture) {
       this.gesture.t += dt;
@@ -216,6 +216,9 @@ export const updateMethods = {
       // (a blow is felt at once and got over slowly: risen and fallen evenly, the body was seen to be hit half a second late)
       else hit = POSE.flinch * THREE.MathUtils.smoothstep(this.hitT, 0, 0.07) * (1 - THREE.MathUtils.smoothstep(this.hitT, hitLen * 0.3, hitLen)) * (1 - down);
     }
+    // (on the motion capture it is laid over what the body is doing, below: see `flinch`)
+    const jolt = this.deeds ? hit : 0;
+    if (this.deeds) hit = 0;
     const rest = 1 - hit;
     // the dance takes the place of standing and walking; nobody dances crouched or in the air
     const dn = this.danceT;
@@ -342,9 +345,8 @@ export const updateMethods = {
     const deeds = this.deeds;
     if (deeds) {
       deeds.mute();
-      const fall = MOCAP[this.deathClip], flinch = MOCAP[this.hitClip];
+      const fall = MOCAP[this.deathClip];
       if (w[this.deathClip] > 0) deeds.set(fall, w[this.deathClip], this.downT);
-      if (w[this.hitClip] > 0) deeds.set(flinch, w[this.hitClip], this.hitT);
       // (and stands on it: see MOVES.idle)
       if (w.idle > 0) deeds.set('idle', w.idle, this.clock % MOVES.idle.dur);
       this.actions.idle.setEffectiveWeight(0);
@@ -375,6 +377,10 @@ export const updateMethods = {
         for (const b of this.neck) this.turn(b, _right, (-how.back * 0.6 * inCar) / this.neck.length);
       }
     }
+
+    // (a flinch: the body's, and a little of the legs' standing: all of theirs had the feet run about under it)
+    const flinch = jolt > 0.002 ? deeds?.get(MOCAP[this.hitClip]) : null;
+    if (flinch) this.layer(flinch, this.hitT, jolt, 0.3 * (1 - this.moveT) * (1 - this.crouchT));
 
     // --- a blow with something in the fist, or one of the infected's: the library's drawing of one, laid over all that
     if (this.strikeT >= 0) {
@@ -462,6 +468,7 @@ export const updateMethods = {
     // once the rest of them is posed. Not past 60 m: a foot that slides is not seen there)
     if (this.weight && this.joints.pelvis) this.weigh(dt, velocity, firstPerson || down > 0.99 || pos.distanceToSquared(Avatar.eye) > 45 * 45 ? 0 : (1 - down) * (1 - lying) * (1 - st) * (1 - this.danceT) * (1 - this.stayT) * (1 - 0.45 * this.crouchT));
     if (!this.sick) this.stand(dt, pos, velocity, firstPerson, w);
+    if (this.deeds) this.lies(dt, pos.y, down);
     this.heldPivot.visible = !dead && hold > 0.1;
     // (and what is in the fist is put away as a gun is, while the hands are at something else)
     if (this.inHand) this.inHand.obj.visible = !using;

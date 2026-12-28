@@ -298,18 +298,22 @@ export class Feet {
 }
 
 /** the toes bent up by the ground they would be in: flat under a foot stood on, bent back under a heel that is leaving it */
-function bendToes(L: Leg, floor: number, k: number) {
-  if (!L.ball || !L.tip) return;
-  L.ball.updateWorldMatrix(false, false);
-  _f.setFromMatrixPosition(L.ball.matrixWorld);
-  _d.copy(L.tip).applyMatrix4(L.ball.matrixWorld);
+export function bendToes(L: Leg, floor: number, k: number) {
+  if (L.ball && L.tip) bendUp(L.ball, L.tip, floor, k);
+}
+
+/** a joint bent up by as much as brings a point that hangs on it (in the joint's own space) out of the ground */
+export function bendUp(joint: THREE.Object3D, tip: THREE.Vector3, floor: number, k: number) {
+  joint.updateWorldMatrix(false, false);
+  _f.setFromMatrixPosition(joint.matrixWorld);
+  _d.copy(tip).applyMatrix4(joint.matrixWorld);
   if (_d.y >= floor) return;
   const r = _d.sub(_f).length(), now = Math.asin(THREE.MathUtils.clamp(_d.y / r, -1, 1)), want = Math.asin(THREE.MathUtils.clamp((floor - _f.y) / r, -1, 1));
   _side.crossVectors(_d.setY(0), UP);
   if (_side.lengthSq() < 1e-10) return;
-  L.ball.getWorldQuaternion(_q).premultiply(_q2.setFromAxisAngle(_side.normalize(), Math.min(1, want - now) * k));
-  L.ball.quaternion.copy(L.ball.parent!.getWorldQuaternion(_q3).invert().multiply(_q));
-  L.ball.updateWorldMatrix(false, true);
+  joint.getWorldQuaternion(_q).premultiply(_q2.setFromAxisAngle(_side.normalize(), Math.min(1, want - now) * k));
+  joint.quaternion.copy(joint.parent!.getWorldQuaternion(_q3).invert().multiply(_q));
+  joint.updateWorldMatrix(false, true);
 }
 
 /** a leg worked out again to reach its foot, the knee bent to the side it was bent to, the foot turned as said */

@@ -5,6 +5,7 @@
 
 import * as THREE from 'three';
 import { settle, type Avatar } from '../avatar';
+import { bendToes, bendUp } from './feet';
 
 const D = {
   /** how long the hand still has it, seconds */
@@ -21,6 +22,11 @@ export interface Lost {
   /** the gun from the hand, and the corners of the box round it, in its own space */
   rel: THREE.Matrix4;
   corners: THREE.Vector3[];
+  /** the thinnest way through it: which way is up once it lies */
+  thin: THREE.Vector3;
+  obj: THREE.Object3D;
+  /** how it was on what carries it (a tool on the hand's bone), given back if they get up again */
+  was: THREE.Matrix4;
   p: THREE.Vector3;
   q: THREE.Quaternion;
   s: THREE.Vector3;
@@ -30,11 +36,46 @@ export interface Lost {
 
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), _s = new THREE.Vector3(), _z = new THREE.Vector3(), _y = new THREE.Vector3();
 
+/** how thick a body is round its joints, metres: what of it can be the lowest, lying */
+const ROUND: [string, number][] = [['pelvis', 0.11], ['spine_02', 0.12], ['spine_03', 0.125], ['Head', 0.09], ['upperarm_l', 0.065], ['upperarm_r', 0.065], ['lowerarm_l', 0.045], ['lowerarm_r', 0.045], ['hand_l', 0.03], ['hand_r', 0.03], ['thigh_l', 0.095], ['thigh_r', 0.095], ['calf_l', 0.062], ['calf_r', 0.062]];
+
 export const dyingMethods = {
-  /** the gun as the hand had it when they were last alive: asked before anything of this frame has moved them */
+  /**
+   * Going down and lying, the lowest of the body is on the ground. The falls were captured on somebody of another build and
+   * lie as high as that build had them: on their knees they hung eight centimetres over the ground, and lay there ten over it.
+   */
+  lies(this: Avatar, dt: number, floor: number, k: number) {
+    const pelvis = this.joints.pelvis;
+    if (!pelvis || k < 0.01) return void (this.fallLow = null);
+    this.root.updateMatrixWorld(true);
+    this.rounds ??= ROUND.flatMap(([n, r]) => {
+      const o = this.modelRoot?.getObjectByName(n);
+      return o ? [[o, r] as [THREE.Object3D, number]] : [];
+    });
+    let low = Infinity;
+    for (const [o, r] of this.rounds) low = Math.min(low, o.matrixWorld.elements[13] - r * this.stature);
+    for (const L of this.legs) {
+      if (L.heel) low = Math.min(low, _p.copy(L.heel).applyMatrix4(L.foot.matrixWorld).y);
+      if (L.pad) low = Math.min(low, _p.copy(L.pad).applyMatrix4(L.foot.matrixWorld).y);
+    }
+    if (!Number.isFinite(low)) return;
+    // (a body already lying when it was come upon lies there at once)
+    this.fallLow = this.fallLow === null ? (dt > 0 && k < 1 ? 0 : floor - low) : this.fallLow + (floor - low - this.fallLow) * (1 - Math.exp(-40 * dt));
+    const up = _s.setFromMatrixScale(pelvis.parent!.matrixWorld).y || 1;
+    pelvis.position.add(_y.set(0, (this.fallLow * k) / up, 0).applyQuaternion(pelvis.parent!.getWorldQuaternion(_q).invert()));
+    pelvis.updateWorldMatrix(false, true);
+    // (and its toes and its fingers bent by the ground, not in it)
+    for (const L of this.legs) bendToes(L, floor, k);
+    for (const r of [this.armR, this.armL]) {
+      const end = r && this.modelRoot?.getObjectByName(r === this.armR ? 'middle_03_r' : 'middle_03_l');
+      if (end) bendUp(r.hand, r.hand.worldToLocal(end.getWorldPosition(_p)), floor + 0.015, k);
+    }
+  },
+
+  /** what they held as the hand had it when they were last alive: asked before anything of this frame has moved them */
   hadIt(this: Avatar) {
-    if (!this.held || !this.armR || !this.heldPivot.visible) return;
-    const obj = this.held.obj;
+    const obj = this.held ? (this.heldPivot.visible ? this.held.obj : null) : this.inHand?.obj.visible ? this.inHand.obj : null;
+    if (!obj || !this.armR) return;
     settle(this.armR.hand);
     obj.updateWorldMatrix(true, true);
     const inv = _m.copy(obj.matrixWorld).invert(), box = new THREE.Box3(), at = new THREE.Matrix4(), all = new THREE.Box3();
@@ -48,13 +89,22 @@ export const dyingMethods = {
     const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new THREE.Vector3(i & 1 ? all.max.x : all.min.x, i & 2 ? all.max.y : all.min.y, i & 4 ? all.max.z : all.min.z));
     const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
     obj.matrixWorld.decompose(p, q, s);
-    this.lost = { t: 0, rel: this.armR.hand.matrixWorld.clone().invert().multiply(obj.matrixWorld), corners, p, q, s, v: new THREE.Vector3(), w: new THREE.Vector3() };
+    const thick = all.getSize(_z), thin = thick.x < thick.y && thick.x < thick.z ? new THREE.Vector3(1, 0, 0) : thick.y < thick.z ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0, 1);
+    obj.updateMatrix();
+    this.lost = { t: 0, thin, obj, was: obj.matrix.clone(), rel: this.armR.hand.matrixWorld.clone().invert().multiply(obj.matrixWorld), corners, p, q, s, v: new THREE.Vector3(), w: new THREE.Vector3() };
+  },
+
+  /** on their feet again: a tool is back in the fist as it was (a gun is held afresh every frame) */
+  gotUp(this: Avatar) {
+    const L = this.lost;
+    if (L && L.obj === this.inHand?.obj) L.was.decompose(L.obj.position, L.obj.quaternion, L.obj.scale);
+    this.lost = null;
   },
 
   /** where it is now: laid over what the hold made of it; `floor` the height it comes to rest on */
   letGo(this: Avatar, dt: number, floor: number) {
-    const L = this.lost, obj = this.held?.obj;
-    if (!L || !obj || !this.armR) return;
+    const L = this.lost, obj = L?.obj;
+    if (!L || !obj || !this.armR || (obj !== this.held?.obj && obj !== this.inHand?.obj)) return;
     L.t += dt;
     if (L.t < D.has) {
       settle(this.armR.hand);
@@ -87,17 +137,14 @@ export const dyingMethods = {
         L.v.z *= rub;
         L.w.multiplyScalar(rub * rub);
         // (whichever side of it is nearer the ground)
-        _z.set(0, 0, 1).applyQuaternion(L.q);
+        _z.copy(L.thin).applyQuaternion(L.q);
         _r.setFromUnitVectors(_z, _y.set(0, _z.y < 0 ? -1 : 1, 0));
         L.q.premultiply(_q.identity().slerp(_r, 1 - Math.exp(-D.over * h))).normalize();
       }
     }
-    // (it hangs from the pivot by the place in it the hold gave it: the pivot put where that brings it here)
-    const pivot = this.heldPivot, at = _m.compose(L.p, L.q, L.s);
-    obj.updateMatrix();
-    pivot.parent!.updateWorldMatrix(true, false);
-    at.multiply(new THREE.Matrix4().copy(obj.matrix).invert()).premultiply(new THREE.Matrix4().copy(pivot.parent!.matrixWorld).invert());
-    at.decompose(pivot.position, pivot.quaternion, _s);
-    pivot.visible = true;
+    // (and it is still carried by the pivot, or by the hand's bone: put where it is from there)
+    obj.parent!.updateWorldMatrix(true, false);
+    _m.compose(L.p, L.q, L.s).premultiply(new THREE.Matrix4().copy(obj.parent!.matrixWorld).invert()).decompose(obj.position, obj.quaternion, obj.scale);
+    if (obj === this.held?.obj) this.heldPivot.visible = true;
   },
 };
