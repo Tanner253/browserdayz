@@ -38,6 +38,8 @@ const WILDMESH_DEER = {
   idle: /^Stand_Breathing_01$/, graze: /^Stand_Eating_01$/, walk: /^Walk$/, trot: /^Trot$/, run: /^Run$/,
   rest: /^Lying_Breathing_01$/, hit: /^Hit_Stand_L01$/, death: /^Death_Stand_R01$/,
 };
+/** and how much of hers a cow's does: a heavy body, carried level (all of it, and it rocked fore and aft as it walked) */
+const LEVEL = { walk: 0.3, trot: 0.4, run: 0.75, rest: 1 };
 export const ANIMAL_MODELS = {
   animal_stag: { dir: 'animal_elk_wildmesh', len: 2.1, rot: [0, Math.PI, 0], clips: { ...WILDMESH_DEER, alert: /^Take 001$/ } },
   animal_doe: { dir: 'animal_doe_wildmesh', len: 1.8, rot: [0, Math.PI, 0], clips: { ...WILDMESH_DEER, alert: /^Stand_Idle_02$/ } },
@@ -75,8 +77,23 @@ export const ANIMAL_MODELS = {
       ],
     },
   },
-  // (five movements only: no gait, so a farm's cows stand in their yard, src/sim/animals.ts)
-  animal_cow: { dir: 'animal_cow_rukh3d', len: 2.3, rot: [0, Math.PI, 0], clips: { idle: /idle1$/, graze: /idle2$/, death: /Death$/ } },
+  // (five movements only, none a gait: the hind's, joint by joint, as the wolf has them, and her lying down. The owner,
+  // 2026-12-27: "cows dont move or have any behavior they just sit there?". Its legs have no joint over the stifle and
+  // the elbow, so what hers turn there is left out, and its left is on the other side of its download than hers.)
+  animal_cow: {
+    dir: 'animal_cow_rukh3d', len: 2.3, rot: [0, Math.PI, 0], feet: /^feet[bf]\./, clips: { idle: /idle1$/, graze: /idle2$/, death: /Death$/ },
+    borrow: {
+      from: 'animal_doe', clips: ['walk', 'trot', 'run', 'rest'], base: 'idle', hips: ['^RigPelvis_', '^spine_01'], bob: { walk: 0.6, trot: 0.6, run: 0.6, rest: 1 },
+      map: [
+        ['^RigPelvis_', '^spine_01', LEVEL], ['^RigSpine1_', '^spine2_', LEVEL], ['^RigSpine2_', '^Spine4_', LEVEL], ['^RigChest_', '^spine6_', LEVEL],
+        ['^RigNeck1_', '^neck2_', 0.6], ['^RigNeck3_', '^neck_', 0.6], ['^RigHead_', '^head_0', 0.6],
+        ...[['L', 'r', 'R'], ['R', 'l', 'L']].flatMap(([h, c, C]) => [
+          [`^Rig${h}BLeg2_`, `^lb${c}1_`], [`^Rig${h}BLeg3_`, `^lb${c}2_`], [`^Rig${h}BLegAnkle_`, `^twb\\.${C}_`],
+          [`^Rig${h}FLeg2_`, `^lf${c}1_`], [`^Rig${h}FLeg3_`, `^lf${c}2_`], [`^Rig${h}FLegAnkle_`, `^twf\\.${C}_`],
+        ]),
+      ],
+    },
+  },
 };
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
@@ -175,12 +192,13 @@ function tracks(doc, anim, joints, n = 120) {
   return { out, dt: end / N };
 }
 
-function paceOf(doc, anim) {
+function paceOf(doc, anim, named = null) {
   // its feet: its toes by name; else the joints lowest in its rest pose, under a fifth of its height (a rest lying
   // down, as the wolf's is, has half its joints that low)
   const joints = [...new Set(doc.getRoot().listSkins().flatMap((sk) => sk.listJoints()))];
   const ys = joints.map((j) => j.getWorldTranslation()[1]), lo = Math.min(...ys), hi = Math.max(...ys);
-  const toes = joints.filter((j) => /toe|digit/i.test(j.getName()) && !/end|nub/i.test(j.getName()));
+  // (or said: the cow's lowest are the handles its legs were posed by, which stand still)
+  const toes = joints.filter((j) => (named ?? /toe|digit/i).test(j.getName()) && !/end|nub/i.test(j.getName()));
   const feet = toes.length >= 4 ? toes : joints.filter((j, i) => ys[i] < lo + (hi - lo) * 0.2);
   const { out: tr0, dt } = tracks(doc, anim, feet), speeds = [];
   for (const tr of tr0) {
@@ -342,7 +360,7 @@ for (const id of ids) {
   const paces = {}, strikes = {}, floors = {};
   for (const a of root.listAnimations()) {
     const carried = a.getName() === 'death' ? null : inPlace(doc, a);
-    if (['walk', 'trot', 'run'].includes(a.getName())) paces[a.getName()] = carried ?? paceOf(doc, a);
+    if (['walk', 'trot', 'run'].includes(a.getName())) paces[a.getName()] = carried ?? paceOf(doc, a, cfg.feet);
     if (STRIKES[a.getName()]) strikes[a.getName()] = strikeOf(doc, a, STRIKES[a.getName()]);
     // (only where it is off by more than a few centimetres: a model stood up in its rest needs none)
     const floor = floorOf(doc, scene, a);
