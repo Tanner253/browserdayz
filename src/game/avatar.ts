@@ -18,7 +18,6 @@ import type { Grips, Curl, HandGrip } from './arms';
 import './look';
 import type { LookUniforms } from './look';
 import { assets } from '../core/assets';
-import { INFECTED } from '../sim/infected';
 import { keepBones } from '../core/bones';
 import { pointsThrough, quickBounds } from '../core/posed';
 import { WornTag } from './worn-tag';
@@ -33,6 +32,7 @@ import { handsMethods } from './avatar/hands';
 import { woundsMethods } from './avatar/wounds';
 import { actsMethods } from './avatar/acts';
 import { sickMethods } from './avatar/sick';
+import type { Husk } from './avatar/husk';
 import { updateMethods } from './avatar/update';
 import { gesturesMethods } from './avatar/gestures';
 import { loadingMethods, type Works } from './avatar/loading';
@@ -86,20 +86,6 @@ export const WOUND_BONES: [string, string | null][] = [['pelvis', 'spine_01'], [
 
 /** how near the eye a hand has to be for its thumb to be worth laying, metres */
 export const THUMB_SEEN = 16;
-
-/** how long the infected's blow takes from the arms going up to their coming back, seconds */
-/** how long one of the infected's lunges takes (see src/sim/infected.ts) */
-export const CLAW = INFECTED.lunge;
-
-/**
- * How the infected get about (src/game/infected-moves.ts): their run is drawn to another length than their walk, so it
- * is not stepped in time with it: above `from` metres a second it is faded in over the walk, all of it by `to`, and it
- * keeps its own time, at the pace it was captured at or as near as `give` lets it be.
- */
-export const SICK_GAIT = { from: 1.9, to: 2.7, give: [0.8, 1.5] };
-
-/** how far through it the blow lands */
-export const CLAW_HIT = INFECTED.windup / CLAW;
 
 /**
  * The blow the animation library draws (`strike`): the arm is drawn up and back until 0.3 s
@@ -506,8 +492,6 @@ export class Avatar {
   holdT = 0;
   /** what each of the eased amounts is on its way to (see `toward`) */
   leads: Partial<Record<Eased, number>> = {};
-  /** how much of an infected's going is its run, eased */
-  sickK = 0;
   /** what is to be in the hands once what is in them now has been lowered */
   nextHeld: { obj: THREE.Object3D | null; grips: Grips | null; kind: 'rifle' | 'pistol' | 'auto' | 'melee' } | null = null;
   /** how far the right hand is at where the next thing is kept, and where that is: the hip 0, the back 1 (stow.ts) */
@@ -541,8 +525,6 @@ export class Avatar {
   punchSide = -1;
   fistsHold = 0;
   fistsT = 0;
-  /** where one of the infected is in its run, seconds */
-  sickRun = 0;
   /** on guard: the fists are up (and what is in the right one with them) for as long as this is set */
   guarding = false;
   /** on a broken leg (see src/sim/injury.ts): it is seen in how they go */
@@ -623,15 +605,13 @@ export class Avatar {
    * into it, -1 none); `seed` keeps one from swaying in time with the next.
    */
   sick: { roused: number; claw: number; seed: number } | null = null;
-  /**
-   * One of the infected's own movements (src/game/infected-moves.ts), set before the body is made: every clip it
-   * plays, and the paces its walk and run were captured at. And one done over whatever it is doing (eating, a scream),
-   * `t` seconds into it, `k` of the body given to it, `legs` of the legs.
-   */
+  /** One of the infected's own movements (src/game/infected-moves.ts), set before the body is made, and what plays them. */
   zombieMoves: InfectedMoves | null = null;
+  husk?: Husk;
+  /** how many blows it has thrown by `claw` alone */
+  clawed = 0;
   /** and the look it is given among its kind (src/game/infected-look.ts), also set before it is made */
   zombieLook: InfectedLook | null = null;
-  zombieAct: { a: THREE.AnimationAction; t: number; k: number; legs: number } | null = null;
 
   /**
    * Where the middle of the head as a body draws it is, on its Head bone: the middle of every point of its mesh that
@@ -718,7 +698,6 @@ export interface Avatar {
   claw: Methods<typeof actsMethods>['claw'];
   lean: Methods<typeof sickMethods>['lean'];
   plant: Methods<typeof sickMethods>['plant'];
-  sicken: Methods<typeof sickMethods>['sicken'];
   setDeath: Methods<typeof actsMethods>['setDeath'];
   layDown: Methods<typeof actsMethods>['layDown'];
   act: Methods<typeof actsMethods>['act'];

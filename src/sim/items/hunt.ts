@@ -55,8 +55,8 @@ export const HUNT_ITEMS: ItemDef[] = [
     worth: 16,
   },
   {
-    id: 'firewood', name: 'Firewood', model: 'log_pile', scale: 0.12, w: 2, h: 3, weight: 2.0, category: 'tool', stack: 4,
-    desc: 'Dry branches, enough for a fire. Use it to build a campfire where you stand, to cook on; used at a fire that is alight, it keeps it going five minutes longer.',
+    id: 'firewood', name: 'Firewood', model: 'firewood', w: 2, h: 3, weight: 2.0, category: 'tool', stack: 4,
+    desc: 'An armful of split birch, dry enough for a fire. Use it to build a campfire where you stand, to cook on; used at a fire that is alight, it keeps it going five minutes longer.',
     use: { verb: 'Build a fire with', time: 4, sound: 'bandage' },
     // ("t1": sheds, barns and the hunters' cabins, where wood was kept)
     loot: { pair: 'Firewood', at: [22, 4, 0, 0, 0], restock: 240, usage: [...SHEDS, 'Village'], favour: { Hunting: 3, Farm: 2 } },

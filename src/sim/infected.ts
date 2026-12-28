@@ -24,6 +24,7 @@ import { castleHomes } from './castle';
 import { caveLoot } from './pass';
 import { waterAt } from './water';
 import { passPlan } from '../world/worldgen/west-relief';
+import { BLOWS, BLOW_REACH } from './infected-blows';
 
 export const INFECTED = {
   /** as many as are ever alive at once, over the whole map */
@@ -84,12 +85,14 @@ export const INFECTED = {
   patience: 32,
   /** further than this from where it lives with nothing to be after, it walks back there, metres */
   stray: 24,
-  /** an arm's length; how long the arm takes to come down; how long the whole lunge takes; how long from one blow to the next; what it does */
-  reach: 1.75,
-  windup: 0.55,
-  lunge: 1.15,
+  /**
+   * How long from one blow to the next, seconds, and what each does. (How long an arm takes to come down, and from how
+   * far off, are each blow's own: src/sim/infected-blows.ts.) `late`: how much further than an arm's reach the server
+   * lets the two be when it hears of a blow, for how far they go while the word of it is on its way, metres.
+   */
   swing: 1.6,
   damage: 10,
+  late: 1.05,
   /** the chance a blow opens a wound */
   bleed: 0.18,
   /**
@@ -109,6 +112,15 @@ export const INFECTED = {
   stopShot: 0.18,
   stopStruck: 0.28,
   stopAgain: 1.1,
+  /**
+   * Shot or struck in the legs at a run, it goes down on its hands, this long until it is after them again, seconds; once
+   * down it is not brought down again for so long (nobody holds one off for ever with a bullet a second in the knee).
+   */
+  trip: 1.75,
+  tripAgain: 7,
+  /** the nearest an infected has to be to whoever it is after for their own game to move it, metres, and the least it stays any one game's */
+  hold: 18,
+  holdFor: 2,
   /** a game moves the ones within this of its player; past it, with nobody nearer, they stand where they are */
   own: 170,
   /** the chance one has something on it worth picking up when it goes down */
@@ -139,6 +151,12 @@ export function infectedDrop(rnd: () => number = Math.random): [string, number] 
 
 /** what one is doing: standing, drifting, going to look at a noise, after somebody, striking, dead */
 export const I_IDLE = 0, I_WANDER = 1, I_ALERT = 2, I_CHASE = 3, I_ATTACK = 4, I_DEAD = 5;
+/**
+ * And what of its own it is at while it does: said in the same number, eights over the mode, so that every game draws the
+ * same thing at once. Striking: which blow (its number in BLOWS and one). Otherwise: down on its hands, beating on a door.
+ */
+export const P_TRIP = 1, P_POUND = 2;
+export const modeOf = (m: number) => m & 7, partOf = (m: number) => m >> 3, modeWith = (mode: number, part: number) => mode + part * 8;
 
 /** [x, y, z, yaw, what it is doing, who it is after (a player's number, 0 nobody)] */
 export type IState = [number, number, number, number, number, number];
@@ -483,6 +501,8 @@ export interface Body extends InfectedInfo {
   heard: number;
   /** when a blow of its was last believed */
   struck: number;
+  /** when the game that moves it was last changed */
+  since?: number;
 }
 
 export interface Somebody {
@@ -596,11 +616,19 @@ export class Director {
       }
       const cur = b.own === null ? undefined : living.find((p) => p.id === b.own);
       const curD = cur ? Math.hypot(cur.x - b.s[0], cur.z - b.s[2]) : Infinity;
-      if (cur && curD < INFECTED.own * 1.2 && (!best || best.id === cur.id || bd > curD * 0.6)) continue;
+      // Upon somebody, it is their own game that moves it: they see its arm where it is and are hurt as it lands, with
+      // no word of either to wait for. (Moved by a third player's game, they were hurt a fifth of a second and more
+      // before the arm that did it came down, by a body drawn a metre behind where it was, 2026-12-27.)
+      const prey = b.s[5] ? living.find((p) => p.id === b.s[5]) : undefined;
+      if (prey && Math.hypot(prey.x - b.s[0], prey.z - b.s[2]) < INFECTED.hold) {
+        // (not in the middle of a blow, nor back and forth between two of them)
+        if (prey.id === b.own || modeOf(b.s[4]) === I_ATTACK || (cur && now - (b.since ?? 0) < INFECTED.holdFor * 1000)) continue;
+        best = prey;
+      } else if (cur && curD < INFECTED.own * 1.2 && (!best || best.id === cur.id || bd > curD * 0.6)) continue;
       const to = best?.id ?? null;
       if (to === b.own) continue;
       b.own = to;
-      b.heard = now;
+      b.heard = b.since = now;
       if (to === null) {
         b.s[4] = I_IDLE;
         b.s[5] = 0;
@@ -620,7 +648,7 @@ export class Director {
       const b = this.bodies.get(r[0]);
       if (!b || b.diedAt || b.own !== by) continue;
       const [x, y, z, yaw, mode, after] = r.slice(1) as IState;
-      if (!onWorld(x, z, -8) || Math.abs(y) > 500 || mode < I_IDLE || mode > I_ATTACK) continue;
+      if (!onWorld(x, z, -8) || Math.abs(y) > 500 || mode < I_IDLE || modeOf(mode) > I_ATTACK || partOf(mode) > BLOWS.length) continue;
       // no further than it could have run since it was last heard of (with room for a late message)
       const dt = Math.min(3, (now - b.heard) / 1000);
       if (Math.hypot(x - b.s[0], z - b.s[2]) > INFECTED.chase * 1.5 * dt + 2.5) continue;
@@ -638,7 +666,7 @@ export class Director {
   strikes(i: number, by: number, at: Somebody | undefined, now: number): boolean {
     const b = this.bodies.get(i);
     if (!b || b.diedAt || b.own !== by || !at) return false;
-    if (Math.hypot(at.x - b.s[0], at.z - b.s[2]) > INFECTED.reach + 1.6) return false;
+    if (Math.hypot(at.x - b.s[0], at.z - b.s[2]) > BLOW_REACH + INFECTED.late) return false;
     if (now - b.struck < INFECTED.swing * 800) return false;
     b.struck = now;
     return true;

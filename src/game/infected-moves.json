@@ -2,89 +2,249 @@
  "zUnsteady": {
   "way": "F",
   "gait": "walk",
-  "pace": 0.75,
+  "pace": 0.856,
   "dur": 2.974
- },
- "zStumble": {
-  "way": "F",
-  "gait": "walk",
-  "pace": 1.011,
-  "dur": 2.567
- },
- "zShaky": {
-  "way": "F",
-  "gait": "walk",
-  "pace": 0.191,
-  "dur": 2.867
  },
  "zDrag": {
   "way": "F",
   "gait": "walk",
-  "pace": 0.366,
+  "pace": 0.37,
   "dur": 5.5
  },
  "zMummy": {
   "way": "F",
   "gait": "walk",
-  "pace": 0.359,
+  "pace": 0.362,
   "dur": 4.833
  },
  "zMonster": {
   "way": "F",
   "gait": "walk",
-  "pace": 0.739,
+  "pace": 0.818,
   "dur": 4.1
  },
  "zInjured": {
   "way": "F",
   "gait": "walk",
-  "pace": 0.408,
+  "pace": 0.443,
   "dur": 8.667
  },
  "zLimp": {
   "way": "F",
   "gait": "walk",
-  "pace": 0.688,
+  "pace": 0.851,
   "dur": 3.527
  },
  "zLimp2": {
   "way": "F",
   "gait": "walk",
-  "pace": 0.62,
+  "pace": 0.768,
   "dur": 2.453
  },
- "zCharge": {
+ "zRage": {
   "way": "F",
   "gait": "run",
-  "pace": 4.485,
-  "dur": 0.526
+  "pace": 4.585,
+  "strides": 5,
+  "trips": [
+   [
+    3,
+    0.6
+   ]
+  ],
+  "dur": 2.375
  },
- "zChargeF": {
+ "zGrasp": {
   "way": "F",
   "gait": "run",
-  "pace": 4.504,
-  "dur": 0.521
+  "pace": 3.603,
+  "strides": 4,
+  "trips": [
+   [
+    2,
+    0.45
+   ]
+  ],
+  "dur": 2.225
  },
- "zSprint": {
+ "zLope": {
   "way": "F",
   "gait": "run",
-  "pace": 3.737,
-  "dur": 0.581
+  "pace": 3.017,
+  "strides": 4,
+  "trips": [
+   [
+    1,
+    0.7
+   ]
+  ],
+  "dur": 2.906
  },
- "zRun": {
+ "zHobble": {
   "way": "F",
   "gait": "run",
-  "pace": 4.312,
-  "dur": 0.808
+  "pace": 2.447,
+  "strides": 4,
+  "trips": [
+   [
+    2,
+    0.5
+   ]
+  ],
+  "dur": 3.243
  },
- "zLunge": {
-  "dur": 1.1
+ "zStampede": {
+  "way": "F",
+  "gait": "run",
+  "pace": 4.028,
+  "strides": 4,
+  "trips": [
+   [
+    3,
+    0.35
+   ]
+  ],
+  "dur": 2.103
  },
- "zGrab": {
-  "dur": 1.1
+ "zClutch": {
+  "way": "F",
+  "gait": "run",
+  "pace": 2.44,
+  "strides": 4,
+  "trips": [
+   [
+    1,
+    0.55
+   ]
+  ],
+  "dur": 3.232
  },
- "zSlam": {
-  "dur": 1.1
+ "zScuttle": {
+  "way": "F",
+  "gait": "run",
+  "pace": 3.518,
+  "strides": 5,
+  "trips": [
+   [
+    2,
+    0.4
+   ]
+  ],
+  "dur": 2.904
+ },
+ "zHurry": {
+  "way": "F",
+  "gait": "run",
+  "pace": 1.317,
+  "strides": 2,
+  "trips": [],
+  "dur": 5.776
+ },
+ "zSwipeL": {
+  "lands": 0.5,
+  "reach": 0.71,
+  "out": 0.49,
+  "dur": 1.25
+ },
+ "zSwipeR": {
+  "lands": 0.5,
+  "reach": 0.71,
+  "out": 0.49,
+  "dur": 1.25
+ },
+ "zCuffL": {
+  "lands": 0.36,
+  "reach": 0.64,
+  "out": 0.37,
+  "dur": 1
+ },
+ "zCuffR": {
+  "lands": 0.36,
+  "reach": 0.64,
+  "out": 0.37,
+  "dur": 1
+ },
+ "zClub": {
+  "lands": 0.58,
+  "reach": 0.84,
+  "out": 0.56,
+  "dur": 1.45
+ },
+ "zFling": {
+  "lands": 0.5,
+  "reach": 0.95,
+  "out": 0.49,
+  "dur": 1.35
+ },
+ "zBite": {
+  "lands": 0.42,
+  "reach": 0.92,
+  "out": 0.5,
+  "dur": 1.6
+ },
+ "zTackle": {
+  "lands": 0.46,
+  "reach": 0.77,
+  "out": 0.47,
+  "dur": 1.3
+ },
+ "zFallBack": {
+  "rest": [
+   -0.82,
+   -0.23
+  ],
+  "dur": 1.6
+ },
+ "zFallSwept": {
+  "rest": [
+   0.2,
+   -0.05
+  ],
+  "dur": 1.7
+ },
+ "zFallBlown": {
+  "rest": [
+   -1.24,
+   0.01
+  ],
+  "dur": 1.3
+ },
+ "zFallSack": {
+  "rest": [
+   -0.74,
+   -0.56
+  ],
+  "dur": 1.25
+ },
+ "zFallFront": {
+  "rest": [
+   0.83,
+   -0.1
+  ],
+  "dur": 1.3
+ },
+ "zFallSide": {
+  "rest": [
+   0.94,
+   0
+  ],
+  "dur": 1.3
+ },
+ "zFallRun": {
+  "rest": [
+   0.7,
+   0.09
+  ],
+  "dur": 1.24
+ },
+ "zHitHead": {
+  "dur": 0.95
+ },
+ "zHitBody": {
+  "dur": 0.8
+ },
+ "zTrip": {
+  "dur": 1.77
  },
  "zEat": {
   "dur": 4.722
@@ -95,10 +255,16 @@
  "zPain": {
   "dur": 3.733
  },
- "zBlown": {
-  "dur": 2.7
+ "zFury": {
+  "dur": 1.367
  },
- "zFallBack": {
-  "dur": 1.667
+ "zSlump": {
+  "dur": 9
+ },
+ "zLean": {
+  "dur": 7
+ },
+ "zBowed": {
+  "dur": 8
  }
 }

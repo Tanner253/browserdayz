@@ -386,17 +386,16 @@ export class Game {
         return false;
       }
       const len = Math.max(0.001, Math.hypot(p.x - from.x, p.z - from.z));
-      // (their arms come down on you like fists)
-      audio.blow(true, { x: p.x, y: p.y + 1.3, z: p.z }, 1);
       this.takeHit({ t: 'dmg', from: 0, amount, zone: 'torso', w: 'infected', dir: [(p.x - from.x) / len, 0, (p.z - from.z) / len] });
       return true;
     },
     guarded: () => this.onGuarded(),
+    felt: (from) => this.felt(from),
     bodied: (b, id, qty) => {
       const uid = `zbody_${b.i}`, stash = new Stash(uid, b.pos.x, b.pos.y, b.pos.z, b.yaw, INFECTED_GRID[0], INFECTED_GRID[1], 'Infected');
       stash.corpse = true;
       stash.container.add(makeItem(id, qty));
-      searchedAt(stash, b.variant);
+      searchedAt(stash, b.variant, b.rest);
       this.corpses.set(uid, { stash });
     },
     cleared: (i) => this.removeCorpse(`zbody_${i}`),
@@ -1996,6 +1995,8 @@ export class Game {
   dripT = 0;
   /** the last hit taken: which way it was travelling, and when */
   lastHit: { x: number; z: number; at: number } | null = null;
+  /** when one of the infected last landed a blow on this player that this game saw land (`felt`) */
+  feltAt = -1e9;
 }
 
 // The methods that live in game/ (see each file there): TypeScript is told of them here, and they are put back on
@@ -2061,6 +2062,9 @@ export interface Game {
   removeDrop: Methods<typeof dropsMethods>['removeDrop'];
   tickDrops: Methods<typeof dropsMethods>['tickDrops'];
   takeHit: Methods<typeof dropsMethods>['takeHit'];
+  felt: Methods<typeof dropsMethods>['felt'];
+  mauled: Methods<typeof dropsMethods>['mauled'];
+  dropUse: Methods<typeof dropsMethods>['dropUse'];
   sendState: Methods<typeof dropsMethods>['sendState'];
   lootPlaced: Methods<typeof dropsMethods>['lootPlaced'];
   syncOpenBox: Methods<typeof dropsMethods>['syncOpenBox'];
