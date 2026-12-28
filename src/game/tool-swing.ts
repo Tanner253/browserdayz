@@ -64,7 +64,45 @@ const HEAVE_BACK: Blow = [
   { at: 0.36, p: [0.1, -0.12, -0.43], tip: [-0.16, 0.3, -0.94], edge: [0.9, -0.35, -0.25] },
   { at: 0.55, p: [0.07, -0.13, -0.42], tip: [0.5, 0.22, -0.84], edge: [0.8, -0.35, 0.45] },
 ];
-export const BLOWS = { one: [CHOP, ACROSS], close: [SWING, SWING_BACK], wide: [HEAVE, HEAVE_BACK] };
+/** a short blade in the fist, its point ahead: a cut across, the cut back, and a thrust */
+const CUT: Blow = [
+  { at: 0.2, p: [0.21, -0.03, -0.4], tip: [0.55, 0.62, -0.55], edge: [-0.6, -0.3, -0.75] },
+  { at: 0.36, p: [0.04, -0.06, -0.52], tip: [-0.12, 0.34, -0.93], edge: [-0.95, -0.25, 0] },
+  { at: 0.55, p: [-0.12, -0.1, -0.46], tip: [-0.84, 0.16, -0.5], edge: [-0.5, -0.3, 0.8] },
+];
+const CUT_BACK: Blow = [
+  { at: 0.21, p: [-0.06, -0.06, -0.41], tip: [-0.72, 0.6, -0.35], edge: [0.5, -0.2, -0.85] },
+  { at: 0.36, p: [0.05, -0.06, -0.52], tip: [0, 0.34, -0.94], edge: [0.96, -0.2, 0] },
+  { at: 0.55, p: [0.19, -0.1, -0.47], tip: [0.78, 0.2, -0.6], edge: [0.55, -0.2, 0.8] },
+];
+const THRUST: Blow = [
+  { at: 0.2, p: [0.17, -0.09, -0.35], tip: [-0.05, 0.32, -0.94], edge: [0, -0.95, -0.3] },
+  { at: 0.36, p: [0.05, -0.06, -0.62], tip: [-0.07, 0.14, -0.99], edge: [0, -0.99, -0.1] },
+  { at: 0.52, p: [0.06, -0.07, -0.58], tip: [-0.07, 0.15, -0.98], edge: [0, -0.99, -0.1] },
+];
+/** and under the fist, a karambit's: the claw drawn across, back, and hooked down and in (`tip` is the ring, over the thumb) */
+const CLAW: Blow = [
+  { at: 0.2, p: [0.2, 0.01, -0.4], tip: [0.5, 0.84, -0.1], edge: [-0.6, 0.1, -0.8] },
+  { at: 0.36, p: [0.03, -0.03, -0.5], tip: [0.05, 0.88, -0.45], edge: [-0.95, -0.1, -0.25] },
+  { at: 0.55, p: [-0.12, -0.08, -0.45], tip: [-0.35, 0.82, -0.42], edge: [-0.75, -0.1, 0.6] },
+];
+const CLAW_BACK: Blow = [
+  { at: 0.21, p: [-0.05, -0.03, -0.41], tip: [-0.35, 0.88, -0.3], edge: [0.6, 0, -0.8] },
+  { at: 0.36, p: [0.05, -0.04, -0.51], tip: [0.05, 0.88, -0.45], edge: [0.9, -0.1, -0.4] },
+  { at: 0.55, p: [0.19, -0.08, -0.46], tip: [0.45, 0.8, -0.4], edge: [0.8, -0.1, 0.55] },
+];
+const HOOK: Blow = [
+  { at: 0.2, p: [0.17, 0.05, -0.4], tip: [0.2, 0.75, 0.6], edge: [-0.2, 0.45, -0.85] },
+  { at: 0.36, p: [0.05, -0.02, -0.53], tip: [0.05, 0.95, -0.3], edge: [-0.2, -0.3, -0.93] },
+  { at: 0.55, p: [0.02, -0.12, -0.48], tip: [0, 0.7, -0.72], edge: [-0.15, -0.75, -0.6] },
+];
+/** a rod's cast: up and back over the right shoulder, sent forward, stopped high (the line is let go as it comes through) */
+const CAST: Blow = [
+  { at: 0.4, p: [0.17, -0.01, -0.4], tip: [0.16, 0.93, 0.32], edge: [-0.1, -0.35, -0.9] },
+  { at: 0.6, p: [0.09, -0.07, -0.5], tip: [-0.08, 0.5, -0.86], edge: [-0.05, -0.85, -0.5] },
+  { at: 0.8, p: [0.1, -0.1, -0.49], tip: [-0.1, 0.42, -0.9], edge: [-0.06, -0.9, -0.42] },
+];
+export const BLOWS = { one: [CHOP, ACROSS], close: [SWING, SWING_BACK], wide: [HEAVE, HEAVE_BACK], knife: [CUT, CUT_BACK, THRUST], claw: [CLAW, CLAW_BACK, HOOK], cast: [CAST] };
 
 /** where a thing is, `k` of the way through a blow: `p` and `q` come in as it is held and go out as it is then */
 export function blowAt(blow: Blow, k: number, p: THREE.Vector3, q: THREE.Quaternion) {

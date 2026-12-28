@@ -375,9 +375,16 @@ export class WeaponRig {
     }
   }
 
-  /** Our arms put after the pack's: once the frame's movement is set. */
-  follow() {
-    this.hands?.follow();
+  /** Our arms put after the pack's: once the frame's movement is set. @param squeeze how far the trigger is pulled, 0 to 1 */
+  follow(squeeze = 0) {
+    if (!this.hands) return;
+    this.hands.squeeze = squeeze;
+    this.hands.follow();
+  }
+
+  /** our own arms on this pack, if it wears them (a gun's own holds: ./fp-hold.ts) */
+  get ours() {
+    return this.hands;
   }
 
   node(name: string): THREE.Object3D | null {
@@ -537,6 +544,19 @@ export class WeaponRig {
   private armLen: Partial<Record<'L' | 'R', [number, number]>> = {};
   private arms: Partial<Record<'L' | 'R', ReturnType<WeaponRig['arm']>>> = {};
   private handAt = new Map<string, THREE.Vector3>();
+
+  /** an empty thing on a joint of the pack's own gun that stands as the gun's file does (x to the muzzle, y up; metres): what is said in the gun's own space is said in it */
+  filed(joint: string): THREE.Object3D | null {
+    const b = this.node(joint);
+    if (!b) return null;
+    const g = new THREE.Group();
+    g.matrixAutoUpdate = false;
+    b.updateWorldMatrix(true, false);
+    this.gunSpace(b, g.matrix).premultiply(new THREE.Matrix4().copy(b.matrixWorld).invert());
+    b.add(g);
+    g.updateMatrixWorld(true);
+    return g;
+  }
 
   /** the gun-alone file's space as it stands in the world this frame, by the joint the gun's body follows */
   private gunSpace(body: THREE.Object3D, out: THREE.Matrix4) {

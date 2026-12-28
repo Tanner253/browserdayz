@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { RigInfo } from './rig';
+import { type FpHold, type HandPlan, type HoldSide, handPlan, holdPose, holdTurn } from './fp-hold';
 
 type Side = 'L' | 'R';
 /** a joint of ours driven by one of the pack's: our world turn is the pack's times `off` */
@@ -29,7 +30,22 @@ interface Arm {
   palm: THREE.Vector3;
   /** the side our elbow stands out to as our submachine gun holds it (in the eye's space, off the line from shoulder to wrist) */
   pole: THREE.Vector3;
+  side: Side;
+  plan: HandPlan;
+  hold?: Held;
 }
+/** a hold of its own on this gun (./fp-hold.ts) */
+interface Held {
+  on: THREE.Object3D; at: THREE.Vector3; turn: THREE.Quaternion; joints: Map<THREE.Object3D, THREE.Quaternion>;
+  /** where the pack's hand stands on that piece at rest: its own movement takes it from there, and the hold is let go by how far */
+  theirs: THREE.Vector3;
+}
+/** how far the pack's hand has gone from where it rests on the gun as the hold begins to be let go, and as it is, metres */
+const LET_GO = [0.025, 0.1];
+/** which way a shoulder is let go when its arm is too short: down and back, out of the picture (the eye's space) */
+const UNDER = new THREE.Vector3(0, -1, 0.7);
+/** the first finger's squeeze of the trigger: how much further its joints close */
+const SQUEEZE = [0.05, 0.22, 0.12];
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3();
 const _p = new THREE.Vector3(), _n = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -59,6 +75,8 @@ export class HandsOn {
   private ours: THREE.Object3D;
   private all: THREE.Object3D;
   private hip: THREE.Vector3;
+  /** how far the trigger is pulled, 0 to 1: said by whoever fires it, on a hand with a hold of its own */
+  squeeze = 0;
   /** the eye the gun is drawn for: our shoulders stand still in its space (see `follow`) */
   private eye: THREE.Object3D | null = null;
 
@@ -219,8 +237,52 @@ export class HandsOn {
       qU: turnOf(upper), qF: turnOf(fore), qH: turnOf(hand),
       dU: E.clone().sub(S).normalize(), dF: W.clone().sub(E).normalize(), n: n.clone().normalize(),
       palm: hand.worldToLocal(at(hand, new THREE.Vector3()).lerp(at(four[1][1]!, _d), 0.5)),
-      pole,
+      pole, side: s, plan: handPlan(hand, four as THREE.Object3D[][], thumb as THREE.Object3D[], s),
     };
+  }
+
+  /**
+   * This gun held so by one of our hands, in place of where the pack's stands on it. Call with the pack as it stands at
+   * rest, its world matrices current.
+   * @param on the piece of the gun it holds, in whose space the hold is said
+   */
+  hold(side: HoldSide, on: THREE.Object3D, h: FpHold | null) {
+    const a = this.arms.find((x) => x.side === side);
+    if (!a) return;
+    a.hold = h ? {
+      on, at: new THREE.Vector3(...h.at), turn: holdTurn(a.plan, h), joints: holdPose(a.plan, h),
+      theirs: on.worldToLocal(at(a.theirs.hand, new THREE.Vector3())),
+    } : undefined;
+  }
+
+  /** a hand of ours as it is laid out, for whoever works out a hold (src/dev/fp-close.ts) */
+  planOf(side: HoldSide) {
+    return this.arms.find((x) => x.side === side)?.plan ?? null;
+  }
+
+  /** The hold of its own a hand has here, by how far the pack's hand is still where it rests on the gun. */
+  private onHold(a: Arm, h: Held, qH: THREE.Quaternion) {
+    h.on.updateWorldMatrix(true, false);
+    const w = 1 - THREE.MathUtils.smoothstep(at(a.theirs.hand, _p).applyMatrix4(_m.copy(h.on.matrixWorld).invert()).distanceTo(h.theirs), LET_GO[0], LET_GO[1]);
+    if (w < 0.001) return;
+    const to = _d.copy(h.at).applyMatrix4(h.on.matrixWorld).lerp(at(a.hand, _w), 1 - w);
+    qH.slerp(turnOf(h.on, _q2).multiply(h.turn), w);
+    setTurn(a.hand, qH);
+    setAt(a.hand, to);
+    a.hand.updateMatrixWorld(true);
+    const first = a.plan.four[0];
+    for (const [o, q] of h.joints) {
+      _q2.copy(q);
+      const j = this.squeeze > 0 && a.side === 'R' ? first.indexOf(o) : 0;
+      // (about the way the finger closes, which is the hand's, as this joint has it)
+      if (j > 0) {
+        _qI.identity();
+        for (let n: THREE.Object3D | null = o.parent; n && n !== a.hand; n = n.parent) _qI.premultiply(n.quaternion);
+        _q2.premultiply(_q3.setFromAxisAngle(_n.copy(a.plan.A).applyQuaternion(_qI.invert()), SQUEEZE[j - 1] * this.squeeze));
+      }
+      o.quaternion.slerp(_q2, w);
+    }
+    a.hand.updateMatrixWorld(true);
   }
 
   /** Ours posed after the pack's as it stands this frame. Call once the frame's movement is set. */
@@ -238,6 +300,7 @@ export class HandsOn {
       a.hand.updateMatrixWorld(true);
       // the fingers, joint after joint from the knuckle out
       for (const f of a.fingers) setTurn(f.ours, turnOf(f.theirs, _q).multiply(f.off));
+      if (a.hold) this.onHold(a, a.hold, qH);
       // the arm: our shoulder where it rests, brought forward only as far as an arm too short to reach needs
       a.upper.position.copy(a.shoulder);
       a.upper.updateWorldMatrix(false, false);
@@ -249,9 +312,11 @@ export class HandsOn {
       const long = a.up + a.low - 1e-4;
       const far = reach.length();
       if (far > long) {
-        S.addScaledVector(reach.normalize(), far - long);
+        // (and that from below: brought straight along the arm, a hand flung out to the far side with a knife pulled the
+        // cut top of the sleeve across half the picture)
+        reach.sub(_d.copy(UNDER).transformDirection(this.eye?.matrixWorld ?? this.all.matrixWorld).multiplyScalar((far - long) * 4)).setLength(long);
+        S.copy(W).sub(reach);
         setAt(a.upper, S);
-        reach.copy(W).sub(S);
       }
       const d = THREE.MathUtils.clamp(reach.length(), Math.abs(a.up - a.low) + 1e-4, long);
       const r = reach.normalize();
