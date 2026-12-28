@@ -50,6 +50,7 @@ import { Terrain } from './world/terrain';
 import { setLand } from './world/wear-data';
 import { Vegetation } from './world/vegetation';
 import { Grass } from './world/grass';
+import { swardMap } from './world/sward';
 import { Undergrowth } from './world/undergrowth';
 import { Buildings } from './world/buildings';
 import { buildRoad } from './world/road';
@@ -340,7 +341,7 @@ async function boot() {
   await frame();
   const veg = new Vegetation(world, atmo, terrain.heightTex);
   await veg.build(r.renderer, r.scene);
-  const grass = new Grass(terrain, atmo, world.surface, world.reeds);
+  const grass = new Grass(terrain, atmo, world.surface, world.reeds, swardMap(world, terrain, buildings.fences));
   grass.build(r.scene);
   // (stones, bushes and sticks over the ground: src/world/strewn.ts)
   const strewn = new Strewn(atmo, terrain, world);

@@ -439,10 +439,10 @@ export const dropsMethods = {
     // maps out to 18 m, or 26 on high: more than the things themselves near the police station.)
     this.loot.shadowDist = 8;
     // reach of the full-detail trees, and blades of grass per patch (high: the trees' full copies to three quarters of
-    // their built reach, 1.46 ms and 330k triangles less in the worst wood; and five blades in ten, see grass.ts, medium
-    // no thicker. Chosen by the owner from side-by-sides, 2026-10-21: "people complain about lag in the foreests maybe
-    // trees could use a tone down too")
-    const [detail, density] = { low: [0.45, 0.4], medium: [0.7, 0.5], high: [0.75, 0.5] }[g.foliage];
+    // their built reach, 1.46 ms and 330k triangles less in the worst wood; and five blades in ten. Chosen by the
+    // owner from side-by-sides, 2026-10-21: "people complain about lag in the foreests maybe trees could use a tone down
+    // too". Medium has four in ten and low a quarter, each blade so much wider: see grass.ts)
+    const [detail, density] = { low: [0.45, 0.24], medium: [0.7, 0.42], high: [0.75, 0.5] }[g.foliage];
     veg.setDetail(detail);
     grass.setDensity(density);
     strewn?.setDensity({ low: 0.35, medium: 0.7, high: 1 }[g.foliage]);
