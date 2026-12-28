@@ -3,9 +3,10 @@
 // at the bus stops, the works' chimney. Each is drawn and stops a body where it stands, down into the ground it stands in.
 
 import * as THREE from 'three';
+import { physics } from '../../core/physics';
 import type { TallStack } from '../../sim/ladders';
 import { FOUNTAIN, QUAY, RETAIN, SHELTERS, STACK, STELE } from '../../sim/priozerny';
-import { LAKE, STEPS } from '../../sim/priozerny-ground';
+import { LAKE, STEPS, STREETS, streetAt } from '../../sim/priozerny-ground';
 import { gallery, stackSolid } from '../stack-gallery';
 import { mark } from './marks';
 import { type Laid, type Stock, die, frame, solid, solidSlab, spot } from './mesher';
@@ -80,34 +81,60 @@ export function flights(st: Stock, H: Height) {
   }
 }
 
+/** a length of something laid along a line: its section at either end, four corners of each going round, and the box they make stops a body */
+function prism(l: Laid, a: THREE.Vector3[], b: THREE.Vector3[], ends: [boolean, boolean], stops = true) {
+  // (which way round the corners go is found, not asked: whatever faces inward is laid the other way)
+  const mid = [...a, ...b].reduce((m, p) => m.add(p), new THREE.Vector3()).multiplyScalar(1 / 8), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+  const face = (p: THREE.Vector3, q: THREE.Vector3, r: THREE.Vector3, t: THREE.Vector3) => {
+    const out = e1.subVectors(q, p).cross(e2.subVectors(t, p)).dot(p.clone().sub(mid)) > 0, u = (p.x * 0.37 + p.z * 0.71) % 1;
+    if (out) l.quad(p, q, r, t, u, 0); else l.quad(q, p, t, r, u, 0);
+  };
+  for (let k = 0; k < 4; k++) face(a[k], b[k], b[(k + 1) % 4], a[(k + 1) % 4]);
+  if (ends[0]) face(a[0], a[1], a[2], a[3]);
+  if (ends[1]) face(b[0], b[1], b[2], b[3]);
+  if (stops) physics.addStatic(physics.R.ColliderDesc.convexHull(new Float32Array([...a, ...b].flatMap((p) => [p.x, p.y, p.z])))!, 'concrete', { x: 0, y: 0, z: 0 }, 0);
+}
+
 /**
- * The walls that hold a cut bank: cast concrete in lengths, stepped as the bank falls, a pier at every joint, a coping,
- * and a walk of slabs behind it out to the bank. Its foot is in the ground before it and its top is the ground's behind.
+ * The walls that hold a cut bank: cast concrete falling with the bank it holds, a pier at every joint, a coping, and a
+ * walk of slabs behind it out to the bank. Its foot is in the ground before it and its top is the ground's behind.
+ * (It was cast in level lengths, a step from each to the next, and their slabs stood out over the grass like the leaves
+ * of a book: the owner's notes, 2026-12-28, "gaps and not smooth". Now it is one ribbon, its corners mitred, its outer
+ * edge on the ground, and its underside carried down into it.)
  */
 export function retaining(st: Stock, H: Height) {
   const cast = st.big('wall_concrete');
   for (const { line, high, walk } of RETAIN) {
-    const pts = fine(line, 3);
-    let last: THREE.Vector3 | null = null;
-    for (let i = 0; i + 1 < pts.length; i++) {
-      const a = pts[i], b = pts[i + 1], L = Math.hypot(b.x - a.x, b.z - a.z), ux = (b.x - a.x) / L, uz = (b.z - a.z) / L, rot = Math.atan2(ux, uz), nx = -uz * high, nz = ux * high, mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
-      // (as high as the bank behind it: the most of it along this length)
-      let top = -1e9, foot = 1e9;
-      for (const t of [0, 0.5, 1]) { const x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t; for (const o of [walk - 0.6, walk]) top = Math.max(top, H(x + nx * o, z + nz * o)); foot = Math.min(foot, H(x - nx * 0.5, z - nz * 0.5), H(x, z)); }
-      top += 0.1; foot -= 0.9;
-      const hy = (top - foot) / 2, m = frame(mx, foot + hy, mz, rot);
-      if (top - foot < 1.2) { last = null; continue; }
-      cast.box(0.24, hy, L / 2 + 0.004, m, '-y'); solid(0.24, hy, L / 2, m);
-      cast.box(0.33, 0.07, L / 2 + 0.03, frame(mx, top + 0.07, mz, rot));
-      cast.box(0.34, hy - 0.03, 0.2, frame(a.x, foot + hy - 0.03, a.z, rot), '-y');
-      // the walk behind it
-      const w = frame(mx + (nx * walk) / 2, top - 0.12, mz + (nz * walk) / 2, rot);
-      cast.box(walk / 2, 0.12, L / 2 + 0.004, w); solid(walk / 2, 0.12, L / 2, w);
-      const face = frame(mx, 0, mz, Math.atan2(-nx, -nz));
-      mark(face, -L / 2, L / 2, Math.max(foot + 0.8, top - 2.2), top, die(mx, mz) < 0.5 ? 'damp0' : 'damp1', 0.95, 0.25);
-      if (die(mx, mz, 5) < 0.16 && top - foot > 2.6) mark(face, -1.3, 1.3, foot + 1.5, foot + 2.3, ['write0', 'write5', 'write3', 'write6'][Math.floor(die(mx, mz, 6) * 4)], 0.85, 0.252);
-      const iron = st.at('steel', mx, mz), p = new THREE.Vector3(mx, top + 0.14, mz);
-      if (top - foot > 2.2) { const e = new THREE.Vector3(a.x, top + 0.14, a.z), g = new THREE.Vector3(b.x, top + 0.14, b.z); if (!last || Math.abs(last.y - p.y) < 3) rail(iron, e, g, 0.9); last = p; }
+    const P = fine(line, 2), n = P.length;
+    // each spot's way in, toward the bank, as long as makes the walk as wide round a corner as along it
+    const side = P.map((p, i) => {
+      const q = P[Math.min(n - 1, i + 1)], o = i + 1 < n ? p : P[i - 1], L = Math.hypot(q.x - o.x, q.z - o.z), nx = p.nx * high, nz = p.nz * high;
+      const cos = Math.abs((-(q.z - o.z) / L) * p.nx + ((q.x - o.x) / L) * p.nz);
+      return { x: nx / Math.max(0.6, cos), z: nz / Math.max(0.6, cos) };
+    });
+    const at = (i: number, o: number, y: number) => new THREE.Vector3(P[i].x + side[i].x * o, y, P[i].z + side[i].z * o);
+    const land = (i: number, o: number) => { const v = at(i, o, 0); return H(v.x, v.z); };
+    // (how wide the walk is there: no further than the back of a street's pavement)
+    const wide = P.map((_, i) => { let o = 0.7; for (; o < walk; o += 0.15) { const v = at(i, o + 0.15, 0), s = streetAt(v.x, v.z, 6); if (s && s.d < (STREETS[s.k].walk ? 2.45 : 0.4)) break; } return Math.min(o, walk); });
+    // (the walk clears the ground under all of it, and is a line without a step: the mean of the ground about, lifted by as much as any of it stands over that)
+    const three = (q: number[], f: (...v: number[]) => number) => q.map((_, i) => f(q[Math.max(0, i - 1)], q[i], q[Math.min(n - 1, i + 1)])), mean = (...v: number[]) => (v[0] + v[1] + v[2]) / 3;
+    const over = (q: number[]) => { const m = three(q, mean), lift = three(three(q.map((y, i) => Math.max(0, y - m[i])), Math.max), mean); return m.map((y, i) => y + lift[i]); };
+    const out = over(P.map((_, i) => land(i, wide[i]))).map((y) => y + 0.05), top = over(P.map((_, i) => land(i, Math.max(0.6, wide[i] - 0.7)))).map((y, i) => Math.min(Math.max(y + 0.06, out[i] - 0.35), out[i] + 0.12));
+    const foot = P.map((_, i) => Math.min(land(i, -0.5), land(i, 0)) - 0.9), low = P.map((_, i) => Math.min(land(i, wide[i]), land(i, wide[i] + 0.6)) - 0.35), stands = (i: number) => i >= 0 && i + 1 < n && Math.max(top[i] - foot[i], top[i + 1] - foot[i + 1]) >= 1.2;
+    for (let i = 0; i + 1 < n; i++) {
+      if (!stands(i)) continue;
+      const j = i + 1, a = P[i], b = P[j], L = Math.hypot(b.x - a.x, b.z - a.z), rot = Math.atan2(b.x - a.x, b.z - a.z), mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, tall = (top[i] + top[j]) / 2 - Math.max(foot[i], foot[j]), ends: [boolean, boolean] = [!stands(i - 1), !stands(j)];
+      const ring = (k: number, o0: number, o1: number, lo0: number, lo1: number, hi0: number, hi1: number) => [at(k, o0, lo0), at(k, o1, lo1), at(k, o1, hi1), at(k, o0, hi0)];
+      prism(cast, ring(i, -0.24, 0.24, foot[i], foot[i], top[i], top[i]), ring(j, -0.24, 0.24, foot[j], foot[j], top[j], top[j]), ends);
+      prism(cast, ring(i, -0.33, 0.33, top[i], top[i], top[i] + 0.14, top[i] + 0.14), ring(j, -0.33, 0.33, top[j], top[j], top[j] + 0.14, top[j] + 0.14), ends, false);
+      const under = (k: number) => Math.min(top[k] - 0.3, out[k] - 0.3);
+      prism(cast, ring(i, 0.2, wide[i], under(i), Math.min(low[i], under(i)), top[i], out[i]), ring(j, 0.2, wide[j], under(j), Math.min(low[j], under(j)), top[j], out[j]), ends);
+      // a pier where one casting meets the next
+      if (i % 2 === 0) cast.box(0.34, (top[i] - foot[i]) / 2 - 0.03, 0.2, frame(a.x, (top[i] + foot[i]) / 2 - 0.03, a.z, rot), '-y');
+      const s = side[i], face = frame(mx, 0, mz, Math.atan2(-s.x, -s.z)), lowTop = Math.min(top[i], top[j]);
+      if (Math.abs(top[i] - top[j]) < 0.25) mark(face, -L / 2, L / 2, Math.max(foot[i] + 0.8, lowTop - 2.2), lowTop, die(mx, mz) < 0.5 ? 'damp0' : 'damp1', 0.95, 0.25);
+      if (die(mx, mz, 5) < 0.11 && tall > 2.6) mark(face, -0.95, 0.95, foot[i] + 1.5, foot[i] + 2.1, ['write0', 'write5', 'write3', 'write6'][Math.floor(die(mx, mz, 6) * 4)], 0.85, 0.252);
+      if (tall > 2.2) rail(st.at('steel', mx, mz), at(i, 0, top[i] + 0.14), at(j, 0, top[j] + 0.14), 0.9);
     }
   }
 }
