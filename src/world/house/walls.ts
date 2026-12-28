@@ -150,29 +150,46 @@ function battens(s: Shape, job: HouseJob, f: Face, from: number, top: number, ti
 }
 
 /** Logs laid one on another, each a half round out of the wall, their ends crossed at the corners. The outline of every log house of the villages. */
+const DIA = 0.225;
 function logWall(job: HouseJob, f: Face) {
-  const DIA = 0.225, long = f.side === 'front' || f.side === 'back', tile = job.tile('planks');
-  const name = `logs|${nameOf(f)}|${job.H.toFixed(2)}|${job.rise.toFixed(2)}|${long ? 0 : 1}|${Math.abs(job.seed) % 2}`;
+  const long = f.side === 'front' || f.side === 'back', tile = job.tile('planks');
+  // (the logs' sizes go by the height and the way it faces alone, so that one stack of ends does for every corner of its kind)
+  const pile = `${job.H.toFixed(2)}|${long ? 0 : 1}|${Math.abs(job.seed) % 2}`, name = `logs|${nameOf(f)}|${job.rise.toFixed(2)}|${pile}`;
   job.part({
     paint: 'planks', shape: name, at: f.S, far: 260,
     make: () => {
-      const s = new Shape(), d = dice(seedOf(name));
-      for (let i = 0; ; i++) {
-        // (a side's logs lie half a log over the front's: that is how they are notched into one another)
-        const y = -0.02 + (i + (long ? 0.5 : 1)) * DIA * 0.94;
-        if (y > job.H - 0.04) break;
-        const r = (DIA / 2) * (0.96 + d() * 0.08), sag = (d() - 0.5) * 0.008, v0 = d();
+      const s = new Shape();
+      for (const { y, r, v0, out } of logsOf(pile, job.H, long)) {
         const cuts = f.cuts.filter((c) => c.y0 < y + r * 0.75 && c.y1 > y - r * 0.75).sort((a, b) => a.x0 - b.x0);
         let x = -f.L / 2;
         for (const c of [...cuts, { x0: f.L / 2, x1: f.L / 2 }]) {
-          if (c.x0 - x > 0.03) half(s, x, c.x0, y + sag, r, tile, v0);
+          if (c.x0 - x > 0.03) half(s, x, c.x0, y, r, tile, v0);
           x = c.x1;
         }
-        for (const sx of [-1, 1]) end(s, (sx * f.L) / 2, sx * (f.L / 2 + 0.17 + d() * 0.07), y + sag, r, tile, v0);
+        for (const sx of [-1, 1]) end(s, (sx * f.L) / 2, sx * (f.L / 2 + out[sx < 0 ? 0 : 1]), y, r, tile, v0);
       }
       return s.made();
     },
   });
+  // Near by, the ends as they are sawn: round, each a little other in size, over the eight-sided ones; and moss in the seams.
+  for (const sx of [-1, 1]) {
+    const C = f.S.clone().multiply(at((sx * f.L) / 2, 0, 0));
+    job.part({ paint: 'planks', shape: `log ends|${pile}|${sx}`, at: C, far: 45, make: () => stack(pile, job.H, long, sx, (s, l, x1, r) => round(s, sx, x1, l.y, r, tile, l.v0)) });
+    job.part({ paint: 'log_end', shape: `log faces|${pile}|${sx}`, at: C, far: 45, make: () => stack(pile, job.H, long, sx, (s, l, x1, r, d) => sawn(s, sx, x1, l.y, r, d)) });
+  }
+  job.part({ paint: 'log_end', shape: `moss|${name}`, at: f.S, far: 45, make: () => {
+    const s = new Shape(), d = dice(seedOf(name)), logs = logsOf(pile, job.H, long);
+    for (let i = 0; i + 1 < logs.length; i++) {
+      const y = (logs[i].y + logs[i].r + logs[i + 1].y - logs[i + 1].r) / 2;
+      const cuts = f.cuts.filter((c) => c.y0 < y + 0.05 && c.y1 > y - 0.05).sort((a, b) => a.x0 - b.x0);
+      let x = -f.L / 2;
+      for (const c of [...cuts, { x0: f.L / 2, x1: 0 }]) {
+        if (c.x0 - x > 0.1) moss(s, x, c.x0, y, d);
+        x = c.x1;
+      }
+    }
+    return s.made();
+  } });
   // (the gable over them is boarded upright, as it is)
   if (f.gable) {
     const g = `gable|planks|${job.d.toFixed(2)}|${job.rise.toFixed(2)}`;
@@ -191,6 +208,55 @@ function logWall(job: HouseJob, f: Face) {
       },
     });
   }
+}
+interface Log { y: number; r: number; v0: number; /** how far its two ends stand past the corner */ out: [number, number] }
+function logsOf(pile: string, H: number, long: boolean): Log[] {
+  const d = dice(seedOf(pile)), logs: Log[] = [];
+  for (let i = 0; ; i++) {
+    // (a side's logs lie half a log over the front's: that is how they are notched into one another)
+    const y = -0.02 + (i + (long ? 0.5 : 1)) * DIA * 0.94;
+    if (y > H - 0.04) return logs;
+    const r = (DIA / 2) * (0.96 + d() * 0.08), sag = (d() - 0.5) * 0.008;
+    logs.push({ y: y + sag, r, v0: d(), out: [0.17 + d() * 0.07, 0.17 + d() * 0.07] });
+  }
+}
+/** one corner's ends, each by `put`, as big as hides the plain one under it and up to a finger bigger */
+function stack(pile: string, H: number, long: boolean, sx: number, put: (s: Shape, l: Log, x1: number, r: number, d: () => number) => void) {
+  const s = new Shape(), d = dice(seedOf(`${pile}|${sx}`));
+  for (const l of logsOf(pile, H, long)) put(s, l, l.out[sx < 0 ? 0 : 1], l.r * (1.035 + d() * 0.07), d);
+  return s.made();
+}
+const SIDES = 16, ROUND = Array.from({ length: SIDES + 1 }, (_, k) => [Math.cos((k / SIDES) * Math.PI * 2), Math.sin((k / SIDES) * Math.PI * 2)]);
+/** the round of a log's end, its edge worn off */
+function round(s: Shape, sx: number, x1: number, y: number, r: number, tile: number, v0: number) {
+  const row = ([c, n]: number[], k: number) => {
+    const q = (x: number, by: number, lean: number) => ({ p: [sx * x, y + n * r * by, -0.02 + c * r * by * 0.86] as [number, number, number], n: [sx * lean, n, c] as [number, number, number], uv: [v0 + ((k / SIDES) * Math.PI * 2 * r) / tile, (sx * x) / tile] as [number, number] });
+    const run = [q(-0.02, 1, 0), q(x1 - 0.006, 1, 0.15), q(x1 + 0.004, 0.95, 1)];
+    return sx > 0 ? run : run.reverse();
+  };
+  s.skin(ROUND.map(row));
+}
+/** its sawn face: one of the picture's three ends, turned any way */
+function sawn(s: Shape, sx: number, x1: number, y: number, r: number, d: () => number) {
+  const cell = Math.floor(d() * 3), turn = d() * Math.PI * 2, flip = d() < 0.5 ? -1 : 1, u0 = cell % 2 ? 0.75 : 0.25, v0 = cell > 1 ? 0.25 : 0.75;
+  const rim: [number, number, number][] = [], uvs: [number, number][] = [];
+  for (let k = 0; k < SIDES; k++) {
+    const [c, n] = ROUND[sx > 0 ? SIDES - k : k], a = turn + flip * Math.atan2(n, c);
+    rim.push([sx * (x1 + 0.004), y + n * r * 0.95, -0.02 + c * r * 0.95 * 0.86]);
+    uvs.push([u0 + Math.cos(a) * 0.228, v0 + Math.sin(a) * 0.228]);
+  }
+  s.fan(rim, uvs);
+}
+/** what the seam between two logs is packed with, out of true as a hand leaves it */
+function moss(s: Shape, x0: number, x1: number, y: number, d: () => number) {
+  const n = Math.max(1, Math.round((x1 - x0) / 0.6)), rows = [];
+  let u = d();
+  for (let i = 0; i <= n; i++) {
+    const x = x0 + ((x1 - x0) * i) / n, w = 0.013 + d() * 0.012, z = 0.036 + d() * 0.014, m = y + (d() - 0.5) * 0.008, at = 0.55 + 0.4 * Math.abs(((u += 0.31) % 2) - 1);
+    const q = (dy: number, dz: number, ny: number, v: number) => ({ p: [x, m + dy, dz] as [number, number, number], n: [0, ny, 1] as [number, number, number], uv: [at, v] as [number, number] });
+    rows.push([q(w, 0.022, 0.8, 0.30), q(0, z, 0, 0.24), q(-w, 0.022, -0.8, 0.18)]);
+  }
+  s.skin(rows);
 }
 /** the half of a log that shows, from x0 to x1 */
 function half(s: Shape, x0: number, x1: number, y: number, r: number, tile: number, v0: number) {
