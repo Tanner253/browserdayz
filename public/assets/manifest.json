@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-28T16:25:53.759Z",
+ "generated": "2026-12-28T16:46:35.583Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -16451,9 +16451,9 @@
    "tags": [
     "prop"
    ],
-   "bytes": 142888,
-   "srcTris": 8985,
-   "tris": 2603,
+   "bytes": 141712,
+   "srcTris": 8265,
+   "tris": 2601,
    "min": [
     -0.0658,
     -0.0012,
@@ -16462,7 +16462,7 @@
    "max": [
     0.0658,
     0.1729,
-    0.0425
+    0.038
    ],
    "lods": []
   },

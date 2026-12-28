@@ -191,7 +191,7 @@ export function homeThings(h: Home) {
               const x = between(Math.min(x0 + r, (x0 + x1) / 2), Math.max(x1 - r, (x0 + x1) / 2)), z = straight ? -Math.max(0, hz - rz) * roll() * 0.8 : between(-1, 1) * Math.max(0, hz - rz);
               if (laid.some(([a, b, c]) => Math.hypot(a - x, b - z) < c + r + 0.02)) continue;
               laid.push([x, z, r]);
-              const turn = straight ? between(-0.12, 0.12) + (kind === 'alarm_clock_01' ? Math.PI : 0) : roll() * Math.PI * 2, [wx, wz] = spin(q, x, z);
+              const turn = straight ? between(-0.12, 0.12) : roll() * Math.PI * 2, [wx, wz] = spin(q, x, z);
               h.put(kind, wx, y - e.min[1], wz, q.rot + turn, 1, SEEN);
               break;
             }

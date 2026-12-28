@@ -2195,7 +2195,7 @@ export const MODELS = {
   // (and on the tables and shelves of the homes: src/world/homes/, 2026-12-28)
   pot_enamel_01: { res: '1k', tex: 512, budget: 2200, tags: ['prop'] },
   jug_01: { res: '1k', tex: 512, budget: 1800, tags: ['prop'] },
-  alarm_clock_01: { res: '1k', tex: 512, budget: 2600, tags: ['prop'] },
+  alarm_clock_01: { res: '1k', tex: 512, budget: 2600, unglazed: true, tags: ['prop'] },
   wooden_cutting_board: { res: '1k', tex: 512, budget: 900, tags: ['prop'] },
   Chandelier_03: { res: '1k', tex: 1024, budget: 9000, far: 1500, tags: ['prop'] },
   industrial_wall_lamp: { res: '1k', tex: 512, budget: 900, far: 90, dead: true, tags: ['prop'] },
