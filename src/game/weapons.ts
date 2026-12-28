@@ -25,7 +25,7 @@ import { WeaponRig, gunInWorld, gunStuff } from './rig';
 import { Breath, aimHandShadow, caseLooks, caseShape, type CaseKind, groundGlow, handShadow, shadeEachOther, wander } from './weapon-feel';
 import { GUN_LIGHT, gunLook } from './gun-look';
 import { type Curl, FPArms, type Grips, type HandGrip, mixCurl } from './arms';
-import { type Blow, blowAt, blowMet, BLOWS, forkAt, roundHandle, type Stance, stanceQuat } from './tool-swing';
+import { type Blow, blowAt, blowMet, BLOWS, DIG, digAt, forkAt, roundHandle, type Stance, stanceQuat } from './tool-swing';
 import type { Look } from './look';
 import { MAX_STAMINA } from '../net/protocol';
 import { BULLET_STEP, GRAVITY, GUNS, QUIETED, SOUND, anywhereIn, coneOf, cooled, crackOf, damageKept, elevationFor, intervalOf, kickOf, scatterOf, shotOf, zeroOf } from '../sim/gunplay';
@@ -5277,7 +5277,7 @@ export class Weapons {
     // of it passes outside the picture. The hands throw one made to be seen from the eye.)
     if (st.blows) {
       if (a && a.name === 'swing') {
-        const blow = st.blows[(a.data?.stroke ?? 0) % st.blows.length], k = Math.min(1, a.t / a.dur), met = a.data?.met;
+        const blow = a.data?.dig ? DIG[this.currentItem?.id === 'shovel' ? 'spade' : 'blade'] : st.blows[(a.data?.stroke ?? 0) % st.blows.length], k = Math.min(1, a.t / a.dur), met = a.data?.met;
         if (met) blowMet(blow, k, met, !!a.data?.hard, pos, quat);
         else blowAt(blow, k, pos, quat);
       }
@@ -5411,7 +5411,7 @@ export class Weapons {
     m.shotT = (m.shotT ?? 9) + dt;
     // (the fork is driven by the arms, its hands as they hold it: forkAt)
     const fork = this.currentItem?.id === 'pitchfork';
-    if (a && a.name === 'swing' && a !== this.bladeOf && !fork) {
+    if (a && a.name === 'swing' && a !== this.bladeOf && !fork && !a.data?.dig) {
       this.bladeOf = a;
       m.shotClip = BLADE.blows[(a.data?.stroke ?? 0) % BLADE.blows.length];
       // (as far into it as the swing is, less what of its drawing back is left out)
@@ -5469,8 +5469,9 @@ export class Weapons {
       R.r[1] * sp + G.r[1] * g,
       R.r[2] * sp + G.r[2] * g + Math.cos(ph) * 0.025 * amp + kr.z * 0.01,
     );
-    if (fork && a?.name === 'swing') {
-      forkAt(Math.min(1, a.t / a.dur), a.data?.met || undefined, (a.data?.stroke ?? 0) % 2 === 1, _mp, _me);
+    if (a?.name === 'swing' && (fork || a.data?.dig)) {
+      if (a.data?.dig) digAt(Math.min(1, a.t / a.dur), _mp, _me);
+      else forkAt(Math.min(1, a.t / a.dur), a.data?.met || undefined, (a.data?.stroke ?? 0) % 2 === 1, _mp, _me);
       m.root.position.add(_mp);
       m.root.quaternion.premultiply(_mq2.setFromEuler(_me));
     }

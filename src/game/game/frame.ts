@@ -415,9 +415,11 @@ export const frameMethods = {
         if (u.dig < 1 && k > 0.3) {
           u.dig = 1;
           audio.dig(0);
+          this.dugUp(cam, false);
         } else if (u.dig < 2 && k > 0.7) {
           u.dig = 2;
           audio.dig(1);
+          this.dugUp(cam, true);
         }
       }
       const gone = !!u.valid && !u.valid();

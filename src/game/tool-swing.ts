@@ -102,6 +102,32 @@ const CAST: Blow = [
   { at: 0.6, p: [0.09, -0.07, -0.5], tip: [-0.08, 0.5, -0.86], edge: [-0.05, -0.85, -0.5] },
   { at: 0.8, p: [0.1, -0.1, -0.49], tip: [-0.1, 0.42, -0.9], edge: [-0.06, -0.9, -0.42] },
 ];
+/**
+ * Digging, a stroke at a time (the eye is on the ground at one's feet): driven in at 0.3, borne down on, and lifted out at
+ * 0.7 with what it has loosened, turned off to the left. (A spade was swung at the ground as an axe is at a tree.) A blade
+ * goes in point first, is worked round in the hole and pulled up.
+ */
+export const DIG: Record<'spade' | 'blade', Blow> = {
+  spade: [
+    { at: 0.17, p: [0.16, -0.1, -0.33], tip: [-0.24, 0.02, -0.97], edge: [-0.1, -0.98, -0.1] },
+    { at: 0.3, p: [0.11, -0.13, -0.47], tip: [-0.16, -0.12, -0.98], edge: [-0.1, -0.98, 0.1] },
+    { at: 0.5, p: [0.14, -0.23, -0.4], tip: [-0.18, 0.13, -0.97], edge: [-0.12, -0.98, -0.12] },
+    { at: 0.74, p: [0.1, -0.13, -0.39], tip: [-0.6, 0.2, -0.77], edge: [-0.65, -0.72, 0.1] },
+  ],
+  blade: [
+    { at: 0.17, p: [0.14, -0.03, -0.38], tip: [-0.12, 0.12, -0.98], edge: [-0.1, -0.98, -0.1] },
+    { at: 0.3, p: [0.06, -0.08, -0.55], tip: [-0.08, -0.22, -0.97], edge: [-0.1, -0.96, 0.2] },
+    { at: 0.5, p: [0.08, -0.12, -0.53], tip: [-0.34, 0.02, -0.94], edge: [-0.8, -0.6, 0.2] },
+    { at: 0.74, p: [0.07, -0.08, -0.45], tip: [0.12, 0.2, -0.97], edge: [0.6, -0.78, 0] },
+  ],
+};
+/** the same for a knife in its own pack's hands: how far the whole of it is moved, and how turned */
+export function digAt(k: number, p: THREE.Vector3, r: THREE.Euler) {
+  const s = THREE.MathUtils.smoothstep, up = s(k, 0, 0.17) * (1 - s(k, 0.17, 0.28)), t = THREE.MathUtils.clamp((k - 0.17) / 0.13, 0, 1), into = t * t * (1 - s(k, 0.62, 0.9));
+  const work = s(k, 0.34, 0.62) * (1 - s(k, 0.68, 0.95)) * Math.sin((k - 0.34) * 24);
+  p.set(-0.05 * into, 0.05 * up - 0.02 * into, 0.05 * up - 0.17 * into);
+  r.set(0.12 * up - 0.42 * into, 0.12 * work, 0.3 * work);
+}
 export const BLOWS = { one: [CHOP, ACROSS], close: [SWING, SWING_BACK], wide: [HEAVE, HEAVE_BACK], knife: [CUT, CUT_BACK, THRUST], claw: [CLAW, CLAW_BACK, HOOK], cast: [CAST] };
 
 /** where a thing is, `k` of the way through a blow: `p` and `q` come in as it is held and go out as it is then */

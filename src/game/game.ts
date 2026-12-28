@@ -2137,6 +2137,7 @@ export interface Game {
   burnWood: Methods<typeof itemsMethods>['burnWood'];
   skinPrompt: Methods<typeof huntMethods>['skinPrompt'];
   wormPrompt: Methods<typeof huntMethods>['wormPrompt'];
+  dugUp: Methods<typeof huntMethods>['dugUp'];
   onSkin: Methods<typeof huntMethods>['onSkin'];
   reclaimGear: Methods<typeof reclaimMethods>['reclaimGear'];
   reclaimed: Methods<typeof reclaimMethods>['reclaimed'];
