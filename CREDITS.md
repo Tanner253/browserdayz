@@ -636,7 +636,6 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | model | [Painted Wooden Table](https://polyhaven.com/a/painted_wooden_table) | Kirill Sannikov |
 | model | [Plastic Bottle Gallon](https://polyhaven.com/a/plastic_bottle_gallon) | Rahul Chaudhary |
 | model | [Plastic Crate 02](https://polyhaven.com/a/plastic_crate_02) | Fabi_G |
-| model | [Plastic Crate 03](https://polyhaven.com/a/plastic_crate_03) | Pacific Penguin |
 | model | [Plastic Thermos](https://polyhaven.com/a/plastic_thermos) | PierreB3D |
 | model | [Portable Generator](https://polyhaven.com/a/portable_generator) | James Ray Cock |
 | model | [Portable Welding Cart](https://polyhaven.com/a/portable_welding_cart) | Georgii Gorbunov |

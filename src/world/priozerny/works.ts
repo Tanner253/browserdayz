@@ -113,14 +113,23 @@ export function garagesPlan(): Blueprint {
 
 // ------------------------------------------------------------------------------------------------ the market
 
+/** where the market's counters stand: a gap in a row here and there, one in seven pushed out of line */
+export function stalls() {
+  const out: { x: number; z: number; rot: number; k: number }[] = [];
+  for (const [z, from, to] of [[4.2, -9, -3], [4.2, 3, 9], [0.6, -9, -2.4], [0.6, 2.4, 9]] as const) for (let x = from; x <= to + 0.01; x += 2.2) {
+    const k = Math.round(x * 3 + z * 7), off = roll(k, 2) < 0.15;
+    if (roll(k, 1) >= 0.12) out.push({ x, z: z + (off ? 0.5 : 0), rot: off ? 0.4 : 0, k });
+  }
+  return out;
+}
+
 /** the market hall: one long room under an iron roof, its counters in rows, wide doors in every side; the butchers' and the store down the back */
 export function marketPlan(): Blueprint {
   const HW = 13, HD = 7.5, X = HW - T, Z = HD - T, H = 4.4, ext: MatKey = 'plaster_yellow', g = new Floor(), list: Fitting[] = [];
   const tall = (x: number): Opening => win(x - 0.9, x + 0.9, 1.0, 3.4);
-  for (const [z, from, to] of [[4.2, -9, -3], [4.2, 3, 9], [0.6, -9, -2.4], [0.6, 2.4, 9]] as const) for (let x = from; x <= to + 0.01; x += 2.2) {
-    const k = Math.round(x * 3 + z * 7);
-    if (roll(k, 1) < 0.12) continue;
-    g.put('lab_counter', x, z + (roll(k, 2) < 0.15 ? 0.5 : 0), roll(k, 2) < 0.15 ? 0.4 : 0);
+  for (const { x, z: zz, rot, k } of stalls()) {
+    const z = zz > 2.4 ? 4.2 : 0.6;
+    g.put('lab_counter', x, zz, rot);
     if (roll(k, 3) < 0.3) g.loot.push([x, 0.9, z]);
     if (roll(k, 4) < 0.35) g.put(['wooden_crate_01', 'cardboard_box_01', 'Barrel_01'][Math.floor(roll(k, 5) * 3)], x + 0.4, z - 1.0, roll(k, 6) * 3);
   }
@@ -128,6 +137,17 @@ export function marketPlan(): Blueprint {
   g.floor([0, 2.4], [-6, 2.2], [6.4, 6.2]);
   along(g, { x0: -X, x1: -2.1, z0: -Z, z1: -2.6 }, [['n', -X + 0.4, -2.4, true], ['w', -6.6, -4.6]], ['steel_table', 'med_sink', 'lab_counter', 'lab_counter', 'crate_big'], 81, 60);
   along(g, { x0: 2.1, x1: X, z0: -Z, z1: -2.6 }, [['n', 2.4, X - 0.4, true], ['e', -6.6, -4.6], ['w', -7, -4.8]], ['crate_big', 'rack_wide', 'rack_wide', 'crate_big', 'wooden_crate_01', 'rack_wide', 'cardboard_box_01'], 83, 70);
+  // what the sellers left: after everything that keeps a place, whose numbers it does not touch. The awnings, the cloths
+  // and the banner are src/world/public-rooms/market.ts
+  const pile = (x: number, z: number, n: number, rot: number) => { for (let k = 0; k < n; k++) g.put('plastic_crate_02', x + 0.03 * (roll(k, x) - 0.5), z + 0.03 * (roll(k, z) - 0.5), rot + 0.16 * (roll(k, x + z) - 0.5), k * 0.248); };
+  pile(-12.45, 6.95, 5, 0.05); pile(-11.85, 6.98, 3, -0.1); pile(-12.4, 6.45, 2, 1.5); pile(12.45, 5.3, 6, Q); pile(12.4, 4.7, 2, Q + 0.2); pile(-3.4, -2.1, 4, 0.06); pile(-4.0, -2.12, 2, -0.2); pile(10.2, -2.1, 5, 0); pile(10.8, -2.08, 3, 0.15); pile(-10.7, 2.3, 3, 0.4);
+  g.furniture.push({ id: 'plastic_crate_02', x: 4.3, z: 2.35, rot: 0.7, tip: [Q, 0] }, { id: 'plastic_crate_02', x: -5.6, z: 5.9, rot: 2.1, tip: [0, Q] }, { id: 'painted_wooden_stool', x: 6.3, z: 5.8, rot: 0.4, tip: [Q, 0] }, { id: 'wicker_basket_01', x: 3.4, z: 5.75, rot: 1.2, tip: [Q, 0] });
+  for (const { x, z, k } of stalls()) {
+    const of = roll(k, 7);
+    if (of < 0.4) g.put('shop_scales', x + 0.55, z - 0.02, PI * (roll(k, 8) < 0.5 ? 1 : 0) + 0.2 * (roll(k, 9) - 0.5), 0.89); else if (of < 0.7) g.put('plastic_crate_02', x - 0.62, z - 0.03, 0.2 * roll(k, 8), 0.89); else g.put('wicker_basket_01', x + 0.6, z, roll(k, 8) * 3, 0.89);
+    if (roll(k, 10) < 0.45) g.put('painted_wooden_stool', x - 0.5, z - 0.75, roll(k, 11) * 3);
+  }
+  g.put('standing_chalkboard_01', 2.95, 6.5, 0.35).put('trashbag', -12.4, -1.95, 0.3).put('trashbag', -11.85, -2.05, 1.7).put('trashbag', 12.35, -1.9, 2.4);
   return {
     w: HW * 2, d: HD * 2, h: H, ext, int: 'tile_wall', floor: 'floor_quarry', roof: 'roof_iron_green', roofType: 'gable',
     walls: [

@@ -16246,31 +16246,6 @@
     }
    ]
   },
-  "plastic_crate_03": {
-   "url": "assets/models/plastic_crate_03.glb",
-   "tags": [
-    "prop"
-   ],
-   "bytes": 227436,
-   "srcTris": 21740,
-   "tris": 2229,
-   "min": [
-    -0.2406,
-    0,
-    -0.1325
-   ],
-   "max": [
-    0.2406,
-    0.2659,
-    0.1325
-   ],
-   "lods": [
-    {
-     "url": "assets/models/plastic_crate_03_lod1.glb",
-     "tris": 172
-    }
-   ]
-  },
   "wicker_basket_01": {
    "url": "assets/models/wicker_basket_01.glb",
    "tags": [

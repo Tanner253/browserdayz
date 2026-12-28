@@ -2144,7 +2144,6 @@ export const MODELS = {
   // (and in the towns' public rooms: src/world/public-rooms/, 2026-12-28)
   vintage_grandfather_clock_01: { res: '1k', tex: 1024, budget: 5000, tags: ['prop'] },
   plastic_crate_02: { res: '1k', tex: 512, budget: 2600, far: 300, tags: ['prop'] },
-  plastic_crate_03: { res: '1k', tex: 512, budget: 3600, far: 300, tags: ['prop'] },
   wicker_basket_01: { res: '1k', tex: 512, budget: 3000, tags: ['prop'] },
   standing_chalkboard_01: { res: '1k', tex: 512, budget: 1200, tags: ['prop'] },
   tool_cart: { res: '1k', tex: 1024, budget: 5000, far: 700, tags: ['prop'] },

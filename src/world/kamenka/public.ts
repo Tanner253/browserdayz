@@ -128,7 +128,7 @@ export function hotelPlan(w: number, d: number): Blueprint {
       st.put('hospital_desk', 2.6, 2.6, Q).put('sofa_02', -2.3, 4.4, PI).put('sofa_02', -4.7, 4.4, PI);
       // (what the last guests left on their way to the buses; the rack, the runner and the boards are src/world/public-rooms/lobby.ts)
       st.list.push({ key: 'planks', x0: 5.37, x1: 5.77, y0: 0, y1: 0.85, z0: 3.0, z1: 4.9 });
-      st.left('vintage_suitcase', 1.55, 1.5, -Q + 0.12).left('vintage_suitcase', -3.6, 0.35, 0.5, { tip: [-Q, 0] }).left('field_bag', 1.6, 2.75, 0.4).left('coat_stand', 1.6, 4.62, 0.6).left('vintage_grandfather_clock_01', 2.25, -0.76, 0);
+      st.left('vintage_suitcase', 1.55, 1.5, -Q + 0.12).left('vintage_suitcase', -3.6, 0.35, 0.5, { tip: [-Q, 0] }).left('coat_stand', 1.6, 4.62, 0.6).left('vintage_grandfather_clock_01', 2.25, -0.76, 0);
       st.left('GreenChair_01', -2.0, 2.75, 2.7, { tip: [-Q, 0] }).left('GreenChair_01', -3.6, 3.15, 0.5).left('GreenChair_01', 3.75, 2.2, -1.9).left('trashbag', -5.35, 0.75, 0.4);
       for (const [x, z] of [[-8.7, 3.4], [-8.7, -1.3]] as const) st.top('WoodenTable_01', x, z, 0.1 * x, roll(x, 1) < 0.6 ? 1 : 0).put('painted_wooden_chair_01', x, z + 0.75, PI + 0.2).put('painted_wooden_chair_01', x + 0.3, z - 0.75, 0.1);
       st.top('lab_counter', -8.4, -3.6, 0, 1).room({ x0: -hw + 0.2, x1: -5.98, z0, z1 }, ['wooden_bookshelf_worn', 'painted_wooden_cabinet', 'med_sink'], 61, 60);
