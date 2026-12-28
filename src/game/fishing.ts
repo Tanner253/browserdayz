@@ -5,7 +5,7 @@
 // Everybody near sees each other's lines, floats and fish.
 
 import * as THREE from 'three';
-import { FISHING, RODS, cast, stillThere, strike, type Line } from '../sim/fishing';
+import { FISHING, RODS, cast, fishOf, stillThere, strike, type Line } from '../sim/fishing';
 import { ITEMS, makeItem } from '../sim/items';
 import { worn } from '../sim/gather';
 import type { Waters } from '../sim/water';
@@ -35,7 +35,15 @@ interface Seen {
   line: THREE.Line<THREE.BufferGeometry, THREE.LineBasicMaterial>;
   fish?: THREE.Object3D;
   gulp: number;
+  /** seconds since the fish last tried the worm (or took it), and its shape under the float: how near it has come, 0..1 */
+  tried: number;
+  shape?: THREE.Object3D;
+  near: number;
 }
+/** a fish seen from over the water is its dark back and no more. (Solid: what is see-through is drawn after the water has taken its picture of what is under it) */
+const DEEP = new THREE.MeshBasicMaterial({ color: 0x101c17 });
+/** how hard the worm is tugged, so long after a fish has tried it: two short pulls */
+const tugged = (t: number) => (t > 0.9 ? 0 : Math.max(0, Math.sin(t * 14)) * Math.exp(-t * 2.4));
 const _tip = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3();
 
 export class Fishing {
@@ -154,8 +162,16 @@ export class Fishing {
       if (m.p && !own) this.show(m.by, new THREE.Vector3(...m.p));
       return;
     }
+    if (m.k === 'try') {
+      if (s?.k !== 'lie') return;
+      s.tried = 0;
+      this.gulp(s, 0.35);
+      this.shape(s);
+      return;
+    }
     if (m.k === 'bite') {
       if (!s) return;
+      this.shape(s);
       s.k = 'bite';
       s.t = s.gulp = 0;
       this.gulp(s, 1);
@@ -195,6 +211,21 @@ export class Fishing {
     }, () => {});
   }
 
+  /** what is at the hook: a fish's own body, dark, under the water by the float */
+  private shape(s: Seen) {
+    if (s.shape) return;
+    const w = this.g.water?.over(s.at.x, s.at.z), into = (s.shape = new THREE.Group());
+    into.visible = false;
+    this.g.s.r.scene.add(into);
+    if (!w) return;
+    void this.g.loot.models.get(fishOf(w, SEA_LEVEL)).then((tpl) => {
+      if (s.shape !== into) return;
+      const body = tpl.group.clone();
+      body.traverse((o) => { if ((o as THREE.Mesh).isMesh) ((o as THREE.Mesh).material = DEEP, (o as THREE.Mesh).castShadow = false); });
+      into.add(body);
+    }, () => {});
+  }
+
   private show(by: number, at: THREE.Vector3) {
     this.forget(by);
     if (!this.float) {
@@ -213,7 +244,7 @@ export class Fishing {
     line.frustumCulled = false;
     float.visible = line.visible = false;
     this.g.s.r.scene.add(line, float);
-    this.seen.set(by, { at, k: 'wait', t: 0, from: at.clone(), now: at.clone(), float, line, gulp: 0 });
+    this.seen.set(by, { at, k: 'wait', t: 0, from: at.clone(), now: at.clone(), float, line, gulp: 0, tried: 9, near: 0 });
   }
 
   private forget(by: number) {
@@ -221,6 +252,8 @@ export class Fishing {
     if (!s) return;
     this.g.s.r.scene.remove(s.line, s.float);
     if (s.fish) this.g.s.r.scene.remove(s.fish);
+    if (s.shape) this.g.s.r.scene.remove(s.shape);
+    s.shape = undefined;
     s.line.geometry.dispose();
     this.seen.delete(by);
   }
@@ -249,6 +282,7 @@ export class Fishing {
         if (away || !stillThere(this.kept, p.pos.x, p.pos.z)) this.onLine({ t: 'line', by: this.me, k: 'in', why: 'The line has come in' });
         else if (now > this.kept.gone + 400) this.settle(now);
         else if (now >= this.kept.bite && s?.k === 'lie') this.onLine({ t: 'line', by: this.me, k: 'bite' });
+        else if (now >= (this.kept.tries[0] ?? Infinity)) (this.kept.tries.shift(), this.onLine({ t: 'line', by: this.me, k: 'try' }));
       } else if (away && !m.struck) {
         m.struck = true;
         g.net.send({ t: 'reel' });
@@ -257,12 +291,22 @@ export class Fishing {
     const own = this.seen.get(this.me);
     rod.out = !!own && own.k !== 'wait';
     rod.reel = own?.k === 'in' && own.t < (own.fish ? FIGHT : WIND);
-    rod.pull = !own ? 0 : own.k === 'bite' ? 0.28 + 0.16 * Math.sin(this.time * 17) : own.k === 'in' ? (own.fish ? 0.62 + 0.16 * Math.sin(this.time * 11) : 0.16) : own.k === 'lie' ? 0.03 : 0;
+    rod.pull = !own ? 0 : own.k === 'bite' ? 0.28 + 0.16 * Math.sin(this.time * 17) : own.k === 'in' ? (own.fish ? 0.62 + 0.16 * Math.sin(this.time * 11) : 0.16) : own.k === 'lie' ? 0.03 + 0.12 * tugged(own.tried) : 0;
     if (rod.reel && (this.reelT -= dt) < 0) {
       this.reelT = 0.055;
       audio.click(2300, 0.07, 0.008);
     }
     for (const [by, s] of this.seen) this.draw(by, s, dt);
+  }
+
+  /** the fish under the float: in from the deep when it first tries the worm, round it, and at it when it takes it */
+  private swim(s: Seen, dt: number) {
+    if (!s.shape) return;
+    s.near = Math.min(1, s.near + dt * 0.7);
+    const bite = s.k === 'bite', far = bite ? 0.12 : 0.28 + (1 - s.near) * 2.2 + 0.3 * (1 - tugged(s.tried)), a = s.at.x * 7 + this.time * (bite ? 5 : 0.9);
+    s.shape.visible = s.near > 0.05;
+    s.shape.position.set(s.at.x + Math.cos(a) * far, s.at.y - (bite ? 0.2 : 0.24 + (1 - s.near) * 0.5), s.at.z + Math.sin(a) * far);
+    s.shape.rotation.set(0, -a + Math.sin(this.time * (bite ? 22 : 7)) * 0.16, 0);
   }
 
   private draw(by: number, s: Seen, dt: number) {
@@ -293,8 +337,11 @@ export class Fishing {
       const here = w?.over(s.at.x, s.at.z), bob = w?.bob(s.at.x, s.at.z, this.time, (here?.flow[2] ?? 0) > 0) ?? 0;
       // (dropped in, it goes under, comes up and settles; pulled, it goes down in jerks and off to one side)
       const land = s.k === 'lie' ? -0.09 * Math.exp(-s.t * 3.2) * Math.cos(s.t * 9) : 0, pulled = s.k === 'bite' ? Math.min(1, s.t * 7) * (0.13 + 0.05 * Math.sin(s.t * 13)) : 0;
-      s.now.set(s.at.x + pulled * Math.sin(s.t * 5) * 1.2, s.at.y - DRAUGHT + bob + land - pulled, s.at.z + pulled * Math.cos(s.t * 4) * 1.2);
-      s.float.rotation.set(0.12 * Math.sin(this.time * 1.7 + s.at.x) + pulled * 3, 0, 0.12 * Math.cos(this.time * 1.3) + pulled * 2);
+      // (tried: a twitch and a dip, and up again)
+      const twitch = s.k === 'lie' ? tugged((s.tried += dt)) : 0;
+      this.swim(s, dt);
+      s.now.set(s.at.x + pulled * Math.sin(s.t * 5) * 1.2 + twitch * 0.05, s.at.y - DRAUGHT + bob + land - pulled - twitch * 0.06, s.at.z + pulled * Math.cos(s.t * 4) * 1.2);
+      s.float.rotation.set(0.12 * Math.sin(this.time * 1.7 + s.at.x) + pulled * 3, 0, 0.12 * Math.cos(this.time * 1.3) + pulled * 2 + twitch * 0.5);
       slack = s.k === 'bite' ? 0.004 : 0.045;
       if ((s.gulp += dt) > (s.k === 'bite' ? 0.45 : 1.7)) {
         s.gulp = 0;
@@ -302,6 +349,7 @@ export class Fishing {
         else w?.ripples.stir(s.at.x, s.at.z, 0.07, 0.006);
       }
     } else {
+      if (s.shape) s.shape.visible = false;
       // wound in: across the water first, and up to the rod at the end
       const wind = s.fish ? FIGHT : WIND, k = Math.min(1, s.t / wind), e = k * k * (3 - 2 * k);
       s.now.lerpVectors(s.from, tip, e);

@@ -1,0 +1,16 @@
+<!doctype html>
+<!-- The loading screen's sign by itself: ?at=0.6 how much is loaded, &t=3 the second it is seen at (drawn once, the
+     same every time), &ended=0.6 so long after the last shot. With no t it runs: a slider loads it, Enter ends it. -->
+<html lang="en"><meta charset="UTF-8"><title>The loading sign</title>
+<style>html,body{margin:0;height:100%;background:repeating-linear-gradient(45deg,#36513a 0 40px,#4d6b45 40px 80px)}#loading{position:fixed;inset:0}canvas{position:absolute;inset:0;width:100%;height:100%}input{position:fixed;left:20px;bottom:20px;width:300px;z-index:3}</style>
+<div id="loading"></div><input type="range" min="0" max="1" step=".001">
+<script type="module">
+  import { hangSign } from '/src/ui/loading-sign.ts';
+  const q = new URLSearchParams(location.search), t = q.get('t'), root = document.getElementById('loading'), bar = document.querySelector('input');
+  const sign = await hangSign(root, t === null ? undefined : { t: +t, ended: q.has('ended') ? +q.get('ended') : undefined });
+  const at = +(q.get('at') ?? 0); bar.value = at; if (t !== null) bar.remove();
+  sign?.say({ at, ...(q.has('torch') && { torch: q.get('torch').split(',').map(Number) }) });
+  bar.oninput = () => sign?.at(+bar.value);
+  addEventListener('keydown', (e) => { if (e.key === 'Enter') sign?.end().then(() => { document.title = 'through'; }); });
+  setTimeout(() => { document.title = sign ? 'ready' : 'none'; }, 700);
+</script></html>

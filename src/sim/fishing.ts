@@ -22,6 +22,10 @@ export const FISHING = {
   /** seconds the float is under, which is when to strike; and what more is allowed for a word's way to the server */
   under: 1.7,
   late: 0.45,
+  /** a fish tries the worm before it takes it: how many times at the most, and how long before the bite the first and the last
+   *  of them may be, seconds. Struck then, there is nothing on the hook and the line comes in */
+  tries: 3,
+  trying: [6.5, 1.3] as [number, number],
   /** how often a fish missed has taken the worm with it */
   robbed: 0.5,
   /** the water a float needs under it, metres */
@@ -48,7 +52,8 @@ export interface Line {
   rod: string;
   uid: string;
   fish: string;
-  /** ms, as the keeper's own clock has them */
+  /** ms, as the keeper's own clock has them: each time the fish only tries the worm, then the bite and the end of it */
+  tries: number[];
   bite: number;
   gone: number;
 }
@@ -65,7 +70,10 @@ export function cast(o: { rod: string; uid: string; x: number; z: number; px: nu
   if (!w || w.depth < FISHING.deep) return 'Cast it out on deeper water';
   if (Math.hypot(o.x - o.px, o.z - o.pz) > rod.reach + slack || Math.abs(o.py - w.surface) > 12) return 'Too far out for this rod';
   const [least, most] = FISHING.wait, bite = now + (FISHING.flight + least + (most - least) * roll()) * 1000;
-  return { x: o.x, y: w.surface, z: o.z, from: [o.px, o.pz], rod: o.rod, uid: o.uid, fish: fishOf(w, sea), bite, gone: bite + FISHING.under * 1000 };
+  // (none one time in four: a float that always twitched first would be a bell)
+  const n = Math.floor(roll() * (FISHING.tries + 1)), [first, last] = FISHING.trying, landed = now + (FISHING.flight + 1.5) * 1000;
+  const tries = Array.from({ length: n }, () => bite - (last + (first - last) * roll()) * 1000).sort((a, b) => a - b).filter((t, i, all) => t > landed && (!i || t - all[i - 1] > 600));
+  return { tries, x: o.x, y: w.surface, z: o.z, from: [o.px, o.pz], rod: o.rod, uid: o.uid, fish: fishOf(w, sea), bite, gone: bite + FISHING.under * 1000 };
 }
 
 /** whether somebody is still where they threw it from */

@@ -14,7 +14,8 @@ import { POISON, illFor } from '../sim/sickness';
 import { LEG, breaksOnLanding } from '../sim/injury';
 import { paceOf, runCost } from '../sim/load';
 import { LEGS, SLIDE, SLOPE, degOf, legs, riseOf, slideFall, slideGoesOn, slideJolt, slideOn, type Footing, type Legs } from '../sim/slopes';
-import { WADE, tooDeep, wading, type WaterHere } from '../sim/water';
+import { WADE, wading, type WaterHere } from '../sim/water';
+import { Swimming } from './swim';
 
 const STAND_HALF = 0.56;
 const CROUCH_HALF = 0.26;
@@ -255,13 +256,15 @@ export class Player {
   onFootstep: (surface: string) => void = () => {};
   /**
    * The water over a point, if any (src/sim/water.ts): given by whoever lays the world's waters in. In it the body
-   * goes slower the deeper it is, its feet are heard in water, and deep water it does not go into at all.
+   * goes slower the deeper it is, its feet are heard in water, and past its depth it swims (swim.ts).
    */
   water: (x: number, z: number) => WaterHere | null = () => null;
   /** a foot has come down in water (the splash: the game gives it to the effects) */
   onWade: (x: number, y: number, z: number, depth: number) => void = () => {};
   /** how deep the water is where the body stands (0: dry) */
   wet = 0;
+  /** in water past its depth: what it does there */
+  readonly swim = new Swimming(this);
   /** touched down after a fall or a jump, at this speed (m/s) */
   onLand: (speed: number) => void = () => {};
 
@@ -393,6 +396,7 @@ export class Player {
 
   spawn(x: number, y: number, z: number, yaw: number) {
     this.climb = null;
+    this.swim.end();
     physics.later.about(x, z);
     const R = physics.R;
     if (!this.body) {
@@ -457,6 +461,38 @@ export class Player {
     // (The body is not carried along: its collider is off in a seat (see seat), and nothing asks where it is. Moved every
     // frame, it cost the physics' next step 4 ms of every frame in a helicopter, 0.5 without (2026-10-19, on the owner's
     // flight). Put where the player is on getting out.)
+  }
+
+  /** the middle of its body over its feet */
+  lift() {
+    return this.half() + RADIUS;
+  }
+
+  /** Out of breath, or with enough of it back (the same line the legs go by on land). */
+  catchBreath() {
+    if (this.vitals.stamina <= WINDED_AT) this.winded = true;
+    else if (this.vitals.stamina >= WIND_BACK) this.winded = false;
+  }
+
+  /** breath taken at this much a second, or given back (less than nothing) */
+  spendBreath(rate: number, h: number) {
+    this.vitals.stamina = THREE.MathUtils.clamp(this.vitals.stamina - rate * h * (rate < 0 && this.faint ? 0.5 : 1), 0, MAX_STAMINA);
+    if (rate > 0) this.staminaDelay = 1;
+  }
+
+  /** A step taken by the water and not by the legs (swim.ts): the body put there, on no ground, nothing of a fall in it. */
+  floated(next: { x: number; y: number; z: number }, pace: number, h: number, deep: number) {
+    this.body.setNextKinematicTranslation(next);
+    this.pos.set(next.x, next.y - this.half() - RADIUS, next.z);
+    this.grounded = this.sprinting = this.scurrying = this.handsBusy = false;
+    this.footing = 'firm';
+    this.wet = deep;
+    this.moving = THREE.MathUtils.clamp(pace / 6.2, 0, 1);
+    this.groundSpeed = pace;
+    this.lastFallSpeed = this.sink = 0;
+    this.fallTop = this.pos.y;
+    this.stepOff *= Math.exp(-10 * h);
+    this.lean += (0 - this.lean) * (1 - Math.exp(-10 * h));
   }
 
   private half() {
@@ -536,12 +572,14 @@ export class Player {
     if (this.climb && !this.seated) return void this.climbStep(h, input);
     if (this.seated) {
       // carried: the legs get their breath back, and that is all they do
+      this.swim.carried(h);
       this.sprinting = this.scurrying = false;
       this.staminaDelay = Math.max(0, this.staminaDelay - h);
       if (this.staminaDelay <= 0) v.stamina = Math.min(MAX_STAMINA, v.stamina + 14 * h);
       this.lean += (0 - this.lean) * (1 - Math.exp(-10 * h));
       return;
     }
+    if (this.swim.step(h, input)) return;
 
     // Z: down onto the belly, and up again. Lying down, C gets up as far as a crouch and Space all the way.
     let rose = false;
@@ -718,16 +756,6 @@ export class Player {
     // (over a basement's open steps the ground is not there: see physics.through; and somebody already standing in
     // this body is not there either: see apart)
     const at = this.collider.translation(), through = this.apart(at, physics.through(at.x, at.z, at.y));
-    // (Deep water is not gone into: a step that would take the body into it is not taken, along whichever way it
-    // would, so that it slides along the edge. From deep water, as a body put down in it would be, it walks out and
-    // never further in.)
-    const here = this.water(at.x, at.z)?.depth ?? 0;
-    const deeper = (x: number, z: number) => {
-      const d = this.water(x, z)?.depth ?? 0;
-      return tooDeep(d) && d > here;
-    };
-    if (deeper(at.x + pace.x, at.z)) pace.x = 0;
-    if (deeper(at.x, at.z + pace.z)) pace.z = 0;
     const desired = { x: pace.x, y: this.vel.y * h, z: pace.z };
     // On steep open ground the controller is told it may climb what is under the feet and stand on it without
     // slipping: its own two limits are what made a wall of fifty degrees and a chute of fifty-eight, and what the
@@ -837,12 +865,6 @@ export class Player {
     if (land || other) this.built = other;
     const t = this.body.translation();
     const next = { x: t.x + mv.x, y: t.y + mv.y, z: t.z + mv.z };
-    // (and whatever moved it, a step or the slope of the bed under it, it is not taken further into deep water)
-    const after = this.water(next.x, next.z)?.depth ?? 0;
-    if (tooDeep(after) && after > here) {
-      next.x = t.x;
-      next.z = t.z;
-    }
     // (and a floor that moves takes it along, over and above all of that: src/game/train.ts)
     if (this.carry) this.yaw += this.carry(next);
     this.body.setNextKinematicTranslation(next);

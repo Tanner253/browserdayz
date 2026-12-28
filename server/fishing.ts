@@ -15,7 +15,7 @@ import { ruined, tool, use } from './gather';
 
 /** how far off a line and its float are told of */
 const SEEN = 90;
-const lines = new Map<Client, { line: Line; bite: NodeJS.Timeout; gone?: NodeJS.Timeout }>();
+const lines = new Map<Client, { line: Line; bite: NodeJS.Timeout; gone?: NodeJS.Timeout; tries: NodeJS.Timeout[] }>();
 /** when each last threw, ms */
 const threw = new WeakMap<Client, number>();
 
@@ -28,6 +28,7 @@ function end(c: Client, fish: string | null, why?: string) {
   if (!l) return;
   clearTimeout(l.bite);
   clearTimeout(l.gone);
+  for (const t of l.tries) clearTimeout(t);
   lines.delete(c);
   broadcastNear({ t: 'line', by: c.id, k: 'in', ...(fish ? { fish } : {}) }, l.line.x, l.line.z, SEEN, c);
   send(c, { t: 'line', by: c.id, k: 'in', ...(fish ? { fish } : {}), ...(why ? { why } : {}) });
@@ -47,7 +48,9 @@ export function castLine(c: Client, m: Extract<C2S, { t: 'cast' }>) {
   const l = cast({ rod: it.id, uid: it.uid, x: m.x, z: m.z, px: c.pose[0], py: c.pose[1], pz: c.pose[2], bait: worms(c) }, world.water, ground, SEA_LEVEL, now, Math.random, 1.5);
   if (typeof l === 'string') return void no(l);
   threw.set(c, now);
-  lines.set(c, { line: l, bite: setTimeout(() => bites(c, l), l.bite - now) });
+  // (the float twitches at each try, and those near see it: a fish at the hook, and nothing yet to strike)
+  const tries = l.tries.map((t) => setTimeout(() => lines.get(c)?.line === l && worms(c) > 0 && broadcastNear({ t: 'line', by: c.id, k: 'try' }, l.x, l.z, SEEN), t - now));
+  lines.set(c, { line: l, bite: setTimeout(() => bites(c, l), l.bite - now), tries });
   broadcastNear({ t: 'line', by: c.id, k: 'out', p: [l.x, l.y, l.z] }, l.x, l.z, SEEN);
 }
 

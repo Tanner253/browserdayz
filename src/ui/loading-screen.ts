@@ -2,6 +2,8 @@
 // and a line of the Zone being got ready for you. (No percentage under the bar: the bar is paced by how long each
 // stage took on one start, and "every number on a page ... must be true".)
 
+import type { Sign } from './loading-sign';
+
 /** said in turn, in a shuffled order, while nothing more particular is happening */
 const LINES = [
   'Hosing down the infected',
@@ -98,11 +100,12 @@ export class LoadingScreen {
   private filing = false;
   private bag: string[] = [];
   private timer = 0;
+  private sign: Sign | null = null;
   /** where the stage under way ends: the bar creeps towards it, so a long stage never looks stuck */
   private ends = FILES[1];
   private creep = window.setInterval(() => this.to(this.shown + (this.ends - this.shown) * 0.03), 250);
 
-  constructor(root: HTMLElement) {
+  constructor(private root: HTMLElement) {
     this.fill = root.querySelector('.load-fill') as HTMLElement;
     this.label = root.querySelector('.load-label') as HTMLElement;
     this.count = root.querySelector('.load-count');
@@ -110,6 +113,27 @@ export class LoadingScreen {
     this.nextTip();
     this.tipTimer = window.setInterval(() => this.nextTip(), TIP_EVERY);
     this.next();
+  }
+
+  /** the sign is up (src/ui/loading-sign.ts), or there is none here */
+  hang(sign: Sign | null) {
+    this.sign = sign;
+    sign?.at(this.shown);
+  }
+
+  /** which game it is, where it is not the Zone */
+  mode(name: string) {
+    const el = this.root.querySelector('.load-mode') as HTMLElement | null;
+    if (el) (el.textContent = name), (el.hidden = false);
+  }
+
+  /** all is loaded: the sign's last shot, and through it; kept when the menu may be seen */
+  async leave() {
+    const s = this.sign;
+    if (!s) return;
+    await s.end();
+    this.sign = null;
+    s.close();
   }
 
   /** a stage of the start has begun */
@@ -179,6 +203,7 @@ export class LoadingScreen {
     if (f === this.shown) return;
     this.shown = f;
     this.fill.style.transform = `scaleX(${f.toFixed(3)})`;
+    this.sign?.at(f);
   }
 
   private say(line: string) {

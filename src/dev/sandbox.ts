@@ -329,12 +329,10 @@ if (bb) {
     const gltf = await assets.loadGLTF('assets/characters/survivor.glb');
     const body = cloneSkinned(gltf.scene) as THREE.Group;
     body.traverse((o) => { if (o.name.startsWith('gear_')) o.visible = false; });
-    const { wearBody, wearOn } = await import('../game/survivors');
-    const { hides } = await import('../sim/survivor');
-    const { ITEMS, CLOTHES } = await import('../sim/items');
+    const { wearBody, wearOn, sortWorn } = await import('../game/survivors');
+    const { CLOTHES } = await import('../sim/items');
     const skin = await wearBody(body, +(q.get('body') ?? 0));
-    const dress = CLOTHES.flatMap(([, id]) => (ITEMS[id]?.dress ? [ITEMS[id].dress!] : []));
-    await wearOn(body, skin, dress.map((d) => ({ model: d.model, hides: hides(d.hides), shrinks: hides(d.shrinks ?? []) })));
+    await wearOn(body, skin, sortWorn(CLOTHES.map(([, id]) => id)).worn);
     // (at rest when no clip is asked of it, not in the pose its file was made in: a T-shirt flares under arms held out)
     const idle = gltf.animations.find((c) => /^idle/i.test(c.name));
     if (!(survivors.length && playOn(body, gltf.animations)) && idle) new THREE.AnimationMixer(body).clipAction(idle).play().getMixer().setTime(0);

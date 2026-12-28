@@ -17,7 +17,6 @@ export const frontMethods = {
     // (something is going on: the button says what, and is not to be pressed again)
     this.toggle(this.el.start, 'busy', on && !paused && !!text);
     this.set('startBtn', this.root.querySelector('.start-btn span') as HTMLElement, text || (paused ? 'Resume' : 'Deploy'));
-    this.set('startKick', this.root.querySelector('.start-kicker span') as HTMLElement, paused ? 'Paused' : 'PvP survival shooter');
     this.set('startSub', this.root.querySelector('.start-sub') as HTMLElement, paused ? (this.live ? 'The Zone does not stop for you: you can still be killed. Log out to leave safely: close the game without it and your body stays here for five minutes, to be killed and searched.' : 'The Zone does not stop for you: you can still be killed.') : 'Players hunt you. So do the infected.');
     if (!on) {
       this.el.start.classList.remove('enter');
