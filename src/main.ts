@@ -42,11 +42,11 @@ import { came } from './net/came';
 import { Strewn } from './world/strewn';
 import { outcropPieces } from './world/outcrops';
 import { passPlan } from './world/worldgen';
-import { loadWorld, mapFrom } from './world/load-world';
+import { loadWorld, loadWorldAndGround, mapFrom } from './world/load-world';
 import { Atmosphere, SHADOW_FRUSTA } from './world/atmosphere';
 import { installTiny } from './core/tiny';
 import { layBait } from './net/bait';
-import { Terrain } from './world/terrain';
+import { OLD_PAINT, Terrain } from './world/terrain';
 import { setLand } from './world/wear-data';
 import { Vegetation } from './world/vegetation';
 import { Grass } from './world/grass';
@@ -195,7 +195,8 @@ async function boot() {
   // The map, made on a worker of its own while everything else is fetched, and kept in the browser for the next
   // visit (src/world/load-world.ts; from the performance branch of 2026-10-15). Where a worker cannot be had, the
   // page makes it a stage at a time, as it did.
-  const worldReady = loadWorld();
+  // (and the ground reckoned from it on another, while the page goes on: a phone, whose memory is short, does without)
+  const changed = import.meta.env.DEV && /[?&](ruins|towns)\b/.test(location.search), maps = OLD_PAINT || changed ? { world: loadWorld(), ground: null } : loadWorldAndGround(), worldReady = maps.world;
   // (the lists of files and the physics asked for before the page is busy making the renderer)
   const listed = Promise.all([physics.init(), assets.init()]);
   rush(true);
@@ -248,12 +249,11 @@ async function boot() {
   if (atmo.gasPass) r.overWorld(atmo.gasPass);
   stage('ground');
   const terrain = new Terrain(world, atmo);
-  await terrain.build(r.scene);
+  // (its shape, kinds and pictures come in behind: waited for before the forest)
+  terrain.begin(r.scene, maps.ground);
   // (the ground's shader takes the card's workers eight seconds and more by itself, and the first picture waited for that
   // one alone, every other long made, 2026-12-27: asked for now, while nothing but the ground and the sky is in the world)
   if (!QUICK) void r.compileSoftly([], true, Infinity).catch((e) => console.error('the ground asked for early', e));
-  // (what the weather on everything built goes by: how high the ground is, and what it is made of)
-  if (terrain.ground) setLand(terrain.heightTex, terrain.ground.top);
   stage('buildings');
   const buildings = new Buildings(world, atmo);
   buildings.plan();
@@ -337,6 +337,9 @@ async function boot() {
     if (hit) q.y = hit.point.y;
   }
   stage('forest');
+  await terrain.laid;
+  // (what the weather on everything built goes by: how high the ground is, and what it is made of)
+  if (terrain.ground) setLand(terrain.heightTex, terrain.ground.top);
   await frame();
   const veg = new Vegetation(world, atmo, terrain.heightTex);
   await veg.build(r.renderer, r.scene);

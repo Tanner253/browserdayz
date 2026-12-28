@@ -23,8 +23,8 @@ import { castleLoot, castleProps } from '../sim/castle';
 import { CRATE_KINDS, SEARCHED_KINDS, markInside } from '../sim/storage';
 import { frameToWorld, planBasements, type RoomKind } from '../sim/basements';
 import { buildBasement, roomVolume, type Kit } from './basement-build';
-import { boxGeo } from './box-geo';
-import { beyond, clearWaysOut, clearWells } from './ways-out';
+import { boxGeo, laidOut } from './box-geo';
+import { beyond, buildingsBy, clearWaysOut, clearWells } from './ways-out';
 import { cullBatch, letGoOnPhone } from './batch-cull';
 import { wearPiece, type WearFace, type WearHouse } from './wear-data';
 import { shellSkin } from './shell-skin';
@@ -1224,15 +1224,15 @@ export class Buildings {
       }
       return best;
     };
-    const inBuilding = (x: number, z: number, but: BuildingPlot, margin: number) =>
-      this.world.buildings.some((o) => {
+    const near = buildingsBy(this.world.buildings), inBuilding = (x: number, z: number, but: BuildingPlot, margin: number) =>
+      near(x, z).some((o) => {
         if (o === but) return false;
         const [w, d] = BUILDING_FOOTPRINT[o.type], dx = x - o.x, dz = z - o.z;
         if (beyond(dx, dz, w / 2 + margin, d / 2 + margin)) return false;
         const c = Math.cos(o.rot), s = Math.sin(o.rot);
         return Math.abs(dx * c - dz * s) < w / 2 + margin && Math.abs(dx * s + dz * c) < d / 2 + margin;
       });
-    const lying = this.world.props.filter((q) => !q.far);
+    const allLying = this.world.props.filter((q) => !q.far);
     const laid: [number, number][] = [];
     /** the yards fenced so far: no later yard's fence is run through one of them */
     const yards: { plot: BuildingPlot; x0: number; x1: number; z0: number; z1: number }[] = [];
@@ -1249,8 +1249,9 @@ export class Buildings {
       const out = (lx: number, lz: number): [number, number] => [plot.x + lx * c + lz * s, plot.z - lx * s + lz * c];
       const deep = plot.type === 'flats' ? 9 : 7 + Math.floor(dice.next() * 3), x0 = -w / 2 - 1.0, x1 = w / 2 + 1.0, zb = -d / 2 - deep;
       // (down one side, across the back, up the other)
-      // (the map's trees are asked once for each yard, not once for each of its fence's panels: a ninth of the whole plan's time)
-      const reach = Math.hypot(w / 2 + 1, d / 2 + deep) + 2, trees = this.world.trees.filter((q) => Math.abs(q.x - plot.x) < reach && Math.abs(q.z - plot.z) < reach);
+      // (the map's trees and things are asked once for each yard, not once for each of its fence's panels: a quarter of the whole plan's time)
+      const reach = Math.hypot(w / 2 + 1, d / 2 + deep) + 2, close = (q: { x: number; z: number }) => Math.abs(q.x - plot.x) < reach && Math.abs(q.z - plot.z) < reach;
+      const trees = this.world.trees.filter(close), lying = allLying.filter(close);
       const runs: [number, number, number, number, boolean][] = [[x0, -d / 2 + 0.5, x0, zb, false], [x0, zb, x1, zb, true], [x1, zb, x1, -d / 2 + 0.5, false]];
       for (const [ax, az, bx, bz, back] of runs) {
         const len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(len / 2.1)), L = len / n, dx = (bx - ax) / len, dz = (bz - az) / len;
@@ -2735,7 +2736,7 @@ export class Buildings {
       for (const e of list) {
         const k = whose(e);
         if (!parts.has(k)) parts.set(k, []);
-        parts.get(k)!.push(e.g.index ? e.g.toNonIndexed() : e.g);
+        parts.get(k)!.push(e.g);
       }
       const mesh = this.batch(parts, mat);
       if (!mesh) continue;
@@ -2768,11 +2769,11 @@ export class Buildings {
     }
   }
 
-  /** One BatchedMesh of parts (each a list of pieces, unindexed, in the world's frame), each part kept in `far`. @param bare only where its points are (for a shadow) */
+  /** One BatchedMesh of parts (each a list of pieces in the world's frame), each part kept in `far`. @param bare only where its points are (for a shadow) */
   private batch(parts: Map<string, THREE.BufferGeometry[]>, mat: THREE.Material, bare = false): THREE.BatchedMesh | null {
     const made: THREE.BufferGeometry[] = [];
     for (const pieces of parts.values()) {
-      const g = mergeGeometries(bare ? pieces.map((p) => new THREE.BufferGeometry().setAttribute('position', p.getAttribute('position'))) : pieces, false);
+      const g = laidOut(pieces, bare);
       if (g) made.push(g);
     }
     if (!made.length) return null;
