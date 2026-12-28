@@ -5,9 +5,11 @@
 import { CAVES, CAVE_MARGIN, caveAt, caveLoot, galleries } from '../sim/pass';
 import { carveCave } from './cave-carve';
 import { heightAt, passPlan, type World } from './worldgen';
+import { MINE_PASS, inShtolnya } from '../sim/valley';
 
 export function withCaves(world: World): World {
   world.caves = CAVES.map((_, ci) => carveCave(passPlan, ci, (x, z) => heightAt(world.heights, x, z)));
+  world.hillCaves = [carveCave(MINE_PASS, 0, (x, z) => heightAt(world.heights, x, z))];
   return world;
 }
 
@@ -17,5 +19,5 @@ export function caveLootPoints() {
 }
 
 const gs = galleries(passPlan);
-/** whether a point is in one of the pass's caves: under the ground by right, as a basement is */
-export const inCave = (x: number, y: number, z: number) => !!caveAt(passPlan, x, y, z, gs, CAVE_MARGIN);
+/** whether a point is in one of the pass's caves, or in the valley's mine: under the ground by right, as a basement is */
+export const inCave = (x: number, y: number, z: number) => !!caveAt(passPlan, x, y, z, gs, CAVE_MARGIN) || inShtolnya(x, y, z);

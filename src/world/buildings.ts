@@ -17,6 +17,7 @@ import { watchtowerTier } from '../sim/watchtowers';
 import { BUILDING_FOOTPRINT, CELL, TOWN, WORLD_NX, WORLD_NZ, WORLD_X0, WORLD_Z0, bunkerPlace, westTier, heightAt, idx, type BuildingPlot, type Instance, type SiteKind, type World } from './worldgen';
 import { bunkerAt, bunkerPlan, bunkerWings, LEVELS, levelY } from '../sim/bunker';
 import { mineProps, minePlaces } from '../sim/mine';
+import { shtolnyaThings, valleyPlaces } from '../sim/valley';
 import { wreckUnder } from '../sim/bridge';
 import { LATER_TOWNS, TOWNS } from '../sim/towns';
 import { castleLoot, castleProps } from '../sim/castle';
@@ -867,6 +868,9 @@ export class Buildings {
     if (this.world.towns) for (const p of mineProps()) this.world.props.push({ ...p, scale: 1, far: 46 });
     // (and what lies in them, after everything else's places)
     if (this.world.towns) for (const q of minePlaces()) this.deepLoot.push({ x: q.x, y: q.y + 0.02, z: q.z, usage: ['Industrial', 'Military'], building: 'mine', floor: true, tier: 3 });
+    // (and the empty valley's mine, and what lies out of doors at its places: src/sim/valley.ts)
+    if (this.world.towns) for (const p of shtolnyaThings()) this.world.props.push({ scale: 1, ...p, ...(p.z > 440 ? { far: 46 } : {}) });
+    if (this.world.towns) for (const q of valleyPlaces()) this.deepLoot.push({ x: q.x, y: (q.y ?? heightAt(this.world.heights, q.x, q.z)) + 0.02, z: q.z, usage: q.usage, building: q.at, floor: true, tier: q.tier });
     // And the places on the boards of the racks (RACKS): after every other place on the map, the bunker's too, so
     // that not one of those is renumbered. Each is of the kind its building is, and on the step of the map that
     // building stands on, as that building's other places are.

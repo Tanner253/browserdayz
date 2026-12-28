@@ -120,6 +120,8 @@ export interface World {
   reeds?: Reeds;
   /** the pass's caves as carved under the ground (src/world/cave-carve.ts): made where the world is made for the game (src/world/caves-carved.ts), not on the server */
   caves?: Carved[];
+  /** and the mine's under the empty valley's scarp (src/sim/valley.ts MINE_PASS), likewise */
+  hillCaves?: Carved[];
   /** the lakes and rivers (src/sim/water.ts): drawn by src/world/water.ts, waded in by the player */
   water?: Waters;
   pois: POI[];

@@ -428,6 +428,10 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Changes made: Stood on the ground about its own middle and scaled to a heap 42 cm across; textures re-encoded as WebP at 1024; geometry compressed.
 - "12 gauge carton" made for ZONA with Higgsfield (Tripo image-to-3D), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms
   Changes made: Stood on the ground about its own middle and scaled to a carton of twenty-five, 12 cm across; textures re-encoded as WebP at 1024; geometry compressed.
+- "Crashed An-2 biplane" made for ZONA with Higgsfield (Tripo image-to-3D), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Sized to a real An-2 and stood on its belly; simplified within its silhouette; textures re-encoded as WebP at 2048; geometry compressed.
+- "Torn biplane wing" made for ZONA with Higgsfield (Tripo image-to-3D), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Sized to a real An-2 and stood on its belly; simplified within its silhouette; textures re-encoded as WebP at 2048; geometry compressed.
 - "Uaz-469" (https://skfb.ly/6x8RE) by Yo.Ri is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
   Changes made: Scaled to metres and turned to face the way the game drives; each wheel re-centred on its own middle; textures re-encoded as WebP; geometry compressed. The two halves of the body brought together at the middle, where they lay through one another; the canvas top painted afresh, its left half on a piece of the picture of its own (scripts/jeep-canvas.mjs).
 - This work is based on "Crouch To Prone" (https://sketchfab.com/3d-models/crouch-to-prone-2f89619f6b994a61a7fa68be73085913) by TarkovMarck (https://sketchfab.com/Marck_TK) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

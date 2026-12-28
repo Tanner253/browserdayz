@@ -29,6 +29,7 @@ import { carveRiver, cutLake, cutSwamp, holdShore, lakeLevel, riverMask, riverWa
 import { DESERT_EAST, desertTown, fillTown, footOn, hamletClear, reedsOf, kalatSite, layKalat, layPad, offPad, padHeld, padLevel, placed, placedTown, swampPad, townLocal } from './west-towns';
 import { POKROV, isLater, moundAt, placedRooms, townGround, townPoint, type Town } from '../../sim/towns';
 import { isOutpost } from '../../sim/outposts';
+import { inValley, paintValley, shapeValley, takenByValley } from './valley';
 import { POKROV_LANE } from '../../sim/pokrov';
 import { HUNTING_TOWERS, WATCHTOWERS, huntingId, watchtowerId } from '../../sim/watchtowers';
 import type { Instance, POI, Reeds, Site } from './types';
@@ -341,6 +342,8 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
   const riverWet = new Float32Array(n).fill(-1e9);
   carveRiver(heights, net, river, riverWet);
   holdShore(heights, net, PLAN.lake.outline, lake);
+  // (the empty valley's places, their brook and their paths: worldgen/valley.ts)
+  const dale = shapeValley(heights, net, padY);
   // (the ground as it is seen moved as the ground was by the beds: in the square's opened west too)
   if (own) for (let i = 0; i < n; i++) if (heights[i] !== preBed[i]) surface[i] += heights[i] - preBed[i];
 
@@ -355,8 +358,8 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
   const L = PLAN.lake.outline, S = swampShore, LB = bounds(L), SB = bounds(S);
   const clear = (x: number, z: number, pad: number) =>
     gap[clamp(Math.round((z - WORLD_Z0) / CELL), 0, NZ - 1) * NX + clamp(Math.round((x - WORLD_X0) / CELL), 0, NX - 1)] < pad ||
-    PLACED.some((t) => offPad(t, x, z) < 8 + pad) || kalatLand.share[clamp(Math.round((z - WORLD_Z0) / CELL), 0, NZ - 1) * NX + clamp(Math.round((x - WORLD_X0) / CELL), 0, NX - 1)] > 76 ||
-    (inBounds(LB, x, z, 4) && outside(L, x, z) < 4) || (inBounds(SB, x, z, 0) && inside(S, x, z)) || inWater(x, z) || Math.hypot(x - post.x, z - post.z) < 40 + pad ||
+    PLACED.some((t) => !inValley(t.x, t.z) && offPad(t, x, z) < 8 + pad) || kalatLand.share[clamp(Math.round((z - WORLD_Z0) / CELL), 0, NZ - 1) * NX + clamp(Math.round((x - WORLD_X0) / CELL), 0, NX - 1)] > 76 ||
+    (inBounds(LB, x, z, 4) && outside(L, x, z) < 4) || (inBounds(SB, x, z, 0) && inside(S, x, z)) || inWater(x, z) || Math.hypot(x - post.x, z - post.z) < 40 + pad || takenByValley(x, z, pad * 0.35, dale) ||
     // (of the bunker, as its first place had it: what grows there stays but on its roof, in its hut and in its way out)
     yard.some((y) => {
       const dx = x - y.x, dz = z - y.z, r = dx * Math.cos(y.rot) - dz * Math.sin(y.rot), f = dx * Math.sin(y.rot) + dz * Math.cos(y.rot), P = BUNKER.pad;
@@ -470,6 +473,7 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
   // ---- THE TOWNS: their buildings, things and slab walls, and their yards and lanes painted (west-towns.ts); a desert
   // town's things on the ground as it is now, its last (nothing after this moves the ground under them), another's
   // where the roads' beds, the river or the lake's shore have moved it off the pad
+  paintValley(heights, net, splat, grass, dale);
   const towns: PlacedTown[] = [], slabs: SlabRun[] = [];
   const ground = (x: number, z: number) => heightAt(heights, x, z);
   const layTown = (t: Town) => {
@@ -705,8 +709,8 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
   return {
     heights, surface, splat, grass, towns, kalat, slabs, sand: sands, reeds,
     water: {
-      lakes: [{ name: OZERKI.name, level: lake, outline: L }, { name: 'swamp', level: swamp, outline: S, swamp: true }],
-      rivers: [{ name: 'the river', pts: river }],
+      lakes: [{ name: OZERKI.name, level: lake, outline: L }, { name: 'swamp', level: swamp, outline: S, swamp: true }, ...dale.lakes],
+      rivers: [{ name: 'the river', pts: river }, ...dale.rivers],
       // (the hamlet's houses with the swamp's water over their floors: drawn still and dark inside, src/sim/water.ts WaterRoom)
       // (and its part's, in the same water)
       rooms: towns.filter((p) => (p.town.part ?? p.town.name) === MOKROYE.name).flatMap((p) => placedRooms(p, BUILDING_FOOTPRINT)),

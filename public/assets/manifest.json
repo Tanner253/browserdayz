@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-28T08:06:23.295Z",
+ "generated": "2026-12-28T11:12:00.660Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -2706,7 +2706,7 @@
     "loot",
     "gear"
    ],
-   "bytes": 289320,
+   "bytes": 288848,
    "srcTris": 4242,
    "tris": 4242,
    "min": [
@@ -2728,7 +2728,7 @@
     }
    ],
    "hi": "assets/models/hi/helmet_k63.glb",
-   "hiBytes": 1434108,
+   "hiBytes": 1433640,
    "hiCard": 64
   },
   "vest_t0": {
@@ -15646,6 +15646,61 @@
    ],
    "hi": "assets/models/hi/fire_drum.glb",
    "hiBytes": 1084000,
+   "hiCard": 64
+  },
+  "an2_wreck": {
+   "url": "assets/models/an2_wreck.glb",
+   "tags": [
+    "prop",
+    "vehicle"
+   ],
+   "bytes": 474488,
+   "srcTris": 58244,
+   "tris": 21994,
+   "min": [
+    -6.0758,
+    0,
+    -6.2956
+   ],
+   "max": [
+    6.0849,
+    4.597,
+    6.3
+   ],
+   "lods": [
+    {
+     "url": "assets/models/an2_wreck_lod1.glb",
+     "tris": 13986,
+     "far": 2,
+     "of": "474488:1798456325776"
+    }
+   ],
+   "hi": "assets/models/hi/an2_wreck.glb",
+   "hiBytes": 984196,
+   "hiCard": 64
+  },
+  "an2_wing": {
+   "url": "assets/models/an2_wing.glb",
+   "tags": [
+    "prop",
+    "vehicle"
+   ],
+   "bytes": 275668,
+   "srcTris": 23356,
+   "tris": 6998,
+   "min": [
+    -1.5214,
+    0.0017,
+    -3.8997
+   ],
+   "max": [
+    1.5288,
+    1.0613,
+    3.8973
+   ],
+   "lods": [],
+   "hi": "assets/models/hi/an2_wing.glb",
+   "hiBytes": 648348,
    "hiCard": 64
   }
  }

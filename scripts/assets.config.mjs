@@ -1332,6 +1332,13 @@ export const LOCAL_MODELS = {
       credit: { name, author: 'ZONA (Higgsfield text-to-3D)', url: 'https://higgsfield.ai', line: `"${name}" made for ZONA with Higgsfield (text-to-3D), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms` },
     }]),
   ),
+  // (the empty valley's crop duster, 2026-12-28: no such wreck was to be had, so it was made from pictures of one, whole and with a
+  // wing torn off, and the wing by itself. The belly is on the ground, the nose along +z)
+  ...Object.fromEntries([['an2_wreck', 'Crashed An-2 biplane', 22000], ['an2_wing', 'Torn biplane wing', 7000]].map(([id, name, budget]) => [id, {
+    dir: '../incoming/higgsfield/valley', file: `${id}_sized.glb`, scale: 1, budget, tex: 2048, tags: ['prop', 'vehicle'],
+    changes: 'Sized to a real An-2 and stood on its belly; simplified within its silhouette; textures re-encoded as WebP at 2048; geometry compressed.',
+    credit: { name, author: 'ZONA (Higgsfield, Tripo image-to-3D)', url: 'https://higgsfield.ai', line: `"${name}" made for ZONA with Higgsfield (Tripo image-to-3D), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms` },
+  }])),
 };
 
 /**
