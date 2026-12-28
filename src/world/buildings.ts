@@ -1445,19 +1445,6 @@ export class Buildings {
     this.geoms.get(key)!.push({ g, owner: this.owner });
   }
 
-  /**
-   * A sheet under a roof that is in the shadow maps alone, a hand below what it stands for. Under a roof with no loft
-   * over it the sun came in all along the top of the wall, a bright toothed line: a shadow is asked for from a little
-   * off the wall, and there that is above the roof's own underside (2026-12-27).
-   */
-  private shade(x0: number, x1: number, y: number, z0: number, z1: number, frame: THREE.Matrix4) {
-    if (!physics.world) return;
-    const g = boxGeo(x0, x1, y, y + 0.02, z0, z1, 1, frame);
-    g.setIndex(new THREE.BufferAttribute(g.index!.array.slice(18, 24), 1));
-    this.shades.push({ g: g.toNonIndexed(), owner: this.owner });
-  }
-  private shades: { g: THREE.BufferGeometry; owner: number }[] = [];
-
   private tile(key: MatKey) {
     return key === 'glass' ? 1 : MATS[key].tile;
   }
@@ -1963,7 +1950,6 @@ export class Buildings {
         raise(l.walls, storeyY[k + 1], l.h + SLAB, l.h);
       });
       slab(deck ? 'bitumen' : bp.roof, roofY - SLAB, roofY, wells.filter((wl) => climbs(wl) > ups.length));
-      this.shade(-hw + T / 2, hw - T / 2, roofY - SLAB - 0.09, -hd + T / 2, hd - T / 2, B);
 
       // the stairs: in each well, from every floor to the next, two half flights and the landing between them
       const LANDING = 1.45, GAP = 0.07;
@@ -2305,7 +2291,6 @@ export class Buildings {
         .multiply(new THREE.Matrix4().makeTranslation(0, h + rise, hd))
         .multiply(new THREE.Matrix4().makeRotationX(-ang));
       addBox(bp.roof, -hw - 0.3, hw + 0.3, 0, 0.08, -(d / Math.cos(ang) + 0.35), 0.35, R);
-      this.shade(-hw + T / 2, hw - T / 2, -0.09, -(d - T / 2) / Math.cos(ang), -T / 2, R);
       // the front wall carries on up to the high edge of the roof
       addBox(bp.ext, -hw, hw, h, h + rise, hd - T, hd, B, false);
       // and each side wall is closed by a wedge under the slope
@@ -2316,7 +2301,6 @@ export class Buildings {
       }
     } else if (!bp.levels) {
       addBox(bp.roof, -hw - 0.25, hw + 0.25, H, H + 0.22, -hd - 0.25, hd + 0.25, B);
-      this.shade(-hw + T / 2, hw - T / 2, H - 0.09, -hd + T / 2, hd - T / 2, B);
       // (the rooms under it had the roof's own mouldy concrete over them: whitewashed, and no lower to a head by more than a finger's nail)
       if (ours && overhead === 'ceiling') addBox(overhead, -hw + T, hw - T, H - 0.008, H + 0.01, -hd + T, hd - T, B, false);
     }
@@ -2770,9 +2754,6 @@ export class Buildings {
         c.parts.get(who)!.push(...pieces);
       }
     }
-    const under = casters.get(`${THREE.FrontSide}|null`);
-    if (under) for (const e of this.shades) under.parts.get(whose(e))?.push(e.g);
-    this.shades = [];
     for (const c of casters.values()) {
       const caster = this.batch(c.parts, new THREE.MeshBasicMaterial({ side: c.side, shadowSide: c.shadowSide ?? THREE.DoubleSide }), true);
       if (!caster) continue;
