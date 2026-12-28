@@ -379,15 +379,6 @@ export function postShape(made: Made[], g: (x: number, z: number) => number = ca
         hard.box(add(c, [0, 0.09, 0]), along(turn), UP, across(turn), [0.19, 0.008, 0.135], mul(PAINT.drab, 0.7));
         hard.box(add(c, mul(across(turn), -0.133)), along(turn), UP, across(turn), [0.05, 0.03, 0.004], PAINT.ochre);
       }
-    } else if (m.t === 'logs') {
-      // split wood, stacked against a wall: so many across, so many high
-      const d = along(m.yaw), w = across(m.yaw);
-      for (let j = 0; j < m.high; j++) for (let i = 0; i < m.wide - (j % 2); i++) {
-        const r = 0.055 + rnd(n * 7 + i, j) * 0.02, c = add(m.at, add(mul(d, (i - (m.wide - 1 - (j % 2)) / 2) * 0.135), [0, 0.07 + j * 0.115, 0])), a = add(c, mul(w, -0.2 - rnd(n + i, j + 3) * 0.04)), b = add(c, mul(w, 0.2 + rnd(n + i, j + 7) * 0.04));
-        hard.tube(a, b, r, r, 5, mul(PAINT.timber, 0.8 + rnd(n + i, j + 11) * 0.5));
-        hard.disc(b, w, r, 5, [0.62, 0.52, 0.36]);
-        hard.disc(a, mul(w, -1), r, 5, [0.62, 0.52, 0.36]);
-      }
     } else if (m.t === 'board') {
       // a board on a wall with a map pinned to it: it faces the way it is turned to (its own z)
       const d = along(m.yaw), f = across(m.yaw), P = (lx: number, y: number, out = 0): V3 => add(m.at, add(add(mul(d, lx), mul(f, out)), [0, y, 0]));

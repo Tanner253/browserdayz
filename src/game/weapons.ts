@@ -595,9 +595,9 @@ export const TORCH_UP = {
  * Things drawn bigger in the hand than they are, or they are a speck at arm's length (the owner, 2026-10-14: "the
  * bandage item needs to be larger its too small in the hand"): the roll of dressing is a 4.5 cm reel of tape.
  */
-// (firewood: a bundle half a metre long, held in front of the eye, filled the view)
+// (firewood: an armful as long as a forearm, held in front of the eye, filled the view)
 // (and base building's, 2026-10-24: a roll of plan held as a roll is, a log, a bundle of boards, a sheet of steel, at a size a hand can show)
-const IN_HAND: Record<string, number> = { bandage: 1.8, firewood: 0.45 };
+const IN_HAND: Record<string, number> = { bandage: 1.8, firewood: 0.6 };
 
 /**
  * A roll of dressing in the left palm, and the right drawing lengths off it. A bag of blood or salt water being run

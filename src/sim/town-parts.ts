@@ -77,7 +77,8 @@ const THINGS: Record<string, TownThing[]> = {
     // the houses' gardens on the lane, in white pickets, and their wood behind them
     ...picket([50.8, LANE - 2.6], [59.2, LANE - 2.6], [3.2, 5.2]),
     ...picket([27, LANE + 2.6], [35, LANE + 2.6], [3.0, 5.0]),
-    { kind: 'firewood_stack', x: 55, z: LANE - 14.2, rot: 0 }, { kind: 'firewood_stack', x: 31, z: LANE + 13.6, rot: PI },
+    // (stacked along the back wall, an arm's length off it)
+    { kind: 'firewood_stack', x: 56.2, z: LANE - 13.65, rot: Q }, { kind: 'firewood_stack', x: 32.2, z: LANE + 12.15, rot: Q },
     { kind: 'tree_stump_01', x: 58.5, z: LANE - 13.6, rot: 0.8 },
     // the farmyard: what a farm leaves lying
     { kind: 'old_tyre', x: -30, z: -77, rot: 0.4 }, { kind: 'metal_jerrycan_green', x: -15, z: -79, rot: 0.3 },
