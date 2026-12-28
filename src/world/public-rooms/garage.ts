@@ -34,3 +34,8 @@ export function truckGarage(s: Laid, wall: (x: number, y: number, z: number, tur
 export function tippingFloor(s: Laid, wall: (x: number, y: number, z: number, turn: number) => THREE.Matrix4) {
   s.at(wall(1.6, FLOOR, -3.6, 0)); hungBoard(s, 0, 1.6, 0.6, 0.9, rule(0), 0.02);
 }
+
+/** the machine works in Priozerny: its rules on the posts the crane runs on */
+export function craneRules(s: Laid, wall: (x: number, y: number, z: number, turn: number) => THREE.Matrix4) {
+  for (const [x, back, n] of [[-6, true, 1], [0, true, 0], [6, true, 2], [-12, false, 0], [6, false, 1]] as const) { s.at(back ? wall(x, 0, -4.36, 0) : wall(x, 0, 5.62, Math.PI)); hungBoard(s, 0, 1.95, 0.46, 0.69, rule(n), 0.02); }
+}
