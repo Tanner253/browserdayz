@@ -664,9 +664,9 @@ Each says at its head how it is used and why it is there.
 | file | lines | what it is |
 |---|---:|---|
 | `jobs.ts` | 56 | Work the trader has. Three jobs a day, the same three for everybody (they come out of the date): the infected to be put down, something common to be brought in, something that has to be gone and got. Paid in scrap... |
-| `kamenka-ground.ts` | 138 | KAMENKA'S GROUND (2026-12-28): the town laid out as a mountain town is. |
+| `kamenka-ground.ts` | 139 | KAMENKA'S GROUND (2026-12-28): the town laid out as a mountain town is. |
 | `kamenka-sizes.ts` | 21 | How big each of KAMENKA's houses is, along its street and into its yard. |
-| `kamenka-things.ts` | 112 | What stands about KAMENKA's streets and yards (2026-12-28): trees, wrecks, barricades, woodpiles, bins, benches, lamps. |
+| `kamenka-things.ts` | 113 | What stands about KAMENKA's streets and yards (2026-12-28): trees, wrecks, barricades, woodpiles, bins, benches, lamps. |
 | `kamenka.ts` | 138 | KAMENKA'S HOUSES (2026-12-28): where each stands on its two streets (src/sim/kamenka-ground.ts), in rows wall to wall, as the streets bend. |
 | `kit.ts` | 565 | A KIT of building pieces, and a LAYOUT made of them. |
 | `kits.ts` | 113 | Whole sets of gear an admin can hand out in one go (2026-10-11): |
@@ -1027,17 +1027,18 @@ Each says at its head how it is used and why it is there.
 
 | file | lines | what it is |
 |---|---:|---|
+| `cloth.ts` | 79 | What hangs on Kamenka's washing lines: cloth with folds in it, not a picture of cloth on a card. |
 | `dress.ts` | 127 | The faces of KAMENKA's houses made less even (2026-12-28; of its first pictures: the blank gables "need a window, drainpipe, painted sign or creeper"). |
-| `marks.ts` | 212 | What the years left on KAMENKA's walls and streets (2026-12-28): rain and rust run down the plaster, posters, paint from a brush, the plates with the streets' names, two old painted signs on blind gables, the shops'... |
+| `marks.ts` | 197 | What the years left on KAMENKA's walls and streets (2026-12-28): rain and rust run down the plaster, posters, paint from a brush, the plates with the streets' names, two old painted signs on blind gables, the shops'... |
 | `mesher.ts` | 121 | Shapes laid into one piece for each stuff: |
 | `numbers.ts` | 65 | How KAMENKA's houses are counted (2026-12-28). |
 | `plans.ts` | 97 | KAMENKA's houses, each by its line (2026-12-28). |
-| `public.ts` | 243 | KAMENKA's houses that are no house of a row (2026-12-28): the gate over the road, the town hall and what the garrison made of it, the hotel, the workshop, the church and its belfry, and the house that burned. |
-| `rooms.ts` | 185 | How KAMENKA's rooms are laid out and furnished (2026-12-28). |
+| `public.ts` | 245 | KAMENKA's houses that are no house of a row (2026-12-28): the gate over the road, the town hall and what the garrison made of it, the hotel, the workshop, the church and its belfry, and the house that burned. |
+| `rooms.ts` | 201 | How KAMENKA's rooms are laid out and furnished (2026-12-28). |
 | `row.ts` | 209 | A house of KAMENKA's rows (2026-12-28): a stair along one side of it, rooms on the street and on the yard, a way through from the one to the other. |
 | `street.ts` | 198 | KAMENKA's stone (2026-12-28): the cobbles of the upper street and the setts of its square, the kerbs and pavements of the road, the walls between the two levels and the stairs up them, the boards from roof to roof. |
-| `town.ts` | 79 | KAMENKA as it is drawn out of doors (2026-12-28): what is not one of its houses (src/world/kamenka/plans.ts), a prop (src/sim/kamenka-things.ts) or a tree. |
-| `yard.ts` | 92 | What stands in KAMENKA's square and yards that is no prop (2026-12-28; of its first pictures: |
+| `town.ts` | 94 | KAMENKA as it is drawn out of doors (2026-12-28): what is not one of its houses (src/world/kamenka/plans.ts), a prop (src/sim/kamenka-things.ts) or a tree. |
+| `yard.ts` | 98 | What stands in KAMENKA's square and yards that is no prop (2026-12-28; of its first pictures: |
 
 ## src/world/
 
