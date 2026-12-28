@@ -474,11 +474,15 @@ export class Effects {
       f.fire(flame);
     }
     // (the lamp, unless a blast brighter than a shot has it)
-    if (!suppressed && this.blasts.glow.strength < (big ? 45 : 25)) {
-      this.flashLight.position.copy(worldPos);
+    // (Set back from the muzzle, and weaker, since the lamps came on again, 2026-12-27: hung at the barrel's end it was
+    // half a metre from whoever had walked up to it, and burned them white from the waist up. A wall three metres off
+    // has a little over half the light it had.)
+    const strong = big ? 34 : 20;
+    if (!suppressed && this.blasts.glow.strength < strong) {
+      this.flashLight.position.copy(worldPos).addScaledVector(dir, -0.4);
       this.flashLight.color.set(0xffc27a);
       this.flashLight.distance = 14;
-      this.flashLight.intensity = (big ? 45 : 25) * (0.07 + 0.93 * dark * dark);
+      this.flashLight.intensity = strong * (0.07 + 0.93 * dark * dark);
       this.flashT = 0.045;
       this.lampIs = 'shot';
     }

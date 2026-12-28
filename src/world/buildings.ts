@@ -229,6 +229,8 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   // brick: new and red, whitewashed, rendered and coming through
   brick_red: { tex: 'red_brick_03', tile: 1.05, gain: 1.6, surface: 'concrete' },
   // (what is behind fallen plaster, and what a window was closed with: see BARED in weathering.ts)
+  // (a log house's corners near by: sawn ends, and the moss its seams are packed with. scripts/log-ends.mjs)
+  log_end: { tex: 'log_ends', tile: 1, surface: 'wood' },
   brick_bared: { tex: 'red_brick_03', tile: 1.05, gain: 1.9, surface: 'concrete' },
   brick_white: { tex: 'white_bricks', tile: 1.7, surface: 'concrete' },
   brick_rough: { tex: 'rough_plaster_brick_02', tile: 1.7, surface: 'concrete' },

@@ -12,7 +12,8 @@ for (const f of JSON.parse(fs.readFileSync(from, 'utf8')).filter((x) => x.a < +u
   const rel = decodeURIComponent(new URL(f.u, 'http://x').pathname).slice(1), lean = rel.match(/^assets\/lean\/[^/]+\/(.+)\.[0-9a-f]{10}\.glb$/);
   if (!/^assets\/.+\.(glb|webp|bin|jpg|png)$/.test(rel)) continue;
   if (lean) out.add(`assets/${lean[1]}.glb`);
-  else if (!/assets\/icons-/.test(rel)) out.add(rel.endsWith('.glb') ? `!${rel}` : rel);
+  // (nor the pictures of things and the map, which the start sends for first of all)
+  else if (!/assets\/(icons|world\.worker)-/.test(rel)) out.add(rel.endsWith('.glb') ? `!${rel}` : rel);
 }
 fs.writeFileSync('src/core/first-files.json', `${JSON.stringify([...out], null, 0).replaceAll('","', '",\n"')}\n`);
 console.log(`${out.size} files`);

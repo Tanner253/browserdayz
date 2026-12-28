@@ -425,6 +425,14 @@ ok('the bunker\'s lockers hold its clothes, a crate under the gas now and then t
   }
 });
 
+ok('counts worked out when they are first asked for (the page) are those worked out at the start (the server), and so is what is put down', () => {
+  const now = new Economy(points, { spawn: () => {}, despawn: () => {} }), later = new Economy(points, { spawn: () => {}, despawn: () => {} }, undefined, true);
+  const laid = (e: Economy) => (e.populate(), [...e.loot.values()].map((l) => [l.item.id, l.item.qty, l.point, l.x, l.y, l.z, l.rot]));
+  assert.deepEqual(laid(later), laid(now));
+  const kept = (e: Economy) => Object.keys(TYPES).map((id) => ([1, 2, 3, 4, 5] as const).map((t) => [e.kept(id, t), e.written(id, t)]));
+  assert.deepEqual(kept(new Economy(points, { spawn: () => {}, despawn: () => {} }, undefined, true)), kept(now));
+});
+
 ok('a looted spot, and the ground about it, is left alone for three minutes; and what lay there does not come straight back to it', () => {
   const e = new Economy(points, { spawn: () => {}, despawn: () => {} });
   (e as unknown as { rng: RNG }).rng = new RNG(11);

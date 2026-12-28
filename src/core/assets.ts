@@ -664,7 +664,9 @@ export class Assets {
   /**
    * The menu's files asked for from the first second, in the order the start comes to want them (first-files.json, made
    * by scripts/first-files.mjs): each was sent for only when the building got to it, and on a 50 megabit line that line
-   * stood idle for half of the start (2026-12-27). What asks for a file later is handed it (`taken`). Not on a phone, whose files are others; and once a visitor has had them, not again until the next release.
+   * stood idle for half of the start (2026-12-27). By a worker (ahead.worker.ts): sent for by the page, nothing came down in the
+   * eight seconds it was raising the houses, and then the woods waited for fifty megabytes. What asks for a file later is
+   * handed it (`taken`). Not on a phone, whose files are others; and once a visitor has had them, not again until the next release.
    */
   async ahead() {
     if (!DESK || !import.meta.env.PROD || !this.packed || this.allSharp || this.whole) return;
@@ -673,33 +675,46 @@ export class Assets {
     } catch {
       return;
     }
-    const files = [...(await import('./first-files.json')).default], one = async () => {
-      for (let rel = files.shift(); rel; rel = files.shift()) {
-        // ('!': as it was made, none of the copies a computer has of the rest: see `keepPictures`)
-        const at = rel[0] === '!' ? rel.slice(1) : this.leanOf(rel);
-        // (the start got to it first: sent for again, a third of the list came down twice in a browser with little room to keep it)
-        if (!this.versions[at] || this.asked.has(at)) continue;
-        const file = fetch(this.url(at), { priority: 'low', signal: AbortSignal.timeout(60_000) })
-          .then((r) => (r.ok ? r.arrayBuffer() : null))
-          .then((b) => ((this.received += b?.byteLength ?? 0), b))
-          .catch(() => null);
-        this.early.set(at, file);
-        await file;
+    const files: [rel: string, url: string][] = [], went = new Map<string, (data: ArrayBuffer | null) => void>();
+    for (const rel of (await import('./first-files.json')).default) {
+      // ('!': as it was made, none of the copies a computer has of the rest: see `keepPictures`)
+      const at = rel[0] === '!' ? rel.slice(1) : this.leanOf(rel);
+      // (the start got to it first: sent for again, a third of the list came down twice in a browser with little room to keep it)
+      if (!this.versions[at] || this.asked.has(at)) continue;
+      files.push([at, new URL(this.url(at), location.href).href]);
+      this.early.set(at, new Promise((go) => went.set(at, go)));
+    }
+    const worker = new Worker(new URL('./ahead.worker.ts', import.meta.url), { type: 'module' });
+    const over = () => {
+      worker.terminate();
+      this.hurry = null;
+      for (const go of went.values()) go(null);
+    };
+    worker.onmessage = ({ data: { rel, data } }: MessageEvent<{ rel: string; data: ArrayBuffer | null }>) => {
+      this.received += data?.byteLength ?? 0;
+      went.get(rel)?.(data);
+      went.delete(rel);
+      if (went.size) return;
+      over();
+      try {
+        localStorage.setItem('zona.first', __BUILT__);
+      } catch {
+        /* (a browser that keeps nothing asks again: they are in its cache) */
       }
     };
-    await Promise.all(Array.from({ length: 4 }, one));
-    try {
-      localStorage.setItem('zona.first', __BUILT__);
-    } catch {
-      /* (a browser that keeps nothing asks again: they are in its cache) */
-    }
+    worker.onerror = (e) => (e.preventDefault(), over());
+    this.hurry = (rel) => worker.postMessage({ want: rel });
+    worker.postMessage({ files });
   }
 
   /** what `ahead` has sent for and nobody has come for yet: handed over once, and not left to the browser's cache, which may keep none of it */
   private early = new Map<string, Promise<ArrayBuffer | null>>();
+  /** a file on that list wanted now: it goes to the front of the line */
+  private hurry: ((rel: string) => void) | null = null;
   private async taken(rel: string) {
     const file = this.early.get(rel);
     this.early.delete(rel);
+    if (file) this.hurry?.(rel);
     return file ?? null;
   }
 

@@ -928,7 +928,7 @@ export class Game {
     this.economy = new Economy(buildings.lootPoints, {
       spawn: (l) => void (inside(l) || this.loot.spawn(l)),
       despawn: (l) => void (inside(l) || this.loot.despawn(l)),
-    });
+    }, undefined, true);
     // (the print of the places is said with hello, for the server to hold against its own: see lootPrint)
     let printed = '';
     this.net.lootPrint = () => (printed ||= lootPrint(buildings.lootPoints));
