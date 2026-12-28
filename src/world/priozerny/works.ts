@@ -169,11 +169,15 @@ export function marketPlan(): Blueprint {
 export function busPlan(): Blueprint {
   const HW = 11, HD = 4.5, X = HW - T, Z = HD - T, H = 3.6, ext: MatKey = 'plaster_grey', g = new Floor(), glass = (a: number, b: number): Opening => win(a, b, 0.35, 3.0);
   for (const x of [-5.4, -2.6, 0.2]) g.top('hospital_bench', x, 1.4, 0, 0.46).put('hospital_bench', x, 0.7, PI);
-  g.top('hospital_desk', -8.6, -1.2, 0, 0.78, 1).put('hospital_pc', -8.2, -1.2, PI, 0.76).put('SchoolChair_01', -8.6, -2.1, 0).put('water_cooler', 3.4, -0.2, -Q).floor([-4.0, 2.8], [1.6, 3.0], [-9.6, 2.2]);
+  g.top('hospital_desk', -8.6, -1.2, PI, 0.78, 1).put('hospital_pc', -8.2, -1.25, 0, 0.76).put('SchoolChair_01', -6.55, -0.9, -1.1).put('water_cooler', 3.4, -0.2, -Q).floor([-4.0, 2.8], [1.6, 3.0], [-9.6, 2.2]);
   g.top('WoodenTable_01', 6.2, 2.8, 0, 0.57).top('WoodenTable_01', 9.0, 1.2, Q, 0.57).put('painted_wooden_chair_01', 6.0, 1.9, 0.2).put('painted_wooden_chair_01', 8.0, 1.4, Q).top('lab_counter', 6.4, -0.6, 0, 0.9, 2).put('electric_stove', 9.9, -1.2, -Q);
   along(g, { x0: -X, x1: 3.6, z0: -Z, z1: -2.6 }, [['n', -6.4, -4.1, true], ['n', -2.1, 3.2, true]], ['steel_locker', 'metal_office_desk', 'sofa_02', 'steel_locker', 'filing_cabinet'], 71, 65);
   along(g, { x0: 3.8, x1: X, z0: -Z, z1: -1.6 }, [['n', 4.2, X - 2, true]], ['crate_big', 'steel_frame_shelves_01', 'cardboard_box_01', 'steel_frame_shelves_01'], 73, 70);
   clear(g, -5.15, -2.5, 0.4, 0.7);
+  // the luggage nobody came back for, on the shelves behind the counter and before it; more seats, one of them over
+  for (const [x, a, b, c] of [[-10.2, 1, 0, 1], [-9.15, 1, 1, 0], [-8.1, 0, 1, 1], [-7.05, 1, 0, 0]]) { g.put('Shelf_01', x, -2.25, 0); [a, b, c].forEach((on, k) => { if (on) g.furniture.push({ id: 'vintage_suitcase', x: x + 0.02, z: -2.22, rot: (k + x) % 2 > 0 ? 0 : PI, y: [0.38, 0.95, 1.52][k], scale: 0.6 }); }); }
+  g.furniture.push({ id: 'vintage_suitcase', x: -9.3, z: -0.42, rot: 0.08 }, { id: 'vintage_suitcase', x: -7.2, z: 0.35, rot: 2.3, tip: [-Q, 0] }, { id: 'vintage_suitcase', x: -2.6, z: 2.35, rot: 0.3, scale: 0.85 }, { id: 'hospital_bench', x: -9.0, z: 3.3, rot: 2.75, tip: [-Q, 0] }, { id: 'painted_wooden_chair_01', x: 7.4, z: 3.3, rot: 0.9, tip: [Q, 0] });
+  g.put('hospital_bench', -2.8, 3.88, PI).put('hospital_bench', -0.6, 3.9, PI).put('trashbag', 3.2, 3.8, 0.4).put('trashbag', 3.25, -2.0, 1.9).put('standing_chalkboard_01', 4.6, 3.4, 0.5).put('coat_stand', 10.3, 3.8, 0.3);
   return {
     w: HW * 2, d: HD * 2, h: H, ext, int: 'office_wall', floor: 'floor_terrazzo', roof: 'bitumen', roofType: 'flat', levels: [], wells: [],
     walls: [
