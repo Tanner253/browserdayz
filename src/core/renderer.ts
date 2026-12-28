@@ -14,7 +14,7 @@ import { breathe } from './breathe';
 import { oneDraw } from './one-draw';
 import { CardKeep, walkShown } from './card-keep';
 import { lightsOnlyWhereTheyReach } from './light-reach';
-import { Shaders, type Program } from './shaders';
+import { Lamps, Shaders, type Program } from './shaders';
 
 lightsOnlyWhereTheyReach();
 
@@ -460,7 +460,7 @@ export class Renderer {
       await breathe();
       const prev = this.renderer.getRenderTarget();
       this.renderer.setRenderTarget(this.composer.inputBuffer);
-      const ps = programsOf(this.renderer, this.renderer.compile(only(o), this.camera, this.scene) as unknown as Set<THREE.Material>);
+      const ps = programsOf(this.renderer, this.lamps.alone(() => this.renderer.compile(only(o), this.camera, this.scene)) as unknown as Set<THREE.Material>);
       this.renderer.setRenderTarget(prev);
       const shape = shapeOf(o);
       const keys = ps.map((p) => `${p.id}|${shape}`);
@@ -629,6 +629,9 @@ export class Renderer {
     return true;
   }
 
+  private lamps = new Lamps(this.scene);
+  /** the kinds of thing gone through already: gone through again for what has come since, only that is asked for */
+  private askedFor = new Set<string>();
   /** what the camera sees and fifteen degrees more to every side */
   private wideView() {
     const c = this.camera, wide = new THREE.PerspectiveCamera(Math.min(c.fov + 30, 120), c.aspect * 1.2, c.near, c.far);
@@ -654,14 +657,15 @@ export class Renderer {
     if (fine) {
       // (one of each: what a shader is written for is the paint, the sort of thing, its shape, and whether shadows fall on it)
       const one = new Map<string, THREE.Object3D>();
-      const view = seen ? this.wideView() : null;
+      const view = seen ? this.wideView() : null, lamps = this.lamps.said;
       for (const top of tops) {
         if (view) top.updateWorldMatrix(false, true);
         top[view ? 'traverseVisible' : 'traverse']((o) => {
-          const key = kindOf(o);
-          if (key && !one.has(key) && (!view || (o.layers.test(this.camera.layers) && (!o.frustumCulled || view.intersectsObject(o))))) one.set(key, o);
+          const kind = kindOf(o), key = kind && `${lamps}|${kind}`;
+          if (key && !one.has(key) && !this.askedFor.has(key) && (!view || (o.layers.test(this.camera.layers) && (!o.frustumCulled || view.intersectsObject(o))))) one.set(key, o);
         });
       }
+      for (const key of one.keys()) this.askedFor.add(key);
       parts = [...one.values()].map(only);
     }
     for (const o of parts) {
@@ -669,16 +673,17 @@ export class Renderer {
       const prev = this.renderer.getRenderTarget();
       this.renderer.setRenderTarget(this.composer.inputBuffer);
       try {
-        const ms = this.renderer.compile(o, this.camera, this.scene) as unknown as Set<THREE.Material>;
+        const ms = this.lamps.alone(() => this.renderer.compile(o, this.camera, this.scene)) as unknown as Set<THREE.Material>;
         if (fine) for (const p of programsOf(this.renderer, ms)) if (!p.used) asked.add(p);
       } finally {
         this.renderer.setRenderTarget(prev);
       }
       // (behind the menu, no more are asked for at once than the card's workers have in hand: what comes into sight
-      // meanwhile has not all of them to wait for)
-      if (asked.size >= (typeof hold === 'number' ? hold : hold())) {
-        await made(asked, 30_000);
-        asked.clear();
+      // meanwhile has not all of them to wait for, nor has a frame. The next is asked for as soon as one is made: waited
+      // for by the dozen, the workers stood idle for a quarter of a second after each lot, 2026-12-28)
+      for (const t0 = performance.now(); asked.size >= (typeof hold === 'number' ? hold : hold()) && performance.now() - t0 < 30_000; ) {
+        for (const p of asked) if (p.isReady()) asked.delete(p);
+        if (asked.size >= (typeof hold === 'number' ? hold : hold())) await new Promise((r) => setTimeout(r, 12));
       }
     }
   }

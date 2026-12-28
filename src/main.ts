@@ -482,7 +482,6 @@ async function boot() {
       game.still = true;
       // (who this device is, which joining asks for: made here, while the page waits anyway; asked for at the way in it was 0.4 s of it)
       if (!TOUCH) await deviceId().catch(() => '');
-      performance.mark('the device told');
       while (r.shaders.lacking.length && go()) await new Promise((next) => setTimeout(next, 60));
       game.still = false;
     }

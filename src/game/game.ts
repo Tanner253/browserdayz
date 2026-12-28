@@ -1136,8 +1136,8 @@ export class Game {
     // (The menu waits for none of it, but on a phone. The way in is open when everything that stands in the world does
     // (Vegetation.rest), with the shaders of all of it asked for: whoever goes in may be put down beside any of it.)
     this.loaded = TOUCH ? kit : Promise.resolve();
-    // (a dozen shaders at a time while the loading screen or the menu is looked at; all of them once somebody waits to go in)
-    const shade = () => (QUICK || TOUCH ? Promise.resolve() : r.compileSoftly([], true, () => (this.wantIn ? Infinity : 12)).catch((e) => console.error('the shaders of the rest', e)));
+    // (a dozen shaders in the making at a time: with all of them asked for at once each frame waited behind them, and the way in opened no sooner)
+    const shade = () => (QUICK || TOUCH ? Promise.resolve() : r.compileSoftly([], true).catch((e) => console.error('the shaders of the rest', e)));
     const told = (what: string) => () => void performance.mark(what);
     void veg.rest.then(told('the rest stands'));
     const shades = behind.then(shade).then(told('the shaders asked for')).then(() => veg.rest).then(shade).then(told('and those of the rest'));
