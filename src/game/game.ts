@@ -989,9 +989,9 @@ export class Game {
     // (built behind the menu, begun once the world is up and the menu shown (`buildBehind`, from src/main.ts), and
     // what wants them is done when they are: `loaded`)
     const behind = new Promise<void>((go) => (this.buildBehind = go));
-    // (On a computer begun when the menu is up, and Deploy waits for them as it does for the furniture: the rifle and
-    // the range were seventeen of the last nineteen seconds of a start on a busy machine, for nothing the menu shows.
-    // The owner, 2026-12-27: "the initial load in time is still taking forever". A phone has them before its menu.)
+    // (On a computer begun while the menu's first picture waits for its last shader, and not waited for: Deploy waits for
+    // them, as it does for the furniture. The menu shows nothing of them, and they were up to seventeen seconds of a
+    // start. The owner, 2026-12-27: "the initial load in time is still taking forever". A phone has them before its menu.)
     // (`?quick`: a world to look at, src/core/quick.ts)
     // (And only the rifle of the bot check's range is, 2026-12-27: whoever comes in comes in with bare hands, and the
     // rest are built behind the menu and the game, a little at a time, or at once when one is seen or taken up:
@@ -1128,8 +1128,9 @@ export class Game {
     // (The menu waits for none of it, but on a phone. The way in is open when everything that stands in the world does
     // (Vegetation.rest), with the shaders of all of it asked for: whoever goes in may be put down beside any of it.)
     this.loaded = TOUCH ? kit : Promise.resolve();
-    let asked = () => {};
-    const shades = QUICK || TOUCH ? Promise.resolve() : new Promise<void>((go) => (asked = go));
+    // (a dozen shaders at a time while the loading screen or the menu is looked at; all of them once somebody waits to go in)
+    const shade = () => (QUICK || TOUCH ? Promise.resolve() : r.compileSoftly([], true, () => (this.wantIn ? Infinity : 12)).catch((e) => console.error('the shaders of the rest', e)));
+    const shades = behind.then(shade).then(() => veg.rest).then(shade);
     void Promise.all([kit, veg.rest, shades]).then(() => this.open());
     this.open = () => {
         this.isLoaded = true;
@@ -1151,8 +1152,8 @@ export class Game {
         try {
           // (with the shaders of what is set out behind the menu: whoever goes in may be put down beside it)
           await veg.rest;
-          // (a dozen at a time while the menu is looked at; all of them once somebody waits to go in)
-          await r.compileSoftly([], true, () => (this.wantIn ? Infinity : 12)).finally(asked);
+          await shades;
+          if (TOUCH) await r.compileSoftly([], true);
           if (!TOUCH) await r.drawWorldAhead(4);
           performance.mark('world got ready');
           await r.ready(this.garage.warmers());

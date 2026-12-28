@@ -446,8 +446,8 @@ async function boot() {
     for (const from = r.shaders.frames; r.shaders.frames < from + 2 && !document.hidden; ) await frame();
     game.still = true;
   }
-  // (a phone builds the rifle and the range now, as it did; a computer when the menu is up: Game.afterBoot)
-  if (TOUCH) game.buildBehind();
+  // (the rifle, the range and the shaders of all the menu does not see: a computer goes on without them, src/game/game.ts)
+  game.buildBehind();
   await game.loaded;
   game.onReadied = null;
   game.still = false;

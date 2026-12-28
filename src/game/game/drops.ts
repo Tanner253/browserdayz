@@ -571,7 +571,6 @@ export const dropsMethods = {
   afterBoot(this: Game) {
     // (whatever of the world was put off because nobody starts by it, sent for ahead of the guns)
     assets.up();
-    this.buildBehind();
     void this.buildRest();
     // (the shaders written while the game loaded, for the lamps lit and for the lamps out, are looked over now, behind the menu: see Renderer.lookOver)
     void this.s.r.lookOverAll();
