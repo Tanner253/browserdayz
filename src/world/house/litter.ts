@@ -77,6 +77,6 @@ export function litter(job: HouseJob, faces: RoomFace[], holes: FloorHole[], woo
         s.quad(at(-w, h), at(w, h), at(w, -h), at(-w, -h), uv(px, py + ph), uv(px + pw, py + ph), uv(px + pw, py), uv(px, py));
       }
     }
-    if (s.triangles) job.part({ paint: 'floor_litter', shape: `litter|${job.seed}|${n}`, at: f.G, far: 45, make: () => s.made() });
+    if (s.triangles) job.part({ paint: 'floor_litter', shape: `litter|${job.type}|${job.seed}|${n}`, at: f.G, far: 45, make: () => s.made() });
   });
 }

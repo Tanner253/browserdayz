@@ -1772,9 +1772,10 @@ export class Buildings {
           const open = o.join || o.kind === 'grille' ? 0 : o.kind === 'door' ? 0.16 : o.boards ? 0.25 : 1, m = (o.a + o.b) / 2;
           if (!open) continue;
           const ix = dir.y, iz = -dir.x, px = a.x + dir.x * m, pz = a.y + dir.y * m, room = rooms?.list[rooms.at(px + ix * (T / 2 + 0.35), pz + iz * (T / 2 + 0.35))];
+          const rect = room ? rooms!.box(room) : [-hw, -hd, hw, hd];
           lit.windows.push({
             x: px, y: y0 + (o.bottom + o.top) / 2, z: pz, way: Math.abs(ix) > 0.5 ? (ix > 0 ? 0 : 1) : iz > 0 ? 2 : 3, area: (o.b - o.a) * (o.top - o.bottom) * open,
-            x0: room ? room.x0 : -hw, z0: room ? room.z0 : -hd, x1: room ? room.x0 + room.w : hw, z1: room ? room.z0 + room.d : hd, y0, y1: y0 + under,
+            x0: rect[0], z0: rect[1], x1: rect[2], z1: rect[3], y0, y1: y0 + under,
           });
         }
         const cov = (wd.covered ?? []).map(([p, q]): [number, number] => [Math.min(axisCoord(p), axisCoord(q)), Math.max(axisCoord(p), axisCoord(q))]);
