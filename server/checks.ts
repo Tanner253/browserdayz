@@ -16,6 +16,7 @@ import { KEPT } from './keep';
 import { putOff } from './admin';
 import { clients, drop, send, type Client } from './players';
 import { AIR, FIRST } from './bodywatch';
+import { SWIM, waterAt } from '../src/sim/water';
 
 // ------------------------------------------------------------------ players
 
@@ -425,7 +426,9 @@ export function bodyCheck(c: Client, was: Pose, said: Pose, n: number | undefine
   if (CHECKS === 'off') return;
   const k = c.check, [x, y, z] = said;
   const free = !c.alive || !!c.seatAt || c.power.clip || roleOf(c) === 'admin' || now < k.free || (now < k.ranged && atRange(said));
-  const under = world.standAt(x, y, z), up = y - under > AIR.high;
+  // (and afloat, the water holds them up: src/game/swim.ts)
+  const wet = world.water && y > world.groundAt(x, z) + 0.05 ? waterAt(world.water, x, z, (gx, gz) => world.groundAt(gx, gz)) : null;
+  const under = Math.max(world.standAt(x, y, z), wet ? wet.surface - SWIM.hang - SWIM.sinks : -Infinity), up = y - under > AIR.high;
   const by = world.supportNear(x, z), near = up && (by || [...vehicles.values()].some((v) => Math.hypot(v.s[0] - x, v.s[2] - z) < 7));
   // (a dance, a sit, hands up: chosen, and the feet kept where they are, which the game's own emotes do)
   const posed = (said[5] & (F_DANCE | F_SIT | F_SURRENDER)) !== 0 && Math.hypot(x - was[0], z - was[2]) < 0.3;

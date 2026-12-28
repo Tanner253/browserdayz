@@ -485,7 +485,7 @@ export class Minimap {
       out = Math.hypot(qx - W / 2, qz - r * 1.9 - W / 2) > W / 2 - r * 1.4;
       if (out) this.pointTo(qx - W / 2, qz - W / 2, far);
       else {
-        drawPin(g, qx, qz, r, { fill: '#ffd35a', edge: 'rgba(0, 0, 0, 0.85)' });
+        drawPin(g, qx, qz, r, { fill: '#ec8a3e', edge: 'rgba(0, 0, 0, 0.85)' });
         drawLabel(g, far, qx, qz + fs * 1.05, fs);
       }
     }
@@ -501,7 +501,7 @@ export class Minimap {
     g.lineTo(0, s * 0.34);
     g.lineTo(-s * 0.62, s * 0.72);
     g.closePath();
-    g.fillStyle = '#ffd35a';
+    g.fillStyle = '#ec8a3e';
     g.strokeStyle = 'rgba(0, 0, 0, 0.85)';
     g.lineWidth = Math.max(1.5, s * 0.16);
     g.stroke();

@@ -130,7 +130,7 @@ export const updateMethods = {
     // (and sat in a jeep it is slung)
     const using = (!!ges && ges.kind !== 'bolt' && ges.kind !== 'reload' && ges.kind !== 'check' && ges.kind !== 'saw' && ges.kind !== 'arm') || !!mv || this.danceT > 0.25 || this.handsT > 0.25 || this.seatT > 0.25 || this.groundT > 0.25 || !!this.climb;
     // (the hands come off a gun and go back onto it over a fifth of a second, and one gun is lowered before the next is taken up)
-    const busy = (!!ges && ges.kind !== 'bolt' && ges.kind !== 'reload' && ges.kind !== 'check') || !!mv || this.hold !== null || this.seated || !!this.climb;
+    const busy = (!!ges && ges.kind !== 'bolt' && ges.kind !== 'reload' && ges.kind !== 'check') || !!mv || this.hold !== null || this.seated || !!this.climb || this.afloat;
     const wantHold = !!this.held && !busy && !dead && !this.nextHeld;
     if (!this.placed) this.holdT = this.leads.holdT = wantHold ? 1 : 0;
     // (going down, the arms are let go of as the fall takes them: see dying.ts)
@@ -191,7 +191,7 @@ export const updateMethods = {
     const down = dead ? THREE.MathUtils.smoothstep(this.downT, 0, 0.32) : 0;
     // coming down from a jump or a drop, the knees give for a moment: a dip into the crouch
     // (hung on a ladder is not in the air: stepping off its top was a landing, knees and all)
-    const inAir = !grounded && !dead && !this.climb;
+    const inAir = !grounded && !dead && !this.climb && !this.afloat;
     if (this.wasAir && !inAir && this.airT > 0.45) {
       this.landT = 0;
       // a hop barely bends the knees; a drop from a roof folds the body right down
@@ -431,7 +431,8 @@ export const updateMethods = {
         this.stayWas = this.stay.name;
       }
       const kept = this.stay?.name ?? this.stayWas, a = kept && this.stayT > 0.002 ? deeds.get(kept) : null;
-      if (a) this.layer(a, ((((this.stay?.t ?? 0) % a.getClip().duration) + a.getClip().duration) % a.getClip().duration), this.stayT, 1);
+      if (kept === 'swim' || kept === 'tread') this.stayT > 0.002 ? this.stroke(dt) : !this.stay && (this.stayWas = null);
+      else if (a) this.layer(a, ((((this.stay?.t ?? 0) % a.getClip().duration) + a.getClip().duration) % a.getClip().duration), this.stayT, 1);
       else if (!this.stay) this.stayWas = null;
       const d = this.deed;
       if (d) {
@@ -448,6 +449,7 @@ export const updateMethods = {
     this.root.position.copy(pos);
     this.root.position.y -= SIT.drop * onGround;
     this.root.rotation.set(0, this.yaw + this.twist, 0);
+    if (this.stayT > 0.002 && (this.stay?.name ?? this.stayWas) !== 'ladder' && (this.stay?.name ?? this.stayWas) !== 'sleep') this.layAfloat(firstPerson);
     if (pr > 0.001) {
       // (the body lies forward of its feet: it is put back so that where the player is, is its chest)
       this.crawl += speed * dt * 2.4;
