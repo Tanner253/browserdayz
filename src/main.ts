@@ -255,8 +255,13 @@ async function boot() {
   // (its shape, kinds and pictures come in behind: waited for before the forest)
   terrain.begin(r.scene, maps.ground);
   // (the ground's shader takes the card's workers eight seconds and more by itself, and the first picture waited for that
-  // one alone, every other long made, 2026-12-27: asked for now, while nothing but the ground and the sky is in the world)
-  if (!QUICK) void r.compileSoftly([], true, Infinity).catch((e) => console.error('the ground asked for early', e));
+  // one alone, every other long made, 2026-12-27: asked for now, while nothing but the ground and the sky is in the world.
+  // The walls' and the woods' after it as they are raised: asked for by the first picture, seven of the walls' held the
+  // menu back 17 s)
+  const asked = () => {
+    if (!QUICK) void r.compileSoftly([], true, Infinity).catch((e) => console.error('shaders asked for early', e));
+  };
+  asked();
   stage('buildings');
   const buildings = new Buildings(world, atmo);
   buildings.plan();
@@ -266,6 +271,7 @@ async function boot() {
   // (?nobatch: the walls drawn as before 2026-10-16, to compare the two)
   buildings.multiDraw = r.renderer.extensions.has('WEBGL_multi_draw') && !new URLSearchParams(location.search).has('nobatch');
   buildings.build(r.scene);
+  asked();
   ruins?.stand(world, atmo, r, terrain, buildings);
   void towns?.stand(atmo, r, buildings);
   // THE WEST (plan v5): the towns' walls, domes, facades and piers (src/world/towns.ts); Kalat's ruins
@@ -353,6 +359,7 @@ async function boot() {
   const wires = makeWires(world);
   if (wires) r.scene.add(wires);
   void strewn.build(r.scene).then(() => r.ready(strewn.group)).catch((e) => console.error('strewn', e));
+  asked();
 
   stage('game');
   const game = new Game({ r, world, atmo, terrain, veg, grass, buildings, strewn });
