@@ -113,6 +113,7 @@ export const dressMethods = {
     this.gearObjs = [];
     this.gearPlaced = [];
     this.packOut = 0;
+    this.packWorn = items.some(({ id }) => GEAR[id]?.pack);
     for (const p of this.pieces.values()) p.visible = false;
     // (and what is worn as clothes: a hat sits on a balaclava's knit, see placeWorn)
     const ids = [...items.map(({ id }) => id), ...(this.wardrobe?.wornIds() ?? [])];
@@ -140,7 +141,7 @@ export const dressMethods = {
       this.gearPlaced.push({ holder, rest, m: _m1.clone(), g });
       holder.add(obj);
       if (g.bone === 'spine_03' && !g.pack) chest.push({ obj, rest: _m1.clone() });
-      rest.bone.add(holder);
+      ((g.pack && this.packLean?.group) || rest.bone).add(holder);
       if (g.bone === 'spine_03' && !g.pack) bend(id, holder, this.gearRest);
       this.gearObjs.push(holder);
       // (what is slung rides on the pack's own back, whichever pack: a flat 20 cm left a gun hanging in the air behind a small one)

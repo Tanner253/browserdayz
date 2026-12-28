@@ -457,6 +457,9 @@ export class Avatar {
   wornBulk: import('./survivors').Bulk | null = null;
   /** a pack is worn: a slung weapon rides outside it */
   packOut = 0;
+  packWorn = false;
+  /** what is on the back lies along it, however it is bent */
+  packLean?: import('./avatar/pack-lean').PackLean;
   /** seconds since the feet came back down after being in the air (-1 = long ago) */
   landT = -1;
   wasAir = false;
