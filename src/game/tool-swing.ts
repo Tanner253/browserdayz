@@ -120,6 +120,39 @@ export function blowAt(blow: Blow, k: number, p: THREE.Vector3, q: THREE.Quatern
 }
 
 /**
+ * A blow that has met something at `met` of its way: it goes no further. (Whatever it struck, the head went on through it
+ * and round, as in air.) Off stone or iron it springs back up the way it came; in wood, earth or a body it is held for a
+ * tenth of a second and pulled out; and then it is brought home from there. `p` and `q` as in `blowAt`.
+ */
+export function blowMet(blow: Blow, k: number, met: number, hard: boolean, p: THREE.Vector3, q: THREE.Quaternion) {
+  const s = THREE.MathUtils.smoothstep, u = k - met, back = hard ? 0.11 * s(u, 0, 0.1) : 0.035 * s(u, 0.12, 0.24);
+  const home = hard ? s(u, 0.08, 1 - met) : s(u, 0.16, 1 - met);
+  const p0 = _hp.copy(p), q0 = _hq.copy(q);
+  blowAt(blow, Math.max(0.2, Math.min(met, 0.36) - back), p, q);
+  // (and the shock of it, over in a twentieth of a second)
+  if (u < 0.09) p.y += 0.008 * Math.sin(u * 140) * (1 - u / 0.09);
+  p.lerp(p0, home);
+  q.slerp(q0, home);
+}
+const _hp = new THREE.Vector3(), _hq = new THREE.Quaternion();
+
+/**
+ * A long fork driven straight in, both hands on its shaft: drawn back a hand's breadth, sent forward an arm's length to
+ * arrive as the blow does (0.35), and pulled out. Every other one goes in low and is lifted. (Its pack threw it back past
+ * the eye: two empty frames, and the points in the picture again a sixth of a second after the blow had been heard.)
+ * @returns through `p` how far the whole of it is moved, and through `r` how it is turned (the eye's space)
+ */
+export function forkAt(k: number, met: number | undefined, second: boolean, p: THREE.Vector3, r: THREE.Euler) {
+  const s = THREE.MathUtils.smoothstep, back = s(k, 0, 0.19) * (1 - s(k, 0.19, 0.3));
+  const sent = THREE.MathUtils.clamp((k - 0.2) / 0.16, 0, 1), far = sent * sent * (1.4 - 0.4 * sent);
+  const home = met ? s(k, met + 0.2, 1) : s(k, 0.46, 1), out = (met ? 0.27 : 0.27 + 0.05 * s(k, 0.36, 0.46)) * far * (1 - home);
+  const lift = second ? s(k, 0.36, 0.62) * (1 - home) : 0, low = second ? s(k, 0.02, 0.2) * (1 - s(k, 0.3, 0.6)) : 0;
+  p.set(-0.12 * out + 0.03 * back, 0.1 * out - 0.03 * back - 0.05 * low + 0.03 * lift, 0.13 * back - out);
+  r.set(-0.06 * back + 0.05 * far * (1 - home) - 0.1 * low + 0.16 * lift, 0.05 * back, (second ? 0.22 : -0.16) * far * (1 - home));
+  if (met && k - met < 0.1) p.z += 0.008 * Math.sin((k - met) * 120) * (1 - (k - met) / 0.1);
+}
+
+/**
  * A fist round a handle, laid on it as the forearm comes to it: a shaft is round, and whichever way it points the hand
  * can be rolled about it until its fingers run on from the forearm. (Said once in the tool's own space, as they were, the
  * hands were right for a tool stood upright and broken at the wrist for one held out ahead.)

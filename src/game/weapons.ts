@@ -25,7 +25,7 @@ import { WeaponRig, gunInWorld, gunStuff } from './rig';
 import { Breath, aimHandShadow, caseLooks, caseShape, type CaseKind, groundGlow, handShadow, shadeEachOther, wander } from './weapon-feel';
 import { GUN_LIGHT, gunLook } from './gun-look';
 import { type Curl, FPArms, type Grips, type HandGrip, mixCurl } from './arms';
-import { type Blow, blowAt, BLOWS, roundHandle, type Stance, stanceQuat } from './tool-swing';
+import { type Blow, blowAt, blowMet, BLOWS, forkAt, roundHandle, type Stance, stanceQuat } from './tool-swing';
 import type { Look } from './look';
 import { MAX_STAMINA } from '../net/protocol';
 import { BULLET_STEP, GRAVITY, GUNS, QUIETED, SOUND, anywhereIn, coneOf, cooled, crackOf, damageKept, elevationFor, intervalOf, kickOf, scatterOf, shotOf, zeroOf } from '../sim/gunplay';
@@ -1415,6 +1415,8 @@ const RUN_OWN: Record<string, RunOwn> = {
 };
 /** how much of a pack's drawing of its gun put away can be seen, where the rest is under the picture */
 const HOLSTER_SEEN: Record<string, number> = { mp7a1: 0.45, scorpion: 0.76 };
+/** what a tool springs back off, where wood, earth and flesh hold it (blowMet) */
+const HARD = new Set<Surface>(['rock', 'metal', 'concrete', 'asphalt', 'plaster', 'glass']);
 const NO_CASE = new Set(['flare_gun', 'm32', 'db12', 'dual_sawnoff']);
 
 /** The lit mark of a holographic sight: its own light, whatever the hour, drawn over whatever is behind the glass. */
@@ -4325,6 +4327,8 @@ export class Weapons {
           audio.impact(s, pt, 1);
           if (a.name === 'swing') this.onWhack(hit.tag?.owner, pt, this.currentItem?.id ?? 'fists');
         }
+        a.data.met = a.t / a.dur;
+        a.data.hard = target || !HARD.has(hit.tag?.surface ?? 'dirt') ? 0 : 1;
         // the blow lands: the view jolts
         this.kickRot.v.x -= 6;
         this.aimRecoil.v.y += a.name === 'punch' ? 0.25 : 0.4;
@@ -5272,7 +5276,11 @@ export class Weapons {
     // (The body's own drawn blow is not what is shown here: seen from its own eyes nearly all
     // of it passes outside the picture. The hands throw one made to be seen from the eye.)
     if (st.blows) {
-      if (a && a.name === 'swing') blowAt(st.blows[(a.data?.stroke ?? 0) % st.blows.length], Math.min(1, a.t / a.dur), pos, quat);
+      if (a && a.name === 'swing') {
+        const blow = st.blows[(a.data?.stroke ?? 0) % st.blows.length], k = Math.min(1, a.t / a.dur), met = a.data?.met;
+        if (met) blowMet(blow, k, met, !!a.data?.hard, pos, quat);
+        else blowAt(blow, k, pos, quat);
+      }
       // (the shoulder carries the elbow half the way the fist goes)
       elbow.addScaledVector(_mv.copy(pos).sub(_mel2.set(...st.idle.p)), 0.5);
     } else if (a && a.name === 'swing') {
@@ -5401,7 +5409,9 @@ export class Weapons {
     const g = this.guardT;
     // a blow begun: the next of the run, from its first frame
     m.shotT = (m.shotT ?? 9) + dt;
-    if (a && a.name === 'swing' && a !== this.bladeOf) {
+    // (the fork is driven by the arms, its hands as they hold it: forkAt)
+    const fork = this.currentItem?.id === 'pitchfork';
+    if (a && a.name === 'swing' && a !== this.bladeOf && !fork) {
       this.bladeOf = a;
       m.shotClip = BLADE.blows[(a.data?.stroke ?? 0) % BLADE.blows.length];
       // (as far into it as the swing is, less what of its drawing back is left out)
@@ -5459,6 +5469,11 @@ export class Weapons {
       R.r[1] * sp + G.r[1] * g,
       R.r[2] * sp + G.r[2] * g + Math.cos(ph) * 0.025 * amp + kr.z * 0.01,
     );
+    if (fork && a?.name === 'swing') {
+      forkAt(Math.min(1, a.t / a.dur), a.data?.met || undefined, (a.data?.stroke ?? 0) % 2 === 1, _mp, _me);
+      m.root.position.add(_mp);
+      m.root.quaternion.premultiply(_mq2.setFromEuler(_me));
+    }
     m.root.position.add(this.carry.pos);
     m.root.quaternion.premultiply(_mq2.setFromEuler(this.carry.rot));
     // looked over (knifeLook): the hands, knife and all, turned about the wrist (about the pack's own origin, a hand's
