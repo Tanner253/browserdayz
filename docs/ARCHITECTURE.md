@@ -188,7 +188,7 @@ Each says at its head how it is used and why it is there.
 | `sandbox-body.ts` | 259 | The game's own bodies on the sandbox floor (src/dev/sandbox.ts `&bodies=`): each one stood, crouched or lying, holding what it is told and going the way it is told, posed by the game's own Avatar (the motion... |
 | `sandbox-build.ts` | 800 | The sandbox's base-building scenes (2026-10-24): each step of base building looked at on the plain floor before the world (the owner: |
 | `sandbox-heads.ts` | 32 | The portraits a list of people shows (src/ui/icons.ts renderDoll, `face`: the admin panel, the player list, the kill feed), on the sandbox (src/dev/sandbox.ts `&ui=heads`): a row for each of the four bodies, a column... |
-| `sandbox-infected.ts` | 186 | The infected in the sandbox as the game draws them (src/dev/sandbox.ts, &infected=): made by the game's own Avatar, with their kind's movements and the look their number gives them, and stepped by the game's own pose... |
+| `sandbox-infected.ts` | 199 | The infected in the sandbox as the game draws them (src/dev/sandbox.ts, &infected=): made by the game's own Avatar, with their kind's movements and the look their number gives them, and stepped by the game's own pose... |
 | `sandbox-inventory.ts` | 316 | The sandbox's screens (2026-10-24, the owner: |
 | `sandbox-screens.ts` | 237 | The game's screens, one address each, over a still of the world (2026-12-27: every screen to be judged and polished without the world, the graphics card or a server). |
 | `sandbox-sim.ts` | 167 | The sandbox's behaviour checks (2026-10-24, the owner: |
@@ -377,7 +377,7 @@ Each says at its head how it is used and why it is there.
 | `infected-kinds.ts` | 115 | The twelve kinds of the infected, and which one each is (the owner, 2026-10-25: |
 | `infected-look.ts` | 173 | Each of the infected dressed as no other of its kind is (2026-10-25, from the owner's AAA bar: |
 | `infected-moves.ts` | 58 | How the infected move: motion capture from Higgsfield's library (the owner, 2026-10-25: |
-| `infected.ts` | 769 | The infected, as this game draws and (for the ones near its own player) moves them. |
+| `infected.ts` | 771 | The infected, as this game draws and (for the ones near its own player) moves them. |
 
 ## src/game/infected/
 
