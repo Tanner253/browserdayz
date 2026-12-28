@@ -47,6 +47,7 @@ import { handsOnRungs, type Climb } from './rungs';
 import { FP_GRIP, FP_HOLDS } from './fp-hold';
 import { FLIP_AT, flipSights, RING_NEAR } from './flip-sights';
 import { drawnShot, GunKick, PAIR_PORT, PAIR_UP, shoveTaken } from './gun-kick';
+import { WallShy } from './wall-shy';
 import { MOCAP_HANDS } from './mocap-switch';
 import { CHARGES } from '../sim/build/charges';
 export type HitZone = 'head' | 'torso' | 'legs' | 'arms';
@@ -1592,6 +1593,7 @@ export class Weapons {
   private kickRot = new Spring(170, 15);
   /** the muzzle's climb with a shot (./gun-kick.ts), and how far its pack has just shoved the gun back, metres */
   private climb = new GunKick();
+  private shy = new WallShy();
   private shove = 0;
   private sway = new Spring(120, 14);
   /** what the hands do of themselves, standing still */
@@ -3638,7 +3640,12 @@ export class Weapons {
     if ((item.loaded ?? 0) <= 0 || !this.boltReady) {
       // (in the arena an empty gun is reloaded at the trigger, as in CS:GO)
       if (this.freeReload && (item.loaded ?? 0) <= 0) return this.reload(m, item);
-      if (trigger) audio.dryFire();
+      if (trigger) {
+        audio.dryFire();
+        // (pulled against nothing: the muzzle is tugged down and a little aside, as no shot is there to hide it)
+        this.kickRot.v.x -= 0.55;
+        this.kickRot.v.y -= 0.3;
+      }
       if (side) this.twinCool[side] = 0.25;
       else this.fireCooldown = 0.25;
       return;
@@ -3723,7 +3730,12 @@ export class Weapons {
     // string held open gives a puff to every other shot after its first two. It comes from the end of the can.
     const ahead = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
     const thin = gun?.auto && this.burst > 2 && this.burst % 2 === 0 ? 0 : (suppressed ? 0.3 : kind === 'pistol' ? 0.45 : 0.8) * (gun?.auto ? 0.4 : 1) * THREE.MathUtils.lerp(1, 0.5, this.adsT);
-    this.fx.muzzle(suppressed ? muzzleWorld.addScaledVector(ahead, kind === 'pistol' ? 0.13 : 0.19) : muzzleWorld, ahead, big || kind === 'auto', suppressed, 0, thin, 1 - this.sunVis * Math.min(1, this.atmo.sunNow / 3.4), flameOf(item.id, kind), BRAKED.has(item.id));
+    // (its light by how near a wall it goes off at: at arm's length in the dark the whole wall was burned white)
+    const wall = physics.raycast(camera.position, ahead, 2.2, SHOT_GROUPS, this.player.collider), room = wall ? Math.max(0.22, wall.toi / 2.2) : 1;
+    // (and a long barrel's end was behind a wall nearer than that, its light and its smoke with it: they stay this side of it)
+    const past = wall ? _toCam.copy(muzzleWorld).sub(camera.position).dot(ahead) - (wall.toi - 0.1) : 0;
+    if (past > 0) muzzleWorld.addScaledVector(ahead, -past);
+    this.fx.muzzle(suppressed ? muzzleWorld.addScaledVector(ahead, kind === 'pistol' ? 0.13 : 0.19) : muzzleWorld, ahead, big || kind === 'auto', suppressed, 0, thin, room * (1 - this.sunVis * Math.min(1, this.atmo.sunNow / 3.4)), flameOf(item.id, kind), BRAKED.has(item.id));
     audio.gunshot(kind === 'auto' ? 'rifle' : kind, undefined, 0, kind === 'auto', suppressed, VOICE[item.id], VOICE[item.id]?.subsonic ? 0 : crackOf(v0));
 
     // (a pair: the hand that fired takes the shot by itself, at the pace of one gun of the two)
@@ -4854,6 +4866,18 @@ export class Weapons {
     rot.z += sw.x * trail * (0.35 + 0.4 * heft) * (1 - ads);
     pos.x += sw.x * (0.12 + 0.16 * heft) * (1 - ads);
     pos.y -= sw.y * (0.08 + 0.1 * heft) * (1 - ads);
+    // brought up to the eye: it dips and rolls in to the shoulder on the way, and is level when it is there
+    const bring = 4 * ads * (1 - ads);
+    pos.y -= 0.012 * bring;
+    rot.z += 0.05 * bring;
+    // leant out: the head goes over further than the hands do, so the gun is left a little the other way
+    rot.z += p.lean * 0.07 * (1 - ads);
+    pos.x -= p.lean * 0.012 * (1 - ads);
+    // at a wall
+    const still = !this.action && this.sinceShot > 0.7 && this.lowerT < 0.02;
+    if (still && ads < 0.02 && this.sprintT < 0.02) this.shy.measure(m, m.flash.root, this.vmCamera);
+    this.shy.step(dt, m, camera, ads, still && !this.scoped);
+    this.shy.lay(pos, rot, m.kind === 'pistol');
     // sidestepping: the gun rolls and trails a little behind the move
     rot.z += p.strafe * -0.045 * (1 - ads * 0.6);
     pos.x += p.strafe * -0.006 * (1 - ads);
