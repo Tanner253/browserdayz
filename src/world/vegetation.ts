@@ -180,6 +180,39 @@ export class Barrel {
 /** how far from the village's middle the menu's view reaches with things in it one could tell apart, metres (they are drawn to 140 of the eye, and its eye goes round the village) */
 const MENU_SEES = 420;
 
+/**
+ * A crown's shade with gaps in it, so that sun falls through a wood onto its floor in patches (2026-12-27: under the new
+ * sky's lower sun the crowns closed over it, and the floor of the woods was one even dusk). Whole sprays are left out,
+ * those that hang together, as a crown opens between its boughs: gaps the size of a leaf are lost in a shadow map.
+ */
+function gapped(g: THREE.BufferGeometry, size = 2.2, share = 0.62) {
+  const index = g.index, pos = g.getAttribute('position');
+  if (!index) return g;
+  // (the sprays: triangles that share a corner)
+  const of = Int32Array.from({ length: pos.count }, (_, i) => i);
+  const root = (i: number) => {
+    while (of[i] !== i) i = of[i] = of[of[i]];
+    return i;
+  };
+  for (let i = 0; i < index.count; i += 3) {
+    const a = root(index.getX(i));
+    of[root(index.getX(i + 1))] = a;
+    of[root(index.getX(i + 2))] = a;
+  }
+  const hash = (x: number, y: number, z: number) => {
+    const h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
+    return h - Math.floor(h);
+  };
+  const keep: number[] = [];
+  for (let i = 0; i < index.count; i += 3) {
+    const r = root(index.getX(i));
+    if (hash(Math.floor(pos.getX(r) / size), Math.floor(pos.getY(r) / size), Math.floor(pos.getZ(r) / size)) >= share) keep.push(index.getX(i), index.getX(i + 1), index.getX(i + 2));
+  }
+  const out = g.clone();
+  out.setIndex(keep);
+  return out;
+}
+
 export class Vegetation {
   private sets: LodSet[] = [];
   /** trees and bushes: the range of the full-detail model, which the foliage option scales */
@@ -292,7 +325,7 @@ export class Vegetation {
       const lod0 = { bark: geo(g0, 'bark'), leaves: geo(g0, 'leaves') };
       const lod1 = { bark: geo(g1, 'bark'), leaves: geo(g1, 'leaves') };
       // (what its shadow is drawn with: an eighth of the leaves, see gen-trees.mjs)
-      const shade = { bark: geo(g1, 'shade_bark'), leaves: geo(g1, 'shade_leaves') };
+      const shade = { bark: geo(g1, 'shade_bark'), leaves: isBush ? geo(g1, 'shade_leaves') : gapped(geo(g1, 'shade_leaves')) };
       for (const g of [lod0.bark, lod0.leaves, lod1.bark, lod1.leaves, shade.bark, shade.leaves]) g.computeBoundingSphere();
 
       const m0 = this.treeMaterials(e, true, sway);
