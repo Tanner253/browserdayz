@@ -9,7 +9,7 @@ import type { Vec3 } from '../src/sim/grenades';
 import { clients, type Client } from './players';
 import { away } from './gate';
 import { safe } from './camp';
-import { floorsAt, walkOn, type Spot } from './npc-walk';
+import { floorsAt, walkOn, type Seek, type Spot } from './npc-walk';
 import { sightOn } from './npc-sight';
 import type { Style } from './npc-mind';
 import type { Trip } from './npc-plans';
@@ -121,6 +121,8 @@ export interface Npc extends Legs {
   way: Spot[];
   wayFor: object | null;
   wayAt: number;
+  /** a way it is looking for */
+  search: Seek | null;
   tries: number;
   /** how many times running it has not got where it was going */
   fails: number;

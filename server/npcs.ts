@@ -78,7 +78,7 @@ function spawn(now: number, zone: number, by?: Npc): Npc | null {
   const n: Npc = {
     id: nextId++, zone, band: by?.band ?? { id: 0, all: [], want: r < NPC.three ? 3 : r < NPC.three + NPC.duo ? 2 : 1, trip: null, road: null, lost: 0, was: '', thinkAt: 0, restUntil: now + rnd(4000, 25000), heardAt: 0, met: new Map(), greet: null, shy: null }, name: 'Bandit', pose: [at.x, ground.height(at.x, at.z), at.z, rnd(-Math.PI, Math.PI), 0, F_GROUND],
     w: kit.w, m: mag ? [mag] : [], g: kit.g.filter((id) => ITEMS[id]), bd: Math.floor(rnd(0, 4)), vo: Math.floor(rnd(0, 4)), burst: [Math.max(1, Math.round(kit.burst[0] * ways.burst)), Math.max(1, Math.round(kit.burst[1] * ways.burst))],
-    hp: NPC.hp, alive: true, diedAt: 0, home: at, state: 'roam', to: null, way: [], wayFor: null, wayAt: 0, tries: 0, fails: 0, progD: Infinity, progAt: 0, pace: NPC.walk, v: 0, bear: 0, spin: 0, went: false, looks: 0, waitUntil: now + rnd(500, 4000), vx: 0, vz: 0,
+    hp: NPC.hp, alive: true, diedAt: 0, home: at, state: 'roam', to: null, way: [], wayFor: null, wayAt: 0, search: null, tries: 0, fails: 0, progD: Infinity, progAt: 0, pace: NPC.walk, v: 0, bear: 0, spin: 0, went: false, looks: 0, waitUntil: now + rnd(500, 4000), vx: 0, vz: 0,
     foe: 0, last: [0, 0, 0], lastV: [0, 0], sawAt: 0, aware: new Map(), wary: NaN, gaze: NaN, gazeAt: 0, flanked: false, seek: 0, seekAt: 0, cover: null, peek: null, act: 'open', until: 0, left: 0, nextShot: 0, mag: cap, coverAt: 0, pushAt: 0, hitAt: 0, ax: 2, ay: 0.5, kick: 0, skill: rnd(0.6, 1.05) * ways.aim, style, nerve: Math.random(), goRound: false, broke: false, pin: false,
     cap, rounds: cap * Math.round(rnd(2, 4)), dry: false, bandages: Math.round(rnd(1, 3)), healAt: 0, pack: [makeItem('beans')], plan: 'walk', lie: false, lootUid: '', lootAt: 0,
   };
@@ -138,7 +138,7 @@ export function npcsTick(now: number, dt: number) {
     break;
   }
   const people = [...clients.values()].filter((c) => c.alive);
-  ways.left = 1;
+  ways.left = ways.a_tick;
   plansTick(now);
   roadsTick();
   for (const n of [...npcs.values()]) {
