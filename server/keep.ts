@@ -126,6 +126,8 @@ const NEW_PLACES: [number, number, number, number][] = [
   [-3533, 262, -3477, 310],
   [-2914, -382, -2868, -342],
   [-3318, 366, -3250, 418],
+  // Delyanka, the fellers' camp on the shelf in the wood, its pad and the 20 m it is eased over
+  [-696, -335, -612, -261],
   // Zelenaya Dolina, its streets bent and its houses set each its own way
   [-92, -72, 146, 132],
   // the four hamlets of the desert, no longer one straight lane each: Peski, Karavan, Bereg, Mys

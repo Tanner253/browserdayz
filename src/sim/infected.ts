@@ -281,6 +281,8 @@ export const WEST_HOMES: Record<string, [n: number, r: number]> = {
   Peski: [3, 45], Karavan: [3, 40], Blokpost: [3, 35], Bereg: [2, 40], Mys: [2, 40],
   // (the mining town on the canyon: fewer about its houses than about its mine, and four more asleep in the adit)
   Rudnogorsk: [5, 55], Rudnik: [7, 50],
+  // (the fellers, about their camp in the wood)
+  Delyanka: [4, 32],
 };
 /** where Priozerny's are thickest: the square before its House of Culture; and the works and the school under the cliff, the wooden houses (x, z, how far about, how many) */
 export const CITY_HOMES: [number, number, number, number][] = [[-1083, -217, 24, 7], [-966, -190, 48, 5], [-1048, 10, 60, 3]];
