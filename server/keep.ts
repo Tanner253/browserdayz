@@ -132,6 +132,9 @@ const NEW_PLACES: [number, number, number, number][] = [
   [-2961, -213, -2849, -137],
   [-3580, -424, -3460, -336],
   [-3580, 456, -3460, 544],
+  // Lipki and Ozerki, their houses out of their rows
+  [-1240, 250, -1120, 406],
+  [-1320, -132, -1180, -60],
 ];
 
 /**

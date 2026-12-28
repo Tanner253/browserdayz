@@ -9,7 +9,7 @@
 import type { BuildingType } from '../world/worldgen/layout';
 import type { KitPiece } from './kit';
 import { KNOLL, LIPKI, LIPKI_GROUND, lipkiBuildings, lipkiThings } from './lipki';
-import { OZERKI, OZERKI_GROUND, OZERKI_WALKS, ozerkiBuildings, ozerkiThings } from './ozerki';
+import { OZERKI, OZERKI_GROUND, OZERKI_TREES, OZERKI_WALKS, ozerkiBuildings, ozerkiThings } from './ozerki';
 import { walkDecks, walkPieces, type WalkRun } from './walkways';
 import { MOKROYE, MOKROYE_GROUND, MOKROYE_WALKS, mokroyeBuildings, mokroyePosts, mokroyeThings } from './mokroye';
 import { POKROV_GROUND, POKROV_TERRACE, POKROV_TREES, pokrovBuildings, pokrovThings } from './pokrov';
@@ -131,7 +131,7 @@ export function townBuildings(t: Town): TownSpot[] {
 /** what lies about a town (containers, crates, drums), in its frame */
 /** the trees a town has planted in it (only Pokrov's court has any): kind, where in its frame, how big */
 export function townTrees(t: Town): [string, number, number, number][] {
-  return t.name === POKROV.name ? POKROV_TREES : t.name === PRIOZERNY.name ? CITY_TREES : t.name === DOLINA_YARDS.name ? DOLINA_TREES : [];
+  return t.name === POKROV.name ? POKROV_TREES : t.name === PRIOZERNY.name ? CITY_TREES : t.name === DOLINA_YARDS.name ? DOLINA_TREES : t.name === OZERKI.name ? OZERKI_TREES : [];
 }
 
 export function townThings(t: Town): TownThing[] {
