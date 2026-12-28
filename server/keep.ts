@@ -123,6 +123,8 @@ const NEW_PLACES: [number, number, number, number][] = [
   [-3533, 262, -3477, 310],
   [-2914, -382, -2868, -342],
   [-3318, 366, -3250, 418],
+  // Zelenaya Dolina, its streets bent and its houses set each its own way
+  [-92, -72, 146, 132],
 ];
 
 /**

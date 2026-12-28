@@ -84,7 +84,7 @@ Each says at its head how it is used and why it is there.
 | `gather.ts` | 143 | The server: gathering (2026-10-24, base building's first step; the rules are src/sim/gather.ts). |
 | `handle.ts` | 1189 | The server: handle, every message a player sends, checked and acted on. |
 | `index.ts` | 1460 | ZONA game server. One process: serves the built client and runs the shared world over a WebSocket at /ws. |
-| `keep.ts` | 894 | The server: what is kept between restarts (the save, the last word before a restart, a life put back). |
+| `keep.ts` | 896 | The server: what is kept between restarts (the save, the last word before a restart, a life put back). |
 | `learn.ts` | 101 | The server: blueprints (progression v3; the rules are src/sim/craft/learn.ts). |
 | `locks.ts` | 148 | Locks on a base as the server keeps them (2026-10-24, base building's fourth step; the rules are src/sim/build/locks.ts). |
 | `npc-doors.ts` | 86 | The map's doors, to the server's own survivors (2026-11-15). |
@@ -568,7 +568,7 @@ Each says at its head how it is used and why it is there.
 | `bunker.ts` | 1147 | The bunker: a place under the ground on the far side of the map from the Chemical Works. |
 | `camp-place.ts` | 24 | Where the traders stand (the owner, 2026-10-25: |
 | `camp.ts` | 238 | The trader camp (progression v3, the owner's yes 2026-10-25: |
-| `camps.ts` | 110 | THE CAMPS OF TENTS (2026-12-28; the owner's note in the game, over the army's camp: |
+| `camps.ts` | 111 | THE CAMPS OF TENTS (2026-12-28; the owner's note in the game, over the army's camp: |
 | `castle-post.ts` | 477 | ORLINOYE, "the Eagle's Nest": the fort on the mountain as the army's signals and observation post, above ground. |
 | `castle.ts` | 31 | The fort on the mountain: four round towers at the corners of a near-square, a square keep in the middle of it, a paved terrace all round between the two, and one way in, over a timber ramp from a rock on the east. |
 
@@ -614,6 +614,7 @@ Each says at its head how it is used and why it is there.
 | `crates.ts` | 235 | Searchable crates that are part of the map (the army's cases at the checkpoints, wooden crates in barns, sheds and yards, the lockers and cabinets). |
 | `daynight.ts` | 82 | Day and night. The Zone has a day of thirty-two minutes: three quarters of it light (first light, a long day, dusk) and one quarter, eight minutes, night. The night is kept shorter than the time a dog tag has to be... |
 | `desert.ts` | 162 | The desert's places for whoever starts on the coast (2026-10-18), the owner: |
+| `dolina.ts` | 76 | ZELENAYA DOLINA'S YARDS (2026-12-28; the owner: |
 | `drops.ts` | 258 | Supply drops. Every few minutes, while anybody is playing, a crate of the best things on the map is set down somewhere in the open and everyone is told where. It is there for a few minutes, or until somebody has... |
 | `economy.ts` | 905 | Central Economy, modelled on DayZ's types.xml: every item type has a world-wide nominal (target) count, a minimum that triggers restocking, a lifetime after which untouched loot despawns, and usage tags that decide... |
 | `emotes.ts` | 123 | The wheel (hold T): things to call out without a microphone, and things to do with the body. |
@@ -677,7 +678,7 @@ Each says at its head how it is used and why it is there.
 | `mine.ts` | 115 | The Old Mine: the way through the canyon wall at z 540, the one crossing of it but for the Pass. |
 | `mokroye.ts` | 190 | Mokroye, the flooded hamlet in the swamp (2026-10-16, new): where its houses, boardwalks and what the water left stand. |
 | `news.ts` | 202 | Hearts and comments on the entries of the changelog (2026-10-12: |
-| `outposts.ts` | 344 | The small places of the open country (2026-10-23, the owner: |
+| `outposts.ts` | 345 | The small places of the open country (2026-10-23, the owner: |
 | `ozerki.ts` | 75 | Ozerki, the fishing village on a lake in the north woods (2026-10-16, new): where its houses, piers and what lies about them stand. |
 | `pass.ts` | 647 | THE PASS through the ridge, and its caves, as a plan (plan v5, the owner, 2026-10-16: |
 | `placement.ts` | 28 | Whether an item can physically lie at a loot point. |
@@ -723,7 +724,7 @@ Each says at its head how it is used and why it is there.
 | `throw.ts` | 92 | A thing thrown from the hands (the owner, 2026-10-23: |
 | `tiers.ts` | 30 | The steps of the map. Every place a thing can lie is on one of five, and every sort of thing is kept on the steps it belongs to (src/sim/economy.ts): what a new arrival finds at the edge is not what is kept down the... |
 | `town-parts.ts` | 129 | The towns grown (2026-10-23, the owner: |
-| `towns.ts` | 373 | The new towns of the map three times over (2026-10-16): where each building stands, and the monastery's walls as pieces of the fort kit. |
+| `towns.ts` | 374 | The new towns of the map three times over (2026-10-16): where each building stands, and the monastery's walls as pieces of the fort kit. |
 | `train-line.ts` | 151 | The line under the map (the owner, 2026-10-31: |
 | `train.ts` | 74 | The train's line and its run, the same on the server and in every game: a smooth curve through a list of points, walked by distance, and how far along it a train is at a moment, from standing to its speed and back to... |
 | `traps.ts` | 58 | Traps set on the ground (2026-10-31, the owner: |
@@ -1195,12 +1196,12 @@ Each says at its head how it is used and why it is there.
 
 | file | lines | what it is |
 |---|---:|---|
-| `camps.ts` | 75 | THE CAMPS' GROUND (src/sim/camps.ts): the army camp's trenches dug and their spoil thrown up along one side, the level its helicopters' mat lies on, the track worn in past the gate and round the fire. |
+| `camps.ts` | 85 | THE CAMPS' GROUND (src/sim/camps.ts): the army camp's trenches dug and their spoil thrown up along one side, the level its helicopters' mat lies on, the track worn in past the gate and round the fire. |
 | `coast-starts.ts` | 47 | Where anybody starts: on the beach of the far west coast (the owner, 2026-10-18: |
-| `generate.ts` | 2756 | generateWorld: the whole map made from its seed, stage by stage (see the index below). |
+| `generate.ts` | 2779 | generateWorld: the whole map made from its seed, stage by stage (see the index below). |
 | `ground.ts` | 233 | Questions of the ground's net: the height and slope at a point, the ground as it is drawn over the fort's cuts, a curve through points, and the evening and softening of a field. |
 | `kamenka.ts` | 133 | KAMENKA BUILT AGAIN (2026-12-28), on the ground and among the lists the old town left. |
-| `layout.ts` | 480 | The map's lines and areas: the mountain's and the loop road's lines, snow by height, the outlying places, where the play is, the hospital's grounds and the village's streets, the kinds of building and their footprints. |
+| `layout.ts` | 485 | The map's lines and areas: the mountain's and the loop road's lines, snow by height, the outlying places, where the play is, the hospital's grounds and the village's streets, the kinds of building and their footprints. |
 | `opening.ts` | 222 | THE SQUARE OPENED TO THE WEST (2026-10-16, plan v2), done to the square when everything of it is made and before it is laid into the world (see `toWorld`, west.ts). |
 | `places.ts` | 479 | The map's measures and its places as numbers: its size and seed, the expansions (the Chemical Works, the bunker, Kamenka), the loop road (LOOP) and the mountain with its fort (MOUNTAIN). |
 | `priozerny.ts` | 114 | PRIOZERNY's ground as the world's net has it (src/sim/priozerny-ground.ts says what it is): the land shaped to its levels, plots and streets; what is paved, worn and grown over; and where nothing of the wild is planted. |

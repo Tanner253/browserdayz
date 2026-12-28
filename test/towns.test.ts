@@ -108,8 +108,8 @@ for (const t of TOWNS) {
   }
 }
 // (a town's part, 2026-10-23, stands among the town's own: its houses apart from the town's, and neither's things in the other's houses)
-// (but what is laid about the army's camp, 2026-12-28: that is a site of the first map's, no town of this list)
-for (const p of TOWNS.filter((t) => t.part && t.part !== 'Army Camp')) {
+// (but what is laid about the army's camp and in Zelenaya Dolina's yards, 2026-12-28: those are the first map's, no towns of this list)
+for (const p of TOWNS.filter((t) => t.part && !['Army Camp', 'Zelenaya Dolina'].includes(t.part))) {
   const town = TOWNS.find((t) => t.name === p.part)!, mine = townBuildings(p), theirs = townBuildings(town);
   for (const a of mine) for (const b of theirs) ok(!overlap(box(p, a), box(town, b), 0), `${p.name}: its ${a.type} at ${a.x}, ${a.z} and ${town.name}'s ${b.type} at ${b.x}, ${b.z} stand apart`);
   for (const [things, houses, of] of [[townThings(p), theirs, town], [townThings(town), mine, p]] as const) for (const th of things) {

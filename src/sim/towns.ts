@@ -21,6 +21,7 @@ import { TOWN_PARTS, partBuildings, partGround, partPosts, partThings, partWalks
 import { OUTPOSTS, isOutpost, outpostBuildings, outpostGround, outpostThings } from './outposts';
 import { VALLEY } from './valley';
 import { CAMPS } from './camps';
+import { DOLINA_TREES, DOLINA_YARDS } from './dolina';
 import { RUDNIK_TOWNS, isRudnik, rudnikBuildings, rudnikGround } from './rudnogorsk';
 import { rudnikThings } from './rudnogorsk-things';
 import { PRIOZERNY } from './priozerny-ground';
@@ -130,7 +131,7 @@ export function townBuildings(t: Town): TownSpot[] {
 /** what lies about a town (containers, crates, drums), in its frame */
 /** the trees a town has planted in it (only Pokrov's court has any): kind, where in its frame, how big */
 export function townTrees(t: Town): [string, number, number, number][] {
-  return t.name === POKROV.name ? POKROV_TREES : t.name === PRIOZERNY.name ? CITY_TREES : [];
+  return t.name === POKROV.name ? POKROV_TREES : t.name === PRIOZERNY.name ? CITY_TREES : t.name === DOLINA_YARDS.name ? DOLINA_TREES : [];
 }
 
 export function townThings(t: Town): TownThing[] {
