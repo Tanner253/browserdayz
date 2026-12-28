@@ -330,15 +330,16 @@ function backPatch(shader: Shader, by: number) {
 function regionPatch(shader: Shader, hide: Hidden) {
   Object.assign(shader.uniforms, { uHide: hide.hide, uShrink: hide.shrink, uShrinkBy: hide.by, uTuck: hide.tuck ?? { value: 0 }, uTuckBy: hide.tuckBy ?? { value: 0 }, uTuckAt: hide.tuckAt ?? { value: 0 }, uTuckCut: hide.tuckCut ?? { value: 0 }, uShirt: hide.shirt ?? { value: new THREE.Vector4(0, 0, 0, 0) }, uShirtLight: hide.shirtLight ?? { value: 0.25 }, uHeadBone: hide.head ?? { value: -1 }, uLine: hide.line ?? { value: 0 }, uLineBy: hide.lineBy ?? { value: 0 }, uLineTint: hide.lineTint ?? { value: NO_LINING }, uBand: hide.band ?? { value: 0 }, uUnderTop: hide.top ?? NO_TOP, uBareLeg: hide.leg ?? NO_LEG, uPress: hide.press ?? { value: 0 }, uNeckline: hide.neckline ?? NO_NECKLINE });
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nattribute float _region;\nattribute float _hem;\nattribute float _band;\nuniform float uBand;\nvarying float vHem;\nvarying float vHead;\nvarying float vHidden;\nvarying float vLined;\nvarying float vLineY;\nuniform int uLine;\nuniform float uLineBy;\nuniform int uHide;\nuniform int uShrink;\nuniform float uShrinkBy;\nuniform int uTuck;\nuniform float uTuckBy;\nuniform float uTuckAt;\nuniform float uHeadBone;\nuniform vec2 uUnderTop;\nuniform vec2 uBareLeg;\nattribute vec3 _press;\nuniform float uPress;\nuniform vec4 uNeckline;\nvarying vec2 vNeckline;')
+    .replace('#include <common>', '#include <common>\nattribute float _region;\nattribute float _hem;\nattribute float _band;\nuniform float uBand;\nvarying vec2 vSock;\nvarying float vHem;\nvarying float vHead;\nvarying float vHidden;\nvarying float vLined;\nvarying float vLineY;\nuniform int uLine;\nuniform float uLineBy;\nuniform int uHide;\nuniform int uShrink;\nuniform float uShrinkBy;\nuniform int uTuck;\nuniform float uTuckBy;\nuniform float uTuckAt;\nuniform float uHeadBone;\nuniform vec2 uUnderTop;\nuniform vec2 uBareLeg;\nattribute vec3 _press;\nuniform float uPress;\nuniform vec4 uNeckline;\nvarying vec2 vNeckline;')
     // (down to a waistband alone, in the body's own measure, 0 half way up it: lower, the shorts stood out before loose
     // trousers from the side.)
     // (the lining further from the eye than it is, where it is on the screen: behind the cloth it lines, however the two bend;
-    // and what is worn under something a little so: a jeans' hip came out through the side of a short jacket)
-    .replace('#include <project_vertex>', '#include <project_vertex>\nfloat behind = vLined > 0.5 ? (_region > 5.5 && _region < 9.5 ? 0.06 : 0.12) : float((uShrink >> int(_region + 0.5)) & 1) * 0.045 * (1.0 - smoothstep(uUnderTop.x, uUnderTop.y, position.y));\nif (behind > 0.0) { mvPosition.xyz *= 1.0 + behind / length(mvPosition.xyz); gl_Position = projectionMatrix * mvPosition; }')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHidden = float((uHide >> int(_region + 0.5)) & 1);\nif (_region > 11.5 && _region < 13.5 && position.y > uBareLeg.x && position.y < uBareLeg.y) vHidden = 0.0;\nvLined = float((uLine >> int(_region + 0.5)) & 1);\nvLineY = _region > 5.5 && _region < 9.5 ? 1.0 : position.y;\nvNeckline = vec2(dot(uNeckline.xyz, position) + uNeckline.w, _region < 3.5 ? 1.0 : 0.0);\nvHem = _hem;\ntransformed -= normalize(normal) * uBand * _band;\nvHead = 0.0;\n#ifdef USE_SKINNING\nvHead = dot(skinWeight, vec4(equal(skinIndex, vec4(uHeadBone))));\n#endif\nif (vLined > 0.5) transformed -= normalize(normal) * uLineBy * (_region > 5.5 ? 0.5 : 1.0);\nelse if (((uShrink >> int(_region + 0.5)) & 1) != 0) transformed -= normalize(normal) * uShrinkBy * (1.0 - smoothstep(uUnderTop.x, uUnderTop.y, position.y));\ntransformed += _press * uPress;\nif (uTuck != 0) transformed -= normalize(normal) * uTuckBy * (1.0 - smoothstep(uTuckAt - 0.04, uTuckAt, _hem));');
+    // and what is worn under something a little so: a jeans' hip came out through the side of a short jacket; and a foot in
+    // a low shoe: it is seen in the shoe's opening, and nowhere through its sides)
+    .replace('#include <project_vertex>', '#include <project_vertex>\nfloat behind = vLined > 0.5 ? (_region > 5.5 && _region < 9.5 ? 0.06 : 0.12) : float((uShrink >> int(_region + 0.5)) & 1) * 0.045 * (1.0 - smoothstep(uUnderTop.x, uUnderTop.y, position.y));\nif (uBareLeg.x < uBareLeg.y && vSock.x > 0.5) behind = max(behind, 0.035);\nif (behind > 0.0) { mvPosition.xyz *= 1.0 + behind / length(mvPosition.xyz); gl_Position = projectionMatrix * mvPosition; }')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHidden = float((uHide >> int(_region + 0.5)) & 1);\nif (_region > 11.5 && _region < 13.5 && position.y > uBareLeg.x && position.y < uBareLeg.y) vHidden = 0.0;\nvSock = vec2(_region > 11.5 && _region < 13.5 ? 1.0 : 0.0, position.y);\nif (uBareLeg.x < uBareLeg.y && vSock.x > 0.5) transformed -= normalize(normal) * (uBareLeg.y - uBareLeg.x) * 0.08 * (1.0 - smoothstep(mix(uBareLeg.x, uBareLeg.y, 0.17), mix(uBareLeg.x, uBareLeg.y, 0.4), position.y));\nvLined = float((uLine >> int(_region + 0.5)) & 1);\nvLineY = _region > 5.5 && _region < 9.5 ? 1.0 : position.y;\nvNeckline = vec2(dot(uNeckline.xyz, position) + uNeckline.w, _region < 3.5 ? 1.0 : 0.0);\nvHem = _hem;\ntransformed -= normalize(normal) * uBand * _band;\nvHead = 0.0;\n#ifdef USE_SKINNING\nvHead = dot(skinWeight, vec4(equal(skinIndex, vec4(uHeadBone))));\n#endif\nif (vLined > 0.5) transformed -= normalize(normal) * uLineBy * (_region > 5.5 ? 0.5 : 1.0);\nelse if (((uShrink >> int(_region + 0.5)) & 1) != 0) transformed -= normalize(normal) * uShrinkBy * (1.0 - smoothstep(uUnderTop.x, uUnderTop.y, position.y));\ntransformed += _press * uPress;\nif (uTuck != 0) transformed -= normalize(normal) * uTuckBy * (1.0 - smoothstep(uTuckAt - 0.04, uTuckAt, _hem));');
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nuniform int uHide;\nuniform float uTuckAt;\nuniform float uTuckCut;\nuniform vec4 uShirt;\nuniform float uShirtLight;\nuniform float uHeadBone;\nvarying float vHem;\nvarying float vHead;\nvarying float vHidden;\nvarying float vLined;\nvarying float vLineY;\nvarying vec2 vNeckline;\nuniform vec4 uNeckline;\nuniform vec4 uLineTint;')
+    .replace('#include <common>', '#include <common>\nvarying vec2 vSock;\nuniform vec2 uBareLeg;\nuniform int uHide;\nuniform float uTuckAt;\nuniform float uTuckCut;\nuniform vec4 uShirt;\nuniform float uShirtLight;\nuniform float uHeadBone;\nvarying float vHem;\nvarying float vHead;\nvarying float vHidden;\nvarying float vLined;\nvarying float vLineY;\nvarying vec2 vNeckline;\nuniform vec4 uNeckline;\nuniform vec4 uLineTint;')
     // (The body's own shirt in the colour of the shirt worn over it, fold for fold: what is grey, with no colour to
     // speak of as skin has (a third of the way to a colour, where skin is half way and more), and lighter than the
     // shorts. Wherever it is on the body but on the head, by the bone that carries it and not by the part it is marked
@@ -347,6 +348,8 @@ function regionPatch(shader: Shader, hide: Hidden) {
     .replace(
       '#include <map_fragment>',
       `#include <map_fragment>
+      // (a sock in every shoe: what shows between a low shoe and a trouser's hem was bare skin on everybody, 2026-12-28)
+      if (uBareLeg.x < uBareLeg.y && vSock.x > 0.5 && vSock.y < mix(uBareLeg.x, uBareLeg.y, 1.2)) diffuseColor.rgb = vec3(0.045, 0.046, 0.043) * (0.6 + dot(diffuseColor.rgb, vec3(0.8)));
       if (uShirt.w > 0.5 && uHeadBone > -0.5 && vHead < 0.5) {
         vec3 own = diffuseColor.rgb;
         float most = max(own.r, max(own.g, own.b)), least = min(own.r, min(own.g, own.b)), lit = dot(own, vec3(0.2126, 0.7152, 0.0722));
@@ -424,7 +427,7 @@ const NO_LINING = new THREE.Vector4(0, 0, 0, 0), NO_TOP = { value: new THREE.Vec
 /** the undershirt's neckline: how far under the neck's joint it is there, and how much lower for each metre forward of it */
 const NECKLINE = [0.005, 0.58];
 /** the ankle drawn over a low shoe: from this far under its collar to this far over the ankle's joint, metres */
-const ANKLE = [0.012, 0.055];
+const ANKLE = [0.05, 0.11];
 /** where that is, metres below the neck's joint */
 const COLLAR = [0.16, 0.06];
 /** the parts lined; how far in, metres (half as far on the arms: they are thin); and how dark against the cloth */
@@ -640,7 +643,7 @@ export class Wardrobe {
       });
     });
     this.hide.leg!.value.set(1, -1);
-    if (skin && shoeTop > -1 && shoeTop < ANKLE[1]) {
+    if (skin && shoeTop > -1 && shoeTop < 0.055) {
       const foot = skin.skeleton.bones.findIndex((b) => b.name === 'foot_l'), unit = unitOf(skin);
       const y = foot < 0 ? 0 : new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(skin.skeleton.boneInverses[foot]).multiply(skin.bindMatrix).invert()).y;
       if (foot >= 0) this.hide.leg!.value.set(y + (shoeTop - ANKLE[0]) / unit, y + ANKLE[1] / unit);
@@ -658,6 +661,8 @@ export class Wardrobe {
         this.hide.neckline!.value.set(ahead.x, ahead.y, ahead.z, NECKLINE[0] - ahead.dot(neck));
       }
     }
+    // (what is tucked in is cut off a little under a boot's top; over a low shoe only the tracksuit's gathered cuff, whose
+    // points came out through the shoe as black spikes, 2026-12-28)
     const vested = worn.some((w) => ITEMS[w.id ?? '']?.slot === 'vest');
     got.forEach((gltf, k) => {
       const w = worn[k];
@@ -697,7 +702,7 @@ export class Wardrobe {
         const space = new THREE.Matrix4().copy(s.skeleton.boneInverses[0]).multiply(s.bindMatrix);
         const at = new THREE.Matrix4().copy(skin.skeleton.boneInverses[0]).multiply(skin.bindMatrix).invert().multiply(space), tall = tallOf(skin);
         // (its parts under a vest drawn in: see Worn.under, and the regions each of its points lies over, scripts/wear.mjs)
-        const under: Hidden = { hide: { value: w.underHide ?? 0 }, shrink: { value: w.under ?? 0 }, by: { value: 0 }, tuck: { value: w.tuck ?? 0 }, tuckBy: { value: 0 }, tuckAt: { value: shoeTop }, tuckCut: { value: w.tuck && shoeTop > 0.03 ? 0.012 : 0 }, band: { value: 0 }, top: { value: new THREE.Vector2(1e6, 2e6) } };
+        const under: Hidden = { hide: { value: w.underHide ?? 0 }, shrink: { value: w.under ?? 0 }, by: { value: 0 }, tuck: { value: w.tuck ?? 0 }, tuckBy: { value: 0 }, tuckAt: { value: shoeTop }, tuckCut: { value: w.tuck && (shoeTop > 0.03 || w.id === 'tracksuit_pants') ? 0.012 : 0 }, band: { value: 0 }, top: { value: new THREE.Vector2(1e6, 2e6) } };
         f.atmo.register(
           mat,
           (shader) => {
