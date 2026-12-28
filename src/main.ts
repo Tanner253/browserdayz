@@ -107,6 +107,7 @@ let card = '';
 
 function stage(name: string) {
   B.stage = name;
+  performance.mark(`stage: ${name}`);
   bootStage(name);
   screen.stage(name);
 }
@@ -509,6 +510,8 @@ async function boot() {
       while (r.shaders.lacking.length && go()) await new Promise((next) => setTimeout(next, 60));
       game.still = false;
     }
+    // (and when nothing was lacking: made already, this asks for nothing)
+    if (!TOUCH) await deviceId().catch(() => '');
   }
   game.buildBehind();
   r.shaders.unhurried = false;

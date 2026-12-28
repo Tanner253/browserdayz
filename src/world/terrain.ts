@@ -378,6 +378,9 @@ export class Terrain {
     const speck = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 0, 0, 1e-3, 1e-3, 0, 0]), 3)).setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), 3)), mat);
     speck.position.y = -5000;
     speck.receiveShadow = speck.castShadow = true;
+    // (in sight of every eye: only what the menu's eye sees is asked for at the start, and this lies under the map. The
+    // ground's shader was asked for when the ground stood, ten seconds late, and the first picture waited for it alone, 2026-12-28)
+    speck.frustumCulled = false;
     this.mesh.add(speck);
     this.laid = Promise.all([done.then((w) => {
       this.ground = w.ground;
