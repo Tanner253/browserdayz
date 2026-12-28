@@ -44,6 +44,7 @@ const CLIPS: Record<number, string[]> = {
 };
 /** the movements played once and held at their end, not looped */
 const ONCE = new Set(['death', 'swipe', 'bite', 'roar', 'hit']);
+const GAITS = new Set(['walk', 'trot', 'run']);
 /**
  * What is heard as a movement begins, by kind and what it is doing (the first of its CLIPS), and how near it has to
  * be, metres: a bear's roar as it charges, its growl and bite; a wolf's growl and snarl; hooves when deer break into a
@@ -413,6 +414,8 @@ export class Beast implements Damageable {
     if (act && name !== this.playingName) {
       this.liftTo = -(this.floors[name] ?? 0);
       act.reset().play();
+      // (one gait taken up from another where that one's feet are: begun at its first frame, whichever foot was down, the legs crossed through each other)
+      if (this.playing && GAITS.has(name) && GAITS.has(this.playingName)) act.time = (this.playing.time / this.playing.getClip().duration) * act.getClip().duration;
       // (a blow begun where its paw or jaws are as far from landing as the wind-up is long: it lands with the damage)
       const move = this.kind.fight?.moves.find((m) => m.mode === this.mode), hit = this.strikes[name];
       if (move && hit !== undefined) act.time = Math.max(0, hit - move.windup);
@@ -427,7 +430,7 @@ export class Beast implements Damageable {
     }
     // (a gait played as fast as the animal is going, beside the pace its feet go over the ground at in the clip: so
     // they stay where they are put down)
-    if (act && (name === 'walk' || name === 'trot' || name === 'run')) {
+    if (act && GAITS.has(name)) {
       const pace = this.paces[name] ?? (name === 'walk' ? this.kind.walk : name === 'trot' ? this.kind.trot : this.kind.run);
       act.timeScale = THREE.MathUtils.clamp(this.speed / pace, 0.4, 2);
     } else if (act) act.timeScale = 1;
