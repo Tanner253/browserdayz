@@ -65,6 +65,8 @@ export interface Worn {
   model: string;
   /** made for each body apart: its model is `<model>_<body>` (see wornFile) */
   each?: boolean;
+  /** cut twice, for the three men (who share one body below the neck) and for Anya: its model is `<model>_m`, `<model>_w` */
+  cuts?: boolean;
   hides: number;
   /** the parts it is only partly over (a hip under a hem): drawn a little in from the skin, not hidden (see Hidden) */
   shrinks?: number;
@@ -123,7 +125,7 @@ export function sortWorn(keys: string[]): { worn: Worn[]; gear: string[] } {
       continue;
     }
     const col = d.colours?.[Number(c) || 0];
-    const w: Worn = { id, model: d.dress.model, ...(d.dress.each ? { each: true } : {}), hides: hides(d.dress.hides), shrinks: hides(d.dress.shrinks ?? []), ...(col?.tint !== undefined ? { tint: col.tint } : {}), ...(col?.camo ? { camo: col.camo } : {}), ...(d.dress.shirt ? { shirt: true } : {}) };
+    const w: Worn = { id, model: d.dress.model, ...(d.dress.each ? { each: true } : {}), ...(d.dress.cuts ? { cuts: true } : {}), hides: hides(d.dress.hides), shrinks: hides(d.dress.shrinks ?? []), ...(col?.tint !== undefined ? { tint: col.tint } : {}), ...(col?.camo ? { camo: col.camo } : {}), ...(d.dress.shirt ? { shirt: true } : {}) };
     worn.push(w);
     if (outer(id)) (over |= w.hides), suitOf(id) && (suit |= w.hides);
     else inner.push(w);
@@ -421,6 +423,12 @@ const SHRINK = 0.006;
 /** and a piece of clothing under a vest (a vest sits close on the body it was fitted to: the cloth goes in under it) */
 const UNDER = 0.018;
 /** a shape's own unit, in metres: its points are packed (quantized), and unpacked by its first bone's binding */
+/** a body's heights as metres above its soles, for the light on it (uTall in body-look.ts) */
+const tallOf = (skin: THREE.SkinnedMesh) => {
+  if (!skin.geometry.boundingBox) skin.geometry.computeBoundingBox();
+  const unit = unitOf(skin);
+  return new THREE.Vector2(unit, -skin.geometry.boundingBox!.min.y * unit);
+};
 const unitOf = (m: THREE.SkinnedMesh) => new THREE.Vector3().setFromMatrixColumn(new THREE.Matrix4().copy(m.skeleton.boneInverses[0]).multiply(m.bindMatrix), 0).length();
 
 /** the suit's shapes that make the person (what a body hides): not the pieces of it that are worn things (gear_*) */
@@ -462,7 +470,7 @@ export async function wearBody(model: THREE.Object3D, n: number, hide = 0): Prom
 }
 
 /** a thing worn's file: its body's own where it is made for each (Worn.each) */
-const wornFile = (w: Worn, n: number) => `assets/characters/wear/${w.model}${w.each ? `_${n}` : ''}.glb`;
+const wornFile = (w: Worn, n: number) => `assets/characters/wear/${w.model}${w.each ? `_${n}` : w.cuts ? (n === 2 ? '_w' : '_m') : ''}.glb`;
 
 /** how far what is worn stands off a body, the most of it each way, as the Wardrobe hands it on (see Bulk): for a body
  * dressed by itself, the portrait in a list of people */
@@ -639,13 +647,13 @@ export class Wardrobe {
         }
         // (stained where the body under it is: its points brought into the body's own space, as the suit's pieces are in Avatar.make)
         const space = new THREE.Matrix4().copy(s.skeleton.boneInverses[0]).multiply(s.bindMatrix);
-        const at = new THREE.Matrix4().copy(skin.skeleton.boneInverses[0]).multiply(skin.bindMatrix).invert().multiply(space);
+        const at = new THREE.Matrix4().copy(skin.skeleton.boneInverses[0]).multiply(skin.bindMatrix).invert().multiply(space), tall = tallOf(skin);
         // (its parts under a vest drawn in: see Worn.under, and the regions each of its points lies over, scripts/wear.mjs)
         const under: Hidden = { hide: { value: w.underHide ?? 0 }, shrink: { value: w.under ?? 0 }, by: { value: 0 }, tuck: { value: w.tuck ?? 0 }, tuckBy: { value: 0 }, tuckAt: { value: shoeTop }, tuckCut: { value: w.tuck && shoeTop > 0.03 ? 0.012 : 0 }, band: { value: 0 } };
         f.atmo.register(
           mat,
           (shader) => {
-            stainPatch(shader, f.uniforms, at);
+            stainPatch(shader, f.uniforms, at, false, tall);
             clothPatch(shader, light, ownColour(w, mat), space);
             insidePatch(shader);
             regionPatch(shader, under);
@@ -701,13 +709,13 @@ export class Wardrobe {
     if (!src.length) return void this.dress();
     for (const s of src) {
       // its own paint, stained where this survivor is hurt (measured in its own shape's space: see `rest`)
-      const at = new THREE.Matrix4();
+      const at = new THREE.Matrix4(), tall = tallOf(s);
       const paint = (hide: Hidden) => {
         const mat = (s.material as THREE.MeshStandardMaterial).clone();
         f.atmo.register(
           mat,
           (shader) => {
-            stainPatch(shader, f.uniforms, at, true);
+            stainPatch(shader, f.uniforms, at, true, tall);
             regionPatch(shader, hide);
           },
           'survivor-body',
