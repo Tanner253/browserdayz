@@ -124,7 +124,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   fs.writeFileSync(path.join(OUT, 'zona.svg'), flat('zona'));
   // the O alone, wherever a page has the mark beside a word: by itself, and on a dark round-cornered square (the tab's icon)
   const o = flat('o');
-  for (const f of ['zona-mark-plain.svg', 'zona-mark-live.svg']) fs.writeFileSync(path.join(OUT, f), o.replace('viewBox="0 0 82 120"', 'viewBox="-24 -5 130 130"'));
+  for (const f of ['zona-mark-plain.svg',  f), o.replace('viewBox="0 0 82 120"', 'viewBox="-24 -5 130 130"'));
   fs.writeFileSync(path.join(OUT, 'zona-mark.svg'), o.replace('viewBox="0 0 82 120"', 'viewBox="-34 -15 150 150"').replace('<mask', '<rect x="-34" y="-15" width="150" height="150" rx="26" fill="#0e1112"/><mask'));
   // the icons: the O on the dark, clean enough to be read at 32
   for (const [size, rust, pad] of [[512, 1, 10], [180, 0.8, 10], [32, 0, 2]]) {

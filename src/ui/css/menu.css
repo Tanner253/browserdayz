@@ -274,7 +274,7 @@ button.sl-x { padding: 0; background: none; border: 0; cursor: pointer; }
   .start-title img { width: 220px; }
   .start-sub { margin-top: 6px; font-size: var(--t4); }
   .hud-start .start-btn { min-height: 58px; }
-  .sm-nav { flex-direction: row; flex-wrap: wrap; gap: 0 4px; margin-top: 8px; }
+  .sm-nav { flex-direction: row; width: max-content; gap: 0 4px; margin-top: 8px; }
   .sm-nav button { padding: 10px 12px; font-size: var(--t4); }
   .sm-nav button:hover, .sm-nav button.on { transform: none; }
   .sm-sheet { position: relative; width: 100%; max-width: none; margin: 10px 0 8px; padding: 14px 66px 14px 18px; }
