@@ -671,6 +671,10 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | texture | [Dry Mud Field 001](https://polyhaven.com/a/dry_mud_field_001) | Rob Tuytel, Rico Cilliers |
 | texture | [Floor Pattern 02](https://polyhaven.com/a/floor_pattern_02) | Rob Tuytel |
 | texture | [Floral Jacquard](https://polyhaven.com/a/floral_jacquard) | colormass, Rico Cilliers |
+| texture | [Fabric Pattern 05](https://polyhaven.com/a/fabric_pattern_05) | Rob Tuytel |
+| texture | [Fabric Pattern 07](https://polyhaven.com/a/fabric_pattern_07) | Rob Tuytel |
+| texture | [Rough Linen](https://polyhaven.com/a/rough_linen) | colormass, Rico Cilliers |
+| texture | [Denim Fabric](https://polyhaven.com/a/denim_fabric) | Rob Tuytel |
 | texture | [Forest Ground 01](https://polyhaven.com/a/forrest_ground_01) | Rob Tuytel |
 | texture | [Forest Ground 03](https://polyhaven.com/a/forrest_ground_03) | Rob Tuytel |
 | texture | [Forest Ground 06](https://polyhaven.com/a/forest_ground_06) | Charlotte Baglioni |

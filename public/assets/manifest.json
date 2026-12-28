@@ -15794,9 +15794,10 @@
   "street_bench": {
    "url": "assets/models/street_bench.glb",
    "tags": [
-    "prop"
+    "prop",
+    "box"
    ],
-   "bytes": 529940,
+   "bytes": 483380,
    "srcTris": 53232,
    "tris": 6998,
    "min": [
@@ -15809,7 +15810,14 @@
     0.9327,
     0.3847
    ],
-   "lods": []
+   "lods": [
+    {
+     "url": "assets/models/street_bench_lod1.glb",
+     "tris": 2720,
+     "far": 2,
+     "of": "483380:1798462547221"
+    }
+   ]
   }
  }
 }

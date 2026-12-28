@@ -1284,7 +1284,7 @@ export const LOCAL_MODELS = {
   },
   // (a bench for out of doors: the painted one is a room's, and in a street read as a church pew. Its back is to -z)
   street_bench: {
-    dir: '../incoming/higgsfield/bench', file: 'bench.glb', scale: 1.8, rot: [0, -Math.PI / 2, 0], budget: 7000, tex: 1024, metal: 0, tags: ['prop'],
+    dir: '../incoming/higgsfield/bench', file: 'bench.glb', scale: 1.8, rot: [0, -Math.PI / 2, 0], budget: 7000, tex: 1024, metal: 0, dye: { brightness: 0.78, saturation: 0.9 }, tags: ['prop', 'box'],
     changes: 'Stood on the ground about its own middle, 1.8 m long, its back turned to the north; simplified to about 7,000 triangles; textures re-encoded as WebP at 1024 (they came at 4096); geometry compressed.',
     credit: { name: 'Street bench', author: 'ZONA (Higgsfield, Tripo H3.1 image to 3D)', url: 'https://higgsfield.ai', line: '"Street bench" made for ZONA with Higgsfield (Nano Banana and Tripo H3.1), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms' },
   },
