@@ -217,6 +217,72 @@ function thicken(g, quadsPerLeaf, share) {
   return { pos, nrm, uv, idx };
 }
 
+/**
+ * A SPRUCE ENDS IN A POINT. As the library grows them the last two metres were as wide as they were high, and with the
+ * trunk's own sprays standing out all round its top every spruce wore a ball on its head, which is all that is seen of a
+ * wood from afar (2026-12-28). From two thirds up the boughs are drawn in to a spire, concave as a spruce's is, their
+ * sprays growing smaller with them, and the trunk ends in a leader. The trunk is brought upright too: they swayed by two
+ * metres in seventeen, and a spruce stands straight.
+ */
+const SPIRE = { from: 0.62, pow: 1.3, straight: 0.7 };
+function spire(tree, bark, leaves, quadsPerLeaf, height) {
+  const o = tree.options.branch, rings = o.sections[0] + 1, round = o.segments[0] + 1, P = bark.pos, axis = [];
+  for (let r = 0; r < rings; r++) {
+    const c = [0, 0, 0];
+    for (let g = 0; g < round - 1; g++) for (let q = 0; q < 3; q++) c[q] += P[(r * round + g) * 3 + q] / (round - 1);
+    axis.push(c);
+  }
+  const middle = (y) => {
+    let i = 0;
+    while (i < rings - 2 && axis[i + 1][1] < y) i++;
+    const f = Math.max(0, Math.min(1, (y - axis[i][1]) / (axis[i + 1][1] - axis[i][1] || 1)));
+    return [axis[i][0] + (axis[i + 1][0] - axis[i][0]) * f, axis[i][2] + (axis[i + 1][2] - axis[i][2]) * f];
+  };
+  const n = 4 * quadsPerLeaf, L = leaves.pos, count = L.length / 3 / n;
+  const foot = (l) => [0, 1, 2].map((q) => (L[(l * n + 1) * 3 + q] + L[(l * n + 2) * 3 + q]) / 2);
+  // how far the boughs reach where the spire begins: what it narrows from
+  let reach = 0;
+  for (let l = 0; l < count; l++) { const p = foot(l), a = middle(p[1]), d = Math.hypot(p[0] - a[0], p[2] - a[1]); if (Math.abs(p[1] / height - SPIRE.from) < 0.05) reach = Math.max(reach, d); }
+  const wide = Array(41).fill(0);
+  for (let l = 0; l < count; l++) { const p = foot(l), a = middle(p[1]), b = Math.min(40, Math.round((p[1] / height) * 40)); wide[b] = Math.max(wide[b], Math.hypot(p[0] - a[0], p[2] - a[1])); }
+  const inBy = (y) => {
+    const t = y / height;
+    if (t <= SPIRE.from) return 1;
+    const b = Math.min(39.99, t * 40), i = Math.floor(b), was = Math.max(0.05, Math.max(wide[i], wide[i + 1]));
+    const now = reach * ((1 - Math.min(1, t)) / (1 - SPIRE.from)) ** SPIRE.pow;
+    return Math.min(1, now / was);
+  };
+  const size = (y) => { const t = y / height; return t <= SPIRE.from ? 1 : 1 - 0.6 * ((t - SPIRE.from) / (1 - SPIRE.from)) ** 1.4; };
+  const move = (p) => { const a = middle(p[1]), k = inBy(p[1]); return [a[0] * (1 - SPIRE.straight) + (p[0] - a[0]) * k, p[1], a[1] * (1 - SPIRE.straight) + (p[2] - a[1]) * k]; };
+  const top = axis.at(-1), head = [top[0] * (1 - SPIRE.straight), top[1], top[2] * (1 - SPIRE.straight)];
+  for (let i = 0; i < P.length; i += 3) {
+    const a = middle(P[i + 1]), k = i / 3 < rings * round ? 1 : inBy(P[i + 1]);
+    P[i] = a[0] * (1 - SPIRE.straight) + (P[i] - a[0]) * k;
+    P[i + 2] = a[1] * (1 - SPIRE.straight) + (P[i + 2] - a[1]) * k;
+  }
+  for (let l = 0; l < count; l++) {
+    const p = foot(l), at = move(p), k = size(p[1]);
+    for (let v = 0; v < n; v++) for (let q = 0; q < 3; q++) L[(l * n + v) * 3 + q] = at[q] + (L[(l * n + v) * 3 + q] - p[q]) * k;
+  }
+  /** the leader: two crossed sprays standing on the trunk's end, long and narrow, up to the tree's own height */
+  return (g, wideBy = 1) => {
+    const y0 = head[1] - 0.25, h = (height - y0) / 0.94, w = h * 0.24 * wideBy, k = g.pos.length / 3, add = 8;
+    const out = { pos: new Float32Array(g.pos.length + add * 3), nrm: new Float32Array(g.nrm.length + add * 3), uv: new Float32Array(g.uv.length + add * 2), idx: new Uint32Array(g.idx.length + 12) };
+    for (const q of ['pos', 'nrm', 'uv', 'idx']) out[q].set(g[q]);
+    for (let c = 0; c < 2; c++) {
+      const dir = c ? [0.34, 0.94] : [0.94, -0.34];
+      [[-1, 1], [-1, 0], [1, 0], [1, 1]].forEach(([x, y], v) => {
+        const i = k + c * 4 + v;
+        out.pos.set([head[0] + dir[0] * x * w, y0 + y * h, head[2] + dir[1] * x * w], i * 3);
+        out.nrm.set([-dir[1] * 0.5, 0.7, dir[0] * 0.5], i * 3);
+        out.uv.set([x > 0 ? 1 : 0, y], i * 2);
+      });
+      out.idx.set([0, 1, 2, 0, 2, 3].map((q) => k + c * 4 + q), g.idx.length + c * 6);
+    }
+    return out;
+  };
+}
+
 /** the bark with `ratio` of its triangles */
 async function lighterBark(bark, ratio, error) {
   const d = new Document();
@@ -258,28 +324,31 @@ for (const [name, preset, seed, height, barkType, leafType] of VARIANTS) {
   const scale = height / bb.max.y;
   const bark = geomArrays(tree.branchesMesh.geometry, scale);
   let leaves = geomArrays(lg, scale);
-  const center = [((bb.min.x + bb.max.x) / 2) * scale, ((bb.min.y + bb.max.y) / 2) * scale, ((bb.min.z + bb.max.z) / 2) * scale];
+  const quadsPerLeaf = tree.options.leaves.billboard === 'double' ? 2 : 1;
+  const leader = leafType === 'pine' ? spire(tree, bark, leaves, quadsPerLeaf, height) : (g) => g;
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  leaves.pos.forEach((v, i) => { lo[i % 3] = Math.min(lo[i % 3], v); hi[i % 3] = Math.max(hi[i % 3], v); });
+  const center = [0, 1, 2].map((q) => (lo[q] + hi[q]) / 2);
   bendLeafNormals(leaves, center, 0.75);
 
-  const quadsPerLeaf = tree.options.leaves.billboard === 'double' ? 2 : 1;
   const more = MORE_LEAF[name.split('_')[0]] ?? 0;
   if (more) leaves = thicken(leaves, quadsPerLeaf, more);
   const cut = (g) => trim(g, OUTLINE[leafType]);
   // (thinned and grown before they are cut: both go by the card's own stalk edge)
-  const leaves0 = cut(leaves), thinned = thinLeaves(leaves, quadsPerLeaf, 3, 1.55);
+  const leaves0 = cut(leader(leaves)), thinned = thinLeaves(leaves, quadsPerLeaf, 3, 1.55);
   // THE SHADOW'S OWN TREE: a shadow is drawn up to three times over, once for each of the sun's maps, and on the ground
   // a bough's outline is lost in the next one's. An eighth of the leaves, grown to cover for the rest, and the trunk and
   // main boughs.
-  const shadeLeaves = cut(thinLeaves(leaves, quadsPerLeaf, 7, 2.2)), was1 = await lighterBark(bark, 0.18, 0.01), shadeBark = await lighterBark(bark, 0.05, 0.03);
+  const shadeLeaves = cut(leader(thinLeaves(leaves, quadsPerLeaf, 7, 2.2), 1.2)), was1 = await lighterBark(bark, 0.18, 0.01), shadeBark = await lighterBark(bark, 0.05, 0.03);
   // (a pine's boughs are what it is seen by, and stay; a broadleaf's inner branches are behind its leaves, and a third of
   // the middle copy went on them: they go into leaf, card for triangle)
   const broad = leafType !== 'pine', bark1 = broad ? await lighterBark(bark, 0.08, 0.02) : was1;
-  const leaves1 = cut(broad ? middleLeaves(leaves, quadsPerLeaf, center, Math.floor((was1.idx.length + thinned.idx.length - bark1.idx.length) / 6), 1.15) : thinned);
+  const leaves1 = cut(broad ? middleLeaves(leaves, quadsPerLeaf, center, Math.floor((was1.idx.length + thinned.idx.length - bark1.idx.length) / 6), 1.15) : leader(thinned, 1.1));
   await writeTree(path.join(OUT, `${name}.glb`), { bark, leaves: leaves0 });
   await writeTree(path.join(OUT, `${name}_lod1.glb`), { bark: bark1, leaves: leaves1, shade_bark: shadeBark, shade_leaves: shadeLeaves });
   const lod0Bark = bark.idx.length / 3, lod1Bark = bark1.idx.length / 3, shade = (shadeBark.idx.length + shadeLeaves.idx.length) / 3;
 
-  const radius = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) * scale * 0.5;
+  const radius = Math.max(hi[0] - lo[0], hi[2] - lo[2]) * 0.5;
   // trunk radius at the base, for the physics collider
   let trunk = 0;
   for (let i = 0; i < bark.pos.length; i += 3) {
@@ -295,7 +364,7 @@ for (const [name, preset, seed, height, barkType, leafType] of VARIANTS) {
     bark: barkType,
     leaf: leafType,
     alphaTest: tree.options.leaves.alphaTest,
-    tris: { lod0: lod0Bark + leaves.idx.length / 3, lod1: lod1Bark + leaves1.idx.length / 3, shade },
+    tris: { lod0: lod0Bark + leaves0.idx.length / 3, lod1: lod1Bark + leaves1.idx.length / 3, shade },
   };
   console.log(`${name.padEnd(8)} ${preset.padEnd(13)} h=${height}m r=${radius.toFixed(1)}m trunk=${trunk.toFixed(2)}m tris lod0=${meta[name].tris.lod0} lod1=${meta[name].tris.lod1} shade=${shade}`);
 }

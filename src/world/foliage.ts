@@ -163,8 +163,8 @@ const leafCut = (tree: boolean) => THREE.ShaderChunk.map_fragment
   .replace('vec4 sampledDiffuseColor', `vec2 leafDx = dFdx(vMapUv), leafDy = dFdy(vMapUv);
   float leafSmall = 0.5 * log2(max(max(dot(leafDx, leafDx), dot(leafDy, leafDy)), 1e-12)) + log2(float(textureSize(map, 0).x));
   vec4 sampledDiffuseColor`)
-  .replace('texture2D( map, vMapUv )', `texture2D( map, vMapUv, mix(-0.82, ${tree ? '-0.32 * (1.0 - uPine)' : '0.0'}, clamp(leafSmall - 0.2, 0.0, 1.0)) )`)
-  .replace('diffuseColor *= sampledDiffuseColor;', `sampledDiffuseColor.a *= 1.0 + ${tree ? '(0.085 + 0.055 * uPine - (0.025 + 0.023 * uPine) * step(0.0, uLod.x))' : '0.14'} * clamp(leafSmall - 0.4, 0.0, 3.0);
+  .replace('texture2D( map, vMapUv )', `texture2D( map, vMapUv, ${tree ? 'uFolBake ? -1.0 : ' : ''}mix(-0.82, ${tree ? '-0.32 * (1.0 - uPine)' : '0.0'}, clamp(leafSmall - 0.2, 0.0, 1.0)) )`)
+  .replace('diffuseColor *= sampledDiffuseColor;', `${tree ? 'if (!uFolBake) ' : ''}sampledDiffuseColor.a *= 1.0 + ${tree ? '(0.085 + 0.055 * uPine - (0.025 + 0.023 * uPine) * step(0.0, uLod.x))' : '0.14'} * clamp(leafSmall - 0.4, 0.0, 3.0);
   diffuseColor *= sampledDiffuseColor;`);
 
 const LEAF_PAINT = /* glsl */ `

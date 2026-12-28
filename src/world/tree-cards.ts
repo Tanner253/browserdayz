@@ -32,31 +32,31 @@ const CARD_K = TOUCH ? 0.5 : 1;
 const FRAME_W = 256 * CARD_K;
 const FRAME_H = 384 * CARD_K;
 
-/** A picture drawn with several samples a pixel, copied texel for texel to one without them (its mipmaps made again as
- * three makes them, from the same level), and the first let go of. */
-function unsampled(renderer: THREE.WebGLRenderer, from: THREE.WebGLRenderTarget): THREE.WebGLRenderTarget {
-  const f = from.texture;
-  const to = new THREE.WebGLRenderTarget(from.width, from.height, { type: f.type, format: f.format as THREE.PixelFormat, depthBuffer: false, generateMipmaps: f.generateMipmaps, minFilter: f.minFilter, magFilter: f.magFilter, wrapS: f.wrapS, wrapT: f.wrapT, colorSpace: f.colorSpace as THREE.ColorSpace, anisotropy: f.anisotropy });
-  const copy = new THREE.RawShaderMaterial({
-    glslVersion: THREE.GLSL3,
-    uniforms: { map: { value: f } },
-    vertexShader: 'in vec3 position; void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: 'precision highp float; precision highp sampler2D; uniform sampler2D map; out vec4 o; void main() { o = texelFetch(map, ivec2(gl_FragCoord.xy), 0); }',
-    depthTest: false,
-    depthWrite: false,
-    blending: THREE.NoBlending,
-  });
-  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), copy);
-  quad.frustumCulled = false;
-  const was = renderer.getRenderTarget();
-  renderer.setRenderTarget(to);
-  renderer.render(quad, new THREE.OrthographicCamera());
-  renderer.setRenderTarget(was);
-  copy.dispose();
-  quad.geometry.dispose();
-  from.dispose();
-  return to;
-}
+/**
+ * HOW MANY TIMES THE SIZE OF ITS FRAME A TREE IS PHOTOGRAPHED AT, each way. Taken at the frame's own size a spray of needles
+ * a metre long was 25 points of a picture 1024 wide: read from so small a copy it was a lump, cut at one line it was a round
+ * one, and every spruce from 70 m on was a stack of green balls (2026-12-28). Taken four times as large the needles are
+ * cut out where they are, and sixteen points make one: the frame holds how much of each point the needles cover.
+ */
+const LENS = 4;
+
+/** Shrinks the photograph into its frame: the plain mean of what fell on each point, as the picture's own sums need it. */
+const shrink = () => new THREE.RawShaderMaterial({
+  glslVersion: THREE.GLSL3,
+  uniforms: { map: { value: null as THREE.Texture | null }, at: { value: new THREE.Vector2() } },
+  vertexShader: 'in vec3 position; void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
+  fragmentShader: `precision highp float; precision highp sampler2D; uniform sampler2D map; uniform vec2 at; out vec4 o;
+void main() {
+  ivec2 from = ivec2(gl_FragCoord.xy - at) * ${LENS};
+  o = vec4(0.0);
+  for (int i = 0; i < ${LENS * LENS}; i++) o += texelFetch(map, from + ivec2(i % ${LENS}, i / ${LENS}), 0);
+  o /= ${(LENS * LENS).toFixed(1)};
+}`,
+  depthTest: false,
+  depthWrite: false,
+  blending: THREE.NoBlending,
+});
+
 interface ImpostorVariant {
   row: number;
   w: number;
@@ -80,6 +80,8 @@ export class Impostors {
   /** the seconds gone by, as the fog's own lines take them (see Atmosphere.seconds): the atmosphere's own number */
   private seconds: { value: number } = { value: 0 };
 
+  /** what a tree is photographed on, one side at a time (see LENS); let go of when the last is taken */
+  private plate!: THREE.WebGLRenderTarget;
   /** what the trees are photographed in: see `ask` */
   private studio!: { scene: THREE.Scene; sun: THREE.DirectionalLight; cam: THREE.OrthographicCamera; meshes: THREE.Mesh[][] };
 
@@ -94,11 +96,12 @@ export class Impostors {
     const rows = kinds.length;
     this.atlas = new THREE.WebGLRenderTarget(FRAME_W * FRAMES, FRAME_H * rows, {
       type: THREE.HalfFloatType,
-      samples: 4,
+      depthBuffer: false,
       generateMipmaps: true,
       minFilter: THREE.LinearMipmapLinearFilter,
       magFilter: THREE.LinearFilter,
     });
+    this.plate = new THREE.WebGLRenderTarget(FRAME_W * LENS, FRAME_H * LENS, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
     const scene = new THREE.Scene();
     scene.environment = atmo.envMap;
     // Match the live noon sky and the light returning from the ground (Atmosphere.applyLight).
@@ -124,7 +127,7 @@ export class Impostors {
     }));
     this.studio = { scene, sun, cam, meshes };
     const was = renderer.getRenderTarget();
-    renderer.setRenderTarget(this.atlas);
+    renderer.setRenderTarget(this.plate);
     scene.add(...meshes.flat());
     renderer.compile(scene, cam);
     scene.remove(...meshes.flat());
@@ -139,9 +142,12 @@ export class Impostors {
     const prevAlpha = renderer.getClearAlpha();
     const prevAuto = renderer.autoClear;
     renderer.autoClear = false;
-    renderer.setRenderTarget(this.atlas);
     renderer.setClearColor(0, 0);
-    renderer.clear(true, true, true);
+    const small = shrink(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), small), flat = new THREE.OrthographicCamera();
+    quad.frustumCulled = false;
+    small.uniforms.map.value = this.plate.texture;
+    // (the picture's lesser copies are made once, after the last frame, not after each of the sixty-four)
+    this.atlas.texture.generateMipmaps = false;
 
     kinds.forEach((k, row) => {
       const meshes = this.studio.meshes[row];
@@ -173,8 +179,13 @@ export class Impostors {
         this.atlas.viewport.set(vx, vy, FRAME_W, FRAME_H);
         this.atlas.scissor.set(vx, vy, FRAME_W, FRAME_H);
         this.atlas.scissorTest = true;
-        renderer.setRenderTarget(this.atlas);
+        renderer.setRenderTarget(this.plate);
+        renderer.clear(true, true, true);
         renderer.render(scene, cam);
+        if (row === rows - 1 && f === FRAMES - 1) this.atlas.texture.generateMipmaps = true;
+        small.uniforms.at.value.set(vx, vy);
+        renderer.setRenderTarget(this.atlas);
+        renderer.render(quad, flat);
       }
       scene.remove(...meshes);
     });
@@ -184,10 +195,9 @@ export class Impostors {
     renderer.setClearColor(prevClear, prevAlpha);
     renderer.autoClear = prevAuto;
     sun.shadow.dispose();
-    // (Drawn with four samples a pixel, once; what the cards are drawn with after is its resolved picture. The four
-    // samples, 300 MB in half floats at 2048x3072, were kept on the card the whole game: counted by what the card was
-    // given, 2026-10-20, the owner asking what fills it. The picture is copied as it is to one without them.)
-    if (!(import.meta.env.DEV && (globalThis as { __atlasAsWas?: boolean }).__atlasAsWas)) this.atlas = unsampled(renderer, this.atlas);
+    small.dispose();
+    quad.geometry.dispose();
+    this.plate.dispose();
   }
 
   build(scene: THREE.Scene, trees: Instance[], rows: number) {
@@ -474,7 +484,8 @@ vec4 frameSample(float f) {
   // (A broadleaf's leaves and the gaps between them ran together in the copy its size asks for, and its crown was a few solid
   // lumps on a stick from 74 m on. Read over a step sharper, and cut a little higher below, it covers what the tree itself
   // does at 90 to 160 m, and still changes less than that when the eye moves by a quarter of a dot.)
-  return texture2D(tAtlas, uv, -1.25 * (1.0 - vAspect.z));
+  // (A spruce's needles are at the frame's own grain, and half a step softer they are a smooth green edge.)
+  return texture2D(tAtlas, uv, -1.25 + 0.45 * vAspect.z);
 }
 void main() {
   // (which of the picture's lesser copies the card is read from)
