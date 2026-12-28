@@ -314,7 +314,7 @@ export class Terrain {
         uSnowPicBox: picBox,
         uSnowPicAt: picAt,
         uSnowWind: { value: wind },
-        tColour: { value: made.colour },
+        tColour: (this.photos = { value: made.colour }),
         tRelief: { value: made.loud },
         tReliefQuiet: { value: made.soft },
         tLean: leans,
@@ -403,6 +403,8 @@ export class Terrain {
 
   /** each kind of ground's mean colour (linear), three by three, once its pictures are here: what the far country is painted with */
   means = new Float32Array(0);
+  /** every kind of ground's photograph, one over another: the paint's own uniform, for the far country to read its rock from */
+  photos: { value: THREE.Texture | null } = { value: null };
 
   /** the ground's pieces, of what has been reckoned (ground-work.ts) */
   private stand(w: GroundWork, mat: THREE.Material) {

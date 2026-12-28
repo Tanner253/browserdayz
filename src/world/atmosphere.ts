@@ -10,7 +10,7 @@ import { CSM } from 'three/addons/csm/CSM.js';
 import { GasPass } from './gas-pass';
 import { assets } from '../core/assets';
 import { LEAN, TOUCH } from '../core/device';
-import { FAR_H, FAR_LAND, FAR_W, type FarFrom } from './far-land';
+import { FAR_H, FAR_LAND, FAR_W, type FarFrom, type farLand } from './far-land';
 import { HAZE_TINT, askSky, makeSky, type Sky } from './sky';
 import { lampUniforms } from '../core/lamplight';
 import { roomUniforms } from './room-light';
@@ -539,17 +539,27 @@ export class Atmosphere {
   /**
    * The country past the draw distance (far-land.ts): its picture made by a worker and handed to the sky.
    * @param from what it is made of (its arrays are the world's own, and are copied)
+   * @param rock the ground's own uniform of its kinds' photographs (small ones give way to full ones in it)
    */
-  farCountry(from: FarFrom) {
+  farCountry(from: FarFrom, rock: { value: THREE.Texture | null }) {
     if (!FAR_COUNTRY) return;
+    (this.dome.dome.material as THREE.ShaderMaterial).uniforms.tRock = rock;
     const worker = new Worker(new URL('./far-land.worker.ts', import.meta.url), { type: 'module' });
     worker.onerror = (e) => console.warn('the far country', e.message);
-    worker.onmessage = ({ data }: MessageEvent<Uint16Array<ArrayBuffer>>) => {
+    worker.onmessage = ({ data: { land: data, tops } }: MessageEvent<ReturnType<typeof farLand>>) => {
       worker.terminate();
       const t = new THREE.DataTexture(data, FAR_W, FAR_H, THREE.RGBAFormat, THREE.HalfFloatType), L = this.dome.land;
       t.minFilter = t.magFilter = THREE.LinearFilter;
       t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping;
       t.needsUpdate = true;
+      const h = new THREE.DataTexture(tops[0], FAR_W, FAR_H, THREE.RedFormat, THREE.HalfFloatType);
+      h.mipmaps = tops.map((d, l) => ({ data: d, width: FAR_W >> l, height: FAR_H >> l }));
+      h.minFilter = THREE.NearestMipmapNearestFilter;
+      h.magFilter = THREE.NearestFilter;
+      h.wrapS = h.wrapT = THREE.MirroredRepeatWrapping;
+      h.generateMipmaps = false;
+      h.needsUpdate = true;
+      L.tTops.value = h;
       let top = 0;
       for (let i = 3; i < data.length; i += 4) top = Math.max(top, THREE.DataUtils.fromHalfFloat(data[i]));
       L.tLand.value = t;

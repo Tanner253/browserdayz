@@ -2,31 +2,43 @@
 // metres, and stood like wax over the first village anybody sees. Carved last of all, and only where nothing is: a tree,
 // a rock, a thing, a house, a road or a way within reach keeps the ground it was seated on, to the centimetre, so nothing
 // of the map moves for it and no dice of its making are thrown differently.
-import { Simplex, clamp, smoothstep } from '../../core/noise';
+import { clamp, smoothstep } from '../../core/noise';
 import { CELL, WORLD_NX, WORLD_NZ, WORLD_X0, WORLD_Z0 } from './places';
 
-const teeth = new Simplex(4409);
-
+const dice = (i: number, j: number) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); };
+/**
+ * Mountains, 0 to about 1. Ridged noise by itself made a row of teeth of one size (the first of these, that same day). Here
+ * the coarse rises are folded to a crest, and each finer lot is held back where the ground is steep already, as running
+ * water does it: long clean flanks, sharp crests, and the small stuff only on the tops and in the valley floors.
+ * @param size how broad the greatest of them is, metres @param fine how many sizes, each half the last
+ */
+function eroded(x: number, z: number, size: number, fine: number): number {
+  let px = x / size + 3.7, pz = z / size - 8.2, sum = 0, amp = 0.6, sx = 0, sz = 0;
+  for (let o = 0; o < fine; o++) {
+    const i = Math.floor(px), j = Math.floor(pz), u = px - i, v = pz - j;
+    const ux = u * u * u * (u * (u * 6 - 15) + 10), vz = v * v * v * (v * (v * 6 - 15) + 10), du = 30 * u * u * (u * (u - 2) + 1), dv = 30 * v * v * (v * (v - 2) + 1);
+    const a = dice(i, j), b = dice(i + 1, j), c = dice(i, j + 1), e = a - b - c + dice(i + 1, j + 1);
+    let n = a + (b - a) * ux + (c - a) * vz + e * ux * vz, nx = du * (b - a + e * vz), nz = dv * (c - a + e * ux);
+    if (o < 4) { const side = n > 0.5 ? -2 : 2; n = 1 - Math.abs(2 * n - 1); nx *= side; nz *= side; }
+    // (its own slope counts against the next, not against itself: else every flat spot of the coarsest stood up as a dome)
+    sum += (amp * n) / (1 + sx * sx + sz * sz);
+    sx += nx * 0.2; sz += nz * 0.2;
+    amp *= 0.53;
+    // (turned a little each time, so that no grain of the net shows)
+    const qx = 1.6 * px - 1.2 * pz; pz = 1.2 * px + 1.6 * pz; px = qx;
+  }
+  return sum;
+}
 /**
  * Ridges and gullies about a level of 0, some -0.7 to 1.2: what a place's crags are, wherever it is (beyond.ts goes on with them)
- * @param fine how many sizes of ridge, each half the last, from 175 m: five are as fine as the ground's own net can show
+ * @param fine how many sizes of ridge: five are as fine as the ground's own net can show
  */
-export function cragged(x: number, z: number, fine = 5): number {
-  const wx = x + 22 * teeth.noise(x / 150, z / 150 + 9), wz = z + 22 * teeth.noise(x / 150 + 31, z / 150);
-  let sum = 0, a = 1, f = 1 / 175, w = 1;
-  // (each finer lot of ridges only on the flanks of the coarser: gullies stay smooth where their scree lies)
-  for (let o = 0; o < fine; o++) {
-    const n = 1 - Math.abs(teeth.noise(wx * f, wz * f + o * 17)), v = n * n * w;
-    sum += v * a;
-    w = Math.min(1, v * 1.8);
-    a *= 0.52;
-    f *= 2.07;
-  }
-  return sum - 0.68;
-}
+export const cragged = (x: number, z: number, fine = 5) => (eroded(x, z, 210, fine) - 0.8) * 2.4;
+/** the range past the map's edge (beyond.ts) */
+export const massif = (x: number, z: number) => eroded(x, z, 900, 6);
 /** how much of them a height has: none under the snow's edge, all of them on the tops */
 export const cragHeight = (h: number) => smoothstep(125, 195, h);
-export const CRAG = { high: 46, from: 520, near: 7, far: 34 };
+export const CRAG = { high: 46, from: 520, near: 7, far: 85 };
 
 /** @param stood everything that stands on the ground, and points along every way: x and z of each, and how far round it nothing is touched besides */
 export function carveCrags(w: { heights: Float32Array; surface: Float32Array; splat: Uint8Array }, stood: Iterable<readonly [number, number, number]>) {
