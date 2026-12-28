@@ -16,7 +16,7 @@ export type MatKey =
   | 'ceiling' | 'ward_wall' | 'office_wall' | 'tile_wall' | 'steel' | 'bitumen' | 'cell_wall'
   | 'hosp_ext' | 'ochre_ext' | 'trim_white' | 'limewash' | 'int_whole' | 'cell_paint' | 'wall_concrete' | 'floor_earth' | 'plinth' | 'cold_steel' | 'ward_dado' | 'office_dado' | 'tile_dado' | 'cell_dado' | 'lamp'
   | 'brick_red' | 'brick_white' | 'brick_rough' | 'plaster_grey' | 'plaster_yellow' | 'plaster_green' | 'planks_green' | 'planks_blue' | 'planks_brown'
-  | 'roof_iron_clean' | 'roof_iron_green' | 'roof_iron_red' | 'roof_slate' | 'slab' | 'paving' | 'floor_garage' | 'floor_litter'
+  | 'roof_iron_clean' | 'roof_iron_green' | 'roof_iron_red' | 'roof_slate' | 'slab' | 'paving' | 'floor_garage' | 'floor_litter' | 'home_things'
   | 'paper_ochre' | 'paper_green' | 'paper_blue' | 'paper_bare' | 'paint_rose' | 'paint_green'
   | 'frame_white' | 'frame_blue' | 'frame_green'
   | 'brick_bared' | 'log_end' | 'shell_floor' | 'floor_terrazzo' | 'floor_quarry'
