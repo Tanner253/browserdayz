@@ -111,7 +111,8 @@ export const TEXTURES = {
   // (the low wooded banks: rock with moss on it, where the bare rock face read as a quarry)
   mossy_rock: { res: '2k', tex: 1024 },
   rough_plaster_brick_02: { res: '2k', tex: 1024, even: 0.65, mid: 0.35 },
-  grey_plaster_02: { res: '2k', tex: 1024 },
+  grey_plaster_02: { res: '2k', tex: 1024, even: 0.7, mid: 0.55 },
+  beige_wall_001: { res: '2k', tex: 1024 },
   concrete_block_wall_02: { res: '2k', tex: 1024 },
   concrete_panels: { res: '2k', tex: 1024 },
   // (2026-10-16, the new land's log houses: boards painted the blues and greens of these villages, a shed's pale ones)

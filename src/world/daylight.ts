@@ -23,11 +23,12 @@ vec3 filmTone(vec3 rgb, float l, float colour) {
 const film = /* glsl */ `
 uniform float colour;
 uniform float corners;
+uniform float eye;
 ${FILM_TONE}
 
 void mainImage(const in vec4 src, const in vec2 uv, out vec4 dst) {
   const vec3 Y = vec3(0.2126, 0.7152, 0.0722);
-  vec3 rgb = max(src.rgb, vec3(0.0));
+  vec3 rgb = max(src.rgb, vec3(0.0)) * eye;
   float l = dot(rgb, Y);
 
   // Recover fine texture without outlining a dark silhouette against the sky.
@@ -51,10 +52,19 @@ export class Film extends Effect {
   constructor() {
     super('Film', film, {
       blendFunction: BlendFunction.SRC,
-      uniforms: new Map([['colour', new Uniform(0.965)], ['corners', new Uniform(0.04)]]),
+      uniforms: new Map([['colour', new Uniform(0.965)], ['corners', new Uniform(0.04)], ['eye', new Uniform(1)]]),
     });
   }
 
   set saturation(value: number) { this.uniforms.get('colour')!.value = 1 + value; }
+  /**
+   * The eye opens under a roof by day and closes again out of doors, about a second either way: a room graded for full
+   * sun was all one grey. `open` 0 to 1; at night and underground it is 0, so the dark hides whoever it hid.
+   */
+  look(open: number, dt: number) {
+    const eye = this.uniforms.get('eye')!, to = 1 + 0.75 * open;
+    eye.value += (to - eye.value) * (1 - Math.exp(-dt * 2.6));
+  }
+
   set darkness(value: number) { this.uniforms.get('corners')!.value = value; }
 }

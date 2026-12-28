@@ -150,29 +150,46 @@ function battens(s: Shape, job: HouseJob, f: Face, from: number, top: number, ti
 }
 
 /** Logs laid one on another, each a half round out of the wall, their ends crossed at the corners. The outline of every log house of the villages. */
+const DIA = 0.225;
 function logWall(job: HouseJob, f: Face) {
-  const DIA = 0.225, long = f.side === 'front' || f.side === 'back', tile = job.tile('planks');
-  const name = `logs|${nameOf(f)}|${job.H.toFixed(2)}|${job.rise.toFixed(2)}|${long ? 0 : 1}|${Math.abs(job.seed) % 2}`;
+  const long = f.side === 'front' || f.side === 'back', tile = job.tile('planks');
+  // (the logs' sizes go by the height and the way it faces alone, so that one stack of ends does for every corner of its kind)
+  const pile = `${job.H.toFixed(2)}|${long ? 0 : 1}|${Math.abs(job.seed) % 2}`, name = `logs|${nameOf(f)}|${job.rise.toFixed(2)}|${pile}`;
   job.part({
     paint: 'planks', shape: name, at: f.S, far: 260,
     make: () => {
-      const s = new Shape(), d = dice(seedOf(name));
-      for (let i = 0; ; i++) {
-        // (a side's logs lie half a log over the front's: that is how they are notched into one another)
-        const y = -0.02 + (i + (long ? 0.5 : 1)) * DIA * 0.94;
-        if (y > job.H - 0.04) break;
-        const r = (DIA / 2) * (0.96 + d() * 0.08), sag = (d() - 0.5) * 0.008, v0 = d();
+      const s = new Shape();
+      for (const { y, r, v0, out } of logsOf(pile, job.H, long)) {
         const cuts = f.cuts.filter((c) => c.y0 < y + r * 0.75 && c.y1 > y - r * 0.75).sort((a, b) => a.x0 - b.x0);
         let x = -f.L / 2;
         for (const c of [...cuts, { x0: f.L / 2, x1: f.L / 2 }]) {
-          if (c.x0 - x > 0.03) half(s, x, c.x0, y + sag, r, tile, v0);
+          if (c.x0 - x > 0.03) half(s, x, c.x0, y, r, tile, v0);
           x = c.x1;
         }
-        for (const sx of [-1, 1]) end(s, (sx * f.L) / 2, sx * (f.L / 2 + 0.17 + d() * 0.07), y + sag, r, tile, v0);
+        for (const sx of [-1, 1]) end(s, (sx * f.L) / 2, sx * (f.L / 2 + out[sx < 0 ? 0 : 1]), y, r, tile, v0);
       }
       return s.made();
     },
   });
+  // Near by, the ends as they are sawn: round, each a little other in size, over the eight-sided ones; and moss in the seams.
+  for (const sx of [-1, 1]) {
+    const C = f.S.clone().multiply(at((sx * f.L) / 2, 0, 0));
+    job.part({ paint: 'planks', shape: `log ends|${pile}|${sx}`, at: C, far: 45, make: () => stack(pile, job.H, long, sx, (s, l, x1, r) => round(s, sx, x1, l.y, r, tile, l.v0)) });
+    job.part({ paint: 'log_end', shape: `log faces|${pile}|${sx}`, at: C, far: 45, make: () => stack(pile, job.H, long, sx, (s, l, x1, r, d) => sawn(s, sx, x1, l.y, r, d)) });
+  }
+  job.part({ paint: 'log_end', shape: `moss|${name}`, at: f.S, far: 45, make: () => {
+    const s = new Shape(), d = dice(seedOf(name)), logs = logsOf(pile, job.H, long);
+    for (let i = 0; i + 1 < logs.length; i++) {
+      const y = (logs[i].y + logs[i].r + logs[i + 1].y - logs[i + 1].r) / 2;
+      const cuts = f.cuts.filter((c) => c.y0 < y + 0.05 && c.y1 > y - 0.05).sort((a, b) => a.x0 - b.x0);
+      let x = -f.L / 2;
+      for (const c of [...cuts, { x0: f.L / 2, x1: 0 }]) {
+        if (c.x0 - x > 0.1) moss(s, x, c.x0, y, d);
+        x = c.x1;
+      }
+    }
+    return s.made();
+  } });
   // (the gable over them is boarded upright, as it is)
   if (f.gable) {
     const g = `gable|planks|${job.d.toFixed(2)}|${job.rise.toFixed(2)}`;
@@ -191,6 +208,55 @@ function logWall(job: HouseJob, f: Face) {
       },
     });
   }
+}
+interface Log { y: number; r: number; v0: number; /** how far its two ends stand past the corner */ out: [number, number] }
+function logsOf(pile: string, H: number, long: boolean): Log[] {
+  const d = dice(seedOf(pile)), logs: Log[] = [];
+  for (let i = 0; ; i++) {
+    // (a side's logs lie half a log over the front's: that is how they are notched into one another)
+    const y = -0.02 + (i + (long ? 0.5 : 1)) * DIA * 0.94;
+    if (y > H - 0.04) return logs;
+    const r = (DIA / 2) * (0.96 + d() * 0.08), sag = (d() - 0.5) * 0.008;
+    logs.push({ y: y + sag, r, v0: d(), out: [0.17 + d() * 0.07, 0.17 + d() * 0.07] });
+  }
+}
+/** one corner's ends, each by `put`, as big as hides the plain one under it and up to a finger bigger */
+function stack(pile: string, H: number, long: boolean, sx: number, put: (s: Shape, l: Log, x1: number, r: number, d: () => number) => void) {
+  const s = new Shape(), d = dice(seedOf(`${pile}|${sx}`));
+  for (const l of logsOf(pile, H, long)) put(s, l, l.out[sx < 0 ? 0 : 1], l.r * (1.035 + d() * 0.07), d);
+  return s.made();
+}
+const SIDES = 16, ROUND = Array.from({ length: SIDES + 1 }, (_, k) => [Math.cos((k / SIDES) * Math.PI * 2), Math.sin((k / SIDES) * Math.PI * 2)]);
+/** the round of a log's end, its edge worn off */
+function round(s: Shape, sx: number, x1: number, y: number, r: number, tile: number, v0: number) {
+  const row = ([c, n]: number[], k: number) => {
+    const q = (x: number, by: number, lean: number) => ({ p: [sx * x, y + n * r * by, -0.02 + c * r * by * 0.86] as [number, number, number], n: [sx * lean, n, c] as [number, number, number], uv: [v0 + ((k / SIDES) * Math.PI * 2 * r) / tile, (sx * x) / tile] as [number, number] });
+    const run = [q(-0.02, 1, 0), q(x1 - 0.006, 1, 0.15), q(x1 + 0.004, 0.95, 1)];
+    return sx > 0 ? run : run.reverse();
+  };
+  s.skin(ROUND.map(row));
+}
+/** its sawn face: one of the picture's three ends, turned any way */
+function sawn(s: Shape, sx: number, x1: number, y: number, r: number, d: () => number) {
+  const cell = Math.floor(d() * 3), turn = d() * Math.PI * 2, flip = d() < 0.5 ? -1 : 1, u0 = cell % 2 ? 0.75 : 0.25, v0 = cell > 1 ? 0.25 : 0.75;
+  const rim: [number, number, number][] = [], uvs: [number, number][] = [];
+  for (let k = 0; k < SIDES; k++) {
+    const [c, n] = ROUND[sx > 0 ? SIDES - k : k], a = turn + flip * Math.atan2(n, c);
+    rim.push([sx * (x1 + 0.004), y + n * r * 0.95, -0.02 + c * r * 0.95 * 0.86]);
+    uvs.push([u0 + Math.cos(a) * 0.228, v0 + Math.sin(a) * 0.228]);
+  }
+  s.fan(rim, uvs);
+}
+/** what the seam between two logs is packed with, out of true as a hand leaves it */
+function moss(s: Shape, x0: number, x1: number, y: number, d: () => number) {
+  const n = Math.max(1, Math.round((x1 - x0) / 0.6)), rows = [];
+  let u = d();
+  for (let i = 0; i <= n; i++) {
+    const x = x0 + ((x1 - x0) * i) / n, w = 0.013 + d() * 0.012, z = 0.036 + d() * 0.014, m = y + (d() - 0.5) * 0.008, at = 0.55 + 0.4 * Math.abs(((u += 0.31) % 2) - 1);
+    const q = (dy: number, dz: number, ny: number, v: number) => ({ p: [x, m + dy, dz] as [number, number, number], n: [0, ny, 1] as [number, number, number], uv: [at, v] as [number, number] });
+    rows.push([q(w, 0.022, 0.8, 0.30), q(0, z, 0, 0.24), q(-w, 0.022, -0.8, 0.18)]);
+  }
+  s.skin(rows);
 }
 /** the half of a log that shows, from x0 to x1 */
 function half(s: Shape, x0: number, x1: number, y: number, r: number, tile: number, v0: number) {
@@ -271,18 +337,24 @@ function shutUp(job: HouseJob, f: Face, boards: boolean, brick: boolean, logs: b
           return s.made();
         } });
       } else {
-        const key: MatKey = brick ? 'brick_rough' : 'brick_red';
-        job.part({ paint: key, shape: `bricked|${key}|${size}|${v}`, at: S, far: 150, make: () => {
+        job.part({ paint: 'brick_bared', shape: `bricked|${size}|${v}`, at: S, far: 150, make: () => {
           // (laid by somebody who was no bricklayer: a hair back at one side, and mortar squeezed out)
-          const t = job.tile(key), s = new Shape();
-          s.quad([-w / 2, 0, 0.006], [w / 2, 0, 0.012], [w / 2, h, 0.012], [-w / 2, h, 0.006], [0.2 * v, 0.1], [0.2 * v + w / t, 0.1], [0.2 * v + w / t, 0.1 + h / t], [0.2 * v, 0.1 + h / t]);
-          return s.made();
+          const t = job.tile('brick_bared'), s = new Shape();
+          return sunk(s, [[-w / 2, 0], [w / 2, 0], [w / 2, h], [-w / 2, h]].map(([x, y]) => [x, y, 0.07]), [0, h / 2], (x) => 0.009 + (x / w) * 0.006, (x, y) => [0.23 * v + x / t, 0.1 + y / t]).made();
         } });
-        if (!job.dressed && !(Math.abs(job.seed) % 5 < 3 && !brick)) job.part({ paint: 'concrete', shape: `frame of it|${size}`, at: S, far: 100, make: () => {
-          const s = new Shape(), t = job.tile('concrete');
-          for (const sx of [-1, 1]) s.box(sx > 0 ? w / 2 : -w / 2 - 0.05, sx > 0 ? w / 2 + 0.05 : -w / 2, 0, h, 0, 0.02, t, { not: 'z' });
-          return s.box(-w / 2 - 0.05, w / 2 + 0.05, h, h + 0.05, 0, 0.022, t, { not: 'z' }).made();
-        } });
+        if (!job.dressed && !brick) {
+          // the beam over it, and round it the plaster made good where its casing was pulled off
+          job.part({ paint: 'wall_concrete', shape: `beam over it|${size}`, at: S, far: 100, make: () => new Shape().box(-w / 2 - 0.19, w / 2 + 0.17, h + 0.004, h + 0.15, 0, 0.017, job.tile('wall_concrete'), { not: 'z' }).made() });
+          job.part({ paint: 'plaster_grey', shape: `ghost of it|${size}|${v}`, at: S, far: 100, make: () => {
+            const s = new Shape(), t = job.tile('plaster_grey'), d = dice(v + 11), around: [number, number, number, number][] = [];
+            for (const [x0, y0, x1, y1, ox, oy] of [[-w / 2, 0, -w / 2, h, -1, 0], [w / 2, h, w / 2, 0, 1, 0]]) for (let k = 0; k <= 9; k++) around.push([x0 + ((x1 - x0) * k) / 9, y0 + ((y1 - y0) * k) / 9, ox * (0.05 + 0.10 * d()), oy]);
+            for (const side of [around.slice(0, 10), around.slice(10)]) for (let k = 0; k < 9; k++) {
+              const [ax, ay, ao] = side[k], [bx, by, bo] = side[k + 1], U = (x: number, y: number): [number, number] => [x / t, y / t];
+              s.quad([ax, ay, 0.006], [bx, by, 0.006], [bx + bo, by, 0.002], [ax + ao, ay, 0.002], U(ax, ay), U(bx, by), U(bx + bo, by), U(ax + ao, ay));
+            }
+            return s.made();
+          } });
+        }
       }
       windowDress(job, f, c, boards, brick, logs, roll, true);
       f.cuts.push(c);
@@ -481,6 +553,23 @@ function doorDress(job: HouseJob, f: Face, c: Cut, boards: boolean, brick: boole
   });
 }
 
+/**
+ * A hole in the plaster, or an opening filled: the brick in it, its corners turned in along the edge, by which the paint
+ * knows how near the edge is (BARED in weathering.ts) and is in its shade. @param round its outline anticlockwise, and how far in the shade reaches from each point
+ */
+function sunk(s: Shape, round: number[][], [cx, cy]: [number, number], z: (x: number) => number, uv: (x: number, y: number) => [number, number]) {
+  const closed = [...round, round[0]], at = (x: number, y: number, nx = 0, ny = 0) => ({ p: [x, y, z(x)] as [number, number, number], n: [nx, ny, Math.sqrt(1 - nx * nx - ny * ny)] as [number, number, number], uv: uv(x, y) });
+  const inner = closed.map(([x, y, lip]) => {
+    const l = Math.hypot(x - cx, y - cy), k = 1 - Math.min(0.6, lip / l);
+    return at(cx + (x - cx) * k, cy + (y - cy) * k);
+  });
+  s.skin([closed.map(([x, y]) => {
+    const l = Math.hypot(x - cx, y - cy);
+    return at(x, y, (-(x - cx) / l) * 0.64, (-(y - cy) / l) * 0.64);
+  }), inner]);
+  return s.fan([[cx, cy, z(cx)], ...inner.map((q) => q.p)], [uv(cx, cy), ...inner.map((q) => q.uv)]);
+}
+
 /** Where the plaster has come off a wall in plates: the brick behind, and the broken edge standing over it. On a bare brick wall, what is left of the plaster it had. */
 function plates(job: HouseJob, f: Face, brick: boolean, roll: () => number) {
   const n = 1 + Math.floor(roll() * 3.2 * Math.min(1.6, f.L / 8)), had: [number, number, number][] = [];
@@ -496,34 +585,35 @@ function plates(job: HouseJob, f: Face, brick: boolean, roll: () => number) {
     had.push([x, y, r]);
     k++;
     const v = Math.floor(roll() * 3), M = f.S.clone().multiply(at(x, y, 0)), key: MatKey = brick ? 'plaster_grey' : job.ext;
+    // (each point: where, how thick the plaster is there and how far back from the edge it is loose, and how far in it shades)
     const outline = () => {
       // (plaster breaks in straight runs with sharp corners between them, and small bites out of the runs)
-      const d = dice(seedOf(`plate${v}|${r}`)), K = 9 + v, big = Array.from({ length: K }, () => 0.52 + 0.5 * d()), N = K * 5, pts: [number, number][] = [];
+      const d = dice(seedOf(`plate${v}|${r}`)), K = 9 + v, big = Array.from({ length: K }, () => 0.52 + 0.5 * d()), N = K * 6, pts: [number, number, number, number, number][] = [];
       for (let i = 0; i < N; i++) {
-        const k = Math.floor(i / 5), t = (i % 5) / 5, a = ((k + t) / K) * Math.PI * 2, wob = big[k] + (big[(k + 1) % K] - big[k]) * t + (d() - 0.5) * 0.09;
-        pts.push([Math.cos(a) * r * wob * 1.25, Math.sin(a) * r * wob * 0.9]);
+        const k = Math.floor(i / 6), t = (i % 6) / 6, a = ((k + t + (d() - 0.5) * 0.12) / K) * Math.PI * 2, wob = big[k] + (big[(k + 1) % K] - big[k]) * t + (d() - 0.5) * 0.10 - (d() < 0.16 ? 0.11 : 0);
+        pts.push([Math.cos(a) * r * wob * 1.25, Math.sin(a) * r * wob * 0.9, 0.005 + 0.013 * d(), 0.012 + 0.10 * d() * d(), 0.035 + 0.05 * d()]);
       }
       return pts;
     };
     if (!brick) job.part({
-      paint: 'brick_red', shape: `bared|${v}|${r}`, at: M, far: 70, own: true,
+      paint: 'brick_bared', shape: `bared|${v}|${r}`, at: M, far: 70, own: true,
       make: () => {
-        const p = outline(), t = job.tile('brick_red');
-        return new Shape().fan([[0, 0, 0.004], ...p.map(([a, b]): [number, number, number] => [a, b, 0.004]), [p[0][0], p[0][1], 0.004]], [[0.2, 0.4], ...p.map(([a, b]): [number, number] => [0.2 + a / t, 0.4 + b / t]), [0.2 + p[0][0] / t, 0.4 + p[0][1] / t]]).made();
+        const t = job.tile('brick_bared');
+        return sunk(new Shape(), outline().map(([a, b, , , lip]) => [a, b, lip]), [0, 0], () => 0.004, (a, b) => [0.2 + a / t, 0.4 + b / t]).made();
       },
     });
     job.part({
       paint: key, shape: `plate|${key}|${v}|${r}|${brick}`, at: M, far: 70, own: true,
       make: () => {
-        const p = outline(), t = job.tile(key), s = new Shape(), N = p.length, z = brick ? 0.013 : 0.017;
+        const p = outline(), t = job.tile(key), s = new Shape(), N = p.length, z = 0.013;
         const U = (a: number, b: number): [number, number] => [0.4 + a / t, 0.1 + b / t];
-        if (brick) s.fan([[0, 0, z], ...p.map(([a, b]): [number, number, number] => [a, b, z]), [p[0][0], p[0][1], z]], [U(0, 0), ...p.map(([a, b]) => U(a, b)), U(...p[0])]);
+        if (brick) s.fan([[0, 0, z], ...p.map(([a, b]): [number, number, number] => [a, b, z]), [p[0][0], p[0][1], z]], [U(0, 0), ...p.map(([a, b]) => U(a, b)), U(p[0][0], p[0][1])]);
         for (let i = 0; i < N; i++) {
-          const [ax, ay] = p[i], [bx, by] = p[(i + 1) % N], k2 = 1 + 0.09 / r;
+          const [ax, ay, az, aw] = p[i], [bx, by, bz, bw] = p[(i + 1) % N], ka = 1 + aw / Math.hypot(ax, ay), kb = 1 + bw / Math.hypot(bx, by);
           if (brick) s.quad([ax, ay, 0.001], [bx, by, 0.001], [bx, by, z], [ax, ay, z], U(ax, ay), U(bx, by), U(bx * 0.98, by * 0.98), U(ax * 0.98, ay * 0.98));
           else {
-            s.quad([bx, by, 0.003], [ax, ay, 0.003], [ax, ay, z], [bx, by, z], U(bx, by), U(ax, ay), U(ax * 1.02, ay * 1.02), U(bx * 1.02, by * 1.02));
-            s.quad([ax, ay, z], [ax * k2, ay * k2, 0.0008], [bx * k2, by * k2, 0.0008], [bx, by, z], U(ax, ay), U(ax * k2, ay * k2), U(bx * k2, by * k2), U(bx, by));
+            s.quad([bx, by, 0.003], [ax, ay, 0.003], [ax, ay, az], [bx, by, bz], U(bx, by), U(ax, ay), U(ax * 1.02, ay * 1.02), U(bx * 1.02, by * 1.02));
+            s.quad([ax, ay, az], [ax * ka, ay * ka, 0.0008], [bx * kb, by * kb, 0.0008], [bx, by, bz], U(ax, ay), U(ax * ka, ay * ka), U(bx * kb, by * kb), U(bx, by));
           }
         }
         return s.made();

@@ -441,6 +441,11 @@
    "diff": "assets/tex/decrepit_wallpaper_diff.webp",
    "nor": "assets/tex/decrepit_wallpaper_nor.webp",
    "arm": "assets/tex/decrepit_wallpaper_arm.webp"
+  },
+  "log_ends": {
+   "diff": "assets/tex/log_ends_diff.webp",
+   "nor": "assets/tex/log_ends_nor.webp",
+   "arm": "assets/tex/log_ends_arm.webp"
   }
  },
  "models": {
