@@ -9,6 +9,7 @@ import { type Atmosphere, castsInto } from '../../world/atmosphere';
 import { type Look, type InfectedUniforms, lookFor, type BodyFile, loadCharacter, HAIR_STYLES, BEARD, lookUniforms, infectedPatch, infectedUniforms, suitPatch, lookPatch, setLookUniforms } from '../look';
 import { bleed } from '../infected-look';
 import { restBones } from '../../core/bones';
+import { Husk } from './husk';
 import { WornTag } from '../worn-tag';
 import { CLIPS } from './pose';
 import { Feet, Floors } from './feet';
@@ -281,9 +282,10 @@ export const makeMethods = {
     // of what posing another player cost, and a fifth of the infected (2026-10-18).)
     for (const r of [driver, model]) r.traverse((o) => void ((o as THREE.Bone).isBone && (o.quaternion as unknown as { _onChange(f: () => void): void })._onChange(unread)));
     this.mixer = new THREE.AnimationMixer(driver);
-    for (const name of CLIPS) {
-      // (the infected's are their own, of their kind: src/game/infected-moves.ts)
-      const own = this.zombieMoves?.clips[name] ?? gltf.animations.find((c) => c.name === name);
+    // (the infected have their own movements, and their own way of playing them: src/game/avatar/husk.ts)
+    if (this.zombieMoves) this.husk = new Husk(this, this.zombieMoves);
+    else for (const name of CLIPS) {
+      const own = gltf.animations.find((c) => c.name === name);
       const clip = own ?? (name === 'proneDown' || name === 'crawl' ? gltf.animations.find((c) => c.name === 'deathFront')?.clone() : undefined);
       if (!clip) throw new Error(`character has no "${name}" clip`);
       await breathe();

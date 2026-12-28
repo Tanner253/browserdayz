@@ -29,7 +29,7 @@ import type { Graphics } from '../../core/settings';
 import { Infected } from '../infected';
 import { Beast } from '../animals';
 import { KIND } from '../../sim/animals';
-import { INFECTED } from '../../sim/infected';
+import { INFECTED, guarded } from '../../sim/infected';
 import { TOUCH } from '../../core/device';
 import { phaseOf, DAY } from '../../sim/daynight';
 import { breaksOnHit } from '../../sim/injury';
@@ -153,6 +153,38 @@ export const dropsMethods = {
     }
   },
 
+  /**
+   * A blow of one of the infected, landing: felt in the frame its hand comes to them, whoever says what it cost
+   * (the owner, 2026-12-27: "their hitting animations are low quality and delayed it feels lioke sometimes": what it cost is
+   * the server's to say, and the kick, the thud and the blood waited for it to say so). @returns false: their guard is up
+   * to it, and nothing lands
+   */
+  felt(this: Game, from: THREE.Vector3): boolean {
+    const p = this.player, now = performance.now();
+    if (p.dead || this.powers.god) return true;
+    this.feltAt = now;
+    if (this.weapons.guarding && p.vitals.stamina >= INFECTED.guardCost && guarded(p.pos.x, p.pos.z, p.yaw, from.x, from.z)) {
+      this.weapons.jolt();
+      audio.impact('flesh', from, 1);
+      return false;
+    }
+    const len = Math.max(0.001, Math.hypot(p.pos.x - from.x, p.pos.z - from.z));
+    this.mauled((p.pos.x - from.x) / len, (p.pos.z - from.z) / len);
+    return true;
+  },
+
+  /** the kick, the thud, the blood and the side it came from, of a blow of the infected going `x, z` */
+  mauled(this: Game, x: number, z: number) {
+    const p = this.player, dir = new THREE.Vector3(x, 0, z), at = new THREE.Vector3(p.pos.x, p.pos.y + (p.crouched ? 0.72 : 1.22), p.pos.z).addScaledVector(dir, -0.16);
+    // (their arms come down on you like fists)
+    audio.blow(true, { x: p.pos.x, y: p.pos.y + 1.3, z: p.pos.z }, 1);
+    this.weapons.flinch(0.6);
+    this.lastHit = { x, z, at: performance.now() };
+    this.effects.bleed(at, dir, 0.55, true);
+    this.avatar.wound(at, dir, 0.072, false);
+    this.hud.hitFrom(p.yaw - Math.atan2(x, z));
+  },
+
   /** the server says someone hit us */
   takeHit(this: Game, m: Extract<S2C, { t: 'dmg' }>) {
     const p = this.player;
@@ -193,6 +225,11 @@ export const dropsMethods = {
     if (!blast && !sick && !beast && m.w !== 'fists' && m.w !== 'jeep' && breaksOnHit(m.zone, melee, Math.random())) p.breakLeg();
     // (a bear trap's jaws always do)
     if (m.w === 'trap' && !p.dead) p.breakLeg();
+    // (one of the infected's was felt as it landed, if this game moves it: `felt`)
+    if (sick) {
+      if (performance.now() - this.feltAt > 700) this.mauled(m.dir[0], m.dir[2]);
+      return this.dropUse();
+    }
     this.weapons.flinch(melee ? 0.5 : 1);
     this.lastHit = { x: m.dir[0], z: m.dir[2], at: performance.now() };
     // Bullets in this world pass through your own body (the server said you were hit, not
@@ -211,6 +248,11 @@ export const dropsMethods = {
     // out with the turn the wrong way about: right only for a shot from exactly the left or the right, and a shot
     // from in front was shown as from behind.)
     this.hud.hitFrom(p.yaw - Math.atan2(m.dir[0], m.dir[2]));
+    this.dropUse();
+  },
+
+  /** hit: whatever they were in the middle of using is let go of */
+  dropUse(this: Game) {
     if (this.use) {
       this.use = null;
       this.weapons.endUse();
@@ -300,7 +342,8 @@ export const dropsMethods = {
   onGuarded(this: Game) {
     const v = this.player.vitals;
     v.stamina = Math.max(0, v.stamina - INFECTED.guardCost);
-    this.weapons.jolt();
+    // (jolted already, if it was this game that saw it land: `felt`)
+    if (performance.now() - this.feltAt > 700) this.weapons.jolt();
     this.meDirty = true;
   },
 
