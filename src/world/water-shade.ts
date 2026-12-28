@@ -415,11 +415,12 @@ export function wetMaterial(uniforms: Record<string, THREE.IUniform>, defines: R
         // (the plane met far past the ground that hides it is another shore's)
         float near = 1.0 - smoothstep( ${moves ? '200.0, 280.0' : '45.0, 70.0'}, far );
         #ifdef WATER_SEA
+          float edge = 1.0 - smoothstep( 0.0, 0.035, up + ( n - 0.65 ) * 0.02 );
           up += vRun.x;
           float damp = ( 1.0 - smoothstep( 0.0, uWet.x * ( 0.35 + n * 0.5 ), up - 0.05 ) ) * near;
           vec3 V = normalize( cameraPosition - G );
           // (full where the water ends, and gone a metre up the sand: the sheet itself has no line to end in)
-          float film = ( 1.0 - smoothstep( vRun.y * 0.95, vRun.y + 0.035, up + ( n - 0.65 ) * 0.03 ) ) * vRun.z * near;
+          float film = max( ( 1.0 - smoothstep( vRun.y * 0.95, vRun.y + 0.035, up + ( n - 0.65 ) * 0.03 ) ) * vRun.z, edge ) * near;
           vec2 s = ( texture2D( uWaves, G.xz * 0.83 ).rg * 2.0 - 1.0 ) * 0.02;
           vec3 R = reflect( -V, normalize( vec3( s.x, 1.0, s.y ) ) );
           R.y = abs( R.y ) + 0.004;

@@ -407,7 +407,7 @@ const FRAGMENT = /* glsl */ `
       float breaks = smoothstep( ${SURF.breaks.toFixed(1)}, ${(SURF.breaks * 0.55).toFixed(1)}, fromShore ) * shelter * smoothstep( 0.4, 0.8, surf.w ) * smoothstep( 0.02, 0.2, stood );
       // (a net with holes in it, three sizes drifting apart, thicker in some places: a share \`cover\` of it is white)
       float a1 = texture2D( uWaves, p * 0.43 + vec2( uTime * 0.02, 0.0 ) ).a, a2 = texture2D( uWaves, p * 0.151 - vec2( 0.0, uTime * 0.009 ) ).a, a3 = texture2D( uWaves, p * 1.53 + slope * 0.1 ).a;
-      float net = a1 * 0.36 + a2 * 0.24 + a3 * 0.4 + ( texture2D( uWaves, p * 0.027 ).b - 0.5 ) * 0.5;
+      float net = a1 * 0.46 + a2 * 0.26 + a3 * 0.28 + ( texture2D( uWaves, p * 0.027 ).b - 0.5 ) * 0.5;
       float thin = sqrt( 0.0007 + blur * blur * 0.35 ), at = past + 0.02 + ( a2 - 0.6 ) * 0.05, lip = exp( -at * at / ( thin * thin ) ) * 0.026 / thin * ( 0.7 + 0.4 * a1 );
       float left = max( past, 0.0 ), lace = ( 0.3 * exp( -left * 10.0 ) + 0.4 * exp( -left * 2.6 ) ) * smoothstep( -0.05, 0.05, past );
       float cover = breaks * max( min( lip, 0.95 ), lace );
