@@ -158,13 +158,13 @@ const LEAF_VERTEX = /* glsl */ `
 // left single leaves between the dots, and a crown at 15 to 40 m ended in hard black specks (the picture is drawn without
 // multisampling as a rule, so nothing softens them after). So the sharpness goes as the leaf grows small, and what its
 // smaller copies lose in cover is given back. The middle mesh (positive fade-in)
-// already enlarges its sprays by 55%, so it needs less of that allowance.
+// has larger sprays, a pine's by 55% and a broadleaf's by 15%, and needs that much less of the allowance.
 const leafCut = (tree: boolean) => THREE.ShaderChunk.map_fragment
   .replace('vec4 sampledDiffuseColor', `vec2 leafDx = dFdx(vMapUv), leafDy = dFdy(vMapUv);
   float leafSmall = 0.5 * log2(max(max(dot(leafDx, leafDx), dot(leafDy, leafDy)), 1e-12)) + log2(float(textureSize(map, 0).x));
   vec4 sampledDiffuseColor`)
   .replace('texture2D( map, vMapUv )', `texture2D( map, vMapUv, mix(-0.82, ${tree ? '-0.32 * (1.0 - uPine)' : '0.0'}, clamp(leafSmall - 0.2, 0.0, 1.0)) )`)
-  .replace('diffuseColor *= sampledDiffuseColor;', `sampledDiffuseColor.a *= 1.0 + ${tree ? '(0.085 + 0.055 * uPine - 0.048 * step(0.0, uLod.x))' : '0.14'} * clamp(leafSmall - 0.4, 0.0, 3.0);
+  .replace('diffuseColor *= sampledDiffuseColor;', `sampledDiffuseColor.a *= 1.0 + ${tree ? '(0.085 + 0.055 * uPine - (0.025 + 0.023 * uPine) * step(0.0, uLod.x))' : '0.14'} * clamp(leafSmall - 0.4, 0.0, 3.0);
   diffuseColor *= sampledDiffuseColor;`);
 
 const LEAF_PAINT = /* glsl */ `
