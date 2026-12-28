@@ -12,8 +12,8 @@ import { macroTexture } from './macro';
 import { CRAG_MOSS, KINDS, KIND_NAMES, SNOW_GROUND, paintKind, type Ground, type Kind } from './ground';
 import { NearGround } from './ground-fine';
 import { COARSE_AT, groundWork, type GroundWork } from './ground-work';
-import { snowOn, snowUniforms, tellSnow } from './snow';
-import { CELL, SNOW, WORLD_NX, WORLD_NZ, WORLD_X0, WORLD_X1, WORLD_Z0, WORLD_Z1, bunkerPlace, groundField, heightAt, idx, slopeAt, type World } from './worldgen';
+import { snowUniforms, tellSnow } from './snow';
+import { CELL, SNOW, WORLD_NX, WORLD_NZ, WORLD_X0, WORLD_X1, WORLD_Z0, WORLD_Z1, bunkerPlace, groundField, heightAt, idx, type World } from './worldgen';
 import { frameToWorld, inWell, type Basement } from '../sim/basements';
 import { BUNKER, bunkerAt, bunkerLocal } from '../sim/bunker';
 
@@ -549,15 +549,5 @@ export class Terrain {
     let best = 0;
     for (let c = 1; c < 4; c++) if (s[i + c] > s[i + best]) best = c;
     return (['grass', 'dirt', 'rock', 'gravel'] as const)[best];
-  }
-
-  /**
-   * Whether snow lies on the ground at a spot: high enough or in a snowy place (src/world/snow.ts), and not on a
-   * cliff. For whoever treads there. (Nothing asks yet: a footstep is told the ground under the snow, on the
-   * mountain as at the fort, and the sound of a step in snow waits in src/core/audio.ts for somebody to say it.)
-   */
-  snowAt(x: number, z: number): boolean {
-    const H = this.world.heights;
-    return snowOn(this.world, x, heightAt(H, x, z), z) > 0.5 && slopeAt(H, x, z) <= SNOW.slope;
   }
 }

@@ -381,6 +381,9 @@ export class Vegetation {
       this.sets.push(set);
     }
 
+    // (their far cards' shaders asked for now, and the cards made last: see Impostors.ask)
+    this.impostors.ask(renderer, this.atmo, bakeKinds);
+
     // ---- rocks and scatter props from Poly Haven
     const propKinds = [...byKind.keys()].filter((k) => !assets.trees[k]);
     const groups = new Map<string, string[]>(); // model id -> kinds

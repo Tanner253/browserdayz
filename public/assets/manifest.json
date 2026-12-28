@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-28T06:29:45.963Z",
+ "generated": "2026-12-28T05:43:56.103Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -2842,7 +2842,7 @@
    "tags": [
     "prop"
    ],
-   "bytes": 1260280,
+   "bytes": 358732,
    "srcTris": 5148,
    "tris": 5148,
    "min": [
@@ -2857,8 +2857,8 @@
    ],
    "lods": [],
    "hi": "assets/models/hi/shanty_mansion.glb",
-   "hiBytes": 4028412,
-   "hiCard": 128
+   "hiBytes": 946868,
+   "hiCard": 21
   },
   "military_backpack": {
    "url": "assets/models/military_backpack.glb",

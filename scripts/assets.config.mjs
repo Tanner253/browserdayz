@@ -644,7 +644,7 @@ export const LOCAL_MODELS = {
     changes: 'One piece of the pack, brought to life size, its triangles thinned to about 900 and stood on the ground about its own middle; textures re-encoded as WebP; geometry compressed.',
   },
   shanty_mansion: {
-    dir: 'shanty_mansion',
+    dir: 'shanty_mansion', unseen: /ID_0[1-5]$/,
     // (as it came it was twice the size of a house: a floor of it was five metres high. At this, a floor is 2.7 m.)
     size: 15.8,
     // (they came at 4096: 1024, a sixteenth of their points, was too soft; 2048 with every model's, 2026-10-19)
