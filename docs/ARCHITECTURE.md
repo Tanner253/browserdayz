@@ -84,15 +84,21 @@ Each says at its head how it is used and why it is there.
 | `gate.ts` | 794 | The server: who is let in and kept on (a life kept by the server, the bot check, the check that this is a person, bans, admins and roles). |
 | `gather.ts` | 143 | The server: gathering (2026-10-24, base building's first step; the rules are src/sim/gather.ts). |
 | `handle.ts` | 1196 | The server: handle, every message a player sends, checked and acted on. |
-| `index.ts` | 1467 | ZONA game server. One process: serves the built client and runs the shared world over a WebSocket at /ws. |
+| `index.ts` | 1468 | ZONA game server. One process: serves the built client and runs the shared world over a WebSocket at /ws. |
 | `keep.ts` | 938 | The server: what is kept between restarts (the save, the last word before a restart, a life put back). |
 | `learn.ts` | 101 | The server: blueprints (progression v3; the rules are src/sim/craft/learn.ts). |
 | `locks.ts` | 148 | Locks on a base as the server keeps them (2026-10-24, base building's fourth step; the rules are src/sim/build/locks.ts). |
+| `npc-about.ts` | 191 | One of the server's survivors about a place with nobody to fight: where it comes to the map, what it picks up, a road it lies by, a window it looks out of. |
 | `npc-doors.ts` | 86 | The map's doors, to the server's own survivors (2026-11-15). |
+| `npc-fight.ts` | 502 | One of the server's survivors in a fight: cover, its sights, its rounds, running, the infected, and its end. |
+| `npc-legs.ts` | 100 | How one of the server's survivors gets about: a step, the way round what is in it, and its turning. |
 | `npc-mind.ts` | 61 | What kind of fighter each of the server's survivors is (2026-11-15). |
+| `npc-plans.ts` | 748 | What a party of the server's survivors is about (2026-12-28). |
+| `npc-roads.ts` | 137 | The way over the map from one place to another, for a party of the server's survivors (2026-12-28): hundreds of metres of it, round ridges, water and houses, along the road or the wood's edge, whichever they go by. |
+| `npc-self.ts` | 249 | What one of the server's survivors is, how many there are and where, and the small questions every part of its mind asks (server/npcs.ts is their coming, their ten ticks a second and their end; npc-fight.ts the... |
 | `npc-sight.ts` | 66 | What one of the server's survivors can see, and how soon (2026-11-15). |
 | `npc-walk.ts` | 196 | Where one of the server's survivors can stand and walk, by the map's own walls and floors (2026-11-15). |
-| `npcs.ts` | 1259 | The server: armed survivors of its own (2026-11-14). |
+| `npcs.ts` | 291 | The server: armed survivors of its own (2026-11-14). |
 | `party.ts` | 151 | Parties (2026-10-19), the lite first one: the owner, "players want to be able to team up with eachother, can we do a simple party system, with a very LITE indicator on friendlies ... |
 | `perks.ts` | 97 | What players have bought at the store (2026-10-22), as the site's who-has-what list says it (api/store.ts): |
 | `pinned.ts` | 52 | A player's name and payout wallet are fixed at their first cashed tag (the owner, 2026-10-22: |
@@ -1132,7 +1138,7 @@ Each says at its head how it is used and why it is there.
 | `stone.ts` | 182 | PRIOZERNY's stone and iron out of doors (2026-12-28): the embankment's quay with its rail, the flights of steps between the city's levels, the walls that hold its banks, the dry fountain and the stele on the square,... |
 | `streets.ts` | 142 | PRIOZERNY underfoot (2026-12-28): the pavements either side of its streets with their kerb stones, and what is paved that is no street: the square's slabs, the yards' old asphalt, the embankment's concrete. |
 | `tower.ts` | 176 | The two nine-storey towers on PRIOZERNY's hill (2026-12-28): one whole, with steel stairs down its end as a second way out; the other's western half down since the shelling, its stair still standing in what is left,... |
-| `works.ts` | 250 | PRIOZERNY at work and on its way (2026-12-28): the machine works under its chimney, its boiler house, the garages under the cliff, the market hall, the bus station, the boat station on the embankment. |
+| `works.ts` | 245 | PRIOZERNY at work and on its way (2026-12-28): the machine works under its chimney, its boiler house, the garages under the cliff, the market hall, the bus station, the boat station on the embankment. |
 | `yard.ts` | 163 | What stands in PRIOZERNY's yards that is no prop (2026-12-28; "between the houses it is lawn: courtyards with playgrounds …; the wooden lane needs fences, gates, woodpiles, vegetable beds, wells"): fences that go... |
 
 ## src/world/public-rooms/

@@ -12,6 +12,8 @@ import { safe } from './camp';
 import { floorsAt, walkOn, type Spot } from './npc-walk';
 import { sightOn } from './npc-sight';
 import type { Style } from './npc-mind';
+import type { Trip } from './npc-plans';
+import type { Road } from './npc-roads';
 
 /** how many there are (NPCS=0 for none), and the numbers they go by */
 export const NPC = {
@@ -23,12 +25,9 @@ export const NPC = {
    */
   // (halved, 2026-11-15, the owner: "can we reduce the amount of bandits its too many")
   zones: [{ to: -2250, n: 2 }, { to: -768, n: 4 }, { to: Infinity, n: 6 }],
-  /** how often two come together and keep together ("maybe some of the ai stick together so theres duos") */
+  /** how often three, and how often two, come together and keep together ("maybe some of the ai stick together so theres duos") */
+  three: 0.25,
   duo: 0.4,
-  /** thinks only with a player this near, metres */
-  near: 260,
-  /** NPC_AWAKE=1: they think with nobody near (a test read in the server's log, with no game) */
-  awake: !!process.env.NPC_AWAKE,
   /** a player's own paces, so that the legs a game draws fit the ground covered (the owner, 2026-11-15: "the bandits
    * movement animations dont always look natural"): a walk, the jog a player goes about at, a sprint */
   walk: 1.7,
@@ -74,11 +73,34 @@ export const reachOf = (n: Npc) => (REACH[n.w] ?? 60) * (n.style === 'marksman' 
 
 export type State = 'roam' | 'alert' | 'fight' | 'hunt';
 
+/** One, two or three that keep together: the first of them left alive leads, and what they are about is the party's (npc-plans.ts). */
+export interface Band {
+  id: number;
+  all: Npc[];
+  /** how many they mean to be: whoever comes next to their land joins a party that is short */
+  want: number;
+  trip: Trip | null;
+  /** and the way they are going there by (npc-roads.ts) */
+  road: Road | null;
+  /** how many times running no way was found to where they were bound */
+  lost: number;
+  /** the last place they were bound for; when whoever leads next thinks, and until when they are about no plan at all */
+  was: string;
+  thinkAt: number;
+  restUntil: number;
+  /** when they may next be drawn to a fight that is not theirs */
+  heardAt: number;
+  /** the parties they have let by, and when; the one before them now; and the one they are giving room */
+  met: Map<number, number>;
+  greet: { of: Band; until: number } | null;
+  shy: { of: Band; until: number } | null;
+}
+
 export interface Npc extends Legs {
   id: number;
-  /** which of NPC.zones it lives in, and the one it keeps with (0: alone; the one that came second follows the first) */
+  /** which of NPC.zones it lives in, and those it goes about with */
   zone: number;
-  mate: number;
+  band: Band;
   name: string;
   pose: Pose;
   w: string;
@@ -206,8 +228,10 @@ export const sq = (x: number, z: number) => Math.floor(x / 6) * 65536 + Math.flo
 
 export const upper = (x: number, z: number) => (noStairs.has(sq(x, z)) ? [] : floorsAt(x, z).filter((y) => y < ground.height(x, z) + 7.5));
 
-/** the party one is of: itself, or the first of its two */
-export const partyOf = (n: Npc) => (n.mate && n.mate < n.id ? n.mate : n.id);
+/** those of a party who are left, whoever leads it first; who that is; and the number two parties know each other by (npc-mind.ts) */
+export const those = (b: Band) => b.all.filter((n) => n.alive);
+export const leadOf = (b: Band): Npc | undefined => b.all.find((n) => n.alive);
+export const partyOf = (n: Npc) => n.band.id;
 
 export const spotOf = (n: Npc): Spot => ({ x: n.pose[0], y: n.pose[1], z: n.pose[2] });
 

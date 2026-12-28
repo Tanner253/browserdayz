@@ -37,13 +37,15 @@ import { horde, log } from './index';
 import { mayHit } from './tags';
 import { safe } from './camp';
 import { walled, zoneAt } from './solid';
-import { indoors, standAt } from './npc-walk';
+import { standAt } from './npc-walk';
 import { SIGHT, clear, eyeOf, noticeIn, yawTo } from './npc-sight';
 import { STYLE, atOdds, rollStyle } from './npc-mind';
-import { NPC, KITS, SAY, fair, going, ground, groundIs, noStairs, npcs, partyOf, pick, rnd, sq, upper, type Foe, type Npc } from './npc-self';
+import { NPC, KITS, SAY, fair, going, ground, groundIs, leadOf, npcs, partyOf, pick, rnd, those, type Foe, type Npc } from './npc-self';
 import { eased, face, flagsOf, step, ways } from './npc-legs';
 import { calm, down, fight, flee, onTo, zeds } from './npc-fight';
-import { lieSpot, lookOut, lootNear, pickUp, place, roadYaw } from './npc-about';
+import { place } from './npc-about';
+import { roadsTick } from './npc-roads';
+import { atPeace, barred, heard, holds, plansTick } from './npc-plans';
 
 let nextId = NPC_FROM;
 
@@ -66,20 +68,23 @@ function spawn(now: number, zone: number, by?: Npc): Npc | null {
   let at = by ? null : place(zone);
   for (let go = 0; by && go < 12 && !at; go++) {
     const a = rnd(0, Math.PI * 2), x = by.pose[0] + Math.cos(a) * 4, z = by.pose[2] + Math.sin(a) * 4;
-    if (ground.open(x, z, 0.7) && !ground.roofed(x, z) && !safe(x, z)) at = { x, z, r: by.home.r };
+    if (ground.open(x, z, 0.7) && !ground.roofed(x, z) && !barred(x, z)) at = { x, z, r: by.home.r };
   }
   if (!at) return null;
   // (by the land it stands in, whichever it was owed to)
   const land = NPC.zones.findIndex((q) => at.x < q.to), kit = pick(KITS.filter((k) => k.in.includes(land)));
   const style = rollStyle(kit.w === 'ak' || kit.w === 'ar15'), ways = STYLE[style], mag = ITEMS[kit.w]?.weapon?.mag, cap = (mag && ITEMS[mag]?.mag?.capacity) || ITEMS[kit.w]?.weapon?.capacity || 30;
+  const r = Math.random();
   const n: Npc = {
-    id: nextId++, zone, mate: by?.id ?? 0, name: 'Bandit', pose: [at.x, ground.height(at.x, at.z), at.z, rnd(-Math.PI, Math.PI), 0, F_GROUND],
+    id: nextId++, zone, band: by?.band ?? { id: 0, all: [], want: r < NPC.three ? 3 : r < NPC.three + NPC.duo ? 2 : 1, trip: null, road: null, lost: 0, was: '', thinkAt: 0, restUntil: now + rnd(4000, 25000), heardAt: 0, met: new Map(), greet: null, shy: null }, name: 'Bandit', pose: [at.x, ground.height(at.x, at.z), at.z, rnd(-Math.PI, Math.PI), 0, F_GROUND],
     w: kit.w, m: mag ? [mag] : [], g: kit.g.filter((id) => ITEMS[id]), bd: Math.floor(rnd(0, 4)), vo: Math.floor(rnd(0, 4)), burst: [Math.max(1, Math.round(kit.burst[0] * ways.burst)), Math.max(1, Math.round(kit.burst[1] * ways.burst))],
     hp: NPC.hp, alive: true, diedAt: 0, home: at, state: 'roam', to: null, way: [], wayFor: null, wayAt: 0, tries: 0, fails: 0, progD: Infinity, progAt: 0, pace: NPC.walk, v: 0, bear: 0, spin: 0, went: false, looks: 0, waitUntil: now + rnd(500, 4000), vx: 0, vz: 0,
     foe: 0, last: [0, 0, 0], lastV: [0, 0], sawAt: 0, aware: new Map(), wary: NaN, gaze: NaN, gazeAt: 0, flanked: false, seek: 0, seekAt: 0, cover: null, peek: null, act: 'open', until: 0, left: 0, nextShot: 0, mag: cap, coverAt: 0, pushAt: 0, hitAt: 0, ax: 2, ay: 0.5, kick: 0, skill: rnd(0.6, 1.05) * ways.aim, style, nerve: Math.random(), goRound: false, broke: false, pin: false,
     cap, rounds: cap * Math.round(rnd(2, 4)), dry: false, bandages: Math.round(rnd(1, 3)), healAt: 0, pack: [makeItem('beans')], plan: 'walk', lie: false, lootUid: '', lootAt: 0,
   };
-  if (by) (n.home = by.home), (by.mate = n.id);
+  if (by) n.home = by.home;
+  else n.band.id = n.id;
+  n.band.all.push(n);
   npcs.set(n.id, n);
   broadcast({ t: 'join', p: infoOf(n) });
   return n;
@@ -115,32 +120,35 @@ export function npcsTick(now: number, dt: number) {
   // (one that finds no place now tries again in a while: with somebody at every place, say)
   for (let k = owed.length - 1; k >= 0; k--) {
     if (now < owed[k].at) continue;
-    const n = spawn(now, owed[k].zone);
+    // (to a party of that land that is short of what it means to be, with no player near them and nobody to fight; or as the first of one)
+    const by = [...npcs.values()].find((q) => q.alive && q.zone === owed[k].zone && leadOf(q.band) === q && those(q.band).length < q.band.want && q.state === 'roam' && !q.dry && q.band.trip?.stage !== 'lie'
+      && ![...clients.values()].some((c) => Math.hypot(c.pose[0] - q.pose[0], c.pose[2] - q.pose[2]) < NPC.apart));
+    const n = (by && spawn(now, owed[k].zone, by)) ?? spawn(now, owed[k].zone);
     if (!n) {
       owed[k].at = now + 5000;
       continue;
     }
     owed.splice(k, 1);
-    // (and as often as not another owed to the same land comes with it)
-    const two = owed.findIndex((o) => o.zone === n.zone);
-    if (two >= 0 && Math.random() < NPC.duo && spawn(now, n.zone, n)) owed.splice(two, 1);
+    // (and those it means to go about with, if they are owed to the same land)
+    while (those(n.band).length < n.band.want) {
+      const two = owed.findIndex((o) => o.zone === n.zone);
+      if (two < 0 || !spawn(now, n.zone, n)) break;
+      owed.splice(two, 1);
+    }
     break;
   }
   const people = [...clients.values()].filter((c) => c.alive);
   ways.left = 1;
+  plansTick(now);
+  roadsTick();
   for (const n of [...npcs.values()]) {
     if (!n.alive) {
       if (now - n.diedAt > 20000) {
         npcs.delete(n.id);
+        n.band.all = n.band.all.filter((q) => q !== n);
         broadcast({ t: 'leave', id: n.id });
         owed.push({ at: now + rnd(NPC.back[0], NPC.back[1]) * 1000, zone: n.zone });
       }
-      continue;
-    }
-    // (nobody near, and no other of them at it: it stands as it is)
-    if (!NPC.awake && !people.some((c) => Math.hypot(c.pose[0] - n.pose[0], c.pose[2] - n.pose[2]) < NPC.near) && now - n.hitAt > 30000 && !(n.state === 'fight' && n.foe >= NPC_FROM)) {
-      if (n.state !== 'roam') calm(n, now);
-      n.vx = n.vz = 0;
       continue;
     }
     // (a dressing on: a wound it has had a moment's peace with, behind its cover or with nobody to fight)
@@ -178,9 +186,9 @@ export function npcsTick(now: number, dt: number) {
       for (const c of people) if (fair(c)) look(c, SIGHT.feels);
       // (and any other of them but the one it keeps with)
       // (not every two parties that meet are at odds: server/npc-mind.ts)
-      for (const o of npcs.values()) if (o !== n && o.alive && o.id !== n.mate && atOdds(partyOf(n), partyOf(o))) look(o, SIGHT.sees);
+      for (const o of npcs.values()) if (o !== n && o.alive && o.band !== n.band && atOdds(partyOf(n), partyOf(o))) look(o, SIGHT.sees);
       seenBy.sort((a, b) => a.d - b.d);
-      if (seenBy[0]) onTo(n, seenBy[0].c, now);
+      if (seenBy[0] && !holds(n, seenBy[0].c, now)) onTo(n, seenBy[0].c, now);
     }
     if (n.state === 'fight') {
       fight(n, now, dt);
@@ -220,140 +228,16 @@ export function npcsTick(now: number, dt: number) {
       n.pose[5] = n.lie ? F_GROUND | F_PRONE : flagsOf(n, false, false, false);
       continue;
     }
-    // (the second of two: by the first, down where it is down)
-    const lead = n.mate && n.mate < n.id ? npcs.get(n.mate) : undefined;
-    if (lead?.alive) {
-      const d = Math.hypot(lead.pose[0] - n.pose[0], lead.pose[2] - n.pose[2]);
-      // (up the stairs after it, where it has gone up; and one that finds no way to it waits a while before it looks again)
-      const far = d > 7 || Math.abs(lead.pose[1] - n.pose[1]) > 1.5;
-      if (far && now > n.waitUntil && (!n.to || Math.hypot(n.to.x - lead.pose[0], n.to.z - lead.pose[2]) > 6)) {
-        const a = rnd(0, Math.PI * 2), y = lead.pose[1];
-        n.to = { x: lead.pose[0] + Math.cos(a) * 3, z: lead.pose[2] + Math.sin(a) * 3, y };
-        const s = standAt(n.to.x, n.to.z, y);
-        if (s === null || Math.abs(s - y) > 0.6) n.to = { x: lead.pose[0], z: lead.pose[2], y };
-      }
-      n.pace = d > 14 ? NPC.jog : NPC.walk;
-      const moving = !!n.to && (d > 2.5 || far) && step(n, dt);
-      if (moving) face(n, Math.atan2(-n.vx, -n.vz), dt, 6);
-      else {
-        if (n.to && far) n.waitUntil = now + rnd(4000, 8000);
-        n.to = null;
-        n.vx = n.vz = 0;
-        if (lead.lie) face(n, lead.pose[3] + 0.5, dt, 2);
-      }
-      n.pose[5] = !moving && lead.lie && d < 12 ? F_GROUND | F_PRONE : flagsOf(n, moving, false, !moving && lead.lootAt > 0);
-      continue;
-    }
-    // (about its place: to somewhere near, a stand, and on)
-    if (!n.to && now > n.waitUntil) {
-      n.lie = false;
-      n.lootUid = '';
-      // (now and then on to another place of its land where none of them is; and far from its place, toward it a stretch at a time)
-      const reach = Math.max(30, n.home.r) + 25, off = () => Math.hypot(n.home.x - n.pose[0], n.home.z - n.pose[2]);
-      if (off() <= reach && Math.random() < 0.35) n.home = place(n.zone) ?? n.home;
-      for (let go = 0; go < 8 && !n.to && off() > reach; go++) {
-        const a = Math.atan2(n.home.x - n.pose[0], n.home.z - n.pose[2]) + rnd(-0.6, 0.6), d = rnd(35, 55), x = n.pose[0] + Math.sin(a) * d, z = n.pose[2] + Math.cos(a) * d;
-        if (standAt(x, z, ground.height(x, z) + 0.3) !== null) n.to = { x, z };
-      }
-      const onward = !!n.to, r = onward ? 1 : Math.random();
-      n.plan = r < 0.25 ? 'lie' : r < 0.6 ? 'loot' : 'walk';
-      if (n.plan === 'loot') {
-        const l = lootNear(n);
-        if (l) (n.to = { x: l.x, z: l.z }), (n.lootUid = l.uid);
-      } else if (n.plan === 'lie') n.to = lieSpot(n);
-      if (!n.to) n.plan = 'walk';
-      // (as often as not into a building of the place, to stand about in it as somebody looting or lying in wait does)
-      const inside = Math.random() < 0.5, wantUp = Math.random() < 0.7;
-      let flat: { x: number; z: number } | null = null;
-      for (let go = 0; go < (inside ? 40 : 12) && !n.to && n.plan === 'walk'; go++) {
-        const a = rnd(0, Math.PI * 2), d = rnd(inside ? 0 : 8, Math.max(20, n.home.r)), x = n.home.x + Math.cos(a) * d, z = n.home.z + Math.sin(a) * d;
-        if (indoors(x, z) !== inside || standAt(x, z, ground.height(x, z) + 0.3) === null) continue;
-        // (and up the stairs more often than not, where a building of the place has a floor above: "go upstairs in
-        // them": the first few places looked at are passed over for one that has)
-        const ups = inside && wantUp ? upper(x, z) : [];
-        if (inside && wantUp && !ups.length && go < 32) {
-          flat ??= { x, z };
-          continue;
-        }
-        n.to = ups.length ? { x, z, y: pick(ups) } : { x, z };
-        if (SAY && ups.length) log(`[npc ${n.id}] for the floor above, ${(n.to.y! - ground.height(x, z)).toFixed(1)} m up`);
-      }
-      if (!n.to && n.plan === 'walk') n.to = flat;
-      n.gaze = NaN;
-      n.pace = onward || Math.random() < 0.4 ? NPC.jog : NPC.walk;
-      n.until = now + 40000;
-    }
-    const moving = !!n.to && step(n, dt);
-    if (moving) face(n, Math.atan2(-n.vx, -n.vz), dt, 6);
-    else if (n.to || now > n.until) {
-      const got = !!n.to && Math.hypot(n.to.x - n.pose[0], n.to.z - n.pose[2]) < 2 && (n.to.y === undefined || Math.abs(n.to.y - n.pose[1]) < 1.2);
-      // (one that gets nowhere time after time is shut in somewhere: with nobody near to see, it is set down afresh.
-      // A floor above it did not find the stairs to is not that)
-      n.fails = got || !n.to ? 0 : n.to.y !== undefined ? n.fails : n.fails + 1;
-      if (n.to?.y !== undefined && !got) noStairs.add(sq(n.to.x, n.to.z));
-      if (SAY && n.to?.y !== undefined) log(`[npc ${n.id}] ${got ? 'upstairs' : 'did not get upstairs'}`);
-      if (n.fails >= 4 && !people.some((c) => Math.hypot(c.pose[0] - n.pose[0], c.pose[2] - n.pose[2]) < 150)) {
-        const at = place(n.zone);
-        if (at) {
-          if (SAY) log(`[npc ${n.id}] shut in at ${Math.round(n.pose[0])}, ${Math.round(n.pose[2])}: set down afresh`);
-          n.pose[0] = at.x;
-          n.pose[2] = at.z;
-          n.pose[1] = ground.height(at.x, at.z);
-          n.home = at;
-          n.fails = 0;
-        }
-      }
-      n.to = null;
-      n.vx = n.vz = 0;
-      if (n.plan === 'lie' && got) {
-        // (down by the road, its sights along it, for a good while)
-        n.lie = true;
-        n.gaze = roadYaw(n);
-        n.waitUntil = now + rnd(40000, 120000);
-        if (SAY) log(`[npc ${n.id}] lying up ${Math.round(ground.road(n.pose[0], n.pose[2]))} m off a road`);
-      } else if (n.plan === 'loot' && got) {
-        n.lootAt = now + rnd(2000, 3500);
-        n.waitUntil = n.lootAt + rnd(1500, 5000);
-      } else {
-        n.waitUntil = now + (indoors(n.pose[0], n.pose[2]) ? rnd(15000, 50000) : (Math.hypot(n.home.x - n.pose[0], n.home.z - n.pose[2]) > Math.max(30, n.home.r) + 25 ? rnd(300, 2500) : rnd(3000, 12000)));
-        // (stood about indoors it watches out of a window or a door, not a wall)
-        if (indoors(n.pose[0], n.pose[2])) n.gaze = lookOut(n);
-      }
-      n.plan = 'walk';
-      n.until = Infinity;
-    }
-    // (down over what it went to, and it is picked up)
-    if (n.lootAt && now >= n.lootAt) {
-      n.lootAt = 0;
-      pickUp(n);
-    }
-    if (!moving && !isNaN(n.gaze)) face(n, n.gaze, dt, 2);
-    n.pose[5] = n.lie ? F_GROUND | F_PRONE : flagsOf(n, moving, false, !moving && n.lootAt > 0);
+    atPeace(n, now, dt, people);
   }
   for (const n of npcs.values()) if (n.alive) eased(n, dt);
   // (by the clock their `dt` is measured on, or a tick that was long about it is a runner faster than any)
   movedAt = now - BOOT;
 }
 
-/** A shot fired by a player: every one within its carry turns to it, takes what cover there is, and goes to see. */
+/** A shot fired by a player ('shot' in server/handle.ts): what each party within its carry makes of it is npc-plans.ts's. */
 export function npcsHear(x: number, z: number, range: [number, number], by: Client) {
-  const now = Date.now();
-  for (const n of npcs.values()) {
-    if (!n.alive || n.state === 'fight' || n.dry) continue;
-    const d = Math.hypot(n.pose[0] - x, n.pose[2] - z);
-    if (d > Math.min(range[1], 280) || !fair(by)) continue;
-    // (a shot tells the way it came from and roughly how far, not the spot)
-    const e = d * 0.2, hx = x + rnd(-1, 1) * e, hz = z + rnd(-1, 1) * e;
-    n.state = 'alert';
-    n.until = now + rnd(14000, 24000);
-    n.pace = NPC.jog;
-    // (some of the way toward it: far enough to see who it was, not into their sights)
-    const k = Math.max(0, Math.min(1, (d - 45) / d));
-    // (one in a building as often as not stays in it, down, its sights to where the shot was)
-    n.to = indoors(n.pose[0], n.pose[2]) && Math.random() < 0.6 ? null : { x: n.pose[0] + (hx - n.pose[0]) * k, z: n.pose[2] + (hz - n.pose[2]) * k };
-    n.gaze = yawTo(n.pose[0], n.pose[2], hx, hz);
-    n.gazeAt = now + 2500;
-  }
+  if (fair(by)) heard(x, z, range[1], by, null, Date.now());
 }
 
 /** A player's hit on one ('hit' in server/handle.ts, where the one it names is no player): judged as a hit on a player is, in short. */

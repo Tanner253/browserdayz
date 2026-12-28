@@ -6,6 +6,7 @@ import { ITEMS, makeItem, stockGun } from '../src/sim/items';
 import { BODY_GRID, Container } from '../src/sim/inventory';
 import { I_ATTACK, I_CHASE, modeOf } from '../src/sim/infected';
 import type { Vec3 } from '../src/sim/grenades';
+import { shotHeard } from '../src/sim/heard';
 import { broadcast, broadcastNear, send } from './players';
 import { boxes, economy, horde, issue, log } from './index';
 import { infectedBody } from './acts';
@@ -16,8 +17,9 @@ import { runsDown } from './run-down';
 import { indoors, route, standAt, straight, type Spot } from './npc-walk';
 import { clear, eyeOf, noticeIn, wrap, yawTo } from './npc-sight';
 import { STYLE, feud } from './npc-mind';
-import { NPC, SAY, foeOf, going, chestOf, ground, isNpc, noStairs, npcs, okFoe, partyOf, reachOf, rnd, spotOf, sq, upper, type Foe, type Npc } from './npc-self';
+import { NPC, SAY, foeOf, going, chestOf, ground, isNpc, noStairs, okFoe, partyOf, reachOf, rnd, spotOf, sq, those, upper, type Foe, type Npc } from './npc-self';
 import { face, flagsOf, step } from './npc-legs';
+import { fought, heard } from './npc-plans';
 
 /**
  * Cover from somebody at `from`: a place it can walk to where nothing of it can be seen from there crouched, and
@@ -119,6 +121,7 @@ export function fire(n: Npc, c: Foe, now: number) {
   const side = Math.atan2(aim[0] - o[0], aim[2] - o[2]) + Math.PI / 2;
   const tx = aim[0] + Math.sin(side) * x, ty = aim[1] + y, tz = aim[2] + Math.cos(side) * x;
   const len = Math.max(0.001, Math.hypot(tx - o[0], ty - o[1], tz - o[2]));
+  heard(o[0], o[2], shotHeard(n.w, false)[1], n, c, now);
   broadcastNear({ t: 'shot', id: n.id, o: [o[0], o[1] - 0.12, o[2]], d: [(tx - o[0]) / len, (ty - o[1]) / len, (tz - o[2]) / len], w: n.w, sup: false }, o[0], o[2], 700);
   n.mag--;
   if (!hit || !rule || !zone) return;
@@ -138,7 +141,7 @@ export function fire(n: Npc, c: Foe, now: number) {
     } else if (c.dry) {
       c.last = [n.pose[0], n.pose[1], n.pose[2]];
       flee(c, now);
-    } else if (c.id !== n.mate) onTo(c, n, now);
+    } else if (c.band !== n.band) onTo(c, n, now);
     return;
   }
   dealt(c, amount, zone, n.w);
@@ -183,6 +186,9 @@ export function onTo(n: Npc, c: Foe, now: number) {
   if (n.state !== 'fight' || n.foe !== c.id) {
     n.state = 'fight';
     n.foe = c.id;
+    // (found, or hit, where they lay in wait: that is over)
+    if (n.band.trip?.kind === 'ambush') n.band.trip = null;
+    n.band.greet = null;
     n.act = 'open';
     n.cover = n.peek = null;
     n.coverAt = 0;
@@ -197,9 +203,9 @@ export function onTo(n: Npc, c: Foe, now: number) {
   }
   n.last = [c.pose[0], c.pose[1], c.pose[2]];
   n.sawAt = now;
-  // (and the one it keeps with knows of them as it does)
-  const m = npcs.get(n.mate);
-  if (m?.alive && m !== c && m.state !== 'fight' && !m.dry && Math.hypot(m.pose[0] - n.pose[0], m.pose[2] - n.pose[2]) < 80) {
+  // (and those it keeps with know of them as it does)
+  for (const m of those(n.band)) {
+    if (m === n || m === c || m.state === 'fight' || m.dry || Math.hypot(m.pose[0] - n.pose[0], m.pose[2] - n.pose[2]) > 80) continue;
     onTo(m, c, now);
     // (two on one: one keeps them busy from where it is, the other goes round)
     if (!n.goRound) m.goRound = true;
@@ -220,16 +226,8 @@ export function fight(n: Npc, now: number, dt: number) {
   if (!okFoe(c)) {
     const was = c as Foe | undefined;
     calm(n, now);
-    // (they are down: as often as not it goes over to the body and is down over it a while, as a player is)
-    if (was && !was.alive && Math.random() < 0.7 && Math.hypot(was.pose[0] - n.pose[0], was.pose[2] - n.pose[2]) < 70) {
-      n.to = { x: was.pose[0], z: was.pose[2] };
-      n.plan = 'loot';
-      n.lootUid = '';
-      n.pace = NPC.jog;
-      n.until = now + 40000;
-      n.waitUntil = 0;
-      if (SAY) log(`[npc ${n.id}] to the body`);
-    }
+    // (they are down, and it may be that one of the party goes over to the body: npc-plans.ts)
+    if (was && !was.alive) fought(n, was, now);
     return;
   }
   if (n.dry) return void flee(n, now);
@@ -472,9 +470,9 @@ export function calm(n: Npc, now: number) {
 /** Down: its body where it fell with what it had, searched as any body is, and no tag in it. */
 export function down(n: Npc, now: number, fx: number, fz: number, by: Pick<KillInfo, 'by' | 'byName' | 'w' | 'zone' | 'dist'>) {
   n.alive = false;
-  // (the one it kept with: with little nerve it runs, with a good deal it comes on at once)
-  const m = npcs.get(n.mate);
-  if (m?.alive && m.state === 'fight') {
+  // (those it kept with: with little nerve they run, with a good deal they come on at once)
+  for (const m of those(n.band)) {
+    if (m.state !== 'fight') continue;
     if (m.nerve < 0.35 && !m.broke) runOff(m, now);
     else if (m.nerve > 0.65) m.pushAt = now;
   }

@@ -23,7 +23,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const world = generateWorld(), ground = (x: number, z: number) => heightAt(world.heights, x, z);
 const dir = mkdtempSync(path.join(os.tmpdir(), 'zona-rundown-'));
 const server = spawn(process.execPath, [path.join('node_modules', 'tsx', 'dist', 'cli.mjs'), 'server/index.ts'], {
-  env: { ...process.env, PORT: String(PORT), SITE_URL: 'http://127.0.0.1:9', DATA_DIR: dir, INFECTED: 'off', CHECKS: 'watch', LOCAL_ADMIN: '1', NPCS: '14', NPC_AWAKE: '1', NPC_AIM: '0', NPC_LOG: '1' },
+  env: { ...process.env, PORT: String(PORT), SITE_URL: 'http://127.0.0.1:9', DATA_DIR: dir, INFECTED: 'off', CHECKS: 'watch', LOCAL_ADMIN: '1', NPCS: '14', NPC_AIM: '0', NPC_LOG: '1' },
   stdio: ['ignore', 'pipe', 'pipe'],
 });
 let logged = '', failed: unknown = null;
