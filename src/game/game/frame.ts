@@ -603,16 +603,7 @@ export const frameMethods = {
     if (here && here.name !== this.poi && this.started && !this.botCheck?.active) this.hud.area(here.name);
     this.poi = here?.name ?? null;
 
-    // vitals warnings
     const v = p.vitals;
-    if (v.energy < 25 && !this.warned.hunger) {
-      this.hud.note('You are hungry', 'warn');
-      this.warned.hunger = true;
-    } else if (v.energy > 35) this.warned.hunger = false;
-    if (v.water < 25 && !this.warned.thirst) {
-      this.hud.note('You are thirsty', 'warn');
-      this.warned.thirst = true;
-    } else if (v.water > 35) this.warned.thirst = false;
     if (p.dead && !this.deathSent) {
       this.deathSent = true;
       this.diedAt = performance.now();
@@ -649,7 +640,7 @@ export const frameMethods = {
     const seen = this.sight.nightSight && this.started ? hourAt(DAY.menu) : hour;
     atmo.setHour(seen.light, seen.low);
     if (this.started && hour.night !== this.wasNight) {
-      if (this.wasNight !== null) this.hud.note(hour.night ? 'Night has fallen' : 'First light', hour.night ? 'warn' : 'good');
+      if (this.wasNight !== null) this.hud.note(hour.night ? 'Night has fallen' : 'First light');
       this.wasNight = hour.night;
     }
     atmo.update();

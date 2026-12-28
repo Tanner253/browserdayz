@@ -590,10 +590,11 @@ function sunk(s: Shape, round: number[][], [cx, cy]: [number, number], z: (x: nu
 }
 
 /** Where the plaster has come off a wall in plates: the brick behind, and the broken edge standing over it. On a bare brick wall, what is left of the plaster it had. */
-function plates(job: HouseJob, f: Face, brick: boolean, roll: () => number) {
-  const n = 1 + Math.floor(roll() * 3.2 * Math.min(1.6, f.L / 8)), had: [number, number, number][] = [];
+/** (`sizes`, `many`, `far`: a town's great public house has lost it by the square metre, and it is seen across the square) */
+export function plates(job: HouseJob, f: Face, brick: boolean, roll: () => number, sizes = [0.34, 0.5, 0.78], many = 1, far = 70) {
+  const n = 1 + Math.floor(roll() * 3.2 * many * Math.min(1.6, f.L / 8)), had: [number, number, number][] = [];
   for (let k = 0, tries = 0; k < n && tries < 24; tries++) {
-    const r = [0.34, 0.5, 0.78][Math.floor(roll() * 2.99)], low = roll() < 0.55;
+    const r = sizes[Math.floor(roll() * 2.99)], low = roll() < 0.55;
     // (at the foot, where the wet stands, and by the corners and the openings, before anywhere else)
     const near = f.cuts.length && roll() < 0.5 ? f.cuts[Math.floor(roll() * f.cuts.length)] : null;
     const x = near ? (roll() < 0.5 ? near.x0 - r * 1.25 - 0.18 : near.x1 + r * 1.25 + 0.18) : (roll() - 0.5) * (f.L - 2 * r - 0.9);
@@ -615,14 +616,14 @@ function plates(job: HouseJob, f: Face, brick: boolean, roll: () => number) {
       return pts;
     };
     if (!brick) job.part({
-      paint: 'brick_bared', shape: `bared|${v}|${r}`, at: M, far: 70, own: true,
+      paint: 'brick_bared', shape: `bared|${v}|${r}`, at: M, far, own: true,
       make: () => {
         const t = job.tile('brick_bared');
         return sunk(new Shape(), outline().map(([a, b, , , lip]) => [a, b, lip]), [0, 0], () => 0.004, (a, b) => [0.2 + a / t, 0.4 + b / t]).made();
       },
     });
     job.part({
-      paint: key, shape: `plate|${key}|${v}|${r}|${brick}`, at: M, far: 70, own: true,
+      paint: key, shape: `plate|${key}|${v}|${r}|${brick}`, at: M, far, own: true,
       make: () => {
         const p = outline(), t = job.tile(key), s = new Shape(), N = p.length, z = 0.013;
         const U = (a: number, b: number): [number, number] => [0.4 + a / t, 0.1 + b / t];

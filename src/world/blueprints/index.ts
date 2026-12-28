@@ -6,6 +6,8 @@ import { flatsPlan, hospitalLobbyPlan, hospitalPlan, hospitalWingPlan, policeCel
 import { flooded, painted } from '../mokroye-plans';
 import { rudnikPlan } from '../rudnik/plans';
 import * as ozerki from '../ozerki-plans';
+import { isCity } from '../../sim/priozerny-sizes';
+import { cityPlan } from '../priozerny/plans';
 import * as town from '../town-plans';
 import type { BuildingPlot } from '../worldgen';
 import * as zavod from '../zavod-plans';
@@ -16,6 +18,8 @@ import type { Blueprint } from './types';
 import { barnPlan, shedPlan, garagePlan } from './yards';
 
 export function blueprint(type: BuildingPlot['type'], rng: RNG): Blueprint {
+  // (the city's own, each by its number: src/world/priozerny/plans.ts)
+  if (isCity(type)) return cityPlan(type, Math.floor(rng.next() * 1e4));
   const ext = rng.chance(0.5) ? 'plaster_ext' : 'brick_ext';
   switch (type) {
     // (the new towns', each drawn up for its place: see src/world/town-plans.ts)

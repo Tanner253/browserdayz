@@ -94,6 +94,9 @@ export const WORKS_DECKS: [number, number, number, number, number][] = [
   [-2051.7, -2050, -396.5, -394.8, 14.2], [-2042.6, -2041.2, -396.4, -394.8, 8.3],
 ];
 
+/** between the works' houses, where the way down is a passage no wider than its stair: nothing is thrown out there (a pair of bins stood in it) */
+export const inPassages = (x: number, z: number) => x > -2020 && x < -1998 && z > -555 && z < -511;
+
 /** how high the floor of a bench, or of the boards by a door, is at a spot, where there is one: the net's own ground lies lower for the stride and a half behind a bench's wall */
 export function benchAt(x: number, z: number) {
   let y = -Infinity;

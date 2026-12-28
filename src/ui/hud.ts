@@ -905,12 +905,16 @@ export class HUD {
   }
 
   note(text: string, kind: 'info' | 'warn' | 'good' = 'info') {
+    // (said again while it is still up, it stays up: it does not stand there twice)
+    for (const q of this.notes.children) if (q.textContent === text && !q.classList.contains('out')) q.remove();
     const n = document.createElement('div');
     n.className = `note note-${kind}`;
     n.textContent = text;
     this.notes.appendChild(n);
-    setTimeout(() => n.classList.add('out'), 3200);
-    setTimeout(() => n.remove(), 4000);
+    // (up as long as it takes to read)
+    const up = Math.max(3200, 1800 + text.length * 52);
+    setTimeout(() => n.classList.add('out'), up);
+    setTimeout(() => n.remove(), up + 800);
     while (this.notes.children.length > 5) this.notes.firstChild?.remove();
   }
 

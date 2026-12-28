@@ -153,7 +153,7 @@ export const PLAN = {
   towns: { Zastava: { x: -1965, z: -452 } } as Record<string, { x?: number; z?: number; rot?: number }>,
   /** the loot steps of the new places (towns mid, the hamlets as villages; Kalat says its own, src/sim/ruins.ts) */
   // (west to east, worse to better: the owner, 2026-10-18: "kalat should be tier 2 loot zavo tier 2, the pass tier 3 pipki tier 3 mokroye tier 3 zalena tier 3 and kamenka tier 4 orlanoy tier 5 (not as dense as bunker, but still top tier loot, player should still want to go to bunker)"; Pokrov, Ozerki and Zastava between, as the plan put them)
-  tiers: { Pokrov: 2, Lipki: 3, Zavod: 2, Ozerki: 3, Mokroye: 3, Zastava: 3, ...DESERT_TIERS, ...OUTPOST_TIERS, ...RUDNIK_TIERS } as Record<string, Tier>,
+  tiers: { Pokrov: 2, Lipki: 3, Zavod: 2, Ozerki: 3, Mokroye: 3, Zastava: 3, ...DESERT_TIERS, ...OUTPOST_TIERS, Priozerny: 3, ...RUDNIK_TIERS } as Record<string, Tier>,
   /**
    * The roads: the main one from the loop's west bend through the trader and Pokrov's lane, north-west to the pass's
    * mouth, through it beside the river (`pass`: so far south of its middle) and out across the desert past Kalat to the

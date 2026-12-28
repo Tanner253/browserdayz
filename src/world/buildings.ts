@@ -21,7 +21,7 @@ import { wreckUnder } from '../sim/bridge';
 import { LATER_TOWNS, NEWEST_TOWNS, TOWNS } from '../sim/towns';
 import { castleLoot, castleProps } from '../sim/castle';
 import { CRATE_KINDS, SEARCHED_KINDS, markInside } from '../sim/storage';
-import { aditPlaces, benchAt } from '../sim/rudnik-works';
+import { aditPlaces, benchAt, inPassages } from '../sim/rudnik-works';
 import { frameToWorld, planBasements, type RoomKind } from '../sim/basements';
 import { buildBasement, roomVolume, type Kit } from './basement-build';
 import { ballOf, boxGeo, laidOut } from './box-geo';
@@ -34,6 +34,8 @@ import { SHANTY_HUNG, shantyParts } from './house/shanty';
 import { HouseParts, type Hole, type HouseJob, type HousePart } from './house/parts';
 import { dice } from './house/shape';
 import { isLogs, outsideWalls } from './house/walls';
+import { isCity } from '../sim/priozerny-sizes';
+import { cityDress } from './priozerny/dress';
 import { hang, hungThings } from './house/hung';
 import { insides, roomLook, type RoomFace, type RoomLook } from './house/insides';
 import { CHURCH, greatRooms } from './house/great-rooms';
@@ -893,12 +895,18 @@ export class Buildings {
     // (and the field posts' places, the last of the map's own: every place stocked apart comes after them)
     this.postPlaces();
     // The leaves of the containers, one at each end: after every other door, so that none of those is renumbered.
+    // (Those of the newest towns' containers go with those towns' doors: here they had moved every later town's on.)
+    const newestGround = (this.world.towns ?? []).filter((p) => NEWEST_TOWNS.some((t) => t.name === p.town.name)).map((p) => p.town);
+    const inNewest = (q: Instance) => newestGround.some((t) => {
+      const c = Math.cos(t.rot), s = Math.sin(t.rot), dx = q.x - t.x, dz = q.z - t.z;
+      return Math.abs(dx * c - dz * s) < t.pad[0] + 10 && Math.abs(dx * s + dz * c) < t.pad[1] + 10;
+    });
     const lot = new RNG(4471);
     this.containers.forEach((it, n) => {
       const m = containerMatrix(it);
       const { hx, hz, h, leaf } = CONTAINER;
       const ends = [new THREE.Matrix4().makeTranslation(-hx, 0, hz - 0.015), new THREE.Matrix4().makeTranslation(hx, 0, -hz + 0.015).multiply(new THREE.Matrix4().makeRotationY(Math.PI))];
-      ends.forEach((e, k) => this.doorSpecs.push({ m: m.clone().multiply(e), w: leaf, h, id: `container${n}_${k}`, open: lot.chance(0.5), swing: 1, leaf: it.kind === CONTAINER.blue ? 1 : 0 }));
+      ends.forEach((e, k) => (inNewest(it) ? newestDoors : this.doorSpecs).push({ m: m.clone().multiply(e), w: leaf, h, id: `container${n}_${k}`, open: lot.chance(0.5), swing: 1, leaf: it.kind === CONTAINER.blue ? 1 : 0 }));
     });
     // and what stands in the grounds of the two big buildings: after every other thing, so that none is renumbered
     this.planGrounds();
@@ -986,7 +994,7 @@ export class Buildings {
     // (and the later towns' doors after every other door)
     this.doorSpecs.push(...laterDoors);
     for (const d of this.addedDoors) this.doorSpecs.push({ ...d, id: d.id + this.doorSpecs.length });
-    for (const d of newestDoors) this.doorSpecs.push({ ...d, id: d.id.replace(/\d+$/, String(this.doorSpecs.length)) });
+    for (const d of newestDoors) this.doorSpecs.push(d.id.startsWith('container') ? d : { ...d, id: d.id.replace(/\d+$/, String(this.doorSpecs.length)) });
   }
   /** the later towns' places for things (LATER_TOWNS), for whoever plans the map to add after every other (main.ts, server/world.ts) */
   laterLoot: LootPoint[] = [];
@@ -2168,8 +2176,8 @@ export class Buildings {
       for (const f of fl.list) {
         const y = storeyY[fl.level] ?? (fl.level && bp.upper ? h + SLAB : 0);
         if (f.glass) this.push('glass', boxGeo(f.x0, f.x1, y + f.y0, y + f.y1, f.z0, f.z1, 1, B));
-        else addBox(f.key, f.x0, f.x1, y + f.y0, y + f.y1, f.z0, f.z1, B, !f.soft);
-        if (f.glass) this.collider((f.x1 - f.x0) / 2, (f.y1 - f.y0) / 2, Math.max(0.04, (f.z1 - f.z0) / 2), B.clone().multiply(new THREE.Matrix4().makeTranslation((f.x0 + f.x1) / 2, y + (f.y0 + f.y1) / 2, (f.z0 + f.z1) / 2)), 'glass', GLASS_GROUPS);
+        else if (!f.bare) addBox(f.key, f.x0, f.x1, y + f.y0, y + f.y1, f.z0, f.z1, B, !f.soft);
+        if (f.glass || f.bare) this.collider((f.x1 - f.x0) / 2, (f.y1 - f.y0) / 2, Math.max(0.04, (f.z1 - f.z0) / 2), B.clone().multiply(new THREE.Matrix4().makeTranslation((f.x0 + f.x1) / 2, y + (f.y0 + f.y1) / 2, (f.z0 + f.z1) / 2)), f.bare ? 'concrete' : 'glass', f.bare ? undefined : GLASS_GROUPS);
       }
     }
 
@@ -2294,6 +2302,7 @@ export class Buildings {
     }
     if (ours) {
       const sides = outsideWalls(job);
+      if (isCity(plot.type)) cityDress(job, sides, B);
       roofing(job);
       // (indoors: a home and a public building have mouldings, a barn and a shed bare walls)
       const fine = homely || !!bp.dress || (ours && /^(clinic|store|police|guardpost|barracks|works_office|flats|zavod_flats)$/.test(plot.type));
@@ -2504,7 +2513,7 @@ export class Buildings {
       // (Round a building built since the hospital, which is every one that stands close to others or is one part
       // of several: not where another building stands, nor against its wall, nor on what already lies in the next
       // yard. The buildings before that are left to their dice: what lies round them lies where it has always lain.)
-      if (later && (this.world.buildings.some((o) => {
+      if (later && (inPassages(p.x, p.z) || this.world.buildings.some((o) => {
         if (o === plot) return false;
         const [ow, od] = BUILDING_FOOTPRINT[o.type], dx = p.x - o.x, dz = p.z - o.z, oc = Math.cos(o.rot), os = Math.sin(o.rot);
         return Math.abs(dx * oc - dz * os) < ow / 2 + 0.7 && Math.abs(dx * os + dz * oc) < od / 2 + 0.7;
@@ -3217,8 +3226,8 @@ export class Buildings {
   }
 
   /** Something else drawn or not by the draw distance as the buildings are (a town's walls, a dome), and counted as cover by `hides`: where it stands and how far it reaches. */
-  keepFar(show: (on: boolean) => void, x: number, z: number, r: number) {
-    this.far.push({ show, shown: true, x, z, r });
+  keepFar(show: (on: boolean) => void, x: number, z: number, r: number, within?: number) {
+    this.far.push({ show, shown: true, x, z, r, ...(within ? { within, cover: false } : {}) });
     this.drawnFrom = null;
   }
 
