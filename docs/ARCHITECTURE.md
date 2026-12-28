@@ -384,7 +384,20 @@ Each says at its head how it is used and why it is there.
 | `lift.ts` | 202 | The goods lift between Bunker 17's first two levels (the owner, 2026-10-31: a real cab, not a bar and a blink). |
 | `lockers.ts` | 193 | The doors and lids of what is searched (the rule is in src/sim/crates.ts, HUNG): a locker's leaves and a crate's lid, hung on their hinges, shut until somebody has the thing open and swung wide for as long as they do. |
 | `look.ts` | 289 | What a survivor looks like: jacket and trouser colours, skin, hair. |
-| `loot.ts` | 1179 | World items: the Central Economy decides *what* exists where; this module gives each entry a mesh + an interaction trigger, rests it properly on whatever it lies on (shelf, table, floor, sloped ground) and manages... |
+| `loot.ts` | 404 | World items: the Central Economy decides *what* exists where; this module gives each entry a mesh + an interaction trigger, rests it properly on whatever it lies on (shelf, table, floor, sloped ground) and manages... |
+
+## src/game/loot/
+
+| file | lines | what it is |
+|---|---:|---|
+| `batches.ts` | 163 | Things of one kind drawn together, however many lie about. |
+| `lying.ts` | 291 | One thing lying in the world, and a box, a stash or a body things are in. |
+| `models.ts` | 368 | What each thing is drawn by as it lies on the ground: its model made ready once, whole, and lighter for afar. |
+
+## src/game/
+
+| file | lines | what it is |
+|---|---:|---|
 | `marks.ts` | 154 | The marks a round leaves, by what it hit: worked out as a surface with a depth, and its colour and its slopes both taken from that, so that a hole has a lit side and a shaded one as everything round it has (they were... |
 | `menu-order.ts` | 90 | Which of the menu's scenes are shown first, which are said to be new, and what a browser remembers of having been shown. |
 | `menu-scenes-new.ts` | 483 | The menu's scenes of what came to the game after 2026-10-13 (the owner, 2026-10-31: |
@@ -568,7 +581,18 @@ Each says at its head how it is used and why it is there.
 | `hitclock.ts` | 24 | How often a shooter's hits on one body are believed (server/tags.ts, mayHit): no oftener than the gun fires, over a run of them, with one allowed a gap early when the one before came late. |
 | `infected.ts` | 672 | The infected: the people who lived here, and did not leave. |
 | `injury.ts` | 34 | A broken leg. A hard enough landing breaks one, and so, as often as not, does a bullet in the legs. On a broken leg nobody runs or jumps: it is a limp until it is set (a splint, or a first aid kit), or until it has... |
-| `inventory.ts` | 1260 | Grid inventory (DayZ / Tarkov style). |
+| `inventory.ts` | 810 | Grid inventory (DayZ / Tarkov style). |
+
+## src/sim/inventory/
+
+| file | lines | what it is |
+|---|---:|---|
+| `grid.ts` | 472 | A grid things lie in: a pocket, a box, a rack's bays, an admin's hold; what fits where, what is joined, how one is written down and read. |
+
+## src/sim/
+
+| file | lines | what it is |
+|---|---:|---|
 | `items.ts` | 612 |  |
 
 ## src/sim/items/
