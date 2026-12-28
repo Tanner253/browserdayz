@@ -37,8 +37,8 @@ const FLESH: Cloth = { turn: 0.15, deep: [0.7, 1.15], light: [0.85, 1.05] };
  * nurses "are clones"; and again, "faces are still one woman three times"). They are colours skin goes and not hues off
  * the wheel, which made violet and lime of a face in the sun (2026-12-27); what tells two apart is as much how dark each is.
  */
-const DEAD: Skin = { casts: [[1.0, 0.93, 0.8], [0.93, 0.8, 0.5], [0.66, 0.74, 0.55], [0.62, 0.68, 0.74], [0.8, 0.6, 0.55], [0.6, 0.47, 0.36]], pull: [0.6, 1.0], light: [0.66, 1.06] };
-const BRUISED: Skin = { casts: [[0.72, 0.6, 0.62], [0.62, 0.52, 0.5], [0.66, 0.68, 0.72], [0.78, 0.7, 0.52]], pull: [0.6, 1.0], light: [0.64, 1.02] };
+const DEAD: Skin = { casts: [[1.0, 0.93, 0.8], [0.93, 0.8, 0.5], [0.66, 0.74, 0.55], [0.66, 0.68, 0.69], [0.8, 0.6, 0.55], [0.6, 0.47, 0.36]], pull: [0.6, 1.0], light: [0.66, 1.06] };
+const BRUISED: Skin = { casts: [[0.72, 0.6, 0.62], [0.62, 0.52, 0.5], [0.66, 0.67, 0.68], [0.78, 0.7, 0.52]], pull: [0.6, 1.0], light: [0.64, 1.02] };
 /** what hair the dead have, dulled: near black, dark brown, brown, auburn, dirty blonde, grey */
 const HAIR: [number, number, number][] = [[0.17, 0.14, 0.12], [0.33, 0.24, 0.17], [0.48, 0.35, 0.22], [0.55, 0.28, 0.16], [0.7, 0.58, 0.38], [0.58, 0.57, 0.55]];
 const GREYS: [number, number, number][] = [[0.58, 0.57, 0.55], [0.76, 0.75, 0.72], [0.66, 0.64, 0.6]];
@@ -111,7 +111,7 @@ export function infectedLook(kind: InfectedKind, i: number): InfectedLook {
   u.uGrimeTint.value.setRGB(...GRIME[Math.floor(r() * GRIME.length)]);
   // (the old go grey)
   const hairs = kind === 'babushka' || kind === 'oldman' ? GREYS : HAIR;
-  if (!NO_HAIR.has(body)) u.uHair.value.set(...hairs[Math.floor(r() * hairs.length)], 0.9);
+  if (!NO_HAIR.has(body)) u.uHair.value.set(...hairs[Math.floor(r() * hairs.length)], body === 'oldman' ? 1.9 : 0.9);
   const blood = Math.min(MAX_WOUNDS - 3, of.blood[0] + Math.floor(r() * (of.blood[1] - of.blood[0] + 1)));
   // (and half of them have fed: the mouth and chin dark with it; not behind a mask, nor what the fire left)
   look = { key, u, blood, bled: false, seed, fed: !NO_FACE.has(body) && r() < 0.5 };

@@ -3,6 +3,7 @@
 // brown. So: a coat's own roughness, its picture standing up as its grain, hairs along the body close to, light through
 // the hairs at its edge, and eyes that are wet and give a lamp's light back. One shader for every beast.
 import * as THREE from 'three';
+import { LAMP_HELD } from './body-look';
 import type { Atmosphere } from '../world/atmosphere';
 
 type Shader = { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string };
@@ -12,7 +13,6 @@ const looks = new WeakMap<THREE.Material, { kind: number; space: THREE.Matrix4; 
 
 /** An animal's model as it is loaded: what each of its paints is of, and what its file says wrong put right. */
 export function readCoat(scene: THREE.Object3D) {
-  if (typeof location !== 'undefined' && location.search.includes('oldcoat')) return; // TEMP
   scene.updateMatrixWorld(true);
   scene.traverse((o) => {
     const m = o as THREE.SkinnedMesh;
@@ -76,7 +76,7 @@ float coatNoise(vec3 p) {
     // (its picture's light and dark stand up: a parting is a hollow)
     vec2 ux = dFdx(vMapUv), uy = dFdy(vMapUv);
     const vec3 L = vec3(0.3, 0.59, 0.11);
-    float h = dot(texture2D(map, vMapUv).rgb, L), k = 0.011 * coatNear, e = 0.0032;
+    float h = dot(texture2D(map, vMapUv).rgb, L), k = 0.0048 * coatNear, e = 0.0015;
     float hx = (dot(texture2D(map, vMapUv + ux).rgb, L) - h) * k + dFdx(coatHair) * e, hy = (dot(texture2D(map, vMapUv + uy).rgb, L) - h) * k + dFdy(coatHair) * e;
     vec3 sx = -dFdx(vViewPosition), sy = -dFdy(vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx);
     float det = dot(sx, r1);
@@ -85,7 +85,7 @@ float coatNoise(vec3 p) {
   }
   #endif`)
     .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-  if (uCoat > 0.5) {
+  ${LAMP_HELD}  if (uCoat > 0.5) {
     float rim = pow3(1.0 - saturate(dot(geometryNormal, geometryViewDir)));
     reflectedLight.directDiffuse *= 1.0 + rim * (1.1 + coatHair);
     reflectedLight.indirectDiffuse *= 1.0 + rim * (0.75 + coatHair);
@@ -93,6 +93,6 @@ float coatNoise(vec3 p) {
   } else if (uCoat < -0.5) {
     // (a lamp looked back at from: what falls on an eye comes out again the way it came, green and gold)
     vec3 fell = reflectedLight.directDiffuse / max(diffuseColor.rgb, vec3(0.03));
-    reflectedLight.directSpecular += max(fell.r, fell.g) * (1.0 - uDaylight) * vec3(0.55, 0.8, 0.34) * pow2(saturate(dot(geometryNormal, geometryViewDir)));
+    reflectedLight.directSpecular += max(fell.r, fell.g) * (1.0 - uDaylight) * vec3(0.36, 0.52, 0.22) * pow4(saturate(dot(geometryNormal, geometryViewDir)));
   }`);
 }

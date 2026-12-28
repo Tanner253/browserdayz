@@ -244,9 +244,20 @@ export function infectedPatch(shader: Shader, u: InfectedUniforms, rest = new TH
     float vein = 1.0 - smoothstep(0.0, 0.055, abs(woundNoise(vRest * 21.0 + uGrime.yzx) - 0.5));
     skin *= mix(vec3(1.0), vec3(0.72, 0.76, 0.8), vein * (0.3 + 0.7 * uMottle) * 0.6);
   }
-  // (the hair: what is dark on the head above where the hair begins, taken to the look's colour, its strands' light and dark kept)
-  float hair = (1.0 - smoothstep(0.14, 0.3, lum)) * smoothstep(uHairFrom - 0.03, uHairFrom + 0.03, vRest.y) * uHair.w;
-  skin = mix(skin, uHair.rgb * (0.45 + lum * 3.5), hair);
+  // (its lit and its hollow parts further apart, as living faces on these cards have them: at 15 m the dead's was a blur)
+  skin *= mix(0.7, 1.12, smoothstep(0.02, 0.3, lum));
+  // (the hair: what is dark on the head above where the hair begins, or, of a kind whose hair is painted
+  // white (its w over one: the old man), white and of no colour, taken to the look's colour, its strands' light and dark kept, and strands and locks laid in it: the nurse's is painted black, and made
+  // grey it was one flat white, 2026-12-27)
+  float above = smoothstep(uHairFrom - 0.03, uHairFrom + 0.03, vRest.y) * min(uHair.w, 0.9), vivid = (max3(was) + max3(-was)) / max(max3(was), 0.001);
+  float white = smoothstep(0.26, 0.42, lum) * (1.0 - smoothstep(0.1, 0.2, vivid)) * step(1.5, uHair.w) * smoothstep(uHairFrom - 0.09, uHairFrom, vRest.y);
+  float hair = max((1.0 - smoothstep(0.14, 0.3, lum)) * above, white);
+  if (hair > 0.01) {
+    float px = max(length(dFdx(vRest)), length(dFdy(vRest)));
+    float locks = (woundNoise(vRest * vec3(92.0, 13.0, 78.0)) - 0.5) * (1.0 - smoothstep(0.005, 0.02, px)), fine = (woundNoise(vRest * vec3(440.0, 38.0, 390.0)) - 0.5) * (1.0 - smoothstep(0.001, 0.0042, px));
+    vec3 strands = uHair.rgb * mix(0.2 + lum * 4.5, 0.12 + lum * 0.72, white) * (1.0 + locks * (1.15 + 0.6 * white) + fine * (0.95 + 0.45 * white));
+    skin = mix(skin, strands, hair);
+  }
   fleshK *= 1.0 - hair;
   diffuseColor.rgb = upper * vTone.r + lower * vTone.g + skin * vTone.b + was * (1.0 - min(1.0, vTone.r + vTone.g + vTone.b));
   // (blotches a hand or two across, thickest in their middles, mud or soot; thicker on the face and hands, which nothing covered)

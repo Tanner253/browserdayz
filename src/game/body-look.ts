@@ -86,8 +86,17 @@ export const BODY_BUMP = `
     normal = normalize(normal - lean * (faceDirection * dry));
   }`;
 
+/**
+ * What a flashlight throws on a body an arm's length off, many times the sun's, held where the picture can still show it:
+ * a face lit so was a white shape with a nose. The light is held and not what comes back of it, so that dark cloth stays
+ * dark beside white.
+ */
+export const LAMP_HELD = `
+  float thrown = max3(reflectedLight.directDiffuse / max(diffuseColor.rgb, vec3(0.02)));
+  if (thrown > 1.25) reflectedLight.directDiffuse *= (1.25 + 0.3 * log(1.0 + (thrown - 1.25) / 0.3)) / thrown;
+`;
 export const BODY_LIGHT = `
-  if (bodyNear > 0.0) {
+${LAMP_HELD}  if (bodyNear > 0.0) {
     float dry = bodyNear * (1.0 - woundK);
     float rim = pow3(1.0 - saturate(dot(geometryNormal, geometryViewDir)));
     float fibre = 0.68 + grainK * 0.64;
