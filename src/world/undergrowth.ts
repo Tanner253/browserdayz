@@ -24,13 +24,11 @@ const REACH = TOUCH ? 24 : 42;
 /** a tuft of grass is one of thousands: its own near shape is asked for only at the feet, and beyond this the ground's blades and paint do for it */
 const TUFT_NEAR: [number, number] = TOUCH ? [4, 6] : [5.5, 8];
 const TUFT_REACH = TOUCH ? 14 : 28;
-/** a sward: as far as the ground must be covered; past it the ground's own paint is the meadow, and a card seen from over it is a mark on a slope */
-const CARD_REACH = TOUCH ? 18 : 31;
 /** the view a list is made for reaches this much past the eye's on each side, degrees, so that a turn of the head sends nothing */
 const SPARE = 12;
 
 /** a plant: its shapes in the file, how large against its scan, its colour's own turn, how far it sways (metres at its top), its light through the leaf */
-interface Sort { size: [number, number]; tint: number; sway: number; near?: boolean; lies?: boolean; tuft?: boolean; card?: boolean; tall?: [number, number] }
+interface Sort { size: [number, number]; tint: number; sway: number; near?: boolean; lies?: boolean; tuft?: boolean; }
 const SORTS = {
   tuft_a: { size: [1.3, 2.1], tint: 0xb9bd9a, sway: 0.05, near: true, tuft: true },
   tuft_b: { size: [1.3, 2.3], tint: 0xb4ba94, sway: 0.04, near: true, tuft: true },
@@ -50,32 +48,28 @@ const SORTS = {
   twig_a: { size: [0.7, 1.1], tint: 0xb0a898, sway: 0, near: true, lies: true },
   twig_b: { size: [0.7, 1.2], tint: 0xa89f90, sway: 0, near: true, lies: true },
   twig_c: { size: [0.7, 1.3], tint: 0xb0a694, sway: 0, near: true, lies: true },
-  // a metre of growth on three crossed cards (their pictures are of the ground's own colour already)
-  sward_meadow: { size: [0.8, 1.2], tint: 0xffffff, sway: 0.05, card: true },
-  sward_seed: { size: [0.65, 1.0], tint: 0xffffff, sway: 0.07, card: true, tall: [0.45, 0.45] },
-  sward_dry: { size: [0.8, 1.2], tint: 0xffffff, sway: 0.07, card: true },
-  sward_wild: { size: [0.66, 0.96], tint: 0xffffff, sway: 0.05, card: true, tall: [0.45, 0.45] },
 } satisfies Record<string, Sort>;
 type SortName = keyof typeof SORTS;
 const NAMES = Object.keys(SORTS) as SortName[];
-const nearOf = (s: Sort) => (s.tuft ? TUFT_NEAR : NEAR), reachOf = (s: Sort) => (s.card ? CARD_REACH : s.tuft ? TUFT_REACH : REACH);
-const GRASSY = NAMES.map((n) => /^(tuft|seed|sward)/.test(n));
+const nearOf = (s: Sort) => (s.tuft ? TUFT_NEAR : NEAR), reachOf = (s: Sort) => (s.tuft ? TUFT_REACH : REACH);
+const GRASSY = NAMES.map((n) => /^(tuft|seed)/.test(n));
 const TUFTS = NAMES.map((n) => !!(SORTS[n] as Sort).tuft);
 /** the scans were taken in dull light and are darker than the ground they are set on: brought up to it, every one alike */
 const LIFT = 1.65;
 
 /**
  * How many of each to a square metre, by the kind of ground (src/world/ground.ts). `a*`: only in patches, a few metres
- * across with bare ground between, as nettles, ferns and sorrel grow.
+ * across with bare ground between, as nettles, ferns and sorrel grow. The meadow itself is the blades' (grass.ts): a
+ * scanned tuft stood in it as a dark mark.
  */
 const GROWS: Partial<Record<KindName, [SortName, number, 'a'?][]>> = {
-  lush: [['sward_meadow', 2.6], ['sward_seed', 0.3], ['sward_wild', 0.4, 'a'], ['tuft_a', 0.32], ['tuft_b', 0.26], ['tuft_c', 0.14], ['seed_a', 0.12], ['seed_b', 0.12], ['dandelion_a', 0.3, 'a'], ['dandelion_b', 0.16, 'a'], ['rosette', 0.06], ['nettle_a', 0.2, 'a'], ['nettle_b', 0.16, 'a'], ['weed_a', 0.05]],
-  turf: [['sward_meadow', 1.4], ['sward_seed', 0.5], ['sward_dry', 1.0], ['sward_wild', 0.2, 'a'], ['tuft_a', 0.3], ['tuft_b', 0.35], ['tuft_c', 0.45], ['seed_a', 0.16], ['seed_b', 0.18], ['dandelion_a', 0.2, 'a'], ['dandelion_b', 0.14, 'a'], ['rosette', 0.07], ['weed_b', 0.03], ['nettle_b', 0.08, 'a']],
-  dry: [['sward_dry', 2.2], ['sward_seed', 0.3], ['tuft_b', 0.15], ['tuft_c', 0.4], ['seed_a', 0.16], ['seed_b', 0.2], ['rosette', 0.04], ['weed_a', 0.03], ['twig_c', 0.02]],
-  edge: [['sward_wild', 0.4, 'a'], ['sward_dry', 0.6], ['sward_meadow', 0.5], ['sward_seed', 0.1], ['tuft_a', 0.5], ['tuft_c', 0.5], ['seed_b', 0.1], ['weed_a', 0.22, 'a'], ['weed_b', 0.26, 'a'], ['nettle_a', 0.3, 'a'], ['nettle_b', 0.22, 'a'], ['fern_a', 0.1, 'a'], ['twig_b', 0.05], ['twig_c', 0.06]],
+  lush: [['seed_a', 0.12], ['seed_b', 0.12], ['dandelion_a', 0.3, 'a'], ['dandelion_b', 0.16, 'a'], ['rosette', 0.06], ['nettle_a', 0.2, 'a'], ['nettle_b', 0.16, 'a'], ['weed_a', 0.05]],
+  turf: [['seed_a', 0.16], ['seed_b', 0.18], ['dandelion_a', 0.2, 'a'], ['dandelion_b', 0.14, 'a'], ['rosette', 0.07], ['weed_b', 0.03], ['nettle_b', 0.08, 'a']],
+  dry: [['seed_a', 0.16], ['seed_b', 0.2], ['rosette', 0.04], ['weed_a', 0.03], ['twig_c', 0.02]],
+  edge: [['seed_b', 0.1], ['weed_a', 0.22, 'a'], ['weed_b', 0.26, 'a'], ['nettle_a', 0.3, 'a'], ['nettle_b', 0.22, 'a'], ['fern_a', 0.1, 'a'], ['twig_b', 0.05], ['twig_c', 0.06]],
   needle: [['fern_a', 0.5, 'a'], ['fern_b', 0.6, 'a'], ['sorrel', 2.2, 'a'], ['twig_a', 0.03], ['twig_b', 0.07], ['twig_c', 0.1], ['tuft_b', 0.4, 'a'], ['tuft_c', 0.3, 'a']],
-  leaf: [['sward_wild', 0.08, 'a'], ['fern_a', 0.45, 'a'], ['fern_b', 0.4, 'a'], ['sorrel', 1.8, 'a'], ['weed_b', 0.12, 'a'], ['nettle_b', 0.3, 'a'], ['twig_a', 0.03], ['twig_b', 0.06], ['twig_c', 0.09], ['tuft_a', 0.5, 'a'], ['tuft_b', 0.4, 'a']],
-  moss: [['sward_meadow', 0.2, 'a'], ['fern_a', 0.8, 'a'], ['fern_b', 0.8, 'a'], ['sorrel', 2.4, 'a'], ['twig_b', 0.05], ['twig_c', 0.07], ['tuft_b', 0.12]],
+  leaf: [['fern_a', 0.45, 'a'], ['fern_b', 0.4, 'a'], ['sorrel', 1.8, 'a'], ['weed_b', 0.12, 'a'], ['nettle_b', 0.3, 'a'], ['twig_a', 0.03], ['twig_b', 0.06], ['twig_c', 0.09], ['tuft_a', 0.5, 'a'], ['tuft_b', 0.4, 'a']],
+  moss: [['fern_a', 0.8, 'a'], ['fern_b', 0.8, 'a'], ['sorrel', 2.4, 'a'], ['twig_b', 0.05], ['twig_c', 0.07], ['tuft_b', 0.12]],
   earth: [['fern_a', 0.45, 'a'], ['fern_b', 0.5, 'a'], ['sorrel', 1.2, 'a'], ['twig_a', 0.03], ['twig_b', 0.06], ['twig_c', 0.09]],
 };
 /** what gathers at the foot of a trunk, where nobody treads: [kind, chance], by what stands there */
@@ -139,21 +133,21 @@ export class Undergrowth {
     NAMES.forEach((name, sort) => {
       const s: Sort = SORTS[name];
       for (let lod = 0; lod < 2; lod++) {
-        if (s.card ? !lod : lod && s.near) continue;
+        if (lod && s.near) continue;
         const geometry = extractParts(g.scene, (n) => n === `${name}_${lod}`)[0].geometry;
         geometry.computeBoundingBox();
         const b = geometry.boundingBox!, h = b.max.y, r = Math.max(b.max.x, -b.min.x, b.max.z, -b.min.z);
         // (as the trees' leaves are, setting for setting: it is their program)
         const near = nearOf(s), reach = reachOf(s);
-        const mat = new THREE.MeshStandardMaterial({ map, color: new THREE.Color(s.tint).multiplyScalar(s.card ? 1 : LIFT), alphaTest: lod ? 0.35 : 0.42, side: THREE.DoubleSide, roughness: 0.85, metalness: 0, alphaToCoverage: true });
+        const mat = new THREE.MeshStandardMaterial({ map, color: new THREE.Color(s.tint).multiplyScalar(LIFT), alphaTest: lod ? 0.35 : 0.42, side: THREE.DoubleSide, roughness: 0.85, metalness: 0, alphaToCoverage: true });
         const { patch, lod: fade } = foliagePatch({
           height: h, sway: s.sway, flutter: s.lies ? 0.0001 : 0.004, snow: 'leaf', translucency: s.lies ? 0.0001 : 0.32,
           crown: [0, 0, 0, Math.max(r, h) * 0.9], of: s.lies ? 'oak' : 'ash', sunDir: this.atmo.sunDir, sunColor: this.atmo.sunColor,
         });
-        setLodFade(fade, lod && !s.card ? near : null, lod ? [reach * 0.68, reach] : s.lies ? [NEAR[1] + 3, NEAR[1] + 8] : near);
-        if (lod) this.fades.push({ fade, near: s.card ? null : near, reach });
+        setLodFade(fade, lod ? near : null, lod ? [reach * 0.68, reach] : s.lies ? [NEAR[1] + 3, NEAR[1] + 8] : near);
+        if (lod) this.fades.push({ fade, near, reach });
         this.atmo.register(mat, patch, 'leaves');
-        const mesh = new THREE.InstancedMesh(geometry, mat, s.card ? 5200 : s.tuft ? (lod ? 900 : 420) : lod ? 700 : 260);
+        const mesh = new THREE.InstancedMesh(geometry, mat, s.tuft ? (lod ? 900 : 420) : lod ? 700 : 260);
         mesh.name = `under:${name}:${lod}`;
         mesh.count = 0;
         mesh.visible = false;
@@ -200,14 +194,13 @@ export class Undergrowth {
     const roll = () => dice(cx, cz, ++k);
     const put = (name: SortName, x: number, z: number) => {
       const s: Sort = SORTS[name], y = heightAt(H, x, z), size = s.size[0] + (s.size[1] - s.size[0]) * roll() ** 1.5;
-      const e = s.lies || s.card ? 0.4 : 0.5;
+      const e = s.lies ? 0.4 : 0.5;
       _n.set(heightAt(H, x - e, z) - heightAt(H, x + e, z), 2 * e, heightAt(H, x, z - e) - heightAt(H, x, z + e)).normalize();
       if (_n.y < 0.72) return;
-      // (a plant grows up and leans with the ground a little; a branch lies on it, and a metre of meadow is as the ground is)
-      const [low, more] = s.tall ?? [0.3, 0.5];
-      if (!s.lies) _n.lerp(_up, s.card ? 0.12 : 0.6).normalize();
+      // (a plant grows up and leans with the ground a little; a branch lies on it)
+      if (!s.lies) _n.lerp(_up, 0.6).normalize();
       _q.setFromUnitVectors(_up, _n).multiply(_t.setFromAxisAngle(_up, roll() * 6.2831853));
-      _m.compose(_p.set(x, y - (s.card ? 0.035 : s.lies ? 0.01 : 0.015), z), _q, _s.set(size, size * (s.card ? low + more * roll() : 1), size)).toArray(m, m.length);
+      _m.compose(_p.set(x, y - (s.lies ? 0.01 : 0.015), z), _q, _s.set(size, size, size)).toArray(m, m.length);
       sort.push(NAMES.indexOf(name));
     };
     // (by the kind of ground at a quarter of the square at a time: the net is two metres)
@@ -233,7 +226,7 @@ export class Undergrowth {
     return { sort: Uint8Array.from(sort), m: Float32Array.from(m), n: sort.length, y: heightAt(H, x0 + SQUARE / 2, z0 + SQUARE / 2) };
   }
 
-  /** @param shown whether this ground is played on @param gfx the graphics menu: its foliage, and whether grass is drawn at all (its tufts and swards are grass: the ferns, weeds and branches are not) */
+  /** @param shown whether this ground is played on @param gfx the graphics menu: its foliage, and whether grass is drawn at all (its tufts are grass: the ferns, weeds and branches are not) */
   update(eye: THREE.Vector3, camera: THREE.Camera, shown: boolean, gfx: { foliage: 'low' | 'medium' | 'high'; grass: boolean }) {
     if (!this.up) return;
     // (and none of it from under the ground: the bunkers, the mine)
@@ -286,7 +279,7 @@ export class Undergrowth {
         if (!this.grass && GRASSY[s.sort[i]]) continue;
         const t = +TUFTS[s.sort[i]], near = nearAt[t], far = farAt[t];
         const [a, b] = this.bySort[s.sort[i]];
-        // (a branch has the one shape, drawn a little farther than the near ones are; a sward the one, at any distance)
+        // (a branch has the one shape, drawn a little farther than the near ones are)
         for (const mesh of [near || (!b && !t && d < NEAR[1] + 10) ? a : null, far || !a ? b : null]) {
           if (!mesh || mesh.count >= mesh.instanceMatrix.count) continue;
           (mesh.instanceMatrix.array as Float32Array).set(s.m.subarray(i * 16, i * 16 + 16), mesh.count++ * 16);

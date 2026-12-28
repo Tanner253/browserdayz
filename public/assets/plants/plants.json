@@ -70,21 +70,5 @@
  "twig_c": {
   "height": 0.089,
   "radius": 0.405
- },
- "sward_meadow": {
-  "height": 0.5,
-  "radius": 0.5
- },
- "sward_seed": {
-  "height": 0.5,
-  "radius": 0.5
- },
- "sward_dry": {
-  "height": 0.5,
-  "radius": 0.5
- },
- "sward_wild": {
-  "height": 0.5,
-  "radius": 0.5
  }
 }

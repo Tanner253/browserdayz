@@ -133,6 +133,8 @@ const LEAF_CUT = THREE.ShaderChunk.map_fragment
 const LEAF_PAINT = /* glsl */ `
 vec3 leaf = diffuseColor.rgb;
 leaf.rb += (leaf.gg - leaf.rb) * (vec2(0.1, 0.17) * uPine);
+// (a broadleaf crown against the sky was a brighter green than any May has)
+if (uPine < 0.5 && uCrown.y > 0.0) leaf = mix(vec3(dot(leaf, vec3(0.25, 0.65, 0.1))), leaf, 0.74) * 0.9;
 diffuseColor.rgb = leaf * vLeaf.rgb;
 float cap = 0.0;
 if (vFolSnow > 0.0 || uFolBake) {
@@ -145,7 +147,7 @@ if (vFolSnow > 0.0 || uFolBake) {
 float laid = cap * vFolSnow;
 diffuseColor.rgb = mix(diffuseColor.rgb, ${SNOW_PAINT}, laid);
 float plantSky = mix(vLeaf.a, 0.94, laid);
-vec3 plantThrough = mix(vec3(1.28, 1.04, 0.32), vec3(1.44, 0.96, 0.18), uPine)
+vec3 plantThrough = mix(vec3(1.14, 0.98, 0.42), vec3(1.44, 0.96, 0.18), uPine)
                   * (uTrans * (1.0 - laid) * vLeaf.a);
 `;
 
