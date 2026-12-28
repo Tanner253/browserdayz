@@ -38,6 +38,7 @@ The owner: "keep building polishing optimizing and making zona better", "everyth
 - Street lamps are wooden power poles with a factory lamp, wires hung from one to the next (`src/world/wires.ts`; the pole put together by `scripts/lamp-pole.mjs` from two Poly Haven scans). A pole is solid by its post alone (`POST` in `vegetation.ts`).
 - Water with ripples, foam, depth; rods, worms, carp and mackerel (`src/sim/fishing.ts`, `server/fishing.ts`). PROTOCOL 82.
 - Guns' flash, smoke, impacts, look (`src/game/gun-look.ts`); screens: menu, HUD, inventory.
+- Rooms are lit by their windows (`src/world/room-light.ts`): each house says its windows (`Buildings.lit`), every lit shader reads the dozen nearest the eye. By day the picture opens up as an eye does when one steps in (`Film.look` in `daylight.ts`).
 - Lamps in one list (`src/core/lamplight.ts`, `light-reach.ts`, `test/lamps-lit.test.ts`): they had gone dark on the branch and are lit again.
 - Shadows start at the foot of a thing (`atmosphere.ts` register: DoubleSide; each map's own normalBias).
 - Arena and battle royale off in one place: `src/core/arcade.ts`.
@@ -48,6 +49,8 @@ The owner: "keep building polishing optimizing and making zona better", "everyth
 - `?quick` on a dev page: the world alone, no loading screen. `progress/up/look.sh <name> <views> [w h] "&quick&cost&looks=now,better"`.
 - `src/dev/`: the walls, the sky, the water, a gun and the screens each alone on a page of its own (`docs/ARCHITECTURE.md`).
 - `node scripts/test-changed.mjs`: only the tests a change can touch. `scripts/ship-check.mjs [main]`: what a release needs. `scripts/look-audit.mjs`: every model and picture against real measures. `scripts/dead.ts`, `scripts/plan-check.ts`.
+- `scripts/look/flicker.js`: faces of two paints in one plane, which flicker, building by building (how to run it: its head).
+- `progress/up/views.js`: `in:<type>[:n[:room]]` stands in a room of a building, in the corner opposite its window.
 - `node scripts/glows.mjs [--mend <model>]`: models drawn white or black by what their files say. `node scripts/far-copy.mjs <id> [tris]`: one far copy. `node progress/up/pairs.mjs <run>`: before beside after, for the changelog.
 
 **Before it is released**

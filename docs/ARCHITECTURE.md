@@ -129,7 +129,7 @@ Each says at its head how it is used and why it is there.
 |---|---:|---|
 | `ahead.worker.ts` | 33 | The start's files sent for while the page is building: a page that is busy asks for nothing and takes nothing in (Assets.ahead says what is asked for, and when). |
 | `arcade.ts` | 41 | The Arena and the battle royale, put away for now (the owner, 2026-12-27: |
-| `assets.ts` | 1149 |  |
+| `assets.ts` | 1152 |  |
 | `audio.ts` | 2979 | Procedural audio. Every sound is synthesised from noise + oscillators at runtime: no licensed sample packs, tiny download, and endless variation per shot/step. Positional sounds use HRTF panners; gunshots get an... |
 | `bones.ts` | 137 |  |
 | `breathe.ts` | 131 | Work that nobody is waiting on this very frame (a model being made ready for the ground, a body for one of the infected who has come near, pictures sent on ahead to the graphics card) is done a few milliseconds at a... |
@@ -138,29 +138,29 @@ Each says at its head how it is used and why it is there.
 | `device.ts` | 86 | What kind of device this is. |
 | `embed.ts` | 17 | Played inside itch.io's page (the owner, 2026-10-23: |
 | `gamepad.ts` | 366 | A controller (PlayStation, Xbox, any the browser calls "standard"), read each frame, pressing the game's own controls by their names as the keyboard and the phone's buttons do (src/core/input.ts). |
-| `gltf-utils.ts` | 173 |  |
+| `gltf-utils.ts` | 198 |  |
 | `input.ts` | 204 | Keyboard + mouse with pointer lock. |
 | `keys.ts` | 188 | Which key does what, and how fast the mouse turns the head: both the player's to set (2026-10-12: |
 | `lamplight.ts` | 74 | EVERY LAMP IN ONE LIST (2026-12-27). |
 | `leave.ts` | 79 | Whether the page is being left on purpose (2026-10-14). |
-| `light-reach.ts` | 92 | A lamp's light worked out only where it reaches (2026-10-20, the owner: |
+| `light-reach.ts` | 95 | A lamp's light worked out only where it reaches (2026-10-20, the owner: |
 | `model-light.ts` | 34 | How light a model's own paint is, put right (2026-12-27, the owner: |
 | `near-models.ts` | 39 | Which model files a computer draws with their pictures at 1024 while they are close (DESK_NEAR and `sharpen` in src/core/assets.ts), where everything is drawn at 512. |
 | `noise.ts` | 131 | Deterministic noise + RNG. |
 | `one-draw.ts` | 123 | See-through things seen from both sides, drawn in one go and not two. |
 | `pad-layout.ts` | 137 | A controller's buttons: what each does (the player's to change, as the keyboard's keys are: the owner, 2026-10-26, "controllers have asked for key remapping and rebinding options like we have for pc so they can make... |
 | `perf.ts` | 198 | Frame profiler + F3 overlay. |
-| `physics.ts` | 250 | Rapier (Rust, compiled to WASM) physics. |
+| `physics.ts` | 252 | Rapier (Rust, compiled to WASM) physics. |
 | `posed.ts` | 123 |  |
 | `quick.ts` | 11 | `?quick` on a development page: the world to look at and nothing else, for a run that only takes pictures (the crew's wish, 2026-12-27: a picture of one place was a minute and a half, most of it a loading screen's... |
-| `renderer.ts` | 896 |  |
+| `renderer.ts` | 939 |  |
 | `settings.ts` | 162 | Graphics and sound options (Esc menu, Settings tab). |
 | `shaders.ts` | 74 |  |
 | `small.ts` | 46 | A picture made smaller on a thread of its own (2026-12-27, a play session timed frame by frame). |
 | `small.worker.ts` | 15 | Pictures made smaller off the page's own thread (see small.ts). |
 | `solid-later.ts` | 127 |  |
 | `strips.ts` | 156 |  |
-| `tiny.ts` | 76 |  |
+| `tiny.ts` | 107 |  |
 | `upscale.ts` | 94 | The world drawn a little smaller than the screen and brought up to it (2026-12-27; the owner: |
 
 ## src/dev/
@@ -195,8 +195,8 @@ Each says at its head how it is used and why it is there.
 | `towns.ts` | 130 | `?towns` on a development build: a new town (src/sim/towns.ts) stood on level ground of its own in the north-west corner of today's map, in the game as it is, to be walked and looked at before it has its place in the... |
 | `viewer.ts` | 85 | A look at models as the game will load them, without starting the game: for whoever is fitting a new one. |
 | `walls-views.ts` | 111 | The places the walls are looked at from (src/dev/walls.ts): a building by its id, the eye at (ex, ez) looking at (lx, ly, lz) in the building's own frame, metres, its front +z, heights over its floor; or a place on... |
-| `walls.ts` | 127 | WHAT IS BUILT, BY ITSELF (2026-12-27): the real light, ground, houses, roads, bridges and yard props of the map, and nothing else (no forest, loot, people or game), so that a change to a wall's paint is seen in half... |
-| `water.ts` | 139 | `?water` on a development build: the water by itself (src/world/water.ts, src/world/ocean.ts), in a small valley with a river, a lake, a swamp and a stretch of shore, under the game's own sky, sun and shadows. |
+| `walls.ts` | 129 | WHAT IS BUILT, BY ITSELF (2026-12-27): the real light, ground, houses, roads, bridges and yard props of the map, and nothing else (no forest, loot, people or game), so that a change to a wall's paint is seen in half... |
+| `water.ts` | 149 | `?water` on a development build: the water by itself (src/world/water.ts, src/world/ocean.ts), in a small valley with a river, a lake, a swamp and a stretch of shore, under the game's own sky, sun and shadows. |
 | `weigh.ts` | 36 |  |
 
 ## src/game/
@@ -206,7 +206,7 @@ Each says at its head how it is used and why it is there.
 | `about.ts` | 21 | What lies about the player: when the open pockets look again at the ground, and the bodies, crates and boxes within reach that are opened with them. |
 | `admin-sight.ts` | 63 | What an admin sees that nobody else does: the names, the loot, the animals and the infected far off, the view free of the body, somebody else's shoulder, the night's sight; and when each was last asked of the server. |
 | `airdrop.ts` | 363 | The helicopter that brings a supply drop, and the crate coming down under its canopy: what is seen of them and what is heard (2026-10-13). |
-| `animals.ts` | 589 | The animals as the game draws them (2026-10-23). |
+| `animals.ts` | 591 | The animals as the game draws them (2026-10-23). |
 | `arms.ts` | 514 | First-person arms, for everything that is held and has no hands of its own: a hatchet, a tin of beans, bare fists. |
 | `avatar.ts` | 710 | The survivor's body. Used for the local player (the shadow, the flight in from the menu, and the body you see when you look down) and for every other character in the world. |
 
@@ -231,7 +231,7 @@ Each says at its head how it is used and why it is there.
 
 | file | lines | what it is |
 |---|---:|---|
-| `blast.ts` | 888 | A blast: a grenade, a drum of fuel, a car going up. |
+| `blast.ts` | 891 | A blast: a grenade, a drum of fuel, a car going up. |
 
 ## src/game/blast/
 
@@ -291,7 +291,7 @@ Each says at its head how it is used and why it is there.
 | `camera.ts` | 111 | Camera director: the view from the survivor's eyes, and the flight into them from the menu's aerial shot. |
 | `camp.ts` | 246 | The trader camp as the game has it (progression v3; the rules are src/sim/camp.ts, the server's side server/camp.ts): its stalls drawn where the camp's layer lays them, each counter's trader (src/game/trader.ts), the... |
 | `cases.ts` | 88 | Spent cases in the world. |
-| `cellars.ts` | 76 | The basements as the game has them (src/sim/basements.ts): a bulb hung in each of their rooms and over the foot of their steps, lit for whoever is near enough to see by it, and how dark it is down there for the eye. |
+| `cellars.ts` | 77 | The basements as the game has them (src/sim/basements.ts): a bulb hung in each of their rooms and over the foot of their steps, lit for whoever is near enough to see by it, and how dark it is down there for the eye. |
 | `character.ts` | 93 | A character other than the local player: body, hit zones (head / torso / legs) and health. |
 | `craft-forge.ts` | 174 | Forges as the game draws them (2026-10-25, plan-crafting; the rules are src/sim/craft/forge.ts, the server's side server/forge.ts), and the other pieces of crafting drawn by a model of their own (the research table):... |
 | `craft-recyclers.ts` | 159 | Recyclers as the game has them (progression v3; the rules and the layer are src/sim/craft/recyclers.ts, the server's side server/recycle.ts): each machine's model where the layer laid it, solid; looked at from close... |
@@ -301,7 +301,7 @@ Each says at its head how it is used and why it is there.
 | `crowns.ts` | 50 | How much of the sun and the sky the trees over one's head let down. |
 | `doll.ts` | 1049 | The survivor in the middle of the inventory, alive. |
 | `drums.ts` | 70 | The fuel drums (see src/sim/barrels.ts): one shot or caught in a blast goes up, sets off the next one along a moment later, and is stood up again after a while. |
-| `effects.ts` | 614 | Impact / weapon effects: billboard particle pool (dust, debris, sparks, blood), bullet-hole decals, muzzle flash light. |
+| `effects.ts` | 617 | Impact / weapon effects: billboard particle pool (dust, debris, sparks, blood), bullet-hole decals, muzzle flash light. |
 
 ## src/game/effects/
 
@@ -381,19 +381,19 @@ Each says at its head how it is used and why it is there.
 | file | lines | what it is |
 |---|---:|---|
 | `key-hints.ts` | 168 | The keys that do something now, for the bottom-left corner: swapped as what the player is doing changes. |
-| `lamps.ts` | 369 | Lamps: the lights people carry, the ones a jeep drives behind, and the ones that stand in the street. |
+| `lamps.ts` | 373 | Lamps: the lights people carry, the ones a jeep drives behind, and the ones that stand in the street. |
 | `lift.ts` | 202 | The goods lift between Bunker 17's first two levels (the owner, 2026-10-31: a real cab, not a bar and a blink). |
 | `lockers.ts` | 193 | The doors and lids of what is searched (the rule is in src/sim/crates.ts, HUNG): a locker's leaves and a crate's lid, hung on their hinges, shut until somebody has the thing open and swung wide for as long as they do. |
 | `look.ts` | 289 | What a survivor looks like: jacket and trouser colours, skin, hair. |
-| `loot.ts` | 404 | World items: the Central Economy decides *what* exists where; this module gives each entry a mesh + an interaction trigger, rests it properly on whatever it lies on (shelf, table, floor, sloped ground) and manages... |
+| `loot.ts` | 443 | World items: the Central Economy decides *what* exists where; this module gives each entry a mesh + an interaction trigger, rests it properly on whatever it lies on (shelf, table, floor, sloped ground) and manages... |
 
 ## src/game/loot/
 
 | file | lines | what it is |
 |---|---:|---|
 | `batches.ts` | 163 | Things of one kind drawn together, however many lie about. |
-| `lying.ts` | 291 | One thing lying in the world, and a box, a stash or a body things are in. |
-| `models.ts` | 368 | What each thing is drawn by as it lies on the ground: its model made ready once, whole, and lighter for afar. |
+| `lying.ts` | 295 | One thing lying in the world, and a box, a stash or a body things are in. |
+| `models.ts` | 367 | What each thing is drawn by as it lies on the ground: its model made ready once, whole, and lighter for afar. |
 
 ## src/game/
 
@@ -441,7 +441,7 @@ Each says at its head how it is used and why it is there.
 | `train.ts` | 250 | The train: an open wagon on the line, with a shunter coupled to it, that a body can walk about in while it goes (the owner, 2026-10-31: |
 | `traps.ts` | 110 | Traps on the ground, as this game has them (the rules are src/sim/traps.ts, and the server keeps them: server/traps.ts). |
 | `underground.ts` | 94 | Shut in under the ground (the owner, 2026-11-01: |
-| `vehicle.ts` | 623 | The jeep as it is in one game: a body on four sprung wheels, driven here or shown as somebody else drives it. |
+| `vehicle.ts` | 626 | The jeep as it is in one game: a body on four sprung wheels, driven here or shown as somebody else drives it. |
 | `voice.ts` | 347 | Talking to whoever is near (hold V). |
 | `water-play.ts` | 155 | What the game does to the water, and it to the game (2026-12-27; the owner: |
 | `way-down.ts` | 130 | The way down and what stands along it: the Old Mine's drifts, the floors under the bunker, the Kupol, Bolotnaya's works, the train and its tunnel, the goods lift, and the hatches between them. |
@@ -461,7 +461,7 @@ Each says at its head how it is used and why it is there.
 
 | file | lines | what it is |
 |---|---:|---|
-| `main.ts` | 478 | (first of all: three.js's inspector hook is taken away before three loads, src/net/hook-trap.ts) |
+| `main.ts` | 483 | (first of all: three.js's inspector hook is taken away before three loads, src/net/hook-trap.ts) |
 
 ## src/net/
 
@@ -870,9 +870,9 @@ Each says at its head how it is used and why it is there.
 
 | file | lines | what it is |
 |---|---:|---|
-| `atmosphere.ts` | 734 | Sky, sun, image-based lighting, cascaded shadows and height fog. |
+| `atmosphere.ts` | 789 | Sky, sun, image-based lighting, cascaded shadows and height fog. |
 | `basement-build.ts` | 172 | What a basement is made of (src/sim/basements.ts says where its rooms, steps and things are): its walls, floors and ceilings, a frame of timber round every way through, its flights, and up in the yard the kerb round... |
-| `batch-cull.ts` | 106 |  |
+| `batch-cull.ts` | 107 |  |
 | `big-buildings.ts` | 1009 | The two buildings of several floors (2026-10-11): the district hospital in Kamenka and the police headquarters at the edge of the village. |
 
 ## src/world/blueprints/
@@ -892,7 +892,7 @@ Each says at its head how it is used and why it is there.
 |---|---:|---|
 | `box-geo.ts` | 87 |  |
 | `bridge.ts` | 680 | The road bridge as it is built (see src/sim/bridge.ts for what a bridge is, in figures, and src/world/worldgen.ts for where one stands): a reinforced-concrete road bridge of the kind the country it stands in built by... |
-| `buildings.ts` | 3220 | Procedural buildings: walls with door/window cut-outs (two material layers), floors, ceilings, gable / shed / flat roofs, window frames + glass, hinged doors, hand-authored interior layouts with Poly Haven furniture,... |
+| `buildings.ts` | 3240 | Procedural buildings: walls with door/window cut-outs (two material layers), floors, ceilings, gable / shed / flat roofs, window frames + glass, hinged doors, hand-authored interior layouts with Poly Haven furniture,... |
 | `bunker-deep.ts` | 725 | Levels 2 and 3 as they are built and as they move (src/sim/bunker-deep.ts says where everything is). |
 | `bunker-dress.ts` | 405 | What makes a room of the bunker look left and not laid out (the owner, 2026-11-01: |
 | `bunker-life.ts` | 175 | What moves down the bunker with nobody there (the owner, 2026-11-01: |
@@ -927,13 +927,13 @@ Each says at its head how it is used and why it is there.
 | `domes.ts` | 62 | Onion domes on drums, with a cross, for the new towns' churches (2026-10-16): what tells a church of these lands from a barn at a kilometre. |
 | `facade.ts` | 188 | Facades of the downloaded modular kits laid over the game's own buildings (2026-10-16, the new land's towns). |
 | `felling.ts` | 219 | Trees felled and standing again, as they are seen (2026-10-24, base building's first step; the rules are src/sim/gather.ts). |
-| `foliage.ts` | 362 | Shader patches shared by every instanced foliage / prop material: - wind: whole-plant sway (height-weighted) + leaf flutter - LOD dithering: screen-space dissolve between LOD levels (no popping) - translucency:... |
+| `foliage.ts` | 368 | Shader patches shared by every instanced foliage / prop material: - wind: whole-plant sway (height-weighted) + leaf flutter - LOD dithering: screen-space dissolve between LOD levels (no popping) - translucency:... |
 | `gas-pass.ts` | 244 | The gas, drawn once over the finished picture of the world (2026-12-27). |
 | `gatehouse.ts` | 686 | The ruined gatehouse at the end of the mountain road (MOUNTAIN in src/world/worldgen.ts; 2026-10-13: |
-| `grass.ts` | 518 | Rough pasture: clumps, some forty blades fanning from one root, sixteen roots to a square metre, so that they lean into one another and the ground is seen only between them. |
-| `ground-paint.ts` | 730 |  |
+| `grass.ts` | 520 | Rough pasture: clumps, some forty blades fanning from one root, sixteen roots to a square metre, so that they lean into one another and the ground is seen only between them. |
+| `ground-paint.ts` | 736 |  |
 | `ground-work.ts` | 151 | WHAT THE GROUND IS RECKONED FROM THE MAP, with nothing of the page in it: its corners and triangles, the kinds of ground at each point (ground.ts), the snow's picture and the grass the snow thins. |
-| `ground.ts` | 507 | Read the generated ground without changing it. |
+| `ground.ts` | 512 | Read the generated ground without changing it. |
 | `ground.worker.ts` | 19 | The ground reckoned while the page makes the sky and plans the houses (ground-work.ts says what). |
 | `helipad.ts` | 68 | The pads the helicopters stand on (src/sim/heli.ts: on the hospital's roof, and by the fort): a painted circle and an H, as every pad has. |
 
@@ -957,12 +957,12 @@ Each says at its head how it is used and why it is there.
 | `kit.ts` | 299 | A layout of a kit's pieces (src/sim/kit.ts), as things to draw: every piece of the layout put into ONE shape for each of the kit's materials, so a whole fort of them is two or three things to draw however many pieces... |
 | `kupol.ts` | 253 | Inside the Kupol's dome (the plan: |
 | `load-world.ts` | 64 | The map is the same deterministic data on a worker; older browsers retain the staged path. |
-| `lod-set.ts` | 325 | One kind of thing (a tree, a rock, a prop) drawn as instanced copies at several details, each told by how far it is. |
+| `lod-set.ts` | 329 | One kind of thing (a tree, a rock, a prop) drawn as instanced copies at several details, each told by how far it is. |
 | `macro.ts` | 45 | THE GROUND'S LARGE NOISE: a tileable picture of slow noise (three of its places fbm at three sizes, the fourth a smoother noise that deals out the ground pictures' copies), read by the terrain, the grass and whatever... |
 | `mine.ts` | 337 | The Old Mine as it is built (src/sim/mine.ts for what and where): rough rock round its incline, its drift, its galleries and its hoist room, one mesh for all of it, with plain boxes behind that surface to stop a... |
 | `mokroye-plans.ts` | 30 | Mokroye, the flooded hamlet in the swamp (2026-10-16): its houses as the water has them. |
-| `ocean-waves.ts` | 239 | The sea's numbers, apart from how it is drawn (src/world/ocean.ts), so that they can be checked without a page: the picture its waves are drawn from, the tiles it is laid in, and how deep it is everywhere over them. |
-| `ocean.ts` | 422 | THE SEA off the west coast (2026-10-16: |
+| `ocean-waves.ts` | 259 | The sea's numbers, apart from how it is drawn (src/world/ocean.ts), so that they can be checked without a page: the picture its waves are drawn from, the tiles it is laid in, and how deep it is everywhere over them. |
+| `ocean.ts` | 437 | THE SEA off the west coast (2026-10-16: |
 | `outcrops.ts` | 171 | The canyon country's outcrops (the owner, 2026-10-16: |
 | `outline.ts` | 219 | The edge of the Zona as one line. |
 | `ozerki-plans.ts` | 53 | Ozerki, the fishing village on the lake (2026-10-16): its two buildings of its own. |
@@ -974,34 +974,35 @@ Each says at its head how it is used and why it is there.
 | `ripples.ts` | 153 | The water stirred (2026-12-27; the owner: |
 | `road-paint.ts` | 131 |  |
 | `road.ts` | 149 | Asphalt ribbon draped over the terrain along the road spline, and past its edge a shoulder over which it crumbles into whatever ground it lies on. |
-| `rock-blend.ts` | 218 | Rock that meets the ground without a seam (the owner, 2026-10-16: |
+| `rock-blend.ts` | 281 | Rock that meets the ground without a seam (the owner, 2026-10-16: |
 | `rock-field.ts` | 346 | A field of scanned rocks, drawn and made solid: the pass's walls and cave mouths (src/world/caves.ts) and the canyon country's outcrops (src/world/outcrops.ts). |
+| `room-light.ts` | 129 | A ROOM IS LIT BY ITS WINDOWS (2026-12-27). |
 | `ruins-far.ts` | 101 | The ruined town as it is drawn from far off: what stops a body, and no more than that, but broken as the town is (2026-12-27; it was plain blocks painted one brown, and read as cardboard against the sand). |
 | `ruins-shape.ts` | 564 | The shape of each piece of the ruined town, worked out from its parts (src/sim/ruins.ts): what is drawn, as triangles joined by what they are painted with, and what stops a body, as plain boxes, hulls and sheets. |
 | `ruins.ts` | 266 | The ruined town as it is built (see src/sim/ruins.ts for what and where, src/world/ruins-shape.ts for its shape and for which pictures it is painted with): each piece stood in the world at its own place and turn, and... |
 | `seat.ts` | 180 | HOW A THING THAT STANDS ON THE GROUND IS SEATED IN IT. |
-| `shell-lay.ts` | 72 | The town house came as one picture of all of it, 9 mm a dot at its best: its walls, boards and ceilings were a smear from across a room ("the buildings textures dont look that good", the owner, 2026-12-27). |
+| `shell-lay.ts` | 74 | The town house came as one picture of all of it, 9 mm a dot at its best: its walls, boards and ceilings were a smear from across a room ("the buildings textures dont look that good", the owner, 2026-12-27). |
 | `sky.ts` | 142 | The sky as it is kept (scripts/sky.mjs): a small smooth picture of its light, a sheet of detail over it, and the far country standing on the horizon; under half a megabyte where the photograph itself was 22. |
 | `snow.ts` | 693 | Where snow lies: by height, OR BY PLACE. |
 | `station.ts` | 431 | A station of the line (src/sim/train-line.ts for where): a concrete hall dug round the end of the track, a platform level with the wagon's sides, a row of pillars to stand behind, a fence along the edge with a gate... |
 | `strewn.ts` | 520 | WHAT LIES STREWN OVER THE GROUND (2026-12-27; the owner, of the desert demo: |
 | `sward.ts` | 102 | How the pasture stands, place by place: a map of two numbers every two metres that the blades (grass.ts) read under their clump's root. |
 | `terrain-paint.ts` | 187 | The phone shader and the cuts and occlusion shared by both paints. |
-| `terrain.ts` | 734 |  |
+| `terrain.ts` | 682 |  |
 | `town-plans.ts` | 553 | The buildings of the new towns (2026-10-16), each drawn up for its place: |
 | `towns.ts` | 302 | The new towns as they are drawn (2026-10-16): the monastery's walls, the fort kit's pieces re-skinned in white limewash, and the onion domes over the churches. |
-| `tree-cards.ts` | 481 | Far trees: each a card with a picture of the tree on it, eight ways round, taken at the start under the game's own sun and sky. |
+| `tree-cards.ts` | 494 | Far trees: each a card with a picture of the tree on it, eight ways round, taken at the start under the game's own sun and sky. |
 | `tunnel.ts` | 276 | The tunnel the train runs in (src/sim/train-line.ts for where). |
 | `undergrowth.ts` | 298 | What grows low: tufts gone to seed, nettles, dandelions, ferns, wood sorrel, dead twigs, strewn round the eye over meadow and forest floor. |
 | `vegetation.ts` | 678 | Instanced vegetation + scatter props with distance LODs, dithered transitions, baked tree impostors for the far field, and physics colliders. |
 | `water-behind.ts` | 146 | What every water needs of the picture it is laid over: the world behind it, as it has just been drawn, and how far off each point of that is. |
-| `water-shade.ts` | 389 | How water looks: one shader for the sea, the lakes, the swamp and the river (2026-12-27, Astra's direction: |
+| `water-shade.ts` | 442 | How water looks: one shader for the sea, the lakes, the swamp and the river (2026-12-27, Astra's direction: |
 | `water.ts` | 407 | Lakes and rivers, drawn (the owner, 2026-10-16: |
 | `ways-out.ts` | 215 | Nothing stands in a building's way out (the owner, 2026-10-19: |
 | `wear-data.ts` | 174 | WHAT THE WEATHER HAS TO GO BY (2026-12-27): the facts that src/world/weathering.ts paints from, on everything built. |
 | `weathered.ts` | 12 | A thing built that is not a house of `Buildings` (a bridge, a tank, a well, a pillbox): its paint registered with the walls' own weather, by what it is made of. |
 | `weathering.ts` | 487 | Wear changes the surface before Three lights it. |
-| `wells.ts` | 88 | The wells as they stand in the world: a round brick wall, water a little way down it, two posts and a roof over a windlass, a bucket on its rope. |
+| `wells.ts` | 89 | The wells as they stand in the world: a round brick wall, water a little way down it, two posts and a roof over a windlass, a bucket on its rope. |
 | `wires.ts` | 105 | The wires from one street's pole to the next (2026-12-27): every village and country road here has them, and a pole with none is a stick. |
 | `works.ts` | 193 | The chimney and the tanks of the Chemical Works (see EXPANSION in worldgen.ts). |
 | `world-cache.ts` | 76 |  |

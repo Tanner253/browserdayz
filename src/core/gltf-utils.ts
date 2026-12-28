@@ -93,6 +93,32 @@ export function dequantize(g: THREE.BufferGeometry): THREE.BufferGeometry {
   return g;
 }
 
+/** what is said of each point of a shape, and in what kind of number: two shapes can be made one where it is the same */
+export const saidOf = (g: THREE.BufferGeometry) => `${!!g.index}|${Object.keys(g.attributes).sort().map((k) => `${k}${g.attributes[k].itemSize}${g.attributes[k].array.constructor.name}${g.attributes[k].normalized}`).join(',')}`;
+
+/**
+ * Pieces of one paint that say the same of their points in different kinds of number (one gun's: where its picture lies on
+ * it in whole numbers on two pieces and in fractions on three, as the packer found shorter for each) have them all put in
+ * fractions, so that they can be made one. (A Mac-10 on a shelf was eight draws of one paint, 2026-12-27.)
+ */
+export function sayAlike(shapes: THREE.BufferGeometry[]): THREE.BufferGeometry[] {
+  const first = saidOf(shapes[0]);
+  if (shapes.every((g) => saidOf(g) === first)) return shapes;
+  const kind = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) => `${a.itemSize}${a.array.constructor.name}${a.normalized}`;
+  const names = Object.keys(shapes[0].attributes).filter((k) => shapes.some((g) => g.attributes[k] && kind(g.attributes[k]) !== kind(shapes[0].attributes[k])));
+  return shapes.map((g) => {
+    const out = g.clone();
+    for (const k of names) {
+      const a = g.attributes[k];
+      if (!a || (a.array instanceof Float32Array && !a.normalized)) continue;
+      const to = new Float32Array(a.count * a.itemSize);
+      for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) to[i * a.itemSize + c] = a.getComponent(i, c);
+      out.setAttribute(k, new THREE.BufferAttribute(to, a.itemSize));
+    }
+    return out;
+  });
+}
+
 /**
  * The pieces of a thing that are painted with the one paint, made one piece: the same triangles, told to the
  * graphics card in one go instead of one go a piece. (A stove came as forty pieces of one paint, and was forty
@@ -103,11 +129,10 @@ export function dequantize(g: THREE.BufferGeometry): THREE.BufferGeometry {
 export function joinByPaint(parts: MeshPart[]): MeshPart[] {
   const by = new Map<THREE.Material, MeshPart[]>();
   for (const p of parts) by.set(p.material, [...(by.get(p.material) ?? []), p]);
-  const said = (g: THREE.BufferGeometry) => `${!!g.index}|${Object.keys(g.attributes).sort().map((k) => `${k}${g.attributes[k].itemSize}${g.attributes[k].array.constructor.name}${g.attributes[k].normalized}`).join()}|${Object.keys(g.morphAttributes).length}`;
   const made: MeshPart[] = [];
   for (const [material, list] of by) {
-    const alike = list.every((p) => said(p.geometry) === said(list[0].geometry));
-    const one = list.length > 1 && alike ? mergeGeometries(list.map((p) => p.geometry), false) : null;
+    const shapes = sayAlike(list.map((p) => p.geometry)), said = saidOf(shapes[0]);
+    const one = list.length > 1 && shapes.every((g) => saidOf(g) === said) ? mergeGeometries(shapes, false) : null;
     if (one) made.push({ ...list[0], geometry: one, material });
     else made.push(...list);
   }

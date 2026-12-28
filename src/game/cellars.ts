@@ -37,10 +37,11 @@ export class Cellars {
     });
     shade.material.side = THREE.DoubleSide;
     this.meshes = [flex, shade, bulb];
-    // (every cellar's on the map is one thing to draw: only with one of them near, and in the view)
+    // (every cellar's on the map is one thing to draw: only with one of them near, and in the view: a bulb of five
+    // centimetres under the floor of a house is not seen from the street, nor across more than its own room)
     const spots = this.bulbs.map((p) => new THREE.Sphere(p, 0.4));
     for (const mesh of [shade, flex, bulb]) {
-      cullSpots(mesh, spots, NEAR * 2, SHADOW_FRUSTA);
+      cullSpots(mesh, spots, 18, SHADOW_FRUSTA);
       mesh.name = 'cellar-bulbs';
       scene.add(mesh);
     }

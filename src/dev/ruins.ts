@@ -141,9 +141,9 @@ vec3 desertLaid( sampler2D t, float tile, vec3 by ) {
 }`,
       );
   }, 'ruins-desert');
-  for (const tile of terrain.mesh.children as THREE.Mesh[]) {
-    const c = tile.geometry.boundingBox!.getCenter(new THREE.Vector3());
-    if (c.x > PATCH.x0 && c.x < PATCH.x1 && c.z > PATCH.z0 && c.z < PATCH.z1) tile.material = desert;
+  for (const tile of terrain.tiles) {
+    const c = tile.boundingBox!.getCenter(new THREE.Vector3());
+    if (c.x > PATCH.x0 && c.x < PATCH.x1 && c.z > PATCH.z0 && c.z < PATCH.z1) terrain.apart(tile, desert);
   }
 
   // (the game has no hook for it yet: it is told where the eye is from here. `&hold` leaves that to whoever drives

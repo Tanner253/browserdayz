@@ -29,6 +29,10 @@ export class WorldItem {
   private within = true;
   private seen = true;
   private casts = true;
+  /** when a look from the eye last reached it, when it was last in view, and how many looks have been stopped since (LootManager.lookAbout) */
+  sawAt = -9;
+  askedAt = -9;
+  looks = 0;
   /** half the size of what holds all of it, for asking whether it is in sight */
   readonly reach: number;
 

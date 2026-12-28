@@ -6,7 +6,7 @@ import { T, type WallDef } from '../blueprints/types';
 
 const CELL = 0.2;
 
-export interface RoomSpot { id: number; x: number; z: number; area: number; w: number; d: number }
+export interface RoomSpot { id: number; x: number; z: number; area: number; w: number; d: number; /** its corner of least x and z */ x0: number; z0: number }
 
 export class Rooms {
   private nx: number;
@@ -43,7 +43,7 @@ export class Rooms {
           if (a >= 0 && b >= 0 && a < nx && b < nz && id[k] === -2) (id[k] = n), stack.push(k);
         }
       }
-      this.list.push({ id: n, x: -hw + (sx / area + 0.5) * CELL, z: -hd + (sz / area + 0.5) * CELL, area: area * CELL * CELL, w: (x1 - x0 + 1) * CELL, d: (z1 - z0 + 1) * CELL });
+      this.list.push({ id: n, x: -hw + (sx / area + 0.5) * CELL, z: -hd + (sz / area + 0.5) * CELL, area: area * CELL * CELL, w: (x1 - x0 + 1) * CELL, d: (z1 - z0 + 1) * CELL, x0: -hw + x0 * CELL, z0: -hd + z0 * CELL });
     }
   }
   private col(x: number) {

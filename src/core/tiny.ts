@@ -15,8 +15,11 @@ const LEAST = 1, LEAST_SHADOW = 2;
 const view = { on: false, eye: new THREE.Vector3(), k: 0 };
 const c = new THREE.Vector3();
 
-/** @param shadow whether a frustum is one of the sun's shadow maps */
-export function installTiny(scene: THREE.Scene, renderer: THREE.WebGLRenderer, shadow: (f: THREE.Frustum) => boolean) {
+/**
+ * @param shadow whether a frustum is one of the sun's shadow maps
+ * @param casts whether a thing's shadow in that map can be seen (castsInto)
+ */
+export function installTiny(scene: THREE.Scene, renderer: THREE.WebGLRenderer, shadow: (f: THREE.Frustum) => boolean, casts: (f: THREE.Frustum, at: THREE.Vector3, r: number) => boolean) {
   const size = new THREE.Vector2();
   const render = renderer.render.bind(renderer);
   renderer.render = (s: THREE.Object3D, cam: THREE.Camera) => {
@@ -50,8 +53,9 @@ export function installTiny(scene: THREE.Scene, renderer: THREE.WebGLRenderer, s
           const e = this.matrixWorld.elements;
           c.copy(s.center).applyMatrix4(this.matrixWorld);
           const r = s.radius * Math.sqrt(Math.max(e[0] * e[0] + e[1] * e[1] + e[2] * e[2], e[4] * e[4] + e[5] * e[5] + e[6] * e[6], e[8] * e[8] + e[9] * e[9] + e[10] * e[10]));
-          const d = c.distanceTo(view.eye);
-          if (d > r && (r * view.k) / d < (shadow(frustum) && !(import.meta.env.DEV && (globalThis as { __shadowSpeck?: boolean }).__shadowSpeck) ? LEAST_SHADOW : LEAST)) return false;
+          const d = c.distanceTo(view.eye), dark = shadow(frustum);
+          if (d > r && (r * view.k) / d < (dark && !(import.meta.env.DEV && (globalThis as { __shadowSpeck?: boolean }).__shadowSpeck) ? LEAST_SHADOW : LEAST)) return false;
+          if (dark && !casts(frustum, c, r)) return false;
         }
       }
       return was.call(this, frustum);
@@ -71,5 +75,32 @@ export function restWhileHidden(o: THREE.Object3D) {
     if (!this.visible && !force) return void (owed = true);
     real.call(this, force || owed);
     owed = false;
+  };
+}
+
+/**
+ * The same for whatever hangs from the scene itself and is put away, all of it (2026-12-27): the infected past their
+ * reach, the doors and cars of the next town, the bodies of the menu: a third of all there is, and each part of it was
+ * asked every frame whether it had moved. (And whatever says of itself that it `rests`, seen or not: a car left standing.)
+ */
+export type Resting = THREE.Object3D & { rests?: boolean };
+export function restHidden(scene: THREE.Scene) {
+  type Kept = Resting & { _owed?: boolean };
+  scene.updateMatrixWorld = function (this: THREE.Scene, force?: boolean) {
+    if (this.matrixAutoUpdate) this.updateMatrix();
+    if (this.matrixWorldNeedsUpdate || force) {
+      this.matrixWorld.copy(this.matrix);
+      this.matrixWorldNeedsUpdate = false;
+      force = true;
+    }
+    const kids = this.children as Kept[];
+    for (let i = 0, l = kids.length; i < l; i++) {
+      const c = kids[i];
+      if (!c.visible && !force) c._owed = true;
+      else if (force || c._owed || c.rests !== true) {
+        c.updateMatrixWorld(force || c._owed);
+        c._owed = false;
+      }
+    }
   };
 }

@@ -157,6 +157,7 @@ export class Blasts {
     this.mesh.frustumCulled = false;
     // (after a fire's flames, which are 4, and the old puffs, which are 5: a blast is over whatever was burning there)
     this.mesh.renderOrder = 6;
+    this.mesh.name = 'blast';
     scene.add(this.mesh);
 
     // ---- the thrown ground: made here with nothing in it, so that its shader is written with the world's; its shape and its table come later
@@ -197,6 +198,7 @@ export class Blasts {
     this.thrown = new THREE.Mesh(tgeo, tmat);
     this.thrown.frustumCulled = false;
     this.thrown.receiveShadow = true;
+    this.thrown.name = 'blast: thrown ground';
     scene.add(this.thrown);
 
     // ---- the ground left burnt: patches out of the same sheet, each laid on its own ground, coming in over a moment
@@ -221,6 +223,7 @@ export class Blasts {
     this.burnt.frustumCulled = false;
     this.burnt.receiveShadow = true;
     this.burnt.renderOrder = 3;
+    this.burnt.name = 'blast: burnt ground';
     scene.add(this.burnt);
 
     // The sheet is small and is sent for now; the thrown ground (2.8 MB) and its paints once the game is running.

@@ -2,7 +2,7 @@
 // (One part of loot.ts, cut out of it whole on 2026-12-27 so that it can be read and worked on alone: nothing in it was changed.)
 
 import * as THREE from 'three';
-import { SHADOW_FRUSTA } from '../../world/atmosphere';
+import { SHADOW_FRUSTA, anyCasts } from '../../world/atmosphere';
 import type { ItemTemplate } from './models';
 import type { WorldItem } from './lying';
 
@@ -57,7 +57,7 @@ export class LootBatches {
     if (cast) {
       // (in the shadow maps and not in the view: three asks this of every pass it draws)
       im.frustumCulled = true;
-      im.intersectsFrustum = (f) => SHADOW_FRUSTA.has(f);
+      im.intersectsFrustum = (f) => SHADOW_FRUSTA.has(f) && anyCasts(f, im.instanceMatrix.array, im.count, 0.7);
     } else im.frustumCulled = false;
     im.name = `loot${cast ? ' shadows' : ''}`;
     this.scene.add(im);
