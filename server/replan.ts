@@ -224,7 +224,8 @@ export class Rocks {
     const rocks = by(this.made, 40) as Rocks['made'], things = this.stands.flatMap((l) => by(l, 23)), walls = by(this.buildings, 60) as BuildingPlot[];
     for (let r = 0.25; r <= 20; r += 0.25) for (let k = 0, n = Math.ceil(r * 12); k < n; k++) {
       const a = (k / n) * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, y = groundAt(px, pz);
-      if (rocks.some((q) => q.at(px, pz, 0.5)) || things.some((q) => Math.hypot(q.x - px, q.z - pz) < 1.2)) continue;
+      // (a boulder laid over on a slope leans out past its outline: 0.5 m left one in sixty against its side)
+      if (rocks.some((q) => q.at(px, pz, 0.8)) || things.some((q) => Math.hypot(q.x - px, q.z - pz) < 1.2)) continue;
       if (walls.some((b) => Math.hypot(b.x - px, b.z - pz) < Math.hypot(...BUILDING_FOOTPRINT[b.type]) / 2 + 1)) continue;
       if ([[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]].some(([dx, dz]) => Math.abs(groundAt(px + dx, pz + dz) - y) > 0.45)) continue;
       return [px, y, pz];

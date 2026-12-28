@@ -359,11 +359,6 @@ export function kalatSite(H: Float32Array, net: Net): Place {
   const y = Math.max(sum / c - LAND.plain, SEA_LEVEL + 0.6 - LAND.flats + LAND.bed);
   return { x: K.x, z: K.z, rot: K.rot, y: Math.round(y * 10) / 10 };
 }
-/** how much of a spot is Kalat's own land (1 within its banks and the flats, easing out into the desert) */
-export function kalatShare(site: Place, x: number, z: number) {
-  const [lx, lz] = ruinLocal(site, x, 0, z), K = PLAN.kalat;
-  return 1 - smoothstep(K.blend[0], K.blend[1], offTop(lx, lz, OUTLINE));
-}
 /**
  * Kalat's land laid on the net: as it really stands, eased out into the desert about it. Gives back how much of each
  * sample of the net is its land (0 to 255), for whatever is asked of it after (paint, what grows), and how much is
