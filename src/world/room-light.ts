@@ -52,9 +52,13 @@ export const ROOM_LIGHT = /* glsl */ `
 		// (into the house's own frame: its foot, its turn)
 		vec3 roomAt = cameraPosition + geometryPosition * mat3( viewMatrix ) - uHouseAt.xyz;
 		roomAt = vec3( roomAt.x * uHouseTurn.x - roomAt.z * uHouseTurn.y, roomAt.y, roomAt.x * uHouseTurn.y + roomAt.z * uHouseTurn.x );
-		if ( abs( roomAt.x ) < uHouseTurn.z && abs( roomAt.z ) < uHouseTurn.w && roomAt.y > -0.3 && roomAt.y < uHouseTop ) {
-			vec3 roomN = geometryNormal * mat3( viewMatrix );
-			roomN = vec3( roomN.x * uHouseTurn.x - roomN.z * uHouseTurn.y, roomN.y, roomN.x * uHouseTurn.y + roomN.z * uHouseTurn.x );
+		vec3 roomN = geometryNormal * mat3( viewMatrix );
+		roomN = vec3( roomN.x * uHouseTurn.x - roomN.z * uHouseTurn.y, roomN.y, roomN.x * uHouseTurn.y + roomN.z * uHouseTurn.x );
+		// (a front door hangs in the outer face of its wall, on the box's very edge: the side of it that looks in is the room's. It
+		// had the whole sky on it until 2026-12-28, and shone white in every dim room)
+		vec2 roomEdge = uHouseTurn.zw + 0.35 * step( 0.5, - roomN.xz * sign( roomAt.xz ) );
+		if ( abs( roomAt.x ) < roomEdge.x && abs( roomAt.z ) < roomEdge.y && roomAt.y > -0.3 && roomAt.y < uHouseTop ) {
+			roomAt.xz = clamp( roomAt.xz, 0.22 - uHouseTurn.zw, uHouseTurn.zw - 0.22 );
 			float roomIn = 0.0, roomAll = 0.0, roomCorner = 1.0;
 			for ( int k = 0; k < ${MOST}; k ++ ) {
 				if ( float( k ) >= uWindows ) break;
@@ -86,8 +90,10 @@ export const ROOM_LIGHT = /* glsl */ `
 			iblIrradiance *= roomSky * roomHue;
 			irradiance *= roomSky * roomHue;
 			#if defined( RE_IndirectSpecular )
-				radiance *= min( roomSky, 1.0 );
-				clearcoatRadiance *= min( roomSky, 1.0 );
+				// (what shines back off a table is the ceiling and the walls, not the blue over the roof)
+				vec3 roomShine = min( roomSky, 1.0 ) * roomHue * mix( vec3( 1.0 ), vec3( 1.1, 1.0, 0.82 ), uHouseAt.w );
+				radiance *= roomShine;
+				clearcoatRadiance *= roomShine;
 			#endif
 		}
 	}
