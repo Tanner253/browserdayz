@@ -7,3 +7,4 @@ The things that stood out: tools of a comic thickness, the guns as they came, th
 - [ ] their sources in `assets-src/incoming/higgsfield/{items,melee}` | not used by anything now | - | local only, never deleted from there
 - [x] the plain-coloured `aks74u` and `db12`, and the code that darkened them as they loaded (`ink` in rig.ts, the db12's recolouring in weapons.ts) | painted at the source: `scripts/gun-paint.mjs` | this branch | the code is gone
 - [ ] `assets-src/incoming/guns/{aks74u,db12}.glb`, `*_paint.png` and `_meta.json` in its root (50 MB) | a first try of the paint; the ones used are in `incoming/guns/<id>/` | - | local only
+- [x] the `recycler` model (a drum on legs nobody could name), and the made-up noise of `audio.machine` | replaced by `scrap_shredder` with `scrap_shredder_shaft` (`scripts/shredder.mjs`, drawn by `src/game/shredder.ts`), and by recordings (`shredder`, `shred`) | this branch | files, manifest, credits, the start's list

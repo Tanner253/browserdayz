@@ -1675,6 +1675,9 @@ export class Game {
     this.recyclers = new RecyclerView(
       {
         scene: r.scene,
+        effects: this.effects,
+        ground: (x, z) => heightAt(world.surface, x, z),
+        register: (m) => void atmo.register(m),
         input: this.input,
         online: () => this.online,
         send: (m) => this.net?.send(m),

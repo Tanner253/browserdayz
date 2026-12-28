@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-28T05:46:00.584Z",
+ "generated": "2026-12-28T06:29:45.963Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -13675,29 +13675,6 @@
    "hiBytes": 838764,
    "hiCard": 64
   },
-  "recycler": {
-   "url": "assets/models/recycler.glb",
-   "tags": [
-    "prop"
-   ],
-   "bytes": 360120,
-   "srcTris": 10900,
-   "tris": 10900,
-   "min": [
-    -1,
-    0,
-    -0.7951
-   ],
-   "max": [
-    1,
-    1.7395,
-    0.7951
-   ],
-   "lods": [],
-   "hi": "assets/models/hi/recycler.glb",
-   "hiBytes": 1059240,
-   "hiCard": 64
-  },
   "c4": {
    "url": "assets/models/c4.glb",
    "tags": [
@@ -15382,6 +15359,57 @@
      "of": "881948:1798436760569"
     }
    ]
+  },
+  "scrap_shredder": {
+   "url": "assets/models/scrap_shredder.glb",
+   "tags": [
+    "prop",
+    "yard"
+   ],
+   "bytes": 1099040,
+   "srcTris": 60007,
+   "tris": 60007,
+   "min": [
+    -1.0501,
+    0,
+    -0.712
+   ],
+   "max": [
+    1.0501,
+    1.3447,
+    0.712
+   ],
+   "lods": [
+    {
+     "url": "assets/models/scrap_shredder_lod1.glb",
+     "tris": 13228,
+     "far": 2,
+     "of": "1099040:1798439389640"
+    }
+   ],
+   "hi": "assets/models/hi/scrap_shredder.glb",
+   "hiBytes": 2435792,
+   "hiCard": 64
+  },
+  "scrap_shredder_shaft": {
+   "url": "assets/models/scrap_shredder_shaft.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 344200,
+   "srcTris": 7592,
+   "tris": 7592,
+   "min": [
+    -0.1651,
+    0,
+    -0.3978
+   ],
+   "max": [
+    0.1651,
+    0.3322,
+    0.3978
+   ],
+   "lods": []
   }
  }
 }

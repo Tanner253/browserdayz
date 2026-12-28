@@ -1249,8 +1249,8 @@ export const LOCAL_MODELS = {
     credit: { name: 'Junk heap', author: 'ZONA (Higgsfield, Tripo text-to-3D)', url: 'https://higgsfield.ai', line: '"Junk heap" made for ZONA with Higgsfield (Tripo text-to-3D), 2026-10-25, on the ownerâ€™s account: commercial use under Higgsfieldâ€™s terms' },
   },
   // Progression v3's things (crafting, 2026-10-25), made in Higgsfield on the owner's account (Tripo text-to-3D) and sized
-  // at intake (progress/tools/intake.mjs): the metal fragments, the spring, the pipe, the rifle body, the research table,
-  // and the recycler (the pistol body is the Colt's own frame: src/sim/items/craft.ts; the stall made again below). What is carried at 1024, what stands at 2048 (the navigator: "textures 2048, 1024 for hand items").
+  // at intake (progress/tools/intake.mjs): the metal fragments, the spring, the pipe, the rifle body, the research table
+  // (the pistol body is the Colt's own frame: src/sim/items/craft.ts; the stall made again below). What is carried at 1024, what stands at 2048 (the navigator: "textures 2048, 1024 for hand items").
   ...Object.fromEntries(
     [
       ['metal_frags', 'Metal fragments', '22 cm across', 1024, ['loot']],
@@ -1258,13 +1258,26 @@ export const LOCAL_MODELS = {
       ['spring_coil', 'Spring', '12 cm long', 1024, ['loot']],
       ['gun_body_rifle', 'Rifle body', '45 cm long', 1024, ['loot']],
       ['research_table', 'Research table', '1.2 m long', 2048, ['prop']],
-      ['recycler', 'Recycler', '2 m wide', 2048, ['prop']],
     ].map(([id, name, size, tex, tags]) => [id, {
       dir: '../incoming/higgsfield', file: `${id}_sized.glb`, scale: 1, tex, tags,
       changes: `Stood on the ground about its own middle, ${size} as made; textures re-encoded as WebP at ${tex}; geometry compressed.`,
       credit: { name, author: 'ZONA (Higgsfield, Tripo text-to-3D)', url: 'https://higgsfield.ai', line: `"${name}" made for ZONA with Higgsfield (Tripo text-to-3D), 2026-10-25, on the ownerâ€™s account: commercial use under Higgsfieldâ€™s terms` },
     }]),
   ),
+  // The recycler (2026-12-27, the owner: "our trader outpost and recyclers need to be higher quality as well or redone"): a
+  // twin-shaft scrap shredder on skids with a small diesel, made in Higgsfield from four matching pictures of it
+  // (Hunyuan3D), painted again from the first of them (Meshy), its hopper opened by scripts/shredder.mjs; and the cutter
+  // shaft (Tripo), of which the game lays two in it and turns them (src/game/craft-recyclers.ts).
+  scrap_shredder: {
+    dir: '../incoming/higgsfield/shredder', file: 'machine.glb', scale: 1, tex: 2048, tags: ['prop', 'yard'],
+    changes: 'Turned so its chute faces +x, 2.1 m long, stood on the ground about its own middle; the plate across its hopper cut out and a box for its shafts put under it; its lamp given a material of its own; textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.',
+    credit: { name: 'Scrap shredder', author: 'ZONA (Higgsfield, Hunyuan3D multi-image-to-3D, Meshy retexture)', url: 'https://higgsfield.ai', line: '"Scrap shredder" made for ZONA with Higgsfield (Hunyuan3D from pictures made for it, painted by Meshy), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms' },
+  },
+  scrap_shredder_shaft: {
+    dir: '../incoming/higgsfield/shredder', file: 'shaft.glb', scale: 1, tex: 1024, tags: ['prop'],
+    changes: 'Sized to the shredder, its ends drawn in to stay within the bearings; textures re-encoded as WebP at 1024 (they came at 4096); geometry compressed.',
+    credit: { name: 'Shredder shaft', author: 'ZONA (Higgsfield, Tripo image-to-3D)', url: 'https://higgsfield.ai', line: '"Shredder shaft" made for ZONA with Higgsfield (Tripo from a picture made for it), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms' },
+  },
   // (the trader camp's stall made again, the owner: "the trader stand looks very low quality": a front, a side and a back
   // picture first, then Meshy's model of all three, on the owner's Higgsfield account; its counter turned to +x, as the
   // camp lays a stall: src/sim/camp.ts FACE_TURN; the black holes Meshy left in its atlas filled from their neighbours by

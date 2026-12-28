@@ -321,7 +321,7 @@ export const frameMethods = {
     this.gather.update(dt);
     this.craft.update(dt);
     this.forges.update(dt);
-    this.recyclers.update(dt, this.player.pos);
+    this.recyclers.update(dt, this.player.pos, this.s.r.camera.position);
     audio.machine(dt, this.recyclers.loudest(this.player.pos));
     this.salvage.update(dt);
     this.wrecks.update(dt);
