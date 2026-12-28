@@ -2,15 +2,17 @@
 // and across it. `node scripts/flash-sheet.mjs ak,ar15,m9 [out dir]` on the small page of src/dev/gunbench.ts. The owner,
 // 2026-12-28: "the muzzle flashes for guns looks like it needs work, missing animations". Not in the built site.
 import * as THREE from 'three';
+import { ITEMS } from '../sim/items';
 import { LOAD } from './held-sheet';
 import type { Bench } from './gunbench';
 
 /** which sixtieths after the shot are drawn */
 const AT = [0, 1, 2, 3, 5, 9];
 
-/** @param what the gun, and what is on it: `ar15+suppressor` @param where a place of the page's, and `night` after a comma */
+/** @param what the gun, and what is on it: `ar15+can`, the suppressor that fits it @param where a place of the page's, and `night` after a comma */
 export async function flashSheet(what: string, W: number, H: number, where = 'sun'): Promise<string> {
-  const [id, ...mods] = what.split('+'), [place, hour] = where.split(','), hushed = mods.includes('suppressor');
+  const [id, ...on] = what.split('+'), [place, hour] = where.split(',');
+  const mods = on.map((m) => (m === 'can' ? Object.keys(ITEMS).find((k) => ITEMS[k].attach?.quiet && ITEMS[k].attach!.fits.includes(id)) ?? m : m)), hushed = mods.some((m) => ITEMS[m]?.attach?.quiet);
   const b = (window as unknown as { B: Bench }).B, w = b.weapons as unknown as Record<string, any>;
   const c = document.createElement('canvas'), g = c.getContext('2d')!;
   c.width = W * AT.length;
