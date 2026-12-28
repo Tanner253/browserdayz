@@ -252,13 +252,20 @@ export class Terrain {
     this.macroTex = macroTexture();
 
     const t = assets.manifest.textures;
-    const tint = [new THREE.Vector3(0.78, 0.96, 0.62), new THREE.Vector3(0.9, 0.92, 0.85), new THREE.Vector3(0.95, 0.97, 0.93), new THREE.Vector3(0.86, 0.84, 0.8)];
     let uniforms: Record<string, THREE.IUniform>;
     /** what the paint is told when the kinds of ground are known, and the pictures it waits for */
     let told = (_: GroundWork) => {}, pictures: Promise<unknown>;
     if (OLD_PAINT) {
-      const albedo = { value: null as THREE.Texture | null }, normals = { value: null as THREE.Texture | null }, arm = { value: null as THREE.Texture | null };
+      const albedo = { value: null as THREE.Texture | null }, normals = { value: null as THREE.Texture | null }, arm = { value: null as THREE.Texture | null }, colour = { value: null as THREE.Texture | null };
       pictures = Promise.all([
+        assets.image('assets/ground/colour.webp').then((img) => {
+          const x = (colour.value = new THREE.Texture(img));
+          x.colorSpace = THREE.SRGBColorSpace;
+          x.flipY = x.generateMipmaps = false;
+          x.minFilter = THREE.LinearFilter;
+          x.needsUpdate = true;
+          x.onUpdate = () => img.close();
+        }),
         buildArray(LAYERS.map((l) => t[l].diff), true).then((x) => (albedo.value = x)),
         buildArray(LAYERS.map((l) => t[l].nor), false).then((x) => (normals.value = x)),
         buildArray(LAYERS.map((l) => t[l].arm), false).then((x) => (arm.value = x)),
@@ -269,10 +276,10 @@ export class Terrain {
         tArm: arm,
         tSplat: { value: this.splatTex },
         tDesert: { value: desertTex(this.world) },
+        tGroundColour: colour,
         tMacro: { value: this.macroTex },
         uTile: { value: new THREE.Vector4(...TILE.map((v) => 1 / v)) },
         ...worldUniforms(),
-        uTint: { value: tint },
         ...snowUniforms,
       };
     } else {

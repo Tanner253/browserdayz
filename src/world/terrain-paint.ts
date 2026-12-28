@@ -27,12 +27,13 @@ uniform sampler2DArray tNormal;
 uniform sampler2DArray tArm;
 uniform sampler2D tSplat;
 uniform sampler2D tDesert;
+// (the computer's ground colours, a point to every two metres: scripts/ground-colour.mjs)
+uniform sampler2D tGroundColour;
 uniform sampler2D tMacro;
 uniform vec4 uTile;
 // (the world's north-west corner and its size in metres; its samples across and down)
 uniform vec4 uWorld;
 uniform vec2 uWorldRes;
-uniform vec3 uTint[4];
 varying vec3 vTerrainPos;
 varying vec3 vTerrainNormal;
 #define SNOW_FROM ${SNOW.from.toFixed(1)}
@@ -95,7 +96,7 @@ for (int i = 0; i < 4; i++) {
     a = mix(a, mix(a, aF, 0.55), farBlend);
     r = mix(r, mix(r, rF, 0.55), farBlend);
   }
-  a.rgb *= uTint[i];
+  a.rgb /= i == 0 ? vec3(0.319, 0.235, 0.105) : i == 1 ? vec3(0.137, 0.098, 0.036) : i == 2 ? vec3(0.171, 0.122, 0.051) : vec3(0.171, 0.130, 0.079);
   albs[i] = a; nrms[i] = n; arms[i] = r;
   hts[i] = layerW[i] + r.r * 0.55;
   maxH = max(maxH, hts[i]);
@@ -113,9 +114,15 @@ for (int i = 0; i < 4; i++) {
   tNrm += (nrms[i] * 2.0 - 1.0) * k;
   tArmV += arms[i] * k;
 }
+// The colour is the computer's own ground's (its eighteen kinds, baked), and of these four pictures only the grain is kept:
+// each against its own mean, most of its hue left out. Until 2026-12-28 a phone had the four as they are, tinted: neon grass
+// over the green country, and the desert a road's grey stones, the same few to the horizon. On sand little of the stones.
 {
-  float lumD = dot(tAlb.rgb, vec3(0.299, 0.587, 0.114));
-  tAlb.rgb = mix(tAlb.rgb, lumD * mix(vec3(1.45, 1.15, 0.8), vec3(1.7, 0.95, 0.62), steepK), desertK);
+  float sand = desertK * (1.0 - steepK);
+  vec3 grain = mix(vec3(dot(tAlb.rgb, vec3(0.299, 0.587, 0.114))), tAlb.rgb, 0.35);
+  tAlb.rgb = texture2D(tGroundColour, splatUv + jitter * 0.6).rgb * clamp(mix(vec3(1.0), grain, mix(0.92, 0.15, sand)), 0.3, 1.6);
+  tNrm.xy *= 1.0 - 0.72 * sand;
+  tArmV.r = mix(tArmV.r, 1.0, 0.75 * sand);
 }
 // large-scale colour variation (patchy dry grass, damp soil; none of it lush in the desert)
 vec3 dry = vec3(1.06, 1.02, 0.86);

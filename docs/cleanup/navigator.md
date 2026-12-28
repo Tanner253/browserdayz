@@ -27,3 +27,6 @@ Each line becomes dead once its replacement is judged better and merged. The pat
 ## Texture sizes (2026-10-25, the owner: 1024 for bodies, clothes, the infected and held things; 512 for the rest)
 - [x] `DESK_UP` / `DESK_UP_MODELS` (Kamenka's two buildings a size up) in `src/core/assets.ts` and `UP` / `UP_FILES` in `scripts/lean.mjs` | replaced by DESK_CAP 512/256 for every model | removed | grep `DESK_UP\|UP_FILES`
 - [x] computers' 256/128 copies of files no phone draws far (bodies, trees, kits) in `public/assets/lean/256-128/` | swept by `node scripts/lean.mjs` (it now makes 512/256 for computers, 256/128 only for a phone's far things) | removed | `npx tsx test/lean.test.ts`
+
+## The phone's ground (2026-12-28)
+- [x] the four tints and the desert's tint of the old paint (`uTint` in `src/world/terrain-paint.ts`) | replaced by the computer's ground colours baked: `public/assets/ground/colour.webp`, `node scripts/ground-colour.mjs` (again after the ground's kinds, their tints or the map change) | removed | -
