@@ -158,7 +158,12 @@ if (leafKind > 0.5) {
   diffuseColor.rgb = col;
 }`)
     .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
-if (leafRough >= 0.0) { roughnessFactor = leafRough; metalnessFactor = leafMetal; }`)
+if (leafRough >= 0.0) {
+  roughnessFactor = leafRough; metalnessFactor = leafMetal;
+  #ifdef USE_ROUGHNESSMAP
+    texelRoughness.r = 1.0; // (no joints between boards for the weather to darken)
+  #endif
+}`)
     // (after the walls' weather, whose own relief is the boards'; and the shade the boards' picture has in its joints left out)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 if (leafKind > 0.5) {
