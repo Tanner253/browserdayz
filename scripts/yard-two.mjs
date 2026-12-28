@@ -6,6 +6,7 @@
 //                  edges, the inside a floor; its pictures twice side by side, the left half's blue paint made red.
 //   the fireplace  twice: cold, and with embers in the cracks of what is burnt (src/game/fires.ts gives those off).
 //   the console, the generating set  of the bunker's rooms, the city's boiler house and the works: two lumps of rust before.
+//   the boiler, the lathe  of Priozerny's boiler house and its machine works (a boiler of plain boxes and rounds before), at their raw proportions.
 // Writes shell.glb, crate.glb, cold.glb, lit.glb, terminal.glb, machine.glb beside the raw files; then scripts/packs.mjs.
 import path from 'node:path';
 import sharp from 'sharp';
@@ -172,5 +173,6 @@ const steel = (dir, size, name) => async () => {
   await unlight(colour, texels(tris).up, [0.7, 0.7, 0.68], 0.66);
   await write(`${dir}/${dir}.glb`, [{ name, tris, mat: 'steel' }], { steel: { colour: await png(colour), normal: await png(normal), orm: await png(orm) } });
 };
-const jobs = { container, crate, campfire, terminal: steel('terminal', [1.5, 1.2, 0.98], 'Console'), machine: steel('machine', [3.6, 2.2, 1.6], 'Generator') };
+const jobs = { container, crate, campfire, terminal: steel('terminal', [1.5, 1.2, 0.98], 'Console'), machine: steel('machine', [3.6, 2.2, 1.6], 'Generator'),
+  boiler: steel('boiler', [2.05,2.71,4.2], 'Boiler'), lathe: steel('lathe', [3,1.55,1.3], 'Lathe') };
 for (const [name, job] of Object.entries(jobs)) if (!process.argv[2] || process.argv[2] === name) await job();
