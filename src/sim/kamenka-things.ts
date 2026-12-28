@@ -81,10 +81,10 @@ export function kamThings(): KamThing[] {
   const RISE = { up: 0.15 };
   by('kam_long', 0.6, 4.75, 'street_bench', 0, RISE); by('kam_teacher', -2.4, 4.6, 'street_bench', 0, RISE);
   by('kam_grocer', 4.4, 5.2, 'cardboard_box_01', 0.4, RISE); by('kam_canteen', -5.4, 5.4, 'metal_trash_can', 0, RISE); by('kam_corner', 0.2, 5, 'cardboard_box_01', 0.9, RISE);
-  by('kam_yellow', -0.6, 4.9, 'trashbag', 0.3, RISE); by('kam_yellow', -1.1, 5, 'trashbag', 1.7, RISE); by('kam_brick', -1.2, 5, 'old_bed_frame', 1.3, RISE);
+  by('kam_yellow', -0.6, 4.9, 'trashbag', 0.3, RISE); by('kam_yellow', -1.1, 5, 'trashbag', 1.7, RISE); by('kam_brick', -1.2, 5.5, 'old_bed_frame', 1.3, RISE);
   by('kam_chemist', 0.6, 5.3, 'utility_box_01', 0, RISE);
   // the gate: whoever held it had sandbags at the foot of it and on its roof
-  for (const [r, a, t] of [[-5.6, 5.1, 0.1], [5.7, 5.2, -0.15], [-5.4, -5, 0]] as const) by('kam_gate', r, a, 'sandbag_wall', t);
+  for (const [r, a, t] of [[-4.9, 5.2, Math.PI / 2 - 0.1], [5.7, 5.2, -0.15], [-4.6, -4.7, 0]] as const) by('kam_gate', r, a, 'sandbag_wall', t);
   { const y = 7.38; by('kam_gate', 5.3, 2.2, 'sandbag_wall', 0, { y }); by('kam_gate', 1.2, -2.3, 'sandbag_wall', 0, { y }); by('kam_gate', 1.6, 1.4, 'painted_wooden_chair_01', 2.4, { y }); by('kam_gate', 0.4, 0.8, 'fire_drum', 0, { y }); }
   // the police's forecourt
   by('kam_police', 4.4, 6.6, 'concrete_road_barrier', 0.1, { up: 0.02 }); by('kam_police', -4.6, 6.4, 'sandbag_wall', 0); by('kam_police', 2.5, 6.6, 'concrete_road_barrier', -0.15);
@@ -94,14 +94,14 @@ export function kamThings(): KamThing[] {
   // ---- the yards behind the west row, up to the feet of the upper street's houses
   put('firewood_stack', -20.05, 15.6, 0); by('kam_grocer', 3.2, -5.2, 'metal_trash_can', 0); by('kam_arch', -4.6, -5, 'barrel_03', 0); by('kam_arch', -4.0, -5.1, 'barrel_03', 1);
   put('junk_heap', -17.2, -13, 0.4); put('painted_wooden_table', -18.6, 9.4, 0.1); put('painted_wooden_stool', -19.4, 10.6, 0); junk(-16.4, 29.3, 4); put('wooden_ladder', -20.3, 27, Q);
-  by('kam_tailor', -1.4, -5.3, 'firewood_stack', Q); by('kam_lodging', -2.7, -5.9, 'covered_car', Q + 0.1); by('kam_baker', 1.4, -5.3, 'firewood_stack', Q); by('kam_baker', -3.4, -5, 'metal_trash_can', 0);
+  by('kam_tailor', -1.4, -5.3, 'firewood_stack', Q); by('kam_brick', -2.4, -10, 'covered_car', 0.12); by('kam_baker', 1.4, -5.3, 'firewood_stack', Q); by('kam_baker', -3.4, -5, 'metal_trash_can', 0);
   by('kam_teacher', 5.45, -0.9, 'firewood_stack', 0); by('kam_burnt', 2, -5.6, 'junk_heap', 1.2); by('kam_teacher', -3.6, -5.6, 'Television_01', 2);
   // ---- behind the east one, to the hospital's fence
-  by('kam_smith', 0.4, -5.6, 'timber_stack', Q); by('kam_brick', 1.2, -5.2, 'firewood_stack', Q); by('kam_chemist', 3, -6.4, 'covered_car', 0.1); by('kam_chemist', -3.6, -5.2, 'metal_trash_can', 0); by('kam_corner', 1, -5.4, 'junk_heap', Q);
+  by('kam_smith', 0.4, -6.3, 'timber_stack', Q); by('kam_brick', 1.2, -5.2, 'firewood_stack', Q); by('kam_chemist', 0.3, -7.3, 'covered_car', Q + 0.06); by('kam_chemist', -3.6, -5.2, 'metal_trash_can', 0); by('kam_corner', 0.2, -6, 'junk_heap', Q);
   by('kam_photo', -3.4, -5.2, 'firewood_stack', Q); by('kam_canteen', 2.6, -5.5, 'metal_trash_can', 0); by('kam_canteen', 0.3, -5.6, 'metal_trash_can', 0.06); by('kam_canteen', -4.2, -7.4, 'covered_car', 1.2); by('kam_police', 3, -5.9, 'steel_locker', PI); by('kam_long', 0.8, -5, 'firewood_stack', Q);
   fence('fence_grey', [19.2, -30.2], [26.2, -30.6], [2]); fence('fence_white', [19.2, -15.4], [26.2, -15.6], [1]); fence('fence_grey', [12.6, 28.6], [26, 30.6], [3, 4]); fence('fence_grey', [19.6, -41.8], [27, -42.4], [1]);
   // ---- the hill's houses, and the timber ones in their gardens
-  by('kam_miner', 1.6, -5.2, 'firewood_stack', Q); by('kam_widow', -2.6, -4.9, 'firewood_stack', Q); by('kam_reading', 2.8, -5.3, 'metal_trash_can', 0); by('kam_wedge', -2.8, -4.9, 'barrel_03', 0);
+  by('kam_miner', 1.6, -5.2, 'firewood_stack', Q); by('kam_widow', -2.6, -4.9, 'firewood_stack', Q); by('kam_reading', 2.8, -5.3, 'metal_trash_can', 0); by('kam_wedge', 3.9, -4.75, 'barrel_03', 0);
   fence('fence_white', [-7.7, -84.6], [-7.3, -74.6], [2]); fence('fence_grey', [-7.7, -84.6], [-20, -86], [3]); fence('fence_white', [8.3, -84.6], [8.7, -73.4], [3]); fence('fence_grey', [8.3, -84.6], [21, -85.2], [4]);
   fence('fence_white', [9.2, 69.4], [8.2, 80.4], [2]); fence('fence_grey', [8.2, 80.4], [20, 82.2], [4]);
   fence('fence_grey', [27, -63.4], [40, -61.6], [2]); fence('fence_grey', [40, -61.6], [38.6, -49.6]); fence('fence_white', [38.6, -49.6], [26.6, -51.4], [3]); fence('fence_grey', [25.4, 52.4], [25, 64.6], [1]); fence('fence_white', [25, 64.6], [38, 66.6], [3]); fence('fence_grey', [38, 66.6], [39, 54]);

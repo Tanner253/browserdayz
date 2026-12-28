@@ -242,7 +242,7 @@ export function schoolPlan(): Blueprint {
       // (a class: the teacher's desk by the board, the pupils' in rows; shelves at the back)
       f.top('metal_office_desk', x0 + 1.3, end ? 2.4 : 1.4, Q, 0.81, roll(seed, 1) < 0.6 ? 1 : 0).put('SchoolChair_01', x0 + 0.55, end ? 2.4 : 1.4, Q);
       fits.push(box('boards_green', x0 + 0.004, x0 + 0.03, 0.9, 2.1, end ? 0.9 : -0.2, end ? 4.1 : 3.0, { soft: true }));
-      for (let i = 0; i < 3; i++) for (let j = 0; j < (end ? 2 : 3); j++) if (roll(seed, 10 + i * 3 + j) < 0.8) { const dx = x0 + 3.2 + i * 1.75, dz = zc + 1.7 + j * 2.15, a = i < 2 && roll(seed, 30 + i * 3 + j) < 0.2 ? 0.5 : 0; f.put('painted_wooden_table', dx, dz, Q + a).put('SchoolChair_01', dx + 0.95, dz - 0.4, -Q + a).put('SchoolChair_01', dx + 0.95 + a, dz + 0.45, -Q - a); }
+      for (let i = 0; i < 3; i++) for (let j = 0; j < (end ? 2 : 3); j++) if (roll(seed, 10 + i * 3 + j) < 0.8) { const dx = x0 + 3.2 + i * 1.75, dz = zc + 1.7 + j * 2.15, a = i < 2 && roll(seed, 30 + i * 3 + j) < 0.2 ? 0.5 : 0; f.furniture.push({ id: 'painted_wooden_table', x: dx, z: dz, rot: Q + a, scale: 0.86 }); f.put('SchoolChair_01', dx + 0.95, dz - 0.4, -Q + a).put('SchoolChair_01', dx + 0.95 + a, dz + 0.45, -Q - a); }
       if (roll(seed, 2) < 0.7) f.floor([m, zc + 0.6]);
       f.case('wooden_bookshelf_worn', x1 - 0.35, 3.2, -Q, roll(seed, 3) < 0.6 ? [0.67] : []);
     }

@@ -49,6 +49,7 @@ function fence(st: Stock, H: Height, f: Fence) {
       l.slab(frame(x, H(x, z), z, rot, lean, d > 0.96 ? 0.24 : (d - 0.5) * 0.03), -half, half, -0.12, h, -0.012, 0.012, '-x+x-y');
     }
   }
+  if (f.post) { const e = pts[pts.length - 1], q = pts[pts.length - 2], tall = f.kind === 'boards' ? 1.75 : 1.05; st.at('planks', e.x, e.z).slab(frame(e.x, H(e.x, e.z), e.z, Math.atan2(-(e.z - q.z), e.x - q.x)), -0.05, 0.05, -0.35, tall + 0.04, -0.14, -0.04, '-y'); }
   // the gate's leaf, left standing open on its post
   for (const [s, w] of f.gates ?? []) if (f.kind !== 'cast' && s < whole) {
     const i = Math.max(0, pts.findIndex((e) => e.s > s - w / 2) - 1), e = pts[i], g = pts[i + 1] ?? e, t = (s - w / 2 - e.s) / (g.s - e.s || 1), p = { x: e.x + (g.x - e.x) * t, z: e.z + (g.z - e.z) * t, nx: e.nx, nz: e.nz }, rot = Math.atan2(-(g.z - e.z), g.x - e.x) + 1.1 + die(p.x, p.z) * 0.9, y = H(p.x, p.z), m = frame(p.x, y, p.z, rot), l = st.at(PAINT[f.kind], p.x, p.z), tall = f.kind === 'boards' ? 1.7 : 1.05;

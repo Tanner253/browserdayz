@@ -3,7 +3,7 @@
 // west.ts, a line each.
 
 import { type Simplex, clamp, smoothstep } from '../../core/noise';
-import { PAVED, cityPlots } from '../../sim/priozerny';
+import { PAVED, RETAIN, cityPlots } from '../../sim/priozerny';
 import { LAKE, LEVELS, PRIOZERNY, STEPS, STREETS, STREET_LINES, cityGround, off, streetAt } from '../../sim/priozerny-ground';
 import { BUILDING_FOOTPRINT } from './layout';
 import { CELL } from './places';
@@ -18,13 +18,47 @@ function each(net: Net, f: (i: number, x: number, z: number) => void) {
     for (let ix = Math.max(0, Math.floor((X - hx - m - net.x0) / CELL)); ix <= Math.min(net.nx - 1, Math.ceil((X + hx + m - net.x0) / CELL)); ix++) f(iz * net.nx + ix, net.x0 + ix * CELL, net.z0 + iz * CELL);
 }
 
+/** the hill east of the towers, over the lower town: where from, where to */
+const HILL = { x: [-1062, -984], z: [-345, -226] } as const;
+/**
+ * That hill made one slope: two steps of the valley's side, two metres high and as straight as a kerb, ran down it from
+ * end to end (the owner's note, 2026-12-28: "this looks weird terrain"). Each spot is brought toward its neighbours', but
+ * for those a cliff's height off, so the crag over the lower town keeps its edge.
+ */
+function easeHill(H: Float32Array, net: Net) {
+  const i0 = Math.ceil((HILL.x[0] - net.x0) / CELL), i1 = Math.floor((HILL.x[1] - net.x0) / CELL), k0 = Math.ceil((HILL.z[0] - net.z0) / CELL), k1 = Math.floor((HILL.z[1] - net.z0) / CELL), w = i1 - i0 + 1, d = k1 - k0 + 1;
+  if (i0 < 1 || k0 < 1 || i1 > net.nx - 2 || k1 > net.nz - 2) return;
+  let from = new Float32Array(w * d), to = new Float32Array(w * d);
+  for (let k = 0; k < d; k++) for (let i = 0; i < w; i++) from[k * w + i] = H[(k0 + k) * net.nx + i0 + i];
+  for (let pass = 0; pass < 60; pass++) {
+    for (let k = 0; k < d; k++) for (let i = 0; i < w; i++) {
+      const me = from[k * w + i], edge = Math.min(i, k, w - 1 - i, d - 1 - k) * CELL;
+      let sum = 0, n = 0;
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (i + a < 0 || i + a >= w || k + b < 0 || k + b >= d) continue;
+        const it = from[(k + b) * w + i + a];
+        if (Math.abs(it - me) < 3.5) (sum += it), n++;
+      }
+      to[k * w + i] = n ? me + (sum / n - me) * 0.7 * smoothstep(0, 12, edge) : me;
+    }
+    [from, to] = [to, from];
+  }
+  for (let k = 0; k < d; k++) for (let i = 0; i < w; i++) H[(k0 + k) * net.nx + i0 + i] = from[k * w + i];
+}
+
 /** the land shaped under it: but where the main road's bed is (`gap`: how far each sample is outside a road's edge) the road's, eased into the city's over five metres; nor in the lake */
 export function shapeCity(H: Float32Array, net: Net, gap: Float32Array, lake: [number, number][]) {
   const plots = cityPlots(BUILDING_FOOTPRINT);
+  easeHill(H, net);
   each(net, (i, x, z) => {
     const g = gap[i];
     if (g < 1 || off(lake, x, z) <= 0) return;
-    H[i] += (cityGround(x, z, H[i], plots) - H[i]) * smoothstep(1, 6, g);
+    let y = cityGround(x, z, H[i], plots);
+    // (between a street and a wall that holds its bank the ground is no higher than the street: a mound of the old hill
+    // came up through the walk there, the owner's note, 2026-12-28)
+    const s = y > 0 ? streetAt(x, z, 8) : null;
+    if (s && y > s.y + 0.03 && RETAIN.some((r) => off([...r.line, ...r.line.slice(1, -1).reverse()], x, z) < r.walk + 1)) y = s.y + 0.03;
+    H[i] += (y - H[i]) * smoothstep(1, 6, g);
   });
 }
 

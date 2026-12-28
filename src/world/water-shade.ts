@@ -258,13 +258,25 @@ export const WATER_PARS = /* glsl */ `
   // The far bank in it: the mirrored ray walked through the world as drawn, in longer and longer steps, until it goes
   // behind something; then back and forth to where it did. What it met, and how sure (0: nothing, or off the screen).
   // (drawn: how far up and down the picture it is smeared, as a far bank is in water that is not quite still)
+  // (a ray that leaves the picture: the bank stands on past its edge. With none of it found there the sky was mirrored
+  // instead, and a swimmer looking down with the bank's top just out of sight had its mirrored picture come and go with
+  // every nod: the owner's note, 2026-12-28. So what stands at the edge is carried on past it, less and less, as far as
+  // the ray is outside when it is as deep as that.)
+  vec4 beyond( vec3 from, vec3 way, vec2 edge ) {
+    float d = behindAt( edge );
+    vec4 a = uViewProj * vec4( from, 1.0 ), b = uViewProj * vec4( way, 0.0 );
+    if ( d > uScreen.w * 0.6 || b.w < 1e-4 || d < a.w ) return vec4( 0.0 );
+    vec2 off = max( abs( ( a + b * ( ( d - a.w ) / b.w ) ).xy / d ) - 1.0, 0.0 );
+    vec3 met = ( textureLod( uScene, edge, 0.0 ).rgb + textureLod( uScene, edge - vec2( 0.0, 0.05 ), 0.0 ).rgb ) * 0.5;
+    return vec4( min( met, vec3( 12.0 ) ), 1.0 - smoothstep( 0.0, 0.9, max( off.x, off.y ) ) );
+  }
   vec4 mirrored( vec3 from, vec3 way, float dist, float drawn ) {
     float t = 0.25 + dist * 0.012, before = 0.0, grow = 1.42;
     for ( int i = 0; i < 17; i ++ ) {
       vec4 c = uViewProj * vec4( from + way * t, 1.0 );
       if ( c.w <= 0.0 ) return vec4( 0.0 );
       vec2 uv = c.xy / c.w * 0.5 + 0.5;
-      if ( uv.x < 0.0 || uv.x > 1.0 || uv.y > 1.0 || uv.y < 0.0 ) return vec4( 0.0 );
+      if ( uv.x < 0.0 || uv.x > 1.0 || uv.y > 1.0 || uv.y < 0.0 ) return uv.y < 0.0 ? vec4( 0.0 ) : beyond( from, way, clamp( uv, vec2( 0.004 ), vec2( 0.996 ) ) );
       float deep = c.w - behindAt( uv );
       if ( deep > 0.0 && deep < ( t - before ) * 1.6 + 0.35 ) {
         float a = before, b = t;
@@ -274,10 +286,9 @@ export const WATER_PARS = /* glsl */ `
           uv = c.xy / c.w * 0.5 + 0.5;
           if ( c.w - behindAt( uv ) > 0.0 ) b = m; else a = m;
         }
-        vec2 e = smoothstep( vec2( 0.0 ), vec2( 0.09, 0.05 ), uv ) * smoothstep( vec2( 0.0 ), vec2( 0.09, 0.1 ), 1.0 - uv );
         vec2 up = vec2( 0.0, drawn );
         vec3 met = ( textureLod( uScene, uv + up, 0.0 ).rgb + textureLod( uScene, uv - up, 0.0 ).rgb ) * 0.5;
-        return vec4( min( met, vec3( 12.0 ) ), e.x * e.y );
+        return vec4( min( met, vec3( 12.0 ) ), smoothstep( 0.0, 0.05, uv.y ) );
       }
       before = t;
       t *= grow;

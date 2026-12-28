@@ -25,11 +25,11 @@ if (desert > 0.0 && uSand.y > 0.01 && gN.y > 0.6) {
   float along = 1.0 - abs(sandTo.y) / max(sandFar, 0.01);
   float seen = mix(0.3, 1.0, along * along) * smoothstep(0.8, 4.0, sandFar) * (1.0 - 0.6 * smoothstep(120.0, 420.0, sandFar));
   float gusts = texture2D(tMacro, vec2((windUV.x - uSand.x) * 0.004, windUV.y * 0.006)).b;
-  float wander = 1.6 * (macro2.r - 0.5);
+  float wander = 0.8 * (macro2.r - 0.5);
   float snake = texture2D(tMacro, vec2((windUV.x - uSand.x) * 0.018, windUV.y * 0.115 + wander * 0.16)).r * 0.6
               + texture2D(tMacro, vec2((windUV.x - uSand.x * 1.5) * 0.046, windUV.y * 0.31 + wander * 0.3)).g * 0.4;
-  float blown = desert * uSand.y * seen * smoothstep(0.44, 0.62, snake) * (0.35 + 0.65 * smoothstep(0.36, 0.6, gusts)) * smoothstep(0.6, 0.8, gN.y);
-  tAlb.rgb = mix(tAlb.rgb, vec3(0.72, 0.6, 0.45), 0.85 * blown);
+  float blown = desert * uSand.y * seen * smoothstep(0.42, 0.76, snake) * (0.35 + 0.65 * smoothstep(0.36, 0.6, gusts)) * smoothstep(0.78, 0.95, gN.y);
+  tAlb.rgb = mix(tAlb.rgb, vec3(0.72, 0.6, 0.45), 0.55 * blown);
   gLean *= 1.0 - 0.75 * blown;
 }
 `;

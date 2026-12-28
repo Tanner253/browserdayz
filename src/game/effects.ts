@@ -290,7 +290,9 @@ export class Effects {
           .replace('#include <common>', '#include <common>\nvarying float vBloodLeft;\nvarying float vBloodDry;')
           // (wet, it shines; in a minute or so it is brown and dull)
           .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= vBloodLeft;\ndiffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.55, 0.95, 0.85 ), vBloodDry );')
-          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( roughnessFactor, 0.82, vBloodDry );');
+          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( roughnessFactor, 0.82, vBloodDry );')
+          // (low down and far off it mirrored so much sky that a pool on sand was pale blue, as water is)
+          .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectSpecular *= vec3( 0.3, 0.2, 0.18 );');
       }, 'blood');
       const geo = new THREE.PlaneGeometry(1, 1);
       this.bloodCell = new THREE.InstancedBufferAttribute(new Float32Array(MAX_BLOOD * 2), 2);
