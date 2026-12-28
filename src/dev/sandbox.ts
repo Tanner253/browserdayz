@@ -35,6 +35,7 @@
 //   &ui=inventory&kit=heavy, &ui=hud, &touch=1  a screen of the game over it (src/dev/sandbox-inventory.ts)
 //   &bodies=ak.aim.crouch.walk.L,free.jog        the game's own bodies, stood, crouched or lying, holding and going as
 //                                               told, at successive moments with &frames= (src/dev/sandbox-body.ts)
+//   &car=jeep,police,heli&sit=b0,b2.wear-parka   every vehicle with its seats filled, and what goes through it (src/dev/sandbox-car.ts)
 //   &bb=items | fell                            base building's scenes (src/dev/sandbox-build.ts)
 // When the picture is drawn, window.staged is true and window.stageInfo says what was drawn (size, triangles, clips).
 // Headless, in one pass and off the graphics card's queue:
@@ -62,8 +63,10 @@ const { BUILD_CELLS, BUILD_COLS } = bb ? await import('./sandbox-build') : { BUI
 const bodies = list('bodies').length, bodyCols = Math.min(bodies, Math.max(1, +(q.get('cols') ?? 4)));
 const blocks = Math.max(1, Math.floor(+(q.get('frames') ?? 1))), across = Math.min(blocks, Math.max(1, Math.floor(+(q.get('across') ?? 1))));
 const blockRows = Math.ceil(bodies / bodyCols);
-const cells = bb ? BUILD_CELLS[bb] ?? 1 : sim ? 8 : bodies ? blockRows * bodyCols * blocks : strip > 0 ? strip : views.length;
-const cols = bodies ? bodyCols * across : Math.min(cells, bb ? BUILD_COLS[bb] ?? 2 : strip > 0 || sim ? 4 : 2), rows = bodies ? blockRows * Math.ceil(blocks / across) : Math.ceil(cells / cols);
+// (vehicles: a row each, a cell for each camera)
+const cars = list('car').length, carViews = Math.max(1, (list('cviews').length || 4));
+const cells = cars ? cars * carViews : bb ? BUILD_CELLS[bb] ?? 1 : sim ? 8 : bodies ? blockRows * bodyCols * blocks : strip > 0 ? strip : views.length;
+const cols = cars ? carViews : bodies ? bodyCols * across : Math.min(cells, bb ? BUILD_COLS[bb] ?? 2 : strip > 0 || sim ? 4 : 2), rows = bodies ? blockRows * Math.ceil(blocks / across) : Math.ceil(cells / cols);
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 assets.usePacked(renderer);
 renderer.setPixelRatio(1);
@@ -149,6 +152,11 @@ if (bb) {
   };
   const out = window as unknown as { staged: boolean; stageInfo: unknown };
   out.stageInfo = await stageSim(sim, { q, scene, renderer, sun, floor, cw, ch, cols, rows, say, body });
+  out.staged = true;
+} else if (cars) {
+  const { stageCars } = await import('./sandbox-car');
+  const out = window as unknown as { staged: boolean; stageInfo: unknown };
+  out.stageInfo = await stageCars({ q, scene, renderer, sun, cw, ch, cols, rows, say });
   out.staged = true;
 } else if (bodies) {
   const { stageBodies } = await import('./sandbox-body');

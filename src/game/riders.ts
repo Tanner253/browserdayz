@@ -5,17 +5,22 @@
 import * as THREE from 'three';
 import type { Atmosphere } from '../world/atmosphere';
 import type { CorpseInfo } from '../net/protocol';
-import { Avatar } from './avatar';
+import { Avatar, type SeatPose } from './avatar';
 import { lookFor } from './look';
 import { SEATS_OF, SIT_OF, type Garage } from './garage';
 
 const _still = new THREE.Vector3(), _zero = new THREE.Vector3();
+
+/** how far over, and toward the middle: against their doors their heads and arms were out through the glass */
+export const SLUMP = 0.3;
 
 interface Rider {
   avatar: Avatar;
   i: number;
   seat: number;
   ready: boolean;
+  /** their seat, with nothing in their hands: a dead pilot lets go of the stick */
+  how?: SeatPose;
 }
 
 export class Riders {
@@ -31,8 +36,8 @@ export class Riders {
     // (taken down while it was being made)
     if (this.all.get(c.uid) !== r) return r.avatar.dispose();
     this.scene.add(r.avatar.root);
-    // slumped against their door: the pilot's is on the left
-    r.avatar.setLean(r.seat === 0 ? -1 : 1);
+    // slumped inward, the pilot to the right
+    r.avatar.setLean(r.seat === 0 ? SLUMP : -SLUMP);
     r.ready = true;
   }
 
@@ -57,7 +62,9 @@ export class Riders {
       if (!j) continue;
       const s = SEATS_OF[j.kind]?.[r.seat];
       if (!s) continue;
-      r.avatar.setSeat(true, SIT_OF[j.kind]?.[r.seat] ?? null);
+      const how = SIT_OF[j.kind]?.[r.seat];
+      r.how ??= how && { ...how, wheel: undefined, stick: undefined };
+      r.avatar.setSeat(true, r.how ?? null);
       j.point(s[0], s[1], s[2], _still.set(0, 0, 0));
       r.avatar.update(dt, _still, _zero, j.yaw, false, false);
       root.quaternion.copy(j.quat);

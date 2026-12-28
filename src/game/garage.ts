@@ -17,7 +17,7 @@ import type { Net } from '../net/client';
 import { roadLift } from '../world/road';
 import { type World, heightAt } from '../world/worldgen';
 import type { Terrain } from '../world/terrain';
-import { type SeatPose, CAR_SIT, type Avatar } from './avatar';
+import type { Avatar } from './avatar';
 import type { Effects } from './effects';
 import type { Player } from './player';
 import type { RemotePlayer } from './remote';
@@ -26,54 +26,13 @@ import { Heli } from './heli';
 import { Horns, NEAR_EARS } from './horns';
 import { HELI, heliSpots, hpOf, seatsOf, heliCrash } from '../sim/heli';
 import { fromHeli, fromModel, skySheen, standIn } from './garage/models';
+import { SEATS_OF, SIT_OF } from './garage/seats';
 
 export { fromHeli } from './garage/models';
 
-/**
- * Where whoever sits in each seat has their feet, in the jeep's own frame (x to its right,
- * y up, z back): the driver on the left, then beside them, then the two behind.
- */
-export const SEAT_AT: [number, number, number][] = [
-  [-0.41, -0.34, 0.06],
-  [0.41, -0.34, 0.06],
-  [-0.41, -0.34, 1.0],
-  [0.41, -0.34, 1.0],
-];
+export { SEAT_AT, SEATS_OF, SIT_OF } from './garage/seats';
 
-/**
- * And in the police car, by its own seats, which were measured in the game by lines cast at the model (2026-10-10,
- * heights over the car's own middle, the road being 0.81 under it): the front cushion is at -0.35 from 0.35 ahead of
- * the middle to 0.05 behind it, its back rising from there; the back cushion is at -0.22 from 0.6 to 1.05 behind,
- * with a third of a metre of floor between it and the seat in front; the floor is at -0.56 and the roof's underside
- * at 0.6. The library's sitting has its hips 0.54 over the body's own origin and 0.32 BEHIND it, and the top of its
- * head 0.83 over its hips. So: in front the hips at -0.3 and at the middle of the car; behind, the hips at -0.2
- * and 0.88 back, and the body slouched under the roof (CAR_SIT in avatar.ts, where each seat's way of sitting is).
- * (Before this the origin was put where the hips should be: the driver sat a third of a metre behind the seat,
- * through its back, and whoever sat behind had their head through the roof.)
- */
-const SEAT_CAR: [number, number, number][] = [
-  [-0.4, -0.84, -0.32],
-  [0.4, -0.84, -0.32],
-  [-0.4, -0.74, 0.56],
-  [0.4, -0.74, 0.56],
-];
-
-/**
- * And in the helicopter (src/game/heli.ts), as the MD-500 is built: the pilot on the left, the co-pilot on the right;
- * feet on its floor half a metre over the skids. (The pilot was on the right, as in a real one; the owner, 2026-10-14:
- * "the fly/get in (copilot) interaction positions seem to be backwards to me".)
- */
-const SEAT_HELI: [number, number, number][] = [
-  [-0.36, -0.28, -0.75],
-  [0.36, -0.28, -0.75],
-];
-
-/** how whoever sits in each seat sits: as the library drew it on a jeep's bench (see CAR_SIT) */
-export const SIT_OF: (SeatPose | null)[][] = [[null, null, null, null], [CAR_SIT.front, CAR_SIT.front, CAR_SIT.back, CAR_SIT.back], [null, null, null, null]];
-
-/** the seats of each kind of car (the `k` of a VehicleInfo), and where its engine is, for the smoke */
-export const SEATS_OF = [SEAT_AT, SEAT_CAR, SEAT_HELI];
-
+/** where the engine of each kind of car is, for the smoke */
 const ENGINE_AT: [number, number, number][] = [[0, 0.5, -1.45], [0, 0.22, -1.9], [0, 1.3, 0.9]];
 
 /** and what each is called, where a player is told what hurt them */

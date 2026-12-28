@@ -44,25 +44,6 @@ export const PRONE = { back: 1.2, backOwn: 1.62, up: 0.1, chest: 0, head: 0.12, 
 /** sat on the ground: how far the hips come down from the chair the sitting was drawn on, and how nearly straight the legs are laid (set by looking) */
 export const SIT = { drop: 0.4, legs: 0.92 };
 
-/**
- * Sat in a low car (the police car). The library's sitting is on a chair, which is a jeep's bench: upright, the
- * shins straight down, the body a little forward. A car's seat is a hand over its floor and its roof is a head
- * over the seat, so each seat says how it is sat in: `legs`, how nearly straight the knees (as for sitting on the
- * ground, and for the same reason); `knees`, how far the thighs are lifted (radians); `back`, how far the body
- * lies back from the waist, against the seat (radians). In front the legs go out under the dashboard to the
- * pedals. Behind there is a third of a metre of floor and a roof lower than a sat body is tall: the knees are up,
- * the feet under them, and the body lies back along the seat, which is laid back as far itself. Set, with the
- * seats (SEAT_CAR in garage.ts), by measuring every point of the body's skin against the car: none under its
- * floor, none through its roof.
- */
-export interface SeatPose {
-  legs: number;
-  knees: number;
-  back: number;
-}
-
-export const CAR_SIT: { front: SeatPose; back: SeatPose } = { front: { legs: 0.85, knees: 0, back: 0.2 }, back: { legs: 0, knees: 0.43, back: 0.87 } };
-
 /** Live-tunable numbers for how the clips are played (the dev harness exposes them as T.pose). */
 export const POSE = {
   /** ground each stepping clip covers when played as drawn, m/s (how fast its planted foot travels back) */

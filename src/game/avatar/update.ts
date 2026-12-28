@@ -375,21 +375,8 @@ export const updateMethods = {
     // Sat on the ground. The library's sitting is on a chair: the legs are laid out straight in front instead of
     // going down to a floor that is not there, and the hips are let down to the ground (below, with the body's place).
     const onGround = this.groundT * (1 - down);
-    // (and in a low car, the same: see CAR_SIT)
-    const how = this.seatHow, inCar = how ? this.seatT * (1 - down) : 0;
-    const legs = Math.max(onGround * SIT.legs, inCar * (how?.legs ?? 0));
+    const legs = onGround * SIT.legs;
     if (legs > 0.001) for (const [knee, straight] of this.knees) knee.quaternion.slerp(straight, legs);
-    if (how && inCar > 0.001) {
-      // (about the body's own line from side to side, wherever it has been turned: forward of it goes up, up goes back)
-      settle(this.root);
-      _right.setFromMatrixColumn(this.root.matrixWorld, 0).normalize();
-      if (how.knees) for (const t of this.thighs) if (t) this.turn(t, _right, how.knees * inCar);
-      if (how.back) {
-        for (const b of this.spine) this.turn(b, _right, (how.back * inCar) / this.spine.length);
-        // (and the head comes up again most of the way: the eyes are on the road, not the roof)
-        for (const b of this.neck) this.turn(b, _right, (-how.back * 0.6 * inCar) / this.neck.length);
-      }
-    }
 
     // (a flinch: the body's, and a little of the legs' standing: all of theirs had the feet run about under it)
     const flinch = jolt > 0.002 ? deeds?.get(MOCAP[this.hitClip]) : null;
@@ -478,6 +465,10 @@ export const updateMethods = {
     // 60 m: a foot that slides is not seen there)
     if (this.weight && this.joints.pelvis) this.weigh(dt, velocity, firstPerson || down > 0.99 || pos.distanceToSquared(Avatar.eye) > 45 * 45 ? 0 : (1 - down) * (1 - lying) * (1 - st) * (1 - this.danceT) * (1 - this.stayT) * (1 - 0.45 * this.crouchT));
     this.stand(dt, pos, velocity, firstPerson, w);
+    // (in a vehicle: on its seat, under its roof, and nothing on the back: seated.ts)
+    const inSeat = this.seatHow ? this.seatT * (1 - down) : 0;
+    this.sitDown(inSeat);
+    this.packsAway(this.seated && !dead);
     if (this.deeds) this.lies(dt, pos.y, down);
     this.heldPivot.visible = !dead && hold > 0.1;
     // (and what is in the fist is put away as a gun is, while the hands are at something else)
@@ -903,6 +894,9 @@ export const updateMethods = {
     // --- the arms at their own business: a guard and a punch, hands at work, the wheel's calls (gestures.ts)
     this.gestures(dt, dead, using, ges, mv, pitch);
     if (this.climb && !dead) this.holdRungs(firstPerson);
+    // (and at the wheel, unless they are eating, drinking or waving there)
+    this.wheelT += ((this.seated && !ges && !mv ? 1 : 0) - this.wheelT) * ease(8);
+    this.handsAtWheel(Math.min(inSeat, this.wheelT));
 
     // (on a broken leg: how much of a limp the steps are, see Gait)
     this.toward('limpT', this.limping && !dead ? 1 : 0, 5, dt);

@@ -29,7 +29,7 @@ import { audio } from '../core/audio';
 import { ITEMS, makeItem, type ItemInstance } from '../sim/items';
 import { CARTRIDGES, GUNS } from '../sim/gunplay';
 import { POLICE_CAR, SEATS } from '../sim/vehicles';
-import { CAR_SIT } from '../game/avatar';
+import { SEATS_OF, SIT_OF } from '../game/garage';
 import { TOWN } from '../world/worldgen';
 import { CONTRACT, DISCORD, X_HANDLE } from '../ui/hud';
 
@@ -835,7 +835,7 @@ export function buildShots(S: Stage): Shot[] {
       driving = true;
       for (const m of carLamps) m.emissiveIntensity = 1.8;
       A(0).place(o.at.x, o.at.z, 0, null, ['patrol_cap']);
-      (A(0).rp as Any).seat = { jeep: car, at: [-0.4, -0.84, -0.32], how: CAR_SIT.front };
+      (A(0).rp as Any).seat = { jeep: car, at: SEATS_OF[1][0], how: SIT_OF[1][0] };
       S.cam = meet(0);
       await run(40, () => void drive(0));
       S.cam = null;

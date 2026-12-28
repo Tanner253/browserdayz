@@ -4,7 +4,8 @@
 
 import * as THREE from 'three';
 import { ITEMS } from '../../sim/items';
-import { POSE, DEATHS, type Gesture, type Move, type Hold, type SeatPose, type Clip, CLIPS } from './pose';
+import { POSE, DEATHS, type Gesture, type Move, type Hold, type Clip, CLIPS } from './pose';
+import type { SeatPose } from './seated';
 import { CUT, _a, _q1, _q2, _q3, emoteClips, type Avatar } from '../avatar';
 import { MOVES, type Deed, type Stay } from './deeds';
 import { closeLoop } from './close-loop';
