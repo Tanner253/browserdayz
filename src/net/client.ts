@@ -387,9 +387,9 @@ export class Net {
         }
         done(null);
       }, timeout);
+      came('play');
       let ws: WebSocket;
       try {
-        came('play');
         ws = new WebSocket(wsUrl());
       } catch {
         done(null);
