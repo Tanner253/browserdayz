@@ -12,6 +12,7 @@
 // who never goes near an edge never has any of it.
 import * as THREE from 'three';
 import { Simplex, clamp, smoothstep } from '../core/noise';
+import { CRAG, cragHeight, cragged } from './worldgen/crags';
 import { SEA_LEVEL, WORLD_X0, WORLD_X1, WORLD_Z0, WORLD_Z1, heightAt, slopeAt, type Instance, type World } from './worldgen';
 
 /**
@@ -24,6 +25,16 @@ export const BEYOND = { out: 1536, carry: 170, hills: { from: 60, full: 380, hig
 export const FOLD_GLSL = 'splatUv = 1.0 - abs(1.0 - abs(splatUv));';
 
 const slow = new Simplex(6011);
+
+/**
+ * The mountain's crags go on past its edge (worldgen/crags.ts): the ground going on the way it was going made smooth heaps
+ * a hundred metres high of the last slope. None over the desert, whose rims are its own.
+ * @param h how high the ground is there @param d how far past the edge
+ */
+const crags = (x: number, z: number, h: number, d: number) => {
+  const much = cragHeight(h) * smoothstep(0, 60, d) * smoothstep(-2100, -1700, x);
+  return much > 0 ? much * CRAG.high * cragged(x, z, 4) : 0;
+};
 
 /** how far a place is past the map's edge, across and down (0 on it; the west is sea, and no land goes on there) */
 const past = (x: number, z: number) => [Math.max(0, x - WORLD_X1), Math.max(0, z - WORLD_Z1, WORLD_Z0 - z)] as const;
@@ -44,6 +55,7 @@ export function landAt(heights: Float32Array, x: number, z: number): number {
     h = over + 2 * (down(WORLD_X1) - over) * (1 - smoothstep(0, BEYOND.carry, dx));
   }
   const H = BEYOND.hills, d = Math.hypot(dx, dz);
+  h += crags(x, z, h, d);
   if (d <= H.from) return h;
   // (none of it in the sea or on the beach: the coast runs on)
   const dry = smoothstep(SEA_LEVEL + 1, SEA_LEVEL + 14, h);
@@ -54,6 +66,8 @@ export function landAt(heights: Float32Array, x: number, z: number): number {
 export function treesBeyond(world: World, far: number): Instance[] {
   const out: Instance[] = [], at = (t: Instance, x: number, z: number) => {
     if (slopeAt(world.heights, t.x, t.z) > 1.2) return;
+    // (nor on a crag that is only out there)
+    if (Math.hypot(landAt(world.surface, x + 3, z) - landAt(world.surface, x - 3, z), landAt(world.surface, x, z + 3) - landAt(world.surface, x, z - 3)) > 8) return;
     // (another tree's turn and a little other size: no two either side of the edge are the same tree seen twice)
     const turn = Math.abs(Math.sin(t.x * 12.9898 + t.z * 78.233) * 43758.5453) % 1;
     out.push({ kind: t.kind, x, y: landAt(world.surface, x, z) - 0.25, z, rot: t.rot + 1 + 4 * turn, scale: t.scale * (0.9 + 0.2 * turn) });

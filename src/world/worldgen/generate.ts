@@ -37,6 +37,7 @@ import type { Instance, POI, Site, Solid, World, Worn } from './types';
 // (the square is made on its own net, `idx` its numbering, and laid into the world's at the end: see `toWorld`)
 import { catmullRom, evenOut, heightAt, squareIdx as idx, slopeAt, soften } from './ground';
 import { coastStarts } from './coast-starts';
+import { CRAG, carveCrags } from './crags';
 import { toWorld } from './west';
 import { passPlan } from './west-relief';
 import { openSquare, type Kept } from './opening';
@@ -2740,6 +2741,19 @@ function* worldStages(seed: number): Generator<string, World, void> {
   // (the empty valley's foot paths, on the maps: src/sim/valley.ts)
   for (const w of WAYS) paths.push({ line: walk(w.line, 6), driven: false, faint: true });
   for (const [x, z, r] of [[SIDING.x, SIDING.z, 20], [KUPOL.x, KUPOL.z, 36]]) for (const t of trees) if (Math.hypot(t.x - x, t.z - z) < r) t.scale = 0.01;
+  // (a tree by itself on a cliff under the tops goes the same way: each kept a smooth heap of the mountain round it)
+  for (const t of trees) if (t.x > CRAG.from && t.y > 168 && slopeAt(world.heights, t.x, t.z) > 0.72) t.scale = 0.01;
+  carveCrags(world, (function* () {
+    for (const list of [trees, rocks, props]) for (const t of list) if (t.scale > 0.02) yield [t.x, t.z, 0] as const;
+    for (const b of buildings) yield [b.x, b.z, 26] as const;
+    for (const s of solids) yield [s.x, s.z, 20] as const;
+    for (const p of pois) yield [p.x, p.z, 30] as const;
+    if (castle) yield [castle.x, castle.z, 90] as const;
+    if (wreck) yield [wreck.x, wreck.z, 20] as const;
+    for (const r of [roadPts, ...roads.map((q) => q.points)]) for (let i = 0; i < r.length; i += 3) yield [r[i], r[i + 2], 12] as const;
+    for (const p of paths) for (const [x, z] of p.line) yield [x, z, 8] as const;
+  })());
+  for (const t of trees) if (t.x > CRAG.from && t.scale <= 0.02) t.y = heightAt(world.heights, t.x, t.z);
 
   return {
     heights: world.heights,

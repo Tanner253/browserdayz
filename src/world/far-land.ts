@@ -53,9 +53,11 @@ export function farLand(f: FarFrom): Uint16Array<ArrayBuffer> {
   }
   const ground = (x: number, z: number) => heightAt(f.heights, x, z);
   const fold = (v: number, lo: number, hi: number) => (v > hi ? 2 * hi - v : v < lo ? 2 * lo - v : v);
+  const lay = new Float32Array(n);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) lay[j * W + i] = landAt(f.heights, x0 + (i + 0.5) * step, z0 + (j + 0.5) * step);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const x = x0 + (i + 0.5) * step, z = z0 + (j + 0.5) * step, o = j * W + i, mx = fold(x, WORLD_X0, WORLD_X1), mz = fold(z, WORLD_Z0, WORLD_Z1);
-    let h = landAt(f.heights, x, z);
+    const h = lay[o];
     const w = f.water && mx === x && mz === z ? waterAt(f.water, x, z, ground) : null;
     if (h < SEA_LEVEL || w) {
       high[o] = w ? w.surface : SEA_LEVEL;
@@ -70,7 +72,10 @@ export function farLand(f: FarFrom): Uint16Array<ArrayBuffer> {
       if (!(k + 2 < f.means.length)) continue;
       r += f.means[k] / 9; g += f.means[k + 1] / 9; b += f.means[k + 2] / 9;
     }
-    const steep = Math.hypot(ground(mx + 3, mz) - ground(mx - 3, mz), ground(mx, mz + 3) - ground(mx, mz - 3)) / 6;
+    // (past the edge the land has crags of its own, that the map under its fold has not: no wood stands on those)
+    const own = mx !== x || mz !== z, l = (a: number, b: number) => lay[Math.min(H - 1, Math.max(0, b)) * W + Math.min(W - 1, Math.max(0, a))];
+    const steep = own ? Math.hypot(l(i + 1, j) - l(i - 1, j), l(i, j + 1) - l(i, j - 1)) / (2 * step) : Math.hypot(ground(mx + 3, mz) - ground(mx - 3, mz), ground(mx, mz + 3) - ground(mx, mz - 3)) / 6;
+    if (own && steep > 1.1) (wood[o] *= Math.max(0, 1 - (steep - 1.1) / 0.3)), (tall[o] *= Math.max(0, 1 - (steep - 1.1) / 0.3));
     const lies = Math.min(1, Math.max(0, (h - SNOW.from) / (SNOW.full - SNOW.from))) * Math.min(1, Math.max(0, (SNOW.slope + 0.25 - steep) / 0.35));
     // (bare rock off the desert is grey, as the ground's own paint has it: its picture's mean is brown)
     const bare = Math.min(1, Math.max(0, (steep - 0.7) / 0.5)) * (r > 1.45 * g ? 0 : 1);
@@ -109,6 +114,16 @@ uniform vec3 uLandSky;
 varying float vReach;
 // (the west is sea for good; past the other edges it is turned over again)
 vec4 farAt(vec2 p) { vec2 uv = (p - uLandBox.xy) * uLandBox.zw; uv.x = max(uv.x, 0.001); return textureLod(tLand, uv, 0.0); }
+float landDice(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float landRoll(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f *= f * (3.0 - 2.0 * f);
+  return mix(mix(landDice(i), landDice(i + vec2(1.0, 0.0)), f.x), mix(landDice(i + vec2(0.0, 1.0)), landDice(i + 1.0), f.x), f.y);
+}
+// (cracked rock: three sizes, sixteen metres to four, the finest gone where it would only shimmer)
+float landRock(vec2 p, float fine) {
+  return 0.5 + (landRoll(p / 16.0) - 0.5) * 0.7 + (landRoll(p / 7.3 + 11.0) - 0.5) * 0.6 + (landRoll(p / 3.4 + 23.0) - 0.5) * 0.5 * fine;
+}
 bool landSeen(vec3 d, out vec3 c) {
   c = vec3(0.0);
   vec3 o = cameraPosition;
@@ -116,14 +131,16 @@ bool landSeen(vec3 d, out vec3 c) {
   if (d.y > 0.0 && o.y + d.y * t > uLandTop) return false;
   // (an eye under the ground sees none of it; fourteen metres, for the woods are in the heights)
   if (o.y < farAt(o.xz).a - 14.0) return false;
-  for (int i = 0; i < 80; i++) {
+  for (int i = 0; i < 130; i++) {
     float y = o.y + d.y * t;
     over = y - farAt(o.xz + d.xz * t).a;
     if (over < 0.0) break;
     if (t > 7000.0 || (d.y > 0.0 && y > uLandTop)) return false;
     was = t;
     overWas = over;
-    t += clamp(over * 0.8, t * 0.007, t * 0.06);
+    // (up among the crags the land is four times as steep as anywhere else: a longer step went through a peak ten metres thick,
+    // and what the lines beside it met hung in the sky)
+    t += clamp(over * (y > 130.0 ? 0.3 : 0.8), t * 0.004, t * 0.06);
   }
   if (over >= 0.0 && d.y > -0.002) return false;
   if (over < 0.0 && t > was) t = mix(was, t, overWas / max(overWas - over, 1e-3));
@@ -136,6 +153,15 @@ bool landSeen(vec3 d, out vec3 c) {
   float rough = smoothstep(0.12, 0.6, 1.0 - N.y), f0 = farAt(q).a, broken = (f0 - farAt(q + vec2(3.0, 5.0)).a) * 0.1;
   N = normalize(N + rough * 0.16 * vec3(farAt(q - vec2(4.0, 0.0)).a - f0, 0.0, farAt(q - vec2(0.0, 4.0)).a - f0));
   at.rgb *= 1.0 + clamp(broken, -0.3, 0.3) * (0.35 + rough);
+  // (and a cliff's own face, that a picture from above has none of: ribs and ledges, by how far along it and how high up)
+  float cliff = smoothstep(0.22, 0.5, 1.0 - N.y) * (1.0 - smoothstep(2500.0, 4500.0, t));
+  if (cliff > 0.0) {
+    float side = smoothstep(0.35, 0.65, abs(N.x) / (abs(N.x) + abs(N.z) + 1e-4)), fine = 1.0 - smoothstep(900.0, 2000.0, t);
+    float ribs = mix(landRock(vec2(p.x, p.y * 0.3), fine), landRock(vec2(p.z, p.y * 0.3 + 70.0), fine), side);
+    float ledges = mix(landRock(vec2(p.x * 0.16 + p.y * 0.05, p.y), fine), landRock(vec2(p.z * 0.16 - p.y * 0.05, p.y + 70.0), fine), side);
+    at.rgb *= 1.0 + cliff * clamp((ribs - 0.5) * 1.5 + (ledges - 0.5) * 1.1, -0.6, 0.7);
+    N = normalize(N + vec3(0.0, cliff * (ledges - 0.5) * 1.2, 0.0));
+  }
   // (by day one colour; at dusk the air is paler than the sky behind it, and a far sea lay white under an orange one)
   vec3 air = mix(atmoFogColor(d), atmoSkyColor(d), smoothstep(600.0, 2600.0, t));
   if (at.r < 0.0) c = mix(vec3(0.016, 0.034, 0.04) * (uLandSun + uLandSky), air, 0.5);
