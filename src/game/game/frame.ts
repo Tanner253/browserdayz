@@ -487,6 +487,7 @@ export const frameMethods = {
       this.avatar.guarding = this.weapons.guarding;
       this.avatar.limping = !!p.vitals.broken;
       this.avatar.setProne(p.prone);
+      this.avatar.setRungs(p.dead ? null : p.climb);
       this.avatar.update(dt, interp, p.vel, p.yaw, p.crouched, p.dead, true, 0, p.grounded, this.weapons.aiming);
     }
     // the step you hear and the bob you see are the body's own
@@ -505,6 +506,7 @@ export const frameMethods = {
     if (!this.online) this.wild.tickAlone(dt);
     this.wild.update(dt, now, cam.position, cam);
     for (const rp of this.remotes.values()) {
+      rp.avatar.setRungs(rp.alive ? this.build.ladders.under(rp.pos) : null);
       rp.update(dt, now, cam.position);
       rp.avatar.veil(this.s.buildings.hides(cam.position, rp.pos));
       if (rp.bleeding && rp.alive && (rp.dripT -= dt) <= 0) {

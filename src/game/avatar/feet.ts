@@ -317,7 +317,7 @@ export function bendUp(joint: THREE.Object3D, tip: THREE.Vector3, floor: number,
 }
 
 /** a leg worked out again to reach its foot, the knee bent to the side it was bent to, the foot turned as said */
-function reachTo(L: Leg, to: THREE.Vector3, turn: THREE.Quaternion, straight = 0) {
+export function reachTo(L: Leg, to: THREE.Vector3, turn: THREE.Quaternion, straight = 0) {
   L.thigh.updateWorldMatrix(false, false);
   L.calf.updateWorldMatrix(false, false);
   L.foot.updateWorldMatrix(false, false);
