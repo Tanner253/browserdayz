@@ -208,14 +208,9 @@ export function busPlan(): Blueprint {
       // (its floor carried back along the end wall to the foot of the steps from the market: there was a pit a pace long between them)
       box('concrete', -13.4, -HW, -1.4, -0.062, 3.2, HD), ...[-7, 0, 7].flatMap((x) => [lamp(H, x, 2), lamp(H, x, -3.4)]),
     ] }],
-<<<<<<< HEAD
     ladders: [{ side: 'back', at: 5.2 }],
     deck: { parapet: 0.5, h: 2, walls: [], roofs: [], furniture: [], open: [{ side: 'back', a: 4.7, b: 5.7 }], loot: [[3, 0.05, 0]], boxes: [box('steel', -6, -4.6, 0, 1, -2.6, -1.4), box('steel', 6, 7.4, 0, 1, -2.6, -1.4)] as Deck['boxes'] },
-    sign: { x: 0, y: 3.96, out: 0.02, size: 2.1, text: 'АВТОВОКЗАЛ', sub: 'BUS STATION', board: '#23365c', ink: '#efe7d2' },
-=======
-    deck: { parapet: 0.5, h: 2, walls: [], roofs: [], furniture: [], loot: [[3, 0.05, 0]], boxes: [box('steel', -6, -4.6, 0, 1, -2.6, -1.4), box('steel', 6, 7.4, 0, 1, -2.6, -1.4)] as Deck['boxes'] },
     sign: { x: -1.4, y: 3.91, out: 0.075, size: 1.45, text: 'АВТОВОКЗАЛ', sub: 'BUS STATION', board: '#23365c', ink: '#efe7d2' },
->>>>>>> lane/faces
     dress: { plinth: { h: 0.35, key: 'plinth' }, bands: 'trim_white' }, usage: ['Shop'],
   };
 }
