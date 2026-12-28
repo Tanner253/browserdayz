@@ -200,11 +200,11 @@ export function rollerDoor(job: HouseJob, S: THREE.Matrix4, w: number, h: number
 }
 
 /** The windows of a model whose walls only stand open (`whole.sashes`: found with scripts/model-holes.mjs): a frame let into the hole, a light over a bar across its head, and under that two leaves swung in and left so, a pane broken, a leaf gone. Never shut: a body goes through there. */
-export function openSashes(list: NonNullable<NonNullable<Blueprint['whole']>['sashes']>, tile: number, seed: number): HousePart[] {
-  const parts: HousePart[] = [], roll = dice(seed ^ 0x51a5), paint: MatKey = roll() < 0.6 ? 'frame_green' : 'frame_blue', HEAD = 0.42;
+export function openSashes(list: NonNullable<NonNullable<Blueprint['whole']>['sashes']>, tile: number, seed: number, o: { paint?: MatKey; /** how far back in the wall they stand */ set?: number } = {}): HousePart[] {
+  const parts: HousePart[] = [], roll = dice(seed ^ 0x51a5), any: MatKey = roll() < 0.6 ? 'frame_green' : 'frame_blue', paint = o.paint ?? any, HEAD = 0.42;
   for (const [side, face, a, b, y0, y1] of list) {
     const turn = { front: 0, right: Math.PI / 2, back: Math.PI, left: -Math.PI / 2 }[side], w = b - a, h = y1 - y0, m = (a + b) / 2, across = side === 'front' || side === 'back';
-    const S = new THREE.Matrix4().makeRotationY(turn).setPosition(across ? m : side === 'right' ? face : -face, y0, across ? (side === 'front' ? face : -face) : m).multiply(at(0, 0, -0.13));
+    const S = new THREE.Matrix4().makeRotationY(turn).setPosition(across ? m : side === 'right' ? face : -face, y0, across ? (side === 'front' ? face : -face) : m).multiply(at(0, 0, -(o.set ?? 0.13)));
     parts.push({ paint, shape: `open frame|${paint}|${w.toFixed(2)}x${h.toFixed(2)}`, at: S, far: 150, make: () => {
       const s = new Shape(), t = 0.055, z = 0.04;
       for (const sx of [-1, 1]) s.box(sx > 0 ? w / 2 - t : -w / 2, sx > 0 ? w / 2 : -w / 2 + t, 0, h, -z, z, tile, { along: 'y', not: sx > 0 ? 'XyY' : 'xyY' });

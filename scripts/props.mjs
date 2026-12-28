@@ -18,6 +18,7 @@
 //            `{ tall, drop(a, b, c) }`: a triangle is taken out when `drop` says yes to its three corners ([x, y, z] each)
 //   plain  – its glint map is left out (a thing seen small, whose map is mostly of what was cut away): `metal`, `rough` say what it is instead
 //   both   – it is a shell, seen from inside as well as out
+//   unseen – the materials whose pictures nothing draws: left out of the file
 //   tint   – its colour times this, red, green and blue: a repaint that touches no picture
 //   dye    – its colour picture is turned to another colour: `{ hue, saturation, brightness }`, as sharp's `modulate`
 //            takes them (degrees round the wheel, and a multiple of each of the others). One download, two things:
@@ -435,6 +436,8 @@ export async function processProp(id, cfg, { io, SRC, OUT, FORCE, exists, countT
       for (const e of m.listExtensions()) if (e.listParents().every((p) => p.propertyType !== 'Material' || !inUse.has(p))) e.dispose();
     }
     for (const m of root.listMaterials()) {
+      // (what is laid anew in the game's own paints, and never drawn from its own pictures: src/world/shanty-lay.ts)
+      if (cfg.unseen?.test(m.getName())) m.setBaseColorTexture(null).setNormalTexture(null).setOcclusionTexture(null).setMetallicRoughnessTexture(null);
       if (cfg.flat?.test(m.getName())) m.setNormalTexture(null);
       if (cfg.solid !== undefined && inUse.has(m) && m.getAlphaMode() === 'BLEND') {
         if (cfg.solid === true) {

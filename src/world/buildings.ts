@@ -28,6 +28,8 @@ import { beyond, buildingsBy, clearWaysOut, clearWells } from './ways-out';
 import { cullBatch, letGoOnPhone } from './batch-cull';
 import { wearPiece, type WearFace, type WearHouse } from './wear-data';
 import { layShell } from './shell-lay';
+import { layShanty } from './shanty-lay';
+import { SHANTY_HUNG, shantyParts } from './house/shanty';
 import { HouseParts, type Hole, type HouseJob, type HousePart } from './house/parts';
 import { dice } from './house/shape';
 import { isLogs, outsideWalls } from './house/walls';
@@ -1582,6 +1584,14 @@ export class Buildings {
       // (all of it is the model's: under it only a pad, for ground that falls away from its foot, as low as the model's own ground)
       addBox('concrete', -hw - 0.04, hw + 0.04, -(plot.under ?? 1.4), -bp.whole.lift - 0.03, -hd - 0.04, hd + 0.04, B);
       this.shells.push({ model: bp.whole.model, m: B.clone().multiply(new THREE.Matrix4().makeTranslation(0, -bp.whole.lift, 0)), solid: bp.whole.surface });
+      if (plot.type === 'shanty' && physics.world) {
+        this.parts.house(B, shantyParts(plot.seed, (key) => this.tile(key)));
+        const p = new THREE.Vector3();
+        for (const [kind, x, y, z, rot, scale, far] of SHANTY_HUNG) {
+          p.set(x, y, z).applyMatrix4(B);
+          hungThings.push({ kind, x: p.x, y: p.y, z: p.z, rot: rot + plot.rot, scale, far });
+        }
+      }
       if (bp.whole.sashes && physics.world) this.parts.house(B, openSashes(bp.whole.sashes, this.tile('frame_white'), plot.seed));
       bp.whole.doors.forEach((dr, k) => {
         const hinge = B.clone().multiply(new THREE.Matrix4().makeTranslation(dr.x, dr.y, dr.z)).multiply(new THREE.Matrix4().makeRotationY(dr.rot));
@@ -2988,7 +2998,20 @@ export class Buildings {
         src.updateMatrixWorld(true);
         const at = new THREE.Matrix4();
         const pieces: { geometry: THREE.BufferGeometry; matrixWorld: THREE.Matrix4; name: string; paint: THREE.Material; shade?: 'none' | 'only' }[] = [];
-        src.traverse((o) => {
+        const shell = this.multiDraw ? '' : ' shell', shadow = () => new THREE.MeshBasicMaterial({ shadowSide: THREE.DoubleSide });
+        if (model === 'shanty_mansion') {
+          const all: THREE.Mesh[] = [];
+          src.traverse((o) => (o as THREE.Mesh).isMesh && all.push(o as THREE.Mesh));
+          const { rest, laid, shade } = layShanty(all, (key) => this.tile(key));
+          for (const { g, m, of } of rest) {
+            const paint = this.paintShell(painted, of.material as THREE.Material) as THREE.MeshStandardMaterial;
+            // (its orange iron taken down to the rust of the sheets beside it)
+            paint.color.setRGB(0.5, 0.45, 0.43);
+            pieces.push({ geometry: g, matrixWorld: m, name: of.name, paint, shade: 'none' });
+          }
+          for (const [key, geometry] of laid) pieces.push({ geometry, matrixWorld: new THREE.Matrix4(), name: `${model}:${key}`, paint: this.material(key, shell), shade: 'none' });
+          pieces.push({ geometry: shade, matrixWorld: new THREE.Matrix4(), name: `${model} shadow`, paint: shadow(), shade: 'only' });
+        } else src.traverse((o) => {
           const m = o as THREE.Mesh;
           if (!m.isMesh) return;
           const paint = this.paintShell(painted, m.material as THREE.Material);
@@ -2996,8 +3019,8 @@ export class Buildings {
           // (the brick block's great faces in the houses' own paints; into the shadow maps the model goes whole, as one)
           const { rest, laid } = layShell(m.geometry, m.matrixWorld, (key) => this.tile(key));
           pieces.push({ geometry: rest, matrixWorld: m.matrixWorld, name: m.name, paint, shade: 'none' });
-          for (const [key, geometry] of laid) pieces.push({ geometry, matrixWorld: new THREE.Matrix4(), name: `${m.name}:${key}`, paint: this.material(key, this.multiDraw ? '' : ' shell'), shade: 'none' });
-          pieces.push({ geometry: m.geometry, matrixWorld: m.matrixWorld, name: `${m.name} shadow`, paint: new THREE.MeshBasicMaterial({ shadowSide: THREE.DoubleSide }), shade: 'only' });
+          for (const [key, geometry] of laid) pieces.push({ geometry, matrixWorld: new THREE.Matrix4(), name: `${m.name}:${key}`, paint: this.material(key, shell), shade: 'none' });
+          pieces.push({ geometry: m.geometry, matrixWorld: m.matrixWorld, name: `${m.name} shadow`, paint: shadow(), shade: 'only' });
         });
         for (const m of pieces) {
           const { paint } = m, unseen = m.shade === 'only';
