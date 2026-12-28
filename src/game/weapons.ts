@@ -38,7 +38,7 @@ import { KNIVES } from '../../api/_lib/shop-items';
 import { HELD_FIT } from './held-size';
 import { handMove, jabAt, lengthOf, slashAt } from './held-mocap';
 import { atEyes, atMouth, glasses, toMouth } from './held-mouth';
-import { drawn as drawnOff, KITS, openKit, shutKit, Strip, workKit, type Kit } from './held-kit';
+import { drawn as drawnOff, KITS, kitScale, openKit, shutKit, Strip, workKit, type Kit } from './held-kit';
 import { showLoading } from './load-show';
 import { Carry } from './carry';
 import { handsOnRungs, type Climb } from './rungs';
@@ -4088,7 +4088,7 @@ export class Weapons {
         });
         const size = bare?.size ?? tpl.size.clone();
         // (a building material at a tin's size: src/game/held-size.ts)
-        const big = HELD_FIT[id] ? HELD_FIT[id] / Math.max(size.x, size.y, size.z) : (KITS[id]?.size ?? IN_HAND[id] ?? 1);
+        const big = HELD_FIT[id] ? HELD_FIT[id] / Math.max(size.x, size.y, size.z) : (KITS[id] ? kitScale(id) : IN_HAND[id] ?? 1);
         if (big !== 1) {
           obj.scale.multiplyScalar(big);
           size.multiplyScalar(big);
