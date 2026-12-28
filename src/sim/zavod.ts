@@ -50,7 +50,7 @@ export function zavodThings(): TownThing[] {
     { kind: 'crate_big', x: -11, z: -21.5, rot: 0.2 }, { kind: 'crate_big', x: -9.8, z: -21.0, rot: 0.1 }, { kind: 'wooden_crate_01', x: -8.4, z: -21.8, rot: 1.4 },
     { kind: 'Barrel_01', x: 14.6, z: -21.4, rot: 0 }, { kind: 'barrel_03', x: 15.4, z: -20.6, rot: 0.6 }, { kind: 'Barrel_01', x: 16.3, z: -21.5, rot: 0 },
     { kind: 'old_tyre', x: 20.5, z: -17.2, rot: 0.3 }, { kind: 'old_tyre', x: -18.2, z: 9.0, rot: 1.1 },
-    { kind: 'concrete_road_barrier', x: 14.5, z: 21.5, rot: 0.15 }, { kind: 'concrete_road_barrier', x: 25.5, z: 21.8, rot: -0.1 },
+    { kind: 'concrete_road_barrier', x: 14.8, z: 21.1, rot: 0.15 }, { kind: 'concrete_road_barrier', x: 25, z: 21.1, rot: -0.1 },
     { kind: 'covered_car', x: 44, z: -14, rot: PI + 0.2 },
     // the quay: what came off the boats
     { kind: 'wooden_crate_01', x: -4, z: 37.2, rot: 0.1 }, { kind: 'wooden_crate_01', x: -2.8, z: 37.8, rot: 1.6 }, { kind: 'Barrel_01', x: 8, z: 37.5, rot: 0 }, { kind: 'crate_big', x: 14, z: 37.0, rot: 0.3 },

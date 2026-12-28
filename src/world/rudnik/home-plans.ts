@@ -167,7 +167,7 @@ export function clubMinePlan(): Blueprint {
   g.put('painted_wooden_bench', 1.9, 0.5, 0.7).put('scandinavian_masonry_heater', -3.7, -4.35, 0).put('rack_wide', 2.2, 4.45, PI).floor([-0.4, 0.2], [2.2, -0.4], [4.2, 3.6]);
   g.put('gun_rack', 5.9, -4.5, 0).put('wooden_military_crate', 7.2, 3.6, Q).put('crate_big', 6.4, 4.3, 0.1).top('steel_table', 6.4, 0, 0, 1.4).floor([7.0, -2.0]);
   g.top('metal_office_desk', -6.6, 3.4, PI, 0.8).put('SchoolChair_01', -6.6, 4.3, PI).case('Shelf_01', -7.55, 2.4, Q, [0.66, 1.22]).put('steel_locker', -4.8, 4.5, PI).floor([-5.4, 2.6]);
-  g.case('wooden_bookshelf_worn', -7.5, -3.6, Q, [0.67, 1.28]).case('wooden_bookshelf_worn', -7.5, -2.5, Q, [0.67, 1.28]).top('WoodenTable_01', -5.6, -3.4, 0, 0.57).put('painted_wooden_chair_01', -5.2, -2.7, PI).floor([-6.4, -2.2]);
+  g.case('wooden_bookshelf_worn', -7.5, -3.75, Q, [0.67, 1.28]).case('wooden_bookshelf_worn', -7.5, -2.35, Q, [0.67, 1.28]).top('WoodenTable_01', -5.6, -3.4, 0, 0.57).put('painted_wooden_chair_01', -5.2, -2.7, PI).floor([-6.4, -2.2]);
   const ext = 'plaster_yellow' as const, I = 'int_painted' as const;
   return {
     w: HW * 2, d: HD * 2, h: 4.0, ext, int: I, floor: 'floor_wood', roof: 'roof_sage', roofType: 'gable',
@@ -285,7 +285,7 @@ export function officeMinePlan(): Blueprint {
   const HW = 5.5, HD = 4, g = new Floor(), u = new Floor();
   g.put('painted_wooden_bench', -4.8, 2.4, Q).case('Shelf_01', -4.9, -2.2, Q, [0.66, 1.22, 1.75]).case('Shelf_01', -4.9, -0.8, Q, [0.66, 1.22, 1.75]).top('metal_office_desk', -2.0, -2.6, 0, 0.8).put('SchoolChair_01', -2.0, -3.3, 0).put('steel_locker', 0.4, -3.5, 0)
     .put('steel_locker', 1.3, -3.5, 0).put('painted_wooden_bench', 2.4, 3.45, PI).floor([-1.4, 1.8], [-3.2, -1.2], [2.6, 0.6]);
-  u.top('metal_office_desk', -3.2, -0.6, Q, 0.8).put('SchoolChair_01', -4.1, -0.6, Q).case('wooden_bookshelf_worn', -1.8, -3.6, 0, [0.67, 1.28]).case('wooden_bookshelf_worn', -0.6, -3.6, 0, [0.67, 1.28]).put('gun_rack', -4.2, -3.47, 0).put('sofa_02', -4.0, 3.2, PI).floor([-1.6, 1.4]);
+  u.top('metal_office_desk', -3.2, -0.6, Q, 0.8).put('SchoolChair_01', -4.1, -0.6, Q).case('wooden_bookshelf_worn', -1.95, -3.6, 0, [0.67, 1.28]).case('wooden_bookshelf_worn', -0.55, -3.6, 0, [0.67, 1.28]).put('gun_rack', -4.2, -3.47, 0).put('sofa_02', -4.0, 3.2, PI).floor([-1.6, 1.4]);
   u.bed(1.9, 2.4, 0).put('steel_locker', 0.6, 3.5, PI).put('vintage_radio_transceiver', 1.8, -3.4, 0, 0.72).put('WoodenTable_01', 1.8, -3.35, 0).floor([1.8, 0.2]);
   const S = 'brick_white' as const, P = 'plaster_green' as const, I = 'office_wall' as const;
   return {
