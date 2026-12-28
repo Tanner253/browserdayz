@@ -8,6 +8,7 @@ import { TOUCH } from '../../core/device';
 import { BUILDING_FOOTPRINT, heightAt, type World } from '../worldgen';
 import { CITY, cityPlots } from '../../sim/priozerny';
 import { PRIOZERNY } from '../../sim/priozerny-ground';
+import { tallStacks } from '../../sim/ladders';
 import type { Atmosphere } from '../atmosphere';
 import type { Buildings, MatKey } from '../buildings';
 import { weathered } from '../weathered';
@@ -49,7 +50,7 @@ export function buildCity(world: World, atmo: Atmosphere, scene: THREE.Object3D,
   pavements(st, H, built, road);
   yards(st, H, built);
   for (const [k, x, z] of [[0, -1083, -181], [0, -1095, -90], [3, -1005.6, -111], [3, -1003, -152], [4, -978, -128], [1, -1113, -203]] as const) crossing(H, k, x, z);
-  quay(st); flights(st, H); retaining(st, H); fountain(st, H); stele(st, H); shelters(st, H); chimney(st, H);
+  quay(st); flights(st, H); retaining(st, H); fountain(st, H); stele(st, H); shelters(st, H); chimney(st, H, tallStacks({ solids: [], towns: world.towns }, H)[0]);
   boilers(st); rubble(st, H); cityYards(st, H); doorsteps(st, H, world);
   const front = CITY.find((b) => b.type === 'culture_front')!;
   const hall = CITY.find((b) => b.type === 'culture_hall')!, F = frame(front.x, front.floor, front.z, front.rot);

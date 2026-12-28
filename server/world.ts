@@ -31,6 +31,7 @@ import { basementDeep, basementUnder } from '../src/sim/basements';
 import { BUILDING_FOOTPRINT } from '../src/world/worldgen/layout';
 import { onTownWall, placedKits, placedWalls } from '../src/sim/towns';
 import { ROCKS, rockPieces } from '../src/sim/pass';
+import { onStack, tallStacks, type TallStack } from '../src/sim/ladders';
 import { caveLootPoints, inCave } from '../src/world/caves-carved';
 import { passData, passPlan } from '../src/world/worldgen';
 import { outcropPieces } from '../src/world/outcrops';
@@ -76,7 +77,7 @@ export interface CrateSpot {
  * round its middle, kept in squares of 16 m. Whoever is within one of those rings may be standing on it, and is not
  * asked how they are up off the ground. (Vehicles move: they are asked of separately.)
  */
-function supports(world: ReturnType<typeof generateWorld>, crates: { x: number; z: number }[]) {
+function supports(world: ReturnType<typeof generateWorld>, crates: { x: number; z: number }[], stacks: TallStack[]) {
   const CELL = 16, cells = new Map<string, [number, number, number][]>();
   const add = (x: number, z: number, r: number) => {
     for (let cx = Math.floor((x - r) / CELL); cx <= Math.floor((x + r) / CELL); cx++)
@@ -92,6 +93,8 @@ function supports(world: ReturnType<typeof generateWorld>, crates: { x: number; 
   }
   for (const r of world.rocks) add(r.x, r.z, 2.5 * Math.max(1, r.scale) + REACH);
   for (const s of world.solids) add(s.x, s.z, s.r + REACH);
+  // (the tall chimneys: their ladders and the galleries round their heads, src/sim/ladders.ts)
+  for (const s of stacks) add(s.x, s.z, s.foot + REACH);
   // (the army's field posts: their rooms and their roofs, src/sim/posts.ts)
   for (const p of world.posts ?? []) add(p.x, p.z, 6 + REACH);
   // (a wall as a ring round its middle that takes in its whole length: more than it reaches, never less)
@@ -151,7 +154,7 @@ export function buildWorldData(root: string) {
   // (where the cars stand: a search of the whole map, done once)
   const parked = jeepSpots(world), stations = policeSpots(world, parked);
   // (crafting's layers of their own, after everything else: the trader camp's stalls first, then the recyclers)
-  const camp = campLayer(world);
+  const camp = campLayer(world), stacks = tallStacks(world, (x, z) => heightAt(world.heights, x, z));
   return {
     lootPoints: buildings.lootPoints,
     /** where every building stands, and how it is turned (nothing is buried under a floor) */
@@ -229,7 +232,10 @@ export function buildWorldData(root: string) {
       if (inCastle(world.castle, x, y, z)) return Math.max(ground, y);
       // (and on the monastery's walls in Pokrov, a pier, and what is left of Kalat: plan v5)
       if (onTownWall(world.towns, x, y, z) || onRuins(kalat, ground, x, y, z)) return Math.max(ground, y);
-      return Math.max(based.top(x, y, z), standAt(world.bridges, ground, x, y, z));
+      // (and up a tall chimney, on its ladder or the gallery round its head: thirty metres and more over the ground, where
+      // whoever lay behind a rifle would have been put off for hanging in the air, server/checks.ts)
+      const up = onStack(stacks, x, y, z);
+      return Math.max(up ?? -Infinity, based.top(x, y, z), standAt(world.bridges, ground, x, y, z));
     },
     /** where the fort stands (null: the world has none) */
     castle: world.castle,
@@ -244,7 +250,7 @@ export function buildWorldData(root: string) {
     /** the bridges the road goes over */
     bridges: world.bridges,
     /** whether anything a body could stand on, climb or be up is within reach of a place: see server/bodywatch.ts */
-    supportNear: ((near) => (x: number, z: number) => near(x, z) || based.near(x, z))(supports(world, crates)),
+    supportNear: ((near) => (x: number, z: number) => near(x, z) || based.near(x, z))(supports(world, crates, stacks)),
     /** somewhere open and level to set a supply drop down */
     dropSite: (rnd?: () => number, inside = false, avoid: { x: number; z: number }[] = []) => pickDropSite(world, rnd, inside, avoid),
     /** where a drop called on a radio comes down, for somebody standing at a place and facing a way */

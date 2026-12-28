@@ -3,9 +3,10 @@
 // at the bus stops, the works' chimney. Each is drawn and stops a body where it stands, down into the ground it stands in.
 
 import * as THREE from 'three';
-import { physics } from '../../core/physics';
+import type { TallStack } from '../../sim/ladders';
 import { FOUNTAIN, QUAY, RETAIN, SHELTERS, STACK, STELE } from '../../sim/priozerny';
 import { LAKE, STEPS } from '../../sim/priozerny-ground';
+import { gallery, stackSolid } from '../stack-gallery';
 import { mark } from './marks';
 import { type Laid, type Stock, die, frame, solid, solidSlab, spot } from './mesher';
 import { fine, type Height } from './streets';
@@ -164,20 +165,17 @@ export function shelters(st: Stock, H: Height) {
   }
 }
 
-/** the works' chimney: brick, banded with iron, a square foot, its lip broken on one side; the smoke went north, and the soot with it */
-export function chimney(st: Stock, H: Height) {
+/** the works' chimney: brick, banded with iron, a square foot, its lip broken on one side; the smoke went north, and the soot with it. Its ladder and gallery are gone up to: `s` (src/sim/ladders.ts) */
+export function chimney(st: Stock, H: Height, s: TallStack) {
   const [x, z, h, r] = STACK, y = H(x, z), brick = st.big('brick_red'), cast = st.big('wall_concrete'), iron = st.big('steel'), foot = 4.4, m = frame(x, y, z, 0.2);
   brick.slab(m, -r * 1.35, r * 1.35, -0.8, foot, -r * 1.35, r * 1.35, '-y'); cast.slab(m, -r * 1.45, r * 1.45, foot, foot + 0.25, -r * 1.45, r * 1.45); cast.slab(m, -r * 1.42, r * 1.42, -0.8, 0.7, -r * 1.42, r * 1.42, '-y');
-  solidSlab(m, -r * 1.42, r * 1.42, -0.8, foot + 0.25, -r * 1.42, r * 1.42);
+  stackSolid(s, 0.2, 0.8);
   const at = (t: number) => r * (1.05 - 0.42 * t), rows = 16;
   for (let k = 0; k < rows; k++) { const a = k / rows, b = (k + 1) / rows, q = (h - foot) / rows; brick.take(new THREE.CylinderGeometry(at(b), at(a), q, 24, 1, true), frame(x, y + foot + (k + 0.5) * q, z), [2 * Math.PI * r, q]); }
   for (let k = 1; k < 9; k++) { const t = k / 9; iron.take(new THREE.CylinderGeometry(at(t) + 0.025, at(t) + 0.025, 0.12, 24, 1, true), frame(x, y + foot + (h - foot) * t, z), [6, 0.12]); }
   // the lip, its courses set out one over the other, a bite gone from it
   for (const [o, dy, t] of [[0.1, -0.9, 0.3], [0.2, -0.6, 0.3], [0.3, -0.3, 0.34]] as const) brick.take(new THREE.CylinderGeometry(at(1) + o, at(1) + o, t, 24, 1, false, 0, dy > -0.4 ? 5.1 : 6.2832), frame(x, y + h + dy + t / 2, z), [2 * Math.PI * r, t]);
   st.big('bitumen').take(new THREE.CylinderGeometry(at(1) - 0.05, at(1) - 0.05, 0.05, 20), frame(x, y + h + 0.02, z), [1, 1]);
-  physics.addStatic(physics.R.ColliderDesc.cylinder(h / 2, r * 0.95), 'concrete', { x, y: y + h / 2, z });
-  // the ladder up it, in its hoops, from over a man's reach
-  for (const s of [-0.2, 0.2]) iron.pipe(spot(m, s, 3.4, r * 1.35 + 0.12), spot(m, s, h - 1, at(0.97) + 0.3), 0.02, 5);
-  for (let q = 3.6; q < h - 1; q += 0.4) { const t = (q - 3.4) / (h - 4.4), d = (r * 1.35 + 0.12) * (1 - t) + (at(0.97) + 0.3) * t; iron.pipe(spot(m, -0.2, q, d), spot(m, 0.2, q, d), 0.012, 4); }
+  gallery(iron, st.big('planks'), s);
   for (const s of [0, 1]) mark(frame(x, y, z, s * 2.4 + 0.5), -r * 0.7, r * 0.7, h - 9, h - 1, s ? 'damp0' : 'damp1', 0.9, at(0.8) + 0.03);
 }

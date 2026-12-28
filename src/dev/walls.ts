@@ -83,7 +83,7 @@ async function main() {
   terrain?.openWells(world.basements ?? []);
   buildings.build(r.scene);
   lightHouses(buildings.lit);
-  if (!only) buildRoad(world, atmo, r.scene), buildWorks(world, atmo, r.scene), buildKamenka(world, atmo, r.scene, buildings), buildCity(world, atmo, r.scene, buildings);
+  if (!only) buildRoad(world, atmo, r.scene), buildWorks(world, atmo, r.scene, buildings), buildKamenka(world, atmo, r.scene, buildings), buildCity(world, atmo, r.scene, buildings);
   // (what the mine's houses worked with is drawn by the town: its land is not wanted, only its heights)
   if (only?.some((id) => id.startsWith('rudnik'))) new RudnikWorks(world, { heightTex: wearUniforms.tWearGround.value } as unknown as Terrain, atmo, r.scene as unknown as THREE.Group);
   buildPublicRooms(world, atmo, r.scene, buildings);
