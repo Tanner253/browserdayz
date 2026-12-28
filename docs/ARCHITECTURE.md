@@ -158,7 +158,7 @@ Each says at its head how it is used and why it is there.
 | `shaders.ts` | 74 |  |
 | `small.ts` | 46 | A picture made smaller on a thread of its own (2026-12-27, a play session timed frame by frame). |
 | `small.worker.ts` | 15 | Pictures made smaller off the page's own thread (see small.ts). |
-| `solid-later.ts` | 127 |  |
+| `solid-later.ts` | 132 |  |
 | `strips.ts` | 156 |  |
 | `tiny.ts` | 107 |  |
 | `upscale.ts` | 94 | The world drawn a little smaller than the screen and brought up to it (2026-12-27; the owner: |
