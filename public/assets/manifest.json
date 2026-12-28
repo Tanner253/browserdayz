@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-28T10:33:13.231Z",
+ "generated": "2026-12-28T12:31:33.801Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -15774,6 +15774,26 @@
    "hi": "assets/models/hi/fingerless_gloves.glb",
    "hiBytes": 1998024,
    "hiCard": 32
+  },
+  "street_bench": {
+   "url": "assets/models/street_bench.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 529940,
+   "srcTris": 53232,
+   "tris": 6998,
+   "min": [
+    -0.8992,
+    0.0002,
+    -0.3847
+   ],
+   "max": [
+    0.8993,
+    0.9327,
+    0.3847
+   ],
+   "lods": []
   }
  }
 }
