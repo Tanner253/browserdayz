@@ -363,7 +363,7 @@ async function boot() {
   zonaOnly.push(rudnikPart);
   const road = part('road'), works = part('works'), wellsGroup = part('wells'), wells = wellSpots(world);
   buildRoad(world, atmo, road, (o) => r.ready(o));
-  buildWorks(world, atmo, works);
+  buildWorks(world, atmo, works, buildings);
   buildKamenka(world, atmo, works, buildings);
   buildPublicRooms(world, atmo, works, buildings);
   buildCity(world, atmo, works, buildings);

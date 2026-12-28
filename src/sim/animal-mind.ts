@@ -18,7 +18,7 @@ import { heardShare } from './heard';
 import { HUNGRY_MS, fighter, pack } from './animal-fight';
 import { alarm, herdCall } from './animal-calls';
 import { startle, tame } from './animal-farm';
-import { apart, crowd, fit, groundFor, homesFor, onCountry, room, slotFor } from './animal-places';
+import { apart, clearWay, crowd, fit, groundFor, homesFor, onCountry, room, slotFor } from './animal-places';
 
 /** A person as the animals know of them. */
 export interface Seen {
@@ -658,6 +658,8 @@ export class Herd {
     // (and one that stands where it may not, stood there by an admin or past the edge, walks out by any way)
     const lost = !this.ground.open(b.x, b.z, 9);
     const can = (x: number, z: number) => (lost || this.ground.open(x, z, k.steep)) && (!farm || Math.hypot(x - farm.x, z - farm.z) < farm.r * 0.9) && (!!farm || inTown || this.ground.biome(x, z) !== 'town') && (home || onCountry(k.lives, this.ground.biome(x, z)));
+    // (the whole of the way there, not its end alone: a bolt's step is two metres, and a fence or a wall is less through)
+    const clear = (x: number, z: number) => clearWay(b.x, b.z, x, z, can);
     // (a way is open where it is clear both at the next step and further on: clear only further on, the way went
     // through a wall or a house it could not step through, and it stood there running for good)
     // (never past where it means to stop: a bear's step at a charge's 9 m/s is nearly two metres, and it ended in the man)
@@ -666,7 +668,7 @@ export class Herd {
     for (const off of [0, 0.45, 0.9, 1.4, 2.0, 2.6]) {
       for (const s of off ? [b.side, -b.side] : [1]) {
         const y = want + off * s, [fx, fz] = fwd(y);
-        if (can(b.x + fx * step, b.z + fz * step) && can(b.x + fx * next, b.z + fz * next) && can(b.x + fx * look, b.z + fz * look)) {
+        if (clear(b.x + fx * Math.max(step, next), b.z + fz * Math.max(step, next)) && can(b.x + fx * look, b.z + fz * look)) {
           yaw = y;
           if (off > 1) b.side = s;
           break;
@@ -686,7 +688,7 @@ export class Herd {
     stepping: for (const k2 of [1, 0.5]) {
       for (const y of [b.yaw, yaw]) {
         const [fx, fz] = fwd(y), nx = b.x + fx * step * k2, nz = b.z + fz * step * k2;
-        if (!can(nx, nz)) continue;
+        if (!clear(nx, nz)) continue;
         b.x = nx;
         b.z = nz;
         moved = true;
@@ -707,7 +709,7 @@ export class Herd {
       if (o === b || o.diedAt) continue;
       const ox = b.x - o.x, oz = b.z - o.z, od = Math.hypot(ox, oz), min = room(o.k, b.k, true);
       // (the whole way out, not half: at a bolt's 11 m/s half a gap a step left them in each other for a second)
-      if (od > 0.01 && od < min && can(b.x + (ox / od) * (min - od), b.z + (oz / od) * (min - od))) {
+      if (od > 0.01 && od < min && clear(b.x + (ox / od) * (min - od), b.z + (oz / od) * (min - od))) {
         b.x += (ox / od) * (min - od);
         b.z += (oz / od) * (min - od);
       }

@@ -44,7 +44,7 @@ function bar(a: P, b: P, r: number, tile: number, sides = 7) {
 
 /** @param B the building's frame in the world */
 export function kamDress(job: HouseJob, faces: Face[], B: THREE.Matrix4) {
-  const type = job.type as KamType, roll = dice(job.seed ^ 0x51a7), feet = type.startsWith('kam_step'), church = type === 'kam_nave' || type === 'kam_belfry', roof = job.deck ?? job.H, spot = new THREE.Vector3();
+  const type = job.type as KamType, roll = dice(job.seed ^ 0x51a7), feet = type.startsWith('kam_step'), church = type === 'kam_nave' || type === 'kam_belfry', roof = job.deck ?? job.H, /* (the top of its face: no stain runs up past it into the air) */ rim = roof + (job.deck === null ? 0 : Math.min(0.6, job.rim.h)), spot = new THREE.Vector3();
   const plaster = /^(plaster_|ochre_|hosp_|church_|kam_)/.test(job.ext) && job.ext !== 'kam_fallen';
   for (const f of faces) {
     if (f.against) continue;
@@ -60,12 +60,12 @@ export function kamDress(job: HouseJob, faces: Face[], B: THREE.Matrix4) {
       if (f.cuts.some((c) => c.x0 - 0.2 < x && c.x1 + 0.2 > x) || shut(x, y1 - 1) || (s > 0 && roll() < 0.3)) continue;
       const g = foot(x), y0 = roll() < 0.22 ? g + 1.4 + roll() * 1.3 : g + 0.16, L = Math.round((y1 - y0) * 10) / 10;
       pipe(job, f, x, y1 - L, L);
-      mark(M, x - 0.4, x + 0.4, Math.max(g, y0 - 1.3), Math.max(g, y0 - 1.3) + 4.4, 'tall', 0.85, 0.007);
+      mark(M, x - 0.4, x + 0.4, Math.max(g, y0 - 1.3), Math.min(rim, Math.max(g, y0 - 1.3) + 4.4), 'tall', 0.85, 0.007);
     }
     // ---- the damp under the roof, in stretches; what has run down under each sill; a balcony's rust
     for (let x = -f.L / 2 + 0.25; x < f.L / 2 - 1.4;) {
       const w = Math.min(2.2 + roll() * 3, f.L / 2 - 0.2 - x);
-      if (roll() < 0.72 && !shut(x + w / 2, roof - 0.8)) mark(M, x, x + w, roof - 1 - roll() * 1.7, roof + (job.deck === null ? 0 : 0.6), roll() < 0.5 ? 'damp0' : 'damp1', 0.55 + 0.4 * roll(), 0.008);
+      if (roll() < 0.72 && !shut(x + w / 2, roof - 0.8)) mark(M, x, x + w, roof - 1 - roll() * 1.7, rim, roll() < 0.5 ? 'damp0' : 'damp1', 0.55 + 0.4 * roll(), 0.008);
       // (and what is splashed up from the ground)
       if (roll() < 0.6 && !shut(x + w / 2, 0.5)) { const g = foot(x + w / 2); marks.push({ p: ([[x + w, g + 1.1], [x, g + 1.1], [x, g - 0.1], [x + w, g - 0.1]] as const).map(([a, b]) => new THREE.Vector3(a, b, 0.064).applyMatrix4(M)), cell: 'damp1', alpha: 0.75 }); }
       x += w + roll() * 1.2;

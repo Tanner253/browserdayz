@@ -12,6 +12,7 @@ import { LEAN_REACH, MAX_STAMINA } from '../net/protocol';
 import { BLOOD, bloodBack, greyOf, mendsOn, withWound, woundOf } from '../sim/blood';
 import { POISON, illFor } from '../sim/sickness';
 import { LEG, breaksOnLanding } from '../sim/injury';
+import { leant, type Rungs } from '../sim/ladders';
 import { paceOf, runCost } from '../sim/load';
 import { LEGS, SLIDE, SLOPE, degOf, legs, riseOf, slideFall, slideGoesOn, slideJolt, slideOn, type Footing, type Legs } from '../sim/slopes';
 import { WADE, wading, type WaterHere } from '../sim/water';
@@ -277,7 +278,7 @@ export class Player {
   /** it flies, and through anything: see `flyStep` */
   fly = false;
   /** on a ladder: its line in the world, the way out from its rungs to whoever climbs it, its foot and its top (null: on none) */
-  climb: { x: number; z: number; nx: number; nz: number; y0: number; y1: number } | null = null;
+  climb: Rungs | null = null;
   /** the next landing costs nothing (flying was stopped in the air) */
   private softLanding = false;
 
@@ -347,7 +348,7 @@ export class Player {
     if (up < 0 && feet <= c.y0 + 0.02) return off(0, 0, 0);
     // (over the top: forward onto it, a little up, and let go there)
     const top = up > 0 && feet >= c.y1 + 0.06;
-    const hx = c.x + c.nx * (RADIUS + 0.14), hz = c.z + c.nz * (RADIUS + 0.14), k = Math.min(1, 12 * h);
+    const off0 = RADIUS + 0.14 - leant(c, feet), hx = c.x + c.nx * off0, hz = c.z + c.nz * off0, k = Math.min(1, 12 * h);
     const desired = top ? { x: -c.nx * 3 * h, y: 0.5 * h, z: -c.nz * 3 * h } : { x: (hx - t.x) * k, y: up * CLIMB_SPEED * h, z: (hz - t.z) * k };
     // (a ladder down a well goes through the ground's collider like any other way down it: physics.holes)
     this.kcc.computeColliderMovement(this.collider, desired, physics.R.QueryFilterFlags.EXCLUDE_SENSORS, PLAYER_GROUPS, physics.through(t.x, t.z, t.y));

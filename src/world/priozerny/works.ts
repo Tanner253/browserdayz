@@ -30,8 +30,11 @@ export const PLANT: FacadeSpec = {
     front: ['ttH--ttDttG-t', 'nnwwwnnwnnwwn'],
     back: ['t.tt.tt.ttDtt', 'n.nn.nn.nnwnn'],
     left: ['tG-tDt', 'nwwnwn'],
-    right: ['ttDttt', 'nnwnnn'],
+    // (its first bay plain wall, from the ground to the roof: the ladder goes up it, by the chimney's)
+    right: ['.tDttt', '.nwnnn'],
   },
+  // (the stair up the back came out against this wall, drawn whole across the way left in it: nobody found it, 2026-12-28)
+  gaps: { back: [7], right: [0] },
 };
 const plantWalls = (ext: MatKey, int: MatKey): WallDef[] => (['front', 'back', 'left', 'right'] as const).map((side) => ({
   side, ext, int, openings: [...facadeOpenings(PLANT, side, 0), ...facadeOpenings(PLANT, side, 1).map((o) => ({ ...o, bottom: o.bottom + STOREY, top: o.top + STOREY }))],
@@ -68,10 +71,11 @@ export function plantPlan(): Blueprint {
     w: W, d: D, h: H, ext: 'brick_red', int: 'int_plaster', floor: 'floor_garage', roof: 'concrete', roofType: 'flat', walls: plantWalls('brick_red', 'int_plaster'), furniture: g.furniture, loot: g.loot, levels: [], wells: [],
     fittings: [{ level: 0, list: [...list, ...treads(6, -1, -0.32, H + 0.2, -D / 2 - 1.3, -D / 2 - 0.12)] }],
     deck: {
-      parapet: 1.0, h: 2.4, walls: [], roofs: [], furniture: [], loot: [[-8, 0.05, 2], [9, 0.05, -4]], usage: ['Industrial'], open: [{ side: 'back', a: -3.1, b: -1.5 }],
+      parapet: 1.0, h: 2.4, walls: [], roofs: [], furniture: [], loot: [[-8, 0.05, 2], [9, 0.05, -4]], usage: ['Industrial'], open: [{ side: 'back', a: -3.1, b: -1.5 }, { side: 'right', a: 7.0, b: 8.0 }],
       // (its lantern: glass down the middle of the roof, that lights the hall)
       boxes: [box('steel', -14, 14, 0, 0.5, -1.5, 1.5), box('roof_iron', -14.2, 14.2, 1.7, 1.8, -1.8, 1.8), ...[-14, -10, -6, -2, 2, 6, 10, 13.9].map((x) => box('steel', x, x + 0.1, 0.5, 1.7, -1.45, 1.45)), box('frame_white', -13.9, 13.9, 0.5, 1.7, -1.3, 1.3)] as Deck['boxes'],
     },
+    ladders: [{ side: 'right', at: 7.5, out: 0.3 }],
     sign: { x: -4.5, y: 6.35, size: 1.9, text: 'ПРИОЗЕРНЫЙ МЕХЗАВОД', sub: 'MACHINE WORKS', board: '#6d2420', ink: '#efe7d2', out: 0.12 },
     usage: ['Industrial'],
   };
@@ -203,7 +207,8 @@ export function busPlan(): Blueprint {
       // (its floor carried back along the end wall to the foot of the steps from the market: there was a pit a pace long between them)
       box('concrete', -13.4, -HW, -1.4, -0.062, 3.2, HD), ...[-7, 0, 7].flatMap((x) => [lamp(H, x, 2), lamp(H, x, -3.4)]),
     ] }],
-    deck: { parapet: 0.5, h: 2, walls: [], roofs: [], furniture: [], loot: [[3, 0.05, 0]], boxes: [box('steel', -6, -4.6, 0, 1, -2.6, -1.4), box('steel', 6, 7.4, 0, 1, -2.6, -1.4)] as Deck['boxes'] },
+    ladders: [{ side: 'back', at: 5.2 }],
+    deck: { parapet: 0.5, h: 2, walls: [], roofs: [], furniture: [], open: [{ side: 'back', a: 4.7, b: 5.7 }], loot: [[3, 0.05, 0]], boxes: [box('steel', -6, -4.6, 0, 1, -2.6, -1.4), box('steel', 6, 7.4, 0, 1, -2.6, -1.4)] as Deck['boxes'] },
     sign: { x: 0, y: 3.96, out: 0.02, size: 2.1, text: 'АВТОВОКЗАЛ', sub: 'BUS STATION', board: '#23365c', ink: '#efe7d2' },
     dress: { plinth: { h: 0.35, key: 'plinth' }, bands: 'trim_white' }, usage: ['Shop'],
   };

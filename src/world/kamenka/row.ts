@@ -83,7 +83,9 @@ export function shopFront(x0: number, x1: number, z: number, key: MatKey, holes:
 
 /** the room over a stair's head on a roof: the stair is at the back in the corner of its side */
 export function headRoom(f: Frame, side: -1 | 1, parapet: number, ext: MatKey, H = 2.35): Pick<Deck, 'walls' | 'roofs' | 'boxes' | 'h'> {
-  const [a, b] = f.span(0.2, 3.0), [p, q] = f.span(1.6, 2.5), [o0, o1] = f.span(0, 0.2), [w0, w1] = f.span(0, 3.0), x = f.X(2.9);
+  // (its door where the last flight comes up: that is always the well's half toward +x, so by the side wall in a house whose
+  // stair is on that side. It was on the other half there, over the open well, and those stairs ended at a wall)
+  const [a, b] = f.span(0.2, 3.0), [p, q] = side < 0 ? f.span(1.6, 2.5) : f.span(0.45, 1.35), [o0, o1] = f.span(0, 0.2), [w0, w1] = f.span(0, 3.0), x = f.X(2.9);
   return {
     h: H,
     walls: [

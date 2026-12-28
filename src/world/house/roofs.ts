@@ -564,14 +564,21 @@ function flat(j: HouseJob) {
     }
     g.block(-a*0.46,0.032,b*0.54,0.824,0.046,0.758);
   });
-  const lip = walk ? (t==='cells' ? 0.68 : /works|zavod|hospital_lobby/.test(t) ? 1 : 1.1)+0.07 : 0.112;
+  // (the iron over the wall round it lies on that wall, however high the plan has it, and stops at a way left open: it
+  // was laid at the first towns' height, and over Priozerny's and Kamenka's lower walls it hung half a metre in the air)
+  const lip = walk ? j.rim.h+0.07 : 0.112;
   const hw = j.w/2, hd = j.d/2;
   for (const s of sides) {
     if (!j.sides.includes(s<0 ? 'back' : 'front')) continue;
     if (s<0 && /cells|garage|hospital_lobby|zavod|hospital_wing/.test(t)) continue;
     if (s>0 && /police_hq|hospital_wing/.test(t)) continue;
     const z = s*(hd+(walk ? -0.097 : 0.221));
-    j.solid('cold_steel',-hw,hw,y+lip-0.031,y+lip+0.021,z-0.172,z+0.172);
+    let from = -hw;
+    const ways = walk ? j.rim.open.filter(o => o.side===(s<0 ? 'back' : 'front')).sort((p,q) => p.a-q.a) : [];
+    for (const [to,on] of [...ways.map(o => [o.a,o.b]),[hw,hw]]) {
+      if (to-from>0.05) j.solid('cold_steel',from,to,y+lip-0.031,y+lip+0.021,z-0.172,z+0.172);
+      from = Math.max(from,on);
+    }
     if (!walk) j.solid('steel',-hw-0.222,hw+0.222,y-0.076,y+0.094,z-0.049,z+0.049);
   }
   if (!walk) for (const s of sides) {

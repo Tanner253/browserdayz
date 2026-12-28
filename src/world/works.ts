@@ -7,8 +7,12 @@ import * as THREE from 'three';
 import { pen } from '../core/pen';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { physics } from '../core/physics';
+import { tallStacks } from '../sim/ladders';
 import type { Atmosphere } from './atmosphere';
-import type { Solid, World } from './worldgen';
+import type { Buildings } from './buildings';
+import { Laid } from './priozerny/mesher';
+import { gallery, stackSolid } from './stack-gallery';
+import { heightAt, type Solid, type World } from './worldgen';
 import { weathered } from './weathered';
 
 /** a picture to wrap round one of them, made once */
@@ -112,7 +116,7 @@ function tankPaint(seed: number) {
   }, seed);
 }
 
-export function buildWorks(world: World, atmo: Atmosphere, scene: THREE.Object3D) {
+export function buildWorks(world: World, atmo: Atmosphere, scene: THREE.Object3D, buildings: Buildings) {
   if (!world.solids.length) return;
   const mat = (m: THREE.MeshStandardMaterial) => weathered(atmo, m, m.metalness > 0 ? 'steel' : 'concrete');
   const brick = mat(new THREE.MeshStandardMaterial({ map: stackPaint(), roughness: 0.93, metalness: 0 }));
@@ -131,6 +135,7 @@ export function buildWorks(world: World, atmo: Atmosphere, scene: THREE.Object3D
     group.add(mesh);
     return mesh;
   };
+  const stacks = tallStacks({ solids: world.solids }, (x, z) => heightAt(world.heights, x, z));
   world.solids.forEach((s: Solid, n) => {
     // (it stands on ground that is not quite level: its foot goes a little way down into it)
     const y0 = s.y - 0.6;
@@ -146,7 +151,12 @@ export function buildWorks(world: World, atmo: Atmosphere, scene: THREE.Object3D
       (inside.material as THREE.MeshStandardMaterial).side = THREE.BackSide;
       inside.position.set(s.x, s.y + s.h - 3, s.z);
       group.add(inside);
-      physics.addStatic(physics.R.ColliderDesc.cylinder(s.h / 2, s.r * 1.2), 'concrete', { x: s.x, y: s.y + s.h / 2, z: s.z });
+      // (its ladder and the gallery round its head, as Priozerny's chimney has: src/sim/ladders.ts)
+      const up = stacks.find((q) => q.x === s.x && q.z === s.z)!, iron = new Laid(1), planks = buildings.paintOf('planks'), boards = new Laid(planks.tile);
+      stackSolid(up, 0, 0.6);
+      gallery(iron, boards, up);
+      add(iron.made(), rail, 0, 0, 0);
+      add(boards.made(), planks.mat, 0, 0, 0);
     } else {
       const m = steel[n % steel.length];
       // the picture goes once round it, however big it is

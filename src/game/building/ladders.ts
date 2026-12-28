@@ -10,8 +10,7 @@ import { shapeOf } from '../../sim/build/solids';
 import { inBase } from '../../sim/build/doors';
 import { toWorld, worldYaw } from '../../sim/build/snap';
 import type { Bases } from '../../sim/build/bases';
-import type { Rungs as Line } from '../rungs';
-
+import { leant, type Rungs as Line } from '../../sim/ladders';
 
 export interface Climber {
   pos: THREE.Vector3;
@@ -25,7 +24,7 @@ const card = (head: string, keys: string, kbd?: string) => `<span class="bc">${k
 
 export class LadderView {
   private lines: Line[] = [];
-  /** ladders that are part of the place and of nobody's base: the bolt-hole's */
+  /** ladders that are part of the place and of nobody's base: the bolt-hole's, the chimneys', those up to roofs (src/sim/ladders.ts) */
   fixed: Line[] = [];
   private t = 0;
   /** till the next creak of the rungs, s */
@@ -61,7 +60,7 @@ export class LadderView {
   /** the ladder somebody else is on: hung off its rungs, their feet off the floor (nothing is sent to say so) */
   under(at: THREE.Vector3): Line | null {
     for (const l of this.lines) {
-      const rx = at.x - l.x, rz = at.z - l.z, d = rx * l.nx + rz * l.nz;
+      const rx = at.x - l.x, rz = at.z - l.z, d = rx * l.nx + rz * l.nz + leant(l, at.y);
       if (d > 0.22 && d < 0.68 && Math.abs(rx * l.nz - rz * l.nx) < 0.3 && at.y > l.y0 + 0.12 && at.y < l.y1 - 0.06) return l;
     }
     return null;
@@ -86,7 +85,7 @@ export class LadderView {
     if (!ok) return null;
     const fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw);
     for (const l of this.lines) {
-      const rx = me.pos.x - l.x, rz = me.pos.z - l.z, d = rx * l.nx + rz * l.nz, lat = Math.abs(rx * l.nz - rz * l.nx), feet = me.pos.y;
+      const rx = me.pos.x - l.x, rz = me.pos.z - l.z, d = rx * l.nx + rz * l.nz + leant(l, me.pos.y), lat = Math.abs(rx * l.nz - rz * l.nx), feet = me.pos.y;
       // (in front of it, facing it: W climbs)
       if (lat < 0.45 && d > 0.05 && d < 0.95 && feet > l.y0 - 0.4 && feet < l.y1 - 0.3) {
         if (fx * -l.nx + fz * -l.nz > 0.4 && this.input.held('KeyW')) me.climb = { ...l };
@@ -95,8 +94,9 @@ export class LadderView {
       // (at its top, over it: F climbs down)
       if (lat < 0.6 && Math.abs(feet - l.y1) < 0.45 && d > -1.1 && d < 0.5) {
         if (this.input.pressed('KeyF')) {
+          const out = 0.5 - leant(l, l.y1 - 0.6);
           me.climb = { ...l };
-          me.hang(l.x + l.nx * 0.5, l.y1 - 0.6, l.z + l.nz * 0.5);
+          me.hang(l.x + l.nx * out, l.y1 - 0.6, l.z + l.nz * out);
         }
         return card('Climb down', 'the ladder', 'F');
       }

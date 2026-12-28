@@ -32,6 +32,9 @@ import { shadesJoined, WallLay } from './wall-lay';
 import { beyond, buildingsBy, clearWaysOut, clearWells } from './ways-out';
 import { cullBatch, letGoOnPhone, wallsFirst } from './batch-cull';
 import { TOUCH } from '../core/device';
+import { leant, roofLadder, type Rungs } from '../sim/ladders';
+import { Laid } from './priozerny/mesher';
+import { ladder as ironLadder } from './stack-gallery';
 import { wearPiece, type WearFace, type WearHouse } from './wear-data';
 import { layShell } from './shell-lay';
 import { layShanty } from './shanty-lay';
@@ -796,6 +799,8 @@ const FROM_THE_AIR = new Set(['old_linoleum_flooring_01', 'painted_plaster_wall'
 
 export class Buildings {
   lootPoints: LootPoint[] = [];
+  /** the ladders up buildings to their roofs, for whoever climbs them (src/game/building/ladders.ts) */
+  ladders: Rungs[] = [];
   /** the places on the boards of racks (see RACKS), kept by until every other place has been made: they go last */
   private racked: LootPoint[] = [];
   doors: Door[] = [];
@@ -2253,6 +2258,17 @@ export class Buildings {
       }
     }
 
+    // a ladder up the outside of a wall to its roof (the owner, 2026-12-28: "items on roof but no roof access? is there a ladder here?")
+    if (bp.ladders?.length) {
+      const roof = plot.floorY + h + SLAB + (bp.levels ?? []).reduce((s, l) => s + l.h + SLAB, 0), iron = new Laid(this.tile('steel'));
+      for (const l of bp.ladders) {
+        const line = roofLadder(plot, [hw, hd], l, roof, (x, z) => heightAt(this.world.heights, x, z));
+        ironLadder(iron, line, (y) => (l.out ?? 0.2) - leant(line, y), { splay: 0.46 });
+        this.ladders.push(line);
+      }
+      this.push('steel', iron.made());
+    }
+
     // bars, counters, plinths: plain shapes on a floor. (Of every building: until 2026-12-27 only those of several floors with
     // a flat roof had theirs made, and the shop's and the tavern's counters and the log houses' porches were never there)
     for (const fl of bp.fittings ?? []) {
@@ -2346,7 +2362,7 @@ export class Buildings {
     /** what stands proud of its walls and roof is told this much of it (src/world/house/parts.ts) */
     const job: HouseJob = {
       type: plot.type, seed: Math.abs(plot.seed), ext: bp.ext, roof: bp.roof, roofType: bp.roofType, w, d, H, rise: pitch, ang: lean,
-      slope: bp.roofType === 'gable' ? hd / Math.cos(lean) + 0.45 : d / Math.cos(lean) + 0.35, over, against, deck: bp.levels && bp.deck ? roofY : null, holes,
+      slope: bp.roofType === 'gable' ? hd / Math.cos(lean) + 0.45 : d / Math.cos(lean) + 0.35, over, against, deck: bp.levels && bp.deck ? roofY : null, rim: { h: bp.deck?.parapet ?? 0, open: bp.deck?.open ?? [] }, holes,
       storeys: bp.levels ? storeyY.slice() : bp.upper ? [0, h + SLAB] : [0], sides: (['front', 'back', 'left', 'right'] as const).filter((q) => !joined.has(q)),
       dressed: !!bp.dress, frames: FR, lived: homely,
       ground: (x, z) => { at.set(x, 0, z).applyMatrix4(B); return Math.max(heightAt(this.world.heights, at.x, at.z), benchAt(at.x, at.z)) - at.y; },

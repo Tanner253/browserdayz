@@ -85,13 +85,14 @@ export function animalGround(world: World, extras: GroundExtras = {}): Ground {
   const bins = new Map<number, Solid[]>();
   const binOf = (x: number, z: number) => Math.min(BZ - 1, Math.max(0, Math.floor((z - WORLD_Z0) / BIN))) * BX + Math.min(BX - 1, Math.max(0, Math.floor((x - WORLD_X0) / BIN)));
   const put = (s: Solid) => {
-    const r = s.r;
-    for (let x = s.x - r; x <= s.x + r + BIN; x += BIN) for (let z = s.z - r; z <= s.z + r + BIN; z += BIN) {
-      if (x > s.x + r || z > s.z + r) continue;
-      const k = binOf(x, z);
-      const l = bins.get(k) ?? [];
-      if (!l.includes(s)) l.push(s);
-      bins.set(k, l);
+    // (every bin it reaches into, each by its number. It was stepped a bin's length at a time from its near edge, and
+    // whatever lay over the edge between two bins was left out of the further one: half a barn was open ground, and
+    // the owner saw it, 2026-12-28: "animals run through building walls")
+    const near = binOf(s.x - s.r, s.z - s.r), far = binOf(s.x + s.r, s.z + s.r);
+    for (let j = Math.floor(near / BX); j <= Math.floor(far / BX); j++) for (let i = near % BX; i <= far % BX; i++) {
+      const l = bins.get(j * BX + i);
+      if (l) l.push(s);
+      else bins.set(j * BX + i, [s]);
     }
   };
   for (const t of world.trees) put({ x: t.x, z: t.z, r: 0.45 * Math.max(0.6, t.scale), c: 1, s: 0 });

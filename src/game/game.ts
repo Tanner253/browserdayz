@@ -109,6 +109,7 @@ import '../sim/injury';
 import { Base28 } from '../trailer/base28';
 import { Goggles } from './goggles';
 import { MINE } from '../sim/mine';
+import { tallStacks } from '../sim/ladders';
 import { Sites } from './sites';
 import { Toys } from './toys';
 import { Traps } from './traps';
@@ -907,7 +908,7 @@ export class Game {
     });
     if (this.down.bolt) this.build.ladders.fixed.push(...this.down.bolt.lines);
     if (this.bunker.works) this.build.ladders.fixed.push(...this.bunker.works.ladders);
-    this.build.ladders.fixed.push(this.down.kupol.ladder, this.down.pumps.ladder);
+    this.build.ladders.fixed.push(this.down.kupol.ladder, this.down.pumps.ladder, ...buildings.ladders, ...tallStacks(world, (x, z) => heightAt(world.heights, x, z)).map((s) => s.ladder));
     this.forges = new ForgeView({
       scene: r.scene,
       online: () => this.online,
