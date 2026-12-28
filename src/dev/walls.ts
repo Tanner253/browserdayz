@@ -19,7 +19,7 @@ import { setLand } from '../world/wear-data';
 import { buildWells } from '../world/wells';
 import { buildWorks } from '../world/works';
 import { heightAt, type Instance } from '../world/worldgen';
-import { insideOf, seatAt, WALL_VIEWS } from './walls-views';
+import { insideOf, seatAt, wallView } from './walls-views';
 import { ruinsPlan } from '../sim/ruins';
 import { Ruins } from '../world/ruins';
 
@@ -89,9 +89,11 @@ async function main() {
   r.scene.traverse((o) => o.updateMatrix());
   const hour = +(q.get('light') ?? 1), low = +(q.get('low') ?? 0);
   (window as unknown as { walls: unknown }).walls = async (name: string) => {
-    const v = name.startsWith('in.') ? insideOf(world, name) : seatAt(world, WALL_VIEWS[name]), cam = r.camera, t0 = performance.now();
+    const v = name.startsWith('in.') ? insideOf(world, name) : seatAt(world, wallView(world, name)), cam = r.camera, t0 = performance.now();
     cam.position.set(v.x, v.y ?? heightAt(world.heights, v.x, v.z) + 1.7, v.z);
     cam.lookAt(v.lx, v.ly, v.lz);
+    // (a building with its lid off: what is over the cut is not drawn)
+    r.renderer.clippingPlanes = v.cut === undefined ? [] : [new THREE.Plane(new THREE.Vector3(0, -1, 0), v.cut)];
     cam.fov = 75;
     cam.aspect = W / H;
     cam.updateProjectionMatrix();

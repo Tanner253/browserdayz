@@ -16,7 +16,7 @@
 // the floor a thing stands on.
 
 import type { Blueprint, Deck, Fitting, Furn, Level, MatKey, Opening, WallDef } from './buildings';
-import { door, gap, grille, win } from './blueprints/types';
+import { door, gap, grille, late, win } from './blueprints/types';
 
 export { door, gap, win };
 
@@ -943,17 +943,24 @@ export function flatsPlan(ext: MatKey, roof: MatKey, floor: MatKey): Blueprint {
   // the flat on the left: the room you come into, with a bed in it
   g.bed(-5.75, 2.0, 0).case('wooden_bookshelf_worn', -3.4, 0.42, 0, [0.67, 1.28]).top('WoodenTable_01', -3.9, 3.45, 0, 0.57, 2).put('painted_wooden_chair_01', -3.6, 2.8, 0).floor([-2.4, 1.6]);
   // its kitchen
-  g.top('electric_stove', -5.9, -3.77, 0, 0.88).top('painted_wooden_cabinet', -2.5, -3.79, 0, 1.2).top('WoodenTable_01', -4.3, -1.7, 0, 0.57).put('painted_wooden_chair_01', -4.0, -1.05, PI).put('painted_wooden_chair_01', -4.7, -2.35, 0.2).case('Shelf_01', -6.17, -0.75, Q, [0.94, 1.51]).floor([-2.6, -1.4]);
+  g.top('electric_stove', -5.9, -3.77, 0, 0.88).top('painted_wooden_cabinet', -2.5, -3.79, 0, 1.2).top('WoodenTable_01', -4.22, -3.74, 0, 0.57).put('painted_wooden_chair_01', -4.6, -3.05, PI).put('painted_wooden_chair_01', -3.8, -2.95, PI + 0.3).case('Shelf_01', -6.17, -0.75, Q, [0.94, 1.51]).floor([-2.6, -1.4]);
   // the flat on the right
   g.bed(5.75, 2.0, 0).top('painted_wooden_cabinet', 3.4, 0.44, 0, 1.2).put('Television_01', 3.4, 0.46, 0.15, 1.18).put('painted_wooden_chair_01', 3.3, 2.2, PI + 0.3).case('Shelf_01', 1.85, 3.0, Q, [0.66, 1.22]).floor([2.6, 3.0]);
-  g.top('electric_stove', 5.9, -3.77, 0, 0.88).top('WoodenTable_01', 4.1, -1.9, Q, 0.57, 2).put('painted_wooden_chair_01', 3.4, -1.9, Q).put('painted_wooden_chair_01', 4.8, -2.1, -Q).case('wooden_bookshelf_worn', 1.99, -2.3, Q, [0.67, 1.28]).case('Shelf_01', 6.17, -0.75, -Q, [0.94]).floor([2.6, -0.9]);
+  g.top('electric_stove', 5.9, -3.77, 0, 0.88).top('WoodenTable_01', 4.5, -1.95, Q, 0.57, 2).put('painted_wooden_chair_01', 3.8, -1.95, Q).put('painted_wooden_chair_01', 5.2, -2.15, -Q).case('wooden_bookshelf_worn', 1.99, -2.64, Q, [0.67, 1.28]).case('Shelf_01', 6.17, -0.75, -Q, [0.94]).floor([2.6, -0.9]);
   // the hall
   g.floor([0.6, 3.2], [0.8, -3.2]);
+  // (a wash room to each flat, off its kitchen, against the hall's wall where the pipes run up; until 2026-12-27 there was
+  // nowhere in the house to wash, and the hall had a front door and no back one)
+  g.put('med_sink', -2.05, -0.6, -Q).put('mop_bucket', -2.76, -0.45, 0).put('med_sink', 2.05, -0.6, Q).put('mop_bucket', 2.76, -0.45, 0);
+  const wash = (s: -1 | 1): WallDef[] => [
+    inner(s < 0 ? [-3.3, -1.7] : [3.3, -0.1], s < 0 ? [-3.3, -0.1] : [3.3, -1.7], [], 'int_painted', 'tile_wall'),
+    s < 0 ? inner([-1.7, -1.8], [-3.4, -1.8], [late(-2.75, -2.0)], 'int_painted', 'tile_wall') : inner([3.4, -1.8], [1.7, -1.8], [late(2.4, 3.15)], 'int_painted', 'tile_wall'),
+  ];
 
   const below: WallDef[] = [
     { side: 'front', ext, int: 'int_painted', openings: [front[0], front[1], door(-0.5, 0.5), front[2], front[3]] },
     // (boarded, the one the cupboard was pushed before; and so above)
-    { side: 'back', ext, int: 'int_painted', openings: [back[0], { ...back[1], boards: true }, back[3], back[4]] },
+    { side: 'back', ext, int: 'int_painted', openings: [back[0], { ...back[1], boards: true }, late(0.35, 1.25), back[3], back[4]] },
     { side: 'left', ext, int: 'int_painted', openings: ends },
     { side: 'right', ext, int: 'int_painted', openings: ends },
     // the hall's walls: the left flat's door is before the foot of the stair, which goes up that wall
@@ -962,6 +969,7 @@ export function flatsPlan(ext: MatKey, roof: MatKey, floor: MatKey): Blueprint {
     // each flat's two rooms
     inner([x0, 0], [HL - 0.1, 0], [door(-5.5, -4.6)], 'int_painted', 'int_painted'),
     inner([HR + 0.1, 0], [x1, 0], [door(4.6, 5.5)], 'int_painted', 'int_painted'),
+    ...wash(-1), ...wash(1),
   ];
 
   // ---------------------------------------------------------------- above
@@ -971,7 +979,7 @@ export function flatsPlan(ext: MatKey, roof: MatKey, floor: MatKey): Blueprint {
   u.top('metal_office_desk', -3.9, 3.6, PI, 0.81, 2).put('SchoolChair_01', -3.9, 2.75, 0).case('wooden_bookshelf_worn', -1.99, 1.4, -Q, [0.67, 1.28]).bed(-5.75, 2.1, 0, false).floor([-3.2, 1.2]);
   // (right)
   u.bed(5.75, 2.0, 0).top('WoodenTable_01', 3.6, 3.5, 0, 0.57).put('painted_wooden_chair_01', 3.3, 2.85, 0.1).case('wooden_bookshelf_worn', 3.15, 0.42, 0, [0.67, 1.28]).floor([2.6, 2.0]);
-  u.bed(5.75, -2.5, 0, false).top('painted_wooden_cabinet', 2.4, -3.79, 0, 1.2).top('electric_stove', 4.7, -3.77, 0, 0.88).case('Shelf_01', 6.17, -0.7, -Q, [0.94, 1.51]).floor([3.4, -1.6]);
+  u.bed(5.75, -2.5, 0, false).top('painted_wooden_cabinet', 2.4, -3.79, 0, 1.2).top('electric_stove', 4.7, -3.77, 0, 0.88).case('Shelf_01', 6.17, -0.7, -Q, [0.94, 1.51]).floor([3.8, -1.6]).put('med_sink', 2.05, -0.6, Q);
   u.floor([0.6, 0.4], [0.2, -3.3]);
 
   const above: WallDef[] = [
@@ -984,6 +992,7 @@ export function flatsPlan(ext: MatKey, roof: MatKey, floor: MatKey): Blueprint {
     inner([HR, z0], [HR, z1], [door(0.4, 1.3)], 'int_plaster', 'int_painted'),
     inner([x0, 0], [HL - 0.1, 0], [door(-4.4, -3.5)], 'int_painted', 'int_painted'),
     inner([HR + 0.1, 0], [x1, 0], [door(4.6, 5.5)], 'int_painted', 'int_painted'),
+    ...wash(1),
   ];
 
   return {
