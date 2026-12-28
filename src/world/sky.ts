@@ -8,6 +8,9 @@ import * as THREE from 'three';
 import { assets } from '../core/assets';
 import { FAR_GLSL } from './far-land';
 
+/** the air's tint away from the sun, over its own colour. Near white, as haze is: at 0.77 0.96 1.13 the far mesas stood on a band of hard blue (2026-12-28) */
+export const HAZE_TINT = 'vec3(0.95, 1.01, 1.07)';
+
 export interface SkyFiles {
   base: string;
   detail: string;
@@ -50,7 +53,7 @@ vec3 skyAt(vec3 d) {
   c *= mix(vec3(1.0), vec3(1.13, 1.0, 0.8), low1 * (0.25 + 0.75 * near * near));
   // (and thick with haze down at the hills, clouds and all: the photograph is from a high clear place, and a wood going off
   // into our air stood pale against its deep blue as if cut out of paper)
-  vec3 haze = uAir * mix(vec3(0.77, 0.96, 1.13), uAirSun, near * near);
+  vec3 haze = uAir * mix(${HAZE_TINT}, uAirSun, near * near);
   // (and nothing but haze under the horizon, which is what is seen past the last of the land: the photograph's own ground
   // showed through it there, with an edge round it five degrees down)
   c = mix(c, haze, uDisc > 0.5 ? mix(0.84 * exp(-max(d.y, 0.0) * 10.0), 1.0, smoothstep(0.0, -0.05, d.y)) : 0.84 * exp(-max(d.y, 0.0) * 10.0));

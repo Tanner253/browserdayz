@@ -11,7 +11,7 @@ import { GasPass } from './gas-pass';
 import { assets } from '../core/assets';
 import { LEAN, TOUCH } from '../core/device';
 import { FAR_H, FAR_LAND, FAR_W, type FarFrom } from './far-land';
-import { askSky, makeSky, type Sky } from './sky';
+import { HAZE_TINT, askSky, makeSky, type Sky } from './sky';
 import { lampUniforms } from '../core/lamplight';
 import { roomUniforms } from './room-light';
 import { type GasCloud, type GasZone } from '../sim/gas';
@@ -494,7 +494,7 @@ export class Atmosphere {
   vec3 atmoFogColor( vec3 rd ) {
     // A broad warm lobe catches the horizon below the sun. Night keeps its own tint.
     float mu = max(dot(rd, ATMO_SUN_DIR), 0.0);
-    vec3 hue = mix(vec3(0.77, 0.96, 1.13), ATMO_SUN_COLOR, mu * mu);
+    vec3 hue = mix(${HAZE_TINT}, ATMO_SUN_COLOR, mu * mu);
     // (and the sky's own depth behind a hill that stands up into it: what fades fades into the sky that is there, which
     // is a third as light twenty degrees up as at the horizon. Of one colour, a far wood was a pale cut-out on deep blue.)
     float lift = max(rd.y, 0.0);
@@ -507,7 +507,7 @@ export class Atmosphere {
     float mu = max(dot(rd, ATMO_SUN_DIR), 0.0), lift = max(rd.y, 0.0);
     float day = clamp((fogColor.g - ${NIGHT_AIR.g}) / ${(this.fogColor.g - NIGHT_AIR.g).toFixed(5)}, 0.0, 1.0);
     float deep = mix(mix(0.5, 0.29, smoothstep(0.08, 0.5, lift)), 1.0, exp(-lift * 10.0));
-    return ${vec3(this.fogColor.r, this.fogColor.g, this.fogColor.b)} * mix(vec3(0.77, 0.96, 1.13), ATMO_SUN_COLOR, mu * mu) * deep * mix(${(NIGHT.back / this.skyGain).toFixed(5)}, 1.0, pow(day, 2.4));
+    return ${vec3(this.fogColor.r, this.fogColor.g, this.fogColor.b)} * mix(${HAZE_TINT}, ATMO_SUN_COLOR, mu * mu) * deep * mix(${(NIGHT.back / this.skyGain).toFixed(5)}, 1.0, pow(day, 2.4));
   }
 #endif`;
     THREE.ShaderChunk.fog_fragment = /* glsl */ `

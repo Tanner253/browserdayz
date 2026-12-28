@@ -6,6 +6,7 @@
 import type { Blueprint, Deck, Level } from './buildings';
 import { Floor, PI, Q, door, inner } from './big-buildings';
 import { late } from './blueprints/types';
+import { CITY_FACADES } from './priozerny/plans';
 import { STOREY_H, facadeSize, facadeWalls, type FacadeSpec } from './facade';
 
 // ------------------------------------------------------------------------------------------------ the works hall
@@ -217,4 +218,4 @@ export function flatsPlan(): Blueprint {
 }
 
 /** which of the towns' buildings wear a facade, and which (for the drawing: src/world/towns.ts) */
-export const FACADES: Partial<Record<string, FacadeSpec>> = { works_hall: HALL, works_office: OFFICE, zavod_flats: FLATS };
+export const FACADES: Partial<Record<string, FacadeSpec>> = { works_hall: HALL, works_office: OFFICE, zavod_flats: FLATS, ...CITY_FACADES };

@@ -22,6 +22,7 @@ import { Towns } from '../world/towns';
 import { setLand, wearUniforms } from '../world/wear-data';
 import { buildWells } from '../world/wells';
 import { buildWorks } from '../world/works';
+import { buildCity } from '../world/priozerny/city';
 import { SEAT, footOf, groundLine, seat, seatKind, type Foot } from '../world/seat';
 import { heightAt, WORLD_NX, WORLD_NZ, type Instance, type World } from '../world/worldgen';
 import { insideOf, seatAt, wallView } from './walls-views';
@@ -78,7 +79,7 @@ async function main() {
   terrain?.openWells(world.basements ?? []);
   buildings.build(r.scene);
   lightHouses(buildings.lit);
-  if (!only) buildRoad(world, atmo, r.scene), buildWorks(world, atmo, r.scene);
+  if (!only) buildRoad(world, atmo, r.scene), buildWorks(world, atmo, r.scene), buildCity(world, atmo, r.scene, buildings);
   void buildWells;
   const towns = world.towns?.length ? new Towns(atmo, r.scene, world.towns, buildings, async () => {}, world.buildings) : null;
   await towns?.build();

@@ -274,8 +274,12 @@ const EAST_ALL = Object.values(EAST).reduce((a, [n]) => a + n, 0);
  */
 export const WEST_HOMES: Record<string, [n: number, r: number]> = {
   Pokrov: [7, 70], Kalat: [6, 110], Lipki: [4, 55], Ozerki: [4, 55], Zastava: [4, 45], Zavod: [4, 50], Mokroye: [3, 50],
+  // (the city's, 2026-12-28: about its streets; those on its square and in its lower town are said below, CITY_HOMES)
+  Priozerny: [7, 105],
   Peski: [3, 45], Karavan: [3, 40], Blokpost: [3, 35], Bereg: [2, 40], Mys: [2, 40],
 };
+/** where Priozerny's are thickest: the square before its House of Culture; and the works and the school under the cliff, the wooden houses (x, z, how far about, how many) */
+const CITY_HOMES: [number, number, number, number][] = [[-1083, -217, 24, 7], [-966, -190, 48, 5], [-1048, 10, 60, 3]];
 /** and in the pass's caves, where their loot is: stood at the caves' own places, as the bunker's are at its */
 export const IN_CAVES = 5;
 /** how many keep to the works (said apart from the small places: it comes high in the list, so it is never the one that goes short) */
@@ -446,6 +450,7 @@ export function infectedHomes(world: World): Home[] {
   for (const s of world.sites) if (EAST[s.kind]) homes.push({ x: s.x, z: s.z, r: EAST[s.kind][1], n: EAST[s.kind][0] });
   // (the west's, its own: see WEST_HOMES)
   for (const q of world.pois) if (WEST_HOMES[q.name]) homes.push({ x: q.x, z: q.z, r: WEST_HOMES[q.name][1], n: WEST_HOMES[q.name][0] });
+  if (world.pois.some((q) => q.name === 'Priozerny')) for (const [x, z, r, n] of CITY_HOMES) homes.push({ x, z, r, n });
   const caves = world.towns ? caveLoot(passPlan).map((c): [number, number, number] => [c.x, c.y, c.z]) : [];
   if (caves.length) {
     const cx = caves.reduce((a, c) => a + c[0], 0) / caves.length, cz = caves.reduce((a, c) => a + c[2], 0) / caves.length;
