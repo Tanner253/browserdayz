@@ -247,6 +247,7 @@ body.touch .hud-progress.idle .hud-progress-label { top: 70px; }
   margin-left: -210px;
   overflow: hidden;
   opacity: 0;
+  background: linear-gradient(90deg, rgba(var(--dark-rgb), 0) 6%, rgba(var(--dark-rgb), 0.4) 34% 66%, rgba(var(--dark-rgb), 0) 94%);
 }
 .hud-compass.show { opacity: 1; }
 /* (its marks, and the fade at its ends, are drawn into this: see HUD.drawCompass) */
@@ -486,7 +487,7 @@ body.touch .hud-progress.idle .hud-progress-label { top: 70px; }
 .hud-esp i:is([data-k='gun'], [data-k='ammo'], [data-k='med'], [data-k='gear'], [data-k='food'], [data-k='item'], [data-k='box']) small { color: #bdb6a6; }
 
 /* the others in the party: a green dot and a name each */
-.hud-party { padding: 0 2px; font-size: var(--t3); font-weight: 500; line-height: 1.45; color: var(--ink); text-shadow: var(--shade); }
+.hud-party { padding: 3px 10px 4px; font-size: var(--t3); font-weight: 500; line-height: 1.45; color: var(--ink); text-shadow: none; background: var(--panel); border-radius: var(--radius); }
 .hud-party div::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: #86d46f; vertical-align: 1px; }
 .hud-party .away { opacity: 0.55; }
 .hud-party small { display: block; font-size: var(--t1); font-weight: 400; color: rgba(var(--ink-rgb), 0.78); }
