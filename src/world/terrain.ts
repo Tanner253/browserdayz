@@ -601,6 +601,8 @@ export class Terrain {
         .replace('#include <normal_fragment_maps>', OLD_PAINT ? TERRAIN_NORMAL : GROUND_NORMAL)
         .replace('#include <aomap_fragment>', TERRAIN_AO);
     };
+    // (a hill throws its shadow with its far side, as everything did: lit ground is not to be measured against itself)
+    mat.shadowSide = THREE.BackSide;
     this.atmo.register(mat, paint, 'terrain');
     // The same paint for something laid level with the ground over a hole in it (the bunker's roof): drawn a hair
     // nearer the eye than it is, so that where the ground itself lies a finger under it the two do not flicker.

@@ -2755,7 +2755,7 @@ export class Buildings {
       }
     }
     for (const c of casters.values()) {
-      const caster = this.batch(c.parts, new THREE.MeshBasicMaterial({ side: c.side, shadowSide: c.shadowSide }), true);
+      const caster = this.batch(c.parts, new THREE.MeshBasicMaterial({ side: c.side, shadowSide: c.shadowSide ?? THREE.DoubleSide }), true);
       if (!caster) continue;
       caster.castShadow = true;
       caster.receiveShadow = false;
@@ -2831,7 +2831,7 @@ export class Buildings {
       for (const c of casters.values()) {
         const shape = c.shapes.length > 1 ? mergeGeometries(c.shapes, false) : c.shapes[0];
         if (!shape) continue;
-        const caster = new THREE.Mesh(shape, new THREE.MeshBasicMaterial({ side: c.side, shadowSide: c.shadowSide }));
+        const caster = new THREE.Mesh(shape, new THREE.MeshBasicMaterial({ side: c.side, shadowSide: c.shadowSide ?? THREE.DoubleSide }));
         caster.castShadow = true;
         caster.receiveShadow = false;
         // (in the shadow maps and not in the view: three asks this of every pass it draws)
