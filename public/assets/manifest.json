@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-28T10:24:57.986Z",
+ "generated": "2026-12-28T10:33:13.231Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -15665,6 +15665,26 @@
     0.0197,
     0.0375,
     0.0198
+   ],
+   "lods": []
+  },
+  "top_rail": {
+   "url": "assets/models/top_rail.glb",
+   "tags": [
+    "attachment"
+   ],
+   "bytes": 545044,
+   "srcTris": 55503,
+   "tris": 932,
+   "min": [
+    -0.1113,
+    0,
+    -0.0103
+   ],
+   "max": [
+    0.1113,
+    0.0083,
+    0.0103
    ],
    "lods": []
   }

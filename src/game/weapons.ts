@@ -101,7 +101,7 @@ function boltAction(id: string): boolean {
  *           found: the underside of the gun at that place is what its top is set against (y
  *           here is added to that).
  */
-const FIT: Record<string, { dot?: { at: [number, number, number]; size: number }; /** the Elcan, the AR-15's own magnified sight: where its foot stands on the rail */ elcan?: { at: [number, number, number]; size: number }; light?: { at: [number, number, number]; size: number; /** how high the gun's underside is where the light hangs (measured off the model: looked for there, where it is not said) */ under?: number; /** clamped to the gun's right side and not hung under it: `at` is then where its foot meets that side, at the height of its middle */ side?: boolean }; /** the foregrip, which is the M32's own vertical grip taken off it: where the middle of its top meets the rail under this gun, and the node it rides on in the hands where that is not the gun's body */ grip?: { at: [number, number, number]; size: number; on?: string }; /** magazines that are models of their own, not a piece of the gun's: which, where its top goes (hung by it), how big, and turned how far about the upright */ mags?: Record<string, { model: string; at: [number, number, number]; size: number; turn?: number }>; /** a suppressor out of a model of its own, screwed onto the mouth of the barrel */ can?: { model: string; size: number; /** how far back over the muzzle it is drawn, metres */ over?: number }; /** how far down its slide a pistol's barrel lies, as a share of the slide's height (0.42 where not said) */ bore?: number; /** the Mosin's cheek rest strapped to this stock: the top of the comb under the middle of it, and how big */ pad?: { at: [number, number, number]; size: number } }> = {
+const FIT: Record<string, { dot?: { at: [number, number, number]; size: number }; /** the Elcan, the AR-15's own magnified sight: where its foot stands on the rail */ elcan?: { at: [number, number, number]; size: number }; light?: { at: [number, number, number]; size: number; /** how high the gun's underside is where the light hangs (measured off the model: looked for there, where it is not said) */ under?: number; /** clamped to the gun's right side and not hung under it: `at` is then where its foot meets that side, at the height of its middle */ side?: boolean }; /** the foregrip, which is the M32's own vertical grip taken off it: where the middle of its top meets the rail under this gun, and the node it rides on in the hands where that is not the gun's body */ grip?: { at: [number, number, number]; size: number; on?: string }; /** magazines that are models of their own, not a piece of the gun's: which, where its top goes (hung by it), how big, and turned how far about the upright */ mags?: Record<string, { model: string; at: [number, number, number]; size: number; turn?: number }>; /** a suppressor out of a model of its own, screwed onto the mouth of the barrel */ can?: { model: string; size: number; /** how far back over the muzzle it is drawn, metres */ over?: number }; /** the rail put along the top of a gun that has none, under any sight fitted to it: the middle of its foot, and how big */ rail?: { at: [number, number, number]; size: number }; /** how far down its slide a pistol's barrel lies, as a share of the slide's height (0.42 where not said) */ bore?: number; /** the Mosin's cheek rest strapped to this stock: the top of the comb under the middle of it, and how big */ pad?: { at: [number, number, number]; size: number } }> = {
   // (The undersides are measured off each model. Looked for by rule, the M9's was not found at
   // all and the other pistol's was its trigger guard: both lights hung in the air under the gun.)
   m9: { dot: { at: [0.045, 0.0835, 0.0035], size: 0.5 }, light: { at: [0.167, 0, 0.0035], size: 0.62, under: 0.046 } },
@@ -116,7 +116,8 @@ const FIT: Record<string, { dot?: { at: [number, number, number]; size: number }
   // either side of the rifle; it comes leaning, its foot forward, as the rifle's own magazine hangs.)
   // (And its light under the barrel, a hand's width ahead of the fore-end, clamped to the rod that lies there: the
   // hand that holds the rifle up has the fore-end itself.)
-  ak: { dot: { at: [-0.095, 0.1062, 0.0012], size: 0.85 }, light: { at: [0.27, 0, 0.001], size: 0.85 }, mags: { drum_ak: { model: 'ak_drum', at: [-0.035, 0.0678, 0.0015], size: 1, turn: Math.PI / 2 } }, can: { model: 'rifle_suppressor', size: 1 } },
+  // (what a sight stands on is a rail along that cover, as they are sold for it: it stood on the bare round of it)
+  ak: { dot: { at: [-0.1, 0.1105, 0.0012], size: 0.85 }, rail: { at: [-0.112, 0.1052, 0.0015], size: 0.84 }, light: { at: [0.27, 0, 0.001], size: 0.85 }, mags: { drum_ak: { model: 'ak_drum', at: [-0.035, 0.0678, 0.0015], size: 1, turn: Math.PI / 2 } }, can: { model: 'rifle_suppressor', size: 1 } },
   // (the short Kalashnikov: the same can, screwed on where its flash hider is and so drawn back over it, not hung off its end)
   aks74u: { can: { model: 'rifle_suppressor', size: 1, over: 0.066 } },
   // (the long magazine lies across its file, its foot to the back: turned a quarter, to hang along the gun with its foot forward)
@@ -134,9 +135,10 @@ const FIT: Record<string, { dot?: { at: [number, number, number]; size: number }
   // (the MP7A1: the holographic sight on its rail where its own sight stood, between its folded irons and on their line:
   // on the middle of the gun's box, 3 mm right of them, the gun was seen from one side under it, "not straight")
   mp7a1: { dot: { at: [0.049, 0.1171, -0.0085], size: 0.8 } },
-  // (the 9A-91: a sight stands on the top of its rear sight's block, over the folded stock, which lies 6.5 mm over the
-  // receiver's cover and was through the foot of one stood on the cover)
-  a91: { dot: { at: [-0.03, 0.1092, 0.0015], size: 0.85 } },
+  // (the 9A-91: a sight stands on a rail held by its rear sight's block, over the folded stock, which lies 6.5 mm over the
+  // receiver's cover and was through the foot of one stood on the cover. Stood on the block alone there was 9 mm of clear
+  // air under all but a finger's width of it)
+  a91: { dot: { at: [-0.075, 0.1135, 0.0015], size: 0.85 }, rail: { at: [-0.098, 0.107, 0.0015], size: 0.9 } },
   // (the Scorpion, railed above and below, took nothing: a sight stands between its own irons, on their line; its grip at
   // the front of the rail under its fore-end, ahead of the hand, and its light on the right of the fore-end, clear of both)
   scorpion: { dot: { at: [0.13, 0.1135, -0.0083], size: 0.85 }, light: { at: [0.32, 0.066, 0.0125], size: 0.62, side: true }, grip: { at: [0.335, 0.032, -0.0086], size: 0.65 } },
@@ -193,6 +195,10 @@ const RED_DOT_AT: Record<string, { at?: [number, number, number]; size?: number;
   // sight"): on the rail along the top of its barrel, measured off the file (scripts/sight-profile.mjs), toward its back.
   // That barrel stands still when the slide runs back, as a real one's does, so the sight is hung on the body)
   deagle: { at: [0.18, 0.0881, 0.0035], size: 0.5, body: true },
+  // (under the middle of these guns' own scopes its clamp hung over the front end of the rail: both its screws on it)
+  benelli: { at: [-0.158, 0.0727, -0.0108] },
+  sniper50: { at: [0.2, 0.1079, 0.0008] },
+  mosin: { at: [-0.13, 0.0817, -0.0145] },
 };
 /**
  * The ACOG (2026-12-27): a four times sight of one power, for the guns with a rail along their top. Its foot stands where
@@ -1056,7 +1062,7 @@ const OWN_RETICLE: Record<string, string> = { sniper50: 'mildot', barrett: 'mild
  * the VSSK's model, its foot where it stands on the gun (the gun's own space, as FIT's), and looked through as the
  * VSSK's own is, two to six times with its chevrons.
  */
-const PSO_AT: Record<string, [number, number, number]> = { ak: [-0.04, 0.114, -0.012] };
+const PSO_AT: Record<string, [number, number, number]> = { ak: [-0.085, 0.1085, 0.0023] };
 const psoOn = (it: ItemInstance | null | undefined) => !!it && it.id !== 'vssk' && hasMod(it, 'scope_vssk');
 /**
  * Scopes turned on the wheel while looked through, from and to, times (the owner, 2026-10-17: "make the vssk 6x scope
@@ -1237,6 +1243,8 @@ const LENS: Record<string, string> = { m32: 'sight' };
  * on the MP7's short rail it stood 13 cm further off than on the AK, a small window far down the gun.
  */
 const DOT_NEAR: Record<string, number> = { mp7a1: 0.13 };
+/** no sight on a gun held at the shoulder stands further than this from the eye that looks through it, metres */
+const DOT_FAR = 0.29;
 /**
  * A lean a pack gives its gun as it is brought to the eye, degrees (+ to the right), undone as it comes up: the MP7's
  * stood 5.5 degrees over to the left, aimed (the owner, 2026-10-18: "the gun itself is not straight its leaning to the left").
@@ -2532,6 +2540,10 @@ export class Weapons {
       }
       return mine;
     };
+    if (fit?.rail) {
+      const rail = await fitted('rail', 'top_rail', fit.rail.at, fit.rail.size, onBody, () => {});
+      shown.find(([obj]) => obj === rail)![1] = OPTICS.join('|');
+    }
     if (fit?.dot) {
       // (it stands on its foot: the model's own ground is the bottom of it)
       const dot = await fitted('red_dot', 'holo', fit.dot.at, fit.dot.size, o.kind === 'pistol' ? o.ride?.slide ?? 'slide' : onBody, () => {});
@@ -2805,7 +2817,10 @@ export class Weapons {
     // (a sight of its own looked through, the M32's and the MP7's: as near the eye as a holographic sight stood on a gun
     // is, 10 cm behind it, its window round its mark. At 20 cm it was a small ring in the middle of the view, off the
     // gun: the owner, 2026-10-18, "the mp7a1 red dot sight is broken and does NOT look okay")
-    const ads = long && !lit ? new THREE.Vector3(-through.x, -through.y, -sight.max.z - (lensRig ? 0.1 : ownScope ? 0.09 : hung.size ? 0.2 : 0.075)) : lit ? new THREE.Vector3(-lit.x, -lit.y, o.hip.z + (long ? 0.02 : 0.07) + (DOT_NEAR[o.item] ?? 0)) : irons!;
+    /** how much nearer the hip's place a sight stood on a gun is brought, aimed: near enough, on a gun held at the shoulder, to be
+     * looked through (far forward on a shotgun's or a bolt rifle's rail, the simple red dot was a speck at 60 cm) */
+    const nearer = (at: THREE.Vector3) => Math.max(o.hip.z + (long ? 0.02 : 0.07) + (DOT_NEAR[o.item] ?? 0), long ? -DOT_FAR - at.z : -Infinity);
+    const ads = long && !lit ? new THREE.Vector3(-through.x, -through.y, -sight.max.z - (lensRig ? 0.1 : ownScope ? 0.09 : hung.size ? 0.2 : 0.075)) : lit ? new THREE.Vector3(-lit.x, -lit.y, nearer(lit)) : irons!;
     const fc = frame.getCenter(new THREE.Vector3());
     const tip = post ? squared(post as THREE.Vector3) : null;
     /** (a ring is looked through from close behind it: from where a notch is, it was a speck) */
@@ -2848,7 +2863,7 @@ export class Weapons {
       hipRot: new THREE.Euler(0, 0, 0),
       ads,
       // (through the red dot: its dot before the eye, as near as a holographic sight's mark is)
-      adsDot: litRd ? new THREE.Vector3(-litRd.x, -litRd.y, o.hip.z + (long ? 0.02 : 0.07) + (DOT_NEAR[o.item] ?? 0)) : undefined,
+      adsDot: litRd ? new THREE.Vector3(-litRd.x, -litRd.y, nearer(litRd)) : undefined,
       // (through the ACOG: its eyepiece a hand's breadth before the eye, till the view in it takes over)
       adsAcog: eyeAc ? new THREE.Vector3(-eyeAc.x, -eyeAc.y, -eyeAc.z - 0.08) : undefined,
       optic: ITEMS[o.item].weapon?.optic ?? (long ? (hung.size ? 'red_dot' : 'pu_scope') : dotAt ? 'red_dot' : undefined),
@@ -3002,7 +3017,7 @@ export class Weapons {
     // fitted: it was asked of the gun's own pieces, which know nothing of it, and every AK anybody was seen
     // holding had its drum and its suppressor on.)
     const optic = mods.some((x) => OPTICS.includes(x));
-    for (const piece of c.children) piece.visible = piece.name === 'irons' ? !optic : FLIP_AT[id]?.leaves && /^sight[FR]$/.test(piece.name) ? optic : EXTRA[piece.name] ? mods.includes(EXTRA[piece.name]) : ITEMS[piece.name]?.attach || ITEMS[piece.name]?.mag ? mods.includes(piece.name) : pieceShown(id, piece.name, mods);
+    for (const piece of c.children) piece.visible = piece.name === 'irons' ? !optic : FLIP_AT[id]?.leaves && /^sight[FR]$/.test(piece.name) ? optic : piece.name === 'rail' ? optic : EXTRA[piece.name] ? mods.includes(EXTRA[piece.name]) : ITEMS[piece.name]?.attach || ITEMS[piece.name]?.mag ? mods.includes(piece.name) : pieceShown(id, piece.name, mods);
     // (what is put away on it is never shown on this copy: readied and kept on the card by what is shown, see walkShown)
     c.userData.onlyShown = true;
     return c;
