@@ -2133,7 +2133,18 @@ export class Buildings {
               const tall = (k / 4) * (ym - ya) - 0.14;
               if (tall > 0.05) this.collider((out.x1 - out.x0) / 2, tall / 2, Math.abs(zb - za) / 2, B.clone().multiply(new THREE.Matrix4().makeTranslation((out.x0 + out.x1) / 2, tall / 2, (za + zb) / 2)), 'concrete');
             }
-            this.push('concrete', wedgeGeo(Math.abs(turn - wl.land), ym - ya - 0.13, 0.05, this.tile('concrete'), B.clone().multiply(new THREE.Matrix4().makeTranslation(out.x1 - 0.025, 0, wl.land)).multiply(new THREE.Matrix4().makeRotationY(dz < 0 ? Math.PI : 0))));
+            // (its other side too, where no wall of the house is there: the belfry's and the cells' stood open on that side)
+            const walled = Math.min(Math.abs(wl.x0 + hw - T), ...bp.walls.map((q) => (q.from && q.to && Math.abs(q.from[0] - q.to[0]) < 0.01 ? Math.abs(q.from[0] - wl.x0) : 9))) < 0.15;
+            for (const x of walled ? [out.x1 - 0.025] : [out.x1 - 0.025, out.x0 + 0.025]) this.push('concrete', wedgeGeo(Math.abs(turn - wl.land), ym - ya - 0.13, 0.05, this.tile('concrete'), B.clone().multiply(new THREE.Matrix4().makeTranslation(x, 0, wl.land)).multiply(new THREE.Matrix4().makeRotationY(dz < 0 ? Math.PI : 0))));
+            // (and its tall end, under the landing's edge: from under the landing one looked in at the backs of the steps.
+            // The owner, 2026-12-28: "back of staircases missing panel")
+            addBox('concrete', out.x0 + 0.004, out.x1 - 0.004, 0, ym - 0.155, Math.min(turn - dz * 0.05, turn - dz * 0.004), Math.max(turn - dz * 0.05, turn - dz * 0.004), B);
+          }
+          // the string of each half flight, down the gap between the two: through the gap the floor below showed as a
+          // strip of boards beside the steps ("bugg floor")
+          for (const [f, y0, y1, x] of [[out, ya, ym, out.x1 + 0.031], [back, ym, yb, back.x0 - 0.031]] as [Stairs, number, number, number][]) {
+            const L = f.top - f.foot, fd = Math.sign(L), tilt = Math.atan2(y1 - y0, Math.abs(L)), len = Math.hypot(y1 - y0, L);
+            this.box('concrete', -0.028, 0.028, -0.15, 0.2, -len / 2 + 0.02, len / 2 - 0.13, this.tile('concrete'), B.clone().multiply(new THREE.Matrix4().makeTranslation(x, (y0 + y1) / 2, (f.foot + f.top) / 2)).multiply(new THREE.Matrix4().makeRotationX(-fd * tilt)));
           }
           // a rail down the middle for each half flight, on its own side of the gap
           this.rail(B, out.x1 + 0.02, wl.land, out.x1 + 0.02, turn, ya, ym, 'steel');
@@ -2388,7 +2399,9 @@ export class Buildings {
       roofing(job);
       // (indoors: a home and a public building have mouldings, a barn and a shed bare walls)
       const fine = homely || !!bp.dress || (ours && /^(clinic|store|police|guardpost|barracks|works_office|flats|zavod_flats)$/.test(plot.type));
-      insides(job, faces, fine ? FR : 'trim', !fine ? null : wooden ? FR : 'ceiling', floors.filter((q) => !bp.deck || q.y < roofY - 0.1), homely && wooden);
+      // (a beam stops at the hole a stair comes up through)
+      const up = [...(bp.wells ?? []).map((q) => ({ x0: q.x0, x1: q.x1, z0: Math.min(q.land, q.far), z1: Math.max(q.land, q.far), to: storeyY[Math.min(q.upTo ?? 99, storeyY.length)] ?? roofY })), ...(bp.upper && bp.stairs ? [{ x0: bp.stairs.x0, x1: bp.stairs.x1, z0: Math.min(bp.stairs.top, bp.stairs.foot), z1: Math.max(bp.stairs.top, bp.stairs.foot), to: h + SLAB }] : [])];
+      insides(job, faces, fine ? FR : 'trim', !fine ? null : wooden ? FR : 'ceiling', floors.filter((q) => !bp.deck || q.y < roofY - 0.1).map((q) => ({ y: q.y, h: q.h, holes: up.filter((o) => q.y < o.to - 0.5) })), homely && wooden);
       greatRooms(job, faces, floors, (bp.wells ?? []).map((q) => [q.x0, q.x1]));
       flues(job, storeys);
       litter(job, faces, [...(bp.wells ?? []).map((q) => ({ x0: q.x0, x1: q.x1, z0: Math.min(q.land, q.far), z1: Math.max(q.land, q.far) })), ...(bp.stairs ? [{ x0: bp.stairs.x0, x1: bp.stairs.x1, z0: Math.min(bp.stairs.top, bp.stairs.foot), z1: Math.max(bp.stairs.top, bp.stairs.foot) }] : [])], wooden, !fine);
@@ -2467,6 +2480,9 @@ export class Buildings {
     // A barn stands open at the front and shows its insides from further off.
     const indoorFar = plot.type === 'barn' || plot.type === 'garage' ? 95 : 46;
     const inst = (id: string, lx: number, lz: number, rot: number, scale = 1, y = 0, tip?: [number, number]) => {
+      // (the sink's taps are at its model's side, where every plan has its back: each stood a quarter turn wrong, its bare
+      // side to the room. The owner, 2026-12-28: "bad rotation". And 6 cm nearer its wall, as it is less deep that way)
+      if (id === 'med_sink') (lx -= Math.sin(rot) * 0.06), (lz -= Math.cos(rot) * 0.06), (rot -= Math.PI / 2);
       const p = new THREE.Vector3(lx, y, lz).applyMatrix4(B), down = tip && { lean: [tip[0], tip[1], p.y + lies(assets.manifest.models[id], tip) * scale] as [number, number, number], tipped: true };
       // (a bed is seen from the far end of a ward: "some of the props in the hospital are floating like the hospital bed
       // tops", 2026-10-12, when its frame went out before its mattress did)
