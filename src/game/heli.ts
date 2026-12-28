@@ -195,7 +195,8 @@ export class Heli extends Jeep {
         let climb = liftIn > 0 ? liftIn * F.climb : -Math.min(-liftIn * F.sink, stop);
         // (never more than F.agl over what is under it, the ground rising and falling: over a cliff's edge it settles down to it again)
         climb = Math.max(-F.sink, Math.min(climb, Math.min(F.agl - over, F.ceiling - t.y) * 0.8));
-        push = clamp((F.mass * (9.81 + F.hold * (climb - lv.y))) / Math.max(0.35, _u.y), 0, most);
+        // (the push is given at the head of a step and its weight in quarters through it, which by itself lifts it six centimetres a second: four metres a minute, hands off)
+        push = clamp((F.mass * (9.81 + F.hold * (climb - lv.y - 0.375 * 9.81 * h))) / Math.max(0.35, _u.y), 0, most);
       }
     }
     this.throttle = push / (F.lift * weight);
