@@ -9,7 +9,7 @@ import { ItemModels } from '../game/loot';
 import { GunRacks, RACK_PLAN } from '../game/racks';
 import { leanAt } from '../sim/build/snap';
 import * as THREE from 'three';
-import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { assets } from '../core/assets';
 import { extractParts, type MeshPart } from '../core/gltf-utils';
 import { ITEMS } from '../sim/items';

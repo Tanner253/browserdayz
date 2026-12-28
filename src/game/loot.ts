@@ -12,6 +12,7 @@ import type { LootPoint } from '../world/buildings';
 import { COLD_AFTER, DOWN, ItemModels, WHOLE_UNTIL, WHOLE_WITHIN, _ball, _frustum, _inv, _pv, hash01, type ItemTemplate } from './loot/models';
 import { LootBatches } from './loot/batches';
 import { WorldItem, type Stash } from './loot/lying';
+import { onBedding } from '../world/beds';
 
 export { ItemModels } from './loot/models';
 export type { ItemTemplate } from './loot/models';
@@ -187,7 +188,8 @@ export class LootManager {
     const c = Math.cos(s.rot), sn = Math.sin(s.rot);
     l.x = s.x + ox * c + oz * sn;
     l.z = s.z - ox * sn + oz * c;
-    l.y = pt.y;
+    // (on a bed: on the pillow or the blanket, not in it)
+    l.y = pt.y + onBedding(l.x, pt.y, l.z, Math.max(ax, az));
     l.rot = rot;
   }
 

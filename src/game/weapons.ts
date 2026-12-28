@@ -92,7 +92,7 @@ function boltAction(id: string): boolean {
  *           found: the underside of the gun at that place is what its top is set against (y
  *           here is added to that).
  */
-const FIT: Record<string, { dot?: { at: [number, number, number]; size: number }; /** the Elcan, the AR-15's own magnified sight: where its foot stands on the rail */ elcan?: { at: [number, number, number]; size: number }; light?: { at: [number, number, number]; size: number; /** how high the gun's underside is where the light hangs (measured off the model: looked for there, where it is not said) */ under?: number; /** clamped to the gun's right side and not hung under it: `at` is then where its foot meets that side, at the height of its middle */ side?: boolean }; /** the foregrip, which is the M32's own vertical grip taken off it: where the middle of its top meets the rail under this gun, and the node it rides on in the hands where that is not the gun's body */ grip?: { at: [number, number, number]; size: number; on?: string }; /** magazines that are models of their own, not a piece of the gun's: which, where its top goes (hung by it), how big, and turned how far about the upright */ mags?: Record<string, { model: string; at: [number, number, number]; size: number; turn?: number }>; /** a suppressor out of a model of its own, screwed onto the mouth of the barrel */ can?: { model: string; size: number }; /** how far down its slide a pistol's barrel lies, as a share of the slide's height (0.42 where not said) */ bore?: number; /** the Mosin's cheek rest strapped to this stock: the top of the comb under the middle of it, and how big */ pad?: { at: [number, number, number]; size: number } }> = {
+const FIT: Record<string, { dot?: { at: [number, number, number]; size: number }; /** the Elcan, the AR-15's own magnified sight: where its foot stands on the rail */ elcan?: { at: [number, number, number]; size: number }; light?: { at: [number, number, number]; size: number; /** how high the gun's underside is where the light hangs (measured off the model: looked for there, where it is not said) */ under?: number; /** clamped to the gun's right side and not hung under it: `at` is then where its foot meets that side, at the height of its middle */ side?: boolean }; /** the foregrip, which is the M32's own vertical grip taken off it: where the middle of its top meets the rail under this gun, and the node it rides on in the hands where that is not the gun's body */ grip?: { at: [number, number, number]; size: number; on?: string }; /** magazines that are models of their own, not a piece of the gun's: which, where its top goes (hung by it), how big, and turned how far about the upright */ mags?: Record<string, { model: string; at: [number, number, number]; size: number; turn?: number }>; /** a suppressor out of a model of its own, screwed onto the mouth of the barrel */ can?: { model: string; size: number; /** how far back over the muzzle it is drawn, metres */ over?: number }; /** how far down its slide a pistol's barrel lies, as a share of the slide's height (0.42 where not said) */ bore?: number; /** the Mosin's cheek rest strapped to this stock: the top of the comb under the middle of it, and how big */ pad?: { at: [number, number, number]; size: number } }> = {
   // (The undersides are measured off each model. Looked for by rule, the M9's was not found at
   // all and the other pistol's was its trigger guard: both lights hung in the air under the gun.)
   m9: { dot: { at: [0.045, 0.0835, 0.0035], size: 0.5 }, light: { at: [0.167, 0, 0.0035], size: 0.62, under: 0.046 } },
@@ -108,6 +108,8 @@ const FIT: Record<string, { dot?: { at: [number, number, number]; size: number }
   // (And its light under the barrel, a hand's width ahead of the fore-end, clamped to the rod that lies there: the
   // hand that holds the rifle up has the fore-end itself.)
   ak: { dot: { at: [-0.095, 0.1062, 0.0012], size: 0.85 }, light: { at: [0.27, 0, 0.001], size: 0.85 }, mags: { drum_ak: { model: 'ak_drum', at: [-0.035, 0.0678, 0.0015], size: 1, turn: Math.PI / 2 } }, can: { model: 'rifle_suppressor', size: 1 } },
+  // (the short Kalashnikov: the same can, screwed on where its flash hider is and so drawn back over it, not hung off its end)
+  aks74u: { can: { model: 'rifle_suppressor', size: 1, over: 0.066 } },
   // (the long magazine lies across its file, its foot to the back: turned a quarter, to hang along the gun with its foot forward)
   // (The submachine gun: the sight on the rail along its top. Its light is on the rail down the right side of its
   // fore-end, high and well forward: hung under the fore-end, where it was first put by the figures alone, it was
@@ -126,6 +128,9 @@ const FIT: Record<string, { dot?: { at: [number, number, number]; size: number }
   // (the 9A-91: a sight stands on the top of its rear sight's block, over the folded stock, which lies 6.5 mm over the
   // receiver's cover and was through the foot of one stood on the cover)
   a91: { dot: { at: [-0.03, 0.1092, 0.0015], size: 0.85 } },
+  // (the Scorpion, railed above and below, took nothing: a sight stands between its own irons, on their line; its grip at
+  // the front of the rail under its fore-end, ahead of the hand, and its light on the right of the fore-end, clear of both)
+  scorpion: { dot: { at: [0.13, 0.1135, -0.0083], size: 0.85 }, light: { at: [0.32, 0.066, 0.0125], size: 0.62, side: true }, grip: { at: [0.335, 0.032, -0.0086], size: 0.65 } },
   // (the big pistol: under its barrel, ahead of the guard, as on the other two)
   deagle: { light: { at: [0.185, 0, 0.0035], size: 0.62 } },
   // (every sniper takes the cheek rest, the owner, 2026-10-24: "all snipers should take a sniper pad attachment": the
@@ -180,6 +185,18 @@ const RED_DOT_AT: Record<string, { at?: [number, number, number]; size?: number;
   // That barrel stands still when the slide runs back, as a real one's does, so the sight is hung on the body)
   deagle: { at: [0.18, 0.0881, 0.0035], size: 0.5, body: true },
 };
+/**
+ * The ACOG (2026-12-27): a four times sight of one power, for the guns with a rail along their top. Its foot stands where
+ * the holographic sight's does, or under the middle of the gun's own scope, as the red dot's; life size on them all.
+ * Looked through it is a scope, with a mark of its own (`.ret-acog` in the HUD's scope).
+ */
+export const ACOG = 'acog';
+/** the middle of its eyepiece's glass in its own model, which lies along +x (measured off it) */
+const ACOG_EYE: [number, number, number] = [-0.072, 0.04, 0];
+/** where its foot goes on a gun whose holographic sight's place does not do (the MPA30: it hung past the end of the rail) */
+const ACOG_AT: Record<string, [number, number, number]> = { mpa: [0.024, 0.082, -0.003] };
+/** a sight that stands on a gun over whatever that gun's own sights are: they are put away under it, and the eye goes to it */
+const overAll = (it: ItemInstance | null | undefined) => hasMod(it, RED_DOT) || hasMod(it, ACOG);
 /** the middle of its glass in its own model (measured off it), and its dot put a millimetre behind, for the eye */
 const RED_DOT_GLASS: [number, number, number] = [0.0042, 0.071, -0.0584];
 
@@ -310,6 +327,8 @@ interface VmModel {
   adsIron?: THREE.Vector3;
   /** aim position through the red dot (RED_DOT), on whatever gun it is fitted to, whatever its own optic is */
   adsDot?: THREE.Vector3;
+  /** the same through the ACOG */
+  adsAcog?: THREE.Vector3;
   /** how far the gun is turned as it comes to the eye, where its pack holds it turned in at the hip: the line of its sights made the line of sight */
   aimRot?: THREE.Euler;
   /** the same with its own sight fitted, where that is squared another way (see `opticRot` in packGun) */
@@ -1019,7 +1038,8 @@ const psoOn = (it: ItemInstance | null | undefined) => !!it && it.id !== 'vssk' 
  * of the eye's, about 3.7 times.
  */
 // (and the .50s' own, 4x to 12x, the owner: "the .50 scopes should have variable zoom as well")
-const ZOOMS: Record<string, [number, number]> = { vssk: [2, 6], elcan: [2, 6], sniper50: [4, 12], barrett: [4, 12] };
+// (the ACOG is four times and no other)
+const ZOOMS: Record<string, [number, number]> = { vssk: [2, 6], elcan: [2, 6], [ACOG]: [4, 4], sniper50: [4, 12], barrett: [4, 12] };
 /** scopes with a laser rangefinder: the range to what is under the cross, read out under it (the owner: "the scope barrett and the scope sniper50 we need to add a ranegfinder on") */
 const RANGED = new Set(['barrett', 'sniper50']);
 /**
@@ -1649,7 +1669,7 @@ export class Weapons {
   }
 
   get sightless() {
-    return this.aiming && this.current?.kind === 'rifle' && !!this.current.adsIron && !this.current.ownSights && !(this.current.optic && hasMod(this.currentItem, this.current.optic)) && !hasMod(this.currentItem, RED_DOT);
+    return this.aiming && this.current?.kind === 'rifle' && !!this.current.adsIron && !this.current.ownSights && !(this.current.optic && hasMod(this.currentItem, this.current.optic)) && !overAll(this.currentItem);
   }
   hitMarker = 0;
   /** the last hit marker was a kill (HUD draws it red) */
@@ -1889,7 +1909,7 @@ export class Weapons {
         if (parts.length) m32.drum = { parts, rest: parts.map((p) => p.quaternion.clone()), at: 0, to: 0 };
       }
     });
-    job('vssk', ['mpa'], ['sniper50_fp', 'vssk'], async () => this.models.set('vssk', await this.packGun({ pack: 'sniper50', item: 'vssk', gun: 'vssk', kind: 'rifle', hands: true, hip: HELD.vssk, flashSize: 0.2, flash: mkFlash(), strip: [], ride: { base: 'base', scope: 'scope', mag: 'mag', bullet: 'mag' } })));
+    job('vssk', ['mpa'], ['sniper50_fp', 'vssk'], async () => this.models.set('vssk', await this.packGun({ pack: 'sniper50', item: 'vssk', gun: 'vssk', kind: 'rifle', hands: true, hip: HELD.vssk, flashSize: 0.2, flash: mkFlash(), strip: [], ride: { base: 'base', sling: 'base', scope: 'scope', mag: 'mag', bullet: 'mag' } })));
     // (a pair: the right hand's gun on its own nodes, the left's on the _2 nodes; each hand and its gun fire by themselves)
     job('dual_smg', ['mpa'], ['dualsmg_fp', 'dualsmg'], async () => this.models.set('dual_smg', await this.packGun({
       pack: 'dualsmg', item: 'dual_smg', gun: 'dualsmg', kind: 'auto', hands: true, hip: HELD.dual_smg, flashSize: 0.22, flash: mkFlash(), strip: [],
@@ -1909,19 +1929,6 @@ export class Weapons {
     job('db12', ['mpa'], ['db12_fp', 'db12'], async () => {
       this.models.set('db12', await this.packGun({ pack: 'db12', item: 'db12', gun: 'db12', kind: 'rifle', hands: true, hip: HELD.db12, flashSize: 0.34, flash: mkFlash(), square: true, strip: [], ride: { base: 'stock_049', barrels: 'barrels_050', shells: 'shells_052' } }));
       this.models.get('db12')!.gait = true;
-      // (it came with no pictures, its one paint a bare colour nearly black: lifted as the dark guns are it was still a
-      // black cut-out. Painted a worn gunmetal here, its own paint and nobody else's: the name is Blender's default.)
-      // (As others see it, out in the sky's light, the same paint was nearly white: there it is darker and gives back less of the sky.)
-      for (const o of [this.models.get('db12')!.root, this.models.get('db12')!.world]) o?.traverse((n) => {
-        const mat = (n as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
-        if (!mat?.isMeshStandardMaterial || mat.map || mat.userData.lifted) return;
-        const theirs = o === this.models.get('db12')!.world;
-        mat.userData.lifted = true;
-        mat.color.setScalar(theirs ? 0.07 : 0.17);
-        mat.metalness = theirs ? 0.5 : 0.55;
-        mat.roughness = Math.max(mat.roughness, 0.48);
-        mat.envMapIntensity = theirs ? 0.7 : 1.4;
-      });
     });
     const aksRide = { base: 'wpn_body_068', bolt: 'wpn_zatvor_069', trigger: 'wpn_trigger_070', mag: 'wpn_magazine_072' };
     job('aks74u', ['mpa'], ['aks74u_fp', 'aks74u'], async () => this.models.set('aks74u', await this.packGun({ pack: 'aks74u', item: 'aks74u', gun: 'aks74u', kind: 'auto', hands: true, hip: HELD.aks74u, flashSize: 0.3, flash: mkFlash(), square: true, strip: [], ride: aksRide, spare: ['wpn_magazine_2_074', aksRide.mag] })));
@@ -2386,7 +2393,7 @@ export class Weapons {
         mine.position.copy(nudge);
         rig.hang(mine, onBody);
         // (they are under the sight when one is on, where its mount stands: with it, they are put away)
-        shown.push([mine, `${ITEMS[o.item].weapon?.optic ? `!${ITEMS[o.item].weapon!.optic}` : PLAIN_SIGHTS.has(o.item) && o.item !== 'mosin' ? '!red_dot' : '!pu_scope'}|${RED_DOT}`]);
+        shown.push([mine, `${ITEMS[o.item].weapon?.optic ? `!${ITEMS[o.item].weapon!.optic}` : PLAIN_SIGHTS.has(o.item) && o.item !== 'mosin' ? '!red_dot' : '!pu_scope'}|${RED_DOT}|${ACOG}`]);
         ironPost = mine.getObjectByName('post') ?? null;
       }
     }
@@ -2532,10 +2539,10 @@ export class Weapons {
       // same on the rail, or it stood upright while the gun leaned, and leaned once the gun was upright: "the holographic is
       // sideways 5 degrees")
       // (the red dot is turned a quarter about the upright to lie along the gun: the gun's length is its own -z)
-      if (name === 'red_dot' && AIM_ROLL[o.item]) mine.rotateX(THREE.MathUtils.degToRad(AIM_ROLL[o.item]));
+      if ((name === 'red_dot' || name === ACOG) && AIM_ROLL[o.item]) mine.rotateX(THREE.MathUtils.degToRad(AIM_ROLL[o.item]));
       if (name === RED_DOT && AIM_ROLL[o.item]) mine.rotateZ(-THREE.MathUtils.degToRad(AIM_ROLL[o.item]));
       // (and set back on the line of the gun's irons, which turning it about its foot took it off: measured aimed)
-      if ((name === 'red_dot' || name === RED_DOT) && DOT_SIDE[o.item]) mine.position.z += DOT_SIDE[o.item];
+      if ((name === 'red_dot' || name === RED_DOT || name === ACOG) && DOT_SIDE[o.item]) mine.position.z += DOT_SIDE[o.item];
       const mark = mine.getObjectByName('reticle');
       if (mark) marks.push(mark);
       rig.hang(mine, on);
@@ -2568,10 +2575,10 @@ export class Weapons {
     if (fit?.pad) await fitted('rifle_wrap', 'sniper', fit.pad.at, fit.pad.size, onBody, (obj, box) => obj.position.sub(new THREE.Vector3((box.min.x + box.max.x) / 2, box.min.y + 0.022 * fit.pad!.size, (box.min.z + box.max.z) / 2)), undefined, /^cheekrest/);
     // (the red dot: stood on its foot along the gun, its glass to the muzzle, and its dot on the middle of the glass for
     // the eye behind it, which is where the eye goes when it is aimed through)
-    let rdAt: THREE.Vector3 | null = null;
-    if (ITEMS[RED_DOT]?.attach?.fits.includes(o.item)) {
-      const own = RED_DOT_AT[o.item];
-      let at = own?.at ?? fit?.dot?.at ?? fit?.elcan?.at ?? null;
+    let rdAt: THREE.Vector3 | null = null, acogAt: THREE.Vector3 | null = null;
+    /** where a sight's foot goes on this gun: as said, or under the middle of its own scope */
+    const footOf = (said?: [number, number, number]): [number, number, number] | null => {
+      let at = said ?? fit?.dot?.at ?? fit?.elcan?.at ?? null;
       if (!at) {
         const box = new THREE.Box3();
         for (const p of alone) if (/^(scope|sight)$/.test(p.name.replace(/_\d+$/, ''))) {
@@ -2580,6 +2587,22 @@ export class Weapons {
         }
         if (!box.isEmpty()) at = [(box.min.x + box.max.x) / 2, box.min.y, (box.min.z + box.max.z) / 2];
       }
+      return at;
+    };
+    if (ITEMS[ACOG]?.attach?.fits.includes(o.item)) {
+      const at = footOf(ACOG_AT[o.item]);
+      if (at) {
+        const eye = new THREE.Object3D();
+        eye.position.set(...ACOG_EYE);
+        // (its jaws hang 4 mm below the flat it stands on: let down either side of an open rail; where a scope of the gun's own
+        // stood, its foot is as low as that one's already)
+        (await fitted(ACOG, 'acog_sight', at, 1, onBody, (obj) => void (obj.position.y -= fit?.dot || fit?.elcan ? 0.004 : 0))).add(eye);
+        rig.root.updateMatrixWorld(true);
+        acogAt = new THREE.Vector3().setFromMatrixPosition(eye.matrixWorld);
+      }
+    }
+    if (ITEMS[RED_DOT]?.attach?.fits.includes(o.item)) {
+      const own = RED_DOT_AT[o.item], at = footOf(own?.at);
       if (at) {
         const rd = await fitted(RED_DOT, RED_DOT, at, own?.size ?? fit?.dot?.size ?? (o.kind === 'pistol' ? 0.5 : 0.8), o.kind === 'pistol' && !own?.body ? o.ride?.slide ?? 'slide' : onBody, (obj) => void (obj.rotation.y = -Math.PI / 2));
         const dot = new THREE.Mesh(new THREE.PlaneGeometry(0.006, 0.006), dotMaterial());
@@ -2650,7 +2673,7 @@ export class Weapons {
       const quiet = Object.values(ITEMS).find((d) => d.attach?.quiet && d.attach.fits.includes(o.item) && d.model === fit.can!.model);
       if (quiet) await fitted(quiet.id, fit.can.model, [mouth.x - nudge.x, mouth.y - nudge.y, mouth.z - nudge.z], fit.can.size, onBody, (obj, box) => {
         // (it stands on its own ground with its length along x: its back end is put on the mouth, its middle on the bore)
-        obj.position.x -= box.min.x;
+        obj.position.x -= box.min.x + (fit.can!.over ?? 0);
         obj.position.y -= (box.min.y + box.max.y) / 2;
       });
     }
@@ -2793,7 +2816,7 @@ export class Weapons {
     // (a rifle with a holographic sight stood on it from another model: the eye on its mark, as a pistol's)
     const glassAt = new THREE.Vector3(hung.size ? glassX : c.x, hung.size ? glassY : c.y, (sight.min.z + sight.max.z) / 2);
     const through = lensRig ? glassAt.clone().applyEuler(opticRot) : squared(glassAt);
-    const lit = dotAt ? squared(dotAt) : null, litRd = rdAt ? squared(rdAt) : null;
+    const lit = dotAt ? squared(dotAt) : null, litRd = rdAt ? squared(rdAt) : null, eyeAc = acogAt ? squared(acogAt) : null;
     // (a sight of its own looked through, the M32's and the MP7's: as near the eye as a holographic sight stood on a gun
     // is, 10 cm behind it, its window round its mark. At 20 cm it was a small ring in the middle of the view, off the
     // gun: the owner, 2026-10-18, "the mp7a1 red dot sight is broken and does NOT look okay")
@@ -2837,6 +2860,8 @@ export class Weapons {
       ads,
       // (through the red dot: its dot before the eye, as near as a holographic sight's mark is)
       adsDot: litRd ? new THREE.Vector3(-litRd.x, -litRd.y, o.hip.z + (long ? 0.02 : 0.07) + (DOT_NEAR[o.item] ?? 0)) : undefined,
+      // (through the ACOG: its eyepiece a hand's breadth before the eye, till the view in it takes over)
+      adsAcog: eyeAc ? new THREE.Vector3(-eyeAc.x, -eyeAc.y, -eyeAc.z - 0.08) : undefined,
       optic: ITEMS[o.item].weapon?.optic ?? (long ? (hung.size ? 'red_dot' : 'pu_scope') : dotAt ? 'red_dot' : undefined),
       ownSights: !!post,
       lamp: lamp ?? undefined,
@@ -2977,7 +3002,7 @@ export class Weapons {
     // fitted: it was asked of the gun's own pieces, which know nothing of it, and every AK anybody was seen
     // holding had its drum and its suppressor on.)
     const optic = PLAIN_SIGHTS.has(id) && id !== 'mosin' ? 'red_dot' : 'pu_scope';
-    for (const piece of c.children) piece.visible = piece.name === 'irons' ? !mods.includes(optic) && !mods.includes(RED_DOT) : EXTRA[piece.name] ? mods.includes(EXTRA[piece.name]) : ITEMS[piece.name]?.attach || ITEMS[piece.name]?.mag ? mods.includes(piece.name) : pieceShown(id, piece.name, mods);
+    for (const piece of c.children) piece.visible = piece.name === 'irons' ? !mods.includes(optic) && !mods.includes(RED_DOT) && !mods.includes(ACOG) : EXTRA[piece.name] ? mods.includes(EXTRA[piece.name]) : ITEMS[piece.name]?.attach || ITEMS[piece.name]?.mag ? mods.includes(piece.name) : pieceShown(id, piece.name, mods);
     // (what is put away on it is never shown on this copy: readied and kept on the card by what is shown, see walkShown)
     c.userData.onlyShown = true;
     return c;
@@ -3058,6 +3083,7 @@ export class Weapons {
     const it = this.currentItem;
     if (!it) return null;
     if (hasMod(it, 'elcan')) return 'elcan';
+    if (hasMod(it, ACOG)) return ACOG;
     if (psoOn(it)) return 'vssk';
     return ownScopeOn(it) && ZOOMS[it.id] ? it.id : null;
   }
@@ -3083,14 +3109,14 @@ export class Weapons {
 
   /** whose scope has a rangefinder, looked through now */
   get ranged(): boolean {
-    return this.scoped && !!this.currentItem && RANGED.has(this.currentItem.id);
+    return this.scoped && !!this.currentItem && RANGED.has(this.currentItem.id) && !hasMod(this.currentItem, ACOG);
   }
 
   /** whose mark is in the scope looked through: the Elcan's, the gun's own scope's, or the PU scope's */
   get reticleKind(): string {
     const it = this.currentItem;
     if (!it) return 'pu';
-    return hasMod(it, 'elcan') ? 'elcan' : psoOn(it) ? 'pso' : ownScopeOn(it) ? (OWN_RETICLE[it.id] ?? 'pu') : 'pu';
+    return hasMod(it, 'elcan') ? 'elcan' : hasMod(it, ACOG) ? 'acog' : psoOn(it) ? 'pso' : ownScopeOn(it) ? (OWN_RETICLE[it.id] ?? 'pu') : 'pu';
   }
 
   /** the hands are in the middle of something that has to be seen through: a reload, a blow */
@@ -3404,7 +3430,7 @@ export class Weapons {
     const hd = this.handling(item) ?? { ergo: 80, weight: 0.5, recoil: 1 };
     const upIn = THREE.MathUtils.lerp(0.46, 0.17, THREE.MathUtils.clamp((hd.ergo - 30) / 60, 0, 1));
     this.adsT += ((this.aiming ? 1 : 0) - this.adsT) * (1 - Math.exp(-(3 / upIn) * (this.aiming ? 1 : 0.85) * dt));
-    this.scoped = !!m && ((m.kind === 'rifle' && (hasMod(this.currentItem, 'pu_scope') || ownScopeOn(this.currentItem))) || hasMod(this.currentItem, 'elcan') || psoOn(this.currentItem)) && this.adsT > 0.9 && this.aiming;
+    this.scoped = !!m && ((m.kind === 'rifle' && (hasMod(this.currentItem, 'pu_scope') || ownScopeOn(this.currentItem))) || hasMod(this.currentItem, 'elcan') || hasMod(this.currentItem, ACOG) || psoOn(this.currentItem)) && this.adsT > 0.9 && this.aiming;
     // (the rangefinder reads five times a second while it is looked through: to whatever is under the cross, out to two kilometres)
     if (!this.ranged) this.range = null;
     else if ((this.rangeAt -= dt) <= 0) {
@@ -4683,7 +4709,7 @@ export class Weapons {
     this.lag.set(sw.x * trail * follow, sw.y * trail * follow);
 
     const ads = this.adsT;
-    const adsPos = m.adsDot && hasMod(this.currentItem, RED_DOT) ? m.adsDot : m.adsIron && !(m.optic && hasMod(this.currentItem, m.optic)) ? m.adsIron : m.ads;
+    const adsPos = m.adsDot && hasMod(this.currentItem, RED_DOT) ? m.adsDot : m.adsAcog && hasMod(this.currentItem, ACOG) ? m.adsAcog : m.adsIron && !(m.optic && hasMod(this.currentItem, m.optic)) ? m.adsIron : m.ads;
     const pos = new THREE.Vector3().lerpVectors(m.hip, adsPos, ads);
     const rot = new THREE.Euler(0, 0, 0);
 
@@ -4915,7 +4941,7 @@ export class Weapons {
     }
     // (and one held turned in at the hip is squared to the eye as it comes up)
     if (m.aimRot) {
-      const turn = m.aimRotOptic && m.optic && hasMod(this.currentItem, m.optic) && !hasMod(this.currentItem, RED_DOT) ? m.aimRotOptic : m.aimRot;
+      const turn = m.aimRotOptic && m.optic && hasMod(this.currentItem, m.optic) && !overAll(this.currentItem) ? m.aimRotOptic : m.aimRot;
       rot.x += turn.x * ads;
       rot.y += turn.y * ads;
       rot.z += turn.z * ads;

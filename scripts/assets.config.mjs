@@ -644,7 +644,7 @@ export const LOCAL_MODELS = {
     changes: 'One piece of the pack, brought to life size, its triangles thinned to about 900 and stood on the ground about its own middle; textures re-encoded as WebP; geometry compressed.',
   },
   shanty_mansion: {
-    dir: 'shanty_mansion',
+    dir: 'shanty_mansion', unseen: /ID_0[1-5]$/,
     // (as it came it was twice the size of a house: a floor of it was five metres high. At this, a floor is 2.7 m.)
     size: 15.8,
     // (they came at 4096: 1024, a sixteenth of their points, was too soft; 2048 with every model's, 2026-10-19)
@@ -787,6 +787,8 @@ export const LOCAL_MODELS = {
   // over the fibre, 224 on the objective's glass and 255 everywhere else. Cut at a half, the lid is gone and the red
   // fibre shows as it does through a clear lid; the glass is solid and dark. Drawn solid whole, the lid hid the fibre.
   // Its pictures at 1024 as the heaviest guns' are: 71,000 triangles, where the other sights are 2,000 to 30,000.)
+  // (its panes parted from it first: scripts/acog-glass.mjs)
+  acog_sight: { dir: '../incoming/acog', file: 'acog.glb', rot: [0, Math.PI, 0], scale: 1, tex: 1024, solid: 0.5, tags: ['loot', 'attachment'], changes: 'Turned to look along +x and stood on the ground about its own middle, at the size it came; its one material, which came see-through, is cut out where its colour picture is clear (the lid over its fibre) and drawn solid everywhere else, but for its two panes of glass, which are given a dark glass of their own; textures re-encoded as WebP at no more than 1024 a side; geometry compressed.' },
   // (The M1: its shell, the band round it and the four cartridges tucked into the band; its chin straps and their
   // buckle hang a hand below the rim and are left off, as nothing holds them to a chin. Its brow is toward +z as it
   // comes: turned round. Its biggest picture is 1024.)
@@ -822,7 +824,18 @@ export const LOCAL_MODELS = {
       changes: "stood on the ground at a locker's height, textures at 2048",
     },
   },
-  steel_locker: { dir: 'metal_cabinet_split', scale: 1, tex: 2048, plain: true, metal: 0.35, rough: 0.5, hung: { door_l: /^DoorL/, door_r: /^DoorR/ }, tags: ['furniture'], changes: 'Its two doors, which came as one shape, made two, each with its own handle and each a piece of its own hung on the line of its hinges; the right-hand door, which came standing a little open, turned shut; stood on the ground about its own middle, at the size it came; its glint map left out and its surface said to be dull steel; textures re-encoded as WebP at the size they came; geometry compressed.' },
+  // (The beds, 2026-12-27, the owner: "why dont we have custom bed models? ugly furniture". A picture first (gpt_image_2_5),
+  // then Tripo H3.1, in Higgsfield on the owner's account; laid head to -z and made their real size by scripts/beds-fit.mjs.
+  // The two sets of bedding lie on the springs of `old_bed_frame`; which bed stands where: src/world/beds.ts)
+  ...Object.fromEntries([
+    ['bedding_ward', 'Barracks bedding', 'ward_a'], ['bedding_bare', 'Bare mattress and thrown blanket', 'ward_b'],
+    ['bed_wood', 'Wooden bed', 'wood'], ['bed_cot', 'Folding cot', 'cot'],
+  ].map(([id, name, file]) => [id, {
+    dir: '../incoming/higgsfield/beds', file: `${file}_fit.glb`, scale: 1, tex: 2048, tags: ['furniture', 'bed'], metal: 0, dye: { brightness: 0.74, saturation: 0.85 },
+    changes: 'Laid head to the north, made its real size and stood on the ground about its own middle; thinned a little; its colour darkened; textures re-encoded as WebP at 2048; geometry compressed.',
+    credit: { name, author: 'ZONA (Higgsfield, Tripo H3.1 image to 3D)', url: 'https://higgsfield.ai', line: `"${name}" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms` },
+  }])),
+  steel_locker: { dir: 'metal_cabinet_split', scale: 1, tex: 2048, plain: true, metal: 0.35, rough: 0.5, tint: [0.42, 0.47, 0.37], hung: { door_l: /^DoorL/, door_r: /^DoorR/ }, tags: ['furniture'], changes: 'Its two doors, which came as one shape, made two, each with its own handle and each a piece of its own hung on the line of its hinges; the right-hand door, which came standing a little open, turned shut; stood on the ground about its own middle, at the size it came; its glint map left out and its surface said to be dull steel; textures re-encoded as WebP at the size they came; geometry compressed.' },
   // (The canopy, its pillar, the island with its pump, bin and posts, and the cracked pad they stand on: the pad
   // made ten metres long. The plain slab drawn under the pad is left out. The island's material gave its colour
   // picture as its relief map as well: that is left out.)
@@ -1716,8 +1729,12 @@ export const WEAPON_PACKS = {
     forward: [1, 0, 0],
     up: [0, 1, 0],
     fit: { to: 'sniper50', piece: 'base' },
-    // (its sling left out; its round a piece of its own, what its loose rounds are drawn as)
-    parts: { Object_2: 'base', Object_3: 'base', Object_5: 'mag', Object_8: 'bullet', Object_6: 'scope', Object_7: 'scope', Object_9: 'base', Object_10: 'base', Object_11: 'base', Object_12: 'base', Object_13: 'base' },
+    // (its sling a piece of its own, drawn taut along its left side as it came: it was left out, and the ends of its
+    // threads, which are drawn with the small things, hung in the air under the gun; its round a piece of its own, what
+    // its loose rounds are drawn as)
+    // (the knurl of its long suppressor smoothed; the card of ranges taped to its stock, a white glare, toned to paper)
+    mend: [{ picture: 'M_Barrel_normal', at: [0, 0, 1, 0.512], soft: 26 }, { picture: 'M_Details_baseColor', at: [0.305, 0.3, 0.555, 0.34], dim: 0.62 }],
+    parts: { Object_2: 'base', Object_3: 'base', Object_4: 'sling', Object_5: 'mag', Object_8: 'bullet', Object_6: 'scope', Object_7: 'scope', Object_9: 'base', Object_10: 'base', Object_11: 'base', Object_12: 'base', Object_13: 'base' },
     credit: {
       name: 'VSSK Vykhlop',
       url: 'https://sketchfab.com/Diamonddogkz',
@@ -1830,8 +1847,9 @@ export const WEAPON_PACKS = {
     },
   },
   db12: {
-    dir: 'shotgun_set',
-    file: 'scene.gltf',
+    // (painted by scripts/gun-paint.mjs from the download in models/shotgun_set, which has no pictures of its own)
+    dir: '../incoming/guns/db12',
+    file: 'db12.glb',
     tex: 2048,
     scale: 1,
     forward: [0, 0, 1],
@@ -1854,7 +1872,7 @@ export const WEAPON_PACKS = {
       url: 'https://sketchfab.com/3d-models/shotgun-animation-set-c24e049dccfe4a1d837b1b0ae1461636',
       author: 'Vlasov Daniil',
       line: 'This work is based on "Shotgun animation set" (https://sketchfab.com/3d-models/shotgun-animation-set-c24e049dccfe4a1d837b1b0ae1461636) by Vlasov Daniil (https://sketchfab.com/dan741vlasov) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)',
-      changes: 'held in our own arms (its own arms left out), its gun stood at the size and the turn its joints were bound in, its pieces parted by joint, textures at 2048',
+      changes: 'held in our own arms (its own arms left out), its gun stood at the size and the turn its joints were bound in, its pieces parted by joint, painted with Poly Haven\'s lacquered cherry wood (CC0) and blued steel, textures at 2048',
     },
   },
   sawnoffs: {
@@ -1882,8 +1900,9 @@ export const WEAPON_PACKS = {
     },
   },
   aks74u: {
-    dir: 'aks74u',
-    file: 'scene.gltf',
+    // (its colour painted by scripts/gun-paint.mjs, over the shading and fine shape of the download in models/aks74u)
+    dir: '../incoming/guns/aks74u',
+    file: 'aks74u.glb',
     tex: 2048,
     scale: 1,
     forward: [0, 0, -1],
@@ -1907,7 +1926,7 @@ export const WEAPON_PACKS = {
       url: 'https://sketchfab.com/3d-models/animated-aks-74u-34220aaa62e44b34b7d5ac30701f2b5f',
       author: 'Vlasov Daniil',
       line: 'This work is based on "Animated AKs-74u" (https://sketchfab.com/3d-models/animated-aks-74u-34220aaa62e44b34b7d5ac30701f2b5f) by Vlasov Daniil (https://sketchfab.com/dan741vlasov) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)',
-      changes: 'held in our own arms (its own arms left out), its pieces parted by joint, textures at 2048',
+      changes: 'held in our own arms (its own arms left out), its pieces parted by joint, painted with Poly Haven\'s walnut veneer (CC0) and blued steel, textures at 2048',
     },
   },
   // The 9A-91 (2026-10-20, the owner: "i added a new gun ... collapsable stock for this rifle should be same key [as
@@ -1927,6 +1946,7 @@ export const WEAPON_PACKS = {
     forward: [0, 0, 1],
     up: [0, 1, 0],
     fit: { to: 'ak', piece: 'mag' },
+    mend: [{ picture: 'Stock-silencer_normal', at: [0, 0, 0.324, 0.746], soft: 26 }],
     parts: { 'Bone.003_03': 'butt', 'Bone.001_01': 'stock', 'Bone.005_06': 'silencer', 'Bone.006_08': 'trigger', 'Bone.007_09': 'mag', Bone_00: 'base', 'wTube.087': 'bullet' },
     credit: {
       name: '9A-91 Assault Rifle Gameready Lowpoly',
@@ -2011,7 +2031,7 @@ export const MODELS = {
   painted_wooden_table: { res: '1k', tex: 1024, budget: 600, far: 200, tags: ['furniture'] },
   painted_wooden_chair_01: { res: '1k', tex: 512, budget: 724, far: 200, tags: ['furniture'] },
   SchoolChair_01: { res: '1k', tex: 512, budget: 3000, far: 300, tags: ['furniture'] },
-  Shelf_01: { res: '1k', tex: 1024, budget: 182, far: 100, tags: ['furniture'] },
+  Shelf_01: { res: '1k', tex: 1024, budget: 182, far: 100, tint: [0.6, 0.54, 0.43], tags: ['furniture'] },
   steel_frame_shelves_01: { res: '1k', tex: 1024, budget: 4348, far: 300, tags: ['furniture'] },
   wooden_bookshelf_worn: { res: '1k', tex: 1024, budget: 5000, far: 400, tags: ['furniture'] },
   painted_wooden_cabinet: { res: '1k', tex: 1024, budget: 2227, far: 300, tags: ['furniture'] },

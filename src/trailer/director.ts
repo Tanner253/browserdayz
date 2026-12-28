@@ -588,7 +588,13 @@ async function stage() {
   S.bullet.visible = S.trail.visible = false;
   g.s.r.scene.add(S.bullet, S.trail);
 
-  if (CUT === 31) {
+  if (CUT === 32) {
+    // (the thirty-second is "The same place", each place as it was and as it is: see shots32.ts)
+    const cut = await import('./shots32');
+    shots = cut.buildShots(S);
+    seconds = cut.seconds();
+    ownScore = cut.score;
+  } else if (CUT === 31) {
     // (the thirty-first is "Come play", the figures, a fast roll and the end card, upright: see shots31.ts)
     const cut = await import('./shots31');
     shots = cut.buildShots(S);

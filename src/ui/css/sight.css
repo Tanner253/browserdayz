@@ -130,7 +130,7 @@
 /* binoculars: the scope's dark surround, without its reticle */
 .hud-scope.glass svg g { display: none; }
 .hud-scope .ret { display: none; }
-.hud-scope[data-ret='pu'] .ret-pu, .hud-scope[data-ret='mildot'] .ret-mildot, .hud-scope[data-ret='pso'] .ret-pso, .hud-scope[data-ret='elcan'] .ret-elcan { display: inline; }
+.hud-scope[data-ret='pu'] .ret-pu, .hud-scope[data-ret='mildot'] .ret-mildot, .hud-scope[data-ret='pso'] .ret-pso, .hud-scope[data-ret='elcan'] .ret-elcan, .hud-scope[data-ret='acog'] .ret-acog { display: inline; }
 .hud-scope.glass[data-ret] .ret { display: none; }
 /* the range and the turn under the ring, in the black: bright on it, to be read at a glance */
 /* the breath to hold, under the readout: a bar that empties while it is held, and the key (src/game/weapons.ts BREATH).

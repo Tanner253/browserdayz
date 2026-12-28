@@ -5,7 +5,7 @@
 // paints of their own (src/sim/build/solids.ts, Paint), and their straps and rivets a shade (vertex colours).
 
 import * as THREE from 'three';
-import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
+import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { assets } from '../../core/assets';
 import type { Atmosphere } from '../../world/atmosphere';
