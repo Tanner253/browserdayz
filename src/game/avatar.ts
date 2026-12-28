@@ -307,7 +307,11 @@ export function buttOf(obj: THREE.Object3D): Butt | null {
   // (its sights: the top of it between a hand and three hands in front of the butt, where the eye is brought to it)
   let top = at.y;
   for (const p of pts) for (let i = 0; i < p.length; i += 3) if (p[i] > back + 0.12 && p[i] < back + 0.5 && p[i + 1] > top) top = p[i + 1];
-  const butt = { at, half: (box.max.y - box.min.y) / 2, rise: top - at.y };
+  // (and never nearer the comb than an eye is over the cheek that lies on it: along a stock as tall as its sights, a .50's,
+  // the face was in the stock, the owner, 2026-12-28)
+  let comb = at.y;
+  for (const p of pts) for (let i = 0; i < p.length; i += 3) if (p[i] > back + 0.06 && p[i] < back + 0.2 && Math.abs(p[i + 2]) < 0.05 && p[i + 1] > comb) comb = p[i + 1];
+  const butt = { at, half: (box.max.y - box.min.y) / 2, rise: Math.max(top, comb + 0.045) - at.y };
   BUTTS.set(key, butt);
   return butt;
 }
