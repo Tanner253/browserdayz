@@ -15,6 +15,7 @@
 // the director believes a blow only when the two are standing together.
 
 import { MINE, mineSpots } from './mine';
+import { ADIT, aditSpots } from './rudnik-works';
 import { BUILDING_FOOTPRINT, bunkerPlace, onWorld, heightAt, type World } from '../world/worldgen';
 
 /** how far from the middle one may be said to be: the edge of the ground, and a little */
@@ -277,9 +278,11 @@ export const WEST_HOMES: Record<string, [n: number, r: number]> = {
   // (the city's, 2026-12-28: about its streets; those on its square and in its lower town are said below, CITY_HOMES)
   Priozerny: [7, 105],
   Peski: [3, 45], Karavan: [3, 40], Blokpost: [3, 35], Bereg: [2, 40], Mys: [2, 40],
+  // (the mining town on the canyon: fewer about its houses than about its mine, and four more asleep in the adit)
+  Rudnogorsk: [5, 55], Rudnik: [7, 50],
 };
 /** where Priozerny's are thickest: the square before its House of Culture; and the works and the school under the cliff, the wooden houses (x, z, how far about, how many) */
-const CITY_HOMES: [number, number, number, number][] = [[-1083, -217, 24, 7], [-966, -190, 48, 5], [-1048, 10, 60, 3]];
+export const CITY_HOMES: [number, number, number, number][] = [[-1083, -217, 24, 7], [-966, -190, 48, 5], [-1048, 10, 60, 3]];
 /** and in the pass's caves, where their loot is: stood at the caves' own places, as the bunker's are at its */
 export const IN_CAVES = 5;
 /** how many keep to the works (said apart from the small places: it comes high in the list, so it is never the one that goes short) */
@@ -460,6 +463,7 @@ export function infectedHomes(world: World): Home[] {
   for (const h of fort) homes.push(h);
   // (and the levels under the first: asleep in their rooms, and more of them the deeper it goes)
   if (world.towns) homes.push({ x: MINE.hall.x, z: MINE.z, r: 120, n: mineSpots().length, inside: mineSpots(), still: true });
+  if (world.towns) homes.push({ x: ADIT.x, z: -528, r: 30, n: aditSpots().length, inside: aditSpots(), still: true });
   if (bunker) for (const [level, n] of [[2, 14], [3, 15]] as const) homes.push({ x: bunker.x, z: bunker.z, r: 30, n, inside: bunkerSpots(world, true, level), bunker: true, still: true, back: BUNKER_BACK[level] });
   // (and Level 1's wings: in their own rooms, and put back only with the door shut, as the rest of the bunker's are)
   if (bunker && wingSpots(world).length) homes.push({ x: bunker.x, z: bunker.z, r: 30, n: 16, inside: wingSpots(world), bunker: true, still: true, back: BUNKER_BACK[1] });

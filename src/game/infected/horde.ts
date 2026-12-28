@@ -1,6 +1,7 @@
 // All the infected of a game together: who is about, who runs which, what they hear, the bunker's own ways, and what the server says of them.
 
 import { inMine } from '../../sim/mine';
+import { inAdit } from '../../sim/rudnik-works';
 import * as THREE from 'three';
 import { audio } from '../../core/audio';
 import { bunkerPlace, BUILDING_FOOTPRINT } from '../../world/worldgen';
@@ -87,7 +88,7 @@ export class Horde {
   below(at: THREE.Vector3): boolean {
     const P = this.bunker;
     if (!P) return false;
-    if (inMine(at.x, at.y + 1, at.z)) return true;
+    if (inMine(at.x, at.y + 1, at.z) || inAdit(at.x, at.y + 1, at.z)) return true;
     const [r, f, h] = bunkerLocal(P, at.x, at.y + 1, at.z);
     return bunkerWays().part(r, f, h) !== bunkerWays().world;
   }

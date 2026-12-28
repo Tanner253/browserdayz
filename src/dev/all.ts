@@ -2,6 +2,7 @@
 // out beside the good ones (2026-12-28). Not part of the built site.
 //   /tools/all.html?from=0&count=180        so many of them, by their place in the manifest
 //   &m=container|crate                      only those whose id has this in it (an expression)
+//   &g=assets-src/x.glb,...                files by their path instead, before they are brought in; &yaws=0,1.6,3.1 each from several sides
 //   &cols=15&cell=160                       how it is laid out (px)
 //   &yaw=0.7&pitch=0.3                      from where (radians)
 // `window.__sheet` says when it is done, and what could not be loaded.
@@ -19,7 +20,8 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 await assets.init();
 const all = Object.keys((await (await fetch('/assets/manifest.json')).json()).models as Record<string, unknown>);
 const only = q.get('m') ? new RegExp(q.get('m')!) : null;
-const ids = (only ? all.filter((id) => only.test(id)) : all).slice(num('from', 0), num('from', 0) + num('count', 400));
+const files = q.get('g')?.split(',') ?? [], yaws = q.get('yaws')?.split(',').map(Number) ?? [yaw];
+const ids = (files.length ? files : only ? all.filter((id) => only.test(id)) : all).slice(num('from', 0), num('from', 0) + num('count', 400)).flatMap((id) => yaws.map((a) => ({ id, a })));
 
 const sheet = document.createElement('canvas'), ctx = sheet.getContext('2d')!;
 sheet.width = COLS * CELL;
@@ -36,15 +38,15 @@ const sun = new THREE.DirectionalLight(0xfff2dd, 2.6);
 sun.position.set(2, 4, 3);
 scene.add(sun);
 const camera = new THREE.PerspectiveCamera(28, 1, 0.005, 2000), wrong: string[] = [];
-for (const [i, id] of ids.entries()) {
+for (const [i, { id, a }] of ids.entries()) {
   const x = (i % COLS) * CELL, y = Math.floor(i / COLS) * CELL;
   let tris = 0;
   try {
-    const model = await assets.model(id);
+    const model = files.length ? (await assets.loadGLTF(id)).scene : await assets.model(id);
     scene.add(model);
     const box = new THREE.Box3().setFromObject(model), mid = box.getCenter(new THREE.Vector3()), r = box.getSize(new THREE.Vector3()).length() / 2;
     const d = r / Math.sin((camera.fov * Math.PI) / 360);
-    camera.position.set(mid.x + Math.sin(yaw) * Math.cos(pitch) * d, mid.y + Math.sin(pitch) * d, mid.z + Math.cos(yaw) * Math.cos(pitch) * d);
+    camera.position.set(mid.x + Math.sin(a) * Math.cos(pitch) * d, mid.y + Math.sin(pitch) * d, mid.z + Math.cos(a) * Math.cos(pitch) * d);
     camera.near = d / 50;
     camera.far = d * 3;
     camera.updateProjectionMatrix();

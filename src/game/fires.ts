@@ -34,7 +34,7 @@ const SEEN = { flames: 190, smoke: 420 };
  * it is drawn, as anything stood about the map is. `logs`: how wide and how high the wood stands in the middle of
  * it, which is solid too, so that nobody stands in it.
  */
-const RING = { cold: 'campfire_ring_cold', lit: 'campfire_ring', seen: [128, 140] as [number, number], reach: 0.6, logs: { r: 0.3, h: 0.8 } };
+const RING = { cold: 'campfire_ring_cold', lit: 'campfire_ring', seen: [128, 140] as [number, number], reach: 0.6, logs: { r: 0.3, h: 0.55 } };
 /**
  * The burning ring. `lamp`: how high over the ground the light of the fire is, metres: in the flames over the
  * wood, well clear of it. (It was a hand's breadth over the tops of the logs, to light their faces when the
@@ -42,17 +42,16 @@ const RING = { cold: 'campfire_ring_cold', lit: 'campfire_ring', seen: [128, 140
  * anything else in the picture, by day as well, and charred logs were terracotta.) `catches`: seconds a fire takes
  * to come to its full height once it is lit.
  *
- * Its paint. The ring came with its glow painted into its colour picture, and the whole picture was given off as
- * light: by day the sun lit the same paint and the logs were salmon pink. Now the picture is read for what is HOT
+ * Its paint. The ring's embers are painted into its colour picture (scripts/yard-two.mjs), and the picture is read for what is HOT
  * in it, by how far its red stands above its blue (`hot`: from where that begins to count, to where it counts in
  * full; its orange is hot, its brown wood and its grey stone are not): what is hot gives light, in an ember's
  * colour, and everything else is the same picture charred (`char`: how much of its own colour the wood keeps,
  * and how dark it is). `embers`: how bright the hot parts are by night; `byDay`: the share of that at noon;
  * `breath`: how much they rise and fall with the flicker of the fire's lamp.
  */
-const BURNS = { lamp: 1.5, catches: 3, embers: 1.15, byDay: 0.45, breath: 0.6, hot: [0.27, 0.66], char: [0.2, 0.22] };
-/** the light of a fire: its colour, how strong, and how far it reaches, metres */
-const GLOW = { color: 0xff8f3a, strength: 9, reach: 9, from: 48 };
+const BURNS = { lamp: 1.5, catches: 3, embers: 1.15, byDay: 0.45, breath: 0.6, hot: [0.27, 0.66], char: [0.85, 0.8] };
+/** the light of a fire: its colour, how strong, the share of that under a high sun (which outshines any fire: it painted the rock behind it red at noon), and how far it reaches, metres */
+const GLOW = { color: 0xff8f3a, strength: 9, byDay: 0.22, reach: 9, from: 48 };
 
 export class Fires {
   /** where each fireplace is: the middle of its ring, at the ground */
@@ -340,7 +339,7 @@ export class Fires {
       const L = own?.lamp, dark = L ? THREE.MathUtils.clamp((this.atmo.night - L.dusk[0]) / (L.dusk[1] - L.dusk[0]), 0, 1) : 0, from = L ? L.from : GLOW.from;
       this.light.position.set((L ? L.at : f.at).x + Math.sin(t * 5.1) * 0.05, L ? L.at.y : f.at.y + BURNS.lamp * big, (L ? L.at : f.at).z + Math.cos(t * 4.3) * 0.05);
       this.light.distance = THREE.MathUtils.lerp(GLOW.reach * big, L ? L.reach : 0, dark);
-      this.light.intensity = THREE.MathUtils.lerp(GLOW.strength * f.strength * big, L ? L.strength : 0, dark) * flick * (1 - THREE.MathUtils.smoothstep(by.far, from * 0.7, from));
+      this.light.intensity = THREE.MathUtils.lerp(GLOW.strength * THREE.MathUtils.lerp(1, GLOW.byDay, this.atmo.daylight.value) * f.strength * big, L ? L.strength : 0, dark) * flick * (1 - THREE.MathUtils.smoothstep(by.far, from * 0.7, from));
     } else this.light.intensity = 0;
     audio.fire(dt, on ? nd : -1);
     const heard: THREE.Vector3[] = [];

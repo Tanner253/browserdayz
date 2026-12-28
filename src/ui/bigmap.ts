@@ -36,6 +36,7 @@ import { RECYCLER_MARK, STALLS, STALL_MARK } from '../sim/camp';
 import { peopleMethods } from './bigmap/people';
 import { sheetMethods } from './bigmap/sheet';
 import { drawMethods } from './bigmap/draw';
+import { RUDNIK_CALLED } from '../sim/rudnogorsk-sizes';
 
 type Pt = { x: number; z: number };
 /** what stands about the world now, as the corner map is told it */
@@ -91,7 +92,7 @@ const CALLED: Record<string, string> = {
   // (the new towns', 2026-10-16)
   cathedral: 'Cathedral', cathedral_arm: 'Cathedral', cathedral_apse: 'Cathedral', belfry: 'Belfry', cells: "Monks' cells", refectory: 'Refectory', abbot: "Abbot's house",
   tavern: 'Tavern', merchant: "Merchant's house", smithy: 'Smithy', izba: 'Log house', izba_two: 'Two-floor log house', izba_wet: 'Flooded log house', chapel: 'Chapel', sawmill: 'Sawmill',
-  works_hall: 'Works hall', works_office: 'Works office', zavod_flats: "Workers' flats", boathouse: 'Boathouse', smokehouse: 'Smokehouse', barn_sunk: 'Sunken barn',
+  works_hall: 'Works hall', works_office: 'Works office', zavod_flats: "Workers' flats", boathouse: 'Boathouse', smokehouse: 'Smokehouse', barn_sunk: 'Sunken barn', ...RUDNIK_CALLED,
   // (Kamenka's, 2026-12-28)
   kam_tailor: "Tailor's", kam_lodging: 'Lodging house', kam_baker: 'Bakery', kam_grocer: 'Grocer', kam_arch: 'House over an archway', kam_yellow: 'Yellow house', kam_flat: 'Flats', kam_teacher: "Teacher's house", kam_burnt: 'Burnt house',
   kam_works: 'Motor works', kam_smith: 'Smithy', kam_brick: 'Brick house', kam_chemist: 'Chemist', kam_corner: 'Corner shop', kam_photo: 'Photographer', kam_canteen: 'Canteen', kam_police: 'Police station', kam_long: 'Long house',

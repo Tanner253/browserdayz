@@ -20,7 +20,8 @@ export type MatKey =
   | 'paper_ochre' | 'paper_green' | 'paper_blue' | 'paper_bare' | 'paint_rose' | 'paint_green'
   | 'frame_white' | 'frame_blue' | 'frame_green'
   | 'brick_bared' | 'log_end' | 'shell_floor' | 'floor_terrazzo' | 'floor_quarry'
-  | 'boards_blue' | 'boards_green' | 'boards_pale' | 'lime_brick' | 'roof_green_paint' | 'church_ochre'
+  | 'boards_blue' | 'boards_green' | 'boards_pale' | 'lime_brick' | 'roof_green_paint' | 'church_ochre' | 'stone_ext' | 'boards_red'
+  | 'roof_tar' | 'roof_tin' | 'roof_sage' | 'roof_shifer'
   | 'kam_fallen' | 'kam_rose' | 'kam_blue' | 'kam_cream' | 'kam_dust' | 'kam_ash';
 
 export interface Opening {

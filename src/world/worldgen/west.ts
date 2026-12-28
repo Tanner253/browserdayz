@@ -24,16 +24,19 @@ import { BUILDING_FOOTPRINT, SNOW, type BuildingPlot } from './layout';
 import { CELL, SEA_LEVEL, SQUARE_HALF, SQUARE_RES, WORLD_NX, WORLD_NZ, WORLD_SEED, WORLD_X0, WORLD_Z0, WORLD_Z1 } from './places';
 import { catmullRom, heightAt, slopeAt } from './ground';
 import { PLACED, PLAN, bed, inBox, inside, movedPost, onLine, openness, outside } from './west-plan';
+import { layBanks } from './river-banks';
 import { cityRoads, paintCity, shapeCity } from './priozerny';
 import { rockHeaps } from './rock-heaps';
+import { paintRudnik } from './rudnik-paint';
 import { passFloor, passLine, ridgeAt, shapeRelief, valleyLine } from './west-relief';
 import { carveRiver, cutLake, cutSwamp, holdShore, lakeLevel, riverMask, riverWater, swampIn, swampShore } from './west-water';
 import { DESERT_EAST, desertTown, fillTown, footOn, hamletClear, reedsOf, kalatSite, layKalat, layPad, offPad, padHeld, padLevel, placed, placedTown, swampPad, townLocal } from './west-towns';
-import { POKROV, isLater, moundAt, placedRooms, townGround, townPoint, type Town } from '../../sim/towns';
+import { NEWEST_TOWNS, POKROV, isLater, moundAt, placedRooms, townGround, townPoint, type Town } from '../../sim/towns';
 import { isOutpost } from '../../sim/outposts';
 import { POKROV_LANE } from '../../sim/pokrov';
 import { HUNTING_TOWERS, WATCHTOWERS, huntingId, watchtowerId } from '../../sim/watchtowers';
 import type { Instance, POI, Reeds, Site } from './types';
+import { layRudnik } from './rudnik-ground';
 
 /** the shape of the new ground, in metres west of the square's edge (`d`) or from the shore (`c`, + inland) */
 export const WEST = {
@@ -93,6 +96,7 @@ export interface WestFields extends SquareFields {
   slabs: SlabRun[];
   water: Waters;
   sand: Uint8Array;
+  bankReeds: Reeds;
   reeds: Reeds;
 }
 
@@ -226,6 +230,7 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
   padY.set(MOKROYE.name, swampPad(swamp));
   // (a town's part on its town's pad, laid with it: src/sim/town-parts.ts)
   for (const t of PLACED) if (t.part) padY.set(t.name, padY.get(t.part)!);
+  for (const t of PLACED) if (t.level !== undefined) padY.set(t.name, t.level);
   for (const t of PLACED) if (!t.part) layPad(heights, net, t, padY.get(t.name)!, t.name === OZERKI.name ? lake : undefined);
 
   // KALAT, on its own land in the desert
@@ -345,9 +350,14 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
   const riverWet = new Float32Array(n).fill(-1e9);
   carveRiver(heights, net, river, riverWet);
   holdShore(heights, net, PLAN.lake.outline, lake);
+  // (what grows and lies is chosen by the slope of the ground as it was: a rock laid by the slope of a house's footing put every rock after it out of its number)
+  const unbuilt = heights.slice();
   shapeCity(heights, net, gap, PLAN.lake.outline as [number, number][]);
   // (the ground as it is seen moved as the ground was by the beds: in the square's opened west too)
   if (own) for (let i = 0; i < n; i++) if (heights[i] !== preBed[i]) surface[i] += heights[i] - preBed[i];
+
+  // (the mining town's footings and lanes cut into the canyon's rims: rudnik-ground.ts)
+  layRudnik(heights, own ? surface : null, net, (i) => gap[i] < 1 || riverWet[i] > -1e8);
 
   // THE TRADING POST'S BUILDINGS on their yard, by the rule they were first set by (generate.ts: `seat`, then `pad`):
   // each floor a little over the ground it covers, the ground under it and a pace round it brought to just below it,
@@ -358,9 +368,11 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
   // ---- WHAT STANDS IN THE WAY: of the square's own trees, rocks and props, those on a new road, a town's pad,
   // Kalat's land or under water go (and anything on ground moved under it is set on it again)
   const L = PLAN.lake.outline, S = swampShore, LB = bounds(L), SB = bounds(S);
+  // (but for the newest towns, whose ground is cleared at the end of all this without taking a tree or a rock off its list: see below)
+  const newest = PLACED.filter((t) => NEWEST_TOWNS.some((q) => q.name === t.name)), older = PLACED.filter((t) => !newest.includes(t));
   const clear = (x: number, z: number, pad: number) =>
     gap[clamp(Math.round((z - WORLD_Z0) / CELL), 0, NZ - 1) * NX + clamp(Math.round((x - WORLD_X0) / CELL), 0, NX - 1)] < pad ||
-    PLACED.some((t) => offPad(t, x, z) < 8 + pad) || kalatLand.share[clamp(Math.round((z - WORLD_Z0) / CELL), 0, NZ - 1) * NX + clamp(Math.round((x - WORLD_X0) / CELL), 0, NX - 1)] > 76 ||
+    older.some((t) => offPad(t, x, z) < 8 + pad) || kalatLand.share[clamp(Math.round((z - WORLD_Z0) / CELL), 0, NZ - 1) * NX + clamp(Math.round((x - WORLD_X0) / CELL), 0, NX - 1)] > 76 ||
     (inBounds(LB, x, z, 4) && outside(L, x, z) < 4) || (inBounds(SB, x, z, 0) && inside(S, x, z)) || inWater(x, z) || Math.hypot(x - post.x, z - post.z) < 40 + pad ||
     // (of the bunker, as its first place had it: what grows there stays but on its roof, in its hut and in its way out)
     yard.some((y) => {
@@ -371,7 +383,7 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
     for (let k = list.length - 1; k >= 0; k--) {
       const t = list[k];
       if (t.x > -400) continue;
-      if (clear(t.x, t.z, 3)) { list.splice(k, 1); continue; }
+      if (clear(t.x, t.z, 3) || (list === tools.props && newest.some((p) => offPad(p, t.x, t.z) < 11))) { list.splice(k, 1); continue; }
       const d = heightAt(heights, t.x, t.z) - heightAt(was, t.x, t.z);
       if (d !== 0) t.y += d;
     }
@@ -382,7 +394,7 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
   // woods' and the valley's slopes' floors; the swamp's mud; west of the ridge's crest the desert's bare sand, but for
   // the river's green line through it; bare on the beach and under the sea; the roads' verges bare.
   const rimWood = (x: number, z: number) => (W.seam - x > W.woods[1] ? -1 : tools.forestMask(x, z) - 2 * smoothstep(W.woods[0], W.woods[1], W.seam - x));
-  const banks = riverBanks(river, net), sands = new Uint8Array(n * 4);
+  const banks = riverBanks(river, net), sands = new Uint8Array(n * 4), dryland = new Uint8Array(n);
   // (THE DESERT: all of the ridge, a dry fringe east of it, and the country about the pass's east mouth, the owner:
   // "The canyon and surrounding area should be desert, like the grand canyon")
   const mouth = passLine.at(0), M0 = PLAN.desert.mouth;
@@ -398,6 +410,7 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
       // (each noise asked only where it can tell)
       let rock = slope < 0.39 ? 0 : clamp(smoothstep(0.5, 0.85, slope + 0.1 * n3.noise(x * 0.05, z * 0.05)), 0, 1);
       const desert = x <= east ? 1 : Math.max(1 - smoothstep(east + 20, east + PLAN.desert.fringe + 40 * n2.noise(x * 0.006, z * 0.006), x), 1 - smoothstep(M0[0], M0[1] + 50 * n3.noise(x * 0.008, z * 0.008), Math.hypot(x - mouth.x, z - mouth.z))), bank = banks[i] / 255;
+      dryland[i] = Math.round(desert * 255);
       let forest = desert >= 1 ? 0 : Math.max(smoothstep(-0.05, 0.25, rimWood(x, z)), pineWood(x, z), birchWood(x, z), walls[i] / 255 * 0.85);
       // (the swamp's mud and reeds, and fading out into the land over 20 to 40 m)
       const sIn = inBounds(SB, x, z, 50) ? swampIn(x, z) : -50, marsh = sIn > 0 ? 1 : 1 - smoothstep(0, 30 + 10 * n2.noise(x * 0.02 + 7, z * 0.02), -sIn);
@@ -432,6 +445,9 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
       }
     }
   }
+  // (THE RIVER'S BANKS where it runs through the desert: river-banks.ts. What was planted and strewn by the desert's
+  // share of the ground asks it as it was before them, `asked`: not a tree or a boulder moves for a change of paint)
+  const asked = sands.slice(), bankReeds = layBanks(river, net, dryland, heights, splat, grass, sands);
   // (NO GRASS UNDER WATER: none under the lake, nor under the river more than a hand deep; in the swamp, its reeds
   // and grass through the water only where it is shallow, its pools clear)
   {
@@ -481,7 +497,7 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
   const layTown = (t: Town) => {
     const y = padY.get(t.name)!;
     // (Pokrov's things too: a lamp on its north road and a barrier on its ramp's bank stood at its pad's height, off the ground)
-    fillTown(t, y, net, { buildings: tools.buildings, props: tools.props, slabs, splat, grass, trees: tools.trees, sands }, ground, t.x < DESERT_EAST || t.name === POKROV.name || t.name === PRIOZERNY.name);
+    fillTown(t, y, net, { buildings: tools.buildings, props: tools.props, slabs, splat, grass, trees: tools.trees, sands }, ground, t.x < DESERT_EAST || t.name === POKROV.name || t.name === PRIOZERNY.name || t.level !== undefined);
     towns.push(placed(t, y));
     if (!t.part) tools.pois.push({ name: t.name, x: t.x, z: t.z, radius: Math.round(Math.hypot(t.pad[0], t.pad[1])) });
   };
@@ -570,7 +586,7 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
   // The rim's woods down the fall, by the rule the square's own rim is planted by (its grid carried on west, its
   // hashes), thinning out as the woods give out. Nothing is planted on the square.
   const STEP = 6.2, seed = tools.seed, pines = ['pine_a', 'pine_b', 'pine_c', 'pine_d'];
-  const free = (x: number, z: number) => !clear(x, z, 4) && slopeAt(heights, x, z) <= 1.05 && x > W.barrier + 30;
+  const free = (x: number, z: number) => !clear(x, z, 4) && slopeAt(unbuilt, x, z) <= 1.05 && x > W.barrier + 30;
   for (let gz = -SQUARE_HALF + 10; gz < SQUARE_HALF - 10; gz += STEP) {
     for (let gx = -SQUARE_HALF + 10 - STEP; gx > W.seam - W.woods[1] - 20; gx -= STEP) {
       const hx = hash2(Math.round(gx * 10), Math.round(gz * 10), seed + 41);
@@ -633,7 +649,7 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
         continue;
       }
       // (none in the desert's fringe east of the ridge, nor about the pass's mouth)
-      if (sands[i * 4] > 128) continue;
+      if (asked[i * 4] > 128) continue;
       // (the wet meadow round the swamp: the trees thinning out toward its shore, a bush here and there)
       if (sIn > -35) {
         const wet = 1 - smoothstep(0, 35, -sIn);
@@ -665,8 +681,8 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
         const hx = hash2(Math.round(gx * 10), Math.round(gz * 10), seed + 81), hz = hash2(Math.round(gz * 10), Math.round(gx * 10), seed + 83);
         const x = gx + (hx - 0.5) * G * 0.9, z = gz + (hz - 0.5) * G * 0.9, hv = hash2(Math.round(x * 7), Math.round(z * 7), seed + 85);
         const i = clamp(Math.round((z - WORLD_Z0) / CELL), 0, NZ - 1) * NX + clamp(Math.round((x - WORLD_X0) / CELL), 0, NX - 1);
-        if (sands[i * 4] < 200 || sands[i * 4 + 1] > 40) continue;
-        const slope = slopeAt(heights, x, z), near = passNear(x, z) < 40 ? passLine.near(x, z) : null, onFloor = !!near && near.d < PLAN.pass.floor - 2 && near.along > 4 && near.along < passLine.total - 4;
+        if (asked[i * 4] < 200 || asked[i * 4 + 1] > 40) continue;
+        const slope = slopeAt(unbuilt, x, z), near = passNear(x, z) < 40 ? passLine.near(x, z) : null, onFloor = !!near && near.d < PLAN.pass.floor - 2 && near.along > 4 && near.along < passLine.total - 4;
         let every = B.open;
         if (near && onFloor) {
           // (the floor's middle and its north side by the river's bank: not on the road, nor in the river, nor about the loot)
@@ -683,7 +699,12 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
   }
   // ---- THE TOWNS LAID LATER (their parts, src/sim/town-parts.ts; the dig camp, src/sim/desert.ts): last of everything
   // the west lays, so that not one building, thing or door laid before them is renumbered for them
+  // (what grew where the newest towns stand goes first: a tree and a rock are told by their numbers, as at the way
+  // down's stops in generate.ts, so each is shrunk to nothing and stays on its list; the rocks after the heaps, below)
+  for (const q of tools.trees) if (newest.some((t) => offPad(t, q.x, q.z) < 12)) q.scale = 0.01;
   for (const t of PLACED) if (isLater(t)) layTown(t);
+  // (the mining town's weeds and its waste rock: rudnik-paint.ts)
+  paintRudnik(net, tools.buildings, splat, grass, sands);
   // (and a track trodden to each of the open country's places from the nearest road, to the end of its own lane: the
   // ground as it is, nothing moved; src/sim/outposts.ts)
   for (const [k, t] of PLACED.filter((p) => isOutpost(p)).entries()) {
@@ -704,14 +725,15 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
   tools.rocks.push(...rockHeaps(seed, {
     box: [W.barrier + 60, ridgeAt(0)[0] + 40, WORLD_Z0 + 30, WORLD_Z1 - 30],
     height: (x, z) => heightAt(heights, x, z),
-    slope: (x, z) => slopeAt(heights, x, z),
+    slope: (x, z) => slopeAt(unbuilt, x, z),
     open: (x, z, pad) => {
       const i = clamp(Math.round((z - WORLD_Z0) / CELL), 0, NZ - 1) * NX + clamp(Math.round((x - WORLD_X0) / CELL), 0, NX - 1);
-      return sands[i * 4] >= 200 && sands[i * 4 + 1] <= 40 && !clear(x, z, pad) && !PLAN.starts.z.some((sz) => Math.hypot(x - PLAN.starts.x, z - sz) < 30) && !things.some((t) => Math.abs(t.x - x) < pad * 0.6 && Math.abs(t.z - z) < pad * 0.6);
+      return asked[i * 4] >= 200 && asked[i * 4 + 1] <= 40 && !clear(x, z, pad) && !PLAN.starts.z.some((sz) => Math.hypot(x - PLAN.starts.x, z - sz) < 30) && !things.some((t) => Math.abs(t.x - x) < pad * 0.6 && Math.abs(t.z - z) < pad * 0.6);
     },
   }));
+  for (const q of tools.rocks) if (newest.some((t) => offPad(t, q.x, q.z) < 11)) q.scale = 0.01;
   return {
-    heights, surface, splat, grass, towns, kalat, slabs, sand: sands, reeds,
+    heights, surface, splat, grass, towns, kalat, slabs, sand: sands, reeds, bankReeds,
     water: {
       lakes: [{ name: OZERKI.name, level: lake, outline: L }, { name: 'swamp', level: swamp, outline: S, swamp: true }],
       rivers: [{ name: 'the river', pts: river }],

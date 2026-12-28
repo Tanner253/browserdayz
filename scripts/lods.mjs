@@ -17,12 +17,12 @@ import { dedup, flatten, join, prune, weld, simplify, textureCompress, meshopt }
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 
-/** what gets one: what lies about to be picked up, what is driven, what stands in a trader's yard, and the beds (six to a hut, twenty to a ward). (Not other furniture, buildings or trees: those have their own.) */
-const WANTS = (entry) => (entry.tags ?? []).some((t) => t === 'loot' || t === 'weapon' || t === 'vehicle' || t === 'yard' || t === 'bed') && !(entry.tags ?? []).includes('viewmodel');
+/** what gets one: what lies about to be picked up, what is driven, what stands in a trader's yard, the containers and crates (`box`), and the beds (six to a hut, twenty to a ward). (Not other furniture, buildings or trees: those have their own.) */
+const WANTS = (entry) => (entry.tags ?? []).some((t) => t === 'loot' || t === 'weapon' || t === 'vehicle' || t === 'yard' || t === 'bed' || t === 'box') && !(entry.tags ?? []).includes('viewmodel');
 /** lighter than this it is light enough as it is */
 const HEAVY = 2500;
 /** how many triangles to aim at, and how big its pictures: a thing in the hand's reach, a car, a yard's walls and machines */
-const AIM = { loot: { tris: 1600, tex: 256 }, vehicle: { tris: 14000, tex: 512 }, yard: { tris: 5000, tex: 512 }, bed: { tris: 900, tex: 256 } };
+const AIM = { loot: { tris: 1600, tex: 256 }, vehicle: { tris: 14000, tex: 512 }, yard: { tris: 5000, tex: 512 }, bed: { tris: 900, tex: 256 }, box: { tris: 2400, tex: 512 } };
 /** how far from its own shape it may go, as a share of its size: tried in turn until it is light enough */
 const ERRORS = [0.004, 0.01, 0.02, 0.04, 0.07];
 /**
@@ -55,13 +55,15 @@ export async function farModels(models, { OUT, force = false, only = null, log =
       kept++;
       continue;
     }
-    const aim = (entry.tags ?? []).includes('vehicle') ? AIM.vehicle : (entry.tags ?? []).includes('yard') ? AIM.yard : (entry.tags ?? []).includes('bed') ? AIM.bed : AIM.loot;
+    const aim = (entry.tags ?? []).includes('vehicle') ? AIM.vehicle : (entry.tags ?? []).includes('yard') ? AIM.yard : (entry.tags ?? []).includes('bed') ? AIM.bed : (entry.tags ?? []).includes('box') ? AIM.box : AIM.loot;
     const named = (entry.tags ?? []).some((t) => t === 'weapon' || t === 'vehicle') || PARTED.has(id);
     let doc, tris = entry.tris;
     try {
     for (const error of ERRORS) {
       if (error > GUN_ERROR && (entry.tags ?? []).includes('weapon')) break;
       doc = await io.read(src);
+      // (a container's leaf is hung and drawn by the game, near and far: src/world/buildings.ts)
+      if ((entry.tags ?? []).includes('box')) for (const n of doc.getRoot().listNodes()) if (/^leaf$/i.test(n.getName())) n.dispose();
       // (A thing that is many small pieces, a box of fifty rounds, is made one piece first: each piece by itself
       // is held to a share of its OWN size, which for a round is a hair, and nothing of it could be let go. A gun
       // keeps its pieces: they are told apart by name when it lies there with this fitted and that not.)

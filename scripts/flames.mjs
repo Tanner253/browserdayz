@@ -91,7 +91,9 @@ const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity
     for (let k = 0; k < p.length; k += 3) at(m, p.slice(k, k + 3)).forEach((v, e) => ((lo[e] = Math.min(lo[e], v)), (hi[e] = Math.max(hi[e], v))));
   }
 }
-const K = LOCAL_MODELS.campfire_ring.size / Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+/** (how wide the download's own ring was made, metres: ours is as wide, though its stones and logs are others since 2026-12-28) */
+const RING = 1.45;
+const K = RING / Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
 const MID = [(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2];
 const place = (p) => p.map((v, e) => (v - MID[e]) * K);
 const R = (v, d) => Math.round(v * 10 ** d) / 10 ** d;
@@ -146,7 +148,7 @@ for (const [i, n] of g.nodes.entries()) {
   });
 }
 const frames = moves.channels.flatMap((ch) => read(moves.samplers[ch.sampler].input).map((x) => Math.round(x * 24)));
-const data = { from: 'Campfire by Zelad, CC BY 4.0 (CREDITS.md)', size, fps: 24, frames: [Math.min(...frames), Math.max(...frames)], ring: LOCAL_MODELS.campfire_ring.size, cards };
+const data = { from: 'Campfire by Zelad, CC BY 4.0 (CREDITS.md)', size, fps: 24, frames: [Math.min(...frames), Math.max(...frames)], ring: RING, cards };
 
 // ---- the sheet
 const { data: px, info } = await sharp(path.join(SRC, 'textures', 'Campfire_fire_MAT_baseColor.png')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
