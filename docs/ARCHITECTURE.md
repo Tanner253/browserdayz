@@ -44,7 +44,7 @@ Each says at its head how it is used and why it is there.
 | `admin.ts` | 124 | Who may give orders on the game server, and who is kept off it: kept where a restart of the game server does not lose it (2026-10-11). |
 | `boot.ts` | 33 | How the game's start went on somebody's machine. |
 | `cashin.ts` | 45 | Called by the game server when a dog tag has been held for its full time (TAG_HOLD: twenty minutes), and again for as long as that tag has not been settled. |
-| `cashins.ts` | 670 | The payouts page (/payouts, see vercel.json): what the treasury holds, what a tag pays now, every tag cashed in and what became of it, and every collection of creator rewards, each payment with the transaction... |
+| `cashins.ts` | 668 | The payouts page (/payouts, see vercel.json): what the treasury holds, what a tag pays now, every tag cashed in and what became of it, and every collection of creator rewards, each payment with the transaction... |
 | `keep.ts` | 103 | What the game server must not forget between its restarts: everybody's character, and every stash (2026-10-12). |
 | `store.ts` | 151 | The store (2026-10-22): its prices quoted in SOL, payments checked on chain, and who has what. |
 | `tick.ts` | 37 | The housekeeping: collects the coin's creator rewards when enough are waiting, and goes back over the tags that are not settled yet (a payment still on its way, a tag waiting for the treasury or for tomorrow's limit). |
@@ -192,7 +192,7 @@ Each says at its head how it is used and why it is there.
 | `sandbox-inventory.ts` | 316 | The sandbox's screens (2026-10-24, the owner: |
 | `sandbox-screens.ts` | 237 | The game's screens, one address each, over a still of the world (2026-12-27: every screen to be judged and polished without the world, the graphics card or a server). |
 | `sandbox-sim.ts` | 167 | The sandbox's behaviour checks (2026-10-24, the owner: |
-| `sandbox.ts` | 395 | The sandbox (the stage until 2026-10-24, the owner: |
+| `sandbox.ts` | 393 | The sandbox (the stage until 2026-10-24, the owner: |
 | `screens.ts` | 27 | The page of the game's screens (tools/screens.html): one address, one screen, over a still of the world, with no world made and no graphics card asked for (src/dev/sandbox-screens.ts says what there is). |
 | `sky.ts` | 43 | The game's sky alone (tools/sky.html): eight ways round at the horizon, four higher up, as the game draws it by day; the last two rows by evening and by night. |
 | `sounds.ts` | 476 | Development only: `?sounds` on the dev page (http://localhost:5173/?sounds). Not the game: a page to hear its sounds on, for whoever can hear. Whoever chose the recordings could not, and chose them by their names and... |
@@ -340,7 +340,7 @@ Each says at its head how it is used and why it is there.
 | `fires.ts` | 355 | Campfires as the game has them (the rules are in src/sim/fires.ts): which fireplaces are alight and for how long yet, the ring of stones and wood that stands at each (cold, or burning), the flames and the smoke of... |
 | `fishing.ts` | 336 | Fishing as the game has it (2026-12-27; the owner: |
 | `flames.ts` | 645 | The flames of a fire: the ones that came with the campfire, moving the way they came, mended. |
-| `game.ts` | 2205 | The game: owns every system, runs the frame loop, and decides who is in charge of what. |
+| `game.ts` | 2207 | The game: owns every system, runs the frame loop, and decides who is in charge of what. |
 
 ## src/game/game/
 
@@ -429,7 +429,7 @@ Each says at its head how it is used and why it is there.
 | `menu-eye.ts` | 28 |  |
 | `menu-order.ts` | 90 | Which of the menu's scenes are shown first, which are said to be new, and what a browser remembers of having been shown. |
 | `menu-scenes-new.ts` | 483 | The menu's scenes of what came to the game after 2026-10-13 (the owner, 2026-10-31: |
-| `menu-scenes.ts` | 684 | What goes on behind the menu before a game is started: the Zone itself, with things happening in it. |
+| `menu-scenes.ts` | 739 | What goes on behind the menu before a game is started: the Zone itself, with things happening in it. |
 
 ## src/game/menu-scenes/
 
@@ -438,6 +438,7 @@ Each says at its head how it is used and why it is there.
 | `country.ts` | 413 | The scenes out of doors and under the ground: a stash buried, a fire, a drop, the snow, the gas, the camp, the bunker. |
 | `fights.ts` | 326 | The scenes of a fight: a chase, a firefight, a last stand, and one for each kind of gun. |
 | `find.ts` | 142 | Finding somewhere to stage a scene: the ground, the roads, the buildings, what stands in the way. |
+| `home.ts` | 61 | What the menu opens on, and comes back to between its scenes: the survivor who is picked, standing on the ridge over the valley with the fort below, in the low sun. |
 | `places.ts` | 288 | The scenes of a place: the hospital, the ward, the morgue, the cells, the headquarters, the works. |
 
 ## src/game/
@@ -494,7 +495,7 @@ Each says at its head how it is used and why it is there.
 
 | file | lines | what it is |
 |---|---:|---|
-| `main.ts` | 517 | (first of all: three.js's inspector hook is taken away before three loads, src/net/hook-trap.ts) |
+| `main.ts` | 514 | (first of all: three.js's inspector hook is taken away before three loads, src/net/hook-trap.ts) |
 
 ## src/net/
 
@@ -669,7 +670,7 @@ Each says at its head how it is used and why it is there.
 | `pokrov.ts` | 159 | Pokrov, the white-walled monastery and the town outside its gate (2026-10-16, reworked): where its buildings and what lies about them stand, and the terrace it stands on. |
 | `posts.ts` | 98 | The army's field posts in the west: a WW2 pillbox (the model "WW2 Field Bunker" by Golden, the one stood over Bunker 17's stair: see src/world/bunker.ts) by four of the western roads, its door to the road, a rack, a... |
 | `powers.ts` | 112 | Four of an admin's tools that are about what is carried (2026-10-13: |
-| `priozerny-ground.ts` | 183 | The ground PRIOZERNY stands on, and its streets (2026-12-28). |
+| `priozerny-ground.ts` | 181 | The ground PRIOZERNY stands on, and its streets (2026-12-28). |
 | `priozerny-sizes.ts` | 18 | How much ground each of PRIOZERNY's own buildings takes (metres: along its front, front to back). |
 | `priozerny-things.ts` | 204 | What lies about PRIOZERNY, what grows in it and how its ground is worn (src/sim/priozerny.ts stands its buildings). |
 | `priozerny.ts` | 140 | PRIOZERNY, the city on the lake's east shore (2026-12-28; the owner, pinned to the bare hills there: |
@@ -847,7 +848,7 @@ Each says at its head how it is used and why it is there.
 | `feedback.ts` | 83 | The menu's Feedback and Support the dev (the owner, 2026-12-27: |
 | `guide.ts` | 215 | The building and crafting guide (the owner, 2026-10-25: |
 | `howto-more.ts` | 87 | The How to Play card's second half (the owner, 2026-10-19: |
-| `hud.ts` | 1363 | A lean HUD: small vitals, a compass strip, a corner map (src/ui/minimap.ts), prompts only when relevant. |
+| `hud.ts` | 1356 | A lean HUD: small vitals, a compass strip, a corner map (src/ui/minimap.ts), prompts only when relevant. |
 
 ## src/ui/hud/
 
@@ -855,7 +856,7 @@ Each says at its head how it is used and why it is there.
 |---|---:|---|
 | `chat.ts` | 172 | The chat: its channels, its lines, the orders offered as one is typed, and a line's translation. |
 | `each-frame.ts` | 292 | What the HUD shows of the game, frame after frame. |
-| `front.ts` | 416 | The front page: its Deploy button, its sheets, the news, the map of where to start, the name, who is on and who waits. |
+| `front.ts` | 415 | The front page: its Deploy button, its sheets, the news, the map of where to start, the name, who is on and who waits. |
 | `settings.ts` | 177 | Settings: the keys, the picture, the sound, and the account's own page. |
 
 ## src/ui/
@@ -873,10 +874,9 @@ Each says at its head how it is used and why it is there.
 | `keypad.ts` | 157 | A lock's panel (2026-10-24, base building's fourth step, the owner: |
 | `keys-view.ts` | 42 | The keys that do something now, drawn in the corner under the hands' mouse (what they are is src/game/key-hints.ts). |
 | `kind-icons.ts` | 85 | What kind of thing an item is, as a small symbol in the top right of it in the inventory and on its hot keys, in the colour of its kind: so that a gun, its rounds, a bandage or a tin is told at a glance without the card. |
-| `loading-frost.ts` | 319 | The frost on the loading screen's letters, for November (the owner, 2026-11-06: |
-| `loading-fx.ts` | 256 | The loading screen's weather and the part of its motion that answers the player. |
-| `loading-screen.ts` | 201 | The loading screen's bar and the line under it. |
-| `loading-snow.worker.ts` | 91 | The loading screen's snow drawn on a thread of its own (src/ui/loading-fx.ts says what falls). |
+| `loading-screen.ts` | 226 | The loading screen's bar and the line under it. |
+| `loading-sign.ts` | 75 | The loading screen's sign as the page sees it (src/ui/loading-sign.worker.ts draws it): it is handed a canvas, told how much is loaded, where the torch points and where it is shot at. |
+| `loading-sign.worker.ts` | 266 | The loading screen's picture, drawn by a thread of its own so that it keeps moving while the page builds the world: |
 | `map-land.ts` | 201 | The land of the two paper maps, reckoned from the world's heights: the sheet opened large (bigmap.ts) and the corner map (minimap.ts). |
 | `map-land.worker.ts` | 19 | Lays the land of the paper maps off the page's own thread (map-land.ts says why). |
 | `minimap.ts` | 566 | A small map in the corner of the screen: the ground, the forest, the road, the buildings, and an arrow for where you are and which way you face. |
@@ -907,7 +907,7 @@ Each says at its head how it is used and why it is there.
 | `touch.ts` | 272 | On-screen controls for phones and tablets. |
 | `updates.ts` | 153 | The game's news in a corner of its main menu: the last few posts of its X account, each with what it says, its picture or film, and a way to it on X. |
 | `wheel-slots.ts` | 58 | The emote wheel's sixteen slots as this player has set them (Emotes, opened from the wheel: src/ui/emotes-menu.ts), kept in this browser. |
-| `who.ts` | 43 | Which survivor you are, picked on the main menu as DayZ has it (the owner, 2026-10-24: |
+| `who.ts` | 46 | Which survivor you are, picked on the main menu as DayZ has it (the owner, 2026-10-24: |
 
 ## src/world/
 
@@ -1029,23 +1029,25 @@ Each says at its head how it is used and why it is there.
 
 | file | lines | what it is |
 |---|---:|---|
-| `blocks.ts` | 169 | PRIOZERNY's blocks of flats (2026-12-28): the brick five-storey ones, of two stairs or three, one with shops along its foot; and the nine-storey tower on the hill, whole and half fallen. |
-| `city.ts` | 107 | PRIOZERNY as it is drawn out of doors (2026-12-28): what is not a house of `Buildings`, a prop or a tree. |
+| `blocks.ts` | 174 | PRIOZERNY's blocks of flats (2026-12-28): the brick five-storey ones, of two stairs or three, one with shops along its foot; and the nine-storey tower on the hill, whole and half fallen. |
+| `boilers.ts` | 34 | The two boilers of PRIOZERNY's boiler house (2026-12-28): the plan has the brick they are set in (works.ts, `boilerPlan`); here is what is round, which a plan has no word for: the iron drum bedded in the brick, its... |
+| `city.ts` | 109 | PRIOZERNY as it is drawn out of doors (2026-12-28): what is not a house of `Buildings`, a prop or a tree. |
 | `culture-inside.ts` | 51 | The House of Culture's inside (2026-12-28): the foyer's columns, the mosaic between the two ways into the hall and what was still pasted up; in the hall the curtain of red velvet, its one half drawn back and the... |
 | `culture.ts` | 107 | The face of PRIOZERNY's House of Culture (2026-12-28; "the front is a flat box. |
+| `doorsteps.ts` | 44 | The step before every outside door of PRIOZERNY's own buildings (2026-12-28). |
 | `dress.ts` | 174 | The faces of PRIOZERNY's houses, brought out of the even (2026-12-28; of the first pictures: |
 | `ground-paint.ts` | 56 | What lies flat underfoot in PRIOZERNY (2026-12-28): the square's slabs, the pavements, the yards' asphalt. |
 | `marks.ts` | 200 | What forty years and the last one left on PRIOZERNY's walls and streets (2026-12-28; the coordinator of the first pictures: |
 | `mesher.ts` | 108 | Shapes laid into one piece for each stuff: |
 | `plans.ts` | 38 | Every building of PRIOZERNY's own by its type, for `blueprint` (src/world/blueprints/index.ts); and which wear a facade kit (src/world/zavod-plans.ts FACADES). |
 | `public.ts` | 291 | What PRIOZERNY was for besides sleeping in (2026-12-28): the House of Culture on the square, the post office and the militia across it, the clinic and the school. |
-| `rooms.ts` | 96 | How PRIOZERNY's rooms are furnished: a room says which stretches of its walls are free, and what is stood along them is taken off a list one after another, each with its back to the wall, never across a door and... |
-| `rubble.ts` | 96 | The half of the tower that came down (2026-12-28; "the half-fallen tower must read from the air: torn slabs, rebar, a rubble slope one can climb"): a hill of broken concrete against the stump, down to the west as it... |
-| `skyline.ts` | 53 | PRIOZERNY from over the lake (2026-12-28; "a far version for the towers so the skyline is seen from afar and nothing pops"): past the player's draw distance a house is let go of whole, and a nine-storey one went out... |
+| `rooms.ts` | 108 | How PRIOZERNY's rooms are furnished: a room says which stretches of its walls are free, and what is stood along them is taken off a list one after another, each with its back to the wall, never across a door and... |
+| `rubble.ts` | 98 | The half of the tower that came down (2026-12-28; "the half-fallen tower must read from the air: torn slabs, rebar, a rubble slope one can climb"): a hill of broken concrete against the stump, down to the west as it... |
+| `skyline.ts` | 74 | PRIOZERNY from over the lake (2026-12-28; "a far version for the towers so the skyline is seen from afar and nothing pops"): past the player's draw distance a house is let go of whole, and a nine-storey one went out... |
 | `stone.ts` | 184 | PRIOZERNY's stone and iron out of doors (2026-12-28): the embankment's quay with its rail, the flights of steps between the city's levels, the walls that hold its banks, the dry fountain and the stele on the square,... |
 | `streets.ts` | 142 | PRIOZERNY underfoot (2026-12-28): the pavements either side of its streets with their kerb stones, and what is paved that is no street: the square's slabs, the yards' old asphalt, the embankment's concrete. |
-| `tower.ts` | 174 | The two nine-storey towers on PRIOZERNY's hill (2026-12-28): one whole, with steel stairs down its end as a second way out; the other's western half down since the shelling, its stair still standing in what is left,... |
-| `works.ts` | 201 | PRIOZERNY at work and on its way (2026-12-28): the machine works under its chimney, its boiler house, the garages under the cliff, the market hall, the bus station, the boat station on the embankment. |
+| `tower.ts` | 176 | The two nine-storey towers on PRIOZERNY's hill (2026-12-28): one whole, with steel stairs down its end as a second way out; the other's western half down since the shelling, its stair still standing in what is left,... |
+| `works.ts` | 205 | PRIOZERNY at work and on its way (2026-12-28): the machine works under its chimney, its boiler house, the garages under the cliff, the market hall, the bus station, the boat station on the embankment. |
 | `yard.ts` | 163 | What stands in PRIOZERNY's yards that is no prop (2026-12-28; "between the houses it is lawn: courtyards with playgrounds …; the wooden lane needs fences, gates, woodpiles, vegetable beds, wells"): fences that go... |
 
 ## src/world/

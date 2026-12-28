@@ -36,9 +36,10 @@ const ASKED = 40, MOVED = 8;
 
 export function skyline(atmo: Atmosphere, scene: THREE.Object3D, buildings: Buildings, world: World) {
   const list = CITY.filter((b) => TALL[b.type]), mat = new THREE.MeshStandardMaterial({ map: face(), roughness: 0.95, metalness: 0 });
-  // (past the camera's far, where nothing is drawn and the sky paints the land: held just inside it, so that these are.
+  // (past the camera's far, where nothing is drawn, and the sky itself stands at 0.97 of the way there with the land beyond
+  // painted on it (sky.ts): their depth is held just this side of that, so that these are seen before it.
   // The painted land hides nothing, so a hill between the eye and a house is looked for below)
-  atmo.register(mat, (s) => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.z = min( gl_Position.z, gl_Position.w * 0.999999 );'); }, 'skyline');
+  atmo.register(mat, (s) => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nif ( projectionMatrix[ 3 ][ 3 ] < 0.5 ) gl_Position.z = min( gl_Position.z, gl_Position.w * ( ( projectionMatrix[ 2 ][ 2 ] + 1.0 ) / 0.965 - projectionMatrix[ 2 ][ 2 ] ) );'); }, 'skyline');
   const mesh = new THREE.BatchedMesh(list.length, list.length * 24, list.length * 36, mat);
   mesh.name = 'priozerny skyline'; mesh.castShadow = false; mesh.receiveShadow = false;
   mesh.perObjectFrustumCulled = false; mesh.frustumCulled = false;
