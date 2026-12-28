@@ -78,6 +78,17 @@ export function flights(st: Stock, H: Height) {
       const p = at(s, 0, 0), m = frame(p.x, Math.max(y, H(p.x, p.z)) - 0.22, p.z, rot);
       cast.box(f.w / 2 + 0.34, 0.24, 0.95, m, '-y'); solid(f.w / 2 + 0.34, 0.24, 0.95, m);
     }
+    // (and where it comes out on more than that: cast down to the ground, a rail along what is open to the drop)
+    for (const [x0, z0, x1, z1] of f.landing ?? []) {
+      const m = frame(0, 0, 0, 0), y = f.head[2], foot = Math.min(H(x0, z0), H(x1, z0), H(x0, z1), H(x1, z1), y - 0.4) - 0.7;
+      cast.slab(m, x0, x1, foot, y, z0, z1, '-y'); solidSlab(m, x0, x1, foot, y, z0, z1);
+      const e = 0.1, c = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => new THREE.Vector3(x + (x < (x0 + x1) / 2 ? e : -e), y + 0.02, z + (z < (z0 + z1) / 2 ? e : -e)));
+      c.forEach((a, k) => {
+        const b = c[(k + 1) % 4], mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, ox = Math.sign(Math.round(mx - (x0 + x1) / 2)), oz = Math.sign(Math.round(mz - (z0 + z1) / 2));
+        const px = mx + ox * 0.9, pz = mz + oz * 0.9, on = Math.abs((px - f.head[0]) * uz - (pz - f.head[1]) * ux) < f.w / 2 && (px - f.head[0]) * ux + (pz - f.head[1]) * uz < 0.95;
+        if (!on && y - H(px, pz) > 0.8 && !f.landing!.some((q) => px > q[0] && px < q[2] && pz > q[1] && pz < q[3])) rail(iron, a, b, 0.9);
+      });
+    }
   }
 }
 
