@@ -23,6 +23,7 @@ import * as THREE from 'three';
 import { Pass } from 'postprocessing';
 import { TOUCH } from '../core/device';
 import { GAS, type GasCloud } from '../sim/gas';
+import { weatherUniforms } from './weather-paint';
 
 const v3 = (x: number, y: number, z: number) => `vec3( ${x.toFixed(5)}, ${y.toFixed(5)}, ${z.toFixed(5)} )`;
 
@@ -44,6 +45,7 @@ const lines = (L: GasLight) => {
 #define GAS_DAY_AIR ${L.dayAir.toFixed(5)}
 #define GAS_NOW uNow
 uniform float uNow;
+uniform vec4 uWeather;
 uniform vec3 fogColor;
 uniform vec3 uMid[ GAS_CLOUDS ];
 uniform vec3 uInv[ GAS_CLOUDS ];
@@ -169,6 +171,7 @@ export class GasPass extends Pass {
       uniforms: {
         tDepth: { value: null },
         uNow: now,
+        uWeather: weatherUniforms.uWeather,
         // (the air's colour, which the gas is no brighter than: the same object the fog has, so it is the hour's)
         fogColor: { value: air },
         uMid: { value: clouds.map((c) => new THREE.Vector3(c.x, c.y, c.z)) },
@@ -201,7 +204,7 @@ void main() {
   if ( gasIs.x < 0.002 ) discard;
   // (and the bank itself stands in the air's haze, by how far off its near face is: from across the map it was as
   // green as at its edge)
-  float k = rd.y * ${light.airFall.toFixed(6)}, h = exp( -max( uEye.y, -50.0 ) * ${light.airFall.toFixed(6)} ) * ${light.air.toFixed(6)};
+  float k = rd.y * ${light.airFall.toFixed(6)}, h = exp( -max( uEye.y, -50.0 ) * ${light.airFall.toFixed(6)} ) * ${light.air.toFixed(6)} * ( 1.0 + 7.0 * uWeather.y * uWeather.y );
   float haze = exp( -max( abs( k ) > 1e-4 ? h * ( 1.0 - exp( -gasNear * k ) ) / k : h * gasNear, 0.0 ) );
   haze *= 1.0 - smoothstep( uFar * 0.72, uFar * 0.97, gasNear );
   gl_FragColor = vec4( gasColor( rd, gasIs.y, gasIs.z ), gasIs.x * haze );

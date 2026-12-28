@@ -39,6 +39,32 @@ vec2 rainRings( vec2 p, float dist, float now ) {
   return s * near;
 }`;
 
+/**
+ * A bolt in the sky: down out of the cloud to the ground, bent at every scale, with two branches that die out on the way.
+ * `uBolt`: which way it is (radians, as atan( z, x )), how bright it burns now, and its number, which is its shape.
+ */
+export const BOLT = /* glsl */ `
+uniform vec3 uBolt;
+float jag( float h, float seed ) {
+  float s = 0.0, a = 0.042, f = 8.0;
+  for ( int i = 0; i < 5; i ++ ) {
+    float n = floor( h * f ), k = h * f - n;
+    s += a * ( mix( fract( sin( n * 127.1 + seed * 7.31 ) * 43758.5453 ), fract( sin( ( n + 1.0 ) * 127.1 + seed * 7.31 ) * 43758.5453 ), k ) - 0.5 );
+    a *= 0.52; f *= 2.3; seed += 3.7;
+  }
+  return s;
+}
+vec3 boltIn( vec3 d, float px ) {
+  float up = asin( clamp( d.y, -1.0, 1.0 ) ), a = mod( atan( d.z, d.x ) - uBolt.x + 3.14159265, 6.2831853 ) - 3.14159265;
+  if ( up < -0.03 || up > 0.44 || abs( a ) > 0.36 ) return vec3( 0.0 );
+  float way = jag( up, uBolt.z ), off = abs( a - way ), wide = 0.0007 + px, lit = exp( - off / wide ) + 0.0016 / ( off + 0.006 );
+  for ( int i = 0; i < 2; i ++ ) {
+    float k = float( i ), from = 0.31 - 0.11 * k, side = k < 0.5 ? 1.0 : -1.0, down = from - up;
+    if ( down > 0.0 && down < 0.15 ) lit += 0.5 * ( 1.0 - down / 0.15 ) * exp( - abs( a - jag( from, uBolt.z ) - side * down * 0.75 - jag( up, uBolt.z + 11.0 + k ) + jag( from, uBolt.z + 11.0 + k ) ) / ( wide * 0.7 ) );
+  }
+  return vec3( 0.78, 0.86, 1.0 ) * lit * uBolt.y * 5.0 * smoothstep( 0.44, 0.24, up ) * smoothstep( 0.36, 0.18, abs( a ) );
+}`;
+
 export const WEATHER_PARS = /* glsl */ `
 uniform vec4 uWeather;`;
 

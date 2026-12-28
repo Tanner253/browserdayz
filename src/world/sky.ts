@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { assets } from '../core/assets';
 import { FAR_GLSL } from './far-land';
 import { KIND_AT } from './ground';
-import { GREY_AIR_GLSL, weatherUniforms } from './weather-paint';
+import { BOLT, GREY_AIR_GLSL, weatherUniforms } from './weather-paint';
 import { NIGHT_GLSL } from './night-sky';
 
 /** the air's tint away from the sun, over its own colour. Near white, as haze is: at 0.77 0.96 1.13 the far mesas stood on a band of hard blue (2026-12-28) */
@@ -107,6 +107,8 @@ export interface Sky {
   light: THREE.WebGLRenderTarget;
   /** the night: the sun's disc goes out as the stars and the moon come (night-sky.ts) */
   night(much: number): void;
+  /** the bolt in it now: `BOLT` */
+  bolt: THREE.Vector3;
   /** how much of it is the grey day's (its files must be here: `greyFiles`) */
   grey: { value: number };
   /** the grey day's own files, asked for when the first cloud comes */
@@ -201,10 +203,10 @@ export async function makeSky(renderer: THREE.WebGLRenderer, f: SkyFiles, air: T
   shared.uAir.value.copy(air);
   shared.uAirSun.value.copy(airSun);
   const land: FarUniforms = { tLand: { value: null }, tTops: { value: null }, tRock: { value: null }, uLandBox: { value: new THREE.Vector4() }, uLandTop: { value: 0 }, uLandSun: { value: new THREE.Color() }, uLandSky: { value: new THREE.Color() } };
-  const uDisc = { value: 1 }, uStars = { value: 0 };
+  const uDisc = { value: 1 }, uStars = { value: 0 }, uBolt = { value: new THREE.Vector3() };
   const dome = new THREE.Mesh(
     new THREE.IcosahedronGeometry(1, 12),
-    paint(shared, { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uDisc, uStars, uGain: gain, ...land }, `vec3 d = normalize( vWay ), c;
+    paint(shared, { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uDisc, uStars, uBolt, uGain: gain, ...land }, `vec3 d = normalize( vWay ), c;
   float px = length( fwidth( d ) ) * 0.7, land = 0.0;
   vec3 ground = vec3( 0.0 );
 #ifdef USE_FOG
@@ -213,6 +215,7 @@ export async function makeSky(renderer: THREE.WebGLRenderer, f: SkyFiles, air: T
 #endif
   c = skyAt( d );
   if ( uStars > 0.0 ) c = nightAt( d, c, px );
+  if ( uBolt.y > 0.01 ) c += boltIn( d, px );
   gl_FragColor = vec4( mix( c, ground, land ), 1.0 );`,
       // It stands where the haze has closed (fog_fragment in atmosphere.ts), a little inside the camera's reach, and what is
       // past it goes behind it: a hill out there is all haze, and was a flat blue piece cut out of the mesas (2026-12-27).
@@ -225,7 +228,7 @@ void main() {
   vReach = reach;
   gl_Position = projectionMatrix * vec4( mat3( viewMatrix ) * position * reach, 1.0 );
   if ( projectionMatrix[ 3 ][ 3 ] >= 0.5 ) gl_Position.z = gl_Position.w;
-}`, { side: THREE.BackSide, fog: true }, `${NIGHT_GLSL}\n#include <fog_pars_fragment>\n#ifdef USE_FOG\n#define ROCK_AT ${KIND_AT.crag}.0\n${FAR_GLSL}\n#endif`),
+}`, { side: THREE.BackSide, fog: true }, `${NIGHT_GLSL}\n${BOLT}\n#include <fog_pars_fragment>\n#ifdef USE_FOG\n#define ROCK_AT ${KIND_AT.crag}.0\n${FAR_GLSL}\n#endif`),
   );
   dome.name = 'sky';
   dome.frustumCulled = dome.matrixAutoUpdate = false;
@@ -253,5 +256,5 @@ void main() {
     shared.tGreyBase.value = b;
     shared.tGrey.value = s;
   };
-  return { dome, gain, land, light, night, grey: shared.uGrey, greyFiles, again: keep ? again : null };
+  return { dome, gain, land, light, night, bolt: uBolt.value, grey: shared.uGrey, greyFiles, again: keep ? again : null };
 }

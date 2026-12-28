@@ -2177,8 +2177,8 @@ export class AudioEngine {
     if (this.ready && (amount > 0.01 || this.sky)) this.skySound.rain(amount, indoors);
   }
   /** a bolt so many metres off is heard now */
-  thunder(far: number, turn: number) {
-    if (this.ready) this.skySound.thunder(far, turn);
+  thunder(far: number, side: number) {
+    if (this.ready) this.skySound.thunder(far, side);
   }
 
   /** a crow somewhere off in the trees */

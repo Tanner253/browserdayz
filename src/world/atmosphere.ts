@@ -217,9 +217,10 @@ export class Atmosphere {
   readonly sunTint = new THREE.Color(1, 0.95, 0.88);
   /**
    * The weather as it is where the eye is (src/game/weather.ts): how grey the sky, how thick the air, how wet what lies
-   * open, how hard it rains, how near a storm is (0 to 1 each), and how bright a bolt is at this moment.
+   * open, how hard it rains, how near a storm is (0 to 1 each), and how bright a bolt is at
+   * this moment, which way it is and its number.
    */
-  readonly weather = { grey: 0, mist: 0, wet: 0, rain: 0, storm: 0, flash: 0 };
+  readonly weather = { grey: 0, mist: 0, wet: 0, rain: 0, storm: 0, flash: 0, turn: 0, bolt: 0 };
   /** the air's colour as it is now */
   get air() { return (this.scene.fog as THREE.FogExp2).color; }
   /** the grey the world's own light was last made for, and that light */
@@ -666,7 +667,7 @@ export class Atmosphere {
     // the sky itself goes nearly white and what lies under it can be seen. The heavier the rain, the darker)
     const W = this.weather, g = W.grey, dull = 1 - 0.2 * W.rain - 0.24 * W.storm;
     sun *= Math.pow(1 - 0.985 * g, 1.3);
-    sky *= (1 + 1.75 * g) * dull + 2.2 * W.flash;
+    sky = sky * (1 + 1.75 * g) * dull + 1.1 * W.flash * (sky / Math.max(h.sky, 0.01));
     this.greyer(g);
     this.daylight.value = THREE.MathUtils.lerp(NIGHT.amb, 1, 1 - this.night) * (1 - 0.48 * g) * (1 - g + g * dull);
     this.sunNow = this.sunIntensity * sun;
@@ -682,6 +683,7 @@ export class Atmosphere {
     const air = (this.scene.fog as THREE.FogExp2).color.copy(h.air);
     if (g > 0) air.lerp(_grey.copy(GREY_AIR).multiplyScalar(this.skyGain * dull * (1 - this.night)).add(_dark.setRGB(0.024, 0.028, 0.036).multiplyScalar(this.night)), g);
     if (W.flash > 0) air.addScalar(0.1 * W.flash);
+    this.dome.bolt.set(W.turn, W.flash, W.bolt % 97);
     weatherUniforms.uWeather.value.set(g, W.mist, W.wet, W.rain);
     // (what the far country is lit by: the sun as a lit material has it, and the sky's own light)
     this.dome.land.uLandSun.value.copy(this.sunTint).multiplyScalar(this.sunNow / Math.PI);

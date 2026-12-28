@@ -78,11 +78,11 @@ export class WeatherSound {
     });
   }
 
-  /** @param far metres off @param turn which way (radians) */
-  thunder(far: number, turn: number) {
+  /** @param far metres off @param side how far to the right of where one looks, -1 to 1 */
+  thunder(far: number, side: number) {
     const { ctx, hiss, open } = this.ears, t = ctx.currentTime + 0.02, close = 1 - Math.min(1, (far - 500) / 2600);
     const pan = ctx.createStereoPanner(), out = ctx.createGain();
-    pan.pan.value = 0.6 * Math.sin(turn);
+    pan.pan.value = 0.6 * side;
     out.gain.value = 0.5 + 0.75 * close;
     out.connect(pan).connect(open);
     // the roll: one long low noise with the bolt's bends arriving one after another

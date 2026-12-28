@@ -70,7 +70,7 @@ export class GameWeather {
     // lightning: its light at once, its thunder when it gets here
     const b = boltAt(t), flash = now.storm > 0.3 && out ? b.flash * now.storm : 0;
     if (now.storm > 0.3 && b.n !== this.bolt && b.since >= b.far / 343) {
-      if (b.since < b.far / 343 + 1.5) audio.thunder(b.far, b.turn);
+      if (b.since < b.far / 343 + 1.5) audio.thunder(b.far, camera.matrixWorld.elements[0] * Math.cos(b.turn) + camera.matrixWorld.elements[2] * Math.sin(b.turn));
       this.bolt = b.n;
     }
     const w = this.atmo.weather;
@@ -80,6 +80,8 @@ export class GameWeather {
     w.storm = now.storm;
     w.wet = this.wet * (1 - cold);
     w.flash = flash;
+    w.turn = b.turn;
+    w.bolt = b.n;
     if (now.rain > 0.01) (this.roofs ??= new Roofs()).update(eye);
     const gust = 1 + 0.5 * Math.sin(t * 0.37) + 0.3 * Math.sin(t * 0.91 + 2);
     this.wind.set(1.5, 0.65).multiplyScalar(gust * (1 + 1.6 * now.storm));
