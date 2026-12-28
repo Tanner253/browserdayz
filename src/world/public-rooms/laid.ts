@@ -32,6 +32,13 @@ export class Laid {
     this.idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
     return this;
   }
+  /** the same with the piece lying on its side: a board drawn standing, laid along from the first corner to the second */
+  turned(a: V, b: V, c: V, d: V, [l, t, w, h]: Cell, lit = 1): this {
+    const n = this.pos.length / 3;
+    this.corner(a, l, t, lit); this.corner(b, l, t + h, lit); this.corner(c, l + w, t + h, lit); this.corner(d, l + w, t, lit);
+    this.idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
+    return this;
+  }
   /** upright, facing who looks at it */
   face(x0: number, x1: number, y0: number, y1: number, z: number, cell: Cell, lit = 1, foot = lit): this { return this.quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], cell, lit, foot); }
   /** a block: `front` over its face, `side` over the rest that can be seen; its back is left out */

@@ -6,7 +6,9 @@ import { assets } from '../../core/assets';
 import type { Atmosphere } from '../atmosphere';
 import type { Buildings } from '../buildings';
 import type { BuildingPlot, World } from '../worldgen';
+import { KAM_SIZE } from '../../sim/kamenka-sizes';
 import { iconWall } from './icon-wall';
+import { hotelLobby } from './lobby';
 import { Laid } from './laid';
 
 /** from how far off a room's own things are drawn: through its doors and windows, and no further */
@@ -27,14 +29,24 @@ export function buildPublicRooms(world: World, atmo: Atmosphere, scene: THREE.Ob
     atmo.register(m);
     return m;
   };
+  let paper: THREE.MeshStandardMaterial | null = null;
+  const rooms = () => {
+    if (paper) return paper;
+    const map = assets.texture('assets/tex/rooms_diff.webp', { srgb: true, whenDrawn: true }), m = (paper = new THREE.MeshStandardMaterial({ map, roughness: 0.78, metalness: 0, vertexColors: true }));
+    m.onBeforeRender = () => { assets.want(map); delete (m as { onBeforeRender?: unknown }).onBeforeRender; };
+    atmo.register(m);
+    return m;
+  };
   const stand = (plot: BuildingPlot, name: string, laid: Laid, mat: THREE.Material) => {
     const mesh = new THREE.Mesh(laid.made(), mat);
     mesh.name = name; mesh.receiveShadow = true; mesh.castShadow = false; mesh.matrixAutoUpdate = false;
     scene.add(mesh);
     buildings.keepFar((on) => (mesh.visible = on), plot.x, plot.z, 8, SEEN);
   };
-  for (const plot of world.buildings) if (plot.type === 'kam_nave') {
-    const s = new Laid();
+  for (const plot of world.buildings) {
+    const s = new Laid(), on = (x: number, y: number, z: number, turn: number) => wall(plot, x, y, z, turn);
+    if (plot.type === 'kam_hotel') { hotelLobby(s, on, KAM_SIZE.kam_hotel[1] / 2 - 0.2); stand(plot, 'hotel lobby', s, rooms()); }
+    if (plot.type !== 'kam_nave') continue;
     iconWall(s, wall(plot, -3.1, 0, 0, Math.PI / 2), { w: 9.6, h: 5.6, royal: [0.7, 2.5], deacon: [2.4, 3.3, 2.1] });
     stand(plot, 'icon wall', s, icons());
   }

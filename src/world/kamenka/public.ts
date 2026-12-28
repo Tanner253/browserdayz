@@ -125,7 +125,11 @@ export function hotelPlan(w: number, d: number): Blueprint {
       // the lobby in the middle, the buffet to one side of it from front to back, the office and the kitchens to the other
       st.along(-5.88, z0, z1, [gap(1.4, 3.6, 2.4), door(-0.65, 0.25)], 'paper_green', 'int_painted').along(5.88, CF, z1, [door(1.9, 2.8)], 'int_painted', 'office_wall').across(CF, 5.98, hw - 0.2, [door(7.4, 8.3)], 'office_wall', 'int_painted');
       st.across(CB, -5.78, well.x0 - 0.2, [door(-3.1, -2.2)], 'int_painted', 'int_plaster').across(CB, well.x1 + 0.2, hw - 0.2, [door(3.0, 3.9), door(7.0, 8.0)], 'int_painted', 'tile_wall').along(5.4, z0, CB - 0.1, [gap(-3.4, -2.4, 2.1)], 'tile_wall', 'int_plaster');
-      st.put('hospital_desk', 2.6, 2.6, -Q).put('sofa_02', -2.3, 4.4, PI).put('sofa_02', -4.7, 4.4, PI);
+      st.put('hospital_desk', 2.6, 2.6, Q).put('sofa_02', -2.3, 4.4, PI).put('sofa_02', -4.7, 4.4, PI);
+      // (what the last guests left on their way to the buses; the rack, the runner and the boards are src/world/public-rooms/lobby.ts)
+      st.list.push({ key: 'planks', x0: 5.37, x1: 5.77, y0: 0, y1: 0.85, z0: 3.0, z1: 4.9 });
+      st.left('vintage_suitcase', 1.55, 1.5, -Q + 0.12).left('vintage_suitcase', -3.6, 0.35, 0.5, { tip: [-Q, 0] }).left('field_bag', 1.6, 2.75, 0.4).left('coat_stand', 1.6, 4.62, 0.6).left('vintage_grandfather_clock_01', 2.25, -0.76, 0);
+      st.left('GreenChair_01', -2.0, 2.75, 2.7, { tip: [-Q, 0] }).left('GreenChair_01', -3.6, 3.15, 0.5).left('GreenChair_01', 3.75, 2.2, -1.9).left('trashbag', -5.35, 0.75, 0.4);
       for (const [x, z] of [[-8.7, 3.4], [-8.7, -1.3]] as const) st.top('WoodenTable_01', x, z, 0.1 * x, roll(x, 1) < 0.6 ? 1 : 0).put('painted_wooden_chair_01', x, z + 0.75, PI + 0.2).put('painted_wooden_chair_01', x + 0.3, z - 0.75, 0.1);
       st.top('lab_counter', -8.4, -3.6, 0, 1).room({ x0: -hw + 0.2, x1: -5.98, z0, z1 }, ['wooden_bookshelf_worn', 'painted_wooden_cabinet', 'med_sink'], 61, 60);
       st.room({ x0: 5.98, x1: hw - 0.2, z0: CF + 0.1, z1 }, LISTS.office[0], 62, 60).room({ x0: well.x1 + 0.2, x1: 5.3, z0, z1: CB - 0.1 }, LISTS.kitchen[0], 63, 60).room({ x0: 5.5, x1: hw - 0.2, z0, z1: CB - 0.1 }, LISTS.store[1], 64, 60).room({ x0: -5.78, x1: well.x0 - 0.2, z0, z1: CB - 0.1 }, ['mop_bucket', 'cardboard_box_01'], 65);
