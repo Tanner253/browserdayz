@@ -489,8 +489,9 @@ async function boot() {
   game.buildBehind();
   r.shaders.unhurried = false;
   rush(false);
-  // (a page come back to by itself waits to go in from the first, with no Deploy pressed)
-  if (!TOUCH && game.wantIn) haste(true);
+  // (a page come back to by itself waits to go in from the first, with no Deploy pressed; and until the sign's last shot is
+  // through, below, nobody can press it: a second and more of what goes on behind the menu)
+  if (!TOUCH) haste(true);
   game.afterBoot();
   // (the Zone's how to play, once, on a browser's first visit; never on this machine's own runs, where every fresh
   // headless browser is a first visit: the owner, "when running locally simply disable the how to play modal")
@@ -505,6 +506,7 @@ async function boot() {
   if (TOUCH) tell('ok');
   // (the last shot through the word, and in through the hole it makes: src/ui/loading-sign.ts)
   await screen.leave();
+  if (!TOUCH && !game.wantIn) haste(false);
   loading.classList.add('done');
   setTimeout(() => loading.classList.add('off'), 700);
 }
