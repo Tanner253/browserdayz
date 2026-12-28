@@ -1,14 +1,16 @@
-// The flame at a gun's muzzle: a body of burning gas and not a picture of one, so that it is right from the front, from the
-// side and over one's own barrel alike. The owner, 2026-12-28: "the muzzle flashes for guns looks like it needs work,
-// missing animations". It was two flat cards with candle flames on them: from the front nothing was seen of it at all.
-// A small box over the muzzle is looked through in a few steps. In it: the ball of fire at the bore, white; the jet down the
-// line of the shot; and the tongues its brake or flash hider throws out to the sides, so many and so far for each gun.
-// It opens in the first hundredth of a second, tears, comes away from the muzzle and burns out orange in three more.
+// The flame at a gun's muzzle, made of the same photographs of fire a campfire and a grenade burn with (flames.ts), and
+// coloured as theirs are. The owner, 2026-12-28: "the muzzle flashes for guns looks like it needs work, missing animations";
+// and of a flame worked out in numbers in place of the two flat cards there were: "this fire doenst look good or real
+// enough why not use the same fire meshes as the fireplace and grenades".
+// A dozen cards in one draw: balls of fire at the bore, turned to the eye; flames down the line of the shot; and flames out
+// to the sides where the gun's brake or flash hider throws them, so many and so far for each gun. The cards along a line turn
+// about it to the eye, and are let go as they are looked at end on: over one's own barrel it is the balls and the side
+// flames that are seen. It leaps out in the first hundredth of a second, tears, comes away and burns out in four more.
 import * as THREE from 'three';
-import { TOUCH } from '../core/device';
+import { LOOK, flameSheet } from './flames';
 
 /** seconds from the shot to nothing: four pictures at sixty a second */
-export const LIFE = 0.062;
+export const LIFE = 0.07;
 const viewport = new THREE.Vector4();
 
 // (the same eddies feed the fire and the smoke; their mips quiet the distant shots)
@@ -29,95 +31,111 @@ function turbulence() {
 }
 export const eddies = { value: turbulence() };
 
-// All in lengths of the flame, x to the gun's right, y up, z out along the barrel from the bore.
-const pars = /* glsl */ `
-uniform vec4 uShot; // its length in metres, this shot's own number, how far through its life, how bright
-uniform vec4 uForm; // how many tongues, their angle off the barrel, their length, how fat the jet is
-varying vec3 vAt, vEye, vLow, vHigh;
-`;
+/** the photographs, pixels of a sheet 1024 a side: left, top, right, bottom. The fire of each runs from its foot to its top. */
+const PICTURES = [
+  [787, 536, 1012, 800], [784, 123, 1009, 321], [137, 158, 540, 525], // balls: rolling, round, a hot heart
+  [333, 530, 538, 984], [560, 558, 766, 990], [787, 536, 1012, 990], // long flames
+  [18, 377, 104, 517], [16, 552, 72, 692], [20, 856, 72, 1006], // small ones that break off
+];
+const BALLS = 3, JETS = 4, SIDES = 6;
 
+/** the cards, a square each: which corner; its number, its sort (0 ball, 1 along the shot, 2 to a side), its number of that sort */
+function cards() {
+  const at: number[] = [], sort: number[] = [], of: number[] = [];
+  const all = [...Array.from({ length: SIDES }, (_, i) => [2, i]), ...Array.from({ length: JETS }, (_, i) => [1, i]), ...Array.from({ length: BALLS }, (_, i) => [0, i])];
+  all.forEach(([k, i], n) => {
+    at.push(-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0);
+    for (let c = 0; c < 4; c++) sort.push(k, i, n);
+    of.push(n * 4, n * 4 + 1, n * 4 + 2, n * 4, n * 4 + 2, n * 4 + 3);
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+  g.setAttribute('aSort', new THREE.Float32BufferAttribute(sort, 3));
+  g.setIndex(of);
+  return g;
+}
+
+// All in lengths of the flame, z out along the barrel from the bore.
 const vertex = /* glsl */ `
-${pars}
+attribute vec3 aSort;
+uniform vec4 uShot; // its length in metres, this shot's own number, how far through its life, how bright
+uniform vec4 uForm; // how many side flames, their angle off the barrel, their length, how fat the flame along it is
 uniform float uHeight;
+uniform vec4 uPicture[9];
+varying vec2 vOn;
+varying vec4 vRect;
+varying vec4 vBurn; // how much of it is there, how hot, its own number, which half of the picture is its left
+float once(float n) { return fract(sin((n + 1.0) * 91.7 + uShot.y * 437.3) * 43758.5); }
 void main() {
   vec3 x = normalize(modelViewMatrix[0].xyz), y = normalize(modelViewMatrix[1].xyz), z = -normalize(modelViewMatrix[2].xyz);
   vec3 bore = modelViewMatrix[3].xyz;
   // (far off it is kept a few pixels across: a shot at night is seen from the next hill)
   float pixel = 2.0 * max(0.0, -bore.z) / (projectionMatrix[1][1] * uHeight);
-  float size = max(uShot.x, 13.0 * pixel);
-  float out_ = max(0.2 + uForm.w, uForm.x > 0.0 ? sin(uForm.y) * uForm.z * 1.2 + 0.06 : 0.0);
-  vLow = vec3(-out_, -out_, min(-0.1, cos(uForm.y) * uForm.z * 1.2 - 0.06));
-  vHigh = vec3(out_, out_, 1.12);
-  vAt = mix(vLow, vHigh, position + 0.5);
-  vEye = -vec3(dot(bore, x), dot(bore, y), dot(bore, z)) / size;
-  gl_Position = projectionMatrix * vec4(bore + (x * vAt.x + y * vAt.y + z * vAt.z) * size, 1.0);
-  // (hidden by what hides the muzzle, and by nothing else: the box's own far side may be in a wall)
-  vec4 at = projectionMatrix * vec4(bore + z * 0.05 * size, 1.0);
-  if (gl_Position.w > 0.0 && at.w > 0.0) gl_Position.z = at.z / at.w * gl_Position.w;
+  float size = max(uShot.x, 13.0 * pixel), t = uShot.z, n = aSort.z * 7.0;
+  float leap = 0.62 + 0.38 * smoothstep(0.0, 0.28, t), late = smoothstep(0.3, 1.0, t);
+  vec3 at, eye = normalize(-bore);
+  float there = 1.0, hot = 1.0, pick;
+  if (aSort.x < 0.5) {
+    // a ball at the bore, any way up
+    float spin = 6.2831853 * once(n), r = (0.17 - 0.035 * aSort.y + 0.32 * uForm.w) * (0.75 + 0.5 * once(n + 1.0)) * leap * (1.0 + 0.25 * late);
+    vec2 p = vec2(position.x, position.y * 2.0 - 1.0) * r;
+    p = vec2(p.x * cos(spin) - p.y * sin(spin), p.x * sin(spin) + p.y * cos(spin));
+    at = z * (0.05 + 0.12 * aSort.y + 0.12 * late) + vec3(p, 0.0);
+    pick = floor(once(n + 2.0) * 2.999);
+    hot = 1.0 - 0.12 * aSort.y;
+    there = 0.95 - 0.25 * aSort.y;
+  } else {
+    // a flame along a line from the bore: down the barrel, or out where the hider lets it go
+    bool side = aSort.x > 1.5;
+    float round_ = side ? 6.2831853 * (aSort.y + (uForm.x < 2.5 ? 0.5 : once(0.0) + 0.45 * (once(n) - 0.5))) / max(1.0, uForm.x) : 6.2831853 * once(n);
+    float off = side ? uForm.y * (0.85 + 0.3 * once(n + 1.0)) : 0.06 + 0.16 * once(n + 1.0);
+    if (side && uForm.x > 2.5 && uForm.x < 3.5) round_ = 2.0944 * aSort.y + 1.5708 * 2.0 + 0.25 * (once(n) - 0.5);
+    vec3 way = normalize((x * sin(round_) + y * cos(round_)) * sin(off) + z * cos(off));
+    float len = (side ? uForm.z * (0.5 + 0.55 * once(n + 3.0)) : 0.62 + 0.42 * once(n + 3.0)) * leap;
+    float wide = side ? len * (0.26 + 0.12 * once(n + 4.0)) : uForm.w * (0.85 + 0.5 * once(n + 4.0));
+    vec3 across = cross(way, normalize(eye - way * 0.0001));
+    float flat_ = length(across);
+    across /= max(flat_, 0.001);
+    at = way * (len * (position.y * (1.0 + 0.2 * late) - 0.05 + 0.3 * late)) + across * position.x * wide * (1.0 + 0.35 * late);
+    there = smoothstep(0.12, 0.5, flat_) * (side ? step(aSort.y + 0.5, uForm.x) : 1.0);
+    pick = side ? 3.0 + floor(once(n + 2.0) * 5.999) : 3.0 + floor(once(n + 2.0) * 2.999);
+    hot = side ? 0.85 : 0.95;
+  }
+  vec4 where = uPicture[int(pick + 0.5)] / 1024.0;
+  vRect = where;
+  vOn = vec2(position.x * (once(n + 5.0) < 0.5 ? -1.0 : 1.0) * 0.5 + 0.5, position.y);
+  vBurn = vec4(there * uShot.w, hot * mix(1.2, 0.62, smoothstep(0.0, 0.8, t)), once(n + 6.0), late);
+  gl_Position = projectionMatrix * vec4(bore + at * size, 1.0);
+  // (hidden by what hides the muzzle, and by nothing else: a card's own far side may be in a wall)
+  vec4 muzzle = projectionMatrix * vec4(bore + z * 0.05 * size, 1.0);
+  if (gl_Position.w > 0.0 && muzzle.w > 0.0) gl_Position.z = muzzle.z / muzzle.w * gl_Position.w;
 }
 `;
 
+// (the photograph's heat and its yellow, and the colour made from them: as in flames.ts and blast/shaders.ts)
 const fragment = /* glsl */ `
-${pars}
+uniform sampler2D tSheet;
 uniform sampler2D uFlow;
-vec4 eddy(vec2 p) { return texture2D(uFlow, (p + 0.5) / 128.0) - 0.5; }
-float once(float n) { return fract(sin(n * 91.7 + uShot.y * 437.3) * 43758.5); }
-
-/** how much burns here (x) and how hot it is (y) */
-vec2 fire(vec3 p, float late) {
-  vec2 seed = uShot.y * vec2(113.0, 71.0);
-  // the gas runs out along the barrel: the eddies in it with it
-  vec3 q = p * 7.5 - vec3(0.0, 0.0, uShot.z * 2.6);
-  vec4 a = eddy(q.xz + q.y * vec2(0.71, 0.33) + seed), b = eddy(q.yz * 1.07 + q.x * vec2(-0.43, 0.62) + seed.yx);
-  vec4 c = eddy((q.xy + q.z * vec2(0.52, -0.81)) * 2.9 + a.xy * 2.2 + seed);
-  float r0 = length(p);
-  vec3 w = p + (vec3(a.x, b.x, a.y + b.y) * 0.17 + c.xyz * 0.075) * smoothstep(0.02, 0.45, r0) * (1.0 + late);
-  float r = length(w.xy);
-  float reach = 0.7 + 0.3 * smoothstep(0.0, 0.3, uShot.z);
-  // the jet: narrow at the bore, fat at two fifths, torn at its end, and off the muzzle as it dies
-  float u = w.z / reach, wide = uForm.w * (0.24 + 1.55 * pow(clamp(u, 0.0, 1.0), 0.62)) * pow(clamp(1.0 - u, 0.0, 1.0), 0.55);
-  float left = smoothstep(late * 0.42 - 0.03, late * 0.5 + 0.05, w.z);
-  float jet = (1.0 - smoothstep(0.1, 1.0, r / max(wide, 0.001))) * left;
-  float burn = jet;
-  if (uForm.x > 0.5) {
-    float part = 6.2831853 / uForm.x, turn = atan(w.x, w.y) + (uForm.x < 2.5 ? 1.5707963 : (once(0.0) - 0.5) * 0.7);
-    float k = floor(turn / part + 0.5), off = turn - k * part;
-    k = mod(k, uForm.x);
-    float len = uForm.z * (0.5 + 0.7 * once(k + 1.0)) * reach, angle = uForm.y * (0.86 + 0.28 * once(k + 7.0));
-    float along = r * sin(angle) + w.z * cos(angle), v = along / len;
-    vec2 aside = vec2(r * cos(angle) - w.z * sin(angle), r * sin(off));
-    float thick = 0.105 * (0.3 + 1.25 * clamp(v, 0.0, 1.0)) * pow(clamp(1.0 - v, 0.0, 1.0), 0.6) * (1.0 - 0.45 * late);
-    burn = max(burn, (1.0 - smoothstep(0.05, 1.0, length(aside) / max(thick, 0.001))) * step(0.0, v) * smoothstep(late * 0.5 - 0.02, late * 0.5 + 0.05, along));
-  }
-  float ball = (1.0 - smoothstep(0.02, 0.15 + 0.25 * uForm.w, length(p - vec3(0.0, 0.0, 0.05)))) * (1.0 - late);
-  // holes torn in it, more of them as it goes out
-  float torn = 0.5 + a.z * 0.62 + b.z * 0.62 + c.w * 0.5;
-  float left_ = clamp(burn * 1.7 - (0.3 + 0.95 * late) * (1.0 - torn), 0.0, 1.0);
-  return vec2(max(left_, ball), max(left_ * left_ * (1.08 - 0.62 * late - 0.34 * smoothstep(0.1, 0.9, w.z)), ball * 1.15));
-}
-
+varying vec2 vOn;
+varying vec4 vRect;
+varying vec4 vBurn;
 void main() {
-  vec3 way = normalize(vAt - vEye), a = (vLow - vEye) / way, b = (vHigh - vEye) / way;
-  vec3 near = min(a, b), far = max(a, b);
-  float t0 = max(max(near.x, near.y), max(near.z, 0.0)), t1 = min(far.x, min(far.y, far.z));
-  if (t1 <= t0) discard;
-  float late = smoothstep(0.22, 1.0, uShot.z), dt = (t1 - t0) / float(STEPS);
-  float t = t0 + dt * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  vec3 light = vec3(0.0);
-  float through = 1.0;
-  for (int i = 0; i < STEPS; i++) {
-    vec2 f = fire(vEye + way * t, late);
-    t += dt;
-    if (f.x < 0.004) continue;
-    vec3 heat = mix(vec3(1.35, 0.2, 0.018), vec3(3.6, 1.45, 0.25), smoothstep(0.08, 0.5, f.y));
-    heat = mix(heat, vec3(9.5, 7.6, 5.0), smoothstep(0.5, 1.0, f.y));
-    float gone = exp(-f.x * dt * 30.0);
-    light += through * (1.0 - gone) * heat;
-    through *= gone;
-    if (through < 0.03) break;
-  }
-  // (over a white sky as over a black wall: it hides a little of what is behind it)
-  gl_FragColor = vec4(light * uShot.w, (1.0 - through) * uShot.w * 0.8);
+  if (vBurn.x < 0.004) discard;
+  vec2 eddy = texture2D(uFlow, vOn * 0.045 + vBurn.z * vec2(3.7, 5.3)).rg - 0.5;
+  vec2 on = vOn + eddy * (0.1 + 0.2 * vBurn.w) * smoothstep(0.0, 0.35, vOn.y);
+  float edge = smoothstep(0.0, 0.1, on.x) * smoothstep(0.0, 0.1, 1.0 - on.x) * smoothstep(0.0, 0.05, on.y) * smoothstep(0.0, 0.1, 1.0 - on.y);
+  vec2 q = clamp(on, 0.0, 1.0);
+  vec4 t = texture2D(tSheet, vec2(mix(vRect.x, vRect.z, q.x), mix(vRect.w, vRect.y, q.y)));
+  float bright = max(t.r, max(t.g, t.b)), heat = smoothstep(0.03, 0.75, dot(t.rgb, vec3(0.3, 0.6, 0.1)));
+  // (as it goes only what is brightest in the picture still burns)
+  float left = smoothstep(vBurn.w * 0.95 - 0.22, vBurn.w * 0.95 + 0.04, heat);
+  float red = mix(${LOOK.red[0].toFixed(3)}, ${LOOK.red[1].toFixed(3)}, heat) * vBurn.y;
+  vec3 colour = vec3(red, red * min(t.g / max(t.r, 0.001), 0.62) * ${LOOK.green.toFixed(3)}, red * ${LOOK.blue.toFixed(3)});
+  // (hotter than any campfire at the first: its brightest goes to a pale yellow)
+  colour = mix(colour, vec3(3.3, 1.95, 0.02), smoothstep(0.7, 1.0, heat) * smoothstep(0.85, 1.2, vBurn.y));
+  float alpha = t.a * edge * vBurn.x * left * mix(0.3, 1.0, smoothstep(0.02, 0.5, bright)) * smoothstep(0.02, 0.24, t.a);
+  if (alpha < 0.004) discard;
+  gl_FragColor = vec4(colour * alpha, alpha * 0.9);
 }
 `;
 
@@ -157,15 +175,14 @@ export interface MuzzleArt {
 let art: Promise<MuzzleArt> | undefined;
 export function muzzleArt(): Promise<MuzzleArt> {
   return art ??= Promise.resolve({
-    geometry: new THREE.BoxGeometry(1, 1, 1),
+    geometry: cards(),
     material: new THREE.ShaderMaterial({
       name: 'Muzzle flame',
-      defines: { STEPS: TOUCH ? 10 : 20 },
-      uniforms: { uShot: { value: new THREE.Vector4() }, uForm: { value: new THREE.Vector4() }, uHeight: { value: 1 }, uFlow: eddies },
+      uniforms: { uShot: { value: new THREE.Vector4() }, uForm: { value: new THREE.Vector4() }, uHeight: { value: 1 }, uFlow: eddies, tSheet: flameSheet, uPicture: { value: PICTURES.map((p) => new THREE.Vector4(...p)) } },
       vertexShader: vertex, fragmentShader: fragment,
       // (what it gives is added, what it hides taken away)
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation,
-      transparent: true, depthWrite: false, depthTest: true, side: THREE.BackSide, fog: false, toneMapped: false,
+      transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide, forceSinglePass: true, fog: false, toneMapped: false,
     }),
   });
 }
@@ -293,7 +310,7 @@ export class MuzzleSparks {
       s.v.multiplyScalar(Math.exp(-9 * dt)).y -= 7 * dt;
       s.at.addScaledVector(s.v, dt);
       this.place.setXYZW(n, s.at.x, s.at.y, s.at.z, 1 - s.t / s.life);
-      _d.copy(s.v).multiplyScalar(0.013);
+      _d.copy(s.v).multiplyScalar(0.008);
       this.way.setXYZW(n++, _d.x, _d.y, _d.z, 0);
     }
     this.live = n > 0;

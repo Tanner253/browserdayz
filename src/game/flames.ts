@@ -322,6 +322,9 @@ export function ripple(size = 64): Uint8Array {
  */
 export const LOOK = { flow: [[0.62, 0.5, 0.2], [1.7, 0.95, 0.07]], foot: 0.09, glow: 0.1, edge: 0.1, steep: 0.88, red: [0.55, 2.3], green: 0.8, blue: -0.11 };
 
+/** the photographs themselves, once they have come: whatever else burns is drawn from the same (a shot's flame: muzzle-flash.ts) */
+export const flameSheet = { value: null as THREE.Texture | null };
+
 const VERT = /* glsl */ `
   attribute vec3 iMid;
   attribute vec3 iRight;
@@ -465,7 +468,7 @@ export class Flames {
     pattern.needsUpdate = true;
     const mat = new THREE.ShaderMaterial({
       uniforms: {
-        tSheet: { value: null },
+        tSheet: flameSheet,
         tRipple: { value: pattern },
         uTime: this.time,
         uDaylight: atmo.daylight,
@@ -508,7 +511,7 @@ export class Flames {
       t.magFilter = THREE.LinearFilter;
       t.anisotropy = 4;
       t.needsUpdate = true;
-      mat.uniforms.tSheet.value = t;
+      flameSheet.value = t;
       this.plan = plan(cards);
       this.warming = 3;
     })().catch((e) => console.warn('the flames did not come:', e));

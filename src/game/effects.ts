@@ -487,7 +487,7 @@ export class Effects {
       f.root.rotateY(Math.PI);
       f.fire(flame, gun);
     }
-    if (!suppressed) this.sparks.burst(worldPos, dir, Math.round(2 + burns * (6 + 12 * Math.random())));
+    if (!suppressed) this.sparks.burst(worldPos, dir, Math.round(1 + burns * (4 + 8 * Math.random())));
     // (the lamp, unless a blast brighter than a shot has it)
     // (Set back from the muzzle, and weaker, since the lamps came on again, 2026-12-27: hung at the barrel's end it was
     // half a metre from whoever had walked up to it, and burned them white from the waist up. A wall three metres off

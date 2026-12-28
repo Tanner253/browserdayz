@@ -44,6 +44,9 @@ const Q = new URLSearchParams(location.search);
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const r = new Renderer(canvas, { msaa: +(Q.get('msaa') ?? 4), ao: Q.get('ao') !== '0' });
 r.renderer.debug.checkShaderErrors = true;
+// (single pictures are taken here, not frames after one another: each waits for its shaders, as three itself does. Left out of
+// the picture until they are made (src/core/shaders.ts), a gun and whoever held it were missing from half a sheet.)
+delete (r.renderer as unknown as { mayDraw?: unknown }).mayDraw;
 assets.maxAnisotropy = 8;
 assets.strips = new Strips(r.renderer);
 await Promise.all([physics.init(), assets.init()]);
