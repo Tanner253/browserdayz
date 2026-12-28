@@ -297,25 +297,29 @@ function* close(r: ArmRig, gun: THREE.Object3D, grip: HandGrip, how: 'fore' | 'p
 const done = new WeakMap<HandGrip, Map<string, HandGrip>>(), coming = new WeakMap<HandGrip, Map<string, Promise<unknown>>>();
 type Hand = [arm: ArmRig, grip: HandGrip, how: 'fore' | 'post' | 'grip'];
 const mapOf = <T>(all: WeakMap<HandGrip, Map<string, T>>, g: HandGrip) => all.get(g) ?? all.set(g, new Map()).get(g)!;
-/** the size of a hand, by the bones of two of its fingers */
-const sizeOf = (arm: ArmRig) => [arm.fingers[1][0], arm.fingers[1][1], arm.fingers[3][0]].map((b) => (b.position.length() * 1000).toFixed(0)).join();
+/**
+ * What a hold is kept by, of one gun: the size of the hand, by the bones of two of its fingers; and which magazine is in
+ * the gun. (By the hand alone, whoever was seen first with a gun and no magazine in it had every later one of that gun held
+ * so, the fingers closed where the magazine is, 2026-12-28.)
+ */
+const keyOf = (arm: ArmRig, gun: THREE.Object3D) => [arm.fingers[1][0], arm.fingers[1][1], arm.fingers[3][0]].map((b) => (b.position.length() * 1000).toFixed(0)).join() + (gun.userData.mag ?? '');
 const handR = (r: ArmRig, g: Grips): Hand | null => g.right && [r, g.right, 'grip'];
 // (a palm facing up is under a fore-end, one facing across is round a foregrip)
 const handL = (l: ArmRig, g: Grips): Hand | null => g.left && [l, g.left, g.left.palm.y > 0.6 ? 'fore' : 'post'];
 
-/** A long gun's holds as this body's own hands have them (one working out for each gun and size of hand). */
+/** A long gun's holds as this body's own hands have them (one working out for each gun, its magazine in it or not, and size of hand). */
 export function fitted(r: ArmRig, l: ArmRig, gun: THREE.Object3D, grips: Grips): Grips {
   let fresh = false;
   const on = (h: Hand | null) => {
     if (!h) return null;
-    const [arm, grip, how] = h, at = mapOf(done, grip), size = sizeOf(arm);
-    let g = at.get(size);
+    const [arm, grip, how] = h, at = mapOf(done, grip), key = keyOf(arm, gun);
+    let g = at.get(key);
     if (!g) {
       if (!fresh) gun.updateWorldMatrix(true, true), (fresh = true);
       const work = close(arm, gun, grip, how, 1);
       let step = work.next();
       while (!step.done) step = work.next();
-      at.set(size, (g = step.value));
+      at.set(key, (g = step.value));
     }
     return g;
   };
@@ -331,11 +335,11 @@ export function fitted(r: ArmRig, l: ArmRig, gun: THREE.Object3D, grips: Grips):
 export function readyHold(body: { armR?: ArmRig; armL?: ArmRig; heldPivot: THREE.Object3D }, gun: THREE.Object3D, grips: Grips, kind = 'rifle'): Promise<unknown> | void {
   const { armR, armL } = body;
   if (kind === 'pistol' || kind === 'melee' || grips.pair || !armR || !armL) return;
-  const work = [handR(armR, grips), handL(armL, grips)].filter((h): h is Hand => !!h && !mapOf(done, h[1]).has(sizeOf(h[0])));
+  const work = [handR(armR, grips), handL(armL, grips)].filter((h): h is Hand => !!h && !mapOf(done, h[1]).has(keyOf(h[0], gun)));
   if (!work.length) return;
   return Promise.all(
     work.map(([arm, grip, how]) => {
-      const size = sizeOf(arm), on = mapOf(coming, grip), had = on.get(size);
+      const key = keyOf(arm, gun), on = mapOf(coming, grip), had = on.get(key);
       if (had) return had;
       const all = (async () => {
         await breathe();
@@ -343,12 +347,12 @@ export function readyHold(body: { armR?: ArmRig; armL?: ArmRig; heldPivot: THREE
         const step = close(arm, gun, grip, how, gun.parent ? 1 : new THREE.Vector3().setFromMatrixScale(body.heldPivot.matrixWorld).x);
         for (let s = step.next(); ; s = step.next()) {
           // (taken up meanwhile, and so worked out at once)
-          if (mapOf(done, grip).has(size)) return;
-          if (s.done) return void mapOf(done, grip).set(size, s.value);
+          if (mapOf(done, grip).has(key)) return;
+          if (s.done) return void mapOf(done, grip).set(key, s.value);
           await breathe();
         }
-      })().finally(() => on.delete(size));
-      on.set(size, all);
+      })().finally(() => on.delete(key));
+      on.set(key, all);
       return all;
     }),
   );
