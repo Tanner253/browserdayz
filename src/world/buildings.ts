@@ -20,6 +20,7 @@ import { BUILDING_FOOTPRINT, CELL, TOWN, WORLD_NX, WORLD_NZ, WORLD_X0, WORLD_Z0,
 import { bunkerAt, bunkerPlan, bunkerWings, LEVELS, levelY } from '../sim/bunker';
 import { mineProps, minePlaces } from '../sim/mine';
 import { shtolnyaThings, valleyPlaces } from '../sim/valley';
+import { ARMY_ABOUT, campPlaces } from '../sim/camps';
 import { wreckUnder } from '../sim/bridge';
 import { LATER_TOWNS, NEWEST_TOWNS, TOWNS } from '../sim/towns';
 import { castleLoot, castleProps } from '../sim/castle';
@@ -918,6 +919,8 @@ export class Buildings {
     // (and the empty valley's mine, and what lies out of doors at its places: src/sim/valley.ts)
     if (this.world.towns) for (const p of shtolnyaThings()) newestProps.push({ scale: 1, ...p, ...(p.z > 440 ? { far: 46 } : {}) });
     if (this.world.towns) for (const q of valleyPlaces()) newestLoot.push({ x: q.x, y: (q.y ?? heightAt(this.world.heights, q.x, q.z)) + 0.02, z: q.z, usage: q.usage, building: q.at, floor: true, tier: q.tier });
+    // (and out of doors in the army's camp: src/sim/camps.ts)
+    if (this.world.towns) for (const q of campPlaces()) newestLoot.push({ x: q.x, y: heightAt(this.world.heights, q.x, q.z) + 0.02, z: q.z, usage: q.usage, building: q.at, floor: true, tier: q.tier });
     // And the places on the boards of the racks (RACKS): after every other place on the map, the bunker's too, so
     // that not one of those is renumbered. Each is of the kind its building is, and on the step of the map that
     // building stands on, as that building's other places are.
@@ -1457,8 +1460,8 @@ export class Buildings {
         ['utility_box_01', -25, 24], ['utility_box_01', 25.5, 15], ['metal_trash_can@1', 24.5, -8], ['trashbag', 25.6, -9.2], ['old_tyre', -17, 33], ['old_tyre', 16, 20], ['old_tyre', -14, -26],
       ],
       bunker: [],
-      // the army's camp: a fire where the lane crosses, cases and drums about it, blocks across the way in past the tower
-      tents: [['stone_fire_pit', 0, 0], ['weapons_case', 2.4, -1.6], ['wooden_military_crate', -2.6, 1.4], ['old_military_crate@0', 2.2, 14.5], ['Barrel_01', -3.2, -14], ['barrel_03', -4.1, -13.1], ['crate_big', 3.4, -15], ['concrete_road_barrier', -5, 31], ['concrete_road_barrier', 0, 32], ['concrete_road_barrier', 5, 31], ['old_tyre', -4, 13], ['dry_branches_medium_01', 4.5, 3]],
+      // the army's camp: what lies about its fire, its fuel and its gate (src/sim/camps.ts)
+      tents: ARMY_ABOUT,
       // (Kamenka's streets are laid by its own list, src/sim/kamenka-things.ts; of it only what is told by its number comes here)
       town: KAM_COUNTED,
       // the squat: a fire, drums, what was dragged there
@@ -1475,7 +1478,7 @@ export class Buildings {
         // nor on top of what already lies in the yard
         const room = kind === 'covered_car' ? 3.2 : box ? 3.4 : 1.15;
         if (this.world.props.some((q) => !q.far && Math.hypot(q.x - x, q.z - z) < (q.kind.startsWith('covered_car') ? 3.2 : room))) continue;
-        const turn = kind === 'concrete_road_barrier' ? st.rot + Math.atan2(right, 9) * 0.6 : kind === 'covered_car' ? st.rot + rng.range(-0.3, 0.3) : turned !== undefined ? st.rot + turned : rng.range(0, Math.PI * 2);
+        const turn = kind === 'concrete_road_barrier' && turned === undefined ? st.rot + Math.atan2(right, 9) * 0.6 : kind === 'covered_car' ? st.rot + rng.range(-0.3, 0.3) : turned !== undefined ? st.rot + turned : rng.range(0, Math.PI * 2);
         const it: Instance = { kind, x, y: heightAt(this.world.heights, x, z) + (kind === 'old_tyre' ? 0.08 : 0), z, rot: turn, scale: 1 };
         this.world.props.push(it);
         if (box) this.standContainer(it);

@@ -84,13 +84,13 @@ const BUILDINGS: Record<string, TownSpot[]> = {
     { type: 'cabin', x: 36, z: 6.5, rot: S },
   ],
   Lager: [
-    // (the site office at the west end of a row along the north, the tents the dig sleeps in east of it, the last
-    // turned to the yard; the trench to the south-east)
+    // (the site office to the west, the tents the dig sleeps in about the yard, each pitched where its people liked,
+    // 2026-12-28: they stood in a row; the trench to the south-east)
     { type: 'hut', x: -24, z: -13.5, rot: N },
-    { type: 'tent', x: -7.5, z: -14, rot: N + 0.05 },
-    { type: 'tent', x: 2, z: -14.6, rot: N - 0.04 },
-    { type: 'tent', x: 11.5, z: -13.8, rot: N + 0.08 },
-    { type: 'tent', x: 28.5, z: -9, rot: -PI / 2 + 0.1 },
+    { type: 'tent', x: -9.4, z: -12.6, rot: N + 0.24 },
+    { type: 'tent', x: 2.4, z: -17.2, rot: N - 0.1 },
+    { type: 'tent', x: 14.8, z: -11.4, rot: N - 0.52 },
+    { type: 'tent', x: 29.4, z: -6.4, rot: -PI / 2 + 0.36 },
   ],
   Blokpost: [
     { type: 'guardpost', x: -30, z: -6, rot: N },
@@ -132,6 +132,8 @@ const THINGS: Record<string, TownThing[]> = {
     { kind: 'wooden_ladder', x: 14.2, z: 15, rot: Math.PI / 2 }, { kind: 'mop_bucket', x: 14.6, z: 10.4, rot: 0.2 }, { kind: 'mop_bucket', x: 24.2, z: 9.4, rot: 1.9 },
     { kind: 'wooden_crate_01', x: 11.4, z: 2.4, rot: 0.8 }, { kind: 'painted_wooden_stool', x: 3.6, z: 3.2, rot: 0.3 }, { kind: 'painted_wooden_stool', x: 6.6, z: 0.2, rot: 2.6 },
     { kind: 'covered_car', x: 31, z: 6, rot: PI / 2 },
+    // (the fifth tent came down in a storm: src/sim/camps.ts; its cots carried out, logs by the fire, planks for the trench's walls)
+    { kind: 'bed_cot', x: 17.6, z: -18.6, rot: 0.5 }, { kind: 'camping_backpack', x: 19, z: -15.4, rot: 1.4 }, { kind: 'dead_tree_trunk', x: -5, z: 7.4, rot: 0.6 }, { kind: 'dead_tree_trunk_02', x: -8.8, z: 3.6, rot: 1.8 }, { kind: 'planks', x: 28.6, z: 14.4, rot: 1.3 }, { kind: 'WoodenTable_01', x: -15.6, z: 1.8, rot: 0.7 },
   ],
   Blokpost: [
     { kind: 'wooden_military_crate', x: 6, z: -14, rot: 0 }, { kind: 'old_military_crate@0', x: -14, z: -14, rot: 0.1 }, { kind: 'Barrel_01', x: 18, z: 12, rot: 0 },
@@ -148,7 +150,7 @@ const GROUND: Record<string, TownGround> = {
   // the road is 4 m over the camp's flat and 30 m off, too steep for one; lamps down it, as each town has; the trench,
   // a hollow a man's height deep, and the spoil dug out of it heaped beside it)
   Lager: {
-    yards: [[-34, -8, 22, 9]], lanes: [{ line: [[-6, 56], [-4, 26], [-3, 6]], w: 4 }], mounds: [[31.5, 19.5, 4.5, 0.9, 1], [30, 11.5, 3.5, 0.6, 0.6]],
+    yards: [], lanes: [{ line: [[-6, 56], [-4, 26], [-3, 6]], w: 4 }, { line: [[-3, 8], [-9, 2.6], [-16, -1], [-22, -6]], w: 4.6, dark: true }, { line: [[-7, 5], [2, 1], [9, 1.6], [13, 6]], w: 6, dark: true }, { line: [[-24, 8], [-14, 4], [-3, 6]], w: 3.6, dark: true }, { line: [[2, 0], [1.6, -6], [2.2, -12]], w: 2, dark: true }, { line: [[8, 0], [17, -3.4], [25, -4.6]], w: 2.6, dark: true }], mounds: [[31.5, 19.5, 4.5, 0.9, 1], [30, 11.5, 3.5, 0.6, 0.6]],
     // (the trench: dug square, a man's chest deep, its walls straight)
     terraces: [{ poly: [[13, 11], [26, 10.4], [26.6, 20.6], [13.6, 21.2]], h: -1.5, out: 0.9 }],
   },
