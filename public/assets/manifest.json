@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-28T08:06:23.295Z",
+ "generated": "2026-12-28T10:24:57.986Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -15647,6 +15647,26 @@
    "hi": "assets/models/hi/fire_drum.glb",
    "hiBytes": 1084000,
    "hiCard": 64
+  },
+  "flip_sights": {
+   "url": "assets/models/flip_sights.glb",
+   "tags": [
+    "attachment"
+   ],
+   "bytes": 410388,
+   "srcTris": 1852,
+   "tris": 1852,
+   "min": [
+    -0.0197,
+    -0.0071,
+    -0.0163
+   ],
+   "max": [
+    0.0197,
+    0.0375,
+    0.0198
+   ],
+   "lods": []
   }
  }
 }

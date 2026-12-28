@@ -99,6 +99,7 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Changes made: The gun taken off its skeleton and set in rigid pieces; its animations played as they came; its sky ball left out. Textures re-encoded as WebP; geometry compressed.
 - This work is based on "MP7A1 Animations" (https://sketchfab.com/3d-models/mp7a1-animations-0a55689855594f2496c2debdb7e6f5bc) by TheParaziT (https://sketchfab.com/TheParaziT) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: held in our own arms (its own arms left out), its pieces parted by joint, textures at 2048
+  Also: its two folding sights with their clamps taken off its rail and stood up, for the guns that came with a bare rail (scripts/flip-sights.mjs)
 - This work is based on "Animated AKs-74u" (https://sketchfab.com/3d-models/animated-aks-74u-34220aaa62e44b34b7d5ac30701f2b5f) by Vlasov Daniil (https://sketchfab.com/dan741vlasov) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: held in our own arms (its own arms left out), its pieces parted by joint, textures at 2048
   Also: held in our own arms (its own arms left out), its pieces parted by joint, painted with Poly Haven's walnut veneer (CC0) and blued steel, textures at 2048

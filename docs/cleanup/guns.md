@@ -20,3 +20,9 @@ Round of 2026-12-27, second:
 - Dead now: `HOLD_GONE` (`src/game/avatar.ts`) and `mouthAt` (`src/game/held-mocap.ts`), used by nothing. The `feed` of `WORK_ON.mosin` (`src/game/weapons.ts`): that rifle takes a magazine, and only guns with a `tube` read it (its `bolt` is read). The `strike` clip is now only what is played until the captured blows have come.
 - `?mocaphands` still switches on the captured blow, jab and drink in first person (turned down by the owner, 2026-10-25). Of `hands.json` the game itself needs only the throw's one hand, which has a file of its own (`src/game/avatar/throw-hand.json`): the switch, `hands.json` and what reads them can go when the owner has no more use for the comparison.
 - To be split when next worked on: `src/game/weapons.ts` (over 5,800 lines) and `src/game/avatar/update.ts` (over 900).
+
+Round of 2026-12-28 (guns and tools in first person):
+- The post and notch made of six blocks (`PLAIN_SIGHTS`, `IRON_AT` and the look for a rail's top in `src/game/weapons.ts`): gone, by the MP7's own folding sights (`src/game/flip-sights.ts`, `scripts/flip-sights.mjs`).
+- The packs' own holds of fifteen guns by holds worked out on each gun's surface (`src/game/fp-hold.ts`, `src/dev/fp-close.ts`).
+- Loading the Mosin 91/30 one round at a time by its clip (`src/game/clip-load.ts`; its `m.round` is dead), the shotgun's empty hand by a shell in it (`src/game/shell-load.ts`).
+- Probably dead: `this.sleeves` (the sniper pack's sleeves painted on other packs: every gun is held in the one pair of arms now), `AIMED_SHOULDERS.sniper`, a blade's `strokes` where `blows` is set (`MELEE_STYLE`), and the old strokes of the rods.
