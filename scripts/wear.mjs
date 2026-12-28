@@ -68,7 +68,7 @@ const PIECES = {
   // Tried and taken back: what is far darker than it under the hem left out. The dark line left under its front hem is
   // not its own: it is the gap to the jeans' waist, hidden under any top over the belly, src/game/survivors.ts.)
   // (and its cloth kept near one lightness: Meshy's had a hood in splashes of white and black, and a black tongue under its hem)
-  hoodie: { src: 'wear_hoodie.glb', body: 1, ...JACKET, covers: [...JACKET.covers, 'hips', 'thigh'], peeks: [...JACKET.peeks, 'hips', 'thigh'], plain: 0.66, most: 1.26, tex: 2048, seat: 0.08, hem: 0.996 },
+  hoodie: { src: 'wear_hoodie.glb', body: 1, ...JACKET, covers: [...JACKET.covers, 'hips', 'thigh'], peeks: [...JACKET.peeks, 'hips', 'thigh'], plain: 0.66, most: 1.26, tex: 2048, seat: 0.08, hem: 0.996, hood: 1.25 },
   flannel: { src: 'wear_flannel.glb', body: 3, ...JACKET, tex: 2048, bridge: 0.02, rag: 0.07, flap: 0.07, crumbs: 250 },
   leather_jacket: { src: 'wear_leather_jacket.glb', body: 3, ...JACKET, plain: true, tex: 2048 },
   parka: { src: 'wear_parka.glb', body: 2, ...JACKET, parts: [...TOP, 'aboveKnee'], covers: [...JACKET.covers, 'hips', 'thigh'], peeks: [...JACKET.peeks, 'hips', 'thigh'], plain: true, tex: 2048, seat: 0.07 },
@@ -217,7 +217,11 @@ async function plainCloth(prim, own, least = 0.45, most = 1.6) {
     if (ok) data.copy(held, i * 3, i * 3, i * 3 + 3);
   }
   // (what is around each texel, of the cloth only: the cloth blurred over the blurred share of it that is cloth)
-  const raw = (buf, channels, by) => sharp(buf, { raw: { width: W, height: H, channels } }).blur(by).raw().toBuffer();
+  const raw = async (buf, channels, by) => {
+    const p = sharp(buf, { raw: { width: W, height: H, channels } }).blur(by);
+    // (one channel is given back as three unless it is asked for: the shares were read a third of the way across)
+    return (channels === 1 ? p.extractChannel(0) : p).raw().toBuffer();
+  };
   const [sum, share, farSum, farShare] = await Promise.all([raw(held, 3, 12), raw(good, 1, 12), raw(held, 3, 60), raw(good, 1, 60)]);
   // (In the middle of a patch too wide for that, the cloth further round it, and failing that its own colour: such patches were
   // left as Meshy drew them, and a grey hoodie had a hood in splashes of white and black and a black tongue under its hem, 2026-12-27.)
@@ -576,7 +580,22 @@ for (const [id, piece] of Object.entries(PIECES)) {
   }
   // ---- which part of the body each of its points lies over (REGION): what is worn over it draws it in there (a
   // jacket's chest under a vest: Worn.under in src/game/survivors.ts)
-  D.prim.setAttribute('_REGION', dressed.doc.createAccessor().setType('SCALAR').setArray(new Uint8Array(near.map((n) => (n >= 0 ? region.getScalar(n) : 0)))));
+  const over = near.map((n) => (n >= 0 ? region.getScalar(n) : 0));
+  // (A hood hanging down the back and its strings are over the chest, but on the cloth, not under the vest: drawn in with
+  // it, each along its own normal, the hood's two sides went through one another in splashes and the strings to shreds,
+  // 2026-12-27. What stands off the body or faces it there is the neck's, which no vest draws in.)
+  if (piece.hood) {
+    const loose = over.map((r, i) => {
+      if (r !== REGION.chest || D.P[i].y < piece.hood) return false;
+      const [n, d] = nearest(D.P[i]);
+      return n >= 0 && d > 0.02;
+    });
+    let n = 0;
+    const lift = loose.map((l, i) => l || (over[i] === REGION.chest && D.P[i].y >= piece.hood && [...next[one[i]]].filter((j) => loose[j]).length > 1));
+    lift.forEach((l, i) => l && (n++, (over[i] = REGION.neck)));
+    console.log(`  the hood and its strings left over a vest: ${n} points`);
+  }
+  D.prim.setAttribute('_REGION', dressed.doc.createAccessor().setType('SCALAR').setArray(new Uint8Array(over)));
   // ---- each point's height over the ankle's joint nearest it (the body's own units): a trouser leg's (`_HEM`) goes in
   // below the top of what is worn on the foot with it, and a boot says how high its shaft comes (its material's `top`;
   // src/game/survivors.ts Worn.tuck). Tucked by the parts of the body under it, a hem went in in a sawtooth, torn along
