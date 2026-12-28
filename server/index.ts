@@ -63,6 +63,7 @@ import { HELI_HOLD_MS, blowJeep, leftAlone, rackChanged, settleRiders, voice } f
 import { handle } from './handle';
 import { enqueue, keyOf, kickIdle, leaveQueue, mustWait, queue, queueToldAt, tellQueue } from './queue';
 import { seen } from './seen';
+import { came } from './came';
 import { roster } from './roster';
 import { westDue } from './west-cars';
 import { TAG_PING_MS, nudge, tickDrops } from './drops';
@@ -962,7 +963,14 @@ function serve(req: http.IncomingMessage, res: http.ServerResponse) {
     // readable from a client hosted somewhere else (e.g. Vercel) for the start-screen player count
     res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' });
     // (places: how many different addresses the players come from. One, with several players on, means the host is not passing addresses through.)
-    res.end(JSON.stringify({ ok: true, boot: BOOT, protocol: PROTOCOL, why: RESTART.why, kept: KEPT.how, stashGuard: STASH_GUARD, saved: KEPT.last, players: [...clients.values()].filter((c) => !c.asleep).length, asleep: [...clients.values()].filter((c) => c.asleep).length, max: MAX_PLAYERS, today: seen.today(), week: roster.played(7).players, month: roster.played(30).players, queue: queue.length, uptime: Math.round(process.uptime()), checks: CHECKS, flagged, keptOff: BANS.temp.size, loot: economy.loot.size, places: new Set([...clients.values()].map((c) => c.ip)).size, unspoken: [...clients.values()].filter((c) => !c.spoke && !c.asleep).length, turned: TURNED, captcha: CAPTCHA_ON, ...(CAPTCHA_ON ? { captchaKey: CAPTCHA.site, captchaSays: SLIPS } : {}), lootPrint: LOOT_PRINT, lootOdd: LOOT_ODD.games, loop: LOOP, worst: WORST, ping: pings(), walls: WALLS.on ? `${WALLS.pieces} pieces, ${WALLS.mb} MB` : WALLS.why, botcheck: BOTCHECK.on, ...(BOTCHECK.on ? { ranges: RANGES } : {}) }));
+    res.end(JSON.stringify({ ok: true, boot: BOOT, protocol: PROTOCOL, why: RESTART.why, kept: KEPT.how, stashGuard: STASH_GUARD, saved: KEPT.last, players: [...clients.values()].filter((c) => !c.asleep).length, asleep: [...clients.values()].filter((c) => c.asleep).length, max: MAX_PLAYERS, today: seen.today(), week: roster.played(7).players, month: roster.played(30).players, came: came.last(7), queue: queue.length, uptime: Math.round(process.uptime()), checks: CHECKS, flagged, keptOff: BANS.temp.size, loot: economy.loot.size, places: new Set([...clients.values()].map((c) => c.ip)).size, unspoken: [...clients.values()].filter((c) => !c.spoke && !c.asleep).length, turned: TURNED, captcha: CAPTCHA_ON, ...(CAPTCHA_ON ? { captchaKey: CAPTCHA.site, captchaSays: SLIPS } : {}), lootPrint: LOOT_PRINT, lootOdd: LOOT_ODD.games, loop: LOOP, worst: WORST, ping: pings(), walls: WALLS.on ? `${WALLS.pieces} pieces, ${WALLS.mb} MB` : WALLS.why, botcheck: BOTCHECK.on, ...(BOTCHECK.on ? { ranges: RANGES } : {}) }));
+    return;
+  }
+  // (how far a visitor has got, said by their page: server/came.ts)
+  if (url.pathname === '/came') {
+    came.mark(addressOf(req), url.searchParams.get('step') ?? '', Number(url.searchParams.get('secs')) || 0);
+    res.writeHead(204, { 'cache-control': 'no-store' });
+    res.end();
     return;
   }
   // whoever is about to deploy says so here first, and everything kept is written (see `deploying`)

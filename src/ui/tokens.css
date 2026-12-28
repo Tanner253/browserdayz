@@ -34,7 +34,7 @@
   --radius: 3px;
   --lift: 0 18px 48px rgba(0, 0, 0, 0.55);
   /* words with no panel behind them: a tight dark edge and a soft dark round it, enough on sunlit sand */
-  --shade: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 5px rgba(0, 0, 0, 0.6);
+  --shade: 0 0 1px rgba(0, 0, 0, 0.95), 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 6px rgba(0, 0, 0, 0.75);
 
   /* type: one narrow face, eight sizes (and one below them for the marks in a square of the inventory), three spacings. --mono is for what must stand in columns or be copied letter
      by letter (an address, the performance overlay). */

@@ -247,6 +247,7 @@ body.touch .hud-progress.idle .hud-progress-label { top: 70px; }
   margin-left: -210px;
   overflow: hidden;
   opacity: 0;
+  background: linear-gradient(90deg, rgba(var(--dark-rgb), 0) 6%, rgba(var(--dark-rgb), 0.4) 34% 66%, rgba(var(--dark-rgb), 0) 94%);
 }
 .hud-compass.show { opacity: 1; }
 /* (its marks, and the fade at its ends, are drawn into this: see HUD.drawCompass) */
@@ -406,7 +407,16 @@ body.touch .hud-progress.idle .hud-progress-label { top: 70px; }
 .hud-fps { position: absolute; top: 12px; font-family: var(--font); }
 /* playing with no server: the same place, and not to be missed */
 .hud-net { position: absolute; top: 28px; font-family: var(--font); }
-.hud-feed { position: absolute; top: 52px; right: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+/* who is connected, under the page's own figures; and, with no server, that there is none: the same place, and not to be missed */
+.hud-online { position: absolute; top: 44px; right: 16px; display: none; align-items: baseline; gap: 5px; font-size: var(--t2); font-weight: 500; color: rgba(var(--ink-rgb), 0.86); text-shadow: var(--shade); white-space: nowrap; }
+.hud-online.show { display: flex; }
+.hud-online i { align-self: center; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+.hud-online b { font-size: var(--t4); font-weight: 600; color: var(--ink); }
+.hud-online.off { padding: 3px 10px 4px; background: var(--panel); border-radius: var(--radius); text-shadow: none; }
+.hud-online.off i { background: var(--danger); }
+.hud-online.off b { font-size: var(--t3); letter-spacing: var(--ls2); color: #ffb9a6; }
+.hud-online.off span { color: #ffd9d0; }
+.hud-feed { position: absolute; top: 74px; right: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
 .feed {
   font-size: var(--t3);
   padding: 2px 10px 3px;
@@ -475,6 +485,12 @@ body.touch .hud-progress.idle .hud-progress-label { top: 70px; }
 .hud-esp i[data-k='beast'] b { color: #4fe0c8; }
 .hud-esp i[data-k='zed'] b { color: #ff4d6d; }
 .hud-esp i:is([data-k='gun'], [data-k='ammo'], [data-k='med'], [data-k='gear'], [data-k='food'], [data-k='item'], [data-k='box']) small { color: #bdb6a6; }
+
+/* the others in the party: a green dot and a name each */
+.hud-party { padding: 3px 10px 4px; font-size: var(--t3); font-weight: 500; line-height: 1.45; color: var(--ink); text-shadow: none; background: var(--panel); border-radius: var(--radius); }
+.hud-party div::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: #86d46f; vertical-align: 1px; }
+.hud-party .away { opacity: 0.55; }
+.hud-party small { display: block; font-size: var(--t1); font-weight: 400; color: rgba(var(--ink-rgb), 0.78); }
 
 /* what somebody near called out, over their head */
 .hud-says { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }

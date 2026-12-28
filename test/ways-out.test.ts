@@ -41,7 +41,8 @@ ok('no thing outside a building stands in the way out of a door or in its swing'
     }
   }
   assert.deepEqual(bad, []);
-  assert.ok(plan.waysCleared > 0 && plan.waysCleared < 60, `${plan.waysCleared} things slid clear`);
+  // (64 of them since the houses were given a door to the yard, 2026-12-27: 238 doors more on the map)
+  assert.ok(plan.waysCleared > 0 && plan.waysCleared < 80, `${plan.waysCleared} things slid clear`);
 });
 
 ok('the drums are all there, and every water barrel slid clear has its lid place with it', () => {

@@ -318,6 +318,7 @@ body {
   color: var(--accent);
 }
 .load-tip span {
+  text-wrap: balance;
   display: block;
   transition: opacity 0.25s ease;
 }

@@ -106,7 +106,7 @@
 .hm-sector span { font-size: var(--t2); letter-spacing: var(--ls2); color: var(--ink-dim); }
 .hm-sector b { font-size: var(--t3); letter-spacing: var(--ls2); min-width: 46px; }
 body.touch .hm-cart b { font-size: var(--t6); }
-body.touch .hm-rose { width: 70px; height: 70px; }
+body.touch .hm-rose { width: 70px; height: 70px; top: 34px; }
 body.touch .hm-legend, body.touch .hm-sector { display: none; }
 .hm-tip { position: absolute; width: calc(280px * var(--k)); padding: 9px 12px 10px; background: rgba(20, 23, 24, 0.98); border: 1px solid var(--line-2); pointer-events: none; border-radius: var(--radius); }
 .hm-tip b { display: block; font-size: var(--t5); font-weight: 700; letter-spacing: var(--ls2); text-transform: uppercase; color: var(--ink); }
@@ -138,3 +138,4 @@ body.touch .hm-bar { flex-wrap: nowrap; }
 body.touch .hm-tiers, body.touch .hm-show, body.touch .hm-zoom { gap: 3px; }
 
 /* the way down, told beside the map once a pass has been held */
+body.touch .hm-cart { top: 34px; }

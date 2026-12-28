@@ -164,6 +164,7 @@ export function lines(bp: Blueprint): Line[] {
   if (bp.upper) floors.push([bp.upper.walls, bp.h + 0.2, bp.upper.h]);
   let top = bp.h;
   for (const l of bp.levels ?? []) { floors.push([l.walls, top + 0.2, l.h]); top += 0.2 + l.h; }
+  for (const s of bp.whole?.rooms ?? []) floors.push([s.walls, s.y, s.h]);
   if (bp.deck) floors.push([bp.deck.walls, top + 0.2, bp.deck.h]);
   floors.forEach(([walls, y, h], storey) => {
     for (const w of walls) {
