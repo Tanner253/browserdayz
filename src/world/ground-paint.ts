@@ -1,3 +1,4 @@
+import { FOLD_GLSL } from './beyond';
 import { canyonBedsGlsl } from './canyon-beds';
 import { KIND_AT, KIND_NAMES, PASTURE_SATURATION, SNOW_GROUND } from './ground';
 import { BELT, FORT_SNOW, RUTS, SNOW_LIFT } from './snow';
@@ -225,6 +226,8 @@ void groundKind(int i, vec3 P, vec3 dx, vec3 dy, vec3 N, vec3 side, float nearKe
 
 export const GROUND_SAMPLE = /* glsl */ `
 vec2 splatUv = (vTerrainPos.xz - uWorld.xy) / uWorld.zw;
+// (past the map's edge its ground is turned over: src/world/beyond.ts)
+${FOLD_GLSL}
 splatUv = splatUv * (uWorldRes - 1.0) / uWorldRes + 0.5 / uWorldRes;
 vec4 macro = texture2D(tMacro, vTerrainPos.xz / 190.0);
 vec4 macro2 = texture2D(tMacro, vTerrainPos.xz / 37.0);

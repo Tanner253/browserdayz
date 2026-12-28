@@ -16,9 +16,10 @@ import { hungThings } from './house/hung';
 import { foliagePatch, setLodFade, wind } from './foliage';
 import { blendPatch } from './rock-blend';
 import { SEAT, footOf, groundLine, seat, seatKind } from './seat';
-import { heightAt, type Instance, type World } from './worldgen';
+import { heightAt, onWorld, type Instance, type World } from './worldgen';
 import { LodSet, footY, sets as lodSets, turnOf } from './lod-set';
 import { HANDOVER, Impostors } from './tree-cards';
+import { landAt, treesBeyond } from './beyond';
 import { BARREL } from '../sim/barrels';
 import { CRATE_SPECS, HUNG } from '../sim/crates';
 import { QUICK } from '../core/quick';
@@ -299,6 +300,9 @@ export class Vegetation {
       }
     };
     add(this.world.trees);
+    // (and past the map's edge, src/world/beyond.ts: models as far as one is seen from inside it, cards the rest of the way)
+    const beyond = treesBeyond(this.world, 900);
+    add(beyond.filter((t) => onWorld(t.x, t.z, -110)));
     add(this.world.rocks);
     add(this.world.props);
     add(hungThings);
@@ -306,7 +310,7 @@ export class Vegetation {
     const treeNo = new Map(this.world.trees.map((t, i) => [t, i]));
     const rockNo = new Map(this.world.rocks.map((r, i) => [r, i]));
     /** the ground that is seen: what a thing set down on it is seated in (src/world/seat.ts) */
-    const ground = (x: number, z: number) => heightAt(this.world.surface, x, z);
+    const ground = (x: number, z: number) => landAt(this.world.surface, x, z);
 
     // ---- trees
     const treeKinds = Object.keys(assets.trees);
@@ -363,7 +367,8 @@ export class Vegetation {
           // every one of them stood inside an unseen pillar four metres across)
           const r = Math.max(0.12, Math.min(e.trunkRadius, 0.5) * t.scale * 0.9);
           const h = Math.min(8, e.height * t.scale * 0.5);
-          const no = treeNo.get(t)!;
+          const no = treeNo.get(t);
+          if (no === undefined) return;
           const col = physics.addStatic(physics.R.ColliderDesc.cylinder(h / 2, r), 'wood', { x: t.x, y: footY(t) + h / 2, z: t.z }, 0, new TreeRef(no));
           this.treeAt.set(no, { set, n, col });
         });
@@ -566,7 +571,7 @@ export class Vegetation {
 
     // ---- impostors for the far forest (baked under the real sun + sky)
     this.impostors.bake(renderer, this.atmo, bakeKinds);
-    this.impostors.build(scene, this.world.trees, bakeKinds.length);
+    this.impostors.build(scene, [...this.world.trees, ...beyond], bakeKinds.length);
   }
 
   /** over when everything that stands in the world does (see `build`) */

@@ -9,7 +9,8 @@ import type { Atmosphere } from './atmosphere';
 import { thinLight, wind } from './foliage';
 import { KIND_NAMES, KINDS, PASTURE_SATURATION } from './ground';
 import { worldUniforms, type Terrain } from './terrain';
-import { CELL, WORLD_NX, WORLD_NZ, WORLD_X0, WORLD_X1, WORLD_Z0, WORLD_Z1, type Reeds } from './worldgen';
+import { CELL, WORLD_NX, WORLD_NZ, WORLD_X0, WORLD_X1, WORLD_Z0, WORLD_Z1, onWorld, type Reeds } from './worldgen';
+import { BEYOND, landAt } from './beyond';
 
 const PATCH = 4;
 /** clumps along a patch's side, and the blades of each */
@@ -293,6 +294,10 @@ vec3 plantThrough = vec3(1.05, 0.9, 0.5) * blade.a;`);
    * points), is under the least that grows (the shader's smoothstep(0.05, ...)) at every point it is read between.
    */
   private bare(px: number, pz: number) {
+    // (past the edge, the patch it is the likeness of)
+    if (px >= WORLD_X1) px = 2 * WORLD_X1 - px - PATCH;
+    if (pz >= WORLD_Z1) pz = 2 * WORLD_Z1 - pz - PATCH;
+    else if (pz < WORLD_Z0) pz = 2 * WORLD_Z0 - pz - PATCH;
     const g = this.terrain.grassTex.image.data as Uint8Array;
     const i0 = Math.max(0, Math.floor((px - WORLD_X0) / CELL)), i1 = Math.min(WORLD_NX - 1, Math.ceil((px + PATCH - WORLD_X0) / CELL));
     const j0 = Math.max(0, Math.floor((pz - WORLD_Z0) / CELL)), j1 = Math.min(WORLD_NZ - 1, Math.ceil((pz + PATCH - WORLD_Z0) / CELL));
@@ -301,6 +306,7 @@ vec3 plantThrough = vec3(1.05, 0.9, 0.5) * blade.a;`);
   }
 
   private sampleH(x: number, z: number) {
+    if (!onWorld(x, z)) return landAt(this.heights, x, z);
     const ix = Math.min(WORLD_NX - 1, Math.max(0, Math.round((x - WORLD_X0) / CELL)));
     const iz = Math.min(WORLD_NZ - 1, Math.max(0, Math.round((z - WORLD_Z0) / CELL)));
     return this.heights[iz * WORLD_NX + ix];
@@ -326,6 +332,7 @@ uniform vec4 uWorld;
 uniform vec2 uWorldRes;
 #define GRASS_CELL ${CELL.toFixed(1)}
 #define GRASS_FOOT 2.0
+#define CARRY ${BEYOND.carry.toFixed(1)}
 uniform float uRadius;
 uniform float uTime;
 uniform vec3 uWindDir;
@@ -341,8 +348,19 @@ float hAt(ivec2 c) {
   c = clamp(c, ivec2(0), ivec2(uWorldRes) - 1);
   return texelFetch(tHeight, c, 0).r;
 }
-// same triangulation as the terrain mesh / physics heightfield
+// a place past the map's edge, on the map: its ground is turned over there (src/world/beyond.ts)
+vec2 onMap(vec2 p) { return uWorld.xy + (1.0 - abs(1.0 - abs((p - uWorld.xy) / uWorld.zw))) * uWorld.zw; }
+float mapH(vec2 p);
 float terrainH(vec2 p) {
+  vec2 q = onMap(p);
+  if (distance(p, q) < 0.01) return mapH(p);
+  // (within reach of the grass the ground out there goes on the way it was going: landAt, near the edge)
+  vec2 edge = clamp(p, uWorld.xy, uWorld.xy + uWorld.zw), d = abs(p - edge);
+  float over = mapH(q);
+  return over + 2.0 * (mapH(edge) - over) * (1.0 - smoothstep(0.0, CARRY, max(d.x, d.y)));
+}
+// same triangulation as the terrain mesh / physics heightfield
+float mapH(vec2 p) {
   vec2 g = (p - uWorld.xy) / GRASS_CELL;
   vec2 i = floor(g);
   vec2 f = g - i;
@@ -366,7 +384,7 @@ vec3 transformed;
   float outer = length(offset) / ${ROOT.toFixed(3)};
   vec2 fan = offset / max(length(offset), 0.001);
   // All of a clump is asked of the ground at its middle, so that it stands whole or not at all: never a blade alone.
-  vec2 uvW = ((middle - uWorld.xy) / GRASS_CELL + 0.5) / uWorldRes;
+  vec2 uvW = ((onMap(middle) - uWorld.xy) / GRASS_CELL + 0.5) / uWorldRes;
   float density = texture2D(tGrass, uvW).r;
   vec4 floorAt = texture2D(tSoil, uvW * vec2(${(WORLD_NX / 2 / SOIL_W).toFixed(6)}, ${(WORLD_NZ / 2 / SOIL_H).toFixed(6)}));
   float wood = floorAt.a, reed = 0.0, cattail = 0.0;
