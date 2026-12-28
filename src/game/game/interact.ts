@@ -138,6 +138,7 @@ export const interactMethods = {
       if (this.skinPrompt(cam, dir)) return;
       // (a rod in the hands by water: src/game/fishing.ts)
       if ((this.prompt = this.fishing?.prompt() ?? null)) return;
+      if (this.wormPrompt(cam, dir)) return;
       // a fireplace stood beside and looked at
       const fi = this.fires.at(this.player.pos);
       if (fi >= 0) {
