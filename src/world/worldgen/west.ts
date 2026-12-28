@@ -453,7 +453,7 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
   for (let i = 0; i < n; i++) if (kalatLand.wash[i]) sands[i * 4 + 3] = Math.max(sands[i * 4 + 3], kalatLand.wash[i]);
   // (the roads' verges, in the square's opened west too: the gravel of a road's edge, and no grass on it)
   for (const r of ways) verges(splat, grass, r.points, r.width, net, p3);
-  paintCity(splat, grass, net, p3);
+  paintCity(splat, grass, net, p3, sands, heights);
   // (the bunker's own floor, as the bunker's stage leaves it: no grass in its hut or its yard)
   for (const y of yard) clearYard(grass, y);
   // (Kalat's land bare, as the desert is)

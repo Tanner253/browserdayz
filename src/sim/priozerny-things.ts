@@ -153,6 +153,11 @@ function room(x: number, z: number) {
   return d;
 }
 
+/** no crown through a wall or a window (an ash grew into the school's gym): so far from the houses as its branches reach */
+const clear = (kind: string, x: number, z: number) => CITY.every((b) => {
+  const [w, d] = half(b.type), dx = x - b.x, dz = z - b.z, c = Math.cos(b.rot), s = Math.sin(b.rot);
+  return Math.hypot(Math.max(0, Math.abs(dx * c - dz * s) - w), Math.max(0, Math.abs(dx * s + dz * c) - d)) > (/^(ash|oak)/.test(kind) ? 5.4 : kind.startsWith('birch') ? 3.1 : 1.6);
+});
 function trees(): [string, number, number, number][] {
   const out: [string, number, number, number][] = [], stand = (kind: string, x: number, z: number, size: number, need = 2.2) => { if (room(x, z) > need && !out.some((t) => Math.hypot(t[1] - x, t[2] - z) < 3.4)) out.push([kind, x, z, size]); };
   // rows along the streets that have pavements: birches up Lenina, ashes below, one gone here and there
@@ -167,7 +172,7 @@ function trees(): [string, number, number, number][] {
   // in the yards, on the banks, behind the houses
   for (const [x0, z0, x1, z1, n, list] of [[-1106, -196, -1088, -150, 9, ['birch_a', 'ash_a', 'bush_a']], [-1024, -198, -1007, -142, 9, ['birch_a', 'oak_a', 'bush_b']], [-990, -148, -950, -132, 7, ['birch_b', 'ash_a', 'bush_a']], [-948, -196, -938, -150, 6, ['ash_a', 'birch_a', 'bush_b']], [-990, -126, -950, -112, 6, ['birch_a', 'bush_a', 'ash_a']], [-1050, -236, -1008, -206, 9, ['bush_a', 'birch_b', 'bush_b']], [-1118, -304, -1050, -297, 6, ['bush_b', 'birch_b', 'bush_a']], [-1128, -148, -1100, -110, 9, ['birch_a', 'bush_a', 'ash_a']], [-1052, -260, -1040, -210, 6, ['bush_a', 'birch_b']], [-1100, -62, -1032, 60, 26, ['birch_a', 'ash_a', 'bush_a', 'oak_a', 'bush_b']], [-1040, 40, -970, 130, 18, ['birch_a', 'bush_b', 'ash_a', 'birch_b']]] as [number, number, number, number, number, string[]][])
     for (let k = 0; k < n * 3 && k < 90; k++) { const x = x0 + (x1 - x0) * die(k, x0), z = z0 + (z1 - z0) * die(k + 0.5, z0); if (die(k, z1) < 0.42) stand(list[k % list.length], x, z, 0.8 + 0.4 * die(k, 9), list[k % list.length].startsWith('bush') ? 1.6 : 3.2); }
-  return out.filter(([, x, z]) => !YARDS.some((y) => y.bed && inBed(y, x, z)) && !THINGS.some((t) => Math.hypot(t.x - x, t.z - z) < 2.4) && !PLAY.some(([a, b]) => Math.hypot(a - x, b - z) < 8.5));
+  return out.filter(([k, x, z]) => clear(k, x, z) && !YARDS.some((y) => y.bed && inBed(y, x, z)) && !THINGS.some((t) => Math.hypot(t.x - x, t.z - z) < 2.4) && !PLAY.some(([a, b]) => Math.hypot(a - x, b - z) < 8.5));
 }
 const inBed = (y: Yard, x: number, z: number) => { const b = CITY[y.n], dx = x - b.x, dz = z - b.z, c = Math.cos(b.rot), s = Math.sin(b.rot), [bx, bz, w, d] = y.bed!; return Math.abs(dx * c - dz * s - bx) < w / 2 + 1 && Math.abs(dx * s + dz * c - bz) < d / 2 + 1; };
 

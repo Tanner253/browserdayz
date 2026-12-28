@@ -62,18 +62,18 @@ export function culturePlan(): Blueprint {
   ], u)];
   const heads = wells.map((w) => stairHead(w, -HD, 0.9, ext));
   return {
-    w: HW * 2, d: HD * 2, h: H, ext, int: 'office_wall', floor: 'floor_terrazzo', roof: 'bitumen', roofType: 'flat',
+    w: HW * 2, d: HD * 2, h: H, ext, int: 'paint_green', floor: 'floor_quarry', roof: 'bitumen', roofType: 'flat',
     walls: [
-      { side: 'front', ext, int: 'office_wall', openings: [wide(-14.8), wide(-11.1), wide(-7.4), ...doors, wide(7.4), wide(11.1), wide(14.8)] },
-      { side: 'back', ext, int: 'office_wall', openings: [win(-15.8, -14.9, 2.2, 3.1), joins(gap(-3.6, -1.6, 2.6)), joins(gap(1.6, 3.6, 2.6)), win(14.9, 15.8, 2.2, 3.1)], covered: [[-11, 11]] },
+      { side: 'front', ext, int: 'paint_green', openings: [wide(-14.8), wide(-11.1), wide(-7.4), ...doors, wide(7.4), wide(11.1), wide(14.8)] },
+      { side: 'back', ext, int: 'paint_green', openings: [win(-15.8, -14.9, 2.2, 3.1), joins(gap(-3.6, -1.6, 2.6)), joins(gap(1.6, 3.6, 2.6)), win(14.9, 15.8, 2.2, 3.1)], covered: [[-11, 11]] },
       { side: 'left', ext, int: 'int_painted', openings: [door(1.4, 2.5, 2.3)] }, { side: 'right', ext, int: 'int_painted', openings: [door(1.4, 2.5, 2.3)] },
-      lengthways(-X + 3.1, -Z, Z, [gap(1.2, 2.6, 2.5)], 'int_painted', 'office_wall'), lengthways(X - 3.1, -Z, Z, [gap(1.2, 2.6, 2.5)], 'office_wall', 'int_painted'),
-      lengthways(-8.7, 0.4, Z, [gap(1.0, 2.4, 2.4)], 'office_wall', 'office_wall'), across(0.3, -13.6, -8.6, [door(-11.4, -10.5)], 'office_wall', 'office_wall'),
+      lengthways(-X + 3.1, -Z, Z, [gap(1.2, 2.6, 2.5)], 'int_painted', 'paint_green'), lengthways(X - 3.1, -Z, Z, [gap(1.2, 2.6, 2.5)], 'paint_green', 'int_painted'),
+      lengthways(-8.7, 0.4, Z, [gap(1.0, 2.4, 2.4)], 'paint_green', 'paint_green'), across(0.3, -13.6, -8.6, [door(-11.4, -10.5)], 'paint_green', 'paint_green'),
     ],
     furniture: g.furniture, loot: g.loot, levels, wells,
     deck: { parapet: 0.9, h: heads[0].h, walls: heads.flatMap((q) => q.walls), roofs: heads.flatMap((q) => q.roofs), boxes: heads.flatMap((q) => q.boxes) as Deck['boxes'], furniture: [], loot: [[2, 0.05, 1.2]], open: [{ side: 'back', a: -1.2, b: 1.2 }] },
     fittings: [{ level: 0, list: f0 }, { level: 1, list: [lamp(U, -8, 0.4), lamp(U, 3, 0.4)] }],
-    dress: { plinth: { h: 0.8, key: 'plinth' }, bands: 'trim_white', trim: 'trim_white', piers: { front: [-16.6, -12.95, 12.95, 16.6], left: [-4.6, 4.6], right: [-4.6, 4.6], w: 0.5, key: 'trim_white' }, dado: { int_painted: 'office_dado' } },
+    dress: { plinth: { h: 0.8, key: 'plinth' }, bands: 'trim_white', trim: 'trim_white', piers: { front: [-16.6, -12.95, 12.95, 16.6], left: [-4.6, 4.6], right: [-4.6, 4.6], w: 0.5, key: 'trim_white' }, dado: { int_painted: 'office_dado', paint_green: 'ward_dado', office_wall: 'office_dado' } },
     usage: ['Town'],
   };
 }
@@ -97,7 +97,7 @@ export function cultureHallPlan(): Blueprint {
     box('planks', -8.4, 8.4, 0, up, -Z, st), ...[-1, 1].flatMap((s) => Array.from({ length: 4 }, (_, k) => box('planks', s > 0 ? 6.6 : -7.8, s > 0 ? 7.8 : -6.6, 0, up - 0.19 * (k + 1), st + 0.3 * k, st + 0.3 * (k + 1)))),
     // the frame round the stage, and the curtain drawn back either side
     box('trim_white', -8.4, -7.6, up, 6.4, st - 0.5, st - 0.1), box('trim_white', 7.6, 8.4, up, 6.4, st - 0.5, st - 0.1), box('trim_white', -8.4, 8.4, 5.6, 6.4, st - 0.5, st - 0.1),
-    box('paint_rose', -7.6, -5.9, up + 0.05, 5.6, st - 0.62, st - 0.5, { soft: true }), box('paint_rose', 6.3, 7.6, up + 0.05, 5.6, st - 0.62, st - 0.5, { soft: true }), box('paint_rose', -7.6, 7.6, 4.9, 5.6, st - 0.66, st - 0.52, { soft: true }),
+    // (the curtain itself: src/world/priozerny/culture-inside.ts)
     ...[-5, 0, 5].flatMap((x) => [lamp(H, x, 1), lamp(H, x, 5)]),
   ];
   return {

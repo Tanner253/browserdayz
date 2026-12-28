@@ -68,7 +68,7 @@ export class Laid {
 }
 
 /** what lies flat on the ground, its own paints: src/world/priozerny/city.ts */
-export type GroundKey = 'pavement' | 'yard' | 'slabs' | 'cast_ground' | 'rubble';
+export type GroundKey = 'pavement' | 'yard' | 'slabs' | 'cast_ground' | 'rubble' | 'velvet';
 /** the parts of the city: each drawn while the eye is about, so that the lane to the south costs nothing on the square */
 export const ZONES = ['upper', 'lower', 'south', 'far'] as const;
 export type Zone = (typeof ZONES)[number];

@@ -113,12 +113,20 @@ function fallen(st: Stock, H: Height, x: number, z: number, rot: number) {
   iron.pipe(at(0).setY(at(0).y - 0.4), at(0).setY(at(0).y + 0.5), 0.1, 8); iron.pipe(at(6.6), at(7.3).add(new THREE.Vector3(0, 0.28, 0)), 0.03, 6); const h = at(7.7); st.at('roof_iron_clean', x, z).box(0.13, 0.07, 0.34, frame(h.x, h.y, h.z, rot + 0.5, 0.1, 0.5));
 }
 
+/** a twelfth of a sunshade's tin, and its underside (one looks up at it) */
+function leaf(a: number) {
+  const top = new THREE.CylinderGeometry(0.06, 1.35, 0.55, 2, 1, true, a, 6.2832 / 12), under = top.clone(), N = under.getAttribute('normal');
+  under.setIndex(Array.from(top.index!.array).reverse());
+  for (let i = 0; i < N.count; i++) N.setXYZ(i, -N.getX(i), -N.getY(i), -N.getZ(i));
+  return [top, under];
+}
+
 /** the beach: sunshades of iron painted as mushrooms, cabins to change in, a rag of either left */
 function beach(st: Stock, H: Height) {
   SHADES.forEach(([x, z], k) => {
     const m = frame(x, H(x, z), z, k, k === 2 ? 0.2 : 0.02, k === 1 ? 0.12 : 0), iron = st.at('steel', x, z), red = st.at(k % 2 ? 'roof_iron_green' : 'roof_iron_red', x, z), white = st.at('trim_white', x, z);
     iron.pipe(spot(m, 0, -0.4, 0), spot(m, 0, 2.3, 0), 0.05, 8); solidSlab(m, -0.05, 0.05, 0, 2.3, -0.05, 0.05, 'metal');
-    for (let q = 0; q < 12; q++) { if (k === 3 && q > 7) continue; (q % 3 ? red : white).take(new THREE.CylinderGeometry(0.06, 1.35, 0.55, 2, 1, true, (q / 12) * 6.2832, 6.2832 / 12), m.clone().multiply(frame(0, 2.32, 0)), [0.7, 1.4]); }
+    for (let q = 0; q < 12; q++) { if (k === 3 && q > 7) continue; for (const g of leaf((q / 12) * 6.2832)) (q % 3 ? red : white).take(g, m.clone().multiply(frame(0, 2.32, 0)), [0.7, 1.4]); }
     for (let q = 0; q < 12; q += 2) { const a = (q / 12) * 6.2832; iron.pipe(spot(m, 0, 2.1, 0), spot(m, Math.sin(a) * 1.3, 2.06, Math.cos(a) * 1.3), 0.012, 4); }
     st.at('planks', x, z).take(new THREE.CylinderGeometry(0.5, 0.5, 0.05, 12), m.clone().multiply(frame(0, 0.5, 0)), [1.5, 1]);
   });

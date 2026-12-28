@@ -4,7 +4,7 @@
 
 import { type Simplex, clamp, smoothstep } from '../../core/noise';
 import { PAVED, cityPlots } from '../../sim/priozerny';
-import { LEVELS, PRIOZERNY, STEPS, STREETS, STREET_LINES, cityGround, off, streetAt } from '../../sim/priozerny-ground';
+import { LAKE, LEVELS, PRIOZERNY, STEPS, STREETS, STREET_LINES, cityGround, off, streetAt } from '../../sim/priozerny-ground';
 import { BUILDING_FOOTPRINT } from './layout';
 import { CELL } from './places';
 import type { World } from './types';
@@ -62,7 +62,7 @@ export const cityRoads = (H: (x: number, z: number) => number): World['roads'] =
  * How its ground is worn: no blade within a step of a wall; gravel under the streets and what is paved; the yards'
  * grass trodden in patches; the earth lane its two ruts.
  */
-export function paintCity(splat: Uint8Array, grass: Uint8Array, net: Net, noise: Simplex) {
+export function paintCity(splat: Uint8Array, grass: Uint8Array, net: Net, noise: Simplex, sands: Uint8Array, heights: Float32Array) {
   const all = (plots ??= PLOTS());
   each(net, (i, x, z) => {
     let bare = 0, keep = 1;
@@ -89,6 +89,16 @@ export function paintCity(splat: Uint8Array, grass: Uint8Array, net: Net, noise:
       const worn = 0.5 + 0.5 * noise.noise(x * 0.09 + 11, z * 0.09);
       bare = Math.max(bare, (1 - smoothstep(0.8, 2.6, wall)) * 0.85, (1 - smoothstep(3, 12, wall)) * 0.75 * smoothstep(0.45, 0.8, worn));
       keep = Math.min(keep, smoothstep(1.4, 2.6, wall));
+    }
+    // (the town's beach, south of the embankment: raked sand once, the grass coming in from the land side)
+    if (x > -1174 && x < -1134 && z > -150 && z < -122) {
+      const sand = smoothstep(-1137, -1143, x) * smoothstep(-124.5, -130, z + 2.2 * noise.noise(x * 0.16, z * 0.16 + 9)) * smoothstep(-1173, -1168, x);
+      bare = Math.max(bare, sand); keep = Math.min(keep, 1 - sand);
+      // (the west coast's own sand, dry and at the water wet: World.sand)
+      if (sand > 0) {
+        const wet = 1 - smoothstep(LAKE + 0.03, LAKE + 0.2, heights[i]);
+        sands.set([sand, sand * (1 - wet), sand * wet, 0].map((v) => Math.round(v * 255)), i * 4);
+      }
     }
     bare = clamp(bare, 0, 1);
     // (the lawn between the embankment and its houses: the lake's shore had been sand up to where they stand)

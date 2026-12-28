@@ -145,7 +145,7 @@ export function blockPlan(o: BlockOf): Blueprint {
     for (const side of ['left', 'right'] as const) walls.push({ side, ext: o.ext, int: 'int_plaster', openings: n > 0 && roll(o.seed + n, side === 'left' ? 1 : 2) < 0.75 ? [win(1.9, 3.1, 0.9, 2.1)] : [] });
     fits.push({ level: n, list });
     if (n === 0) ground = { walls, f };
-    else levels.push({ h: ROOM, int: 'int_plaster', floor: n % 2 ? 'floor_wood' : 'floor_lino', walls, furniture: f.furniture, loot: f.loot });
+    else levels.push({ h: ROOM, int: 'int_plaster', floor: n % 2 ? 'floor_wood' : 'floor_lino', walls, furniture: f.furniture, loot: f.loot, usage: ['Town'] });
   }
   const parapet = 0.7, heads = wells.map((w) => stairHead(w, -hd, parapet, o.ext)), r = new Floor();
   for (let k = 0; k < o.stairs; k++) if (roll(o.seed, 50 + k) < 0.6) r.floor([mid(k) + 3.4, 1.4]);
@@ -156,13 +156,13 @@ export function blockPlan(o: BlockOf): Blueprint {
       // (the kitchens' and wash rooms' vents, in a row down the ridge of the flats)
       ...Array.from({ length: o.stairs * 2 }, (_, k) => mid(k >> 1) + (k % 2 ? 3.6 : -3.6)).flatMap((x) => [{ key: o.ext, x0: x - 0.7, x1: x + 0.7, y0: 0, y1: 0.95, z0: -0.95, z1: -0.45 }, { key: 'concrete' as MatKey, x0: x - 0.8, x1: x + 0.8, y0: 0.95, y1: 1.03, z0: -1.05, z1: -0.35, soft: true }]),
     ],
-    furniture: r.furniture, loot: r.loot,
+    furniture: r.furniture, loot: r.loot, usage: ['Town'],
   };
   return {
     w: W, d: o.deep, h: ROOM, ext: o.ext, int: 'int_plaster', floor: o.shops ? 'floor_quarry' : 'floor_lino', roof: 'bitumen', roofType: 'flat',
     walls: ground!.walls, furniture: ground!.f.furniture, loot: ground!.f.loot, levels, wells, deck, fittings: fits,
     dress: { plinth: { h: 0.6, key: 'plinth' }, trim: o.trim, bands: o.trim, dado: { int_painted: 'office_dado', tile_wall: 'tile_dado' } },
     ...(o.shops ? { sign: { x: 0, y: 2.62, ...o.shops } } : {}),
-    usage: ['Town'],
+    usage: o.shops ? ['Shop'] : ['Town'],
   };
 }

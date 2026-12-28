@@ -167,7 +167,7 @@ export function busPlan(): Blueprint {
     ] }],
     deck: { parapet: 0.5, h: 2, walls: [], roofs: [], furniture: [], loot: [[3, 0.05, 0]], boxes: [box('steel', -6, -4.6, 0, 1, -2.6, -1.4), box('steel', 6, 7.4, 0, 1, -2.6, -1.4)] as Deck['boxes'] },
     sign: { x: 0, y: 3.96, out: 0.02, size: 2.1, text: 'АВТОВОКЗАЛ', sub: 'BUS STATION', board: '#23365c', ink: '#efe7d2' },
-    dress: { plinth: { h: 0.35, key: 'plinth' }, bands: 'trim_white' }, usage: ['Town', 'Shop'],
+    dress: { plinth: { h: 0.35, key: 'plinth' }, bands: 'trim_white' }, usage: ['Shop'],
   };
 }
 
