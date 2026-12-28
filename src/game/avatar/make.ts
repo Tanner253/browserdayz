@@ -174,7 +174,7 @@ export const makeMethods = {
     this.legs = [];
     for (const s of ['l', 'r']) {
       const thigh = bone(`thigh_${s}`), calf = bone(`calf_${s}`), foot = bone(`foot_${s}`);
-      if (thigh && calf && foot) this.legs.push({ thigh, calf, foot });
+      if (thigh && calf && foot) this.legs.push({ thigh, calf, foot, ball: bone(`ball_${s}`) ?? undefined });
     }
     // The infected's feet, as each body was MADE standing (see `plant`): which way the foot lies, how its toes lie
     // on it, and how high its ankle is over its sole. Not as its skeleton rests: these bodies wear a skeleton
@@ -348,7 +348,7 @@ export const makeMethods = {
         bones: named(model)!, fpBones: named(fpModel), suit: of(model, SUIT), fpSuit: of(fpModel, ['body']),
         into: this.skin.parent ?? model, fpInto: fpModel?.getObjectByName('body')?.parent ?? null,
         atmo, uniforms: this.uniforms, ref: this.skin, layers: () => this.layerMask, fpLayer: FP_BODY_LAYER, inSight, dressed: (parts) => Avatar.onDressed(parts),
-        lengths: (l, scale, fit) => this.proportion(l, scale, fit),
+        lengths: (l, scale, fit, skin) => this.proportion(l, scale, fit, skin),
         bulk: (b) => this.setBulk(b),
       });
     }

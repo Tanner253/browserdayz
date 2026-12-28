@@ -50,9 +50,10 @@ export const updateMethods = {
   stand(this: Avatar, dt: number, pos: THREE.Vector3, velocity: THREE.Vector3, firstPerson: boolean, w: Record<Clip, number>) {
     const feet = this.feet, pelvis = this.joints.pelvis, off = pos.distanceToSquared(Avatar.eye);
     if (!feet || !pelvis || (off > 3600 && !firstPerson)) return;
-    const speed = Math.hypot(velocity.x, velocity.z), gait = this.gait, up = this.downT <= 0 && this.lieT <= 0 && this.seatT < 0.05 && this.groundT < 0.05;
+    const speed = Math.hypot(velocity.x, velocity.z), gait = this.gait, up = this.downT < 0.45 && this.lieT <= 0 && this.seatT < 0.05 && this.groundT < 0.05;
     if (!up) return feet.reset();
-    const hold = !this.wasAir && this.danceT < 0.05 && !this.emo && this.stayT < 0.05 && this.deed?.name !== 'vault' && !this.dive && (firstPerson || off < 45 * 45);
+    // (somebody going down is let go of by the ground as the fall takes them, not on the first frame of it: 5 cm in one step)
+    const hold = this.downT <= 0 && !this.wasAir && this.danceT < 0.05 && !this.emo && this.stayT < 0.05 && this.deed?.name !== 'vault' && !this.dive && (firstPerson || off < 45 * 45);
     // (how far over the ground what it is doing has it, by how much of each; the infected are stood on their feet already: see plant)
     _floor.low = _floor.toes = 0;
     if (gait && this.floors) {
@@ -85,6 +86,8 @@ export const updateMethods = {
     this.speed += (speedNow - this.speed) * ease(12);
     const speed = this.speed;
     const armed = !!this.held;
+    if (!dead) this.lost = null;
+    else if (!this.lost && this.downT === 0 && !firstPerson && this.placed) this.hadIt();
     if (this.gesture) {
       this.gesture.t += dt;
       if (this.gesture.t >= Math.min(this.gesture.dur, this.gesture.stop ?? Infinity) || dead) this.gesture = null;
@@ -114,8 +117,10 @@ export const updateMethods = {
     const busy = (!!ges && ges.kind !== 'bolt' && ges.kind !== 'reload' && ges.kind !== 'check') || !!mv || this.hold !== null || this.seated;
     const wantHold = !!this.held && !busy && !dead && !this.nextHeld;
     if (!this.placed) this.holdT = this.leads.holdT = wantHold ? 1 : 0;
-    else this.toward('holdT', wantHold ? 1 : 0, dead ? 13 : this.held?.long ? (wantHold ? 6.5 : 8) : wantHold ? 9 : 11, dt);
-    if (this.change(dt, this.root.visible && !firstPerson && !dead && !busy && this.proneT < 0.3 && this.root.position.distanceToSquared(Avatar.eye) < 60 * 60) && this.nextHeld) {
+    // (going down, the arms are let go of as the fall takes them: see dying.ts)
+    else if (dead) this.holdT = this.leads.holdT = Math.min(this.holdT, 1 - THREE.MathUtils.smoothstep(this.downT, 0, 0.36));
+    else this.toward('holdT', wantHold ? 1 : 0, this.held?.long ? (wantHold ? 6.5 : 8) : wantHold ? 9 : 11, dt);
+    if (!dead && this.change(dt, this.root.visible && !firstPerson && !dead && !busy && this.proneT < 0.3 && this.root.position.distanceToSquared(Avatar.eye) < 60 * 60) && this.nextHeld) {
       const n = this.nextHeld;
       this.nextHeld = null;
       this.takeUp(n.obj, n.grips, n.kind);
@@ -167,7 +172,7 @@ export const updateMethods = {
     else this.downT = 0;
 
     // --- how much of each clip
-    const down = dead ? THREE.MathUtils.smoothstep(this.downT, 0, 0.24) : 0;
+    const down = dead ? THREE.MathUtils.smoothstep(this.downT, 0, 0.32) : 0;
     // coming down from a jump or a drop, the knees give for a moment: a dip into the crouch
     const inAir = !grounded && !dead;
     if (this.wasAir && !inAir && this.airT > 0.45) {
@@ -208,7 +213,8 @@ export const updateMethods = {
     if (this.hitT >= 0) {
       this.hitT += dt;
       if (this.hitT >= hitLen) this.hitT = -1;
-      else hit = POSE.flinch * Math.sin((Math.PI * this.hitT) / hitLen) * (1 - down);
+      // (a blow is felt at once and got over slowly: risen and fallen evenly, the body was seen to be hit half a second late)
+      else hit = POSE.flinch * THREE.MathUtils.smoothstep(this.hitT, 0, 0.07) * (1 - THREE.MathUtils.smoothstep(this.hitT, hitLen * 0.3, hitLen)) * (1 - down);
     }
     const rest = 1 - hit;
     // the dance takes the place of standing and walking; nobody dances crouched or in the air
@@ -454,7 +460,7 @@ export const updateMethods = {
     if (this.dive) this.root.rotation.x = this.dive;
     // (its feet held to the ground, and its steps stretched to the pace it goes at, Gait's warp: see feet.ts. The infected's
     // once the rest of them is posed. Not past 60 m: a foot that slides is not seen there)
-    if (this.weight && this.joints.pelvis) this.weigh(dt, velocity, firstPerson || this.downT > 0 || pos.distanceToSquared(Avatar.eye) > 45 * 45 ? 0 : (1 - lying) * (1 - st) * (1 - this.danceT) * (1 - this.stayT) * (1 - 0.45 * this.crouchT));
+    if (this.weight && this.joints.pelvis) this.weigh(dt, velocity, firstPerson || down > 0.99 || pos.distanceToSquared(Avatar.eye) > 45 * 45 ? 0 : (1 - down) * (1 - lying) * (1 - st) * (1 - this.danceT) * (1 - this.stayT) * (1 - 0.45 * this.crouchT));
     if (!this.sick) this.stand(dt, pos, velocity, firstPerson, w);
     this.heldPivot.visible = !dead && hold > 0.1;
     // (and what is in the fist is put away as a gun is, while the hands are at something else)
@@ -645,7 +651,7 @@ export const updateMethods = {
           turned(ready, _qa);
           if (carry > 0.001) _qa.slerp(turned(carried, _qb), carry / Math.max(1e-4, 1 - wAim));
           if (wAim > 0.001) _qa.slerp(turned(set.aim, _qb), wAim);
-          if (hold < 1) {
+          if (hold < 1 && !dead) {
             // being put away, or taken up: to where it is kept, or from there (see stow.ts)
             const away = 1 - THREE.MathUtils.smoothstep(hold, 0.02, 1), s = STOWED[long ? 'long' : 'pistol'];
             obj.position.lerp(_k6.set(s.p[0], s.p[1], s.p[2]), away);
@@ -746,7 +752,7 @@ export const updateMethods = {
             this.heldPivot.updateMatrixWorld(true);
           }
           // (the gun hand stays on it all the way to where it is kept; the other lets go as it leaves the front of the chest)
-          const onR = Math.max(THREE.MathUtils.smoothstep(hold, 0, 0.3), this.nextHeld || this.grabT > 0.3 ? 1 : 0), onL = THREE.MathUtils.smoothstep(hold, 0.4, 0.85);
+          const onR = dead ? hold : Math.max(THREE.MathUtils.smoothstep(hold, 0, 0.3), this.nextHeld || this.grabT > 0.3 ? 1 : 0), onL = dead ? hold * hold : THREE.MathUtils.smoothstep(hold, 0.4, 0.85);
           if (gripR) this.solveArm(this.armR, gripR, obj, aimQ, undefined, onR);
           // the forward hand may sit further back along the stock than the first-person arms
           // have it: these arms are only so long
@@ -873,6 +879,7 @@ export const updateMethods = {
     }
 
     if (!this.held && !dead && !firstPerson) this.grab();
+    if (this.lost) this.letGo(dt, pos.y);
 
     // --- the arms at their own business: a guard and a punch, hands at work, the wheel's calls (gestures.ts)
     this.gestures(dt, dead, using, ges, mv, pitch);

@@ -37,6 +37,7 @@ import { updateMethods } from './avatar/update';
 import { gesturesMethods } from './avatar/gestures';
 import { loadingMethods, type Works } from './avatar/loading';
 import { stowMethods } from './avatar/stow';
+import { dyingMethods, type Lost } from './avatar/dying';
 import type { Gait } from './avatar/gait';
 import type { Feet, Floors, Leg } from './avatar/feet';
 import type { Deeds, Deed, Stay } from './avatar/deeds';
@@ -510,6 +511,8 @@ export class Avatar {
   /** how far the right hand is at where the next thing is kept, and where that is: the hip 0, the back 1 (stow.ts) */
   grabT = 0;
   grabTo = 0;
+  /** what was in the hands as they died, on its way to the ground (dying.ts) */
+  lost: Lost | null = null;
   /** a one-handed weapon in the right fist */
   inHand: { obj: THREE.Object3D; curl: Curl; shoulder: boolean; /** where the other hand is on it, for a blow in both */ two: HandGrip | null; raise: boolean; ready?: boolean; head?: THREE.Vector3; /** a karambit's ring, spun round when it is looked over */ spin?: THREE.Object3D | null } | null = null;
   /** what is being used, in the right fist while the hands are at it (a tin, a bottle, a dressing: see useThing) */
@@ -733,9 +736,11 @@ export interface Avatar {
   keptAt: Methods<typeof stowMethods>['keptAt'];
   change: Methods<typeof stowMethods>['change'];
   grab: Methods<typeof stowMethods>['grab'];
+  hadIt: Methods<typeof dyingMethods>['hadIt'];
+  letGo: Methods<typeof dyingMethods>['letGo'];
   setGhost: Methods<typeof makeMethods>['setGhost'];
   dispose: Methods<typeof makeMethods>['dispose'];
 }
-for (const part of [makeMethods, dressMethods, handsMethods, woundsMethods, actsMethods, sickMethods, updateMethods, gesturesMethods, loadingMethods, stowMethods]) {
+for (const part of [makeMethods, dressMethods, handsMethods, woundsMethods, actsMethods, sickMethods, updateMethods, gesturesMethods, loadingMethods, stowMethods, dyingMethods]) {
   for (const [name, d] of Object.entries(Object.getOwnPropertyDescriptors(part))) Object.defineProperty(Avatar.prototype, name, { ...d, enumerable: false });
 }

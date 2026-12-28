@@ -20,6 +20,8 @@ const W = {
   follow: 5.5, going: 16, behind: 0.6,
   /** a landing: how hard the back is thrown forward by the hardest, radians a second */
   land: 5.2,
+  /** a shot landing: how hard the body is thrown the way it was going, radians a second */
+  knock: 2.6,
 };
 
 const _ax = new THREE.Vector3(), _q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
@@ -44,6 +46,14 @@ export class Weight {
   /** come down on its feet, `hard` 0..1 */
   landed(hard: number) {
     this.bowV -= W.land * hard;
+  }
+
+  /** struck, a shot or a blow going along x, z: the body goes with it and comes back */
+  knock(x: number, z: number, hard: number) {
+    const d = Math.hypot(x, z);
+    if (d < 1e-3) return;
+    this.leanV.x += (x / d) * W.knock * hard;
+    this.leanV.y += (z / d) * W.knock * hard;
   }
 
   /** `k`: how much of it (none lying or sat, less crouched) */

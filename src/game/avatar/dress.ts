@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { POSE } from './pose';
 import { WORN, GEAR, hangFit, placeWorn } from './gear';
 import { _k6, _m1, _m2, Avatar } from '../avatar';
+import { Floors, underFoot } from './feet';
 import { proportion, type BodyFit, type Bulk, type Lengths } from '../survivors';
 import { BODY_SCALE } from '../avatar';
 
@@ -43,8 +44,15 @@ export const dressMethods = {
    * A survivor's own bone lengths (src/game/survivors.ts, proportion): on the skeleton the clips play on and the one
    * drawn, which takes its places from it; and the arms' reach, which their hold on a weapon is worked out by.
    */
-  proportion(this: Avatar, lengths: Lengths | null, scale: number | null, fit: BodyFit | null = null) {
+  proportion(this: Avatar, lengths: Lengths | null, scale: number | null, fit: BodyFit | null = null, skin: THREE.SkinnedMesh | null = null) {
     proportion(this.drive.flatMap(([from, to]) => [from, to]), lengths);
+    // (and stood on its own feet: see underFoot)
+    this.legs.forEach((L, i) => {
+      L.made ??= { heel: L.heel, pad: L.pad, up: L.up, tip: undefined };
+      Object.assign(L, L.made, skin && underFoot(skin, 'lr'[i]));
+    });
+    this.floors = new Floors(this.root, this.legs, skin?.geometry.uuid ?? '');
+    this.feet?.reset();
     // (and what is hung on the head and the chest hung by this body's own: see gearFit)
     this.bodyFit = fit;
     for (const p of this.gearPlaced) p.holder.matrix.copy(p.rest.inv).multiply(this.gearFit(p.g, p.rest.inv)).multiply(p.m);

@@ -517,9 +517,9 @@ export class RemotePlayer implements Damageable {
   }
 
   /** your shot or blow landed on them: the server decides what it did, this is the flinch and the grunt */
-  damage(_amount: number, point: THREE.Vector3, _dir: THREE.Vector3, zone: HitZone): boolean {
+  damage(_amount: number, point: THREE.Vector3, dir: THREE.Vector3, zone: HitZone): boolean {
     this.flinch = 1;
-    this.avatar.hit(zone === 'head');
+    this.avatar.hit(zone === 'head', dir);
     audio.hurt(point, point.distanceTo(this.heard));
     return false;
   }
@@ -712,9 +712,6 @@ export class RemotePlayer implements Damageable {
       // they go down, lie there for a moment, then the body on the ground takes over
       this.fall = Math.min(4, this.fall + dt * 2.1);
       if (this.fall >= 4) r.visible = false;
-    } else if (this.flinch > 0) {
-      r.rotation.x += this.flinch * 0.05;
-      r.rotation.z += this.flinch * 0.04;
     }
 
     // --- footsteps you can hear coming

@@ -68,9 +68,10 @@ export const actsMethods = {
     }
   },
 
-  /** A shot or a blow landed: the body jolts (the head snaps back if that is where it landed). */
-  hit(this: Avatar, head = false) {
+  /** A shot or a blow landed: the body jolts (the head snaps back if that is where it landed), and is thrown the way it was going. */
+  hit(this: Avatar, head = false, along?: THREE.Vector3) {
     this.hitT = 0;
+    if (along) this.weight?.knock(along.x, along.z, head ? 0.7 : 1);
     this.hitClip = head ? 'hitHead' : 'hit';
   },
 

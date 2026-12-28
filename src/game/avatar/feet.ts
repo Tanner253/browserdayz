@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 
 /** a leg, hip to ankle, and its sole: the points under the heel and under the ball, in the foot's own space */
-export interface Leg { thigh: THREE.Object3D; calf: THREE.Object3D; foot: THREE.Object3D; heel?: THREE.Vector3; pad?: THREE.Vector3; /** which way is up off it as it was made standing */ up?: THREE.Vector3 }
+export interface Leg { thigh: THREE.Object3D; calf: THREE.Object3D; foot: THREE.Object3D; heel?: THREE.Vector3; pad?: THREE.Vector3; /** which way is up off it as it was made standing */ up?: THREE.Vector3; /** its toes' joint, and the lowest of the toes in that joint's space */ ball?: THREE.Object3D; tip?: THREE.Vector3; /** the same three of the suit's own foot */ made?: { heel?: THREE.Vector3; pad?: THREE.Vector3; up?: THREE.Vector3; tip?: THREE.Vector3 } }
 
 const HOLD = {
   /** a sole this near the ground is down, and once down, until it is this far off it, metres */
@@ -289,9 +289,27 @@ export class Feet {
       pelvis.position.add(_n.set((Math.sin(o.yaw) * this.aft) / up, by / up, (Math.cos(o.yaw) * this.aft) / up).applyQuaternion(pelvis.parent!.getWorldQuaternion(_q2).invert()));
       pelvis.updateWorldMatrix(false, false);
     }
-    for (let i = 0; i < 2; i++) reachTo(legs[i], _to[i], _turn[i], HOLD.ease * o.ease);
+    for (let i = 0; i < 2; i++) {
+      reachTo(legs[i], _to[i], _turn[i], HOLD.ease * o.ease);
+      if (k > 0.01) bendToes(legs[i], pos.y + this.feet[i].g, k);
+    }
     this.fresh = false;
   }
+}
+
+/** the toes bent up by the ground they would be in: flat under a foot stood on, bent back under a heel that is leaving it */
+function bendToes(L: Leg, floor: number, k: number) {
+  if (!L.ball || !L.tip) return;
+  L.ball.updateWorldMatrix(false, false);
+  _f.setFromMatrixPosition(L.ball.matrixWorld);
+  _d.copy(L.tip).applyMatrix4(L.ball.matrixWorld);
+  if (_d.y >= floor) return;
+  const r = _d.sub(_f).length(), now = Math.asin(THREE.MathUtils.clamp(_d.y / r, -1, 1)), want = Math.asin(THREE.MathUtils.clamp((floor - _f.y) / r, -1, 1));
+  _side.crossVectors(_d.setY(0), UP);
+  if (_side.lengthSq() < 1e-10) return;
+  L.ball.getWorldQuaternion(_q).premultiply(_q2.setFromAxisAngle(_side.normalize(), Math.min(1, want - now) * k));
+  L.ball.quaternion.copy(L.ball.parent!.getWorldQuaternion(_q3).invert().multiply(_q));
+  L.ball.updateWorldMatrix(false, true);
 }
 
 /** a leg worked out again to reach its foot, the knee bent to the side it was bent to, the foot turned as said */
@@ -337,6 +355,49 @@ function reachTo(L: Leg, to: THREE.Vector3, turn: THREE.Quaternion, straight = 0
   L.foot.updateWorldMatrix(false, true);
 }
 
+/**
+ * The points a body stands on, under its heel and under the ball of its foot, measured on its own skin as it was made, in
+ * the foot's own space. They were taken off the old suit's for every body, one height for both: the survivors' feet are
+ * made pointed (their heels 13 cm under the ankle, the balls 16, the toes 17), so with the "heel" on the ground the toes
+ * were five centimetres in it and the ankle rolled to bring them there (the coordinator, 2026-12-27).
+ */
+type Under = Pick<Leg, 'heel' | 'pad' | 'up' | 'tip'> | null;
+const UNDER = new WeakMap<THREE.BufferGeometry, Record<string, Under>>();
+export function underFoot(skin: THREE.SkinnedMesh, side: string) {
+  let known = UNDER.get(skin.geometry);
+  if (!known) UNDER.set(skin.geometry, (known = {}));
+  return (known[side] ??= measured(skin, side));
+}
+function measured(skin: THREE.SkinnedMesh, side: string): Under {
+  const names = skin.skeleton.bones.map((b) => b.name), fi = names.indexOf(`foot_${side}`), bi = names.indexOf(`ball_${side}`);
+  if (fi < 0 || bi < 0) return null;
+  const toFoot = skin.skeleton.boneInverses[fi], made = toFoot.clone().invert(), f = new THREE.Vector3().setFromMatrixPosition(made), b = new THREE.Vector3().setFromMatrixPosition(skin.skeleton.boneInverses[bi].clone().invert());
+  const way = b.clone().sub(f).setY(0), long = way.length();
+  if (long < 1e-6) return null;
+  way.divideScalar(long);
+  const mine = names.map((n) => n === `foot_${side}` || (n.startsWith('ball_') && n.endsWith(`_${side}`)));
+  const P = skin.geometry.getAttribute('position'), J = skin.geometry.getAttribute('skinIndex'), W = skin.geometry.getAttribute('skinWeight'), v = new THREE.Vector3();
+  let heel = Infinity, pad = Infinity;
+  const tip = new THREE.Vector3(0, Infinity, 0);
+  for (let i = 0; i < P.count; i++) {
+    let w = 0;
+    for (let c = 0; c < 4; c++) if (mine[J.getComponent(i, c)]) w += W.getComponent(i, c);
+    if (w < 0.6) continue;
+    v.fromBufferAttribute(P, i).applyMatrix4(skin.bindMatrix);
+    const d = ((v.x - f.x) * way.x + (v.z - f.z) * way.z) / long;
+    if (d > -0.8 && d < 0.2) heel = Math.min(heel, v.y);
+    if (d > 0.8 && d < 1.4) pad = Math.min(pad, v.y);
+    if (d > 1.5 && v.y < tip.y) tip.copy(v);
+  }
+  if (!Number.isFinite(heel) || !Number.isFinite(pad)) return null;
+  return {
+    heel: new THREE.Vector3(f.x - way.x * long * 0.3, heel, f.z - way.z * long * 0.3).applyMatrix4(toFoot),
+    pad: new THREE.Vector3(f.x + way.x * long * 1.1, pad, f.z + way.z * long * 1.1).applyMatrix4(toFoot),
+    up: new THREE.Vector3(0, 1, 0).transformDirection(toFoot),
+    tip: Number.isFinite(tip.y) ? tip.applyMatrix4(skin.skeleton.boneInverses[bi]) : undefined,
+  };
+}
+
 /** a movement's soles: how far over the ground their lowest is in the whole of it, metres, and how far up its toes are, radians */
 interface Floor { low: number; toes: number }
 
@@ -350,7 +411,7 @@ interface Floor { low: number; toes: number }
 export class Floors {
   private static known = new Map<string, Floor>();
   private rig: { mixer: THREE.AnimationMixer; root: THREE.Object3D; legs: Leg[]; names: Set<string> } | null = null;
-  constructor(private body: THREE.Object3D, private legs: Leg[]) {}
+  constructor(private body: THREE.Object3D, private legs: Leg[], /** whose feet: what is known of a movement is known of it on those */ private whose = '') {}
 
   /** so much (`k`) of a movement added to what a body is doing */
   add(sum: Floor, clip: THREE.AnimationClip, k: number) {
@@ -360,7 +421,7 @@ export class Floors {
   }
 
   private of(clip: THREE.AnimationClip): Floor {
-    const name = clip.name.replace(/\.(legs|body)$/, ''), known = Floors.known.get(name);
+    const name = clip.name.replace(/\.(legs|body)$/, ''), key = `${this.whose}:${name}`, known = Floors.known.get(key);
     if (known !== undefined) return known;
     const rig = (this.rig ??= this.make()), D = clip.duration, lone = new THREE.AnimationClip(name, D, clip.tracks.filter((t) => rig.names.has(t.name.split('.')[0]))), act = rig.mixer.clipAction(lone).play();
     // (each foot, each time: its ankle's height, and the two points' ahead of it and over it)
@@ -382,9 +443,9 @@ export class Floors {
     // the lowest the heel (1) or the ball (3) comes with the toes let down so far
     const lowest = (j: 1 | 3, down: number) => at.reduce((s, a) => Math.min(s, a[0] + a[j + 1] * Math.cos(down) - a[j] * Math.sin(down)), Infinity);
     let toes = 0;
-    for (let i = 0; i < 6; i++) toes = THREE.MathUtils.clamp(toes + (lowest(3, toes) - lowest(1, toes)) * 5, 0, 0.45);
+    for (let i = 0; i < 6; i++) toes = THREE.MathUtils.clamp(toes + (lowest(3, toes) - lowest(1, toes)) * 5, -0.45, 0.45);
     const floor = { low: THREE.MathUtils.clamp(Math.min(lowest(1, toes), lowest(3, toes)), -0.12, 0.12), toes };
-    Floors.known.set(name, floor);
+    Floors.known.set(key, floor);
     return floor;
   }
 
