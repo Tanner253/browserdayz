@@ -1339,6 +1339,12 @@ export const LOCAL_MODELS = {
     changes: 'Sized to a real An-2 and stood on its belly; simplified within its silhouette; textures re-encoded as WebP at 2048; geometry compressed.',
     credit: { name, author: 'ZONA (Higgsfield, Tripo image-to-3D)', url: 'https://higgsfield.ai', line: `"${name}" made for ZONA with Higgsfield (Tripo image-to-3D), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms` },
   }])),
+  // (the army's tent let down, for the camps laid out by their ground, 2026-12-28: made of its own model by scripts/tents-down.mjs)
+  ...Object.fromEntries([['tent_down', 'half down', 12000], ['tent_flat', 'fallen', 12000], ['tent_burnt', 'burnt out', 11000]].map(([id, how, budget]) => [id, {
+    dir: '../incoming/made/tents', file: `${id}.glb`, scale: 1, budget, tex: 2048, both: true, tags: ['prop'],
+    changes: `The tent ${how}: its cloth cut finer, laid down in folds and darkened (scripts/tents-down.mjs); textures re-encoded as WebP; geometry compressed.`,
+    credit: { name: 'Tent_Military', author: 'Mehdi Shahsavan', url: 'https://sketchfab.com/3d-models/tent-military-e06d68ead08a4c44bfd5f826ecca4987', line: 'This work is based on "Tent_Military" (https://sketchfab.com/3d-models/tent-military-e06d68ead08a4c44bfd5f826ecca4987) by Mehdi Shahsavan (https://sketchfab.com/ahmagh2e) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)' },
+  }])),
 };
 
 /**

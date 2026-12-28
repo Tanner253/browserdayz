@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-28T11:35:47.966Z",
+ "generated": "2026-12-28T11:57:18.548Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -15702,6 +15702,75 @@
    "hi": "assets/models/hi/an2_wing.glb",
    "hiBytes": 648388,
    "hiCard": 64
+  },
+  "tent_down": {
+   "url": "assets/models/tent_down.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 316896,
+   "srcTris": 46130,
+   "tris": 11998,
+   "min": [
+    -3.5511,
+    0.0005,
+    -4.2133
+   ],
+   "max": [
+    3.5511,
+    3.6265,
+    4.2092
+   ],
+   "lods": [],
+   "hi": "assets/models/hi/tent_down.glb",
+   "hiBytes": 1178032,
+   "hiCard": 27
+  },
+  "tent_flat": {
+   "url": "assets/models/tent_flat.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 316880,
+   "srcTris": 46130,
+   "tris": 11997,
+   "min": [
+    -3.5447,
+    0.0005,
+    -4.6385
+   ],
+   "max": [
+    3.5447,
+    1.2123,
+    4.6615
+   ],
+   "lods": [],
+   "hi": "assets/models/hi/tent_flat.glb",
+   "hiBytes": 1178016,
+   "hiCard": 27
+  },
+  "tent_burnt": {
+   "url": "assets/models/tent_burnt.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 315208,
+   "srcTris": 21822,
+   "tris": 10999,
+   "min": [
+    -3.1404,
+    0,
+    -4.256
+   ],
+   "max": [
+    3.1394,
+    3.842,
+    4.256
+   ],
+   "lods": [],
+   "hi": "assets/models/hi/tent_burnt.glb",
+   "hiBytes": 1176344,
+   "hiCard": 27
   }
  }
 }
