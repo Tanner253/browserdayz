@@ -2,6 +2,7 @@
 // at each point (ground.ts), the snow's picture and the grass the snow thins. It was three and a half seconds of the
 // loading screen; the map's own worker does it now as soon as it has handed the map over (world.worker.ts), while the
 // page makes the sky and plans the houses. Whoever has no such worker (a phone, a page of its own) calls it where it was.
+import { DataUtils } from 'three';
 import { layGround, type Ground } from './ground';
 import { packSnowShelter, snowNet, snowPicture, snowThinsGrass, tellSnow, type SnowPicture } from './snow';
 import { CELL, SQUARE_HALF, WORLD_NX, WORLD_NZ, WORLD_X0, WORLD_Z0, bunkerPlace, idx, seenGround, type World } from './worldgen';
@@ -11,6 +12,8 @@ export interface Tile { i: number; j: number; x0: number; z0: number; x1: number
 export interface GroundWork {
   pos: Float32Array;
   nrm: Float32Array;
+  /** how each square of the net leans, its rise to the east and to the south for a metre, as half floats: what the desert's paint reads its steepness from (`groundLean`, ground-paint.ts) */
+  lean: Uint16Array;
   index: Uint32Array;
   tiles: Tile[];
   /** the world's grass as the snow leaves it */
@@ -98,6 +101,12 @@ export function groundWork(world: World, paint: boolean, only: ((x0: number, z0:
       nrm[i * 3 + 2] = nz / l;
     }
   }
+  const lean = new Uint16Array(paint ? NX * NZ * 2 : 0);
+  if (paint) for (let iz = 0; iz < NZ - 1; iz++) for (let ix = 0; ix < NX - 1; ix++) {
+    const i = idx(ix, iz), a = drawn[i], b = drawn[i + 1], c = drawn[i + NX], d = drawn[i + NX + 1];
+    lean[i * 2] = DataUtils.toHalfFloat((b + d - a - c) / (2 * CELL));
+    lean[i * 2 + 1] = DataUtils.toHalfFloat((c + d - a - b) / (2 * CELL));
+  }
   // The ground is cut into tiles that share one set of vertices. Each tile is culled on
   // its own, by the camera and by every shadow cascade. As a single piece all 524 000
   // triangles were drawn four times a frame, whichever way you looked.
@@ -146,5 +155,5 @@ export function groundWork(world: World, paint: boolean, only: ((x0: number, z0:
   const ground = layGround(world, paint);
   // Underfoot and the dominant material were settled before packing the display channels.
   if (paint) packSnowShelter(world, ground.weights[3]);
-  return { pos, nrm, index: all, tiles, grass: world.grass, ground, snow: paint ? snowPicture(world) : null };
+  return { pos, nrm, lean, index: all, tiles, grass: world.grass, ground, snow: paint ? snowPicture(world) : null };
 }

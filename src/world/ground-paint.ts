@@ -36,6 +36,8 @@ uniform sampler2D tKindsD;
 uniform sampler2D tKindsE;
 uniform sampler2D tMacro;
 uniform sampler2D tSnow;
+// (how each square of the net leans: ground-work.ts)
+uniform sampler2D tLean;
 // (snow: its colour from far off; and whether its picture has come, which it does when somebody first goes near any)
 uniform vec4 uSnowIs;
 // (of each kind: one over its size in metres; how large its far copy is laid, as a share; 1 if it is laid by a steep
@@ -49,6 +51,16 @@ uniform vec3 uMean[GROUND_LAYERS];
 uniform vec2 uFlat[GROUND_LAYERS];
 varying vec3 vTerrainPos;
 varying vec3 vTerrainNormal;
+// The ground's lean at a place, on the smooth curve through the squares about it (a cubic B-spline, in four looks). By the
+// triangles' own, a canyon's ledge that ran across the net at a slant was rock and sand in the teeth of a saw (the owner,
+// 2026-12-27: "canyon looks jagged and doesnt look natural and smooth").
+vec2 groundLean(vec2 xz) {
+  vec2 q = (xz - uWorld.xy) / uWorld.zw * (uWorldRes - 1.0) - 0.5, f = fract(q), g = 1.0 - f;
+  q -= f;
+  vec2 w0 = g * g * g / 6.0, w1 = 2.0 / 3.0 - 0.5 * f * f * (2.0 - f), w3 = f * f * f / 6.0, w2 = 1.0 - w0 - w1 - w3;
+  vec2 a = w0 + w1, b = w2 + w3, s = (q - 0.5 + w1 / a) / uWorldRes, t = (q + 1.5 + w3 / b) / uWorldRes;
+  return a.y * (a.x * texture2D(tLean, s).rg + b.x * texture2D(tLean, vec2(t.x, s.y)).rg) + b.y * (a.x * texture2D(tLean, vec2(s.x, t.y)).rg + b.x * texture2D(tLean, t).rg);
+}
 #define SNOW_FROM ${SNOW.from.toFixed(1)}
 #define SNOW_FULL ${SNOW.full.toFixed(1)}
 // (the upward part of the ground's normal on the steepest slope snow lies on)
@@ -267,10 +279,17 @@ vec3 gN = normalize(vTerrainNormal);
 // (A wall one cell of the ground wide has level corners at its rim and its foot: by those alone the pit's cut face was
 // rock and sand in teeth. Where the face itself is a cliff it is painted as that face lies, from edge to edge; it is lit by
 // its corners all the same: roundGN.)
+// (On the map itself both go by the smooth lean of the ground; the triangles' own way is for the land past its edge.)
+vec2 inward = min(vTerrainPos.xz - uWorld.xy, uWorld.xy + uWorld.zw - vTerrainPos.xz);
+float charted = desert * smoothstep(3.0, 9.0, min(inward.x, inward.y));
+if (charted > 0.0) {
+  vec2 rise = groundLean(vTerrainPos.xz);
+  gN = normalize(mix(gN, normalize(vec3(-rise.x, 1.0, -rise.y)), charted));
+}
 vec3 roundGN = gN, lie = cross(dP3x, dP3y);
 lie *= inversesqrt(max(dot(lie, lie), 1e-18));
 float cliff = 1.0 - abs(lie.y);
-if (desert > 0.0 && cliff > 0.24) gN = normalize(mix(gN, dot(lie, gN) < 0.0 ? -lie : lie, desert * smoothstep(0.24, 0.36, cliff)));
+if (desert > 0.0 && cliff > 0.24) gN = normalize(mix(gN, dot(lie, gN) < 0.0 ? -lie : lie, (desert - charted) * smoothstep(0.24, 0.36, cliff)));
 // The sand's long shelves are free on open grass. Run them across the wind
 // so either this field or the finer one below can follow the fall of the hill.
 float openGrass = meadow * (1.0 - desert);
