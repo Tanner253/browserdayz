@@ -109,6 +109,45 @@ export function cullSpots(mesh: THREE.Mesh, spots: THREE.Sphere[], far: number, 
 }
 
 /**
+ * The shadows of a place built as a mesh for each stuff in each part of it, thrown by one shape: a shadow map takes no
+ * notice of paint, and Rudnogorsk's timber and iron were 138 of its street's 420 draws into the sun's maps (2026-12-28).
+ * The very triangles, only where their points are; each part still left out of a map it does not reach (cullBatch).
+ * @returns to show or hide the shadow of one of them, as the mesh itself is
+ */
+export function shadowOnce(meshes: THREE.Mesh[], into: THREE.Object3D, name: string, shadow: { has(f: THREE.Frustum | THREE.FrustumArray): boolean }): (mesh: THREE.Mesh, on: boolean) => void {
+  const alike = new Map<string, THREE.Mesh[]>(), show = new Map<THREE.Mesh, (on: boolean) => void>();
+  for (const m of meshes) {
+    const mat = m.material as THREE.Material;
+    if (!m.castShadow || mat.transparent || mat.alphaTest > 0) continue;
+    const k = `${mat.side}|${mat.shadowSide}|${!!m.geometry.index}`;
+    if (!alike.has(k)) alike.set(k, []);
+    alike.get(k)!.push(m);
+  }
+  for (const of of alike.values()) {
+    if (of.length < 2) continue;
+    const { side, shadowSide } = of[0].material as THREE.Material, sum = (n: (g: THREE.BufferGeometry) => number) => of.reduce((t, m) => t + n(m.geometry), 0);
+    const paint = new THREE.MeshBasicMaterial({ side });
+    paint.shadowSide = shadowSide;
+    const one = new THREE.BatchedMesh(of.length, sum((g) => g.getAttribute('position').count), sum((g) => g.index?.count ?? 0), paint);
+    for (const m of of) {
+      const bare = new THREE.BufferGeometry().setAttribute('position', m.geometry.getAttribute('position')).setIndex(m.geometry.index);
+      const id = one.addInstance(one.addGeometry(bare));
+      show.set(m, (on) => void one.setVisibleAt(id, on));
+      m.castShadow = false;
+    }
+    one.sortObjects = one.perObjectFrustumCulled = one.matrixAutoUpdate = one.receiveShadow = false;
+    one.castShadow = true;
+    one.name = name;
+    cullBatch(one, true);
+    const parts = one.intersectsFrustum;
+    one.intersectsFrustum = function (this: THREE.BatchedMesh, f: THREE.Frustum) { return shadow.has(f) && parts.call(this, f); };
+    letGoOnPhone(one);
+    into.add(one);
+  }
+  return (mesh, on) => show.get(mesh)?.(on);
+}
+
+/**
  * WALLS ARE LAID INTO THE DEPTH BEFORE ANYTHING IS PAINTED (2026-12-28). A town is drawn a paint at a time, wherever each
  * is used, so a room behind a house was painted, lit and then painted over by the house. The one bare shape the buildings
  * have for the sun's maps is drawn into the view too, first of all and without a colour: what a wall hides is thrown out
