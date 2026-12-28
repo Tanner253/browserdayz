@@ -20,7 +20,7 @@ import type { LookUniforms } from './look';
 import { assets } from '../core/assets';
 import { INFECTED } from '../sim/infected';
 import { keepBones } from '../core/bones';
-import { quickBounds } from '../core/posed';
+import { pointsThrough, quickBounds } from '../core/posed';
 import { WornTag } from './worn-tag';
 import { Wardrobe } from './survivors';
 import type { InfectedMoves } from './infected-moves';
@@ -300,14 +300,17 @@ export function buttOf(obj: THREE.Object3D): Butt | null {
   if (!key) return null;
   const had = BUTTS.get(key);
   if (had) return had;
+  // (every point brought over once, from the shapes' own arrays: each asked for by itself, three times, was 22 ms of the
+  // frame in which a rifle was first taken up, 2026-12-27)
+  const pts = parts.map(([P, M]) => pointsThrough(P, M));
   let back = Infinity;
-  for (const [P, M] of parts) for (let i = 0; i < P.count; i++) back = Math.min(back, _k1.fromBufferAttribute(P, i).applyMatrix4(M).x);
+  for (const p of pts) for (let i = 0; i < p.length; i += 3) if (p[i] < back) back = p[i];
   const box = new THREE.Box3();
-  for (const [P, M] of parts) for (let i = 0; i < P.count; i++) if (_k1.fromBufferAttribute(P, i).applyMatrix4(M).x < back + 0.015) box.expandByPoint(_k1);
+  for (const p of pts) for (let i = 0; i < p.length; i += 3) if (p[i] < back + 0.015) box.expandByPoint(_k1.set(p[i], p[i + 1], p[i + 2]));
   const at = box.getCenter(new THREE.Vector3()).setX(back);
   // (its sights: the top of it between a hand and three hands in front of the butt, where the eye is brought to it)
   let top = at.y;
-  for (const [P, M] of parts) for (let i = 0; i < P.count; i++) if (_k1.fromBufferAttribute(P, i).applyMatrix4(M).x > back + 0.12 && _k1.x < back + 0.5) top = Math.max(top, _k1.y);
+  for (const p of pts) for (let i = 0; i < p.length; i += 3) if (p[i] > back + 0.12 && p[i] < back + 0.5 && p[i + 1] > top) top = p[i + 1];
   const butt = { at, half: (box.max.y - box.min.y) / 2, rise: top - at.y };
   BUTTS.set(key, butt);
   return butt;
