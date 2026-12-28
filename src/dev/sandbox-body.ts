@@ -221,7 +221,7 @@ export async function stageBodies(o: Stage) {
     for (const [i, b] of bodies.entries()) {
       const cell = cellOf(f, i);
       // framed on the body as it goes: the grid under it shows a foot that slides
-      // (&near=height,distance[,left,ahead]: closer, on a hand or a face; the last two move the point looked at, metres)
+      // (&near=height,distance[,left,ahead[,over]]: closer, on a hand or a face; left and ahead move the point looked at, over is how far above it the camera stands, 0 for level; metres)
       const near = q.get('near')?.split(',').map(Number);
       const low = near?.[0] ?? (b.s.prone ? 0.35 : b.s.crouch ? 0.65 : 0.95), d = near?.[1] ?? (b.s.prone ? 4.2 : 4.6);
       ahead.set(-Math.sin(b.face), 0, -Math.cos(b.face));
@@ -231,7 +231,7 @@ export async function stageBodies(o: Stage) {
       // (&on=hand_r: on that bone, wherever it is: a hand on a grip)
       const bone = q.get('on') ? b.a.root.getObjectByName(q.get('on')!) : null;
       if (bone) bone.getWorldPosition(at);
-      camera.position.copy(at).addScaledVector(dir.normalize(), d).setY(at.y + (view === 'top' ? 6 : bone ? 0.1 : 0.35));
+      camera.position.copy(at).addScaledVector(dir.normalize(), d).setY(at.y + (view === 'top' ? 6 : near?.[4] ?? (bone ? 0.1 : 0.35)));
       camera.lookAt(at);
       sun.position.copy(b.pos).add(new THREE.Vector3(6, 9, 4));
       sun.target.position.copy(b.pos);

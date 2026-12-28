@@ -83,7 +83,7 @@ export const GEAR: Record<string, Worn> = {
   // chin. Here there is a centimetre of air at the forehead and at the back of the skull alike, and a centimetre
   // between the tip of the nose and the visor's plate.)
   // (5 cm higher on the survivors made anew: their eyes are nearer the tops of their heads, as people's are, and the glass was at the mouth)
-  helmet_k63: { bone: 'Head', p: [0, 1.568, -0.0107], r: [0, 0, 0], s: [0.95, 0.95, 0.95] },
+  helmet_k63: { bone: 'Head', p: [0, 1.53, -0.0107], r: [0, 0, 0], s: [0.95, 0.95, 0.95] },
   // (vests that are things of their own, hung on the chest: the plate carrier is not one of these, it is part of the suit)
   // (Fitted by measure, 2026-10-10: rays cast at the body and at each vest from front and from behind at eleven
   // heights, and the size, lean and place found that leave a finger or two of air on both sides and no more. As
