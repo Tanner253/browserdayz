@@ -1003,8 +1003,9 @@ export class Buildings {
     const kit: Kit = {
       box: (M, key, x0, x1, y0, y1, z0, z1, solid = true) => {
         this.push(key, boxGeo(x0, x1, y0, y1, z0, z1, this.tile(key), M));
-        if (solid) this.collider((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2, M.clone().multiply(new THREE.Matrix4().makeTranslation((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)), MATS[key].surface);
+        if (solid) kit.solid(M, key, x0, x1, y0, y1, z0, z1);
       },
+      solid: (M, key, x0, x1, y0, y1, z0, z1) => this.collider((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2, M.clone().multiply(new THREE.Matrix4().makeTranslation((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)), MATS[key].surface),
       flight: (M, plot, st, y0, y1, key) => void this.flight(M, plot, st, y0, y1, undefined, key),
     };
     const points: LootPoint[] = [], better: number[] = [];
@@ -1634,7 +1635,8 @@ export class Buildings {
     const dadoOf = bp.dress?.dado;
     /** a big plain building's rooms are done as a public place's are, a church's as they were drawn */
     const roomy = ours && !/^(cathedral|chapel|belfry)/.test(plot.type);
-    const raise = (walls: WallDef[], y0: number, tall: number, under = tall) => {
+    /** @param seen how high they are drawn, where that is less than they stand: over it is the gable, with their inside in its own */
+    const raise = (walls: WallDef[], y0: number, tall: number, under = tall, seen = tall) => {
       const rooms = ours ? new Rooms(hw, hd, walls) : null, level = floors.length;
       if (rooms) floors.push({ y: y0, h: under, rooms });
       const looks = new Map<number, RoomLook>(), stood = walls === bp.walls ? bp.furniture : ([bp.upper, ...(bp.levels ?? [])].find((q) => q?.walls === walls)?.furniture ?? []);
@@ -1703,8 +1705,8 @@ export class Buildings {
             this.face = face;
             for (const [p, q] of spans(from, to, cov)) {
               if (q - p <= 0.05) continue;
-              if (pl) addBox(pl.key, p, q, -0.1, pl.h, T / 2 + 0.002, T / 2 + 0.055, F, false);
-              else addBox('concrete', p, q, -0.1, 0.26, T / 2, T / 2 + 0.04, F, false);
+              if (pl) addBox(pl.key, p, q, -0.1, pl.h, T / 2 - 0.006, T / 2 + 0.055, F, false);
+              else addBox('concrete', p, q, -0.1, 0.26, T / 2 - 0.006, T / 2 + 0.04, F, false);
             }
             this.face = null;
           };
@@ -1726,7 +1728,7 @@ export class Buildings {
           this.face = face;
           for (const [x0, x1, q] of [[-T, 0, wd.side === 'left' ? 'back' : 'front'], [L, L + T, wd.side === 'left' ? 'front' : 'back']] as const) if (!joined.has(q)) {
             // (its outward face alone: a box's back, two fingers behind it, threw its shadow through onto it)
-            const g = boxGeo(x0, x1, 0, h, T / 2 - 0.02, T / 2 + 0.003, this.tile(wd.ext), F);
+            const g = boxGeo(x0, x1, 0, h, T / 2 - 0.02, T / 2 + 0.007, this.tile(wd.ext), F);
             g.setIndex(new THREE.BufferAttribute(g.index!.array.slice(24, 30), 1));
             this.push(wd.ext, g);
           }
@@ -1756,8 +1758,8 @@ export class Buildings {
           let from = 0;
           const board = (to: number) => {
             if (to - from < 0.08) return;
-            addBox('trim', from, to, 0, 0.085, -T / 2 - 0.014, -T / 2, F, false);
-            if (wd.side === 'inner') addBox('trim', from, to, 0, 0.085, T / 2, T / 2 + 0.014, F, false);
+            addBox('trim', from, to, -0.006, 0.085, -T / 2 - 0.014, -T / 2 + 0.008, F, false);
+            if (wd.side === 'inner') addBox('trim', from, to, -0.006, 0.085, T / 2 - 0.008, T / 2 + 0.014, F, false);
           };
           for (const o of ops) {
             if (o.kind === 'window' || o.kind === 'grille' || o.bottom > 0) continue;
@@ -1803,7 +1805,10 @@ export class Buildings {
               return this.collider((x1 - x0) / 2, (yb - ya) / 2, (z1 - z0) / 2, F.clone().multiply(new THREE.Matrix4().makeTranslation((x0 + x1) / 2, (ya + yb) / 2, (z0 + z1) / 2)), surf(key));
             }
             this.face = { ...face, sill };
-            if (drawn && dado && ya < DADO - 0.01) {
+            if (drawn && yb > seen && ya < seen && !(dado && ya < DADO - 0.01)) {
+              addBox(key, x0, x1, ya, seen, z0, z1, F, false);
+              this.collider((x1 - x0) / 2, (yb - ya) / 2, (z1 - z0) / 2, F.clone().multiply(new THREE.Matrix4().makeTranslation((x0 + x1) / 2, (ya + yb) / 2, (z0 + z1) / 2)), surf(key));
+            } else if (drawn && dado && ya < DADO - 0.01) {
               // (one piece of wall in two paints: the lower stands on the floor, the upper on it)
               addBox(dado, x0, x1, ya, Math.min(yb, DADO), z0, z1, F);
               if (yb > DADO) addBox(key, x0, x1, DADO, yb, z0, z1, F);
@@ -1846,7 +1851,7 @@ export class Buildings {
           // (An outside wall of ours is seen to be thick: its windows stand in the inner half of it, ten centimetres back
           // from the face, a door's frame seven. They were flush with the face, a picture of a window on a card.)
           const mine = ours && wd.side !== 'inner' && (o.kind === 'window' || o.kind === 'door'), key: MatKey = mine ? FR : 'trim';
-          const fz0 = -T / 2 - 0.01, fz1 = mine ? (o.kind === 'door' ? 0.03 : -0.002) : T / 2 + 0.01, mz = mine ? -0.045 : 0;
+          const fz0 = -T / 2 - 0.01, fz1 = mine ? (o.kind === 'door' ? 0.03 : -0.008) : T / 2 + 0.01, mz = mine ? -0.045 : 0;
           addBox(key, o.a, o.a + fw, o.bottom, o.top, fz0, fz1, F, false);
           addBox(key, o.b - fw, o.b, o.bottom, o.top, fz0, fz1, F, false);
           // (between the two posts: lapped over them, its grain and theirs flickered through each other at each corner)
@@ -1854,7 +1859,7 @@ export class Buildings {
           addBox(key, o.a + fw, o.b - fw, o.top - fw - (mine && o.kind === 'door' ? 0.035 : 0), o.top, fz0, fz1, F, false);
           if (o.kind === 'window') {
             // (a board under it indoors; outdoors its sill, src/world/house/walls.ts)
-            addBox(key, o.a - 0.04, o.b + 0.04, o.bottom - 0.04, o.bottom + 0.02, fz0 - 0.04, mine ? -0.002 : fz1 + 0.06, F, false);
+            addBox(key, o.a - 0.04, o.b + 0.04, o.bottom - 0.04, o.bottom + 0.02, fz0 - 0.04, mine ? -0.014 : fz1 + 0.06, F, false);
             addBox(key, (o.a + o.b) / 2 - 0.025, (o.a + o.b) / 2 + 0.025, o.bottom, o.top, mz - 0.03, mz + 0.03, F, false);
             addBox(key, o.a, o.b, (o.bottom + o.top) / 2 + 0.15, (o.bottom + o.top) / 2 + 0.2, mz - 0.03, mz + 0.03, F, false);
             // (boarded up: its glass went long ago)
@@ -1862,11 +1867,12 @@ export class Buildings {
             if (glazed && !(mine && roll() < 0.45)) this.push('glass', boxGeo(o.a + fw, o.b - fw, o.bottom, o.top - fw, mz - 0.006, mz + 0.006, 1, F));
             else if (mine && !o.boards) glazing(F.clone().premultiply(BI).multiply(new THREE.Matrix4().makeTranslation((o.a + o.b) / 2, o.bottom, mz)), o.b - o.a, o.top - o.bottom, (p) => worn.push(p), roll, !glazed);
             if (wd.side !== 'inner' && !hidden((o.a + o.b) / 2)) {
-              const tr = bp.dress?.trim;
+              // (a house of boards has a casing of its own round each, src/world/house/walls.ts)
+              const tr = ours && /^(planks|boards_)/.test(bp.ext) ? undefined : bp.dress?.trim;
               if (tr) {
-                // a lintel over it and a sill under it, of the wall's own stuff painted: each a hair off the wall
-                addBox(tr, o.a - 0.12, o.b + 0.12, o.top - 0.003, o.top + 0.17, T / 2 + 0.002, T / 2 + 0.05, F, false);
-                addBox(tr, o.a - 0.1, o.b + 0.1, o.bottom - 0.125, o.bottom - 0.044, T / 2 + 0.002, T / 2 + 0.095, F, false);
+                // a lintel over it and a sill under it, of the wall's own stuff painted: the back of each a little way into the wall
+                addBox(tr, o.a - 0.12, o.b + 0.12, o.top - 0.003, o.top + 0.17, T / 2 - 0.01, T / 2 + 0.05, F, false);
+                addBox(tr, o.a - 0.1, o.b + 0.1, o.bottom - 0.125, o.bottom - 0.044, T / 2 - 0.01, T / 2 + 0.095, F, false);
               }
               if (o.boards) {
                 // planks nailed across it from outside, none of them quite level, a gap between each and the next
@@ -1965,7 +1971,7 @@ export class Buildings {
       ups.forEach((l, k) => {
         slab(l.floor, storeyY[k + 1] - SLAB, storeyY[k + 1], wells.filter((wl) => climbs(wl) > k));
         // (its outside walls go on up past the edge of the floor or the roof over it)
-        raise(l.walls, storeyY[k + 1], l.h + SLAB, l.h);
+        raise(l.walls, storeyY[k + 1], l.h + SLAB, l.h, k === ups.length - 1 && bp.roofType === 'gable' ? l.h : undefined);
       });
       slab(deck ? 'bitumen' : bp.roof, roofY - SLAB, roofY, wells.filter((wl) => climbs(wl) > ups.length));
 
@@ -2012,8 +2018,8 @@ export class Buildings {
       }
 
       // What its face has on it (see Dress): a band round it at every floor and under the wall round its roof, and
-      // piers up it. Each a hair off the wall, and each standing out a different distance from every other, so that
-      // where two cross neither's face lies in the other's.
+      // piers up it. The back of each lies a little way into the wall, and each stands out a different distance from
+      // every other, so that where two cross neither's face lies in the other's.
       const dr = bp.dress;
       if (dr) {
         const topY = roofY + (deck?.parapet ?? 0);
@@ -2022,10 +2028,10 @@ export class Buildings {
         const storeys = [bp.walls, ...ups.map((l) => l.walls)];
         const round = (key: MatKey, y0: number, y1: number, out: number, storey: number | null) => {
           const cut = (side: Side): [number, number][] => (storey === null ? (deck?.open ?? []).filter((o) => o.side === side).map((o): [number, number] => [o.a, o.b]) : storeys[storey].find((q) => q.side === side)?.covered ?? []);
-          if (!joined.has('front')) for (const [a, b] of spans(-hw - out, hw + out, cut('front'))) addBox(key, a, b, y0, y1, hd + 0.002, hd + out, B, false);
-          if (!joined.has('back')) for (const [a, b] of spans(-hw - out, hw + out, cut('back'))) addBox(key, a, b, y0, y1, -hd - out, -hd - 0.002, B, false);
-          if (!joined.has('left')) for (const [a, b] of spans(-hd - 0.002, hd + 0.002, cut('left'))) addBox(key, -hw - out, -hw - 0.002, y0, y1, a, b, B, false);
-          if (!joined.has('right')) for (const [a, b] of spans(-hd - 0.002, hd + 0.002, cut('right'))) addBox(key, hw + 0.002, hw + out, y0, y1, a, b, B, false);
+          if (!joined.has('front')) for (const [a, b] of spans(-hw - out, hw + out, cut('front'))) addBox(key, a, b, y0, y1, hd - 0.014, hd + out, B, false);
+          if (!joined.has('back')) for (const [a, b] of spans(-hw - out, hw + out, cut('back'))) addBox(key, a, b, y0, y1, -hd - out, -hd + 0.014, B, false);
+          if (!joined.has('left')) for (const [a, b] of spans(-hd - 0.002, hd + 0.002, cut('left'))) addBox(key, -hw - out, -hw + 0.014, y0, y1, a, b, B, false);
+          if (!joined.has('right')) for (const [a, b] of spans(-hd - 0.002, hd + 0.002, cut('right'))) addBox(key, hw - 0.014, hw + out, y0, y1, a, b, B, false);
         };
         if (dr.bands) {
           for (let k = 1; k < storeyY.length; k++) round(dr.bands, storeyY[k] - SLAB - 0.04, storeyY[k] + 0.05, 0.062, k - 1);
@@ -2034,10 +2040,10 @@ export class Buildings {
         }
         if (dr.piers) {
           const y0 = (dr.plinth?.h ?? 0.26) - 0.012, y1 = topY - 0.03, half = dr.piers.w / 2, out = 0.075, key = dr.piers.key;
-          for (const x of dr.piers.front ?? []) addBox(key, x - half, x + half, y0, y1, hd + 0.002, hd + out, B, false);
-          for (const x of dr.piers.back ?? []) addBox(key, x - half, x + half, y0, y1, -hd - out, -hd - 0.002, B, false);
-          for (const z of dr.piers.left ?? []) addBox(key, -hw - out, -hw - 0.002, y0, y1, z - half, z + half, B, false);
-          for (const z of dr.piers.right ?? []) addBox(key, hw + 0.002, hw + out, y0, y1, z - half, z + half, B, false);
+          for (const x of dr.piers.front ?? []) addBox(key, x - half, x + half, y0, y1, hd + 0.003, hd + out, B, false);
+          for (const x of dr.piers.back ?? []) addBox(key, x - half, x + half, y0, y1, -hd - out, -hd - 0.003, B, false);
+          for (const z of dr.piers.left ?? []) addBox(key, -hw - out, -hw - 0.003, y0, y1, z - half, z + half, B, false);
+          for (const z of dr.piers.right ?? []) addBox(key, hw + 0.003, hw + out, y0, y1, z - half, z + half, B, false);
         }
       }
 
@@ -2134,20 +2140,20 @@ export class Buildings {
       const dr = bp.dress, y0 = (dr.plinth?.h ?? 0.26) - 0.012, out = 0.075;
       if (dr.piers) {
         const half = dr.piers.w / 2, key = dr.piers.key;
-        for (const x of dr.piers.front ?? []) addBox(key, x - half, x + half, y0, H - 0.03, hd + 0.002, hd + out, B, false);
-        for (const x of dr.piers.back ?? []) addBox(key, x - half, x + half, y0, H - 0.03, -hd - out, -hd - 0.002, B, false);
-        for (const z of dr.piers.left ?? []) addBox(key, -hw - out, -hw - 0.002, y0, H - 0.03, z - half, z + half, B, false);
-        for (const z of dr.piers.right ?? []) addBox(key, hw + 0.002, hw + out, y0, H - 0.03, z - half, z + half, B, false);
+        for (const x of dr.piers.front ?? []) addBox(key, x - half, x + half, y0, H - 0.03, hd + 0.003, hd + out, B, false);
+        for (const x of dr.piers.back ?? []) addBox(key, x - half, x + half, y0, H - 0.03, -hd - out, -hd - 0.003, B, false);
+        for (const z of dr.piers.left ?? []) addBox(key, -hw - out, -hw - 0.003, y0, H - 0.03, z - half, z + half, B, false);
+        for (const z of dr.piers.right ?? []) addBox(key, hw + 0.003, hw + out, y0, H - 0.03, z - half, z + half, B, false);
       }
       if (dr.bands) {
         // (proud of the piers, so that no face of the one lies in a face of the other)
         const at = [H - 0.42, ...(bp.upper ? [h + SLAB / 2 - 0.16] : [])], o2 = out + 0.03;
         for (const ya of at) {
-          const yb = ya + (ya === at[0] ? 0.42 : 0.32);
-          if (!joined.has('front')) addBox(dr.bands, -hw - o2, hw + o2, ya, yb, hd + 0.002, hd + o2, B, false);
-          if (!joined.has('back')) addBox(dr.bands, -hw - o2, hw + o2, ya, yb, -hd - o2, -hd - 0.002, B, false);
-          if (!joined.has('left')) addBox(dr.bands, -hw - o2, -hw - 0.002, ya, yb, -hd - 0.002, hd + 0.002, B, false);
-          if (!joined.has('right')) addBox(dr.bands, hw + 0.002, hw + o2, ya, yb, -hd - 0.002, hd + 0.002, B, false);
+          const yb = ya + (ya === at[0] ? 0.412 : 0.32);
+          if (!joined.has('front')) addBox(dr.bands, -hw - o2, hw + o2, ya, yb, hd - 0.014, hd + o2, B, false);
+          if (!joined.has('back')) addBox(dr.bands, -hw - o2, hw + o2, ya, yb, -hd - o2, -hd + 0.014, B, false);
+          if (!joined.has('left')) addBox(dr.bands, -hw - o2, -hw + 0.014, ya, yb, -hd - 0.002, hd + 0.002, B, false);
+          if (!joined.has('right')) addBox(dr.bands, hw - 0.014, hw + o2, ya, yb, -hd - 0.002, hd + 0.002, B, false);
         }
       }
     }
@@ -2186,7 +2192,8 @@ export class Buildings {
         this.collider((st.x1 - st.x0) / 2 - 0.02, top / 2, Math.abs(zb - za) / 2, B.clone().multiply(new THREE.Matrix4().makeTranslation(xc, top / 2, (za + zb) / 2)), 'wood');
       }
       // (boarded up both sides: the room's, and the wall's, where a gap to the wall showed the hollow as well)
-      for (const side of [st.x0, st.x1]) this.push('planks', wedgeGeo(L, y1 - rise, 0.04, this.tile('planks'), B.clone().multiply(new THREE.Matrix4().makeTranslation(side, 0, st.foot)).multiply(new THREE.Matrix4().makeRotationY(dz < 0 ? Math.PI : 0))));
+      // (their boards 2 cm thick each way of the flight's side, and a hair more: in the plane of the skirting beside them they flickered)
+      for (const side of [st.x0, st.x1]) this.push('planks', wedgeGeo(L, y1 - rise, 0.056, this.tile('planks'), B.clone().multiply(new THREE.Matrix4().makeTranslation(side, 0, st.foot)).multiply(new THREE.Matrix4().makeRotationY(dz < 0 ? Math.PI : 0))));
       // and its tall end, under the head of the flight, is boarded too: from behind, the
       // backs of the steps were seen, and the hollow under them
       this.push('planks', boxGeo(st.x0, st.x1, 0, h, Math.min(st.top, st.top + dz * 0.04), Math.max(st.top, st.top + dz * 0.04), this.tile('planks'), B));
