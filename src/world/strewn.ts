@@ -252,6 +252,8 @@ export class Strewn {
         const to = upTo * reach, photo = lod === 9, look = photo ? 'card' : l.look, step = l.side * tiles;
         const own = { ...uniforms, uPick: { value: new THREE.Vector4(...l.pick) }, uSquare: { value: new THREE.Vector4(l.side, LAYERS.indexOf(l) * 7.3, l.tilt, l.sink) }, uBand: { value: new THREE.Vector4(from, to, all, l.look === 'plant' && !photo ? 0.09 : 0) }, uHigh: { value: l.high ?? 0 } };
         const mat = this.material(look, pics[look], own, photo), shade = l.shade && from < l.shade ? this.shade(look, pics[look][1], own) : null;
+        // (a wood's fallen sticks are weathered, not bleached: the plants' lift, meant for dull green leaves, had them glow like bone)
+        if (l.name === 'litter') mat.color.setRGB(0.32, 0.34, 0.42);
         const most = Math.ceil((2 * to) / step + 2) ** 2;
         for (let k = 0; k + 1 < SHARES.length; k++) {
           const geo = this.shape(l, items.filter((it) => it.there >= SHARES[k] && it.there < SHARES[k + 1]), lod, from / reach, tiles);
