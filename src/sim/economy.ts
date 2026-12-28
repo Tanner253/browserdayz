@@ -233,6 +233,8 @@ export class Economy {
     private events: EconomyEvents,
     /** can this item type physically lie at this loot point? */
     private fits: (id: string, p: LootPoint) => boolean = fitsPoint,
+    /** what each step keeps worked out when it is first asked for and not now: a second of the page's start, for what only a game played alone asks */
+    later = false,
   ) {
     this.tier = points.map((p) => p.tier ?? (p.usage.includes('Bunker') ? 5 : p.usage.includes('Gas') ? 4 : p.usage.includes('East') ? 3 : 1));
     this.apart = points.map((p) => apartOf(p));
@@ -257,6 +259,14 @@ export class Economy {
       return b;
     });
     this.bldMax = this.bldMax.map((n, b) => (n <= 2 ? n : Math.ceil(n * LOOTMAX[step[b]])));
+    this.places = [...new Set(this.apart.filter((a): a is string => a !== null))];
+    if (!later) this.reckon();
+  }
+
+  /** how many of each sort every step and every place apart keeps, once: before the first asking (`kept`, `written`, `wanted`) or at the start */
+  private reckoned = false;
+  private reckon() {
+    this.reckoned = true;
     // (a sort kept by a rate: its count on each step from the spots there it can lie at, see TypeRule.per)
     for (const [id, rule] of Object.entries(TYPES)) {
       if (!rule.per) continue;
@@ -272,7 +282,6 @@ export class Economy {
     this.spots = STEPS.map((t) => this.points.filter((p, i) => this.tier[i] === t && this.apart[i] === null && !p.arms && !p.keeps).length);
     // (every step's cut worked out from the counts as written, and only then made)
     for (const [t, cut] of STEPS.map((t) => [t, this.fit(t)] as const)) for (const [id, k] of cut) this.cuts.set(`${id}@${t}`, k);
-    this.places = [...new Set(this.apart.filter((a): a is string => a !== null))];
     for (const place of this.places) for (const t of STEPS) this.share(place, t);
   }
 
@@ -329,10 +338,12 @@ export class Economy {
   private cuts = new Map<string, number>();
   /** how many of a sort are kept on a step: its `at`, or what its rate comes to on this map (see TypeRule.per), cut to the step's places (see `fit`) */
   kept(id: string, t: Tier): number {
+    if (!this.reckoned) this.reckon();
     return this.cuts.get(`${id}@${t}`) ?? this.written(id, t);
   }
   /** and as its rule has it, before any cut: what a place apart's share is reckoned from, being stocked on top of the map, and a crate's (DayZ's nominal) */
   written(id: string, t: Tier): number {
+    if (!this.reckoned) this.reckon();
     if (TYPES[id].away?.includes(t)) return 0;
     return this.counts.get(id)?.[t - 1] ?? TYPES[id].at[t - 1];
   }
@@ -381,6 +392,7 @@ export class Economy {
 
   /** how many of a sort a place apart is stocked to on a step */
   wanted(place: string, id: string, t: Tier): number {
+    if (!this.reckoned) this.reckon();
     return this.wants.get(`${place}|${id}@${t}`) ?? 0;
   }
 
