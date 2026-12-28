@@ -62,6 +62,10 @@ export const HELI = {
   tailRate: 5.3,
   /** metres over the ground under which it is held level and pushed straight up (see `low` in src/game/heli.ts) */
   low: 1.5,
+  /** metres of water up its skids at which its engine drinks it (its intake is over the cabin), and at which its blades are in it too; and how fast it goes down in it, m/s */
+  dunk: 1.7,
+  rotorUp: 2.5,
+  founder: 0.8,
   /** what it takes to wreck it: a quarter less than a car (the owner, 2026-10-14: "heli hp is a little too much can we reduce max heli hp by 25%") */
   hp: Math.round(JEEP.hp * 0.75),
   /** m/s lost in one step that counts as a crash (a hard landing at four is not one) */

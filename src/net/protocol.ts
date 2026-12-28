@@ -545,7 +545,7 @@ export type S2C =
   /** fireplace number i is alight, with so many seconds of burning left */
   | { t: 'fire'; i: number; left: number }
   /** a player's line: out, its float at `p`; its float pulled under; and in, with the fish that came on it if one did (to the one who threw it, `why` none did) */
-  | { t: 'line'; by: number; k: 'out' | 'bite' | 'in'; p?: [number, number, number]; fish?: string; why?: string }
+  | { t: 'line'; by: number; k: 'out' | 'try' | 'bite' | 'in'; p?: [number, number, number]; fish?: string; why?: string }
   /** tree `i` has been felled by `by`, and falls toward `a` (radians, as a yaw); trees standing again */
   | { t: 'fell'; i: number; a: number; by: number }
   | { t: 'grow'; i: number[] }
