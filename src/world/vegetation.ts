@@ -412,10 +412,11 @@ export class Vegetation {
           // (the other container of the two: the same shell, in the blue of the other half of its picture)
           if (kind === CONTAINER.blue) for (const p of p0) paintBlue(p.geometry);
           // (how far under its own ground line the model goes: what it was made to have in the earth)
-          const own = Math.max(0, -boundsOf(p0).min.y);
-          const middle = boundsOf(p0).getCenter(new THREE.Vector3());
+          const asMade = boundsOf(p0), own = Math.max(0, -asMade.min.y), middle = asMade.getCenter(new THREE.Vector3());
+          if (this.begun) await breathe();
           const box = groundParts(p0);
           if (POST[id]) p0.forEach((p) => p.geometry.translate(middle.x, 0, middle.z));
+          if (this.begun) await breathe();
           const p1 = s1 ? pick(s1, true) : null;
           if (p1) {
             // align LOD1 to the same origin as LOD0
@@ -435,6 +436,7 @@ export class Vegetation {
           // them, let down until all of their foot is in it and sunk by what is their kind's own. ("the tree stumps
           // all around the castle look terrible and dont blend in with the ground at all. Same with some of the
           // boulders around.") What stops a body at each, below, is turned and let down with it.
+          if (this.begun) await breathe();
           const how = seatKind(id), foot = how ? footOf(pointsOf(p0), own) : null;
           if (how && foot) for (const it of instances) it.lean = seat(ground, it, foot, SEAT[how]);
           const set = new LodSet(id === BED ? instances.filter((it) => !beds.bare.has(it)) : instances, { cullRadius: Math.max(size.x, size.y, size.z), shadowRadius: 20 }, kind);

@@ -29,17 +29,19 @@ let armed = false;
 const waiting: (() => void)[] = [];
 
 /**
- * Somebody has pressed Deploy and waits to be let in: a frame gives the work this many milliseconds until they are.
- * (Not all of the page's time, as under the loading screen: the menu is still in front of them, and it stood still for a
- * tenth of a second and more, forty times over, 2026-12-28.)
+ * Somebody has pressed Deploy and waits to be let in: until they are, the work gets all of a frame this long that the rest
+ * of the frame leaves, and never less or more of it than this. (Not all of the page's time, as under the loading screen: the
+ * menu is still in front of them, and it stood still for a tenth of a second and more, forty times over, 2026-12-28.) What the
+ * rest of a frame takes is known from the one before the last: every second frame draws the menu (src/game/game/drops.ts).
  */
-const HASTE_MS = 32, LAST_MS = 6;
-let hasty = false;
+const HASTE_FRAME = 60, HASTE_LEAST = 14, HASTE_MOST = 48, LAST_MS = 6;
+let hasty = false, spent = 0;
+const rests = [30, 30];
 /** what they do not wait for (`breathe(true)`: the fort, the corner map): a little of a frame nothing else is asked of, and as the rest is once they are in */
 const last: (() => void)[] = [];
 export function haste(on: boolean) {
   hasty = on;
-  share = on ? HASTE_MS : SHARE_MS;
+  share = on ? HASTE_LEAST : SHARE_MS;
   if (!on) waiting.push(...last.splice(0));
 }
 
@@ -51,8 +53,9 @@ function pass() {
     const ms = performance.now() - resumedAt;
     if (ms > 8) LONG_PIECES.push({ ms: Math.round(ms), from: resumedFrom });
   }
+  spent = performance.now() - began;
   if (!waiting.length && !last.length) return;
-  if (performance.now() - began >= (hasty && !waiting.length ? LAST_MS : share)) return arm();
+  if (spent >= (hasty && !waiting.length ? LAST_MS : share)) return arm();
   (waiting.shift() ?? last.shift()!)();
   queueMicrotask(pass);
 }
@@ -70,8 +73,11 @@ function arm() {
     // (How long frames are, from the last time this was let go on: only while it is being let go on frame after
     // frame. One long frame is not taken for the pace of the computer: given a bigger share after it, this made a
     // second long frame out of the first.)
-    if (hasty) share = HASTE_MS;
-    else if (began && now - began < 400) {
+    if (hasty) {
+      rests.push(Math.max(0, now - began - spent));
+      rests.shift();
+      share = Math.min(HASTE_MOST, Math.max(HASTE_LEAST, HASTE_FRAME - rests[0]));
+    } else if (began && now - began < 400) {
       frame = steady(frame, now - began);
       share = Math.min(SHARE_MOST, Math.max(SHARE_MS, frame * SHARE_OF_FRAME));
     }
@@ -79,7 +85,8 @@ function arm() {
     pass();
   };
   // (a page with no frames coming, or coming slower than this, goes on without them)
-  const late = setTimeout(on, 34);
+  // (in haste a good while slower: it came between two frames, and each frame then had two shares of work in it)
+  const late = setTimeout(on, hasty ? 250 : 34);
   requestAnimationFrame(on);
 }
 

@@ -761,7 +761,7 @@ export class HUD {
 
   /** the whole round of it, once, with a half turn's width to spare: each turn of the head is then one picture moved */
   compassStrip(k: number, ink: string, font: string) {
-    const c = document.createElement('canvas'), g = c.getContext('2d')!;
+    const c = document.createElement('canvas'), g = pen(c);
     const names: Record<number, string> = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
     c.width = Math.ceil((360 + 110) * 4 * k);
     c.height = Math.round(30 * k);
