@@ -2299,6 +2299,8 @@ export class Buildings {
       }
     } else if (!bp.levels) {
       addBox(bp.roof, -hw - 0.25, hw + 0.25, H, H + 0.22, -hd - 0.25, hd + 0.25, B);
+      // (the rooms under it had the roof's own mouldy concrete over them: whitewashed, and no lower to a head by more than a finger's nail)
+      if (ours && overhead === 'ceiling') addBox(overhead, -hw + T, hw - T, H - 0.008, H + 0.01, -hd + T, hd - T, B, false);
     }
 
     // furniture: indoors, so it only has to be drawn from close by (through a window or the door).
