@@ -16,9 +16,9 @@ type Hole = [number, number, number, number, 'd'?];
 /** the walls outside: which side, how far out, from and to, its holes as wide as their casings */
 const IRON: [Side, number, number, number, Hole[]][] = [
   ['left', -2.8, -7.56, -4.35, [[-6.9, -4.96, 1.43, 2.83]]], ['right', 4.675, -7.56, -4.35, []],
-  ['back', -7.56, -2.8, 4.675, [[-1.79, -0.61, 1.62, 2.57], [1.94, 3.12, 1.62, 2.57]]], ['front', -4.35, -2.8, 4.675, [[2.45, 3.86, 0.6, 2.75], [-1.79, -0.61, 1.62, 2.57]]],
+  ['back', -7.56, -2.8, 4.675, [[-1.79, -0.61, 1.62, 2.57], [1.94, 3.12, 1.62, 2.57]]], ['front', -4.35, -2.8, 4.675, [[2.45, 3.86, 0, 2.75], [-1.79, -0.61, 1.62, 2.57]]],
   ['left', -2.8, 1.85, 5.05, []], ['right', 4.68, 1.85, 5.05, [[2.46, 4.4, 1.43, 2.83]]],
-  ['back', 1.85, -2.8, 4.68, [[-1.97, -0.57, 0.6, 2.75], [2.48, 3.68, 1.62, 2.57]]], ['front', 5.05, -2.8, 4.68, [[0.85, 4.27, 0.6, 3.07], [-1.25, -0.05, 1.62, 2.57]]],
+  ['back', 1.85, -2.8, 4.68, [[-1.97, -0.57, 0, 2.75], [2.48, 3.68, 1.62, 2.57]]], ['front', 5.05, -2.8, 4.68, [[0.85, 4.27, 0, 3.07], [-1.25, -0.05, 1.62, 2.57]]],
 ];
 const BOARDS: [Side, number, number, number, Hole[]][] = [
   ['right', 4.775, -7.62, 5.12, [[-6.64, -5.26, 4.37, 5.38], [-3.93, -2.58, 4.34, 5.39], [2.69, 4.16, 3.35, 5.52, 'd']]],
@@ -67,7 +67,7 @@ function sheets(f: Face, name: string, v: number, tile: (k: MatKey) => number): 
     let x = -f.L / 2 - 0.01 - d() * 0.4, k = 0;
     while (x < f.L / 2) {
       const w = 0.84 + d() * 0.1;
-      all.push({ key: pick(), a: Math.max(x, -f.L / 2 - 0.01), b: Math.min(x + w + 0.05, f.L / 2 + 0.01), lo: row ? y0 - d() * 0.09 : y0 - d() * 0.07, hi: y1, out: 0.004 + (k++ % 2) * 0.007 + row * 0.011, lean: d() < 0.1 ? 0.035 : d() * 0.008 });
+      all.push({ key: pick(), a: Math.max(x, -f.L / 2 - 0.01), b: Math.min(x + w + 0.05, f.L / 2 + 0.01), lo: row ? y0 - d() * 0.09 : y0 - d() * 0.07, hi: y1, out: 0.004 + (k++ % 2) * 0.017 + row * 0.018, lean: d() < 0.1 ? 0.035 : d() * 0.008 });
       x += w;
     }
   }
@@ -84,7 +84,7 @@ function sheets(f: Face, name: string, v: number, tile: (k: MatKey) => number): 
           const l = Math.hypot(sl, 1);
           return { p: [u, y, out(y) + o], n: [-sl / l, 0, 1 / l] };
         }, 0.016, holes);
-        s.quad([q.a, q.lo, 0], [q.b, q.lo, 0], [q.b, q.lo, out(q.lo) + 0.008], [q.a, q.lo, out(q.lo) + 0.008], [q.a / t, 0], [q.b / t, 0], [q.b / t, 0.01], [q.a / t, 0.01]);
+        if (!holes.some((h) => h[2] < q.lo && h[3] > q.lo && h[0] < q.b && h[1] > q.a)) s.quad([q.a, q.lo, 0], [q.b, q.lo, 0], [q.b, q.lo, out(q.lo) + 0.008], [q.a, q.lo, out(q.lo) + 0.008], [q.a / t, 0], [q.b / t, 0], [q.b / t, 0.01], [q.a / t, 0.01]);
       }
       return s.made();
     },
@@ -131,7 +131,7 @@ export function shantyParts(seed: number, tile: (key: MatKey) => number): HouseP
   put('trim', 'corners', 300, (s) => {
     for (const [x, z] of [[-2.8, -7.56], [4.675, -7.56], [-2.8, -4.35], [4.675, -4.35], [-2.8, 1.85], [4.68, 1.85], [-2.8, 5.05], [4.68, 5.05]]) {
       const sx = Math.sign(x), sz = z === -7.56 || z === 1.85 ? -1 : 1;
-      s.box(x - (sx > 0 ? 0.08 : 0.045), x + (sx > 0 ? 0.045 : 0.08), 0.3, 3.18, z - (sz > 0 ? 0.08 : 0.045), z + (sz > 0 ? 0.045 : 0.08), wood, { along: 'y', not: 'yY', shift: [x * 0.31, z * 0.17] });
+      s.box(x - (sx > 0 ? 0.08 : 0.06), x + (sx > 0 ? 0.06 : 0.08), 0.3, 3.18, z - (sz > 0 ? 0.08 : 0.06), z + (sz > 0 ? 0.06 : 0.08), wood, { along: 'y', not: 'yY', shift: [x * 0.31, z * 0.17] });
     }
     for (const [x, z] of [[-2.85, -7.625], [4.775, -7.625], [-2.85, 5.125], [4.775, 5.125]]) {
       const sx = Math.sign(x), sz = Math.sign(z);
