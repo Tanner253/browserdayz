@@ -126,6 +126,10 @@ export const TEXTURES = {
   // floors
   garage_floor: { res: '2k', tex: 1024 },
   concrete_tiles_02: { res: '2k', tex: 1024 },
+  // Kamenka's old streets (2026-12-28): round cobbles, setts laid in fans for its square, and plaster fallen from the brick of its houses
+  cobblestone_floor_08: { res: '2k', tex: 1024 },
+  floor_pattern_02: { res: '2k', tex: 1024 },
+  wall_bricks_plaster: { res: '2k', tex: 1024 },
   // bark for procedural trees
   pine_bark: { res: '1k', tex: 1024 },
   bark_brown_02: { res: '1k', tex: 1024 },

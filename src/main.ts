@@ -66,6 +66,7 @@ import { LoadingScreen } from './ui/loading-screen';
 import { loadingFx } from './ui/loading-fx';
 import { gasClouds } from './sim/gas';
 import { buildWorks } from './world/works';
+import { buildKamenka } from './world/kamenka/town';
 import { buildWells } from './world/wells';
 import { wellSpots } from './sim/wells';
 
@@ -351,6 +352,7 @@ async function boot() {
   const road = part('road'), works = part('works'), wellsGroup = part('wells'), wells = wellSpots(world);
   buildRoad(world, atmo, road, (o) => r.ready(o));
   buildWorks(world, atmo, works);
+  buildKamenka(world, atmo, works, buildings);
   buildWells(wells, atmo, wellsGroup);
   zonaOnly.push(road, works);
   if (!world.castle || !wells.some((w) => nearArena(world, w.x, w.z))) zonaOnly.push(wellsGroup);

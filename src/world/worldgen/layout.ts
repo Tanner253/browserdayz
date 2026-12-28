@@ -3,6 +3,7 @@
 
 import { clamp, smoothstep } from '../../core/noise';
 import { BUNKER, type Place, bunkerAt } from '../../sim/bunker';
+import { KAM_SIZE, type KamType } from '../../sim/kamenka-sizes';
 import { PLAN, westZona } from './west-plan';
 import { BUNKER_WAS, EXPANSION, LOOP, MOUNTAIN, PASS, PLAY_RADIUS, TOWN, WORLD_SEED, eastRoad } from './places';
 import type { World } from './types';
@@ -377,7 +378,9 @@ export type BuildingType = 'house_small' | 'house_brick' | 'barn' | 'shed' | 'ca
   // (the fishing village's: src/world/ozerki-plans.ts)
   | 'boathouse' | 'smokehouse'
   // (the flooded hamlet's: a log house the water stands in, the barn sunk waist-deep: src/world/mokroye-plans.ts)
-  | 'izba_wet' | 'barn_sunk';
+  | 'izba_wet' | 'barn_sunk'
+  // (Kamenka's own, each of them once: src/world/kamenka/)
+  | KamType;
 
 /** footprint (x = width, z = depth) in metres, used for terrain pads + spacing */
 export const BUILDING_FOOTPRINT: Record<BuildingType, [number, number]> = {
@@ -432,6 +435,7 @@ export const BUILDING_FOOTPRINT: Record<BuildingType, [number, number]> = {
   works_hall: [36, 15],
   works_office: [18, 12],
   zavod_flats: [24, 9],
+  ...(KAM_SIZE as Record<KamType, readonly [number, number]> as Record<KamType, [number, number]>),
 };
 
 export interface BuildingPlot {
