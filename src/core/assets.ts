@@ -485,7 +485,8 @@ export class Assets {
    * menu (src/main.ts says so; the tools' pages have them in full from the first). Only where pictures are unpacked ahead.
    */
   set smallFirst(on: boolean) {
-    this.first = on && UNPACK_AHEAD && !this.allSharp && !this.whole;
+    // (`?full`: in full from the first, to compare)
+    this.first = on && UNPACK_AHEAD && !this.allSharp && !this.whole && !new URLSearchParams(location.search).has('full');
   }
   get smallFirst() {
     return this.first;
