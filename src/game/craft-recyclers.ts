@@ -1,20 +1,17 @@
 // Recyclers as the game has them (progression v3; the rules and the layer are src/sim/craft/recyclers.ts, the server's
-// side server/recycle.ts): each machine's model where the layer laid it, solid; looked at from close by, F opens its
+// side server/recycle.ts): each machine where the layer laid it (drawn, solid and at work: src/game/shredder.ts); looked at from close by, F opens its
 // store in the inventory, where a bar over the grid switches it on and off and says what it is doing. While one runs it
 // is heard far off (src/core/audio.ts `machine`). Online, whether one runs is the server's word; played alone, this game
 // runs its own on their stores.
 
 import * as THREE from 'three';
-import { assets } from '../core/assets';
-import { physics } from '../core/physics';
 import { RECYCLE, recycleStep, recyclable, type Recycler, type Run } from '../sim/craft/recyclers';
 import type { C2S, S2C, StoredItem } from '../net/protocol';
 import { Stash } from './loot';
-import { FACE_TURN } from '../sim/camp';
+import { Shredder, type ShredderHost } from './shredder';
 import type { Input } from '../core/input';
 
-export interface RecyclerHost {
-  scene: THREE.Scene;
+export interface RecyclerHost extends ShredderHost {
   input: Input;
   online: () => boolean;
   send: (m: C2S) => void;
@@ -33,8 +30,7 @@ const _to = new THREE.Vector3();
 export class RecyclerView {
   readonly stores: Stash[];
   private runs: Run[];
-  private roots: (THREE.Object3D | null)[];
-  private model: THREE.Object3D | null = null;
+  readonly machines: Shredder[];
   private t = 0;
   private tick = 0;
 
@@ -42,14 +38,8 @@ export class RecyclerView {
     const [w, hh] = RECYCLE.store;
     this.stores = spots.map((r, i) => new Stash(`recy:${i}`, r.x, r.y + 1, r.z, 0, w, hh, `Recycler · ${r.at}`));
     this.runs = spots.map(() => ({ on: false, done: 0 }));
-    this.roots = spots.map(() => null);
-    void assets.model(RECYCLE.model).then((m) => (this.model = m)).catch(() => {});
-    // (solid from the first: its box, as its model measures)
-    const e = assets.manifest.models[RECYCLE.model];
-    for (const r of spots) {
-      const hx = e?.min && e.max ? (e.max[0] - e.min[0]) / 2 : RECYCLE.w / 2, hy = e?.min && e.max ? (e.max[1] - e.min[1]) / 2 : 0.9, hz = e?.min && e.max ? (e.max[2] - e.min[2]) / 2 : RECYCLE.l / 2;
-      physics.addStatic(physics.R.ColliderDesc.cuboid(hx * 0.9, hy, hz * 0.9), 'metal', { x: r.x, y: r.y + hy, z: r.z }, r.rot + FACE_TURN);
-    }
+    // (solid from the first, drawn once it is near)
+    this.machines = spots.map((r) => new Shredder(h, r));
   }
 
   /** the one looked at from close by: what the corner says, and F opens its store */
@@ -100,39 +90,28 @@ export class RecyclerView {
     };
   }
 
-  /** each frame: the machines near drawn (twice a second), the sound of the nearest running, and played alone, run */
-  update(dt: number, me: THREE.Vector3) {
-    if ((this.t -= dt) <= 0 && this.model) {
+  /** each frame: the machines near drawn (looked for twice a second) and at work, and played alone, run. `eye`: where they are seen from */
+  update(dt: number, me: THREE.Vector3, eye: THREE.Vector3) {
+    if ((this.t -= dt) <= 0) {
       this.t = 0.5;
-      this.spots.forEach((r, i) => {
-        const near = Math.hypot(r.x - me.x, r.z - me.z) < SEEN;
-        if (near && !this.roots[i]) {
-          const m = this.model!.clone();
-          m.position.set(r.x, r.y, r.z);
-          m.rotation.y = r.rot + FACE_TURN;
-          this.h.scene.add(m);
-          this.roots[i] = m;
-        } else if (!near && this.roots[i]) {
-          this.h.scene.remove(this.roots[i]!);
-          this.roots[i] = null;
-        }
-      });
+      this.spots.forEach((r, i) => this.machines[i].show(Math.hypot(r.x - me.x, r.z - me.z) < SEEN));
     }
+    this.machines.forEach((m, i) => m.root.parent && m.update(dt, this.running(i), eye));
     if (!this.h.online() && (this.tick += dt) >= 1) {
       this.tick -= 1;
       this.runOwn();
     }
   }
 
-  /** metres to the nearest one running within earshot (-1: none) */
+  /** the nearest one running within earshot, and how far off it is (null: none) */
   loudest(me: THREE.Vector3) {
-    let d = -1;
+    let best: { x: number; y: number; z: number; off: number } | null = null;
     this.spots.forEach((r, i) => {
       if (!this.running(i)) return;
-      const k = Math.hypot(r.x - me.x, r.y - me.y, r.z - me.z);
-      if (k <= RECYCLE.heard && (d < 0 || k < d)) d = k;
+      const off = Math.hypot(r.x - me.x, r.y - me.y, r.z - me.z);
+      if (off <= RECYCLE.heard && (!best || off < best.off)) best = { x: r.x, y: r.y + 0.8, z: r.z, off };
     });
-    return d;
+    return best;
   }
 
   /** played alone: every running recycler a second on, its store changed in place */

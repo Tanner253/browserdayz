@@ -35,9 +35,13 @@ import { actsMethods } from './avatar/acts';
 import { sickMethods } from './avatar/sick';
 import { updateMethods } from './avatar/update';
 import { gesturesMethods } from './avatar/gestures';
+import { loadingMethods, type Works } from './avatar/loading';
+import { stowMethods } from './avatar/stow';
+import { dyingMethods, type Lost } from './avatar/dying';
 import type { Gait } from './avatar/gait';
 import type { Feet, Floors, Leg } from './avatar/feet';
 import type { Deeds, Deed, Stay } from './avatar/deeds';
+import type { Weight } from './avatar/weight';
 
 export { DEATHS, DEATH_REST, PRONE, SIT, CAR_SIT, POSE } from './avatar/pose';
 export type { Gesture, Move, Hold, SeatPose } from './avatar/pose';
@@ -487,7 +491,7 @@ export class Avatar {
   seenMask = 1;
   /** weapon in the hands: pivot (at the shoulders, pitches with the aim) > the model */
   heldPivot = new THREE.Group();
-  held: { obj: THREE.Object3D; grips: Grips; long: boolean; base: THREE.Quaternion; butt: THREE.Vector3 | null; sight: [number, number] } | null = null;
+  held: { obj: THREE.Object3D; grips: Grips; long: boolean; kind: 'rifle' | 'pistol' | 'auto'; base: THREE.Quaternion; butt: THREE.Vector3 | null; sight: [number, number]; works: Works } | null = null;
   /** what is worn on the head that a stock brought to the cheek goes round (see `faceGear`), and the gear it was found for */
   face: { under: number | null; cheek: number } = { under: null, cheek: 0 };
   faceOf: THREE.Object3D[] | null = null;
@@ -504,6 +508,14 @@ export class Avatar {
   sickK = 0;
   /** what is to be in the hands once what is in them now has been lowered */
   nextHeld: { obj: THREE.Object3D | null; grips: Grips | null; kind: 'rifle' | 'pistol' | 'auto' | 'melee' } | null = null;
+  /** how far the right hand is at where the next thing is kept, and where that is: the hip 0, the back 1 (stow.ts) */
+  grabT = 0;
+  grabTo = 0;
+  /** what was in the hands as they died, on its way to the ground (dying.ts) */
+  lost: Lost | null = null;
+  /** how far a falling body is moved to have the lowest of it on the ground, and what of it that can be */
+  fallLow: number | null = null;
+  rounds: [THREE.Object3D, number][] | null = null;
   /** a one-handed weapon in the right fist */
   inHand: { obj: THREE.Object3D; curl: Curl; shoulder: boolean; /** where the other hand is on it, for a blow in both */ two: HandGrip | null; raise: boolean; ready?: boolean; head?: THREE.Vector3; /** a karambit's ring, spun round when it is looked over */ spin?: THREE.Object3D | null } | null = null;
   /** what is being used, in the right fist while the hands are at it (a tin, a bottle, a dressing: see useThing) */
@@ -538,6 +550,8 @@ export class Avatar {
   legs: Leg[] = [];
   /** its feet held to the ground, and how far off it its movements have them (src/game/avatar/feet.ts) */
   feet?: Feet;
+  /** what a start, a stop, a turn and a landing do to it (weight.ts) */
+  weight?: Weight;
   floors?: Floors;
   /** the rest of a survivor's motion capture (src/game/avatar/deeds.ts); a performance done once (seconds into it), and one kept up */
   deeds?: Deeds;
@@ -668,6 +682,7 @@ export interface Avatar {
   load: Methods<typeof makeMethods>['load'];
   make: Methods<typeof makeMethods>['make'];
   veil: Methods<typeof makeMethods>['veil'];
+  weigh: Methods<typeof updateMethods>['weigh'];
   stand: Methods<typeof updateMethods>['stand'];
   toward: Methods<typeof updateMethods>['toward'];
   setLook: Methods<typeof makeMethods>['setLook'];
@@ -719,9 +734,19 @@ export interface Avatar {
   clipLength: Methods<typeof actsMethods>['clipLength'];
   update: Methods<typeof updateMethods>['update'];
   gestures: Methods<typeof gesturesMethods>['gestures'];
+  loading: Methods<typeof loadingMethods>['loading'];
+  feeding: Methods<typeof loadingMethods>['feeding'];
+  carry: Methods<typeof loadingMethods>['carry'];
+  keptAt: Methods<typeof stowMethods>['keptAt'];
+  change: Methods<typeof stowMethods>['change'];
+  grab: Methods<typeof stowMethods>['grab'];
+  lies: Methods<typeof dyingMethods>['lies'];
+  hadIt: Methods<typeof dyingMethods>['hadIt'];
+  letGo: Methods<typeof dyingMethods>['letGo'];
+  gotUp: Methods<typeof dyingMethods>['gotUp'];
   setGhost: Methods<typeof makeMethods>['setGhost'];
   dispose: Methods<typeof makeMethods>['dispose'];
 }
-for (const part of [makeMethods, dressMethods, handsMethods, woundsMethods, actsMethods, sickMethods, updateMethods, gesturesMethods]) {
+for (const part of [makeMethods, dressMethods, handsMethods, woundsMethods, actsMethods, sickMethods, updateMethods, gesturesMethods, loadingMethods, stowMethods, dyingMethods]) {
   for (const [name, d] of Object.entries(Object.getOwnPropertyDescriptors(part))) Object.defineProperty(Avatar.prototype, name, { ...d, enumerable: false });
 }

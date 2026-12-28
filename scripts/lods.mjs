@@ -17,12 +17,12 @@ import { dedup, flatten, join, prune, weld, simplify, textureCompress, meshopt }
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 
-/** what gets one: what lies about to be picked up, what is driven, and the beds (six to a hut, twenty to a ward). (Not other furniture, buildings or trees: those have their own.) */
-const WANTS = (entry) => (entry.tags ?? []).some((t) => t === 'loot' || t === 'weapon' || t === 'vehicle' || t === 'bed') && !(entry.tags ?? []).includes('viewmodel');
+/** what gets one: what lies about to be picked up, what is driven, what stands in a trader's yard, and the beds (six to a hut, twenty to a ward). (Not other furniture, buildings or trees: those have their own.) */
+const WANTS = (entry) => (entry.tags ?? []).some((t) => t === 'loot' || t === 'weapon' || t === 'vehicle' || t === 'yard' || t === 'bed') && !(entry.tags ?? []).includes('viewmodel');
 /** lighter than this it is light enough as it is */
 const HEAVY = 2500;
-/** how many triangles to aim at, and how big its pictures: a thing in the hand's reach, and a car */
-const AIM = { loot: { tris: 1600, tex: 256 }, vehicle: { tris: 14000, tex: 512 }, bed: { tris: 900, tex: 256 } };
+/** how many triangles to aim at, and how big its pictures: a thing in the hand's reach, a car, a yard's walls and machines */
+const AIM = { loot: { tris: 1600, tex: 256 }, vehicle: { tris: 14000, tex: 512 }, yard: { tris: 5000, tex: 512 }, bed: { tris: 900, tex: 256 } };
 /** how far from its own shape it may go, as a share of its size: tried in turn until it is light enough */
 const ERRORS = [0.004, 0.01, 0.02, 0.04, 0.07];
 /**
@@ -30,6 +30,8 @@ const ERRORS = [0.004, 0.01, 0.02, 0.04, 0.07];
  * and little more came off it (the VSSK: 7,500 triangles, against 5,500 with a grip like a bent card)
  */
 const GUN_ERROR = 0.01;
+/** models that are several things, each an item's own by its piece's name: kept in pieces too (joined into one, the beans, the tomatoes and the sardines had no far copy at all and were not there to be seen till a man stood over them, and the milk was all four: 2026-12-27) */
+const PARTED = new Set(['long_life_food', 'vintage_suitcase']);
 const V = 2;
 
 const countTris = (doc) => {
@@ -53,8 +55,8 @@ export async function farModels(models, { OUT, force = false, only = null, log =
       kept++;
       continue;
     }
-    const aim = (entry.tags ?? []).includes('vehicle') ? AIM.vehicle : (entry.tags ?? []).includes('bed') ? AIM.bed : AIM.loot;
-    const named = (entry.tags ?? []).some((t) => t === 'weapon' || t === 'vehicle');
+    const aim = (entry.tags ?? []).includes('vehicle') ? AIM.vehicle : (entry.tags ?? []).includes('yard') ? AIM.yard : (entry.tags ?? []).includes('bed') ? AIM.bed : AIM.loot;
+    const named = (entry.tags ?? []).some((t) => t === 'weapon' || t === 'vehicle') || PARTED.has(id);
     let doc, tris = entry.tris;
     try {
     for (const error of ERRORS) {

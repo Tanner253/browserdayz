@@ -288,6 +288,51 @@ export class WeaponRig {
     }
   }
 
+  /** how every joint stood when it was kept, and how it would stand but for that (see `keep`, `ease`) */
+  private was: { p: THREE.Vector3; q: THREE.Quaternion; tp: THREE.Vector3; tq: THREE.Quaternion }[] = [];
+  private eased = false;
+
+  /** The pose it stands in now remembered, for the next one to be come to from it (see `ease`). */
+  keep() {
+    this.moved.forEach((m, i) => {
+      const w = (this.was[i] ??= { p: new THREE.Vector3(), q: new THREE.Quaternion(), tp: new THREE.Vector3(), tq: new THREE.Quaternion() });
+      w.p.copy(m.n.position);
+      w.q.copy(m.n.quaternion);
+    });
+  }
+
+  /** What `ease` did to the last frame's pose taken off again: what plays the movements writes only what has changed (see unslide). Call before `pose`. */
+  uneased() {
+    if (this.eased) {
+      this.eased = false;
+      this.moved.forEach((m, i) => {
+        m.n.position.copy(this.was[i].tp);
+        m.n.quaternion.copy(this.was[i].tq);
+      });
+    }
+    // (and the arms that `reseat` has turned, as they were played: turned again from where they had been turned to, an arm
+    // held still went on round until it was out of the picture)
+    for (const [n, w] of this.seated) {
+      n.position.copy(w.p);
+      n.quaternion.copy(w.q);
+    }
+    this.seated.clear();
+  }
+  private seated = new Map<THREE.Object3D, { p: THREE.Vector3; q: THREE.Quaternion }>();
+
+  /** The pose it has been stood in come to from the one kept, `w` of the way. Call last of all. */
+  ease(w: number) {
+    if (this.was.length !== this.moved.length) return;
+    this.eased = true;
+    this.moved.forEach((m, i) => {
+      const k = this.was[i];
+      k.tp.copy(m.n.position);
+      k.tq.copy(m.n.quaternion);
+      m.n.position.lerpVectors(k.p, k.tp, w);
+      m.n.quaternion.slerpQuaternions(k.q, k.tq, w);
+    });
+  }
+
   /** These pieces put back where they are at rest, whatever the movement being played does with them. Call after `pose`. */
   still(names: string[]) {
     for (const name of names) {
@@ -511,10 +556,13 @@ export class WeaponRig {
    * metres). The packs were drawn for a camera of their own; from where the game's eye is, the top of an arm may
    * stand in the corner of the picture. Let down and back, the arm comes up into the picture from under it.
    *
+   * The elbow: `elbow` is how far it is let hang (0 as drawn, 1 half way to straight down and more after), the hand keeping
+   * its hold of the gun as it goes.
+   *
    * Call after `pose`, with the pack where it is drawn this frame.
    * @param body the joint the gun's body follows
    */
-  reseat(side: 'L' | 'R', body: string, o: { move?: THREE.Vector3; turn?: THREE.Quaternion; shoulder?: THREE.Vector3; letGo?: [number, number] }) {
+  reseat(side: 'L' | 'R', body: string, o: { move?: THREE.Vector3; turn?: THREE.Quaternion; shoulder?: THREE.Vector3; letGo?: [number, number]; elbow?: number }) {
     const arm = (this.arms[side] ??= this.arm(side));
     const b = this.node(body);
     if (!arm || !b) return;
@@ -529,6 +577,7 @@ export class WeaponRig {
       this.armLen[side] = [e0.distanceTo(s0), _v1.setFromMatrixPosition(arm.hand.matrixWorld).distanceTo(e0)];
       return;
     }
+    for (const n of [arm.upper, arm.fore, arm.hand]) if (!this.seated.has(n)) this.seated.set(n, { p: n.position.clone(), q: n.quaternion.clone() });
     this.root.updateWorldMatrix(true, true);
     const was = _v1.setFromMatrixPosition(arm.hand.matrixWorld);
     const to = _v3.copy(was);
@@ -575,6 +624,12 @@ export class WeaponRig {
     const along = (up * up - low * low + d * d) / (2 * d), out = Math.sqrt(Math.max(0, up * up - along * along));
     const pole = _d.copy(E).sub(S);
     pole.addScaledVector(reach, -pole.dot(reach)).normalize();
+    // (the hand on the end of a plain chain is carried round by the forearm: it is put back as it held)
+    const held = o.elbow && arm.hand.parent === arm.fore ? arm.hand.getWorldQuaternion(_q6) : null;
+    if (o.elbow) {
+      pole.add(_f.set(0, -o.elbow, 0).transformDirection(this.root.matrixWorld).multiplyScalar(o.elbow));
+      pole.addScaledVector(reach, -pole.dot(reach)).normalize();
+    }
     const E2 = _e.copy(S2).addScaledVector(reach, along).addScaledVector(pole, out);
     const turnBone = (bone: THREE.Object3D, by: THREE.Quaternion) => {
       const world = bone.getWorldQuaternion(_q3), parent = bone.parent!.getWorldQuaternion(_q4);
@@ -587,10 +642,14 @@ export class WeaponRig {
     turnBone(arm.upper, q1);
     const E3 = _b.setFromMatrixPosition(arm.fore.matrixWorld);
     turnBone(arm.fore, _q5.setFromUnitVectors(fore, _g2.copy(S2).addScaledVector(reach, d).sub(E3).normalize()));
+    if (held) {
+      arm.hand.quaternion.copy(arm.fore.getWorldQuaternion(_q3).invert()).multiply(held);
+      arm.hand.updateWorldMatrix(false, true);
+    }
   }
 }
 
 const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 const _s2 = new THREE.Vector3(), _l = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3(), _f = new THREE.Vector3(), _g2 = new THREE.Vector3();
 const _m1 = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _g = new THREE.Matrix4(), _gi = new THREE.Matrix4(), _h = new THREE.Matrix4();
-const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _q4 = new THREE.Quaternion(), _q5 = new THREE.Quaternion();
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _q4 = new THREE.Quaternion(), _q5 = new THREE.Quaternion(), _q6 = new THREE.Quaternion();

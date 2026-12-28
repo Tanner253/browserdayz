@@ -37,8 +37,9 @@ const _still = new THREE.Vector3();
 export class Traders {
   private stands: Stand[];
 
-  constructor(spots: StallSpot[]) {
-    this.stands = spots.map((s) => ({ stall: s.id, pos: new THREE.Vector3(...s.at), yaw: s.yaw, now: s.yaw, body: null }));
+  /** @param floors the height of each shop's floor, where he stands */
+  constructor(spots: StallSpot[], floors: number[]) {
+    this.stands = spots.map((s, i) => ({ stall: s.id, pos: new THREE.Vector3(s.at[0], floors[i], s.at[2]), yaw: s.yaw, now: s.yaw, body: null }));
   }
 
   async load(scene: THREE.Scene, atmo: Atmosphere, wear: (body: Avatar, ids: string[]) => Promise<void>) {

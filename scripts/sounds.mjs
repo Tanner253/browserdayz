@@ -67,6 +67,8 @@ const ZED = { groan: [16, 20, 1, 23], growl: [17, 18, 21, 15], alert: [8, 10, 12
  *   loop  – it is played round and round, and was made to join its own beginning: all of it is kept as it lies,
  *           neither cut to where it begins nor let die away at its end (give it the rate it came at: put to another,
  *           its end no longer meets its beginning)
+ *   join  – a loop that was not made to: the seconds after its end are laid over its beginning, one fading as the other
+ *           comes up (give it a `len` at which the two are as near alike as they come)
  */
 const SOUNDS = {
   shot_rifle: { src: snake('Full Sound/7.62x54R/WAV/762x54r Single WAV.wav'), rate: 44100, gain: 1 },
@@ -265,6 +267,10 @@ SOUNDS.break_metal = { src: fsnd('703247__xkeril__big-falling-debris-crash.wav')
 // (flem0527's), a garage door run up or down (nicola_ariutti's roller shutter)
 [1, 2, 3, 4].forEach((n) => (SOUNDS[`nail${n > 1 ? `_${n}` : ''}`] = { src: dec(`c-hammer_0${n}`), len: 0.45, rate: 32000, gain: 0.85, fade: 0.12 }));
 SOUNDS.lock_click = { src: dec('c-metalClick'), len: 0.45, rate: 32000, gain: 0.8, fade: 0.08 };
+// The scrap shredder (2026-12-27; src/game/craft-recyclers.ts): its engine, a round of it as near its own beginning as
+// it comes, and steel going through its cutters, five bites cut apart. Both made to order (Higgsfield's Mirelo SFX).
+const shred = (n) => path.join(SRC, 'higgsfield', `shredder_${n}.wav`);
+SOUNDS.shredder = { src: shred('diesel'), from: 0.3, len: 8.20112, loop: true, join: 0.25, rate: 32000, gain: 0.9 };
 // (and a hand saw at a log, deleted_user_7146007's "Hand Saw Sawing Wood", CC0: four seconds of its strokes, looped while a log is sawn)
 SOUNDS.saw = { src: fsnd('383725__deleted_user_7146007__hand-saw-sawing-wood.wav'), from: 12, len: 4, loop: true, rate: 32000, gain: 0.9 };
 SOUNDS.crate_latch = { src: dec('c-metalLatch'), len: 0.26, rate: 32000, gain: 0.8, fade: 0.06 };
@@ -433,6 +439,10 @@ Object.assign(ANIMALS, {
   break_wood: { src: path.join(SRCS, '481936__craigsmith__r29-30-breaking-wooden-poles.wav'), cuts: [[13.48, 1.5], [31.26, 1.3], [28.86, 1.3]], high: 60, top: 12000, gate: -34, level: -10, rise: 0.01, fade: 0.35, rate: 32000 },
   sledge: { src: path.join(SRCS, '827432__jerryberumen__destrcrsh_-sledgehammer-hitting-drywall-stonewall-variation-construction-debris-hard-continous_gabr_fcs2.wav'), cuts: [[5.62, 0.55], [8.64, 0.5], [9.6, 0.5], [7.68, 0.5]], high: 50, top: 12000, level: -10, rise: 0.005, fade: 0.15, rate: 32000 },
 });
+// the scrap shredder's bites (2026-12-27): each from where the steel gives, the quiet between them taken down
+Object.assign(ANIMALS, {
+  shred: { src: path.join(SRC, 'higgsfield', 'shredder_steel.wav'), cuts: [[1.52, 0.9], [2.78, 0.75], [4.0, 0.85], [5.22, 0.75], [8.42, 1.0]], high: 90, top: 13000, gate: -34, level: -13, rise: 0.012, fade: 0.25, rate: 32000 },
+});
 // (the howls are one take from each of two recordings)
 for (const [name, cfg] of Object.entries(ANIMALS)) {
   if (!Array.isArray(cfg)) continue;
@@ -505,7 +515,12 @@ for (const [name, cfg] of Object.entries(SOUNDS)) {
     under.push({ ...l, takes: at.map((from) => cutOut(w.x, w.rate, from, cfg.len, cfg.rate)) });
   }
   for (const [k, from] of starts.entries()) {
-    let cut = cutOut(x, rate, from, cfg.len, cfg.rate);
+    let cut = cutOut(x, rate, from, cfg.join ? cfg.len + cfg.join : cfg.len, cfg.rate);
+    if (cfg.join) {
+      const n = Math.round(cfg.len * cfg.rate), over = cut.length - n;
+      for (let i = 0; i < over; i++) cut[i] = cut[i] * Math.sin((i / over) * (Math.PI / 2)) + cut[n + i] * Math.cos((i / over) * (Math.PI / 2));
+      cut = cut.slice(0, n);
+    }
     for (const l of under) {
       const y = l.takes[k % l.takes.length];
       if (y.length > cut.length) cut = Float32Array.from({ length: y.length }, (_, i) => cut[i] ?? 0);
