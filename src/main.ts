@@ -27,6 +27,7 @@ import { giveWaves, Ocean } from './world/ocean';
 import { depthBeyond } from './world/beyond';
 import { Waterways } from './world/water';
 import { WaterPlay } from './game/water-play';
+import { Jeep } from './game/vehicle';
 import { Fishing } from './game/fishing';
 import { behind } from './world/water-behind';
 import { waterAt } from './sim/water';
@@ -63,10 +64,11 @@ import { buildRoad } from './world/road';
 import { Game } from './game/game';
 import { initRotatePrompt } from './ui/rotate';
 import { LoadingScreen } from './ui/loading-screen';
-import { loadingFx } from './ui/loading-fx';
+import { hangSign } from './ui/loading-sign';
 import { gasClouds } from './sim/gas';
 import { buildWorks } from './world/works';
 import { buildKamenka } from './world/kamenka/town';
+import { buildCity } from './world/priozerny/city';
 import { buildWells } from './world/wells';
 import { wellSpots } from './sim/wells';
 
@@ -80,7 +82,7 @@ if (BAITED) layBait(['__game']);
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const loading = document.getElementById('loading')!;
 const screen = new LoadingScreen(loading);
-loadingFx(loading);
+void hangSign(loading).then((s) => screen.hang(s));
 const frame = () => new Promise((res) => setTimeout(res, 0));
 
 // ------------------------------------------------------------------ the watch on the start
@@ -155,7 +157,7 @@ canvas.addEventListener('webglcontextlost', () => {
     tell('lost');
     screen.fail('the picture was shut down');
     B.say?.('Your device shut the game’s graphics down, which is nearly always for want of memory. Close other tabs and apps, then reload. If it then cannot start, close every window of the browser and open it again.');
-    loading.classList.remove('done');
+    loading.classList.remove('done', 'off', 'hung', 'through');
   }, 3000);
 });
 
@@ -189,17 +191,11 @@ async function boot() {
   }
   // (the battle royale's map: asked of its server while everything loads, the page cut to it once the world is made)
   const brMapP = ARCADE && mode === 'br' ? import('./game/br/cut').then((m) => m.brMapOfPage()) : null;
-  // (the loading screen is the game's own: the Arena's says so)
+  // (the loading screen is the game's own: the other two say which they are)
   if (mode === 'br') {
-    (loading.querySelector('.load-title') as HTMLElement).textContent = 'BATTLE ROYALE';
-    (loading.querySelector('.load-sub') as HTMLElement).textContent = 'drop in · loot · be the last standing · zona pvp';
-    loading.classList.add('arena');
+    screen.mode('Battle Royale');
   }
-  if (mode === 'arena') {
-    (loading.querySelector('.load-title') as HTMLElement).textContent = 'ARENA';
-    (loading.querySelector('.load-sub') as HTMLElement).textContent = 'team matches at the fort · zona pvp';
-    loading.classList.add('arena');
-  }
+  if (mode === 'arena') screen.mode('Arena');
   // The map, made on a worker of its own while everything else is fetched, and kept in the browser for the next
   // visit (src/world/load-world.ts; from the performance branch of 2026-10-15). Where a worker cannot be had, the
   // page makes it a stage at a time, as it did.
@@ -353,6 +349,7 @@ async function boot() {
   buildRoad(world, atmo, road, (o) => r.ready(o));
   buildWorks(world, atmo, works);
   buildKamenka(world, atmo, works, buildings);
+  buildCity(world, atmo, works, buildings);
   buildWells(wells, atmo, wellsGroup);
   zonaOnly.push(road, works);
   if (!world.castle || !wells.some((w) => nearArena(world, w.x, w.z))) zonaOnly.push(wellsGroup);
@@ -376,7 +373,11 @@ async function boot() {
   void outcrops.build().then(() => ready(outcrops.group));
   zonaOnly.push(outcrops.group);
   // (what the weather on everything built goes by: how high the ground is, and what it is made of)
-  if (terrain.ground) setLand(terrain.heightTex, terrain.ground.top);
+  if (terrain.ground) {
+    setLand(terrain.heightTex, terrain.ground.top);
+    const tall = (kind: string) => assets.trees[kind]?.height ?? 8;
+    atmo.farCountry({ heights: world.surface, top: terrain.ground.top, means: terrain.means, trees: Float32Array.from(world.trees.flatMap((t) => [t.x, t.z, tall(t.kind) * t.scale])), houses: Float32Array.from(world.buildings.flatMap((b) => [b.x, b.z])), water: world.water });
+  }
   await frame();
   const veg = new Vegetation(world, atmo, terrain.heightTex);
   await veg.build(r.renderer, r.scene);
@@ -422,6 +423,7 @@ async function boot() {
     game.beside.push((dt, eye, camera) => zona() && waters.update(dt, eye, camera));
     const W = world.water!;
     game.player.water = (x, z) => waterAt(W, x, z, ground);
+    Jeep.water = game.player.water;
     game.player.onWade = (x, y, z, depth) => play.foot(x, y, z, depth);
   }
   await game.init(stage);
@@ -494,7 +496,10 @@ async function boot() {
   B.stage = 'up';
   bootDone();
   if (TOUCH) tell('ok');
-  setTimeout(() => loading.classList.add('done'), 300);
+  // (the last shot through the word, and in through the hole it makes: src/ui/loading-sign.ts)
+  await screen.leave();
+  loading.classList.add('done');
+  setTimeout(() => loading.classList.add('off'), 700);
 }
 
 boot().catch((e) => {

@@ -24,7 +24,7 @@ import { LOAD_ON, RemotePlayer, CorpseBody } from '../remote';
 import { Stash } from '../loot';
 import { JEEP } from '../../sim/vehicles';
 import { Jeep } from '../vehicle';
-import { BACK_SHORT } from '../../ui/updates';
+import { backShort } from '../../ui/updates';
 import { renderDoll } from '../../ui/icons';
 import { INFECTED, INFECTED_GRID } from '../../sim/infected';
 import { cashedTags, setPinned } from '../../ui/rewards';
@@ -747,7 +747,7 @@ export const onlineMethods = {
       if (m.id === net.id) {
         this.hud.chatLine('system', '', `That is ${cashedTags()} cashed in so far.`);
         // (and the one moment the treasury is on a player's mind: what fills it, and what they can do for it)
-        this.hud.chatLine('system', '', `${BACK_SHORT} Like and repost ZONA on X: the link is on the menu.`);
+        this.hud.chatLine('system', '', `${backShort() && `${backShort()} `}Like and repost ZONA on X: the link is on the menu.`);
       }
     });
     // The server says it is about to restart (an update is going on, or it has been told to stop): said across the

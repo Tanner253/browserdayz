@@ -163,7 +163,7 @@ export interface Escape {
 }
 
 /** Shapes inside a floor that are not walls: bars, a counter, a plinth. Heights from that floor. */
-export interface Fitting { key: MatKey; x0: number; x1: number; y0: number; y1: number; z0: number; z1: number; soft?: boolean; glass?: boolean }
+export interface Fitting { key: MatKey; x0: number; x1: number; y0: number; y1: number; z0: number; z1: number; soft?: boolean; glass?: boolean; /** what stops a body and a shot, and nothing drawn: a round column's, which is drawn apart */ bare?: boolean }
 
 export interface Blueprint {
   w: number;

@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { physics, groups, G_PLAYER, G_TRIGGER, G_WORLD, SOLID_GROUPS } from '../core/physics';
 import { HELI } from '../sim/heli';
 import { RIDE_HEIGHT, type VState } from '../sim/vehicles';
+import { FORD } from '../sim/water';
 import { Jeep, type Controls, type Ground } from './vehicle';
 
 const BODY_GROUPS = groups(G_WORLD, G_WORLD | G_PLAYER);
@@ -144,9 +145,20 @@ export class Heli extends Jeep {
     _u.set(0, 1, 0).applyQuaternion(_q);
     _r.set(1, 0, 0).applyQuaternion(_q);
 
+    // --- the water it is in, by how far up its skids that stands: its engine sits under the roof and drinks at HELI.dunk,
+    // not at a car's doors, and has had enough as soon as a car has (the owner, F9 note 7: "logix for when vehicles enter the water etc")
+    const wet = Jeep.water(t.x, t.z), up = wet ? wet.surface - (t.y - RIDE_HEIGHT) : 0;
+    this.wading = up > F.dunk ? this.wading + h : 0;
+    if (!this.drowned && this.wading > FORD.takes) {
+      this.drowned = true;
+      this.onDrowned();
+    }
+    this.drying = this.drowned && up < F.dunk * 0.4 ? this.drying + h : 0;
+    if (this.drying > FORD.dries) this.drowned = false;
+
     // --- the rotor: up to speed with somebody at the controls and fuel in it, down without
-    const flown = !!c && this.fuel > 0 && !this.wreck;
-    this.rpm = flown ? Math.min(1, this.rpm + h / F.spinUp) : Math.max(0, this.rpm - h / F.spinDown);
+    const flown = !!c && this.fuel > 0 && !this.wreck && !this.drowned;
+    this.rpm = flown ? Math.min(1, this.rpm + h / F.spinUp) : Math.max(0, this.rpm - (h * (up > F.rotorUp ? 6 : 1)) / F.spinDown);
     if (this.rpm > 0) b.wakeUp();
 
     // --- how far over what is under it its skids are: under its middle, and under each skid's two ends (on a slope
@@ -162,6 +174,9 @@ export class Heli extends Jeep {
     const down = above < 0.5 && Math.abs(lv.y) < 1.5;
     this.grounded = down ? 4 : 0;
 
+    // (what it comes down on, for the pilot's sake: the water where there is any, which holds nothing up)
+    const over = wet ? Math.max(0, Math.min(above, -up)) : above;
+
     // --- what the pilot asks: W/S tip the nose, A/D turn it round, Q/E lean, the climb and descend keys
     const pitchIn = c ? clamp(c.throttle) : 0, turnIn = c ? clamp(c.steer) : 0, liftIn = c ? clamp(c.lift ?? 0) : 0, leanIn = c ? clamp(c.roll ?? 0) : 0;
 
@@ -169,18 +184,19 @@ export class Heli extends Jeep {
     const weight = F.mass * 9.81;
     let push = 0;
     if (this.rpm > 0) {
-      const most = F.lift * weight * this.rpm * this.rpm * (1 + F.ground * Math.max(0, 1 - above / F.rotorD));
+      const most = F.lift * weight * this.rpm * this.rpm * (1 + F.ground * Math.max(0, 1 - over / F.rotorD));
       // (standing on its skids and not asked up: no push, so that its whole weight is on them and it stays where it is put)
       if (down && liftIn <= 0) push = 0;
       else {
         // (Coming down, never faster than the rotor can still stop it in what height there is left, with some to
         // spare: from high up all but a fall, and set down on its skids at a walk however long C is held.)
         const brake = F.stop * Math.max(0.5, most / F.mass - 9.81);
-        const stop = Math.max(1.5, Math.sqrt(2 * brake * Math.max(0, above - 2)));
+        const stop = Math.max(1.5, Math.sqrt(2 * brake * Math.max(0, over - 2)));
         let climb = liftIn > 0 ? liftIn * F.climb : -Math.min(-liftIn * F.sink, stop);
         // (never more than F.agl over what is under it, the ground rising and falling: over a cliff's edge it settles down to it again)
-        climb = Math.max(-F.sink, Math.min(climb, Math.min(F.agl - above, F.ceiling - t.y) * 0.8));
-        push = clamp((F.mass * (9.81 + F.hold * (climb - lv.y))) / Math.max(0.35, _u.y), 0, most);
+        climb = Math.max(-F.sink, Math.min(climb, Math.min(F.agl - over, F.ceiling - t.y) * 0.8));
+        // (the push is given at the head of a step and its weight in quarters through it, which by itself lifts it six centimetres a second: four metres a minute, hands off)
+        push = clamp((F.mass * (9.81 + F.hold * (climb - lv.y - 0.375 * 9.81 * h))) / Math.max(0.35, _u.y), 0, most);
       }
     }
     this.throttle = push / (F.lift * weight);
@@ -189,7 +205,7 @@ export class Heli extends Jeep {
     const [dr, du, df] = F.drag;
     // (Near the ground the push stands straight up, not along its tilt: a skid still down with the push along a tilt
     // is a pivot, and it went over on it, as a real one can (a "dynamic rollover"), on any ground not dead level.)
-    const low = Math.max(0, 1 - above / F.low);
+    const low = Math.max(0, 1 - over / F.low);
     _w.copy(_u).lerp(UP, low).normalize().multiplyScalar(push).addScaledVector(_u, -du * vu * Math.abs(vu)).addScaledVector(_f, -df * vf * Math.abs(vf)).addScaledVector(_r, -dr * vr * Math.abs(vr));
     b.applyImpulse({ x: _w.x * h, y: _w.y * h, z: _w.z * h }, true);
 
@@ -211,6 +227,12 @@ export class Heli extends Jeep {
       const k = Math.exp(-4 * h), slow = Math.exp(-6 * h), now = b.linvel();
       b.setAngvel({ x: av.x * k, y: av.y * k, z: av.z * k }, false);
       b.setLinvel({ x: now.x * slow, y: now.y, z: now.z * slow }, false);
+    }
+    // (in the water: it is held back every way it goes, and its cabin's air lets it down slowly. It floats for nobody)
+    if (up > FORD.feels) {
+      const w = b.linvel(), a = b.angvel(), deep = Math.min(1, up / 1.6), k = Math.exp(-2.4 * deep * h), sink = w.y < -F.founder ? Math.exp(-7 * deep * h) : 1;
+      b.setLinvel({ x: w.x * k, y: w.y * sink, z: w.z * k }, false);
+      b.setAngvel({ x: a.x * k, y: a.y * k, z: a.z * k }, false);
     }
     // (never faster than the server lets a vehicle go)
     const now = b.linvel(), speed = Math.hypot(now.x, now.y, now.z);

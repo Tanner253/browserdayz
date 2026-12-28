@@ -428,6 +428,8 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Changes made: Stood on the ground about its own middle and scaled to a heap 42 cm across; textures re-encoded as WebP at 1024; geometry compressed.
 - "12 gauge carton" made for ZONA with Higgsfield (Tripo image-to-3D), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms
   Changes made: Stood on the ground about its own middle and scaled to a carton of twenty-five, 12 cm across; textures re-encoded as WebP at 1024; geometry compressed.
+- "Rowing boat" made for ZONA with Higgsfield (Tripo text-to-3D), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Stood on its keel about its own middle, 4.0 m long; textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.
 - "Uaz-469" (https://skfb.ly/6x8RE) by Yo.Ri is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
   Changes made: Scaled to metres and turned to face the way the game drives; each wheel re-centred on its own middle; textures re-encoded as WebP; geometry compressed. The two halves of the body brought together at the middle, where they lay through one another; the canvas top painted afresh, its left half on a piece of the picture of its own (scripts/jeep-canvas.mjs).
 - This work is based on "Crouch To Prone" (https://sketchfab.com/3d-models/crouch-to-prone-2f89619f6b994a61a7fa68be73085913) by TarkovMarck (https://sketchfab.com/Marck_TK) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
@@ -637,10 +639,12 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | texture | [Cobblestone Floor 08](https://polyhaven.com/a/cobblestone_floor_08) | Rob Tuytel |
 | texture | [Concrete Block Wall 02](https://polyhaven.com/a/concrete_block_wall_02) | Charlotte Baglioni |
 | texture | [Concrete Block Wall](https://polyhaven.com/a/concrete_block_wall) | Charlotte Baglioni |
+| texture | [Concrete Debris](https://polyhaven.com/a/concrete_debris) | Amal Kumar |
 | texture | [Concrete Floor Worn 001](https://polyhaven.com/a/concrete_floor_worn_001) | Dimitrios Savva, Rico Cilliers |
 | texture | [Concrete Panels](https://polyhaven.com/a/concrete_panels) | Amal Kumar |
 | texture | [Concrete Tiles 02](https://polyhaven.com/a/concrete_tiles_02) | Charlotte Baglioni |
 | texture | [Corrugated Iron](https://polyhaven.com/a/corrugated_iron) | Jenelle van Heerden, Dimitrios Savva |
+| texture | [Cracked Concrete](https://polyhaven.com/a/cracked_concrete) | Dimitrios Savva |
 | texture | [Damaged Concrete Floor](https://polyhaven.com/a/damaged_concrete_floor) | Rob Tuytel |
 | texture | [Damaged Plaster](https://polyhaven.com/a/damaged_plaster) | Amal Kumar |
 | texture | [Damp Beach Sand](https://polyhaven.com/a/damp_beach_sand) | Dimitrios Savva |
@@ -709,3 +713,8 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | texture | [Worn Corrugated Iron](https://polyhaven.com/a/worn_corrugated_iron) | Jenelle van Heerden, Dimitrios Savva |
 | texture | [Worn Mossy Plasterwall](https://polyhaven.com/a/worn_mossy_plasterwall) | Amal Kumar |
 | texture | [Worn Tile Floor](https://polyhaven.com/a/worn_tile_floor) | Dimitrios Savva |
+
+## Survivors (2026-12-28)
+
+- Bodies, faces and part of the clothing: MakeHuman and its community asset packs (CC0), https://static.makehumancommunity.org/assets/assetpacks.html
+- Fabric and metal textures: Poly Haven (CC0), https://polyhaven.com

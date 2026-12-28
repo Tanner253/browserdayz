@@ -7,10 +7,20 @@ import { physics, INFECTED_GROUPS } from '../../core/physics';
 import { heightAt } from '../../world/worldgen';
 import { INFECTED } from '../../sim/infected';
 import { paceUp } from '../../sim/slopes';
+import { waterAt, wading } from '../../sim/water';
 import type { Infected } from '../infected';
 import { turnTo } from './fight';
 
+/** the infected do not swim: this deep (m) and no deeper, and whoever swims is out of their reach, as in DayZ */
+const WADES = 1.05;
+
 export const wayMethods = {
+  /** how deep the water is over a spot of the bed (0: none, or it stands over the water, on boards) */
+  depth(this: Infected, x: number, z: number, y: number): number {
+    const world = this.host.world(), w = world.water && waterAt(world.water, x, z, (gx, gz) => heightAt(world.heights, gx, gz));
+    return w ? Math.max(0, w.surface - y) : 0;
+  },
+
   /** where the floor is at a spot, for something standing at `y` now (null: nothing to stand on within reach) */
   floor(this: Infected, x: number, z: number, y: number): number {
     const world = this.host.world(), ground = heightAt(world.heights, x, z);
@@ -32,6 +42,9 @@ export const wayMethods = {
     if (this.horde.crowded(this, x, z)) return false;
     const y = this.floor(x, z, this.pos.y);
     if (y - this.pos.y > 0.6) return false;
+    // (out of deep water it may always come)
+    const deep = this.depth(x, z, y);
+    if (deep > WADES && deep >= this.depth(this.pos.x, this.pos.z, this.pos.y)) return false;
     if (physics.world.intersectionWithShape({ x, y: Math.max(y, this.pos.y - 0.3) + 1.02, z }, { x: 0, y: 0, z: 0, w: 1 }, this.shape, undefined, INFECTED_GROUPS, undefined, this.body, physics.through(x, z, y + 1)) !== null) return false;
     this.pos.x = x;
     this.pos.z = z;
@@ -133,6 +146,7 @@ export const wayMethods = {
       // (a pace along the way up, as a survivor's is: over the ground it is that much less)
       if (most < Infinity) speed = Math.min(speed, (most * (INFECTED.chase / 4)) / Math.hypot(1, rise));
     }
+    speed *= wading(this.depth(this.pos.x, this.pos.z, this.pos.y));
     // (it gathers pace over the first second and a bit: from standing to a run is not one step)
     this.stepped = true;
     this.gait += THREE.MathUtils.clamp(speed - this.gait, -8 * dt, 3.2 * dt);

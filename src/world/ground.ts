@@ -72,7 +72,7 @@ export const KINDS = {
 } satisfies Record<string, Kind>;
 
 // Shared by the blades and the pasture visible between them.
-export const PASTURE_SATURATION = 0.82;
+export const PASTURE_SATURATION = 0.68;
 
 // The scans have different white points. Match their linear means so either can arrive first.
 export function paintKind(name: KindName, textures: Record<string, { diff: string; arm: string; nor: string }>): Kind {

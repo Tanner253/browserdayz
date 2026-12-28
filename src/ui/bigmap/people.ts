@@ -260,7 +260,7 @@ export const peopleMethods = {
         g.beginPath();
         g.arc(px, py, r + 5 * u, 0, Math.PI * 2);
         g.lineWidth = 2.5 * u;
-        g.strokeStyle = '#ffd24a';
+        g.strokeStyle = '#ec8a3e';
         g.stroke();
         g.lineWidth = 1 * u;
         g.strokeStyle = INK;

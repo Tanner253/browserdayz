@@ -55,7 +55,7 @@ export const ROOM_LIGHT = /* glsl */ `
 		if ( abs( roomAt.x ) < uHouseTurn.z && abs( roomAt.z ) < uHouseTurn.w && roomAt.y > -0.3 && roomAt.y < uHouseTop ) {
 			vec3 roomN = geometryNormal * mat3( viewMatrix );
 			roomN = vec3( roomN.x * uHouseTurn.x - roomN.z * uHouseTurn.y, roomN.y, roomN.x * uHouseTurn.y + roomN.z * uHouseTurn.x );
-			float roomIn = 0.0, roomAll = 0.0;
+			float roomIn = 0.0, roomAll = 0.0, roomCorner = 1.0;
 			for ( int k = 0; k < ${MOST}; k ++ ) {
 				if ( float( k ) >= uWindows ) break;
 				vec4 a = uWindow[ k * 3 ], b = uWindow[ k * 3 + 1 ], c = uWindow[ k * 3 + 2 ];
@@ -63,6 +63,13 @@ export const ROOM_LIGHT = /* glsl */ `
 				// (through a doorway a little of the next room's day comes on)
 				vec2 over = max( c.xy - roomAt.xz, roomAt.xz - c.zw );
 				float share = mix( 1.0, 0.16, clamp( ( max( over.x, over.y ) - 0.06 ) * 3.0, 0.0, 1.0 ) );
+				// (where two of its walls meet, or a wall and the floor, each hides half the room from the other: the last foot of a
+				// ceiling is a third darker than its middle. The room's box is known, so it is reckoned, not looked for in the picture)
+				if ( roomCorner == 1.0 && max( over.x, over.y ) < 0.06 ) {
+					vec3 wall = max( min( roomAt - vec3( c.x, b.z, c.y ), vec3( c.z, b.w, c.w ) - roomAt ), 0.0 );
+					vec3 hid = 1.0 - ( 0.34 * exp( - wall * 3.4 ) + 0.16 * exp( - wall * 1.1 ) ) * ( 1.0 - abs( roomN ) );
+					roomCorner = min( hid.x * hid.y * hid.z, 0.9999 );
+				}
 				vec3 to = a.xyz - roomAt;
 				float r2 = max( dot( to, to ), 0.04 );
 				to *= inversesqrt( r2 );
@@ -71,9 +78,12 @@ export const ROOM_LIGHT = /* glsl */ `
 				roomAll += share * b.y;
 			}
 			// (what the walls throw on from one to another is even; what comes straight from the glass is not)
-			float roomSky = mix( 1.0, 0.32 + 0.36 * ( 1.0 - exp( - roomAll * 9.0 ) ) + 1.0 * ( 1.0 - exp( - roomIn * 7.0 ) ), uHouseAt.w );
-			iblIrradiance *= roomSky;
-			irradiance *= roomSky;
+			// (a third of a room's light was the same everywhere in it until 2026-12-28, and it looked it: flat, whatever the hour)
+			float roomSky = mix( 1.0, roomCorner * ( 0.13 + 0.25 * ( 1.0 - exp( - roomAll * 9.0 ) ) + 1.9 * ( 1.0 - exp( - roomIn * 6.0 ) ) ), uHouseAt.w );
+			// (what comes up off the sunlit ground outside is warm, and lies on the ceiling; what comes down from the sky is cool, on the floor)
+			vec3 roomHue = mix( vec3( 1.0 ), mix( vec3( 1.13, 1.0, 0.83 ), vec3( 0.95, 1.0, 1.07 ), roomN.y * 0.5 + 0.5 ), uHouseAt.w );
+			iblIrradiance *= roomSky * roomHue;
+			irradiance *= roomSky * roomHue;
 			#if defined( RE_IndirectSpecular )
 				radiance *= min( roomSky, 1.0 );
 				clearcoatRadiance *= min( roomSky, 1.0 );

@@ -121,7 +121,9 @@ export const RECORD_LIFETIME = 400 * 24 * 3600 * 1000; // a logged-out character
 // (31, 2026-10-19: watchtowers and hunting towers on ground levelled for them, the cellars' and the desert's places
 // for things moved; whoever stood on a tower's ground is set down afresh, nobody else)
 // (32, 2026-10-25: Kalat's keep stands in the town's flat middle; whoever was kept on its ground is set down afresh, nobody else)
-export const WORLD_REV = 32;
+// (33, 2026-12-28: the new places, Priozerny, Rudnik, Kamenka built again and the empty valley filled; whoever stood on
+// their ground is set down afresh, nobody else; the world's loot is dealt anew)
+export const WORLD_REV = 33;
 
 export const log = (...a: unknown[]) => console.log(new Date().toISOString().slice(11, 19), ...a);
 

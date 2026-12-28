@@ -14,6 +14,7 @@
 // little in the past, like the other players.
 
 import * as THREE from 'three';
+import { FORD, type WaterHere } from '../sim/water';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Resting } from '../core/tiny';
 import { physics, groups, G_PLAYER, G_WORLD, SOLID_GROUPS, type Surface } from '../core/physics';
@@ -187,6 +188,12 @@ export class Jeep {
   sim: number | null = null;
   /** it hit something: how hard (m/s lost in one step) */
   onCrash: (hard: number) => void = () => {};
+  /** the water over a point, if any, for all of them (src/main.ts); how long the engine has stood in it, drunk of it, and been out of it (s) */
+  static water: (x: number, z: number) => WaterHere | null = () => null;
+  protected wading = 0;
+  protected drying = 0;
+  drowned = false;
+  onDrowned: () => void = () => {};
   protected prevPos = new THREE.Vector3();
   protected prevQuat = new THREE.Quaternion();
   protected post = new THREE.Vector3();
@@ -399,8 +406,18 @@ export class Jeep {
       this.ground = (Object.keys(tally) as Ground[]).sort((a, z) => tally[z]! - tally[a]!)[0];
     } else top = D.top.grass;
 
+    // --- the water it stands in: it drags, and an engine under it dies (FORD, src/sim/water.ts)
+    const wet = Jeep.water(t.x, t.z), up = wet ? wet.surface - (t.y - RIDE_HEIGHT) : 0;
+    this.wading = up > FORD.stalls ? this.wading + h : 0;
+    if (!this.drowned && this.wading > FORD.takes) {
+      this.drowned = true;
+      this.onDrowned();
+    }
+    this.drying = this.drowned && up < FORD.stalls * 0.6 ? this.drying + h : 0;
+    if (this.drying > FORD.dries) this.drowned = false;
+
     // --- the wheel in the driver's hands
-    const thr = c && this.fuel > 0 && !this.wreck ? THREE.MathUtils.clamp(c.throttle, -1, 1) : 0;
+    const thr = c && this.fuel > 0 && !this.wreck && !this.drowned ? THREE.MathUtils.clamp(c.throttle, -1, 1) : 0;
     const lock = THREE.MathUtils.lerp(D.steer[0], D.steer[1], THREE.MathUtils.smoothstep(Math.abs(v), 2, D.steerAt));
     const want = c ? -THREE.MathUtils.clamp(c.steer, -1, 1) * lock : 0;
     const back = Math.abs(want) < Math.abs(this.steer) || Math.sign(want) !== Math.sign(this.steer);
@@ -443,6 +460,10 @@ export class Jeep {
       const drag = (roll * (on / 4) + 0.0011 * flat * flat) * h;
       const k = Math.max(0, 1 - drag / flat);
       b.setLinvel({ x: lv.x * k, y: lv.y, z: lv.z * k }, false);
+    }
+    if (up > FORD.feels && flat > 0.05) {
+      const w = b.linvel(), k = Math.exp(-FORD.drag * Math.min(1.4, up - FORD.feels) * (1 + 0.12 * flat) * h);
+      b.setLinvel({ x: w.x * k, y: up > 1 && w.y < -1.6 ? w.y * Math.exp(-3 * h) : w.y, z: w.z * k }, false);
     }
     const av = b.angvel();
     if (!on) {

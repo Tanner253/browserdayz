@@ -97,6 +97,16 @@ export function keyHints(g: Game): KeyHints | null {
     return done(`seat ${r.jeep.kind} ${r.seat === 0 ? 0 : 1}`);
   }
 
+  // in the water past its depth (swim.ts): the hands are at that
+  if (p.swim.on) {
+    put(own, 'Swim', [k('KeyW'), k('KeyA'), k('KeyS'), k('KeyD')], [P.stick]);
+    put(own, 'Faster', [k('ShiftLeft')], [P.l3]);
+    put(own, 'Pull yourself out', [k('Space')], [P.x]);
+    put(rest, 'Inventory', [k('Tab')], [P.menu]);
+    put(rest, 'Map', [k('KeyM')], [P.up]);
+    return done('swim');
+  }
+
   // what is in the hands (weapons.ts update: the gun's keys, a blade's, the bare fists')
   const it = w.equippedItem, def = it ? ITEMS[it.id] : null, gun = def?.weapon;
   if (it && gun) {

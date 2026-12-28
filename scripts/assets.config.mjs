@@ -13,6 +13,9 @@ export const HDRI = { id: 'kloofendal_48d_partly_cloudy_puresky', res: '4k', env
 export const TEXTURES = {
   // the deep levels of the bunker: a look to each level and to its great rooms (src/world/bunker-deep.ts)
   long_white_tiles: { res: '2k', tex: 1024 },
+  // Priozerny's fallen tower and its old yards (src/world/priozerny/city.ts)
+  concrete_debris: { res: '2k', tex: 1024 },
+  cracked_concrete: { res: '2k', tex: 1024 },
   square_tiled_wall: { res: '2k', tex: 1024 },
   worn_tile_floor: { res: '2k', tex: 1024 },
   dirty_tiles: { res: '2k', tex: 1024 },
@@ -1249,6 +1252,12 @@ export const LOCAL_MODELS = {
     dir: '../incoming/higgsfield', file: 'zil_truck_wreck_sized.glb', scale: 1, budget: 20000, tex: 2048, tags: ['prop', 'vehicle'],
     changes: 'Stood on the ground about its own middle, 6.6 m long as made, simplified to about 20,000 triangles; textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.',
     credit: { name: 'ZIL truck wreck', author: 'ZONA (Higgsfield, Tripo text-to-3D)', url: 'https://higgsfield.ai', line: '"ZIL truck wreck" made for ZONA with Higgsfield (Tripo text-to-3D), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms' },
+  },
+  // (Priozerny's boats, 2026-12-28: its bow is the model's own -x)
+  rowing_boat: {
+    dir: '../incoming/higgsfield/boat', file: 'rowing_boat_raw.glb', scale: 2.39, budget: 9000, tex: 2048, tags: ['prop', 'yard'],
+    changes: 'Stood on its keel about its own middle, 4.0 m long; textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.',
+    credit: { name: 'Rowing boat', author: 'ZONA (Higgsfield, Tripo text-to-3D)', url: 'https://higgsfield.ai', line: '"Rowing boat" made for ZONA with Higgsfield (Tripo text-to-3D), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms' },
   },
   tractor_wreck: {
     dir: '../incoming/higgsfield', file: 'tractor_wreck_sized.glb', scale: 1, budget: 18000, tex: 2048, tags: ['prop', 'vehicle'],

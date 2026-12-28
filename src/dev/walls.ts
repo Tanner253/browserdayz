@@ -23,6 +23,7 @@ import { setLand, wearUniforms } from '../world/wear-data';
 import { buildWells } from '../world/wells';
 import { buildWorks } from '../world/works';
 import { buildKamenka } from '../world/kamenka/town';
+import { buildCity } from '../world/priozerny/city';
 import { SEAT, footOf, groundLine, seat, seatKind, type Foot } from '../world/seat';
 import { heightAt, WORLD_NX, WORLD_NZ, type Instance, type World } from '../world/worldgen';
 import { insideOf, seatAt, wallView } from './walls-views';
@@ -79,7 +80,7 @@ async function main() {
   buildings.multiDraw = r.renderer.extensions.has('WEBGL_multi_draw');
   buildings.build(r.scene);
   lightHouses(buildings.lit);
-  if (!only) buildRoad(world, atmo, r.scene), buildWorks(world, atmo, r.scene), buildKamenka(world, atmo, r.scene, buildings);
+  if (!only) buildRoad(world, atmo, r.scene), buildWorks(world, atmo, r.scene), buildKamenka(world, atmo, r.scene, buildings), buildCity(world, atmo, r.scene, buildings);
   void buildWells;
   const towns = world.towns?.length ? new Towns(atmo, r.scene, world.towns, buildings, async () => {}, world.buildings) : null;
   await towns?.build();

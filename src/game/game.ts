@@ -218,7 +218,8 @@ export interface TimedAction {
 // (27, 2026-10-18: the desert's places, see WORLD_REV 30)
 // (28, 2026-10-19: the cellars' places stand elsewhere, see PROTOCOL 51)
 // (29, 2026-10-25: Kalat's keep, the trader camp, the recyclers and wrecks: 4739 places, from 4726)
-export const LOOT_REV = 29;
+// (30, 2026-12-28: the new places, see WORLD_REV 33)
+export const LOOT_REV = 30;
 /** how far over the ridge's crest its invisible wall stands, metres: past it a helicopter flies over */
 const RIDGE_OVER = 18;
 /** the new places of the map three times over, as the map and the menu say them: what is there, the kind of mark, and its step where PLAN.tiers has none */
@@ -226,6 +227,7 @@ const WEST_PLACES: Record<string, [string, MenuSpot['kind'], Tier]> = {
   Pokrov: ['A monastery town in the green west: the cathedral and its belfry inside white walls, the monks\' cells and refectory, and below the walls a street of a tavern, merchants\' houses and a smithy.', 'town', 3],
   Lipki: ['A log village on a knoll: houses behind picket fences, a chapel on the hill, the sawmill and its log yard.', 'town', 2],
   Ozerki: ['A fishing village on the forest lake: log houses along the road, a smokehouse, a boathouse on piers over the water.', 'town', 2],
+  Priozerny: ['A city on the lake\'s east shore: two nine-storey blocks on the hill, one of them half down, brick flats round their yards, a House of Culture on its square, a school, a clinic, a market and a works under the cliff.', 'town', 3],
   Mokroye: ['A hamlet the swamp has drowned: houses standing in the water, boardwalks between them, a dry house and its smokehouse on an island.', 'town', 2],
   Zastava: ['The post at the pass\'s east mouth: slabs across the road, a booth, the barracks, a roadhouse over the road and a watchtower over the canyon. Whoever goes west comes through here.', 'army', 3],
   Zavod: ['The brick works by the desert river, west of the pass: the works hall, its office and the workers\' flats.', 'site', 3],
@@ -483,7 +485,6 @@ export class Game {
   /** this life's hits on each player, as the server took them (`hitok`): said on the death screen of what you did to whoever killed you */
   hitsOn = new Map<number, { amount: number; hits: number; head: number }>();
   deathSent = false;
-  warned = { hunger: false, thirst: false };
   heldKey = '';
   /** what this player has from the store (src/game/my-perks.ts) */
   perks = new MyPerks();
@@ -1179,6 +1180,7 @@ export class Game {
       const w = choose(playerName(), pick);
       this.avatar.wardrobe.setBody(w.body);
       this.hud.who.show(w.body);
+      if (pick.body !== undefined) this.menu?.pick(w.body);
       this.hud.callVoice = w.voice;
       if (this.net.online) this.net.send({ t: 'who', bd: w.body, vo: w.voice });
     };
@@ -1611,6 +1613,7 @@ export class Game {
       // (the lamp of somebody in a scene: said as another player's is, with no disc of light at it)
       beam: (pos, dir, power, wide) => this.lamps.beam(pos, dir, power, wide, 0),
     });
+    this.menu.body = chosen(playerName()).body;
     // (its cast is sent for when the game is up: see `afterBoot`)
     // The ground ends at the edge of the world, and there was nothing there to stop anybody walking or
     // driving off it. Four walls that cannot be seen, a few paces in from the edge: the wild country round

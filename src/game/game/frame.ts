@@ -202,7 +202,7 @@ export const frameMethods = {
         if (this.map.open) this.toggleMap(false);
       }
     }
-    this.weapons.stowed = !!this.gesture.hold || this.gesture.armsUntil > now || !!ride || !!this.glass;
+    this.weapons.stowed = !!this.gesture.hold || this.gesture.armsUntil > now || !!ride || !!this.glass || p.swim.on;
     // (slower while aiming, by what the game was made with and by the player's own multiple of that: Settings, Controls)
     const aimed = this.glass ? 0.22 : this.weapons.scoped ? 0.28 : this.weapons.aiming ? 0.7 : 1;
     const sens = aimed < 1 ? aimed * controls().aim : 1;
@@ -366,7 +366,8 @@ export const frameMethods = {
     input.seatKeys = !!ride;
     const seatKeys = !!ride && (input.held('ControlLeft') || input.held('ControlRight'));
     if (playing && !uiOpen && !typing && !p.dead && seatKeys) HOT_CODES.slice(0, 4).forEach((k, i) => input.pressed(k) && this.garage.swap(i));
-    else if (playing && !uiOpen && !typing && !p.dead && !this.cook) {
+    // (nor swimming: the hands are at it)
+    else if (playing && !uiOpen && !typing && !p.dead && !this.cook && !p.swim.on) {
       // (the battle royale's six slots are its own: src/game/br/mode.ts)
       if (this.br) this.br.keys();
       else HOT_CODES.forEach((k, i) => {
@@ -441,7 +442,7 @@ export const frameMethods = {
     this.garage.frame(dt, now, physics.alpha, cam.position);
     // (at the trader camp the guns stay down: nobody is hurt there, src/game/camp.ts)
     const camped = this.camp.within(this.player.pos);
-    this.weapons.update(dt, input, cam, fpLive && !uiOpen && playing && !this.use && !this.ready && !this.cook && !typing && !this.glass && !this.gesture.wheelOn && !this.build.wheelOpen && !this.gesture.hold && !ride && !camped);
+    this.weapons.update(dt, input, cam, fpLive && !uiOpen && playing && !this.use && !this.ready && !this.cook && !typing && !this.glass && !this.gesture.wheelOn && !this.build.wheelOpen && !this.gesture.hold && !ride && !camped && !p.swim.on);
     this.grenades.update(dt);
     this.toys.update(dt);
     this.sites.update(dt);
@@ -489,6 +490,7 @@ export const frameMethods = {
       this.avatar.setProne(p.prone);
       this.avatar.setRungs(p.dead ? null : p.climb);
       this.weapons.rungs = this.avatar.climb;
+      this.avatar.setAfloat(p.swim.on && !p.dead);
       this.avatar.update(dt, interp, p.vel, p.yaw, p.crouched, p.dead, true, 0, p.grounded, this.weapons.aiming);
     }
     // the step you hear and the bob you see are the body's own
@@ -508,6 +510,7 @@ export const frameMethods = {
     this.wild.update(dt, now, cam.position, cam);
     for (const rp of this.remotes.values()) {
       rp.avatar.setRungs(rp.alive ? this.build.ladders.under(rp.pos) : null);
+      rp.avatar.setAfloat(rp.alive && !!this.water?.afloat(rp.pos));
       rp.update(dt, now, cam.position);
       rp.avatar.veil(this.s.buildings.hides(cam.position, rp.pos));
       if (rp.bleeding && rp.alive && (rp.dripT -= dt) <= 0) {
@@ -600,16 +603,7 @@ export const frameMethods = {
     if (here && here.name !== this.poi && this.started && !this.botCheck?.active) this.hud.area(here.name);
     this.poi = here?.name ?? null;
 
-    // vitals warnings
     const v = p.vitals;
-    if (v.energy < 25 && !this.warned.hunger) {
-      this.hud.note('You are hungry', 'warn');
-      this.warned.hunger = true;
-    } else if (v.energy > 35) this.warned.hunger = false;
-    if (v.water < 25 && !this.warned.thirst) {
-      this.hud.note('You are thirsty', 'warn');
-      this.warned.thirst = true;
-    } else if (v.water > 35) this.warned.thirst = false;
     if (p.dead && !this.deathSent) {
       this.deathSent = true;
       this.diedAt = performance.now();
@@ -646,7 +640,7 @@ export const frameMethods = {
     const seen = this.sight.nightSight && this.started ? hourAt(DAY.menu) : hour;
     atmo.setHour(seen.light, seen.low);
     if (this.started && hour.night !== this.wasNight) {
-      if (this.wasNight !== null) this.hud.note(hour.night ? 'Night has fallen' : 'First light', hour.night ? 'warn' : 'good');
+      if (this.wasNight !== null) this.hud.note(hour.night ? 'Night has fallen' : 'First light');
       this.wasNight = hour.night;
     }
     atmo.update();
