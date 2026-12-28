@@ -5,7 +5,8 @@
 //                  each end (the front one kept, hung on x = 0: see CONTAINER in src/world/buildings.ts), the cut given
 //                  edges, the inside a floor; its pictures twice side by side, the left half's blue paint made red.
 //   the fireplace  twice: cold, and with embers in the cracks of what is burnt (src/game/fires.ts gives those off).
-// Writes shell.glb, crate.glb, cold.glb, lit.glb beside the raw files; then scripts/packs.mjs.
+//   the console, the generating set  of the bunker's rooms, the city's boiler house and the works: two lumps of rust before.
+// Writes shell.glb, crate.glb, cold.glb, lit.glb, terminal.glb, machine.glb beside the raw files; then scripts/packs.mjs.
 import path from 'node:path';
 import sharp from 'sharp';
 import { Document, NodeIO } from '@gltf-transform/core';
@@ -165,5 +166,11 @@ async function campfire() {
   await write('campfire/lit.glb', [{ name: 'Campfire', tris, mat: 'fire' }], { fire: { colour: await png(lit), ...maps } });
 }
 
-const jobs = { container, crate, campfire };
+/** the bunker's console and its generating set, to the sizes of what stood there before them, so nothing about them moves; the console a little less deep */
+const steel = (dir, size, name) => async () => {
+  const { tris, colour, normal, orm } = await read(`${dir}/raw.glb`, (a, b) => ({ scale: [size[2] / (b[0] - a[0]), size[1] / (b[1] - a[1]), size[0] / (b[2] - a[2])], turn: true }));
+  await unlight(colour, texels(tris).up, [0.7, 0.7, 0.68], 0.66);
+  await write(`${dir}/${dir}.glb`, [{ name, tris, mat: 'steel' }], { steel: { colour: await png(colour), normal: await png(normal), orm: await png(orm) } });
+};
+const jobs = { container, crate, campfire, terminal: steel('terminal', [1.5, 1.2, 0.98], 'Console'), machine: steel('machine', [3.6, 2.2, 1.6], 'Generator') };
 for (const [name, job] of Object.entries(jobs)) if (!process.argv[2] || process.argv[2] === name) await job();
