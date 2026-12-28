@@ -469,7 +469,9 @@ vec3 transformed;
     bladeCol = mix(vec3(0.083, 0.162, 0.046), vec3(0.32, 0.264, 0.09), clamp(family * 0.76 + 0.42 * r1, 0.0, 1.0));
     bladeCol = mix(bladeCol, vec3(0.116, 0.049, 0.017), head);
   }
-  bladeCol *= (0.34 + 1.1 * t) * (1.0 + 0.29 * blow * t);
+  // (where it stands thin each blade is seen against the bare earth: in the earth's own colour, or it is a black spike)
+  if (!marsh) bladeCol = mix(bladeCol, soil, 0.6 * (1.0 - smoothstep(0.22, 0.62, density)) * (1.0 - head));
+  bladeCol *= (0.56 + 0.86 * t) * (1.0 + 0.29 * blow * t);
   if (!marsh) {
     bladeCol = mix(bladeCol, soil, 0.8 * farK);
     bladeCol = mix(vec3(dot(bladeCol, vec3(0.25, 0.65, 0.1))), bladeCol, ${PASTURE_SATURATION.toFixed(3)});

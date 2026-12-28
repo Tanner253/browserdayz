@@ -256,7 +256,7 @@ for (let y = 0; y < SHEET; y++) for (let x = 0; x < SHEET; x++) {
   const o = (y * SHEET + x) * 4, [r, g, b] = sheet.subarray(o, o + 3), most = Math.max(r, b);
   if (g <= most) continue;
   const l = 0.3 * r + 0.59 * g + 0.11 * b, k = 0.62 * Math.min(1, (g - most) / (0.14 * g));
-  [1.07, 1.01, 0.62].forEach((t, q) => (sheet[o + q] += (Math.min(255, l * t) - sheet[o + q]) * k));
+  [1.0, 1.01, 0.62].forEach((t, q) => (sheet[o + q] += (Math.min(255, l * t) - sheet[o + q]) * k));
 }
 await sharp(Buffer.from(sheet.buffer), { raw: { width: SHEET, height: SHEET, channels: 4 } }).webp({ quality: 86, alphaQuality: 90, exact: true }).toFile(path.join(OUT, 'plants.webp'));
 

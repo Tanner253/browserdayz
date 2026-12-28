@@ -384,7 +384,7 @@ void main() {
   float fade = smoothstep(uFade.x, uFade.y, length(toCam));
   vAtlas = vec4(frame, info.z, fade, snowLies(base));
   // Blue is reconstructed because the atlas stores snow in its place.
-  vTint = vec4(treeTint(base.xz, info.w), mix(0.2, 0.28, info.w));
+  vTint = vec4(treeTint(base.xz, info.w), mix(0.2, 0.31, info.w));
   float toward = max(0.0, -dot(flatDir, uCardSun));
   float side = dot(right, uCardSun) * position.x * 2.0;
   vAspect = vec3(side, dot(flatDir, uCardSun), toward * toward * toward * toward * (1.0 - 0.42 * info.w));

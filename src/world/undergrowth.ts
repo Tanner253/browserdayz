@@ -24,6 +24,8 @@ const REACH = TOUCH ? 24 : 42;
 /** a tuft of grass is one of thousands: its own near shape is asked for only at the feet, and beyond this the ground's blades and paint do for it */
 const TUFT_NEAR: [number, number] = TOUCH ? [4, 6] : [5.5, 8];
 const TUFT_REACH = TOUCH ? 14 : 28;
+/** a sward: as far as the ground must be covered; past it the ground's own paint is the meadow, and a card seen from over it is a mark on a slope */
+const CARD_REACH = TOUCH ? 18 : 31;
 /** the view a list is made for reaches this much past the eye's on each side, degrees, so that a turn of the head sends nothing */
 const SPARE = 12;
 
@@ -56,7 +58,7 @@ const SORTS = {
 } satisfies Record<string, Sort>;
 type SortName = keyof typeof SORTS;
 const NAMES = Object.keys(SORTS) as SortName[];
-const nearOf = (s: Sort) => (s.tuft ? TUFT_NEAR : NEAR), reachOf = (s: Sort) => (s.tuft ? TUFT_REACH : REACH);
+const nearOf = (s: Sort) => (s.tuft ? TUFT_NEAR : NEAR), reachOf = (s: Sort) => (s.card ? CARD_REACH : s.tuft ? TUFT_REACH : REACH);
 const GRASSY = NAMES.map((n) => /^(tuft|seed|sward)/.test(n));
 const TUFTS = NAMES.map((n) => !!(SORTS[n] as Sort).tuft);
 /** the scans were taken in dull light and are darker than the ground they are set on: brought up to it, every one alike */
@@ -67,10 +69,10 @@ const LIFT = 1.65;
  * across with bare ground between, as nettles, ferns and sorrel grow.
  */
 const GROWS: Partial<Record<KindName, [SortName, number, 'a'?][]>> = {
-  lush: [['sward_meadow', 2.6], ['sward_seed', 0.3], ['sward_wild', 0.4, 'a'], ['tuft_a', 0.5], ['tuft_b', 0.4], ['tuft_c', 0.2], ['seed_a', 0.16], ['seed_b', 0.12], ['dandelion_a', 0.3, 'a'], ['dandelion_b', 0.16, 'a'], ['rosette', 0.06], ['nettle_a', 0.7, 'a'], ['nettle_b', 0.5, 'a'], ['weed_a', 0.05]],
-  turf: [['sward_meadow', 1.7], ['sward_seed', 0.45], ['sward_dry', 0.5], ['sward_wild', 0.2, 'a'], ['tuft_a', 0.3], ['tuft_b', 0.35], ['tuft_c', 0.45], ['seed_a', 0.16], ['seed_b', 0.18], ['dandelion_a', 0.2, 'a'], ['dandelion_b', 0.14, 'a'], ['rosette', 0.07], ['weed_b', 0.03], ['nettle_b', 0.16, 'a']],
+  lush: [['sward_meadow', 2.6], ['sward_seed', 0.3], ['sward_wild', 0.4, 'a'], ['tuft_a', 0.32], ['tuft_b', 0.26], ['tuft_c', 0.14], ['seed_a', 0.12], ['seed_b', 0.12], ['dandelion_a', 0.3, 'a'], ['dandelion_b', 0.16, 'a'], ['rosette', 0.06], ['nettle_a', 0.2, 'a'], ['nettle_b', 0.16, 'a'], ['weed_a', 0.05]],
+  turf: [['sward_meadow', 1.4], ['sward_seed', 0.5], ['sward_dry', 1.0], ['sward_wild', 0.2, 'a'], ['tuft_a', 0.3], ['tuft_b', 0.35], ['tuft_c', 0.45], ['seed_a', 0.16], ['seed_b', 0.18], ['dandelion_a', 0.2, 'a'], ['dandelion_b', 0.14, 'a'], ['rosette', 0.07], ['weed_b', 0.03], ['nettle_b', 0.08, 'a']],
   dry: [['sward_dry', 2.2], ['sward_seed', 0.3], ['tuft_b', 0.15], ['tuft_c', 0.4], ['seed_a', 0.16], ['seed_b', 0.2], ['rosette', 0.04], ['weed_a', 0.03], ['twig_c', 0.02]],
-  edge: [['sward_wild', 0.4, 'a'], ['sward_dry', 0.6], ['sward_meadow', 0.5], ['sward_seed', 0.1], ['tuft_a', 0.5], ['tuft_c', 0.5], ['seed_b', 0.1], ['weed_a', 0.22, 'a'], ['weed_b', 0.26, 'a'], ['nettle_a', 0.6, 'a'], ['nettle_b', 0.4, 'a'], ['fern_a', 0.1, 'a'], ['twig_b', 0.05], ['twig_c', 0.06]],
+  edge: [['sward_wild', 0.4, 'a'], ['sward_dry', 0.6], ['sward_meadow', 0.5], ['sward_seed', 0.1], ['tuft_a', 0.5], ['tuft_c', 0.5], ['seed_b', 0.1], ['weed_a', 0.22, 'a'], ['weed_b', 0.26, 'a'], ['nettle_a', 0.3, 'a'], ['nettle_b', 0.22, 'a'], ['fern_a', 0.1, 'a'], ['twig_b', 0.05], ['twig_c', 0.06]],
   needle: [['fern_a', 0.5, 'a'], ['fern_b', 0.6, 'a'], ['sorrel', 2.2, 'a'], ['twig_a', 0.03], ['twig_b', 0.07], ['twig_c', 0.1], ['tuft_b', 0.4, 'a'], ['tuft_c', 0.3, 'a']],
   leaf: [['sward_wild', 0.08, 'a'], ['fern_a', 0.45, 'a'], ['fern_b', 0.4, 'a'], ['sorrel', 1.8, 'a'], ['weed_b', 0.12, 'a'], ['nettle_b', 0.3, 'a'], ['twig_a', 0.03], ['twig_b', 0.06], ['twig_c', 0.09], ['tuft_a', 0.5, 'a'], ['tuft_b', 0.4, 'a']],
   moss: [['sward_meadow', 0.2, 'a'], ['fern_a', 0.8, 'a'], ['fern_b', 0.8, 'a'], ['sorrel', 2.4, 'a'], ['twig_b', 0.05], ['twig_c', 0.07], ['tuft_b', 0.12]],
