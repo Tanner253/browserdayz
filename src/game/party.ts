@@ -52,11 +52,7 @@ export class Party {
     const map = new THREE.CanvasTexture(c);
     map.colorSpace = THREE.SRGBColorSpace;
     this.material = new THREE.SpriteMaterial({ map, transparent: true, opacity: 0.85, depthTest: false, depthWrite: false, sizeAttenuation: false, fog: false, toneMapped: false });
-    // (in the HUD's column under the corner map, after the tags held: src/ui/css/play.css. Set on the page by itself, it
-    // lay over the leaderboard on a big screen, in small print)
     this.list.className = 'hud-party';
-    this.list.hidden = true;
-    (document.querySelector('.hud-under') ?? document.getElementById('ui'))?.appendChild(this.list);
   }
 
   /** who is in it now (none: in no party); `me` is this player's own id, who is not marked */
@@ -77,6 +73,9 @@ export class Party {
     }
     this.names.clear();
     this.marksT = 0;
+    // (in the HUD's column under the corner map, after the tags held: src/ui/css/play.css. Set on the page by itself, it
+    // lay over the leaderboard on a big screen. Put there now, not as this is made: the HUD is made after it)
+    if (!this.list.isConnected) document.querySelector('.hud-under')?.appendChild(this.list);
     this.list.hidden = !members.length;
     this.list.replaceChildren(
       ...members.map((m) => {
