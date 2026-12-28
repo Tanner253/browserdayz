@@ -252,7 +252,7 @@ export const WATER_PARS = /* glsl */ `
         }
         vec2 e = smoothstep( vec2( 0.0 ), vec2( 0.09, 0.05 ), uv ) * smoothstep( vec2( 0.0 ), vec2( 0.09, 0.1 ), 1.0 - uv );
         vec2 up = vec2( 0.0, drawn );
-        vec3 met = textureLod( uScene, uv, 0.0 ).rgb * 0.4 + textureLod( uScene, uv + up, 0.0 ).rgb * 0.3 + textureLod( uScene, max( uv - up, vec2( 0.0 ) ), 0.0 ).rgb * 0.3;
+        vec3 met = ( textureLod( uScene, uv + up, 0.0 ).rgb + textureLod( uScene, uv - up, 0.0 ).rgb ) * 0.5;
         return vec4( min( met, vec3( 12.0 ) ), e.x * e.y );
       }
       before = t;
@@ -418,7 +418,8 @@ export function wetMaterial(uniforms: Record<string, THREE.IUniform>, defines: R
           up += vRun.x;
           float damp = ( 1.0 - smoothstep( 0.0, uWet.x * ( 0.35 + n * 0.5 ), up - 0.05 ) ) * near;
           vec3 V = normalize( cameraPosition - G );
-          float film = ( 1.0 - smoothstep( vRun.y * 0.7, vRun.y + 0.012, up + ( n - 0.65 ) * 0.03 ) ) * vRun.z * near;
+          // (full where the water ends, and gone a metre up the sand: the sheet itself has no line to end in)
+          float film = ( 1.0 - smoothstep( vRun.y * 0.95, vRun.y + 0.035, up + ( n - 0.65 ) * 0.03 ) ) * vRun.z * near;
           vec2 s = ( texture2D( uWaves, G.xz * 0.83 ).rg * 2.0 - 1.0 ) * 0.02;
           vec3 R = reflect( -V, normalize( vec3( s.x, 1.0, s.y ) ) );
           R.y = abs( R.y ) + 0.004;
