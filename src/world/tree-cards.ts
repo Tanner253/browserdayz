@@ -436,7 +436,10 @@ vec4 frameSample(float f) {
   vec2 in2 = min(vec2(0.5 / 256.0, 0.5 / 384.0) * exp2(ceil(vSmall)), vec2(0.12));
   vec2 at = clamp(vUv, in2, 1.0 - in2);
   vec2 uv = vec2((fi + at.x) / ${FRAMES}.0, (uRows - 1.0 - vAtlas.y + at.y) / uRows);
-  return texture2D(tAtlas, uv);
+  // (A broadleaf's leaves and the gaps between them ran together in the copy its size asks for, and its crown was a few solid
+  // lumps on a stick from 74 m on. Read over a step sharper, and cut a little higher below, it covers what the tree itself
+  // does at 90 to 160 m, and still changes less than that when the eye moves by a quarter of a dot.)
+  return texture2D(tAtlas, uv, -1.25 * (1.0 - vAspect.z));
 }
 void main() {
   // (which of the picture's lesser copies the card is read from)
@@ -446,7 +449,7 @@ void main() {
   vec4 c = frameSample(vAtlas.x + step(1.0, t));
   if (t > 0.0 && t < 1.0) c = mix(c, frameSample(vAtlas.x + 1.0), t);
   // Keep the holes between sprays as the mip shrinks. Open the lower crown a little more.
-  float cut = 0.46 - 0.014 * min(vSmall, 4.0) + 0.062 * (1.0 - vUv.y);
+  float cut = 0.46 - 0.014 * min(vSmall, 4.0) + 0.062 * (1.0 - vUv.y) + 0.05 * (1.0 - vAspect.z);
   float coverage = smoothstep(cut - 0.16, cut + 0.16, c.a);
   if (coverage < uCoverageCut) discard;
   if (vAtlas.z < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < 1.0 - vAtlas.z) discard;
