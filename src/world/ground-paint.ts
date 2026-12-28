@@ -314,6 +314,11 @@ float groundDeal = macro.a * 9.0 + macro2.a;
 float faceDeal = groundDeal, apron = 0.0;
 if (desert > 0.0) {
   float slope = 1.0 - gN.y;
+  // (A wall one cell of the ground wide has level corners at its rim and its foot: by those alone the pit's cut face
+  // was rock and sand in teeth. Where the face itself is a cliff it is rock from edge to edge.)
+  vec3 lie = cross(dP3x, dP3y);
+  float cliff = 1.0 - abs(lie.y) * inversesqrt(max(dot(lie, lie), 1e-18));
+  slope = max(slope, cliff * smoothstep(0.30, 0.44, cliff));
   vec4 fold = macro2;
   if (slope > 0.10) {
     fold = textureGrad(tMacro, desertFold(vTerrainPos), desertFold(dP3x), desertFold(dP3y));
