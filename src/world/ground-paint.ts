@@ -162,7 +162,7 @@ void groundKind(int i, vec3 P, vec3 dx, vec3 dy, vec3 N, vec3 side, float nearKe
   rough = 0.0;
   for (int p = 0; p < 3; p++) {
     float k = p == 0 ? pw.y : (p == 1 ? pw.x : pw.z);
-    if (k <= 0.0) continue;
+    if (k > 0.0) {
     // (where in the picture, and which ways in the world its across and its up run: from above up is north, on a face it is up)
     vec2 uv, gx, gy;
     vec3 T, B;
@@ -231,6 +231,7 @@ void groundKind(int i, vec3 P, vec3 dx, vec3 dy, vec3 N, vec3 side, float nearKe
     colour += c * k;
     lean += (T / max(length(T), 0.001) * n.x + B / max(length(B), 0.001) * n.y) * k;
     rough += r.z * k;
+    }
   }
   colour.rgb *= uTint[i] * beds;
 }
@@ -372,76 +373,70 @@ if (desert > 0.0) {
   kindW[GROUND_GRIT] = gravel * sand + (loose + wD.a) * scree * (1.0 - face);
   kindW[GROUND_CANYON] = (loose + wD.a) * face;
 }
-int pick[3];
-float layerW[3];
-pick[0] = 0; pick[1] = 0; pick[2] = 0;
-layerW[0] = -1.0; layerW[1] = -1.0; layerW[2] = -1.0;
+// (Nothing here is written into a list by a number that changes as the loop goes: the card's maker of shaders cannot keep a
+// loop that does that a loop. It wrote all three kinds out in full, each laid three ways, and took 6 to 10 s over this
+// shader, which every first picture waited for; so written it takes less than half, 2026-12-27.)
+ivec3 pick = ivec3(0);
+vec3 layerW = vec3(-1.0);
 for (int k = 0; k < GROUND_KINDS; k++) {
   float v = kindW[k];
-  if (v > layerW[0]) { layerW[2] = layerW[1]; pick[2] = pick[1]; layerW[1] = layerW[0]; pick[1] = pick[0]; layerW[0] = v; pick[0] = k; }
-  else if (v > layerW[1]) { layerW[2] = layerW[1]; pick[2] = pick[1]; layerW[1] = v; pick[1] = k; }
-  else if (v > layerW[2]) { layerW[2] = v; pick[2] = k; }
+  if (v > layerW.x) { layerW = vec3(v, layerW.xy); pick = ivec3(k, pick.xy); }
+  else if (v > layerW.y) { layerW = vec3(layerW.x, v, layerW.y); pick = ivec3(pick.x, k, pick.y); }
+  else if (v > layerW.z) { layerW.z = v; pick.z = k; }
 }
-if (layerW[1] < 0.02) layerW[1] = 0.0;
-if (layerW[2] < 0.08) layerW[2] = 0.0;
+if (layerW.y < 0.02) layerW.y = 0.0;
+if (layerW.z < 0.08) layerW.z = 0.0;
 
 // height-based blending between the layers: the shade map stands for height
-float hts[3];
-vec4 cols[3]; vec3 leans[3]; float roughs[3];
+vec3 hts = vec3(-1.0);
+vec4 col0 = vec4(0.0), col1 = vec4(0.0), col2 = vec4(0.0);
+vec3 lean0 = vec3(0.0), lean1 = vec3(0.0), lean2 = vec3(0.0), roughs = vec3(0.0);
 float maxH = 0.0;
 float blendDepth = 0.32 + 0.15 * fringe;
 for (int s = 0; s < 3; s++) {
-  hts[s] = -1.0;
-  if (layerW[s] <= 0.0) continue;
+  float share = s == 0 ? layerW.x : (s == 1 ? layerW.y : layerW.z);
+  if (share <= 0.0) continue;
   // Skip a buried surface even if its highest pebbles were fully exposed.
   #ifndef GROUND_ALL_KINDS
-  if (layerW[s] + 0.46 <= maxH - blendDepth) continue;
+  if (share + 0.46 <= maxH - blendDepth) continue;
   #endif
-  int id = pick[s];
-  groundKind(id, vTerrainPos, dP3x, dP3y, gN, side, nearKeep, farBlend, farShare, vec2(groundDeal, faceDeal), cols[s], leans[s], roughs[s]);
-  float high = cols[s].a;
+  int id = s == 0 ? pick.x : (s == 1 ? pick.y : pick.z);
+  vec4 laid; vec3 leant; float rubbed;
+  groundKind(id, vTerrainPos, dP3x, dP3y, gN, side, nearKeep, farBlend, farShare, vec2(groundDeal, faceDeal), laid, leant, rubbed);
+  float high = laid.a;
   if (id >= GROUND_EDGE && id <= GROUND_MOSS) {
     // Needles average 0.45 open, leaves 0.83. Let their local detail decide what sits on top.
     float relief = high - uFlat[id].y;
     high = clamp(0.75 + 1.75 * relief, 0.0, 1.0);
-    cols[s].a = clamp(${LITTER_OPENNESS.toFixed(2)} + 1.24 * relief, 0.0, 1.0);
+    laid.a = clamp(${LITTER_OPENNESS.toFixed(2)} + 1.24 * relief, 0.0, 1.0);
   }
   // Raw occlusion averages 0.97 on the cliff and 0.47 on grit. Compare relief about each mean.
   if (id == GROUND_CANYON || id == GROUND_GRIT || id == GROUND_DUNE || id == GROUND_CRACKED) {
     high = 0.56 + 1.65 * (high - uFlat[id].y);
     if (id == GROUND_CANYON) {
-      vec3 relief = normalize(gN + leans[s]);
-      float shelf = smoothstep(0.46, 0.86, relief.y) * smoothstep(0.68, 0.98, cols[s].a);
+      vec3 relief = normalize(gN + leant);
+      float shelf = smoothstep(0.46, 0.86, relief.y) * smoothstep(0.68, 0.98, laid.a);
       float sun = 0.0;
       #ifdef ATMO_SUN_DIR
         sun = max(0.0, dot(relief, ATMO_SUN_DIR)) * uDaylight;
       #endif
-      cols[s].rgb = canyonFinish(cols[s].rgb, sun, shelf);
+      laid.rgb = canyonFinish(laid.rgb, sun, shelf);
       high -= 0.38 * shelf;
     }
     high = clamp(high, 0.0, 1.0);
   }
-  hts[s] = layerW[s] + high * 0.46;
-  maxH = max(maxH, hts[s]);
+  float ht = share + high * 0.46;
+  maxH = max(maxH, ht);
+  if (s == 0) { hts.x = ht; col0 = laid; lean0 = leant; roughs.x = rubbed; }
+  else if (s == 1) { hts.y = ht; col1 = laid; lean1 = leant; roughs.y = rubbed; }
+  else { hts.z = ht; col2 = laid; lean2 = leant; roughs.z = rubbed; }
 }
-float wsum = 0.0;
-float bw[3];
-for (int s = 0; s < 3; s++) {
-  bw[s] = hts[s] < 0.0 ? 0.0 : smoothstep(maxH - blendDepth, maxH, hts[s]);
-  wsum += bw[s];
-}
-vec4 tAlb = vec4(0.0);
-vec3 gLean = vec3(0.0);
-float tRough = 0.0;
-float bedrock = 0.0;
-for (int s = 0; s < 3; s++) {
-  if (bw[s] <= 0.0) continue;
-  float k = bw[s] / wsum;
-  if (pick[s] == GROUND_CANYON) bedrock = k;
-  tAlb += cols[s] * k;
-  gLean += leans[s] * k;
-  tRough += roughs[s] * k;
-}
+vec3 bw = smoothstep(vec3(maxH - blendDepth), vec3(maxH), hts) * step(vec3(0.0), hts);
+bw /= max(bw.x + bw.y + bw.z, 1e-9);
+vec4 tAlb = col0 * bw.x + col1 * bw.y + col2 * bw.z;
+vec3 gLean = lean0 * bw.x + lean1 * bw.y + lean2 * bw.z;
+float tRough = dot(roughs, bw);
+float bedrock = dot(bw, vec3(equal(pick, ivec3(GROUND_CANYON))));
 // The map holds broad changes in drainage. Break them up with the grain of the surface.
 float contact = 4.0 * bedrock * (1.0 - bedrock);
 float damp = clamp(bankFoot * 0.84 + wD.b + woods * canopy * 0.14 + wA.r * 0.23 + 0.66 * contact + 0.22 * apron * (1.0 - bedrock), 0.0, 1.0);

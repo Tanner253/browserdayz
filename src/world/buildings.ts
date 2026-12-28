@@ -23,7 +23,7 @@ import { castleLoot, castleProps } from '../sim/castle';
 import { CRATE_KINDS, SEARCHED_KINDS, markInside } from '../sim/storage';
 import { frameToWorld, planBasements, type RoomKind } from '../sim/basements';
 import { buildBasement, roomVolume, type Kit } from './basement-build';
-import { boxGeo, laidOut } from './box-geo';
+import { ballOf, boxGeo, laidOut } from './box-geo';
 import { beyond, buildingsBy, clearWaysOut, clearWells } from './ways-out';
 import { cullBatch, letGoOnPhone } from './batch-cull';
 import { wearPiece, type WearFace, type WearHouse } from './wear-data';
@@ -2770,9 +2770,11 @@ export class Buildings {
         if (!parts.has(k)) parts.set(k, []);
         parts.get(k)!.push(e.g);
       }
-      const mesh = this.batch(parts, mat);
-      if (!mesh) continue;
       const casts = key !== 'glass' && !mat.transparent && !(mat.alphaTest > 0);
+      // (where its points are, laid out already: the shadow's shape is made of these and not of the pieces over again)
+      const laid = new Map<string, THREE.BufferGeometry>();
+      const mesh = this.batch(parts, mat, false, casts ? laid : undefined);
+      if (!mesh) continue;
       mesh.castShadow = key !== 'glass' && !casts;
       mesh.receiveShadow = true;
       mesh.name = `building:${key}`;
@@ -2782,9 +2784,9 @@ export class Buildings {
       const k = `${mat.side}|${mat.shadowSide}`;
       if (!casters.has(k)) casters.set(k, { side: mat.side, shadowSide: mat.shadowSide, parts: new Map() });
       const c = casters.get(k)!;
-      for (const [who, pieces] of parts) {
+      for (const [who, points] of laid) {
         if (!c.parts.has(who)) c.parts.set(who, []);
-        c.parts.get(who)!.push(...pieces);
+        c.parts.get(who)!.push(points);
       }
     }
     for (const c of casters.values()) {
@@ -2801,18 +2803,19 @@ export class Buildings {
     }
   }
 
-  /** One BatchedMesh of parts (each a list of pieces in the world's frame), each part kept in `far`. @param bare only where its points are (for a shadow) */
-  private batch(parts: Map<string, THREE.BufferGeometry[]>, mat: THREE.Material, bare = false): THREE.BatchedMesh | null {
+  /** One BatchedMesh of parts (each a list of pieces in the world's frame), each part kept in `far`. @param bare only where its points are (for a shadow) @param points given each part's points as they were laid out */
+  private batch(parts: Map<string, THREE.BufferGeometry[]>, mat: THREE.Material, bare = false, points?: Map<string, THREE.BufferGeometry>): THREE.BatchedMesh | null {
     const made: THREE.BufferGeometry[] = [];
-    for (const pieces of parts.values()) {
+    for (const [who, pieces] of parts) {
       const g = laidOut(pieces, bare);
-      if (g) made.push(g);
+      if (!g) continue;
+      made.push(g);
+      points?.set(who, new THREE.BufferGeometry().setAttribute('position', g.getAttribute('position')));
     }
     if (!made.length) return null;
     const mesh = new THREE.BatchedMesh(made.length, made.reduce((n, g) => n + g.getAttribute('position').count, 0), 0, mat);
     for (const g of made) {
-      g.computeBoundingSphere();
-      const id = mesh.addInstance(mesh.addGeometry(g)), s = g.boundingSphere!;
+      const s = ballOf(g), id = mesh.addInstance(mesh.addGeometry(g));
       this.far.push({ show: (on) => mesh.setVisibleAt(id, on), shown: true, x: s.center.x, z: s.center.z, r: s.radius });
       g.dispose();
     }

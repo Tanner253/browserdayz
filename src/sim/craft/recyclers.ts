@@ -29,10 +29,10 @@ export const RECYCLE = {
   store: [10, 6] as [number, number],
   /** how far off one running is heard, m (src/core/audio.ts `machine`) */
   heard: 140,
-  /** its size, m: across its front and from front to back (its model's z and x: its front is its +x) */
+  /** the ground it is given, m: across its front and from front to back (its model's z and x: its front is its +x) */
   w: 1.6,
   l: 2.0,
-  model: 'recycler',
+  model: 'scrap_shredder',
 };
 
 type Gives = [string, number][];

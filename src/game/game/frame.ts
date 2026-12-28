@@ -322,7 +322,7 @@ export const frameMethods = {
     this.gather.update(dt);
     this.craft.update(dt);
     this.forges.update(dt);
-    this.recyclers.update(dt, this.player.pos);
+    this.recyclers.update(dt, this.player.pos, this.s.r.camera.position);
     audio.machine(dt, this.recyclers.loudest(this.player.pos));
     this.salvage.update(dt);
     this.wrecks.update(dt);
@@ -532,6 +532,7 @@ export const frameMethods = {
     this.updateInteraction(cam);
     if (this.build.prompt) this.prompt = this.build.prompt;
     this.traders?.update(dt, cam.position);
+    for (const o of this.camp.outposts) o.update(cam.position);
     // (whoever walks off from the counter, or is killed at it, is done trading)
     if (this.shop.isOpen && (p.dead || !this.traders?.by(p.pos, this.camp.stall))) this.shop.close();
     this.minimap.update(interp.x, interp.z, p.yaw);

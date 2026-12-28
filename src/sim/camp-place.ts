@@ -8,12 +8,16 @@
 /**
  * each trader's spot: which stall, where, and what it is near (to be said on the map); `recycler`, one stands beside it:
  * the green west's and the valley's (the owner: recyclers at "the desert ruins (Kalat), the green west, and the valley")
+ * `yard`, the middle of the yard as it came to stand (camp.ts lays the shop in the nearest room), where the ground is worn
+ * bare: said here so that the painter of the ground need not lay the camp to know it (held to it by test/camp.test.ts)
  */
 export const TRADER_SPOTS = [
-  { id: 'building', x: -980, z: -40, near: 'the watchtower', recycler: true },
-  { id: 'weapons', x: 140, z: 620, near: "the squatters' house", recycler: true },
-  { id: 'medical', x: -1620, z: -200, near: 'the hunting tower' },
-  { id: 'clothing', x: -1660, z: 220, near: 'the Mokroye road' },
+  { id: 'building', x: -980, z: -40, near: 'the watchtower', recycler: true, yard: [-981.8, -40] },
+  { id: 'weapons', x: 140, z: 620, near: "the squatters' house", recycler: true, yard: [138.9, 617.4] },
+  { id: 'medical', x: -1620, z: -200, near: 'the hunting tower', yard: [-1618.1, -197.3] },
+  { id: 'clothing', x: -1660, z: 220, near: 'the Mokroye road', yard: [-1655.3, 218] },
 ] as const;
+/** how far round its middle a yard is trodden bare, and where the last of that is, m */
+export const YARD_WORN = [6.5, 14] as const;
 /** how far from a spot no base is laid: its safe zone and a margin besides (src/sim/build/land.ts) */
 export const CAMP_KEEP = 70;
