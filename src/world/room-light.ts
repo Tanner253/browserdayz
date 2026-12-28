@@ -16,6 +16,8 @@ export interface WindowLight {
   way: 0 | 1 | 2 | 3;
   /** square metres of open sky it is worth */
   area: number;
+  /** all the windows of its room together, square metres to one of floor (worked out: `lightHouses`) */
+  share?: number;
   /** the room it is a window of */
   x0: number; z0: number; x1: number; z1: number; y0: number; y1: number;
 }
@@ -65,11 +67,11 @@ export const ROOM_LIGHT = /* glsl */ `
 				float r2 = max( dot( to, to ), 0.04 );
 				to *= inversesqrt( r2 );
 				float out1 = b.x < 1.5 ? ( 2.0 * b.x - 1.0 ) * to.x : ( 2.0 * b.x - 5.0 ) * to.z;
-				roomIn += share * a.w * max( out1, 0.0 ) * max( dot( roomN, to ) * 0.8 + 0.2, 0.0 ) / ( 3.14 * r2 + a.w );
+				roomIn += share * a.w * max( out1, 0.0 ) * max( dot( roomN, to ) * 0.8 + 0.2, 0.0 ) / ( 1.1 * r2 + a.w );
 				roomAll += share * b.y;
 			}
 			// (what the walls throw on from one to another is even; what comes straight from the glass is not)
-			float roomSky = mix( 1.0, 0.2 + 0.24 * ( 1.0 - exp( - roomAll * 9.0 ) ) + 1.15 * ( 1.0 - exp( - roomIn * 4.6 ) ), uHouseAt.w );
+			float roomSky = mix( 1.0, 0.32 + 0.36 * ( 1.0 - exp( - roomAll * 9.0 ) ) + 1.0 * ( 1.0 - exp( - roomIn * 7.0 ) ), uHouseAt.w );
 			iblIrradiance *= roomSky;
 			irradiance *= roomSky;
 			#if defined( RE_IndirectSpecular )
@@ -82,11 +84,17 @@ export const ROOM_LIGHT = /* glsl */ `
 `;
 
 const REACH = 14;
+const roomOf = (w: WindowLight) => `${w.x0},${w.z0},${w.y0}`;
 let houses: LitHouse[] = [];
 /** The houses there are to be lit. */
 export function lightHouses(all: LitHouse[]) {
   // (a tent, whose cloth lets the day through, and a house that is one model whose windows nobody listed, stay as lit as they were)
   houses = all.filter((h) => h.windows.length);
+  for (const h of houses) {
+    const rooms = new Map<string, number>();
+    for (const w of h.windows) rooms.set(roomOf(w), (rooms.get(roomOf(w)) ?? 0) + w.area);
+    for (const w of h.windows) w.share = rooms.get(roomOf(w))! / Math.max(4, (w.x1 - w.x0) * (w.z1 - w.z0));
+  }
 }
 
 /** how far a place is from a house's walls: 0 inside them */
@@ -118,10 +126,13 @@ export function sayRooms(eye: THREE.Vector3) {
   near.sort((a, b) => a.d - b.d);
   // (the last of the dozen fade before they are left out, or the light would jump as one walks)
   const edge = near.length > MOST ? near[MOST].d : Infinity, n = Math.min(MOST, near.length);
+  const fade = (d: number) => (edge === Infinity ? 1 : THREE.MathUtils.clamp((edge - d) / 3, 0.01, 1));
+  // (a ward of forty windows is as light as forty make it, whichever dozen are said)
+  const same = (w: WindowLight) => near.reduce((sum, q, i) => (i < n && q.w.x0 === w.x0 && q.w.z0 === w.z0 && q.w.y0 === w.y0 ? sum + fade(q.d) : sum), 0);
   for (let k = 0; k < n; k++) {
-    const { w, d } = near[k], o = k * 12, on = edge === Infinity ? 1 : THREE.MathUtils.clamp((edge - d) / 3, 0, 1), room = Math.max(4, (w.x1 - w.x0) * (w.z1 - w.z0));
+    const { w, d } = near[k], o = k * 12, on = fade(d);
     list[o] = w.x; list[o + 1] = w.y; list[o + 2] = w.z; list[o + 3] = w.area * on;
-    list[o + 4] = w.way; list[o + 5] = (w.area / room) * on; list[o + 6] = w.y0; list[o + 7] = w.y1;
+    list[o + 4] = w.way; list[o + 5] = ((w.share ?? 0) * on) / same(w); list[o + 6] = w.y0; list[o + 7] = w.y1;
     list[o + 8] = w.x0; list[o + 9] = w.z0; list[o + 10] = w.x1; list[o + 11] = w.z1;
   }
   u.uWindows.value = n;

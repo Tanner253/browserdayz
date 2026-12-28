@@ -261,6 +261,13 @@ float farShare = 0.54 * farBlend + 0.32 * (1.0 - nearKeep);
 float closeGrain = 1.0 - smoothstep(4.0, 16.0, camDist);
 // (how a steep face is looked at: by which way it faces. Level ground is all "up" and is laid from above as ever.)
 vec3 gN = normalize(vTerrainNormal);
+// (A wall one cell of the ground wide has level corners at its rim and its foot: by those alone the pit's cut face was
+// rock and sand in teeth. Where the face itself is a cliff it is painted as that face lies, from edge to edge; it is lit by
+// its corners all the same: roundGN.)
+vec3 roundGN = gN, lie = cross(dP3x, dP3y);
+lie *= inversesqrt(max(dot(lie, lie), 1e-18));
+float cliff = 1.0 - abs(lie.y);
+if (desert > 0.0 && cliff > 0.24) gN = normalize(mix(gN, dot(lie, gN) < 0.0 ? -lie : lie, desert * smoothstep(0.24, 0.36, cliff)));
 // The sand's long shelves are free on open grass. Run them across the wind
 // so either this field or the finer one below can follow the fall of the hill.
 float openGrass = meadow * (1.0 - desert);
@@ -314,11 +321,6 @@ float groundDeal = macro.a * 9.0 + macro2.a;
 float faceDeal = groundDeal, apron = 0.0;
 if (desert > 0.0) {
   float slope = 1.0 - gN.y;
-  // (A wall one cell of the ground wide has level corners at its rim and its foot: by those alone the pit's cut face
-  // was rock and sand in teeth. Where the face itself is a cliff it is rock from edge to edge.)
-  vec3 lie = cross(dP3x, dP3y);
-  float cliff = 1.0 - abs(lie.y) * inversesqrt(max(dot(lie, lie), 1e-18));
-  slope = max(slope, cliff * smoothstep(0.30, 0.44, cliff));
   vec4 fold = macro2;
   if (slope > 0.10) {
     fold = textureGrad(tMacro, desertFold(vTerrainPos), desertFold(dP3x), desertFold(dP3y));
@@ -728,8 +730,8 @@ float iceGlint = 0.0, snowCover = 0.0;
 export const GROUND_NORMAL = /* glsl */ `
 {
   vec3 lean = gLean * mix(1.0, 0.6, farBlend);
-  lean -= gN * dot(gN, lean);
-  vec3 nW = normalize(gN + lean);
+  lean -= roundGN * dot(roundGN, lean);
+  vec3 nW = normalize(roundGN + lean);
   normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz);
 }
 `;
