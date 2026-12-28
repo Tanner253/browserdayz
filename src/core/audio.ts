@@ -2538,6 +2538,42 @@ export class AudioEngine {
     };
   }
 
+  /**
+   * Falling water (src/world/valley/fall.ts): nobody has recorded one for us, and it is noise in life too: its weight on
+   * the pool low down, its spray over it. As loud and as dull as is said every frame, by how far it is.
+   */
+  fall(): { set(pos: V3, gain: number, cutoff: number): void; stop(): void } | null {
+    if (!this.ready) return null;
+    const ctx = this.ctx, src = ctx.createBufferSource(), low = this.filter('lowpass', 420, 0.3), high = this.filter('bandpass', 2600, 0.35), top = this.filter('lowpass', 6000, 0.2);
+    const deep = ctx.createGain(), hiss = ctx.createGain(), out = ctx.createGain(), pan = ctx.createPanner();
+    src.buffer = this.noiseBuf;
+    src.loop = true;
+    [deep.gain.value, hiss.gain.value, out.gain.value] = [1.5, 0.34, 0];
+    pan.panningModel = 'equalpower';
+    pan.rolloffFactor = 0;
+    src.connect(low).connect(deep).connect(top);
+    src.connect(high).connect(hiss).connect(top);
+    top.connect(out).connect(pan).connect(this.bus.ambience);
+    src.start();
+    let level = 0, live = true;
+    return {
+      set: (pos, gain, cutoff) => {
+        level += (gain - level) * 0.04;
+        out.gain.value = level;
+        top.frequency.value = cutoff;
+        pan.positionX.value = pos.x;
+        pan.positionY.value = pos.y;
+        pan.positionZ.value = pos.z;
+      },
+      stop: () => {
+        if (!live) return;
+        live = false;
+        src.stop();
+        pan.disconnect();
+      },
+    };
+  }
+
   /** A tree coming down (src/world/felling.ts): the trunk giving as it begins to go, and the weight of it landing. */
   timber(pos: V3, land: boolean) {
     if (!this.ready) return;

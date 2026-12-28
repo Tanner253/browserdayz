@@ -33,6 +33,7 @@ import { carveRiver, cutLake, cutSwamp, holdShore, lakeLevel, riverMask, riverWa
 import { DESERT_EAST, desertTown, fillTown, footOn, hamletClear, reedsOf, kalatSite, layKalat, layPad, offPad, padHeld, padLevel, placed, placedTown, swampPad, townLocal } from './west-towns';
 import { NEWEST_TOWNS, POKROV, isLater, moundAt, placedRooms, townGround, townPoint, type Town } from '../../sim/towns';
 import { isOutpost } from '../../sim/outposts';
+import { inValley, paintValley, shapeValley, takenByValley } from './valley';
 import { POKROV_LANE } from '../../sim/pokrov';
 import { HUNTING_TOWERS, WATCHTOWERS, huntingId, watchtowerId } from '../../sim/watchtowers';
 import type { Instance, POI, Reeds, Site } from './types';
@@ -352,6 +353,8 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
   holdShore(heights, net, PLAN.lake.outline, lake);
   // (what grows and lies is chosen by the slope of the ground as it was: a rock laid by the slope of a house's footing put every rock after it out of its number)
   const unbuilt = heights.slice();
+  // (the empty valley's places, their brook and their paths: worldgen/valley.ts)
+  const dale = shapeValley(heights, net, padY);
   shapeCity(heights, net, gap, PLAN.lake.outline as [number, number][]);
   // (the ground as it is seen moved as the ground was by the beds: in the square's opened west too)
   if (own) for (let i = 0; i < n; i++) if (heights[i] !== preBed[i]) surface[i] += heights[i] - preBed[i];
@@ -383,7 +386,7 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
     for (let k = list.length - 1; k >= 0; k--) {
       const t = list[k];
       if (t.x > -400) continue;
-      if (clear(t.x, t.z, 3) || (list === tools.props && newest.some((p) => offPad(p, t.x, t.z) < 11))) { list.splice(k, 1); continue; }
+      if (clear(t.x, t.z, 3) || (list === tools.props && (newest.some((p) => !inValley(p.x, p.z) && offPad(p, t.x, t.z) < 11) || takenByValley(t.x, t.z, 1, dale)))) { list.splice(k, 1); continue; }
       const d = heightAt(heights, t.x, t.z) - heightAt(was, t.x, t.z);
       if (d !== 0) t.y += d;
     }
@@ -492,6 +495,7 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
   // ---- THE TOWNS: their buildings, things and slab walls, and their yards and lanes painted (west-towns.ts); a desert
   // town's things on the ground as it is now, its last (nothing after this moves the ground under them), another's
   // where the roads' beds, the river or the lake's shore have moved it off the pad
+  paintValley(heights, net, splat, grass, dale);
   const towns: PlacedTown[] = [], slabs: SlabRun[] = [];
   const ground = (x: number, z: number) => heightAt(heights, x, z);
   const layTown = (t: Town) => {
@@ -701,7 +705,7 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
   // the west lays, so that not one building, thing or door laid before them is renumbered for them
   // (what grew where the newest towns stand goes first: a tree and a rock are told by their numbers, as at the way
   // down's stops in generate.ts, so each is shrunk to nothing and stays on its list; the rocks after the heaps, below)
-  for (const q of tools.trees) if (newest.some((t) => offPad(t, q.x, q.z) < 12)) q.scale = 0.01;
+  for (const q of tools.trees) if (newest.some((t) => !inValley(t.x, t.z) && offPad(t, q.x, q.z) < 12) || takenByValley(q.x, q.z, 1.05, dale)) q.scale = 0.01;
   for (const t of PLACED) if (isLater(t)) layTown(t);
   // (the mining town's weeds and its waste rock: rudnik-paint.ts)
   paintRudnik(net, tools.buildings, splat, grass, sands);
@@ -731,12 +735,12 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
       return asked[i * 4] >= 200 && asked[i * 4 + 1] <= 40 && !clear(x, z, pad) && !PLAN.starts.z.some((sz) => Math.hypot(x - PLAN.starts.x, z - sz) < 30) && !things.some((t) => Math.abs(t.x - x) < pad * 0.6 && Math.abs(t.z - z) < pad * 0.6);
     },
   }));
-  for (const q of tools.rocks) if (newest.some((t) => offPad(t, q.x, q.z) < 11)) q.scale = 0.01;
+  for (const q of tools.rocks) if (newest.some((t) => !inValley(t.x, t.z) && offPad(t, q.x, q.z) < 11) || takenByValley(q.x, q.z, 1, dale)) q.scale = 0.01;
   return {
     heights, surface, splat, grass, towns, kalat, slabs, sand: sands, reeds, bankReeds,
     water: {
-      lakes: [{ name: OZERKI.name, level: lake, outline: L }, { name: 'swamp', level: swamp, outline: S, swamp: true }],
-      rivers: [{ name: 'the river', pts: river }],
+      lakes: [{ name: OZERKI.name, level: lake, outline: L }, { name: 'swamp', level: swamp, outline: S, swamp: true }, ...dale.lakes],
+      rivers: [{ name: 'the river', pts: river }, ...dale.rivers],
       // (the hamlet's houses with the swamp's water over their floors: drawn still and dark inside, src/sim/water.ts WaterRoom)
       // (and its part's, in the same water)
       rooms: towns.filter((p) => (p.town.part ?? p.town.name) === MOKROYE.name).flatMap((p) => placedRooms(p, BUILDING_FOOTPRINT)),

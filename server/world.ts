@@ -7,6 +7,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { bunkerPlace, generateWorld, heightAt } from '../src/world/worldgen';
 import { BUNKER, bunkerAt, bunkerCrates, levelY } from '../src/sim/bunker';
+import { valleyPerches } from '../src/sim/valley';
 import { Buildings } from '../src/world/buildings';
 import { assets } from '../src/core/assets';
 import { crateId } from '../src/net/protocol';
@@ -108,6 +109,8 @@ function supports(world: ReturnType<typeof generateWorld>, crates: { x: number; 
     const foot = ruinFoot(piece);
     add(place.x, place.z, Math.max(...foot.map(([fx, fz]) => Math.hypot(fx, fz))) + REACH);
   }
+  // (the empty valley's tower, its plane, its bridges, the rock of its bowl)
+  for (const [x, z, r] of valleyPerches()) add(x, z, r + REACH);
   for (const c of crates) add(c.x, c.z, 1.5 + REACH);
   if (world.wreck) add(world.wreck.x, world.wreck.z, 3 + REACH);
   return (x: number, z: number) => (cells.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`) ?? []).some(([px, pz, r]) => (px - x) ** 2 + (pz - z) ** 2 <= r * r);
