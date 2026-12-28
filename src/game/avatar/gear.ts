@@ -84,13 +84,14 @@ export const GEAR: Record<string, Worn> = {
   // between the tip of the nose and the visor's plate.)
   // (5 cm higher on the survivors made anew: their eyes are nearer the tops of their heads, as people's are, and the glass was at the mouth)
   helmet_k63: { bone: 'Head', p: [0, 1.53, -0.0107], r: [0, 0, 0], s: [0.95, 0.95, 0.95] },
-  // (vests that are things of their own, hung on the chest: the plate carrier is not one of these, it is part of the suit)
-  // (Fitted by measure, 2026-10-10: rays cast at the body and at each vest from front and from behind at eleven
-  // heights, and the size, lean and place found that leave a finger or two of air on both sides and no more. As
-  // they were first put on, the two vests stood a hand off the back and over the shoulders.)
-  chest_rig: { bone: 'spine_03', p: [0, 1.0, 0.03], r: [-0.045, Math.PI, 0], s: [1.0, 0.9, 1.08] },
-  armor_vest: { bone: 'spine_03', p: [0, 1.0, -0.014], r: [0.15, 0, 0], s: [1.0, 0.88, 1.1] },
-  heavy_armor: { bone: 'spine_03', p: [0, 0.95, 0.07], r: [-0.18, Math.PI, 0], s: [1.2, 1.02, 1.15] },
+  // (vests: things of their own, hung on the chest)
+  // (The raw models as they came, only turned, sized and placed: the owner, 2026-12-28, "just using the raw models i
+  // already have in the repo". For a day they were bent to the body, which crumpled their straps and lost the camouflage.
+  // The figures are measured on the man and the woman, the least air that lets nothing through: progress/up/gear-fit.js.)
+  chest_rig: { bone: 'spine_03', p: [0, 1.015, 0.03], r: [-0.085, Math.PI, 0], s: [0.968, 0.9, 1.448] },
+  armor_vest: { bone: 'spine_03', p: [0, 1.03, -0.008], r: [0.09, Math.PI, 0], s: [1.05, 0.9, 1.22] },
+  heavy_armor: { bone: 'spine_03', p: [0, 0.963, 0.07], r: [-0.18, Math.PI, 0], s: [1.154, 1.047, 1.586] },
+  life_vest: { bone: 'spine_03', p: [0, 0.965, 0.013], r: [-0.08, Math.PI / 2, 0], s: [1.43, 1.0, 1.057] },
   // (the cap and the soft hat: their bands at the brow. The cap's peak is toward +z as its model lies, so it is turned round.)
   patrol_cap: { bone: 'Head', p: [0, 1.603, 0.012], r: [-0.08, Math.PI, 0], s: [1, 1, 1] },
   fishermans_hat: { bone: 'Head', p: [0, 1.63, 0.012], r: [0.05, 0, 0], s: [1, 1, 1] },
@@ -102,19 +103,19 @@ export const GEAR: Record<string, Worn> = {
   // round to face the way the body does; fitted on the four bodies in the sandbox, `&gear=`. The soft ones press into
   // the hair as the suit's hood did not: the cap and the boonie set lower than on the suit, the cap tipped forward.)
   // (said against the suit's head, its crown at 1.749 and some 26 cm across both ways, its middle 1.6 cm before the joint)
-  beanie: { bone: 'Head', p: [0, 1.612, 0.006], r: [0.2, Math.PI, 0], s: [1.08, 0.78, 1.3] },
+  beanie: { bone: 'Head', p: [0.034, 1.62, 0.011], r: [0.1, Math.PI, -0.3], s: [0.985, 0.8, 1.18] },
   // (the ushanka's front, its fur turned up over the brow, is toward +x as it came: turned a quarter, not a half; it
   // sat with its ear flaps over the brow and the nape, the owner, 2026-10-25: "the russian hat is not rotated properly")
-  ushanka: { bone: 'Head', p: [0, 1.595, 0.002], r: [0, Math.PI / 2, 0], s: [0.88, 0.8, 0.88] },
-  beret: { bone: 'Head', p: [0, 1.632, 0.008], r: [0.12, Math.PI, 0], s: [1.04, 0.72, 1.12] },
+  ushanka: { bone: 'Head', p: [0.001, 1.578, 0.014], r: [0, Math.PI / 2, 0], s: [0.77, 0.77, 0.77] },
+  beret: { bone: 'Head', p: [0, 1.632, 0.018], r: [0.12, Math.PI, 0], s: [0.84, 0.82, 0.9] },
   // (the ghillie hood, a bell of strips 50 cm tall from its hem: it faced back and stood 17 cm over the crown with its
   // hem at the mouth, the owner, 2026-10-25: "the ghillie hood is backwards and doesnt fit on the body properly"; now
   // its front forward, its hem on the shoulders and its top 3 cm over the skull; the scalp hidden under it, see BARE in src/game/survivors.ts)
-  ghillie_hood: { bone: 'Head', p: [0, 1.45, 0.0], r: [0, 0, 0], s: [1.0, 0.78, 1.06] },
+  ghillie_hood: { bone: 'Head', p: [0, 1.38, 0.0], r: [0, 0, 0], s: [1.0, 0.8, 1.06] },
   // (round the waist: the belt's buckle and the hip pack's pouch in front. Both face +x as they came: turned a quarter,
   // not a half, which hung them at the hip side on, the owner, 2026-10-25: "the fanny pack item is not properly rotated")
-  military_belt: { bone: 'pelvis', p: [0, 0.94, 0.0], r: [0, Math.PI / 2, 0], s: [0.85, 1.0, 0.9] },
-  hip_pack: { bone: 'pelvis', p: [0, 0.9, -0.03], r: [0, Math.PI / 2, 0], s: [0.95, 0.95, 0.95] },
+  military_belt: { bone: 'pelvis', p: [0.038, 0.947, 0.006], r: [-0.06, Math.PI / 2, 0], s: [1.15, 1.15, 1.56] },
+  hip_pack: { bone: 'pelvis', p: [0, 0.9, -0.03], r: [-0.12, Math.PI / 2, 0], s: [1.541, 1.25, 1.375] },
   // (the field bag at the right hip, its strap over the left shoulder; the assault pack as the other packs)
   // (its flap outward and its back to the hip, behind the arm: it was a quarter turn out, 2026-12-28)
   field_bag: { bone: 'pelvis', p: [0.24, 0.83, 0.13], r: [0, -0.6, 0], s: [1, 1, 1] },
@@ -265,8 +266,6 @@ export function placeWorn(id: string, obj: THREE.Object3D, ids: string[], into =
  * Worn things that are part of the body itself: pieces of the suit (scripts/suit.mjs), on its
  * skeleton and cut to it, that are there or not. [what is worn]: the pieces it shows.
  */
-export const WORN: Record<string, string[]> = {
-  life_vest: ['gear_plate', 'gear_pouches'],
-};
+export const WORN: Record<string, string[]> = {};
 
 export const GEAR_SHOWN = new Set([...Object.keys(GEAR), ...Object.keys(WORN)]);

@@ -7,7 +7,7 @@ One person's body for all of them (the owner, 2026-12-28: "one clean body, cloth
 3. Clothes, two ways:
    - `outfit.sh <name> <model address> <garment> …`: a whole dressed figure from pictures (image to 3D), laid on our body (`fit3d.py`), cut apart by a recipe (`cutcloth.py`) and bound (`photowear.mjs`).
    - `mhwear.sh` + `mhwear.mjs`: a garment of MakeHuman's own library (T-shirt, leather jacket, stab vest).
-   - Vests: `vestwear.mjs`; balaclavas, one to a head: `balaclava.mjs`.
+   - Vests, hats, belts and packs are the raw models, hung as they are (`GEAR` in src/game/avatar/gear.ts); balaclavas, one to a head: `balaclava.mjs`.
 4. `wardrobe.sh`: every garment bound again from what was cut, after a body or the skeleton has changed.
 
 Then look: `node scripts/lean.mjs` for the small copies, and the sandbox's `?bodies=` for all four side by side, front, back and sides, still and walking. Judge a body in the game's light, with a gun in its hands, never in Blender.

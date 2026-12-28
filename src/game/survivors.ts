@@ -92,7 +92,7 @@ export interface Worn {
  * What is worn over the clothes as a thing of its own (GEAR in src/game/avatar/gear.ts), and what of a body it lies on:
  * what is worn under it is drawn in there, or a puffy jacket stood out through a vest.
  */
-const OVER: Record<string, Region[]> = { chest_rig: ['chest'], armor_vest: ['chest', 'belly'], heavy_armor: ['chest', 'belly', 'shoulder'], life_vest: ['chest', 'belly'], military_belt: ['hips'], hip_pack: ['hips'] };
+const OVER: Record<string, Region[]> = { chest_rig: ['chest'], armor_vest: ['chest', 'belly'], heavy_armor: ['chest', 'belly', 'shoulder'], life_vest: ['chest', 'belly'] };
 /** the most that what is hung on a body is moved out over what is worn, metres (see Bulk) */
 const BULK = 0.05;
 /**
@@ -100,7 +100,7 @@ const BULK = 0.05;
  * the gas mask the face is drawn a little in (Anya's hair came through a gas mask's front, Grigori's beard through its
  * chin). As a Worn of no model, which only hides and draws in.
  */
-const BARE: Record<string, { hides: Region[]; shrinks?: Region[] }> = { ghillie_hood: { hides: ['hair', 'scalp'] }, gasmask: { hides: ['hair', 'scalp'], shrinks: ['face'] } };
+const BARE: Record<string, { hides: Region[]; shrinks?: Region[] }> = { ghillie_hood: { hides: ['hair'] }, gasmask: { hides: ['hair', 'scalp'], shrinks: ['face'] } };
 export const bareWorn = (id: string): Worn | null => (BARE[id] ? { model: '', hides: hides(BARE[id].hides), shrinks: hides(BARE[id].shrinks ?? []) } : null);
 /** the parts of the trousers that a top long enough lies over */
 const WAIST = hides(['belly', 'hips', 'thigh']), HIPS = hides(['hips']), THIGH = hides(['thigh']), SHOULDER = hides(['shoulder']);

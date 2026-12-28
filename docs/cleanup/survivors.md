@@ -18,3 +18,4 @@ Format as in README.md. Ticked when deleted.
 ## The one clean body (2026-12-28, `scripts/people/`)
 - [ ] the four AI-made bodies and the clothes cut on them, and what made them: `scripts/meshy.mjs`' body half, `scripts/wear.mjs`, `scripts/unskin.mjs`, `scripts/balaclava.mjs`, `scripts/build-character.mjs`, `scripts/suit.mjs` | replaced by `scripts/people/` | merge of lane people | nothing runs them any more: delete once the ground models `unskin.mjs` made have been made again from the new clothes
 - [ ] `public/survivors/*.webp` (the survivors' pictures in the menu) | replaced by the survivor himself, live, behind the menu | a6e44018 and after | only a touch screen shows them
+- [x] `scripts/people/vestwear.mjs` and `characters/wear/{chest_rig,armor_vest,heavy_armor,plate_carrier}_{m,w}.glb` with their lean copies | the vests are hung as the raw models (`GEAR` in `src/game/avatar/gear.ts`); bent to the body they crumpled | this commit | deleted
