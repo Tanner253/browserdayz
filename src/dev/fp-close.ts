@@ -133,7 +133,7 @@ export function closeOn(p: HandPlan, gun: THREE.Object3D[], on: THREE.Object3D, 
   const J = p.thumb.map((o) => flat(inHand(o, p.hand))), end = p.thumb[2].children.find((o) => (o as THREE.Bone).isBone || o.type === 'Object3D');
   J.push(end ? flat(inHand(end, p.hand)) : J[2].clone().multiplyScalar(2).sub(J[1]));
   const len = [0, 1, 2].map((k) => J[k + 1].distanceTo(J[k])), all = len[0] + len[1] + len[2], root = J[0].clone().add(up), i = p.toIndex;
-  const how = w.thumb ?? 'over', far = Math.max(...skin.all.filter((q) => Math.abs(q.z - open[1][0].z) < 0.012 && q.x > knuckle * 0.3 && q.x < knuckle * 1.2).map((q) => q.y), off + PALM);
+  const how = w.thumb ?? 'over', far = skin.all.reduce((m, q) => (Math.abs(q.z - open[1][0].z) < 0.012 && q.x > knuckle * 0.3 && q.x < knuckle * 1.2 ? Math.max(m, q.y) : m), off + PALM);
   const wish = how === 'round' ? new THREE.Vector3(knuckle * 0.95, Math.min(far, off + 0.09) + THUMB, open[0][0].z + 0.002 * i) : how === 'with' ? new THREE.Vector3(knuckle * 1.05, off + 0.03, open[0][0].z + 0.03 * i) : new THREE.Vector3(knuckle * 0.45, off + PALM + 0.03, open[0][0].z + 0.045 * i);
   const bow = how === 'round' ? new THREE.Vector3(-0.5, 0.6, 0.6 * i) : new THREE.Vector3(-0.8, 0.1, 0.5 * i);
   let pad: THREE.Vector3 | null = null, least = Infinity;

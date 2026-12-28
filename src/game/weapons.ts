@@ -44,7 +44,7 @@ import { ClipLoad, clipHeard } from './clip-load';
 import { ShellLoad, shellHeard } from './shell-load';
 import { Carry } from './carry';
 import { handsOnRungs, type Climb } from './rungs';
-import { FP_HOLDS } from './fp-hold';
+import { FP_GRIP, FP_HOLDS } from './fp-hold';
 import { FLIP_AT, flipSights, RING_NEAR } from './flip-sights';
 import { drawnShot, GunKick, PAIR_PORT, PAIR_UP, shoveTaken } from './gun-kick';
 import { MOCAP_HANDS } from './mocap-switch';
@@ -384,6 +384,8 @@ interface VmModel {
   /** seconds since it last fired, and which of the pack's movements that shot is */
   shotT?: number;
   shotClip?: string;
+  /** the forward hand put round the foregrip, or back where it holds the gun without one */
+  onGrip?: (fitted: boolean) => void;
   /** where the gun stood, toward the eye, as its last shot began: what its pack shoves it back is measured from there */
   shotZ?: number;
   /** a pistol in a pack whose bolt is its slide: the joint that is */
@@ -1936,7 +1938,7 @@ export class Weapons {
     const smgOwn = ['Object_93', 'Object_94', 'Object_96'];
     const smgSpare: [string, string] = ['Pmag_2_062', smgRide.mag];
     job('mpa', [], ['smg_fp', 'smg'], async () => {
-      const mpa = await this.packGun({ pack: 'smg', item: 'mpa', gun: 'smg', kind: 'auto', hip: HELD.smg, flashSize: 0.24, flash: mkFlash(), ownArms: true, square: true, strip: smgOwn, ride: smgRide, spare: smgSpare });
+      const mpa = await this.packGun({ pack: 'smg', item: 'mpa', gun: 'smg', kind: 'auto', hip: HELD.smg, flashSize: 0.24, flash: mkFlash(), ownArms: true, hands: true, square: true, strip: smgOwn, ride: smgRide, spare: smgSpare });
       mpa.reseat = { body: smgRide.base, L: { shoulder: SMG_SHOULDERS.L }, R: { shoulder: SMG_SHOULDERS.R } };
       mpa.gait = true;
       mpa.fast = { body: smgRide.base, to: [smgRide.mag, 'IK_Hand_Cntrl_R_037'] };
@@ -2055,15 +2057,15 @@ export class Weapons {
     // can be put on it and taken off, and the AR-15 held in the same hands the same way), and the pack's own
     // drawing of it is put away. Its second magazine, the fresh one of a reload, is left as the pack draws it.
     const akRide = { base: 'PBody_058', bolt: 'Rif_059', safety: 'Safety_061', trigger: 'Trigger_060', mag: 'Pmag_062' };
-    job('ak', ['mpa'], ['ak_fp', 'ak'], async () => this.models.set('ak', await this.packGun({ pack: 'ak', item: 'ak', gun: 'ak', kind: 'auto', hip: HELD.ak, flashSize: 0.3, flash: mkFlash(), ownArms: true, square: true, strip: ['Object_97', 'Object_99'], ride: akRide, spare: ['Pmag2_063', akRide.mag] })));
+    job('ak', ['mpa'], ['ak_fp', 'ak'], async () => this.models.set('ak', await this.packGun({ pack: 'ak', item: 'ak', gun: 'ak', kind: 'auto', hip: HELD.ak, flashSize: 0.3, flash: mkFlash(), ownArms: true, hands: true, square: true, strip: ['Object_97', 'Object_99'], ride: akRide, spare: ['Pmag2_063', akRide.mag] })));
     job('ar15', ['mpa'], ['ak_fp', 'ar15', 'flip_sights'], async () => this.models.set('ar15', await this.packGun({
-      pack: 'ak', item: 'ar15', gun: 'ar15', kind: 'auto', hip: HELD.ak, flashSize: 0.28, flash: mkFlash(), ownArms: true, square: true, strip: ['Object_97', 'Object_99'],
+      pack: 'ak', item: 'ar15', gun: 'ar15', kind: 'auto', hip: HELD.ak, flashSize: 0.28, flash: mkFlash(), ownArms: true, hands: true, square: true, strip: ['Object_97', 'Object_99'],
       ride: { base: akRide.base, mag: akRide.mag, brake: akRide.base, silencer: akRide.base, sight: akRide.base, foregrip: akRide.base, light: akRide.base },
       spare: ['Pmag2_063', akRide.mag],
     })));
     // (the 9A-91 the same way, its trigger on the AK's; its stock and butt plate on the body, each on its hinge: STOCKS)
     job('a91', ['mpa'], ['ak_fp', 'a91'], async () => this.models.set('a91', await this.packGun({
-      pack: 'ak', item: 'a91', gun: 'a91', kind: 'auto', hip: HELD.ak, flashSize: 0.26, flash: mkFlash(), ownArms: true, square: true, strip: ['Object_97', 'Object_99'],
+      pack: 'ak', item: 'a91', gun: 'a91', kind: 'auto', hip: HELD.ak, flashSize: 0.26, flash: mkFlash(), ownArms: true, hands: true, square: true, strip: ['Object_97', 'Object_99'],
       ride: { base: akRide.base, mag: akRide.mag, trigger: akRide.trigger, silencer: akRide.base, stock: akRide.base, butt: akRide.base },
       spare: ['Pmag2_063', akRide.mag],
     })));
@@ -2295,7 +2297,7 @@ export class Weapons {
    * @param o.ride which of the pack's pieces each piece of that gun rides on (so: moves with)
    * @param o.nudge where that gun sits in the pack's hands, from where the fitting of one gun to the other left it (the gun's own space)
    */
-  private async packGun(o: { pack: string; item: string; gun?: string; kind: GunKind; /** held in our own arms (the AK's pair), the pack's own not drawn: ./hands-on.ts */ hands?: boolean; /** a second of the gun, in the left hand: its pieces on these nodes, its flash, and what of the pack moves with each hand */ twin?: { ride: Record<string, string>; flash: MuzzleFlash; roots: { L: string[]; R: string[] } }; hip: THREE.Vector3; flash: MuzzleFlash; flashSize: number; strip?: string[]; ride?: Record<string, string>; nudge?: THREE.Vector3; /** the pack's arms are its own, and not the one pair every other gun is held in */ ownArms?: boolean; /** the pack holds its gun turned in to the middle of the picture: at the eye it is squared to the line of sight */ square?: boolean; /** a second magazine: [the piece it is hung on, the piece it is hung by] */ spare?: [string, string]; /** where it sits in the pack's hands, from where the pack's own gun does (the gun's own space): only in the hands, the gun as others see it is not moved */ seat?: { move: THREE.Vector3; turn?: THREE.Euler; size?: number }; /** loaded through its open bolt, its `bullet` the round seen going in (VmModel.boltFed) */ boltFed?: boolean }): Promise<VmModel> {
+  private async packGun(o: { pack: string; item: string; gun?: string; kind: GunKind; /** held in our own arms (the AK's pair), the pack's own not drawn: ./hands-on.ts (on the AK's own pack too, for the holds of ./fp-hold.ts) */ hands?: boolean; /** a second of the gun, in the left hand: its pieces on these nodes, its flash, and what of the pack moves with each hand */ twin?: { ride: Record<string, string>; flash: MuzzleFlash; roots: { L: string[]; R: string[] } }; hip: THREE.Vector3; flash: MuzzleFlash; flashSize: number; strip?: string[]; ride?: Record<string, string>; nudge?: THREE.Vector3; /** the pack's arms are its own, and not the one pair every other gun is held in */ ownArms?: boolean; /** the pack holds its gun turned in to the middle of the picture: at the eye it is squared to the line of sight */ square?: boolean; /** a second magazine: [the piece it is hung on, the piece it is hung by] */ spare?: [string, string]; /** where it sits in the pack's hands, from where the pack's own gun does (the gun's own space): only in the hands, the gun as others see it is not moved */ seat?: { move: THREE.Vector3; turn?: THREE.Euler; size?: number }; /** loaded through its open bolt, its `bullet` the round seen going in (VmModel.boltFed) */ boltFed?: boolean }): Promise<VmModel> {
     /** a gun held at the shoulder in both hands (anything that is not a pistol) */
     const long = o.kind !== 'pistol';
     /** what the gun's own body is hung on in the pack (and so what is fitted to it) */
@@ -2745,6 +2747,7 @@ export class Weapons {
         if (on) rig.ours.hold(s, on, h);
       }
     }
+    const onGrip = rig.ours && FP_GRIP[o.item] && hung.has('base') ? rig.ours.either('L', hung.get('base')!, FP_GRIP[o.item]) : undefined;
     const root = new THREE.Group();
     const body = new THREE.Group();
     body.add(rig.root);
@@ -2859,7 +2862,7 @@ export class Weapons {
       if (!t.isEmpty()) triggerAt = t.getCenter(new THREE.Vector3());
     }
     const m: VmModel = {
-      root, kind: o.kind, flash: o.flash, body, rig, world, suppressor, brass: !!o.gun, shown, marks, pieces: hung,
+      root, kind: o.kind, flash: o.flash, body, rig, world, suppressor, brass: !!o.gun, shown, onGrip, marks, pieces: hung,
       boltFed: o.boltFed, round: o.boltFed ? hung.get('bullet') : undefined,
       bipod: hinges.length ? { hinges, t: 0 } : undefined,
       stock: folds.length ? { hinges: folds, t: 0 } : undefined,
@@ -4396,6 +4399,7 @@ export class Weapons {
     // at rest the pack parks it by the butt, under the eye, where a drum showed in the corner of the picture.)
     const fresh = this.action?.name === 'magswap' || this.action?.name === 'reload' ? this.incoming ?? it?.mag ?? null : null;
     // ('a|b': there with either; '!a|b': there while neither is fitted)
+    m.onGrip?.(hasMod(it, 'foregrip'));
     for (const [obj, mod] of m.shown ?? []) obj.visible = obj.userData.fresh ? (mod === '*' ? !!fresh : mod === fresh) : mod.startsWith('!') ? !mod.slice(1).split('|').some((x) => hasMod(it, x)) : mod.split('|').some((x) => hasMod(it, x));
     for (const mark of m.marks ?? []) mark.visible = this.adsT > 0.75;
     // (the rounds seen in a magazine's mouth are there when the magazine has them: what is in the gun less the one in its chamber)

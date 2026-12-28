@@ -156,7 +156,10 @@ export class HandsOn {
     const N = (name: string) => theirs(new RegExp(`^${name}_${s.toLowerCase()}_\\d`));
     // Any other: its joints found by what their names say (an arm, an elbow, a wrist, a finger by its name) and its
     // side by its own name or the nearest of what it hangs from that says one (the .50's palm says none).
-    const named = rigify || numbered || !!theirs(new RegExp(`^upperarm_${s.toLowerCase()}_\\d`));
+    // (or the AK's pack, on the very arms ours are: joint by joint the same names. Worn there for the holds alone)
+    const kin = (stem: string) => theirs(new RegExp(`^${stem}_${s}_`));
+    const own = !!kin('UpArm');
+    const named = own || rigify || numbered || !!theirs(new RegExp(`^upperarm_${s.toLowerCase()}_\\d`));
     const bare = (o: THREE.Object3D) => o.name.toLowerCase().replace(/_\d+$/, '');
     const sideOf = (o: THREE.Object3D) => {
       for (let p: THREE.Object3D | null = o; p; p = p.parent) {
@@ -170,9 +173,9 @@ export class HandsOn {
     const find = (re: RegExp) => mine.find((o) => re.test(bare(o))) ?? null;
     const depth = (o: THREE.Object3D) => { let d = 0; for (let p = o.parent; p; p = p.parent) d++; return d; };
     const by = (re: RegExp) => mine.filter((o) => re.test(bare(o)) && kids(o).length).sort((a, b) => depth(a) - depth(b));
-    const tU = named ? T('upper_arm', 'upperarm') : find(/upper_?arm|(^|_)arm(_|$)|shoulder/);
-    const tF = numbered ? N('forearm') : named ? T('forearm', 'lowerarm') : find(/fore_?arm|lower_?arm|elbow/);
-    const tH = named ? T('hand', 'hand') : find(/hand|wrist/);
+    const tU = own ? kin('UpArm') : named ? T('upper_arm', 'upperarm') : find(/upper_?arm|(^|_)arm(_|$)|shoulder/);
+    const tF = own ? kin('Forearm') : numbered ? N('forearm') : named ? T('forearm', 'lowerarm') : find(/fore_?arm|lower_?arm|elbow/);
+    const tH = own ? kin('Hand') : named ? T('hand', 'hand') : find(/hand|wrist/);
     // (numbered fingers: which is the first and which the little one by where their knuckles are, as ours below)
     let byNumber: (THREE.Object3D | null)[][] = [];
     const thumbAt = numbered ? N('finger_11') : null;
@@ -181,21 +184,22 @@ export class HandsOn {
     /** a finger of theirs laid against ours from its tip back: one of three joints is our last three, with nothing for our knuckle's bone in the palm */
     const pad = (c: (THREE.Object3D | null)[], n: number) => [...Array(Math.max(0, n - c.length)).fill(null), ...c.slice(-n)];
     const byName = named ? null : [/index|point/, /middle/, /ring/, /pink|little/].map((re) => pad(by(re), 4));
-    const tM = numbered ? byNumber[1]?.[1] ?? null : byName ? byName[1][1] : T('f_middle\\.?01', 'middle_01');
+    const same = (o: THREE.Object3D | null) => (o ? theirs(new RegExp(`^${o.name.replace(/_\d+$/, '')}_`)) : null);
+    const chain = (from: number, n: number) => Array.from({ length: n }, (_, k) => ours(new RegExp(`^Bone_${s}\\.?0${String(from + k).padStart(2, '0')}_`)));
+    const tM = own ? kin('Hand') : numbered ? byNumber[1]?.[1] ?? null : byName ? byName[1][1] : T('f_middle\\.?01', 'middle_01');
     if (!upper || !fore || !hand || !tU || !tF || !tH || !tM) return null;
     const twist = [3, 2, 1].map((k) => ours(new RegExp(`^BoneTwist_0${k}\\.?${s}_\\d`))).filter((n): n is THREE.Object3D => !!n);
     const wristEnd = ours(new RegExp(`^BoneTwist_01\\.?${s}_end`)) ?? hand;
     // our fingers: four of four joints and a thumb of three, numbered as their maker numbered them; which is which by
     // where they are (the one whose knuckle is nearest the thumb is the first finger, and so on out)
-    const chain = (from: number, n: number) => Array.from({ length: n }, (_, k) => ours(new RegExp(`^Bone_${s}\\.?0${String(from + k).padStart(2, '0')}_`)));
     const thumb = chain(20, 3);
     const four = [4, 8, 12, 16].map((k) => chain(k, 4));
     if ([...thumb, ...four.flat()].some((n) => !n)) return null;
     const base = at(thumb[0]!, new THREE.Vector3());
     four.sort((x, y) => at(x[1]!, _d).distanceTo(base) - at(y[1]!, _e).distanceTo(base));
     const names = ['index', 'middle', 'ring', 'pinky'];
-    const theirsFingers = byName ?? (numbered ? byNumber : names.map((f, k) => [T(`palm\\.?0${k + 1}`, `${f}_metacarpal`), T(`f_${f}\\.?01`, `${f}_01`), T(`f_${f}\\.?02`, `${f}_02`), T(`f_${f}\\.?03`, `${f}_03`)]));
-    const theirThumb = byName ? pad(by(/thumb/), 3) : numbered ? [N('palm_1'), N('finger_11'), N('finger_12')] : [1, 2, 3].map((k) => T(`thumb\\.?0${k}`, `thumb_0${k}`));
+    const theirsFingers = own ? four.map((f) => f.map(same)) : byName ?? (numbered ? byNumber : names.map((f, k) => [T(`palm\\.?0${k + 1}`, `${f}_metacarpal`), T(`f_${f}\\.?01`, `${f}_01`), T(`f_${f}\\.?02`, `${f}_02`), T(`f_${f}\\.?03`, `${f}_03`)]));
+    const theirThumb = own ? thumb.map(same) : byName ? pad(by(/thumb/), 3) : numbered ? [N('palm_1'), N('finger_11'), N('finger_12')] : [1, 2, 3].map((k) => T(`thumb\\.?0${k}`, `thumb_0${k}`));
     // the hand's breadth, ours and theirs, from the first finger's knuckle to the little one's: the second way each joint is laid by
     const latO = at(four[0][1]!, new THREE.Vector3()).sub(at(four[3][1]!, _d));
     const latT = at(theirsFingers[0][1]!, new THREE.Vector3()).sub(at(theirsFingers[3][1]!, _d));
@@ -223,7 +227,7 @@ export class HandsOn {
     four.forEach((f, k) => link(f, theirsFingers[k]));
     link(thumb, theirThumb);
     // the hand: from the wrist to the middle finger's knuckle
-    const handPair = pair(hand, tH, at(four[1][1]!, new THREE.Vector3()).sub(at(hand, _d)), at(tM, new THREE.Vector3()).sub(at(tH, _d)))!;
+    const handPair = pair(hand, tH, at(four[1][1]!, new THREE.Vector3()).sub(at(hand, _d)), at(own ? theirsFingers[1][1]! : tM, new THREE.Vector3()).sub(at(tH, _d)))!;
     const S = at(upper), E = at(fore), W = at(wristEnd);
     const n = _n.crossVectors(_p.copy(W).sub(S), _w.copy(E).sub(S));
     const line = _p.copy(W).sub(S).normalize();
@@ -233,7 +237,7 @@ export class HandsOn {
     if (n.lengthSq() < 1e-10) n.set(0, 0, 1).applyQuaternion(turnOf(upper, _q));
     return {
       upper, fore, hand, twist: twist.map((t, k) => ({ n: t, w: (k + 1) / twist.length, q0: turnOf(t) })),
-      theirs: { upper: tU, fore: tF, hand: tH, middle: tM },
+      theirs: { upper: tU, fore: tF, hand: tH, middle: own ? theirsFingers[1][1]! : tM },
       handPair, fingers,
       shoulder: upper.position.clone(), shoulderAt: this.all.worldToLocal(S.clone()), up: E.distanceTo(S), low: W.distanceTo(E),
       qU: turnOf(upper), qF: turnOf(fore), qH: turnOf(hand),
@@ -252,6 +256,14 @@ export class HandsOn {
     const a = this.arms.find((x) => x.side === side);
     if (!a) return;
     a.hold = h ? this.held(a, on, h) : undefined;
+  }
+
+  /** Two holds of one hand, worked out with the gun at rest: the gun's own (which may be none, the pack's) and one it takes with a piece fitted. @returns what changes from the one to the other */
+  either(side: HoldSide, on: THREE.Object3D, h: FpHold): (other: boolean) => void {
+    const a = this.arms.find((x) => x.side === side);
+    if (!a) return () => {};
+    const own = a.hold, other = this.held(a, on, h);
+    return (o) => void (a.hold = o ? other : own);
   }
 
   private held(a: Arm, on: THREE.Object3D, h: FpHold): Held {
