@@ -429,7 +429,7 @@ export class BotCheck {
     const how = `Bring down all ${this.need} figures, all round you: behind the walls, in the hut, beyond the catwalk. Walk the yard to find them, and hold your sights on each before you fire.${this.civ >= 0 ? ' Do not shoot anyone with their hands up.' : ''}`;
     const sub = done ? 'Going in.' : this.go > 1 ? `Not passed. A new course: go ${this.go} of 4. ${how}` : how;
     const told = !small || done || !this.begun || this.ms < 6000;
-    const html = `<div style="font-size:${small ? 15 : 24}px;font-weight:700;color:${done ? '#9fe08a' : '#ffd35a'}">${head}</div>${told ? `<div style="margin-top:${small ? 2 : 4}px;font-size:${small ? 11 : 15}px;font-weight:500;color:#d8cfb8;letter-spacing:0.06em;line-height:1.25">${sub}</div>` : ''}`;
+    const html = `<div style="font-size:${small ? 15 : 24}px;font-weight:700;color:${done ? '#9fe08a' : '#ec8a3e'}">${head}</div>${told ? `<div style="margin-top:${small ? 2 : 4}px;font-size:${small ? 11 : 15}px;font-weight:500;color:#d8cfb8;letter-spacing:0.06em;line-height:1.25">${sub}</div>` : ''}`;
     if (this.sign.dataset.said !== html) {
       this.sign.dataset.said = html;
       this.sign.innerHTML = html;

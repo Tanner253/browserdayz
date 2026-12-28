@@ -710,3 +710,8 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | texture | [Worn Corrugated Iron](https://polyhaven.com/a/worn_corrugated_iron) | Jenelle van Heerden, Dimitrios Savva |
 | texture | [Worn Mossy Plasterwall](https://polyhaven.com/a/worn_mossy_plasterwall) | Amal Kumar |
 | texture | [Worn Tile Floor](https://polyhaven.com/a/worn_tile_floor) | Dimitrios Savva |
+
+## Survivors (2026-12-28)
+
+- Bodies, faces and part of the clothing: MakeHuman and its community asset packs (CC0), https://static.makehumancommunity.org/assets/assetpacks.html
+- Fabric and metal textures: Poly Haven (CC0), https://polyhaven.com
