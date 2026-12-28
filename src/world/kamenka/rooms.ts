@@ -144,6 +144,22 @@ export class Storey {
         if (done) return;
       }
     });
+    if (([...LISTS.living, ...LISTS.kitchen, ...LISTS.office] as readonly (readonly string[])[]).includes(ids) && roll(seed, 70) < 0.75) this.middle(b, seed);
+  }
+  /** a table out in the room with its chairs pulled up, where there is the space to go round it: with all of it against the walls a room was a floor. (No place on it: the places are counted, and are the walls' things') */
+  private middle(b: Box, seed: number) {
+    const W = b.x1 - b.x0, D = b.z1 - b.z0, big = Math.max(W, D) > 4.6 && Math.min(W, D) > 3.6, id = big ? 'painted_wooden_table' : 'WoodenTable_01', t = THINGS[id], a = t.w / 2, c = t.fore, chair = big ? 'painted_wooden_chair_01' : 'painted_wooden_stool';
+    const spots = [0, 1, 2, 3, 4, 5, 6, 7, 8].flatMap((k) => [0, 0.35, 0.7].map((r) => [(b.x0 + b.x1) / 2 + Math.cos(k * 0.785) * r, (b.z0 + b.z1) / 2 + Math.sin(k * 0.785) * r] as const)).sort((p, q) => Math.hypot(p[0] - (b.x0 + b.x1) / 2, p[1] - (b.z0 + b.z1) / 2) - Math.hypot(q[0] - (b.x0 + b.x1) / 2, q[1] - (b.z0 + b.z1) / 2));
+    for (const long of W >= D ? [true, false] : [false, true]) for (const [x, z] of spots) {
+      const hx = long ? a : c + 0.42, hz = long ? c + 0.42 : a, box: Box = { x0: x - hx, x1: x + hx, z0: z - hz, z1: z + hz }, round: Box = { x0: box.x0 - 0.36, x1: box.x1 + 0.36, z0: box.z0 - 0.36, z1: box.z1 + 0.36 };
+      if (round.x0 < b.x0 || round.x1 > b.x1 || round.z0 < b.z0 || round.z1 > b.z1 || this.stood.some((q) => meet(q, round)) || this.clear.some((q) => meet(q, box)) || !this.open(b, box)) continue;
+      const rot = long ? 0 : Q, at = (r: number, o: number): [number, number] => (long ? [x + r, z + o] : [x + o, z - r]);
+      this.stood.push(box);
+      this.fl.furniture.push({ id, x, z, rot });
+      // (one on each side, neither square to it; now and then one of them gone)
+      for (const s of [-1, 1]) if (roll(seed, 72 + s) < 0.8) { const [cx, cz] = at((roll(seed, 75 + s) - 0.5) * a, s * (c + 0.16)); this.fl.furniture.push({ id: chair, x: cx, z: cz, rot: rot + (s > 0 ? PI : 0) + (roll(seed, 78 + s) - 0.5) * 0.7 }); }
+      return;
+    }
   }
   /** a rack against a wall with places on the boards named */
   rack(id: 'rack_wide' | 'rack_small', x: number, z: number, rot: number, on: number[]): this {
