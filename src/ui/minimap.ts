@@ -5,12 +5,13 @@
 
 import { playEdge } from '../world/outline';
 import { ZONA_VOID } from '../sim/items';
-import { BUILDING_FOOTPRINT, CELL, SEA_LEVEL, SQUARE_HALF, WORLD_NX, WORLD_NZ, WORLD_X0, WORLD_X1, WORLD_Z0, WORLD_Z1, type World } from '../world/worldgen';
+import { BUILDING_FOOTPRINT, SQUARE_HALF, WORLD_X0, WORLD_X1, WORLD_Z0, WORLD_Z1, type World } from '../world/worldgen';
 import { gasClouds, type GasZone } from '../sim/gas';
 import { HELI } from '../sim/heli';
 import { POLICE_CAR } from '../sim/vehicles';
 import { assets } from '../core/assets';
 import { breathe } from '../core/breathe';
+import { SCALE, cornerLand, landAhead } from './map-land';
 import { bookmark, bookmarkRev, distanceText, drawLabel, drawPin } from './bookmark';
 
 /**
@@ -94,8 +95,6 @@ export function vehicleMark(g: CanvasRenderingContext2D, qx: number, qz: number,
   g.fill();
 }
 
-/** pixels of the drawn map per metre of world */
-const SCALE = 1;
 /** metres across shown in the corner */
 const SPAN = 260;
 /** seconds a tag carrier's mark stays on the map */
@@ -190,60 +189,17 @@ export class Minimap {
   private async draw(world: World, c: HTMLCanvasElement) {
     const NW = c.width, NH = c.height;
     const g = c.getContext('2d')!;
-    // the ground: lighter where it is high, shaded on the slopes that face away from the light; the sea blue, darker
-    // where it is deeper
-    const img = g.createImageData(NW, NH);
-    const H = world.heights, per = SCALE * CELL;
-    const at = (px: number, py: number) => {
-      const gx = Math.min(WORLD_NX - 1, Math.max(0, Math.round(px / per))), gz = Math.min(WORLD_NZ - 1, Math.max(0, Math.round(py / per)));
-      return H[gz * WORLD_NX + gx];
-    };
-    // (how high and low the ground goes, read over the square, so that its colours are what they were before the
-    // world grew west)
-    let lo = 1e9, hi = -1e9;
-    const ox = (-SQUARE_HALF - WORLD_X0) / CELL, oz = (-SQUARE_HALF - WORLD_Z0) / CELL, side = (2 * SQUARE_HALF) / CELL + 1;
-    for (let i = 0; i < side * side; i += 7) {
-      const h = H[(oz + Math.floor(i / side)) * WORLD_NX + ox + (i % side)];
-      lo = Math.min(lo, h);
-      hi = Math.max(hi, h);
-    }
-    const px = img.data;
+    // (its land is laid by a worker, where one can be; or here, eight milliseconds of a frame of its own, and not a share of the
+    // few that all goes on behind the menu with: that was most of a minute on a busy computer, and whoever went straight in had
+    // an empty corner)
+    const laid = await landAhead(world, { corner: [NW, NH] }), img = laid ? new ImageData(laid, NW, NH) : g.createImageData(NW, NH);
     let since = performance.now();
-    for (let y = 0; y < NH; y++) {
-      // (eight milliseconds of a frame of its own, and not a share of the few that all goes on behind the menu with: that was
-      // most of a minute on a busy computer, and whoever went straight in had an empty corner)
-      if (performance.now() - since > 8) {
+    if (!laid)
+      for (const _row of cornerLand(NW, NH, world, img.data)) {
+        if (performance.now() - since < 8) continue;
         await new Promise((next) => (document.hidden ? setTimeout(next, 0) : requestAnimationFrame(next)));
         since = performance.now();
       }
-      for (let x = 0; x < NW; x++) {
-        const h = at(x, y);
-        const i = (y * NW + x) * 4;
-        if (h < SEA_LEVEL) {
-          const deep = clamp((SEA_LEVEL - h) / 25, 0, 1);
-          px[i] = 64 - deep * 34;
-          px[i + 1] = 104 - deep * 44;
-          px[i + 2] = 118 - deep * 30;
-          px[i + 3] = 255;
-          continue;
-        }
-        const k = clamp((h - lo) / Math.max(1, hi - lo), 0, 1);
-        const shade = clamp(0.5 + (at(x + 2, y + 2) - at(x - 2, y - 2)) * -0.06, 0.25, 0.85);
-        // (the desert of the west sand-coloured, its rock red: World.sand)
-        const sand = world.sand ? world.sand[(Math.min(WORLD_NZ - 1, Math.max(0, Math.round(y / per))) * WORLD_NX + Math.min(WORLD_NX - 1, Math.max(0, Math.round(x / per)))) * 4] / 255 : 0;
-        const lit = 0.55 + shade * 0.8;
-        // (in the big map's colours, 2026-10-17: deep green country, olive up the hills, golden sand, the canyon's red
-        // where the desert is steep, snow on the peaks)
-        const steep = Math.abs(at(x + 1, y) - at(x - 1, y)) + Math.abs(at(x, y + 1) - at(x, y - 1));
-        let r = (74 + k * 58) * (1 - sand) + 214 * sand, gg = (118 + k * 22) * (1 - sand) + 172 * sand, b = (50 + k * 26) * (1 - sand) + 104 * sand;
-        if (sand > 0.3 && steep > 6 * per) [r, gg, b] = [r + (168 - r) * 0.7, gg + (80 - gg) * 0.7, b + (48 - b) * 0.7];
-        if (h > 132) [r, gg, b] = [r + (234 - r) * clamp((h - 132) / 12, 0, 1), gg + (237 - gg) * clamp((h - 132) / 12, 0, 1), b + (240 - b) * clamp((h - 132) / 12, 0, 1)];
-        px[i] = r * lit;
-        px[i + 1] = gg * lit;
-        px[i + 2] = b * lit;
-        px[i + 3] = 255;
-      }
-    }
     g.putImageData(img, 0, 0);
     const X = (wx: number) => (wx - WORLD_X0) * SCALE, Y = (wz: number) => (wz - WORLD_Z0) * SCALE;
     // forest

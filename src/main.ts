@@ -247,6 +247,7 @@ async function boot() {
   atmo.gases = import.meta.env.DEV && new URLSearchParams(location.search).has('nogas') ? [] : gasClouds(world);
   await atmo.init();
   if (atmo.gasPass) r.overWorld(atmo.gasPass);
+  if (!QUICK) r.askPasses();
   stage('ground');
   const terrain = new Terrain(world, atmo);
   // (its shape, kinds and pictures come in behind: waited for before the forest)
