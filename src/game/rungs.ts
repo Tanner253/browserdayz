@@ -3,6 +3,7 @@
 // height and nothing else, so it is the same up, down and stopped half way, for the body others see and for one's own hands.
 
 import * as THREE from 'three';
+import type { Grips, HandGrip } from './arms';
 
 /** a ladder's line in the world: where it stands, the way out from its rungs to whoever climbs it, its foot and top */
 export interface Rungs { x: number; z: number; nx: number; nz: number; y0: number; y1: number }
@@ -49,4 +50,22 @@ export class Climb {
     out.set(c.x + c.nz * s, c.y0 + y, c.z - c.nx * s);
     return Math.sin(Math.PI * go) * L.off * (1 - this.still);
   }
+}
+
+const _p = new THREE.Vector3(), _q = new THREE.Quaternion();
+/**
+ * One's own two hands on the rungs, in the eye's space. `k`: how much wider the world is seen than the hands are (they are
+ * drawn through a longer lens): put as far off again they are where the rungs are drawn. `w`: how far up they have come.
+ */
+export function handsOnRungs(c: Climb, eye: THREE.Vector3, turned: THREE.Quaternion, k: number, w: number): Grips {
+  const inv = _q.copy(turned).invert(), grip = (side: 0 | 1): HandGrip => {
+    const off = c.limb('hand', side, _p), o = c.on, open = off > 0.02 ? 0.5 : 0;
+    const fingers = new THREE.Vector3(-0.72 * o.nx, 0.69, -0.72 * o.nz).applyQuaternion(inv), palm = new THREE.Vector3(-0.69 * o.nx, -0.72, -0.69 * o.nz).applyQuaternion(inv);
+    const pos = _p.clone().sub(eye).add(new THREE.Vector3(o.nx * off, 0, o.nz * off)).applyQuaternion(inv);
+    pos.z *= k;
+    pos.addScaledVector(palm, -0.03).addScaledVector(fingers, -0.085);
+    pos.y -= (1 - w) * 0.6;
+    return { pos, fingers, palm, curl: [1.25 - open, 1.3 - open, 1.35 - open, 1.4 - open], thumb: 0.7, tuck: open ? 0 : 0.6 };
+  };
+  return { left: grip(0), right: grip(1) };
 }

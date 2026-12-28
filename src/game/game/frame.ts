@@ -488,6 +488,7 @@ export const frameMethods = {
       this.avatar.limping = !!p.vitals.broken;
       this.avatar.setProne(p.prone);
       this.avatar.setRungs(p.dead ? null : p.climb);
+      this.weapons.rungs = this.avatar.climb;
       this.avatar.update(dt, interp, p.vel, p.yaw, p.crouched, p.dead, true, 0, p.grounded, this.weapons.aiming);
     }
     // the step you hear and the bob you see are the body's own
