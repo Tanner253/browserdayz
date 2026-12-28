@@ -32,5 +32,6 @@ Round of 2026-12-28 (guns and tools in first person):
 - The pitchfork pack's cuts, played for a thrust: `forkAt` (`src/game/tool-swing.ts`); a spade swung at the ground as an axe is: `DIG`, `digAt`.
 - The flame by three kinds of gun (`FLAME` in weapons.ts): `FLAMES`, by the gun (`src/game/muzzle.ts`).
 - The captured hand after a grenade is thrown (`src/game/avatar/throw-hand.json`, `THROWN_OUT`): gone, by `afterThrow`. What is left of the hand capture (`src/game/held-mocap.ts`, `src/game/avatar/hands.json`, 'slash' in weapons.ts) is behind `?mocaphands` alone.
+- The Barrett on the .50's own right hand, and its fore-end held through its carrying handle: holds of its own (`barrett` in `src/game/fp-hold.ts`).
 - "Fingerless" gloves that were the tactical pair in another colour: that pair with its fingertips cut off (`scripts/fingerless.mjs`).
 - One picture for every gun of a kind (`plateIcon`): each gun's own, with what is on it (`src/ui/own-picture.ts`, `drawOwn`).
