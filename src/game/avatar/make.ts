@@ -16,6 +16,7 @@ import { Feet, Floors } from './feet';
 import { Gait, moveClips } from './gait';
 import { Deeds, MOCAP, MOVES } from './deeds';
 import { Weight } from './weight';
+import { PackLean } from './pack-lean';
 import { AVATAR_LAYER, BODY_REACH, BODY_SCALE, CLEAN, FP_BODY_LAYER, FP_HIDDEN, LAID, SOLE_UNDER, WOUND_BONES, _m1, _q1, _v1, _v2, _v3, shareSkeleton, unread, Avatar, type ArmRig } from '../avatar';
 
 /** (the wounds those paints show: none; see CLEAN) */
@@ -244,11 +245,13 @@ export const makeMethods = {
     this.root.add(this.slung);
     this.root.updateMatrixWorld(true);
     // where the bones that carry gear are while the body stands at rest
-    for (const name of ['Head', 'spine_03', 'pelvis', 'spine_02', 'clavicle_l', 'clavicle_r']) {
+    for (const name of ['Head', 'spine_03', 'pelvis', 'spine_01', 'spine_02', 'clavicle_l', 'clavicle_r']) {
       const b = bone(name);
       if (b) this.gearRest.set(name, { bone: b, inv: b.matrixWorld.clone().invert() });
     }
-    bone('spine_03')?.attach(this.slung);
+    const back = this.gearRest.get('spine_03'), loin = this.gearRest.get('spine_01');
+    if (back && loin) this.packLean = new PackLean(back, loin);
+    (this.packLean?.group ?? back?.bone)?.attach(this.slung);
     // the dog tag at the breastbone, over whatever is worn there (src/game/worn-tag.ts): shown once it is said which
     const chest = this.gearRest.get('spine_03');
     if (chest) {

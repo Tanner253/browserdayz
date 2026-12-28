@@ -911,6 +911,7 @@ export const updateMethods = {
     this.wheelT += ((this.seated && !ges && !mv ? 1 : 0) - this.wheelT) * ease(8);
     this.handsAtWheel(Math.min(inSeat, this.wheelT));
 
+    this.packLean?.update(this.packWorn);
     // (on a broken leg: how much of a limp the steps are, see Gait)
     this.toward('limpT', this.limping && !dead ? 1 : 0, 5, dt);
     // (a thumb is not seen from across the street, nor on the body the eye is in)
