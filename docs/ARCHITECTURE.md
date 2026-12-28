@@ -168,7 +168,7 @@ Each says at its head how it is used and why it is there.
 
 | file | lines | what it is |
 |---|---:|---|
-| `beside.ts` | 131 | A model as it came beside what the game has made of it, row by row: the same view, the same light, the same size (2026-12-27; the owner: |
+| `beside.ts` | 148 | A model as it came beside what the game has made of it, row by row: the same view, the same light, the same size (2026-12-27; the owner: |
 | `castle-post.ts` | 165 | `?post` on a development build: the fort on the mountain (src/world/castle.ts, the fort lane's, as its own page `?castle` stands it: on a plain ridge under the game's own sky and sun) with the signals post stood on... |
 | `castle.ts` | 291 | `?castle` on a development build: the fort by itself (src/world/castle.ts), stood on a plain ridge under the game's own sky, sun and shadows, with the game's own survivor to walk it. |
 | `clip.ts` | 138 | Cutting pictures and short films out of a film that is already made, in a browser: there is no other cutter on the machine. |
@@ -434,7 +434,7 @@ Each says at its head how it is used and why it is there.
 | `racks.ts` | 208 | Gun racks that show what stands in them (the owner, 2026-10-17: |
 | `remote.ts` | 788 | Other players. Each one is a body driven by the poses the server relays: interpolated a little in the past so movement is smooth, with hit zones your bullets and fists can land on, the weapon they are holding in... |
 | `riders.ts` | 67 | The dead who ride on (2026-10-14). |
-| `rig.ts` | 599 | A weapon pack in the hands of whoever holds the gun: the pack's own arms and its own gun, moved by its own animation. |
+| `rig.ts` | 597 | A weapon pack in the hands of whoever holds the gun: the pack's own arms and its own gun, moved by its own animation. |
 | `rod-in-hand.ts` | 99 | A fishing rod as it is held (2026-12-27; the fishing itself is src/game/fishing.ts): stood on its butt with its own line up the middle of the fist and its reel away from the holder, its blank bent toward the reel by... |
 | `sites.ts` | 287 | The way down's stops as this game has them (the rules are src/sim/sites.ts, and the server runs them: server/sites.ts): the prompts at readers, gates and rides, the strong room's lock and the plant on Level 2. |
 | `strikes.ts` | 176 | Dust, chips and sparks share the existing billboard pool. |
@@ -452,7 +452,7 @@ Each says at its head how it is used and why it is there.
 | `water-play.ts` | 155 | What the game does to the water, and it to the game (2026-12-27; the owner: |
 | `way-down.ts` | 130 | The way down and what stands along it: the Old Mine's drifts, the floors under the bunker, the Kupol, Bolotnaya's works, the train and its tunnel, the goods lift, and the hatches between them. |
 | `weapon-feel.ts` | 99 | What the hands and the gun do when nothing is asked of them, and the few things seen beside them: a breath that never comes round the same, the sun's shadow of the gun on the hands, a spent case with the shape of one. |
-| `weapons.ts` | 5770 | Gunplay: viewmodel (own scene/camera), procedural animation (equip, bob, sway, recoil springs, bolt cycling, reloads), ballistics with gravity + drag simulated in sub-steps against the physics world, zeroing, scope +... |
+| `weapons.ts` | 5796 | Gunplay: viewmodel (own scene/camera), procedural animation (equip, bob, sway, recoil springs, bolt cycling, reloads), ballistics with gravity + drag simulated in sub-steps against the physics world, zeroing, scope +... |
 | `worn-tag.ts` | 157 | The dog tag worn on the chest (2026-10-22), so that a tag is seen on everybody: steel, or gold on a VIP. |
 | `wreck-fire.ts` | 141 | The jeep that burns before the fort's gate, as the game has it (the rules are in src/sim/wreck-fire.ts, and where it stands is the fort's to say: src/sim/castle.ts). |
 
@@ -613,7 +613,7 @@ Each says at its head how it is used and why it is there.
 | `guns.ts` | 353 | The guns, what they fire and the boxes it comes in. |
 | `hunt.ts` | 83 | What a hunt gives, and what keeps a hunter well (2026-10-23, with the animals: src/sim/animals.ts). |
 | `kit.ts` | 206 | What you hit with, eat, drink and mend with. |
-| `parts.ts` | 291 | Magazines, and what is fitted to a gun. |
+| `parts.ts` | 300 | Magazines, and what is fitted to a gun. |
 | `rules.ts` | 125 | What an item's `loot` says: |
 | `tools.ts` | 98 | Tools and odds and ends, the dog tag, and what things are kept in. |
 | `toys.ts` | 73 | The small wins of 2026-10-31 (the owner: |
@@ -813,7 +813,7 @@ Each says at its head how it is used and why it is there.
 | `feedback.ts` | 83 | The menu's Feedback and Support the dev (the owner, 2026-12-27: |
 | `guide.ts` | 215 | The building and crafting guide (the owner, 2026-10-25: |
 | `howto-more.ts` | 87 | The How to Play card's second half (the owner, 2026-10-19: |
-| `hud.ts` | 1353 | A lean HUD: small vitals, a compass strip, a corner map (src/ui/minimap.ts), prompts only when relevant. |
+| `hud.ts` | 1362 | A lean HUD: small vitals, a compass strip, a corner map (src/ui/minimap.ts), prompts only when relevant. |
 
 ## src/ui/hud/
 

@@ -25,6 +25,11 @@ const HEAVY = 2500;
 const AIM = { loot: { tris: 1600, tex: 256 }, vehicle: { tris: 14000, tex: 512 } };
 /** how far from its own shape it may go, as a share of its size: tried in turn until it is light enough */
 const ERRORS = [0.004, 0.01, 0.02, 0.04, 0.07];
+/**
+ * and a gun no further than this: it is many pieces, each held to its own size, so past here its grip and stock bent
+ * and little more came off it (the VSSK: 7,500 triangles, against 5,500 with a grip like a bent card)
+ */
+const GUN_ERROR = 0.01;
 const V = 2;
 
 const countTris = (doc) => {
@@ -53,6 +58,7 @@ export async function farModels(models, { OUT, force = false, only = null, log =
     let doc, tris = entry.tris;
     try {
     for (const error of ERRORS) {
+      if (error > GUN_ERROR && (entry.tags ?? []).includes('weapon')) break;
       doc = await io.read(src);
       // (A thing that is many small pieces, a box of fifty rounds, is made one piece first: each piece by itself
       // is held to a share of its OWN size, which for a round is a hair, and nothing of it could be let go. A gun

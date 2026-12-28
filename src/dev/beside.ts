@@ -123,7 +123,7 @@ for (const [i, r] of rows.entries()) {
       for (const [j, view] of views(r).entries()) {
         const d = new THREE.Vector3(...DIR[view]).normalize(), up = view === 'top' ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0);
         const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -100000, 100000);
-        cam.position.copy(d); cam.up.copy(up); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
+        cam.position.copy(d).multiplyScalar(biggest); cam.up.copy(up); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
         const X = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), Y = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
         const span = (a: THREE.Vector3) => Math.abs(a.x) * g.size.x + Math.abs(a.y) * g.size.y + Math.abs(a.z) * g.size.z;
         const w = r.same ? biggest * 1.06 : Math.max(span(X), (span(Y) * cw) / ch) * 1.06, h = (w * ch) / cw;
