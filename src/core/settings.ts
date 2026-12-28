@@ -25,7 +25,8 @@ export interface Graphics {
   draw: number;
   /**
    * grass drawn at all (the owner, 2026-10-21: "make it a graphics ssetting to enable or disable it problably. with it
-   * default disabled for new players"): off for a browser that has kept no settings, on for one that has
+   * default disabled for new players"; 2026-12-27, once it cost a computer nothing: "Turn it on"): on for a new player
+   * on a computer, off for one on a phone, and as it was kept for whoever has settings
    */
   grass: boolean;
 }
@@ -65,14 +66,21 @@ export const PHONE: Look = { scale: 0.85, msaa: 2, ao: 'off', shadows: 'low', fo
 const FULL = typeof location !== 'undefined' && (location.pathname.endsWith('/trailer.html') || new URLSearchParams(location.search).get('gfx') === 'ultra');
 
 /**
- * What a computer plays on (the owner, 2026-10-14: "MOST people cant handle full quality; the setup i provide here
+ * What a computer that has never been here starts on (the owner, 2026-12-27, shown it beside BALANCED: "Turn it on"):
+ * grass, edges smoothed a little, and three quarters of the pixels each way, sharpened up to the whole screen. The
+ * pixels saved pay for the other two: the card's time is the same in the meadow, a village, the woods and a street.
+ */
+export const FRESH: Look = { scale: 0.75, msaa: 2, ao: 'off', shadows: 'low', foliage: 'medium' };
+
+/**
+ * What a computer that came before that was given, once (the owner, 2026-10-14: "MOST people cant handle full quality; the setup i provide here
  * is the best balance"): the whole of the screen's pixels, no smoothing of edges, no darkening of corners, low
  * shadows, the middle of the foliage, no limit to the frames. It is none of the presets.
  */
 export const BALANCED: Look = { scale: 1, msaa: 0, ao: 'off', shadows: 'low', foliage: 'medium' };
 
 /** That on a computer; a phone starts on its own setting, and the menu has the rest either way. (One the game has already failed to start on starts on the lowest: see LEAN.) */
-export const DEFAULT_GRAPHICS: Graphics = { ...(LEAN ? PRESETS.low : TOUCH ? PHONE : FULL ? PRESETS.ultra : BALANCED), fpsLimit: 0, volume: 1, draw: 800, grass: FULL };
+export const DEFAULT_GRAPHICS: Graphics = { ...(LEAN ? PRESETS.low : TOUCH ? PHONE : FULL ? PRESETS.ultra : FRESH), fpsLimit: 0, volume: 1, draw: 800, grass: FULL || !(LEAN || TOUCH) };
 
 const STORE = 'zona.gfx';
 /**
@@ -86,8 +94,8 @@ function giveRound() {
   if (FULL || TOUCH || LEAN || Number(localStorage.getItem(ROUND) ?? 0) >= THIS_ROUND) return;
   const raw = JSON.parse(localStorage.getItem(STORE) ?? 'null') as Partial<Graphics> | null;
   const volume = raw && typeof raw.volume === 'number' && raw.volume >= 0 && raw.volume <= 1 ? raw.volume : 1;
-  // (a browser that had kept none is a new player's: no grass)
-  localStorage.setItem(STORE, JSON.stringify({ ...BALANCED, fpsLimit: 0, volume, grass: raw ? raw.grass !== false : false }));
+  // (a browser that had kept none is a new player's)
+  localStorage.setItem(STORE, JSON.stringify({ ...(raw ? BALANCED : FRESH), fpsLimit: 0, volume, grass: raw?.grass !== false }));
   localStorage.setItem(ROUND, String(THIS_ROUND));
 }
 

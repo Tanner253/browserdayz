@@ -319,6 +319,21 @@ ok('the one volume is kept where it always was: each of the five steps it used t
   assert.deepEqual({ ...loadGraphics(), volume: 1 }, base);
 });
 
+ok('a computer never here before starts with grass and smoothed edges; whoever has settings keeps them', () => {
+  const FIRST = { scale: 0.75, msaa: 2, ao: 'off', shadows: 'low', foliage: 'medium', fpsLimit: 0, volume: 1, draw: 800, grass: true };
+  kept.clear();
+  assert.deepEqual(loadGraphics(), FIRST);
+  assert.deepEqual(loadGraphics(), FIRST, 'the second visit is not as the first');
+  // (what new players were given until 2026-12-27, and kept since)
+  const before = { ...FIRST, scale: 1, msaa: 0, grass: false };
+  kept.set('zona.gfx', JSON.stringify(before));
+  assert.deepEqual(loadGraphics(), before, 'settings kept were changed');
+  // (kept from before the round of 2026-10-14, which such a browser has yet to be given: as it always was)
+  kept.clear();
+  kept.set('zona.gfx', JSON.stringify({ scale: 0.5, msaa: 4, ao: 'full', shadows: 'high', foliage: 'high', fpsLimit: 60, volume: 0.4 }));
+  assert.deepEqual(loadGraphics(), { ...before, volume: 0.4, grass: true });
+});
+
 ok('the sensitivity while aiming is kept with the controls; controls kept before there was one are read as they were, with it at 1 (the game as it was)', () => {
   kept.clear();
   assert.deepEqual(loadControls(), { sens: 1, aim: 1, pad: false, padSens: 1, padInvert: false, keys: {}, padKeys: {} });
