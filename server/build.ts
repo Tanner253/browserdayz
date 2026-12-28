@@ -20,6 +20,7 @@ import { clients, send, type Client } from './players';
 import { log, things, world } from './index';
 import { tool, use, woods } from './gather';
 import { pidOf } from './acts';
+import type { Ground } from './rehome';
 import { spill, stockOf, storeFor, storesBack, tellClaim } from './claims';
 import { boxStore, boxesBack, emptyBox, heldIn, spillBoxes } from './boxes';
 import { asksOf, beginSite, fillSite, layPrint, printOf, wantOf } from '../src/sim/build/blueprints';
@@ -371,6 +372,14 @@ export function mend(c: Client, m: Extract<C2S, { t: 'bfix' }>) {
 
 export const keepBases = (): KeptBase[] => bases().keep(stockOf, heldIn);
 /** read back from the save (only into a server that has no bases of its own yet) */
+/** the ground a base stands on, as rehome.ts asks after it */
+export const landFor = (changed: (x: number, z: number, within: number) => boolean): Ground => ({
+  groundAt: (x, z) => world.groundAt(x, z), water: world.water, places: world.places, buildings: world.buildings, spawns: world.spawns, changed,
+  solids: (x, z, within) => (solids ??= new Solids(world.trees, world.rocks)).near(x, z, within),
+});
+/** whether a place is in or on somebody's base: what lay on its floor lies there still */
+export const inBase = (x: number, y: number, z: number) => bases().near(x, z, 2.6).some((b) => y > b.oy - 1.5);
+
 export function restoreBases(kept: KeptBase[] | undefined) {
   const all = bases();
   if (all.bases.size || !kept?.length) return;

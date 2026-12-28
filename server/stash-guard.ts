@@ -26,6 +26,14 @@ function changed() {
   return (cells = { size: data.size, set: new Set(data.cells.map(([i, j]) => `${i},${j}`)) });
 }
 
+/** whether this release changed the map within so far of a place (true where nobody wrote down what it changed) */
+export function changedNear(x: number, z: number, within: number): boolean {
+  const c = changed();
+  if (!c) return true;
+  for (let i = Math.floor((x - within) / c.size); i <= Math.floor((x + within) / c.size); i++) for (let j = Math.floor((z - within) / c.size); j <= Math.floor((z + within) / c.size); j++) if (c.set.has(`${i},${j}`)) return true;
+  return false;
+}
+
 /** Count the buried stashes kept near a change of this release, and say so. */
 export function guardStashes() {
   if (STASH_GUARD.older) void wallsIn.then(() => {

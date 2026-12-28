@@ -20,7 +20,7 @@ import { CHECK } from './checks';
 import { BodyWatch } from './bodywatch';
 import { ADMIN, PER_ADDRESS, TURNED, addressFull, bannedFor, deviceFull, doorWords, keyHash, roleOf, roleSaid, sigOfWs, turnedAway } from './gate';
 import { DEVICE, deviceOf, shortDevice } from './device';
-import { KEPT, asAdmin, claim } from './keep';
+import { KEPT, asAdmin, baseNews, claim } from './keep';
 import { noHold } from './admin';
 import { leaveSeat, pidOf, racksNow, releaseLock, seatOf } from './acts';
 import { fillFromQueue, keyOf, scores, sendBoard } from './queue';
@@ -467,6 +467,8 @@ export function join(ws: WebSocket, m: Extract<C2S, { t: 'hello' }>): Client | n
   // (and the charges burning on bases, or lying unlit: server/raid.ts)
   for (const ch of chargesNow()) send(c, { t: 'bcharge', ...ch });
   for (const m of sitesNow()) send(c, m);
+  // (their base moved off what a new map put through it, server/rehome.ts: where it is now)
+  for (const text of baseNews(pidOf(key))) send(c, { t: 'sys', text });
   // Dead when they last left, and back to start again: told how. (2026-10-20, a player: "the server just reloads my
   // game out of nowhere and when i get in i spawn fresh". A game whose line went quiet in a fight is seen and shot by
   // everybody while it shows nothing new; its death reaches the server and not the game, the line drops, the page
