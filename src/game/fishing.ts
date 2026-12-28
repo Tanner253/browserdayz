@@ -40,8 +40,8 @@ interface Seen {
   shape?: THREE.Object3D;
   near: number;
 }
-/** a fish seen from over the water is its dark back and no more */
-const DEEP = new THREE.MeshBasicMaterial({ color: 0x0c1410, transparent: true, opacity: 0.62, depthWrite: false });
+/** a fish seen from over the water is its dark back and no more. (Solid: what is see-through is drawn after the water has taken its picture of what is under it) */
+const DEEP = new THREE.MeshBasicMaterial({ color: 0x101c17 });
 /** how hard the worm is tugged, so long after a fish has tried it: two short pulls */
 const tugged = (t: number) => (t > 0.9 ? 0 : Math.max(0, Math.sin(t * 14)) * Math.exp(-t * 2.4));
 const _tip = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3();
