@@ -274,7 +274,9 @@ function eaves(j: HouseJob, r: Run, open: boolean, izba: boolean) {
     j.solid('trim',x-0.036,x+0.036,low-0.012,y+0.018,z0-0.061,z1+0.061,frame);
   }
   part(j,'planks','tails/'+id,frame,60,g => {
-    const bays = Math.ceil((b-a)/0.78), depth = thin ? 0.078 : 0.172;
+    // (a low house's rafter ends stop inside the boards under its eaves: a millimetre short of their face, the two
+    // layers of the same planks flickered along eighteen huts)
+    const bays = Math.ceil((b-a)/0.78), depth = !thin ? 0.172 : open ? 0.078 : 0.06;
     for (let i=0; i<bays; i++) {
       const x = a+(i+0.5)*(b-a)/bays;
       if (r.lowDoor && Math.abs(x)<0.72) continue;

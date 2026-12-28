@@ -2,6 +2,7 @@
 // surface, even where wind, water and traffic change the visible top dressing.
 
 import { Simplex } from '../core/noise';
+import { TRADER_SPOTS, YARD_WORN } from '../sim/camp-place';
 import { snowNet } from './snow';
 import { BUILDING_FOOTPRINT, CELL, SNOW, WORLD_NX as NX, WORLD_NZ as NZ, WORLD_X0 as X0, WORLD_Z0 as Z0, type World } from './worldgen';
 
@@ -182,6 +183,16 @@ function yardWear(world: World, wear: Float32Array) {
   }
 }
 
+/** The traders' yards, bare from being stood in: how worn each point of them is, 0 to 1, by its number; and the rows that have any. */
+function campWear() {
+  const worn = new Map<number, number>(), rows = new Set<number>(), [bare, out] = YARD_WORN;
+  for (const { yard: [cx, cz] } of TRADER_SPOTS) for (let j = Math.max(0, Math.ceil((cz - out - Z0) / CELL)); j <= Math.min(NZ - 1, (cz + out - Z0) / CELL); j++) for (let i = Math.max(0, Math.ceil((cx - out - X0) / CELL)); i <= Math.min(NX - 1, (cx + out - X0) / CELL); i++) {
+    const k = 1 - smooth(bare, out, Math.hypot(X0 + i * CELL - cx, Z0 + j * CELL - cz));
+    if (k > 0) (worn.set(j * NX + i, k), rows.add(j));
+  }
+  return { worn, rows };
+}
+
 /** The ground of a world, kind by kind, done once when the ground is built. */
 export function layGround(world: World, paint = true): Ground {
   // (the world's net: `N` the length of a row, west to east; NZ rows, north to south)
@@ -285,6 +296,7 @@ export function layGround(world: World, paint = true): Ground {
   const patch = slow((x, z) => n3.noise(x * 0.021, z * 0.021) * 0.5 + 0.5);
   const yards = crags; // Finished with the bank mask once the sediment has been spread.
   if (paint) yardWear(world, yards);
+  const camps = campWear();
   const top = new Uint8Array(n), underfoot = paint ? new Uint8Array(n) : top;
   const K = KIND_AT, w = new Float32Array(KIND_NAMES.length);
   for (let iz = 0; iz < NZ; iz++) {
@@ -498,6 +510,18 @@ export function layGround(world: World, paint = true): Ground {
         }
         w[K.trodden] += worn * (1 - grit);
         w[K.stony] += worn * grit;
+      }
+      // (a trader's yard, wherever it is: trodden to earth and grit, ragged at its edge)
+      const stood = paint && camps.rows.has(iz) ? (camps.worn.get(i) ?? 0) : 0;
+      if (stood > 0) {
+        const bareness = smooth(0.3, 0.72, stood + 0.3 * n3.noise(x * 0.31, z * 0.31)) * 0.94, grit = 0.12 + 0.2 * m3;
+        let gone = 0;
+        for (let k = K.lush; k <= K.stony; k++) {
+          gone += w[k] * bareness;
+          w[k] *= 1 - bareness;
+        }
+        w[K.trodden] += gone * (1 - grit);
+        w[K.stony] += gone * grit;
       }
       const to = 255 / (sum || 1);
       for (let k = 0; k < w.length; k++) {

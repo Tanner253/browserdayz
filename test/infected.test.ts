@@ -3,7 +3,9 @@
 // `npx tsx test/infected.test.ts`.
 
 import assert from 'node:assert/strict';
-import { Director, INFECTED, I_CHASE, I_DEAD, I_IDLE, infectedDrop, type Home } from '../src/sim/infected';
+import { Director, INFECTED, I_ATTACK, I_CHASE, I_DEAD, I_IDLE, P_TRIP, infectedDrop, modeOf, modeWith, partOf, type Home } from '../src/sim/infected';
+import { BLOWS, BLOW_AT, BLOW_REACH, lands, nextBlow, pickBlow } from '../src/sim/infected-blows';
+import MOVES from '../src/game/infected-moves.json';
 import { ITEMS } from '../src/sim/items';
 
 let n = 0;
@@ -184,6 +186,75 @@ ok('what one has on it is a real thing, a sensible number of them, and there abo
   }
   assert.ok(Math.abs(had / 20000 - INFECTED.carries) < 0.02, `${had / 20000}`);
   assert.ok(seen.size >= 8);
+});
+
+ok('a blow hurts when its hand is there: the rules and the movement say the same moment', () => {
+  const rows = MOVES as Record<string, { dur: number; lands?: number; reach?: number; out?: number }>;
+  for (const b of BLOWS) {
+    const m = rows[b.clip];
+    assert.ok(m, `${b.clip} is no movement`);
+    assert.equal(m.lands, b.windup, b.clip);
+    assert.ok(Math.abs(m.dur - b.dur) < 0.02, `${b.clip} takes ${m.dur} s, said to take ${b.dur}`);
+    // (the hand is as far out as it goes then, within a tenth of a second: not up in the air on its way, nor long since put out)
+    assert.ok(Math.abs(m.out! - b.windup) <= 0.1, `${b.clip} is furthest out at ${m.out} s, and lands at ${b.windup}`);
+    // carried in from as far off as it is ever begun, it gets there by the time it lands
+    assert.ok(b.far - b.lunge * b.windup * 0.85 <= BLOW_REACH, `${b.clip} from ${b.far} m falls short`);
+    assert.ok(b.dur <= INFECTED.swing, `${b.clip} is not over by the next`);
+  }
+});
+
+ok('whoever has stepped away, or round to its side, is not hurt; whoever stands there is', () => {
+  // facing -z (yaw 0), somebody ahead at arm's length, then past it, behind it, and square to its side
+  assert.ok(lands(0, -BLOW_AT, 0));
+  assert.ok(!lands(0, -BLOW_REACH - 0.05, 0));
+  assert.ok(!lands(0, 1, 0));
+  assert.ok(!lands(1, 0, 0));
+  assert.ok(lands(0.5, -0.9, 0));
+  // and turned: yaw a quarter to the left looks down -x
+  assert.ok(lands(-1, 0, Math.PI / 2));
+});
+
+ok('no blow twice running, none from out of its reach, and always one from close up', () => {
+  let seed = 7;
+  const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const of = BLOWS.map((_, k) => k);
+  let last = -1;
+  const thrown = new Set<number>();
+  for (let k = 0; k < 4000; k++) {
+    const d = rnd() * 3, b = pickBlow(of, d, rnd() * 3.5, last, rnd);
+    if (d < 1.3) assert.ok(b >= 0, `nothing to throw from ${d.toFixed(2)} m`);
+    if (b < 0) continue;
+    assert.ok(d >= BLOWS[b].near && d <= BLOWS[b].far);
+    if (last >= 0 && d < 1.9 && d > 0.9) assert.notEqual(BLOWS[b].like, BLOWS[last].like);
+    thrown.add((last = b));
+    assert.notEqual(BLOWS[nextBlow(of, last, rnd)].like, BLOWS[last].like);
+  }
+  assert.equal(thrown.size, BLOWS.length);
+});
+
+ok('upon somebody, it is their own game that moves it: not in the middle of a blow, nor back and forth', () => {
+  const d = make();
+  d.tick(1000, []);
+  const near = at(7, 0, 0);
+  d.tick(2000, [near]);
+  const b = [...d.bodies.values()].filter((o) => o.home === 0).at(-1)!, [x, , z] = b.s;
+  assert.equal(b.own, 7);
+  // 7's game has it after 8, twelve metres off (7 is nearer: it would have stayed 7's)
+  const prey = at(8, x + 12, z);
+  assert.equal(d.report(7, [[b.i, x, 0, z, 0, modeWith(I_ATTACK, 3), 8]], 4000).length, 1);
+  assert.equal(modeOf(b.s[4]), I_ATTACK);
+  assert.equal(partOf(b.s[4]), 3);
+  d.tick(5000, [near, prey]);
+  assert.equal(b.own, 7, 'taken in the middle of a blow');
+  assert.equal(d.report(7, [[b.i, x, 0, z, 0, modeWith(I_CHASE, P_TRIP), 8]], 5000).length, 1);
+  d.tick(6000, [near, prey]);
+  assert.equal(b.own, 8);
+  // 8's game has it after 7 the next moment: it stays 8's a while
+  assert.equal(d.report(8, [[b.i, x, 0, z, 0, I_CHASE, 7]], 6100).length, 1);
+  d.tick(7000, [near, prey]);
+  assert.equal(b.own, 8);
+  // a part there is not is rubbish
+  assert.equal(d.report(8, [[b.i, x, 0, z, 0, modeWith(I_CHASE, BLOWS.length + 1), 7]], 7100).length, 0);
 });
 
 console.log(`${n} checks passed`);

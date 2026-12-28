@@ -12,7 +12,8 @@
 // (a running wolf bends and stretches its back more than a deer does: onboarding, "the run pose is stiff ... like a
 // rocking horse"), the turn's own angle scaled about its own axis; a gain may be said by movement, { walk, trot,
 // run }. Its neck is carried lower than in its idle (`lower`: onboarding, "a wolf trots with its head level with or
-// below its shoulders"). The hips' bob is scaled to the wolf's legs and softened (`bob`). Its pace is measured afterwards on its own
+// below its shoulders"). The hips' bob is scaled to the wolf's legs and softened (`bob`; it too
+// may be said by movement: one that lies down goes down the whole way). Its pace is measured afterwards on its own
 // feet (animals.mjs).
 
 import { NodeIO } from '@gltf-transform/core';
@@ -136,7 +137,7 @@ export async function borrow(dst, srcFile, cfg) {
         local.toArray(rot.get(j), f * 4);
       }
       // the hips: its standing place, moved as the lender's hips moved (in the world, to its legs, softened), told in its parent's terms
-      const d = sHipsNow.clone().sub(sHipsRest).multiplyScalar(legs * cfg.bob);
+      const d = sHipsNow.clone().sub(sHipsRest).multiplyScalar(legs * (typeof cfg.bob === 'number' ? cfg.bob : (cfg.bob[name] ?? 1)));
       d.applyQuaternion(hipsParent.q.clone().invert()).divide(hipsParent.s);
       const t0 = dLocal.get(dHips).t;
       hipsAt.set([t0[0] + d.x, t0[1] + d.y, t0[2] + d.z], f * 3);

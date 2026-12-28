@@ -232,7 +232,7 @@ export interface Frame {
    * the body's own bone lengths put on the survivor's skeleton, or (null) its own given back: see `proportion`; and
    * how big it is drawn, as it stands (`stands` metres, against the `height` it was built: scripts/survivors.mjs)
    */
-  lengths: (l: Lengths | null, scale: number | null, fit: BodyFit | null) => void;
+  lengths: (l: Lengths | null, scale: number | null, fit: BodyFit | null, skin: THREE.SkinnedMesh | null) => void;
   /** how far what is worn stands off the body, the most of it (see Bulk): what is hung over it goes further out */
   bulk?: (b: Bulk) => void;
 }
@@ -697,7 +697,7 @@ export class Wardrobe {
     gltf?.scene.traverse((o) => void ((o as THREE.SkinnedMesh).isSkinnedMesh && src.push(o as THREE.SkinnedMesh)));
     for (const o of [...f.suit, ...f.fpSuit]) o.visible = !src.length;
     // (the body's own proportions on the bones it is drawn on, or the suit's back)
-    f.lengths(gltf && src.length ? lengthsOf(gltf.scene) : null, src.length ? scaleOf(src[0]) : null, src.length ? ((src[0].userData.fit as BodyFit | undefined) ?? null) : null);
+    f.lengths(gltf && src.length ? lengthsOf(gltf.scene) : null, src.length ? scaleOf(src[0]) : null, src.length ? ((src[0].userData.fit as BodyFit | undefined) ?? null) : null, src[0] ?? null);
     if (!src.length) return void this.dress();
     for (const s of src) {
       // its own paint, stained where this survivor is hurt (measured in its own shape's space: see `rest`)

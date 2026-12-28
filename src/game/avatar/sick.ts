@@ -1,9 +1,9 @@
-// The infected's own way of going: feet kept on the ground, the sick gait.
+// The infected's feet kept on the ground, and a joint of theirs turned: what src/game/avatar/husk.ts works them with.
 // (Methods of Avatar cut out of avatar.ts whole on 2026-10-24, so that they can be read and worked on alone: put back on
 // Avatar.prototype as the file loads. Nothing in them was changed but `this: Avatar` said as the first parameter.)
 
 import * as THREE from 'three';
-import { CLAW, UP, _aimQ, _fwd, _head, _q1, _q2, _q3, _qa, _qb, _right, _v1, _v2, _v3, settle, settleDown, strikeShare, type Avatar } from '../avatar';
+import { UP, _q1, _q2, _q3, _qa, _qb, _v1, _v2, settle, settleDown, type Avatar } from '../avatar';
 
 export const sickMethods = {
   /** a turn about a world axis that leaves the bones below it to be brought up to date later, all at once */
@@ -19,8 +19,9 @@ export const sickMethods = {
    * lifted) until the nearer ankle is as high as it was made to be; and a foot that is down is
    * laid the way it was made to lie, heel and toe on the ground. A foot in the air mid-stride
    * is left to the movement.
+   * @param rate how fast it is lifted onto its feet, a second, and `sinks` how fast let down to them
    */
-  plant(this: Avatar, dt: number) {
+  plant(this: Avatar, dt: number, rate = 14, held = Infinity) {
     const pelvis = this.joints.pelvis;
     if (!pelvis || this.soles.length < 2) return;
     settle(this.root);
@@ -28,7 +29,8 @@ export const sickMethods = {
     let gap = Infinity;
     for (const s of this.soles) gap = Math.min(gap, s.foot.getWorldPosition(_v1).y - ground - s.high);
     // (it comes to its feet over a few frames, not at once: the nearer foot changes as it walks)
-    this.sunk += (THREE.MathUtils.clamp(gap, -0.15, 0.3) - this.sunk) * (1 - Math.exp(-14 * dt));
+    const to = THREE.MathUtils.clamp(Math.min(gap, held), -0.15, 0.3);
+    this.sunk += (to - this.sunk) * (1 - Math.exp(-rate * dt));
     const up = pelvis.parent!.getWorldScale(_v2).y || 1;
     _v1.set(0, -this.sunk / up, 0).applyQuaternion(pelvis.parent!.getWorldQuaternion(_q3).invert());
     pelvis.position.add(_v1);
@@ -48,72 +50,6 @@ export const sickMethods = {
       here.premultiply(_qa.identity().slerp(_q1.setFromUnitVectors(top, UP), down));
       s.foot.quaternion.copy(s.foot.parent!.getWorldQuaternion(_qb).invert().multiply(here));
       settleDown(s.foot);
-    }
-  },
-
-  /**
-   * The carriage of the infected, laid over whatever movement is playing: the back bent,
-   * the head hung over to one side and rolling, and once it is roused the arms held out at
-   * whoever it is after and thrown at them when it strikes.
-   */
-  sicken(this: Avatar, dt: number) {
-    const s = this.sick!;
-    const t = this.clock + s.seed;
-    const aimQ = _aimQ.setFromAxisAngle(UP, this.yaw);
-    const fwd = _fwd.set(0, 0, -1).applyQuaternion(aimQ);
-    _right.set(1, 0, 0).applyQuaternion(aimQ);
-    const side = s.seed % 2 < 1 ? 1 : -1;
-    const slack = 1 - s.roused;
-    // (the gait is the motion capture's own, its limp, stoop and arms: src/game/infected-moves.ts. Laid over it: the
-    // head hung and rolling, a slight stoop more, and the hands groping once it is roused)
-    // Standing it is never still: a slow sway, and every few seconds something goes through it.
-    const sway = Math.sin(t * 0.83) * 0.035 + Math.sin(t * 1.9) * 0.02;
-    const jerk = Math.pow(Math.max(0, Math.sin(t * 0.61 + s.seed)), 40) * Math.sin(t * 31) * 0.1;
-    const pelvis = this.joints.pelvis;
-    if (pelvis) {
-      this.lean(pelvis, fwd, side * 0.05);
-      this.lean(pelvis, UP, side * 0.1 * slack);
-    }
-    // (about its right, a turn the positive way tips the body back: forward is the other)
-    for (const b of this.spine) this.lean(b, _right, (-(0.1 + 0.03 * s.roused) + sway * 0.4) * 0.35);
-    if (this.spine[1]) this.lean(this.spine[1], fwd, side * 0.08 + sway + jerk);
-    const head = this.neck[this.neck.length - 1];
-    if (head) {
-      this.lean(head, fwd, side * (0.32 - 0.14 * s.roused) + Math.sin(t * 0.7) * 0.08 + jerk * 2);
-      this.lean(head, _right, 0.22 * s.roused - 0.12);
-    }
-    // The hands are not fists: the fingers hang half closed, and are hooked when it is after
-    // somebody. (Whatever the movement playing has done with them is put aside first.)
-    for (const r of [this.armR, this.armL]) r?.fingers.forEach((chain, f) => chain.forEach((b, j) => b.quaternion.copy(r.open[f][j])));
-    // (a blow is the library's drawing of one, laid over the body before this: the arms are left to it while it lasts)
-    const strike = 0;
-    let given = 0;
-    if (s.claw >= 0) {
-      s.claw += dt;
-      const k = s.claw / CLAW;
-      if (k >= 1) s.claw = -1;
-      else given = strikeShare(k);
-    }
-    const w = s.roused * 0.9 * (1 - given);
-    if (w < 0.02 || !this.armR || !this.armL || !head) {
-      for (const r of [this.armR, this.armL]) if (r) this.curl(r, [0.5, 0.58, 0.66, 0.74], r.hand.getWorldQuaternion(_qa));
-      return;
-    }
-    settle(this.root);
-    // (hooked as much whatever the reach's share, which `reach` closes them by: they sprang open as it began)
-    const hooked = [0.5 / w, 0.58 / w, 0.66 / w, 0.74 / w] as [number, number, number, number];
-    const from = head.getWorldPosition(_head);
-    const at = (f: number, u: number, r: number) => new THREE.Vector3().copy(from).addScaledVector(fwd, f).addScaledVector(UP, u).addScaledVector(_right, r);
-    const dirOf = (f: number, u: number, r: number) => new THREE.Vector3().addScaledVector(fwd, f).addScaledVector(UP, u).addScaledVector(_right, r);
-    for (const sd of [1, -1] as const) {
-      // one arm higher than the other, both groping; in the blow they go up together and come down in front of the chest
-      const uneven = sd === side ? 0.07 : -0.05;
-      const grope = Math.sin(t * 3.1 + sd) * 0.03;
-      const out = at(0.42 + grope, -0.2 + uneven, sd * 0.2);
-      const to = strike < 0 ? out.lerp(at(0.24, 0.16, sd * 0.24), -strike * 2) : out.lerp(at(0.5, -0.5, sd * 0.1), strike);
-      const F = dirOf(1, -0.25 - Math.max(0, strike) * 0.8, -sd * 0.1);
-      const N = dirOf(-0.2, -1, -sd * 0.15);
-      this.reach(sd > 0 ? this.armR : this.armL, to, F, N, hooked, aimQ, w);
     }
   },
 };

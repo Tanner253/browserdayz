@@ -3,7 +3,7 @@
 // spawn in impossible places", "animals dont spawn in towns they spawn in wilderness's", "they spawned inside
 // eachother in the images".
 
-import { ANIMALS, KIND, KINDS, type Biome, type HerdKind } from './animals';
+import { ANIMALS, A_REST, KIND, KINDS, type Biome, type HerdKind } from './animals';
 import type { Beast, Group, Herd } from './animal-mind';
 
 const PI2 = Math.PI * 2;
@@ -109,10 +109,11 @@ export function apart(h: Herd, living: Beast[]) {
   for (let n = 0; n < 2; n++) {
     for (let i = 0; i < living.length; i++) {
       const a = living[i];
-      if (KINDS[a.k].still) continue;
+      // (nor is one that lies down slid along the ground)
+      if (a.mode === A_REST) continue;
       for (let j = i + 1; j < living.length; j++) {
         const o = living[j], dx = a.x - o.x, dz = a.z - o.z, d = Math.hypot(dx, dz), need = room(a.k, o.k, true);
-        if (d >= need || d < 0.01 || KINDS[o.k].still) continue;
+        if (d >= need || d < 0.01 || o.mode === A_REST) continue;
         const push = (need - d) / 2, ux = dx / d, uz = dz / d;
         if (h.ground.open(a.x + ux * push, a.z + uz * push, KINDS[a.k].steep) && onCountry(KINDS[a.k].lives, h.ground.biome(a.x + ux * push, a.z + uz * push))) {
           a.x += ux * push;

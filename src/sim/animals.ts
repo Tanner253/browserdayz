@@ -104,8 +104,8 @@ export interface Kind {
   /** how long its body lies, seconds */
   lies: number;
   fight?: Fight;
-  /** it has no gait to be drawn walking with: it stands where it was stood, grazing and looking up (a farm's cows) */
-  still?: boolean;
+  /** how fast it comes round as it walks, radians a second (2.4 if not said) */
+  turn?: number;
   /** what it gives when gutted and skinned with the best blade (see BLADES): meat (the item, how many), fat, the hide, bones */
   gives: { meat: string; n: number; fat: number; hide: string | null; bones: number; feathers?: number };
 }
@@ -158,8 +158,8 @@ export const KINDS: Kind[] = [
     gives: { meat: 'meat_wolf', n: 4, fat: 1, hide: 'pelt_wolf', bones: 3 },
   },
   {
-    id: 'cow', name: 'Cow', model: 'animal_cow', len: 2.3, tall: 1.4, hp: 330, tough: 1, walk: 0.9, trot: 2.6, run: 5, wind: 6, steep: 0.6, lives: ['field', 'town'],
-    temper: 'tame', sight: 20, hear: 0.8, smell: 10, view: 160 * F, flee: 18, lies: 900, still: true,
+    id: 'cow', name: 'Cow', model: 'animal_cow', len: 2.3, tall: 1.4, hp: 330, tough: 1, walk: 0.75, trot: 3.2, run: 5.6, wind: 6, turn: 1.3, steep: 0.6, lives: ['field', 'town'],
+    temper: 'tame', sight: 20, hear: 0.8, smell: 10, view: 160 * F, flee: 18, lies: 900,
     gives: { meat: 'meat_beef', n: 10, fat: 5, hide: 'hide', bones: 8 },
   },
 ];

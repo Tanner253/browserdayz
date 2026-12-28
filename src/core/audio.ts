@@ -405,8 +405,8 @@ export class AudioEngine {
   private maskIn = true;
   private fireT = 0;
   private crackT = 0;
-  private machineT = 0;
-  private crunchT = 0;
+  /** the recycler heard running (see `machine`) */
+  private motor: { src: AudioBufferSourceNode; lp: BiquadFilterNode; out: GainNode; pan: PannerNode; speed: number; level: number } | null = null;
   private heartT = 0;
   private stepSide = 1;
   ready = false;
@@ -1897,46 +1897,55 @@ export class AudioEngine {
   }
 
   /**
-   * A recycler running near by (the owner: "they are loud and take time to process materials, like rust"): a motor's
-   * rumble and grind, and the crunch of metal in its teeth, carrying well round it (falling off with distance, not its
-   * square). Made up until recordings come, but for the clank of metal.
-   * @param distance metres to the nearest one running (-1 = none near enough to hear: RECYCLE.heard)
+   * A recycler running near by (the owner: "they are loud and take time to process materials, like rust"): its diesel, a
+   * recording played round and round from where it stands. It comes up to its speed when it is switched on and runs down
+   * when it is switched off; far off only its thump is left.
+   * @param at the nearest one running and how far off it is, m (null: none near enough to hear, RECYCLE.heard)
    */
-  machine(dt: number, distance: number) {
-    if (!this.ready || distance < 0) {
-      this.machineT = 0.1;
-      this.crunchT = 0.4;
-      return;
-    }
-    const ctx = this.ctx, t = ctx.currentTime;
-    const near = 1 / (1 + distance / 14);
-    this.machineT -= dt;
-    if (this.machineT <= 0) {
-      // the motor: a low growl of noise, one length laid over the end of the last
-      this.machineT = 0.6;
-      const src = ctx.createBufferSource();
-      src.buffer = this.noiseBuf;
+  machine(dt: number, at: { x: number; y: number; z: number; off: number } | null) {
+    if (!this.ready) return;
+    const ctx = this.ctx;
+    if (!this.motor) {
+      if (!at) return;
+      const buf = bank.get('shredder')?.[0];
+      if (!buf) return void Promise.all([lateRecording('shredder'), lateRecording('shred')]);
+      const src = ctx.createBufferSource(), lp = this.filter('lowpass', 9000, 0.4), out = ctx.createGain(), pan = ctx.createPanner();
+      src.buffer = buf;
       src.loop = true;
-      src.start(t, Math.random());
-      src.stop(t + 1);
-      const lo = this.filter('lowpass', 150, 1.4), mid = this.filter('bandpass', 380, 3), g = ctx.createGain();
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(0.32 * near, t + 0.3);
-      g.gain.linearRampToValueAtTime(0.0001, t + 0.95);
-      src.connect(lo).connect(g);
-      // (and the grind of its gears over the rumble)
-      src.connect(mid).connect(g);
-      g.connect(this.sfx);
+      out.gain.value = 0;
+      pan.panningModel = 'equalpower';
+      // (as loud at any distance, as far as the panner goes: how loud is said below)
+      pan.rolloffFactor = 0;
+      src.connect(lp).connect(out).connect(pan).connect(this.sfx);
+      src.start(0, Math.random() * buf.duration);
+      this.heard?.('shredder', 0, 1, 1);
+      this.motor = { src, lp, out, pan, speed: 0.35, level: 0 };
     }
-    this.crunchT -= dt;
-    if (this.crunchT <= 0) {
-      // the teeth on metal: never at an even pace
-      this.crunchT = 0.25 + Math.random() * 0.6;
-      if (this.rec('hit_metal', this.sfx, t, 0.85 * near, 0.55 + Math.random() * 0.35, false, true)) return;
-      const src = this.noise(t, 0.08), bp = this.filter('bandpass', 900 + Math.random() * 900, 1.2), g = ctx.createGain();
-      this.env(g, t, 0.22 * near, 0.004, 0.07);
-      src.connect(bp).connect(g).connect(this.sfx);
+    const m = this.motor, on = !!at;
+    m.speed += ((on ? 1 : 0.2) - m.speed) * (1 - Math.exp(-dt * (on ? 1.7 : 1.1)));
+    if (at) {
+      m.pan.positionX.value = at.x;
+      m.pan.positionY.value = at.y;
+      m.pan.positionZ.value = at.z;
+      m.lp.frequency.value = 9000 / (1 + at.off / 16);
     }
+    // (falling off with distance, not its square: it is meant to be heard a long way off, and gone where RECYCLE.heard says)
+    const want = at ? (0.62 / (1 + at.off / 11)) * Math.min(1, Math.max(0, (140 - at.off) / 30)) : 0;
+    m.level += (want - m.level) * (1 - Math.exp(-dt * (on ? 4 : 1.6)));
+    m.out.gain.value = m.level * Math.min(1, m.speed * 1.4);
+    m.src.playbackRate.value = m.speed;
+    if (!on && m.level < 0.004) {
+      m.src.stop();
+      m.pan.disconnect();
+      this.motor = null;
+    }
+  }
+
+  /** its teeth closing on steel, once. `hard`: 0 to 1; `off`: how far it is, m */
+  shred(at: V3, hard: number, off: number) {
+    if (!this.ready) return;
+    const to = this.out(at, 5, 1.1, off * 3), t = this.ctx.currentTime, rate = 0.72 + Math.random() * 0.3;
+    if (!this.rec('shred', to, t, 0.5 + hard * 0.6, rate, false, true)) this.rec('hit_metal', to, t, 0.5 * hard, rate * 0.75, false, true);
   }
 
   /** a cough: your own, the gas coming back up */

@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { POSE } from './pose';
 import { WORN, GEAR, hangFit, placeWorn } from './gear';
 import { _k6, _m1, _m2, Avatar } from '../avatar';
+import { Floors, underFoot } from './feet';
 import { proportion, type BodyFit, type Bulk, type Lengths } from '../survivors';
 import { BODY_SCALE } from '../avatar';
 
@@ -43,8 +44,15 @@ export const dressMethods = {
    * A survivor's own bone lengths (src/game/survivors.ts, proportion): on the skeleton the clips play on and the one
    * drawn, which takes its places from it; and the arms' reach, which their hold on a weapon is worked out by.
    */
-  proportion(this: Avatar, lengths: Lengths | null, scale: number | null, fit: BodyFit | null = null) {
+  proportion(this: Avatar, lengths: Lengths | null, scale: number | null, fit: BodyFit | null = null, skin: THREE.SkinnedMesh | null = null) {
     proportion(this.drive.flatMap(([from, to]) => [from, to]), lengths);
+    // (and stood on its own feet: see underFoot)
+    this.legs.forEach((L, i) => {
+      L.made ??= { heel: L.heel, pad: L.pad, up: L.up, tip: undefined };
+      Object.assign(L, L.made, skin && underFoot(skin, 'lr'[i]));
+    });
+    this.floors = new Floors(this.root, this.legs, skin?.geometry.uuid ?? '');
+    this.feet?.reset();
     // (and what is hung on the head and the chest hung by this body's own: see gearFit)
     this.bodyFit = fit;
     for (const p of this.gearPlaced) p.holder.matrix.copy(p.rest.inv).multiply(this.gearFit(p.g, p.rest.inv)).multiply(p.m);
@@ -68,7 +76,8 @@ export const dressMethods = {
    * in it, the second leaning 45 degrees off it: each is laid by its own thickness now, its near side on the shoulder
    * blades, leaning out at the head as a back does.)
    */
-  setSlung(this: Avatar, objs: THREE.Object3D[] | THREE.Object3D | null) {
+  /** @param late which of them is in the hands still, being put there: not seen on the back until it is (see stow.ts) */
+  setSlung(this: Avatar, objs: THREE.Object3D[] | THREE.Object3D | null, late = -1) {
     this.slung.clear();
     const list = !objs ? [] : Array.isArray(objs) ? objs : [objs];
     let over = 0;
@@ -82,6 +91,8 @@ export const dressMethods = {
       thing.position.set(-(box.min.x + box.max.x) / 2, -(box.min.y + box.max.y) / 2, -box.min.z);
       c.rotation.x = 0.05;
       c.userData.over = over;
+      c.userData.late = k === late;
+      c.visible = !(c.userData.late && this.nextHeld);
       c.position.set(k ? 0.02 : -0.02, 0.03, ON_BACK + this.packOut + over);
       over += deep;
       this.slung.add(c);
