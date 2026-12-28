@@ -220,6 +220,7 @@ async function boot() {
   }
   assets.maxAnisotropy = Math.min(16, r.maxAnisotropy);
   assets.usePacked(r.renderer);
+  assets.smallFirst = !QUICK;
   assets.strips = new Strips(r.renderer);
   assets.onProgress = (d, t) => screen.files(d, t);
   stage('assets');
