@@ -35,7 +35,7 @@ import { BODY_GRID, Container } from '../src/sim/inventory';
 import type { Ground } from '../src/sim/animal-ground';
 import { clients, broadcast, broadcastNear, num, send, type Client } from './players';
 import { boxes, economy, horde, issue, log, world } from './index';
-import { INFECTED, I_ATTACK, I_CHASE } from '../src/sim/infected';
+import { INFECTED, I_ATTACK, I_CHASE, modeOf } from '../src/sim/infected';
 import { infectedBody } from './acts';
 import { bodyInfo, fellWay } from './bodies';
 import { dealt } from './checks';
@@ -837,7 +837,7 @@ function zeds(n: Npc, now: number, dt: number): boolean {
   for (const b of horde.bodies.values()) {
     if (b.diedAt) continue;
     const d = Math.hypot(b.s[0] - n.pose[0], b.s[2] - n.pose[2]);
-    if (d >= bd || Math.abs(b.s[1] - n.pose[1]) > 3 || (d > 5 && b.s[4] !== I_CHASE && b.s[4] !== I_ATTACK)) continue;
+    if (d >= bd || Math.abs(b.s[1] - n.pose[1]) > 3 || (d > 5 && modeOf(b.s[4]) !== I_CHASE && modeOf(b.s[4]) !== I_ATTACK)) continue;
     if (!clear(eyeOf(n.pose), [b.s[0], b.s[1] + 1.3, b.s[2]], true)) continue;
     best = b;
     bd = d;

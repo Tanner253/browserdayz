@@ -1,5 +1,6 @@
 // One picture for each thing in the hands, first person above and everybody else's view below, the same moments every
 // time (src/dev/held-sheet.ts): node scripts/held-sheet.mjs ak,m9,shovel,bandage:bandage,flask:drink [out dir]
+// `ak:moves` draws a gun's movements in one's own hands instead, a row to each (W=240 H=150 is enough).
 // It needs the dev page up (AT, its port, 5173) and draws on the processor (GL=card: on the card, waiting its turn).
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
@@ -18,7 +19,7 @@ for (let i = 0; i < 900 && !window.B; i++) await new Promise((r) => setTimeout(r
 if (!window.B) return 'the bench did not come up';
 const { sheet } = await import('/src/dev/held-sheet.ts'), out = [];
 for (const what of ${JSON.stringify(things.split(','))}) {
-  const t = performance.now(), id = what.split(':')[0];
+  const t = performance.now(), id = what.split(':')[0] + (what.endsWith(':moves') ? '-moves' : '');
   try { await window.__save(JSON.stringify({ name: id + '.jpg', b64: await sheet(what, ${W}, ${H}) })); out.push(id + ' ' + ((performance.now() - t) / 1000).toFixed(0) + 's'); }
   catch (e) { out.push(id + ' FAILED ' + e.message); }
 }

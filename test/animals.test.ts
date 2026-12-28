@@ -4,7 +4,7 @@
 //   npx tsx test/animals.test.ts
 
 import assert from 'node:assert/strict';
-import { ANIMALS, A_ALERT, A_DEAD, A_GRAZE, A_REST, A_ROAR, BLADES, CALLS, HERDS, KIND, KINDS, SKIN, yieldOf, type Biome } from '../src/sim/animals';
+import { ANIMALS, A_ALERT, A_DEAD, A_GRAZE, A_REST, A_ROAR, A_TROT, A_WALK, BLADES, CALLS, HERDS, KIND, KINDS, SKIN, yieldOf, type Biome } from '../src/sim/animals';
 import { HUNGRY_MS } from '../src/sim/animal-fight';
 import { Herd, seeded, type Seen } from '../src/sim/animal-mind';
 import type { Ground } from '../src/sim/animal-ground';
@@ -543,6 +543,44 @@ ok('herd and pack mates never stand inside each other: stood, grazing, bolting, 
   }
   assert.ok(worst >= 0.5, `never touching, bolting included (closest ${worst.toFixed(2)} of their lengths)`);
   assert.ok(settled >= 0.55, `grazing, room between them (closest ${settled.toFixed(2)})`);
+});
+
+ok('a farm\'s cows live in their yard: they graze, go on a few steps, lie down, walk away from somebody close, and bolt at a shot', () => {
+  // (the owner: "cows dont move or have any behavior they just sit there?")
+  const yard = { x: 400, z: -400, r: 40, name: 'Test Farm' };
+  PH = 0.3;
+  const h = new Herd({ ...ground, farms: [yard] }, (k) => k.id === 'cow', () => PH, seeded(4));
+  h.populate(0);
+  const cows = [...h.beasts.values()], far = person(1, yard.x + 70, yard.z);
+  assert.ok(cows.length >= 2, `${cows.length} cows`);
+  const seen = new Map<number, number>(), gone = cows.map(() => 0);
+  let was = cows.map((b) => [b.x, b.z]);
+  for (let t = 0; t <= 600_000; t += 200) {
+    h.tick(1000 + t, [far]);
+    cows.forEach((b, i) => {
+      const m = Math.hypot(b.x - was[i][0], b.z - was[i][1]);
+      gone[i] += m;
+      seen.set(b.mode, (seen.get(b.mode) ?? 0) + 1);
+      assert.ok(Math.hypot(b.x - yard.x, b.z - yard.z) < yard.r, 'in its yard');
+      assert.ok(m < 0.02 || b.mode === A_WALK || b.mode === A_TROT, `carried ${m.toFixed(2)} m with its legs still`);
+    });
+    was = cows.map((b) => [b.x, b.z]);
+  }
+  for (const m of [A_GRAZE, A_WALK, A_REST]) assert.ok((seen.get(m) ?? 0) > 100, `mode ${m} seen ${seen.get(m) ?? 0} times`);
+  assert.ok(gone.every((m) => m > 40 && m < 400), `metres walked in ten minutes: ${gone.map((m) => m.toFixed(0))}`);
+  // (somebody walks up and stands by one: it goes off, and does not run)
+  const b = cows[0], man = person(2, b.x + 1.5, b.z);
+  run(h, 700_000, 12, [man]);
+  assert.ok(Math.hypot(b.x - man.x, b.z - man.z) > 3, 'out of arm\'s reach');
+  assert.ok(!h.groups[b.g].flee, 'nothing to run from');
+  const from = [b.x, b.z];
+  h.heard(b.x + 10, b.z, [200, 600], 720_000);
+  run(h, 720_000, 6, [far]);
+  assert.ok(Math.hypot(b.x - from[0], b.z - from[1]) > 12, `bolted ${Math.hypot(b.x - from[0], b.z - from[1]).toFixed(0)} m`);
+  PH = 0.85;
+  run(h, 800_000, 300, [far]);
+  assert.ok(cows.filter((c) => c.mode === A_REST).length >= cows.length - 1, 'lying down by night');
+  PH = 0.1;
 });
 
 ok('calls are rare and kept to their hours: a stag roars at dusk and first light, wolves howl by night, deer bark only as they bolt', () => {

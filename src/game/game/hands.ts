@@ -644,7 +644,7 @@ export const handsMethods = {
     if (def.throw || def.call || !def.use) return 'open';
     // (a bag of blood or salt water: held as a roll of dressing is, in the left palm; see ROLL)
     if (isBag(item.id)) return 'drip';
-    return def.look ? 'drink' : def.use.sound;
+    return def.look ? 'look' : def.use.sound;
   },
 
   /** how many uses of an item type are in the pockets (stack quantity, or number of items) */

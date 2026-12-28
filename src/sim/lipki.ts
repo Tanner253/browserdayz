@@ -76,14 +76,14 @@ export function lipkiThings(): TownThing[] {
     const away = door > h.z ? -1 : 1, gx = s * (FENCE_X + 2.2), gz = h.z + away * 2.6;
     if (n % 2 === 0) for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) out.push({ kind: (r + c + n) % 2 ? 'cabbage' : 'pumpkin', x: gx + s * r * 1.6, z: gz + away * c * 1.1, rot: (r * 3 + c) * 1.7 });
     else out.push({ kind: 'Barrel_01', x: gx, z: gz, rot: 0 }, { kind: 'wooden_crate_01', x: gx + s * 1.2, z: gz + away * 0.4, rot: 0.4 });
-    // wood stacked against the back wall
-    out.push({ kind: 'log_pile', x: x + s * (k.d / 2 + 1.9), z: h.z + (n % 2 ? 1.2 : -1.2), rot: 0 });
+    // split wood stacked along the back wall, an arm's length off it
+    out.push({ kind: 'firewood_stack', x: x + s * (k.d / 2 + 0.95), z: h.z + (n % 2 ? 1.2 : -1.2), rot: 0 });
   });
   // the sawmill's yard: stacks of logs laid end to end as the walls of a maze, the ways between them turning. (Never
   // one on another: the owner, of a stack laid on a stack, "stacked and dont look right": its top is round, the
   // one on it floated.) A run of stacks from one end to the other, along x (`along`) or along z.
   const run = (x0: number, z0: number, n: number, along: boolean) => {
-    for (let k = 0; k < n; k++) out.push({ kind: 'log_pile', x: x0 + (along ? k * 5 : 0), z: z0 + (along ? 0 : k * 5), rot: (along ? Q : 0) + ((k * 7) % 3 - 1) * 0.03 });
+    for (let k = 0; k < n; k++) out.push({ kind: 'timber_stack', x: x0 + (along ? k * 5 : 0), z: z0 + (along ? 0 : k * 5), rot: (along ? Q : 0) + ((k * 7) % 3 - 1) * 0.03 });
   };
   run(-13.5, 64, 2, true); run(6.5, 64.5, 2, true);
   run(-18, 72.5, 2, false); run(-1.5, 75.5, 2, true); run(21, 72, 2, false);

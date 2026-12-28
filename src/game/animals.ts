@@ -184,6 +184,8 @@ export class Beast implements Damageable {
   /** how high the model is lifted off its middle, for the movement it plays (see Kit.floors): and where it is going */
   private lift = 0;
   private liftTo = 0;
+  /** seconds the last change of movement was faded over */
+  private fade = 0.3;
   private actions = new Map<string, THREE.AnimationAction>();
   private playing: THREE.AnimationAction | null = null;
   private playingName = '';
@@ -409,7 +411,7 @@ export class Beast implements Damageable {
       return;
     }
     // (lifted to the floor of what it plays, over the cross-fade: a wolf rising from its sleep rises from the ground)
-    this.lift += (this.liftTo - this.lift) * Math.min(1, dt * 6);
+    this.lift += (this.liftTo - this.lift) * Math.min(1, (dt * 1.8) / this.fade);
     this.model!.position.y = this.lift;
     if (act && name !== this.playingName) {
       this.liftTo = -(this.floors[name] ?? 0);
@@ -424,7 +426,10 @@ export class Beast implements Damageable {
         saidAt.set(sound[0], at);
         this.host.heard(sound[0], this.root.position);
       }
-      if (this.playing) act.crossFadeFrom(this.playing, ONCE.has(name) ? 0.12 : 0.3, false);
+      // (down onto the ground and up off it as a heavy body goes, and not in a blink; but off it at once if it bolts)
+      const lying = name === 'rest' || this.playingName === 'rest';
+      this.fade = ONCE.has(name) ? 0.12 : lying && !GAITS.has(name) ? 1.3 : 0.3;
+      if (this.playing) act.crossFadeFrom(this.playing, this.fade, false);
       this.playing = act;
       this.playingName = name;
     }
