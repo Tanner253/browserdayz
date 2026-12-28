@@ -103,6 +103,12 @@ vec3 gunBounce(float rough, float up) {
   return mix(neutral, uGunGround, tint) * mix(0.62, 0.96, underside);
 }
 
+// The sky as an eye set for daylight has it on dark metal: most of its blue taken out. As bright as it is now, a blued
+// steel cover under it was navy from end to end.
+vec3 gunHeaven(vec3 sky) {
+  return mix(vec3(dot(sky, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.02, 1.0, 0.97), sky, 0.36) * uGunSky;
+}
+
 vec4 gunGrain(vec3 p) {
   vec3 w = vGunLocalN * vGunLocalN;
   w *= w;
@@ -117,12 +123,12 @@ vec4 gunGrain(vec3 p) {
 // uGunSky already includes the hour and the roof above the player.
 const environment = THREE.ShaderChunk.envmap_physical_pars_fragment
   .replace('return PI * envMapColor.rgb * envMapIntensity;', `
-    return PI * (envMapColor.rgb * uGunSky + gunBounce(0.82, worldNormal.y) * (0.5 - 0.5 * worldNormal.y));`)
+    return PI * (gunHeaven(envMapColor.rgb) + gunBounce(0.82, worldNormal.y) * (0.5 - 0.5 * worldNormal.y));`)
   .replace('return envMapColor.rgb * envMapIntensity;', `
     float band = 0.045 + roughness * roughness * 0.72;
     float up = (vec4(normal, 0.0) * viewMatrix).y;
-    return mix(gunBounce(roughness, up), envMapColor.rgb * uGunSky, smoothstep(-band, band, reflectVec.y));`)
-  .replace('return envMapColor.rgb * envMapIntensity;', 'return envMapColor.rgb * uGunSky;');
+    return mix(gunBounce(roughness, up), gunHeaven(envMapColor.rgb), smoothstep(-band, band, reflectVec.y));`)
+  .replace('return envMapColor.rgb * envMapIntensity;', 'return gunHeaven(envMapColor.rgb);');
 
 // Reuse the PCF result. A second shadow lookup would be especially costly on hands.
 const lights = THREE.ShaderChunk.lights_fragment_begin.replace(
@@ -242,13 +248,14 @@ const finish = /* glsl */ `
     gunCrease = max(hollow, groove * (0.57 + 0.43 * ridge));
     float rub = smoothstep(28.0, 125.0, gunCurve) * gunLeather * (0.53 + 0.47 * fingers);
     rub *= (1.0 - gunCrease) * (0.82 + dye.b * 0.36);
-    // Stitch across the raised lips already in the normal map.
+    // Stitch across the raised lips already in the normal map. (Not on the rifles' dark sleeves: the whole of that cloth
+    // is as dark as a groove, and every fold of it was sewn, this way and that, in a herringbone as wide as a finger.)
     float stitch = 0.0;
     #if defined(USE_NORMALMAP_TANGENTSPACE)
       vec2 along = cloth.yx * 1660.0;
       vec2 dash = smoothstep(vec2(-0.25), vec2(0.5), cos(along)) * (1.0 - smoothstep(vec2(1.2), vec2(3.0), fwidth(along)));
       float across = smoothstep(-0.08, 0.08, abs(mapN.x) - abs(mapN.y));
-      stitch = mix(dash.y, dash.x, across) * ridge * (1.0 - hollow) * (0.36 + 0.64 * groove);
+      stitch = mix(dash.y, dash.x, across) * ridge * (1.0 - hollow) * (0.36 + 0.64 * groove) * smoothstep(0.022, 0.052, gunY);
     #endif
     gunFibre = (0.62 + fibre.b * 0.28 + twill * 0.05) * (1.0 - gunCrease * 0.72) * (1.0 - gunLeather * 0.56);
     vec3 clothBase = gunLift(gunBase, gunY, 0.021) * 1.26;
@@ -293,6 +300,8 @@ const light = /* glsl */ `
     float glint = max(band, fleck) * smoothstep(0.0, 0.29, gunNL);
     glint *= max(gunWear, gunSteel * (0.14 + 0.86 * gunPolish));
     reflectedLight.directSpecular += gunSunLit * (1.12 * glint);
+    // (and a broad low sheen over whatever leans toward it: a black rifle in full sun is a warm dark grey, not a hole)
+    reflectedLight.directSpecular += gunSunLit * (0.0042 + 0.028 * pow4(saturate(dot(normal, h)))) * saturate(gunNL);
     float matte = gunPlastic * (1.0 - gunWear);
     reflectedLight.indirectSpecular *= 1.0 - 0.54 * matte;
     reflectedLight.directSpecular *= 1.0 - 0.37 * matte;
