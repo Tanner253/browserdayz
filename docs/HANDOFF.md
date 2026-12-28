@@ -59,9 +59,9 @@ The owner: "keep building polishing optimizing and making zona better", "everyth
 
 **Measured, 2026-12-27 evening, against what is live** (2560×1440, this PC, turn about, the card let cool before each run: at 88 degrees it slows itself and everything reads three times too dear)
 - A first visit at 50 Mbit to the menu: 22.9, 23.2, 23.2 s; live 44.2, 42.8, 43.6 (`progress/up/loader/pair.mjs`).
-- 85 s of play on a new player's settings: 84 and 83 frames a second, longest freeze 79 and 54 ms; live 73 and 73, 450 and 462 ms (`bash progress/up/cool-ab.sh`). `play.mjs` plays at full unless `PLAY_GFX` says otherwise.
+- 85 s of play on what new players were given until then (`BALANCED`, no grass): 84 and 83 frames a second, longest freeze 79 and 54 ms; live 73 and 73, 450 and 462 ms (`bash progress/up/cool-ab.sh`). `play.mjs` plays at full unless `PLAY_GFX` says otherwise.
 
-- The card alone at 2560×1440, a still picture, a new player's settings against the same with grass, edges smoothed a little and three quarters of the pixels sharpened up (`mid` in `progress/up/views.js`): meadow 7.6 and 7.7 ms, village 10.2 and 10, woods 10.4 and 10.4, street 11.2 and 10.5. Whether new players start on it is the owner's to say.
+- The card alone at 2560×1440, a still picture, those settings against the same with grass, edges smoothed a little and three quarters of the pixels sharpened up (`mid` in `progress/up/views.js`): meadow 7.6 and 7.7 ms, village 10.2 and 10, woods 10.4 and 10.4, street 11.2 and 10.5. The owner, that evening: "Turn it on". So a new player on a computer starts on it (`FRESH` in `src/core/settings.ts`); phones, and whoever has settings kept, are as they were. Not yet timed in play, only in those four views.
 - The built copy on the local server (8080): menu, Deploy and a walk in the desert, no page errors (`node progress/up/join-built.mjs`; `window.__game` is a trap in a built page, so it goes by the page's buttons).
 
 **Before it is released**
