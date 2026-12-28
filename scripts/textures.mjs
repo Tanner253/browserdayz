@@ -33,13 +33,31 @@ async function get(url, as) {
  * A picture whose broad light and dark patches are taken down by `by` (0 none, 1 all of it), its grain left as it was: across
  * a street a wall of it is one wall, and not a camouflage (2026-12-27).
  */
-async function even(picture, by) {
+async function even(picture, by, mid = 0) {
   const { data, info } = await picture.removeAlpha().raw().toBuffer({ resolveWithObject: true }), { width: w, height: h } = info;
   // (blurred over its edges, as it is laid: three copies either way, the middle one kept)
   const wide = await sharp(data, { raw: info }).extend({ top: h >> 2, bottom: h >> 2, left: w >> 2, right: w >> 2, extendWith: 'repeat' }).toColourspace('srgb').raw().toBuffer({ resolveWithObject: true });
-  const soft = await sharp(wide.data, { raw: wide.info }).blur(w / 28).extract({ left: w >> 2, top: h >> 2, width: w, height: h }).raw().toBuffer(), mean = [0, 0, 0];
+  const blurred = (r) => sharp(wide.data, { raw: wide.info }).blur(r).extract({ left: w >> 2, top: h >> 2, width: w, height: h }).raw().toBuffer();
+  const soft = await blurred(w / 28), less = mid ? await blurred(w / 130) : soft, mean = [0, 0, 0];
   for (let i = 0; i < soft.length; i++) mean[i % 3] += soft[i] / (soft.length / 3);
-  for (let i = 0; i < data.length; i++) data[i] = Math.max(0, Math.min(255, Math.round(data[i] * ((mean[i % 3] + 6) / (soft[i] + 6)) ** by)));
+  // (`mid`: the same for what is a hand across, which at thirty metres is a wall's noise)
+  for (let i = 0; i < data.length; i++) data[i] = Math.max(0, Math.min(255, Math.round(data[i] * ((mean[i % 3] + 6) / (soft[i] + 6)) ** by * (mid ? ((soft[i] + 6) / (less[i] + 6)) ** mid : 1))));
+  return sharp(data, { raw: info });
+}
+
+/**
+ * A mark in a picture laid over with another piece of the same picture, its edges melted in: one hole in a wall came round
+ * every metre and a half of it. `at` is the mark's box and `from` the other piece's corner, in parts of the picture.
+ */
+async function mend(picture, marks) {
+  const { data, info } = await picture.removeAlpha().raw().toBuffer({ resolveWithObject: true }), { width: w, height: h } = info, was = Buffer.from(data);
+  for (const { at: [x0, y0, x1, y1], from: [fx, fy] } of marks) {
+    const X0 = Math.round(x0 * w), Y0 = Math.round(y0 * h), W = Math.round((x1 - x0) * w), H = Math.round((y1 - y0) * h), FX = Math.round(fx * w), FY = Math.round(fy * h), soft = w * 0.008;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const k = Math.min(1, Math.min(i, j, W - 1 - i, H - 1 - j) / soft), to = (((Y0 + j) % h) * w + ((X0 + i) % w)) * 3, of = (((FY + j) % h) * w + ((FX + i) % w)) * 3;
+      for (let c = 0; c < 3; c++) data[to + c] = Math.round(was[to + c] * (1 - k) + was[of + c] * k);
+    }
+  }
   return sharp(data, { raw: info });
 }
 
@@ -68,8 +86,8 @@ for (const id of ids) {
     }
     const dest = path.join(OUT, 'tex', `${id}_${slot}.webp`);
     if (FORCE || !(await exists(dest))) {
-      const made = sharp(await fs.readFile(raw)).resize(cfg.tex, cfg.tex, { fit: 'inside' });
-      await (slot === 'diff' && cfg.even ? await even(made, cfg.even) : made).webp({ quality: slot === 'diff' ? 86 : 92, effort: 5 }).toFile(dest);
+      const sized = sharp(await fs.readFile(raw)).resize(cfg.tex, cfg.tex, { fit: 'inside' }), made = cfg.mend ? await mend(sized, cfg.mend) : sized;
+      await (slot === 'diff' && cfg.even ? await even(made, cfg.even, cfg.mid) : made).webp({ quality: slot === 'diff' ? 86 : 92, effort: 5 }).toFile(dest);
     }
     out[slot] = `assets/tex/${id}_${slot}.webp`;
   }

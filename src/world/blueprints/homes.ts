@@ -83,7 +83,7 @@ export function townhousePlan(): Blueprint {
   return {
     w: 11.32, d: 14.6, h: 3.114, ext: 'brick_ext', int: 'int_plaster', floor: 'floor_wood', roof: 'roof_iron', roofType: 'flat',
     whole: {
-      model: 'house_interior', lift: 0.18, surface: 'concrete', floors: [3.294, 3.302],
+      model: 'house_interior', lift: 0.18, surface: 'concrete', floors: [3.294, 3.302], top: 6.5,
       rooms: [{ y: 3.294, h: 3.117, walls: [
         inner([-3.83, -2.65], [5.4, -2.65], [late(-1.6, -0.7), late(1.4, 2.3)], P, P), inner([0.2, -7.04], [0.2, -2.75], [], P, P),
         inner([-1.95, -2.55], [-1.95, 0.57], [late(-1.9, -1.1)], P, 'tile_wall'),
@@ -186,7 +186,7 @@ export function shantyPlan(): Blueprint {
   return {
     w: 9.82, d: 15.8, h: 2.7, ext: 'planks_ext', int: 'planks', floor: 'floor_wood', roof: 'roof_iron', roofType: 'flat',
     whole: {
-      model: 'shanty_mansion', lift: 0.3, surface: 'wood', floors: [0.351, 3.052, 2.962, 6.19, 6.08], doors: [],
+      model: 'shanty_mansion', lift: 0.3, surface: 'wood', floors: [0.351, 3.052, 2.962, 6.19, 6.08], top: 5.9, doors: [],
       // (the two rooms' undersides, 0.25 m over the feet of its legs and ramps: progress/kamenka-textures/underside.mjs)
       off: { y: 0.25, rooms: [[-2.88, 4.76, -7.64, -4.08], [-2.88, 4.75, 1.58, 7.9]] },
     },

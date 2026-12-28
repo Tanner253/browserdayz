@@ -168,10 +168,14 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   int_whole: { tex: 'grey_plaster_02', tile: 2.0, color: 0xf6ecdc, gain: 1.15, surface: 'plaster' },
   floor_wood: { tex: 'wood_floor_worn', tile: 2.2, surface: 'wood' },
   floor_lino: { tex: 'old_linoleum_flooring_01', tile: 1.6, color: 0xd6e2ee, gain: 0.95, surface: 'wood' },
-  floor_concrete: { tex: 'concrete_floor_worn_001', tile: 3, color: 0xfff4e2, gain: 1.7, surface: 'concrete' },
+  floor_concrete: { tex: 'garage_floor', tile: 3, color: 0xe9ecf0, gain: 0.92, surface: 'concrete' },
+  // (a barn's: trodden earth with straw in it)
+  floor_earth: { tex: 'forrest_sand_01', tile: 2.4, color: 0xf7e2bd, gain: 1.55, surface: 'dirt' },
   roof_iron: { tex: 'rusty_corrugated_iron', tile: 2, color: 0xc9e6ff, gain: 2.9, surface: 'metal' },
   roof_tiles: { tex: 'clay_roof_tiles_02', tile: 2.5, gain: 1.3, surface: 'concrete' },
   concrete: { tex: 'dirty_concrete', tile: 3, gain: 1.15, surface: 'concrete' },
+  // (a cast wall. The one above has mould on it in blots, and on a wall and a ceiling they came round every metre)
+  wall_concrete: { tex: 'concrete_floor_worn_001', tile: 3, color: 0xfff1dc, gain: 2.3, surface: 'concrete' },
   trim: { tex: 'weathered_planks', tile: 1.2, color: 0x9a8f7c, gain: 3, surface: 'wood' },
   // (what lies on a bed's springs: old ticking, the colour of it and no more)
   mattress: { tex: 'painted_plaster_wall', tile: 0.9, color: 0xaaa48d, gain: 1.8, surface: 'cloth' },
@@ -208,7 +212,7 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   ward_dado: { tex: 'painted_plaster_wall', tile: 2.4, color: 0x6e8f78, gain: 1.7, surface: 'plaster' },
   office_dado: { tex: 'painted_plaster_wall', tile: 2.4, color: 0x8b7a56, gain: 1.8, surface: 'plaster' },
   tile_dado: { tex: 'long_white_tiles', tile: 1.6, color: 0xb9bcae, surface: 'plaster' },
-  cell_paint: { tex: 'painted_plaster_wall', tile: 2.4, color: 0x6a8494, gain: 1.7, surface: 'plaster' },
+  cell_paint: { tex: 'painted_plaster_wall', tile: 2.4, color: 0x75848b, gain: 1.6, surface: 'plaster' },
   cell_dado: { tex: 'damaged_plaster', tile: 2.0, color: 0x596672, gain: 2.4, surface: 'plaster' },
   // the casing of the morgue's cold chambers: sheet steel, bare
   cold_steel: { tex: 'painted_plaster_wall', tile: 1.6, color: 0xc4c8ca, surface: 'metal' },
@@ -226,7 +230,7 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   // (the two painted ones, an ochre plaster that has fallen in plates and an old blue limewash: 2026-12-27)
   plaster_yellow: { tex: 'rough_plaster_broken', tile: 2.2, gain: 1.15, surface: 'plaster' },
   // (the bands down a painted house's corners)
-  limewash: { tex: 'white_rough_plaster', tile: 1.7, color: 0xe6dcc6, surface: 'plaster' },
+  limewash: { tex: 'grey_plaster_02', tile: 1.7, color: 0xfffaf0, gain: 1.5, surface: 'plaster' },
   // (limewash the sun has had: a grey that was blue once)
   plaster_green: { tex: 'blue_plaster_weathered', tile: 2.4, color: 0xece0d6, gain: 1.05, surface: 'plaster' },
   // boards: painted, as a village's houses are
@@ -290,6 +294,12 @@ function reskin(bp: Blueprint, seed: number): Blueprint {
   // (in this order always: the face, then the roof)
   const ext = as(bp.ext), walls = outer(bp.walls), upper = bp.upper ? { ...bp.upper, walls: outer(bp.upper.walls) } : undefined;
   return { ...bp, ext, walls, ...(upper ? { upper } : {}), roof: as(bp.roof) };
+}
+/** Cast walls are the plain concrete, and a house of boards with no floor laid stands on earth. */
+function bared(bp: Blueprint): Blueprint {
+  const cast = (key: MatKey): MatKey => (key === 'concrete' ? 'wall_concrete' : key);
+  const floor: MatKey = bp.floor === 'floor_concrete' && /^planks/.test(bp.ext) ? 'floor_earth' : bp.floor;
+  return { ...bp, floor, ext: cast(bp.ext), int: cast(bp.int), walls: bp.walls.map((wd) => ({ ...wd, ext: cast(wd.ext), int: cast(wd.int) })) };
 }
 /** a paper's picture stood on its end: its flowers grow across it */
 function onEnd(g: THREE.BufferGeometry) {
@@ -1517,7 +1527,7 @@ export class Buildings {
     if (plot.type === 'tower') return this.planTower(plot);
     const rng = new RNG(plot.seed);
     const firstPoint = this.lootPoints.length;
-    const bp = reskin(blueprint(plot.type, rng), plot.seed);
+    const bp = bared(reskin(blueprint(plot.type, rng), plot.seed));
     // (a watchtower is the bell tower stood alone, the army's lookout: its store is a soldier's, see src/sim/watchtowers.ts)
     if (plot.id.startsWith('watchtower_')) bp.usage = ['Military', 'Hunting'];
     // (all of it let down together, model, floors and places for things: see seatDrop)
@@ -1542,7 +1552,7 @@ export class Buildings {
     };
     /** how high the walls stand in all: one floor, two with the floor between them, or however many there are */
     const H = bp.levels ? bp.levels.reduce((sum, l) => sum + SLAB + l.h, h) : bp.upper ? h + SLAB + bp.upper.h : h;
-    this.interiors.push({ x: plot.x, z: plot.z, hw: hw - T, hd: hd - T, rot: plot.rot, y0: plot.floorY - 0.2, y1: plot.floorY + H });
+    this.interiors.push({ x: plot.x, z: plot.z, hw: hw - T, hd: hd - T, rot: plot.rot, y0: plot.floorY - 0.2, y1: plot.floorY + (bp.whole?.top ?? H) });
     this.house = { inv: B.clone().invert(), hw: hw - T + 0.02, hd: hd - T + 0.02, h: H, tone: ((plot.seed * 0.6180339887) % 1 + 1) % 1 };
 
     // (its outside is ours to dress, src/world/house: not a model's; and only where it is drawn, not on the server)
@@ -1594,7 +1604,7 @@ export class Buildings {
     // (not over floors of a building of several: their topmost has a slab over it, and the two ceilings flickered)
     // (boards in a house of boards, else whitewash: no ceiling has bricks showing through its plaster)
     const lined = bp.upper?.int ?? bp.int;
-    const overhead: MatKey = !ours ? lined : /^(planks|boards_)/.test(bp.ext) ? 'planks' : homely || /brick|paper/.test(lined) ? 'ceiling' : lined;
+    const overhead: MatKey = !ours ? lined : /^(planks|boards_)/.test(bp.ext) ? 'planks' : homely || /brick|paper|plaster/.test(lined) ? 'ceiling' : lined;
     if (bp.roofType !== 'flat' && !bp.whole && !bp.levels) addBox(overhead, joined.has('left') ? -hw - 0.01 : -hw + T, joined.has('right') ? hw + 0.01 : hw - T, H, H + 0.08, joined.has('back') ? -hd - 0.01 : -hd + T, joined.has('front') ? hd + 0.01 : hd - T, B);
 
     // walls: of one floor, whose foot is at y0 and which is h high
@@ -1738,6 +1748,17 @@ export class Buildings {
             from = o.b;
           }
           board(L);
+        }
+        // (the end of a wall between rooms, where it stands out into one: it was half in the paint of the room behind it)
+        if (wd.side === 'inner' && rooms && (inner || other)) for (const [x, way] of [[0, -1], [L, 1]] as const) {
+          const o = x + way * 0.34, room = rooms.at(a.x + dir.x * o, a.y + dir.y * o);
+          if (room < 0) continue;
+          const look: RoomLook = dadoOf ? { wall: wd.int, foot: dadoOf[wd.int] } : lookOf(room);
+          for (const [key, y0, y1] of [[look.foot, 0, look.foot ? DADO : 0], [look.wall, look.foot ? DADO : 0, h]] as const) if (key && y1 > y0) {
+            const g = boxGeo(x - 0.003, x + 0.003, y0, y1, -T / 2 - 0.001, T / 2 + 0.001, this.tile(key), F), at = way > 0 ? 0 : 6;
+            g.setIndex(new THREE.BufferAttribute(g.index!.array.slice(at, at + 6), 1));
+            this.push(key, g);
+          }
         }
         const layers: [MatKey, number, number][] = [
           [wd.int, -T / 2, 0],
@@ -2280,6 +2301,8 @@ export class Buildings {
       }
     } else if (!bp.levels) {
       addBox(bp.roof, -hw - 0.25, hw + 0.25, H, H + 0.22, -hd - 0.25, hd + 0.25, B);
+      // (the rooms under it had the roof's own mouldy concrete over them: whitewashed, and no lower to a head by more than a finger's nail)
+      if (ours && overhead === 'ceiling') addBox(overhead, -hw + T, hw - T, H - 0.008, H + 0.01, -hd + T, hd - T, B, false);
     }
 
     // furniture: indoors, so it only has to be drawn from close by (through a window or the door).
