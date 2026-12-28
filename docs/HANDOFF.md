@@ -57,6 +57,10 @@ The owner: "keep building polishing optimizing and making zona better", "everyth
 - `node progress/up/ask.mjs <port> <code>` asks a page that is stuck what it waits for; `where.mjs <port>` reads what its thread is in.
 - `node scripts/glows.mjs [--mend <model>]`: models drawn white or black by what their files say. `node scripts/far-copy.mjs <id> [tris]`: one far copy. `node progress/up/pairs.mjs <run>`: before beside after, for the changelog.
 
+**Measured, 2026-12-27 evening, against what is live** (2560×1440, this PC, turn about, the card let cool before each run: at 88 degrees it slows itself and everything reads three times too dear)
+- A first visit at 50 Mbit to the menu: 22.9, 23.2, 23.2 s; live 44.2, 42.8, 43.6 (`progress/up/loader/pair.mjs`).
+- 85 s of play on a new player's settings: 84 and 83 frames a second, longest freeze 79 and 54 ms; live 73 and 73, 450 and 462 ms (`bash progress/up/cool-ab.sh`). `play.mjs` plays at full unless `PLAY_GFX` says otherwise.
+
 **Before it is released**
 1. The owner has played it.
 2. Walls baked again (`node scripts/solid-bake.mjs`, dev page up) if anything solid has moved since 2026-12-27 19:01: 40 seconds. Start the dev page afresh first if code was saved while it ran (it hands out a second copy of a saved file; the bake says so).
