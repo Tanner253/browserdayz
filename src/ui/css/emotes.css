@@ -1,0 +1,79 @@
+/* Emotes: the wheel to fill. (Part of ../hud.css, which says their order.) */
+
+/* Emotes (src/ui/emotes-menu.ts), opened in the game from the wheel: the wheel's eight slots and the survivor beside
+   them doing what is picked; the list under, by kind. A sheet of its own over the game, the mouse free. */
+.em-over { position: absolute; inset: 0; z-index: 40; display: none; padding: 16px; overflow: auto; pointer-events: auto; }
+.em-over.show { display: flex; }
+/* (never a scroll box itself: the veil's blur is not cut where the survivor stands inside one, and the survivor was
+   seen frosted; the dark round it scrolls instead, when the screen is too small for it) */
+.em-sheet { width: min(1500px, 100%); margin: auto; padding: 18px 24px 20px; background: rgba(var(--em-dark)); border: 1px solid var(--line); border-radius: var(--radius); --em-dark: 17, 20, 21, 0.97; }
+.em-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.em-head h2 { margin: 0; font-size: var(--t6); letter-spacing: var(--ls2); text-transform: uppercase; }
+.em-close { width: 36px; height: 36px; font-size: var(--t5); color: var(--ink); background: none; border: 0; border-radius: var(--radius); cursor: pointer; }
+.em-close:hover { background: var(--fill-2); }
+.em-steps { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 0 0 12px; padding: 0; list-style: none; font-size: var(--t4); color: var(--ink-dim); }
+.em-steps li { display: flex; align-items: center; gap: 8px; }
+.em-steps b { display: grid; place-items: center; width: 22px; height: 22px; font-size: var(--t3); color: var(--accent); background: rgba(var(--accent-rgb), 0.14); border-radius: 50%; }
+/* the wheel as big as the sheet's height allows on the left, the survivor narrow beside it (a body is not wide), and the
+   rest of the width for the list and its kinds (the owner: "the wheel can fill the entire window on the left side,
+   smaller preview, remaining space can be the options and tabbed categories") */
+.em-body { --emw: clamp(300px, min(34vw, 62vh), 520px); display: grid; grid-template-columns: var(--emw) clamp(200px, 15vw, 260px) minmax(0, 1fr); gap: 18px; align-items: stretch; }
+/* the wheel as it is held up in the game (wheelSvg), its wedges to click */
+.em-wheel { position: relative; width: var(--emw); height: var(--emw); align-self: center; }
+.em-svg, .em-svg svg { width: 100%; height: 100%; overflow: visible; }
+.em-svg .radial-wedge { fill: rgba(var(--ink-rgb), 0.055); stroke: var(--line); stroke-width: 1; transition: fill 0.1s, stroke 0.1s; }
+.em-svg g { color: var(--ink); }
+.em-svg g.on { color: var(--on-accent); }
+.em-svg .radial-bar { display: none; }
+/* (Cancel is fixed at the bottom: nothing to set there) */
+.em-svg g.cancel { cursor: default; color: var(--ink-dim); }
+.em-svg g.cancel .radial-wedge { fill: rgba(var(--danger-rgb), 0.14); }
+.em-svg text { font: 600 13px var(--font); letter-spacing: 0.06em; text-transform: uppercase; text-anchor: middle; dominant-baseline: central; fill: var(--ink); pointer-events: none; }
+.em-svg g { cursor: pointer; }
+.em-svg g:not(.cancel):hover .radial-wedge { fill: rgba(var(--ink-rgb), 0.1); stroke: rgba(var(--ink-rgb), 0.4); }
+.em-svg g.on .radial-wedge { fill: var(--brand); stroke: var(--brand); }
+.em-svg g.on text { fill: var(--on-accent); }
+.em-svg g.flash .radial-wedge { animation: em-flash 0.6s ease-out; }
+@keyframes em-flash { 0% { fill: #fff; } 100% { fill: var(--brand); } }
+.em-mid { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 92px; margin: -26px 0 0 -46px; pointer-events: none; }
+.em-zoom { position: absolute; right: 8px; top: 64px; display: grid; gap: 4px; }
+.em-zoom button { width: 30px; height: 30px; font-size: var(--t4); line-height: 1; color: var(--ink); background: rgba(var(--dark-rgb), 0.7); border: 1px solid var(--line); border-radius: 3px; cursor: pointer; }
+.em-zoom button:hover { border-color: var(--ink-dim); }
+.em-mid small { font-size: var(--t1); letter-spacing: var(--ls3); text-transform: uppercase; color: var(--ink-faint); }
+.em-mid b { font-size: var(--t7); line-height: 1; color: var(--brand); }
+.em-saved { position: absolute; left: 50%; bottom: 10px; padding: 5px 12px; font-size: var(--t3); font-style: normal; white-space: nowrap; color: var(--on-accent); background: var(--brand); border-radius: 3px; opacity: 0; transform: translateX(-50%); pointer-events: none; }
+.em-saved.on { animation: em-saved 2.2s ease both; }
+@keyframes em-saved { 0% { opacity: 0; transform: translate(-50%, 6px); } 12%, 75% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
+.em-preview.trying { border-color: var(--brand); }
+.em-preview { position: relative; display: flex; flex-direction: column; min-height: var(--emw); border: 1px solid var(--line); border-radius: var(--radius); }
+.em-fig { position: relative; flex: 1; min-height: 240px; cursor: grab; touch-action: none; }
+.em-cap { min-height: 56px; padding: 10px 12px 6px; pointer-events: none; }
+.em-cap b { display: block; font-size: var(--t5); font-weight: 700; letter-spacing: var(--ls2); text-transform: uppercase; }
+.em-cap span { font-size: var(--t3); color: var(--ink-dim); }
+.em-turn { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-family: var(--font); font-size: var(--t2); font-style: normal; color: var(--ink-dim); pointer-events: none; }
+.em-lib { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.em-tabs { display: flex; gap: 16px; margin-bottom: 10px; }
+.em-tabs button { padding: 2px 0; font-size: var(--t4); font-weight: 700; letter-spacing: var(--ls2); text-transform: uppercase; color: var(--ink-dim); background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; font-family: var(--font); }
+.em-tabs button.on { color: var(--ink); border-bottom-color: var(--brand); }
+.em-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-auto-rows: min-content; gap: 6px; max-height: calc(var(--emw) - 40px); overflow: auto; }
+.em-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 11px 8px; font-size: var(--t4); text-align: left; color: var(--ink); background: var(--fill); border: 1px solid transparent; border-radius: var(--radius); cursor: pointer; font-family: var(--font); }
+.em-item i { font-family: var(--font); font-size: var(--t2); font-style: normal; white-space: nowrap; color: var(--ink-faint); }
+.em-item em { font-size: var(--t2); font-style: normal; white-space: nowrap; color: var(--brand); }
+.em-item:hover { border-color: var(--line-2); }
+.em-item.on { background: rgba(var(--ink-rgb), 0.1); }
+.em-item.in { color: var(--brand); border-color: rgba(var(--accent-rgb), 0.7); }
+.em-hint { margin: 12px 0 0; font-size: var(--t3); color: var(--ink-dim); }
+.em-hint b { color: var(--ink); }
+.em-reset { margin-left: 8px; font-size: var(--t2); color: var(--brand); text-decoration: underline; background: none; border: 0; cursor: pointer; }
+/* (a phone: the wheel over the survivor, each the width of the sheet) */
+@media (max-width: 640px) {
+  .em-body { --emw: 260px; grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .em-preview { width: 100%; min-height: 300px; }
+  .em-items { max-height: none; }
+  .em-items { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+}
+/* The hole the survivor is seen through, for exactly as long as it is drawn: the sheet's own dark and blur are laid
+   by a layer of their own then, cut away where the survivor stands (the game's renderer makes them again in it: see
+   DollBox), and everything on the sheet stays over it. */
+.em-sheet.em-hole { position: relative; isolation: isolate; background: none; }
+.em-sheet.em-hole::before { content: ''; position: absolute; inset: 0; z-index: -1; background: rgba(var(--em-dark)); clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--em-l) var(--em-t), var(--em-l) var(--em-b), var(--em-r) var(--em-b), var(--em-r) var(--em-t), var(--em-l) var(--em-t)); }

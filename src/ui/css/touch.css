@@ -1,0 +1,124 @@
+/* A phone: its buttons, and where the HUD goes for them. (Part of ../hud.css, which says their order.) */
+
+/* ------------------------------------------------------------ touch controls (phones, tablets) */
+.tc { position: fixed; inset: 0; z-index: 6; display: none; pointer-events: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+.tc.on, .tc.bag { display: block; }
+.tc.bag > :not(.tc-close) { display: none; }
+.tc-move, .tc-look, .tc-b { pointer-events: auto; touch-action: none; }
+.tc-move { position: absolute; left: 0; top: 24%; bottom: 0; width: 42%; }
+.tc-look { position: absolute; right: 0; top: 0; bottom: 0; width: 58%; }
+/* the stick rests bottom left and jumps under the thumb when touched */
+.tc-base { position: absolute; left: calc(92px + env(safe-area-inset-left)); bottom: 86px; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; background: rgba(var(--dark-rgb), 0.28); border: 1.5px solid rgba(var(--ink-rgb), 0.28); opacity: 0.6; }
+.tc-base:not(.live) { margin-bottom: -56px; }
+.tc-base.live { opacity: 1; border-color: rgba(var(--ink-rgb), 0.5); }
+.tc-base i { position: absolute; left: 50%; top: -34px; width: 22px; height: 22px; margin-left: -11px; border-top: 2px solid rgba(var(--ink-rgb), 0.4); border-left: 2px solid rgba(var(--ink-rgb), 0.4); transform: rotate(45deg) scale(0.8); opacity: 0; }
+.tc-base.live i { opacity: 1; }
+.tc-base.run i { border-color: var(--accent); }
+.tc-knob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgba(var(--ink-rgb), 0.3); border: 1.5px solid rgba(var(--ink-rgb), 0.6); }
+.tc-base.run .tc-knob { background: rgba(var(--accent-rgb), 0.55); border-color: var(--accent); }
+
+.tc-b { position: absolute; display: grid; place-items: center; width: 56px; height: 56px; padding: 0; font-family: var(--font); font-size: var(--t2); font-weight: 600; letter-spacing: var(--ls1); text-transform: uppercase; color: var(--ink); background: rgba(var(--dark-rgb), 0.46); border: 1.5px solid rgba(var(--ink-rgb), 0.42); border-radius: 50%; }
+.tc-b svg { width: 24px; height: 24px; }
+.tc-b.down { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+/* the right thumb's buttons, round the one that fires */
+.tc-fire { right: calc(22px + env(safe-area-inset-right)); bottom: 30px; width: 84px; height: 84px; border-color: rgba(var(--accent-rgb), 0.75); }
+.tc-fire svg { width: 34px; height: 34px; }
+.tc-aim { right: calc(118px + env(safe-area-inset-right)); bottom: 14px; width: 60px; height: 60px; }
+.tc-jump { right: calc(26px + env(safe-area-inset-right)); bottom: 128px; width: 54px; height: 54px; }
+.tc-reload { right: calc(104px + env(safe-area-inset-right)); bottom: 90px; width: 50px; height: 50px; }
+.tc-crouch { right: calc(190px + env(safe-area-inset-right)); bottom: 62px; width: 48px; height: 48px; }
+.tc-swap { right: calc(190px + env(safe-area-inset-right)); bottom: 8px; width: 48px; height: 48px; }
+/* Use appears only when something is in reach, and beside it whatever G would do there */
+.tc-use { right: calc(96px + env(safe-area-inset-right)); bottom: 168px; width: 62px; height: 62px; display: none; color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+.tc-use::after { content: ''; position: absolute; inset: -9px; border: 7px solid rgba(var(--accent-rgb), 0.24); border-radius: 50%; opacity: 0; animation: tc-use 1.4s ease-in-out infinite; }
+.tc.use .tc-use { display: grid; }
+.tc-act2 { right: calc(170px + env(safe-area-inset-right)); bottom: 172px; width: 58px; height: 58px; display: none; font-size: var(--t1); letter-spacing: var(--ls2); border-color: rgba(var(--accent-rgb), 0.75); }
+.tc.g .tc-act2 { display: grid; }
+@keyframes tc-use { 50% { opacity: 1; } }
+/* leaning: only with the gun up, and on the side of the thumb that is not aiming */
+.tc-lean { display: none; bottom: 168px; width: 48px; height: 48px; }
+.tc.ads .tc-lean { display: grid; }
+.tc-lean-l { left: calc(34px + env(safe-area-inset-left)); }
+.tc-lean-r { left: calc(92px + env(safe-area-inset-left)); }
+.tc-top { position: absolute; left: calc(12px + env(safe-area-inset-left)); top: 10px; display: flex; gap: 8px; }
+.tc-top .tc-b { position: static; width: 46px; height: 46px; }
+/* the light: there once a light is carried (a flashlight, or one on the gun), and bright while it is on */
+.tc-top .tc-light { display: none; }
+/* the microphone: held to talk, there only where there is somebody to hear it */
+.tc-top .tc-talk { display: none; }
+.tc.talk .tc-top .tc-talk { display: grid; }
+.tc.talking .tc-top .tc-talk { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+/* a gun at the eye: the buttons are drawn over the scope's black surround, which was drawn over them (and hid the one that takes the eye off it) */
+body.touch .tc.ads { z-index: 8; }
+.tc.lamp .tc-top .tc-light { display: grid; }
+.tc.lit .tc-top .tc-light { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+/* (crouched or lying down: the crouch button lit, so a phone says it too) */
+.tc.low .tc-crouch { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+/* what can be called out: a list under the button that opens it */
+.tc-emotes { position: absolute; left: calc(12px + env(safe-area-inset-left)); top: 64px; display: none; grid-template-columns: repeat(4, 124px); gap: 6px; pointer-events: auto; touch-action: none; }
+.tc.emo .tc-emotes { display: grid; }
+.tc-e { height: 42px; padding: 0 10px; font-family: var(--font); font-size: var(--t3); font-weight: 600; letter-spacing: var(--ls2); text-transform: uppercase; color: var(--ink); background: var(--panel-2); border: 1px solid var(--line-2); border-radius: var(--radius); }
+.tc-e-edit { grid-column: 1 / -1; color: var(--accent); border-color: var(--accent); }
+/* a controller in use (src/core/gamepad.ts): the touch controls away until a finger is on the screen again; its cursor off play */
+body.pad .tc { display: none; }
+.pad-cursor { position: fixed; left: -11px; top: -11px; z-index: 10000; display: none; width: 22px; height: 22px; border: 2px solid var(--accent); border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 8px rgba(0, 0, 0, 0.6); pointer-events: none; }
+.pad-cursor.on { display: block; }
+/* the bumpers step along the hot bar: they are named at its two ends */
+body.pad .hud-hotbar::before, body.pad .hud-hotbar::after { content: var(--pad-prev, 'L1'); align-self: center; padding: 2px 5px; border: 1px solid rgba(var(--ink-rgb), 0.25); border-radius: 3px; background: rgba(var(--dark-rgb), 0.42); font-family: var(--font); font-size: var(--t1); color: var(--ink-dim); }
+body.pad .hud-hotbar::after { content: var(--pad-next, 'R1'); }
+.pad-map { margin: 6px 0 0; font-size: var(--t3); line-height: 1.5; color: var(--ink-dim); }
+.tc-e:active { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+.tc-close { display: none; right: calc(14px + env(safe-area-inset-right)); bottom: 12px; width: auto; height: 40px; padding: 0 20px; border-radius: var(--radius); color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+.tc.bag .tc-close { display: grid; z-index: 20; }
+.tc.bag { z-index: 20; }
+
+/* A phone has no keyboard or mouse wheel: the HUD takes taps instead. The bar of what is
+   carried is two rows a thumb can hit (weapons over the quick things), and it lies OVER the
+   areas the thumbs steer and look with: under them, as it was, no tap ever reached it, and a
+   gun that was picked up could not be taken into the hands. */
+/* (The whole HUD is one layer, and it was under the thumbs' layer: nothing in it could be
+   raised over them one piece at a time. It is over them now, and lets every touch through
+   except on the few pieces that are there to be tapped; hidden, it takes none.) */
+body.touch #hud { z-index: 7; }
+body.touch #hud.hidden .hud-hotbar, body.touch #hud.hidden .hud-minimap { pointer-events: none; }
+/* (One row along the foot, between the thumbs: five slots on a phone, more as the screen has room for them, all ten on a
+   tablet. Four across in three rows, it stood in the middle of the view, the owner, 2026-10-15: "fro mobile just how 5
+   slots in the hotbar at the bottom 1 row, more if larger size can handle it". What is in a slot not shown is reached by
+   the swap button and the pack, as before.) */
+body.touch .hud-hotbar { left: 46%; bottom: 8px; display: flex; gap: 4px; pointer-events: auto; touch-action: manipulation; }
+body.touch .hb { width: 56px; height: 56px; background: linear-gradient(180deg, rgba(74, 79, 80, 0.62), rgba(24, 27, 28, 0.74)); }
+body.touch .hud-hotbar > div.hb:nth-of-type(n + 6) { display: none; }
+@media (min-width: 820px) { body.touch .hud-hotbar > div.hb:nth-of-type(6) { display: block; } }
+@media (min-width: 900px) { body.touch .hud-hotbar > div.hb:nth-of-type(7) { display: block; } }
+@media (min-width: 1000px) { body.touch .hud-hotbar > div.hb:nth-of-type(8) { display: block; } }
+@media (min-width: 1100px) { body.touch .hud-hotbar > div.hb:nth-of-type(n + 9) { display: block; } }
+body.touch .hb b { font-size: var(--t1); }
+body.touch .hb em { font-size: var(--t2); }
+body.touch .hb-gap { display: none; }
+/* (what the thumbs cover is moved out from under them: rounds over the bar, the body's state by the map) */
+body.touch .hud-weapon, body.touch .hud-ride { right: auto; left: 46%; bottom: 66px; transform: translateX(-50%); text-align: center; white-space: nowrap; }
+body.touch .hud-stamina { left: 46%; bottom: 122px; }
+body.touch .hud-arms { left: 46%; bottom: 130px; }
+body.touch .hud-fps { top: auto; right: auto; left: calc(8px + env(safe-area-inset-left)); bottom: 4px; font-size: 12px; }
+/* (and no further than where the one row of the hotbar begins: 46% less half of five slots) */
+/* the map is in the top right corner, and takes a tap: big, and back again */
+body.touch .hud-minimap { top: 14px; left: auto; right: calc(16px + env(safe-area-inset-right)); width: 124px; height: 124px; pointer-events: auto; touch-action: manipulation; }
+body.touch .hud-minimap span { display: none; }
+body.touch .hud-feed { top: 160px; right: calc(14px + env(safe-area-inset-right)); }
+/* messages and carried tags: under the buttons in the top left */
+body.touch .hud-under { top: 92px; left: calc(16px + env(safe-area-inset-left)); }
+/* (no room for the board between the thumbs on a phone) */
+body.touch .hud-board { display: none; }
+body.touch .hud-notes { top: 70px; }
+/* the chat sits high, clear of the keyboard that comes up to type on */
+body.touch .hud-chat { top: 150px; bottom: auto; left: calc(14px + env(safe-area-inset-left)); width: 380px; z-index: 8; }
+body.touch .chat-hint { display: none; }
+body.touch .hud-chat.open .chat-entry input { font-size: var(--t4); }
+body.touch .inv-item, body.touch .inv-ground-row { touch-action: none; }
+body.touch .hud-start, body.touch .rw, body.touch .inv-wrap, body.touch .inv-col { touch-action: pan-x pan-y; }
+@media (prefers-reduced-motion: reduce) {
+  .tc-use { animation: none; }
+}
+body.touch .hud-net { top: auto; right: auto; left: calc(8px + env(safe-area-inset-left)); bottom: 18px; font-size: 12px; }
+/* (on a phone's fine screen a small shadow is enough) */
+body.touch { --shade: 0 1px 2px rgba(0, 0, 0, 0.9); }

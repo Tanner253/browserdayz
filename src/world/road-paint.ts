@@ -13,8 +13,8 @@ const ROAD = /* glsl */ `
   vec2 wind = vec2(0.8944, 0.4472);
   vec2 side = dFdx(p) * dFdy(vRoad.y) - dFdy(p) * dFdx(vRoad.y);
   float facing = dot(side, wind) * inversesqrt(max(dot(side, side), 1e-18));
-  vec2 air = vec2(dot(p, wind), dot(p, vec2(-wind.y, wind.x)));
-  vec4 field = texture2D(tWearNoise, air * vec2(0.012, 0.055));
+  // (two metres and more, the same every way: drawn out along the wind, the road broke in rays five metres long)
+  vec4 field = texture2D(tWearNoise, vec2(dot(p, wind), dot(p, vec2(-wind.y, wind.x))) * 0.031);
   vec4 chips = texture2D(tWearNoise, p * 0.127 + field.rg * 0.026);
   float crumble = 0.56 * chips.g + 0.44 * chips.b;
   float lightness = dot(diffuseColor.rgb, vec3(0.28, 0.57, 0.15));
@@ -26,8 +26,10 @@ const ROAD = /* glsl */ `
 
   // Metres past the old edge. At junctions and blind ends aEdge also cuts across the ribbon.
   float over = (edge - 1.0) * vRoad.w;
-  float torn = over + (field.b - 0.5) * 0.63 + (chips.r - 0.5) * 0.81
-               + (crumble - 0.5) * 0.57 - grit * 0.33;
+  // (bites half a metre across, and in them lumps and slabs a hand wide with clean broken sides)
+  float lump = texture2D(tWearNoise, p.yx * 0.39 + chips.rg * 0.05).g;
+  float torn = over + (field.b - 0.5) * 0.46 + (chips.r - 0.5) * 0.78
+               + (smoothstep(0.38, 0.62, lump) - 0.5) * 0.34 + (crumble - 0.5) * 0.3 - grit * 0.33;
   float gravel = smoothstep(-0.26, 0.22, torn);
   float loose = smoothstep(0.08, 0.34, grit + (chips.b - 0.5) * 0.63);
   float cover = 1.0 - smoothstep(-0.09, 0.06, torn);
@@ -63,8 +65,10 @@ const ROAD = /* glsl */ `
   tar = mix(tar, mix(crack, earth * 0.78, dry * 0.83), split);
 
   float bank = 0.5 - 0.5 * facing * clamp(across, -1.0, 1.0);
-  float tongue = field.b * 0.61 + field.a * 0.39 + (chips.g - 0.5) * 0.14;
-  float sand = dry * smoothstep(0.58, 0.80, tongue + edge * (0.10 + 0.18 * bank) - polish * 0.09 - grit * 0.12);
+  // (soft tongues of it lie along the road, as the wheels and the wind leave them, and wander)
+  vec4 blown = texture2D(tWearNoise, vec2(vRoad.y * 0.0087, across * 0.036) + field.rg * 0.06);
+  float tongue = blown.b * 0.52 + blown.a * 0.33 + field.b * 0.15 + (chips.g - 0.5) * 0.17;
+  float sand = dry * smoothstep(0.50, 0.86, tongue + edge * (0.10 + 0.18 * bank) - polish * 0.09 - grit * 0.12);
   vec3 drift = earth * (0.96 + 0.51 * grit + (chips.b - 0.5) * 0.28);
   vec3 shoulder = mix(drift, tar * (1.17 + grit), 0.25 + 0.54 * loose);
   tar = mix(tar, shoulder, gravel);

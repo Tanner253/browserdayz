@@ -59,25 +59,33 @@ function sunOnce(chunk: string): string {
 	` + chunk.slice(b);
 }
 
+// (its test runs outside a page, where there is no `import.meta.env`)
+const DEV = typeof location !== 'undefined' && import.meta.env.DEV;
 let done = false;
 /** once, before any shader is made (the shadows' cascades put their own copy of the chunk in as they are made: both are changed) */
 export function lightsOnlyWhereTheyReach() {
   if (done) return;
   done = true;
   // (development: `?lightsall`, every light worked out everywhere, as it was)
-  if (import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('lightsall')) return;
-  const csm = (csmModule as unknown as { CSMShader: { lights_fragment_begin: string } }).CSMShader;
+  if (DEV && new URLSearchParams(location.search).has('lightsall')) return;
+  // (three turns the five looks into a shadow's map by a noise of each dot, and a soft edge of shade on a birch was a woven
+  // grid once the picture was brought up sharp. Each look is four of the map's points already: left unturned they cover it)
+  ShaderChunk.shadowmap_pars_fragment = ShaderChunk.shadowmap_pars_fragment.replace('float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;', 'const float phi = 0.6;');
+  const csm = (csmModule as unknown as { CSMShader: { lights_fragment_begin: string; lights_pars_begin: string } }).CSMShader;
   const one = sunOnce(csm.lights_fragment_begin);
-  if (one === csm.lights_fragment_begin) { if (import.meta.env.DEV) console.warn('light-reach: the sun\'s lines read otherwise; left as they are'); }
+  if (one === csm.lights_fragment_begin) { if (DEV) console.warn('light-reach: the sun\'s lines read otherwise; left as they are'); }
   else csm.lights_fragment_begin = one;
   for (const [o, k] of [[ShaderChunk, 'lights_fragment_begin'], [csm, 'lights_fragment_begin']] as [Record<string, string>, string][]) {
     const was = o[k], now = onlyWhereItReaches(was);
     // (a three whose chunk reads otherwise is left as it is: nothing is changed by halves)
     if (now.split('#ifndef LIGHTS_ALL').length === 5) o[k] = now;
-    else if (import.meta.env.DEV) console.warn('light-reach: the lights chunk reads otherwise; left as it is');
+    else if (DEV) console.warn('light-reach: the lights chunk reads otherwise; left as it is');
     // (and the world's lamps, read from their list: src/core/lamplight.ts. Before the ambient light's part, after every light of three's own)
     o[k] = o[k].replace('#if defined( RE_IndirectDiffuse )', () => `${LAMPS_LOOP}#if defined( RE_IndirectDiffuse )`);
-    if (import.meta.env.DEV && !o[k].includes('LAMPS_IN_LIST')) console.warn('light-reach: no place for the lamps in the lights chunk');
+    if (DEV && !o[k].includes('LAMPS_IN_LIST')) console.warn('light-reach: no place for the lamps in the lights chunk');
   }
+  // (the lamps' list is declared in both as well: the cascades lay their own copy of this chunk over three's when they are
+  // made, and with it declared in three's alone every lamp in the world was dark, and nothing said so)
   ShaderChunk.lights_pars_begin = LAMPS_PARS + ShaderChunk.lights_pars_begin;
+  csm.lights_pars_begin = LAMPS_PARS + csm.lights_pars_begin;
 }

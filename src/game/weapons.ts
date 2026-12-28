@@ -20,6 +20,7 @@ import type { Player } from './player';
 import type { Effects } from './effects';
 import { MuzzleFlash, muzzleArt } from './muzzle';
 import type { Crowns } from './crowns';
+import type { Trace } from './tracers';
 import { WeaponRig, gunInWorld, gunStuff } from './rig';
 import { Breath, aimHandShadow, caseShape, groundGlow, handShadow, shadeEachOther, wander } from './weapon-feel';
 import { GUN_LIGHT, gunLook } from './gun-look';
@@ -192,6 +193,8 @@ interface Bullet {
   v0: number;
   life: number;
   travelled: number;
+  /** it is one of those that are seen going (src/game/tracers.ts) */
+  trace?: Trace | null;
   weapon: string;
   /** someone else's bullet: flies and lands for show, the shooter's own game decides what it hit */
   ghost?: boolean;
@@ -3637,10 +3640,16 @@ export class Weapons {
     // (a launcher fires a grenade, not a bullet: it is flown and goes off where it strikes, see game.ts `onLaunch`)
     if (def.weapon.launches) this.onLaunch(camera.position.clone(), dir.clone(), def.weapon.launches);
     else this.onShot({ origin: camera.position.clone(), dir: dir.clone(), weapon: item.id, suppressed });
+    // (the light and the smoke of it are in the world: they come from where the barrel's end is seen to be)
+    const flash = side === 'L' && m.twin ? m.twin.flash : m.flash;
+    const muzzleWorld = flash.root.parent
+      ? this.toWorld(this.vmCamera.worldToLocal(flash.root.getWorldPosition(new THREE.Vector3())), camera)
+      : camera.position.clone().add(new THREE.Vector3(0.12, -0.1, -0.9).applyQuaternion(camera.quaternion));
+    const trace = this.fx.tracers.next(this, item.id, suppressed, muzzleWorld.clone().sub(camera.position), true);
     // (a shell's pellets go out round the line of the shot, each its own way)
     for (let k = 0; k < (def.weapon.launches ? 0 : b.pellets); k++) {
       const d = b.cone ? strewn(dir, b.cone) : dir.clone();
-      this.bullets.push({ pos: camera.position.clone(), vel: d.multiplyScalar(v0), drag: b.drag, damage: b.damage * (suppressed ? 0.9 : 1), v0, life: 4, travelled: 0, weapon: item.id, quiet: suppressed });
+      this.bullets.push({ pos: camera.position.clone(), vel: d.multiplyScalar(v0), drag: b.drag, damage: b.damage * (suppressed ? 0.9 : 1), v0, life: 4, travelled: 0, weapon: item.id, quiet: suppressed, trace });
     }
 
     // The kick. What the shot does to the aim is the gun's own (and whoever is holding it: a knee, the ground,
@@ -3669,11 +3678,6 @@ export class Weapons {
     this.kickRot.v.x += (big ? 9 : kind === 'auto' ? 5.5 : 7) * own;
     this.kickRot.v.z += (Math.random() - 0.5) * (big ? 3 : 2) * own;
     this.kickRot.v.y += (Math.random() - 0.5) * (big ? 6 : 4) * own;
-    // (the light and the smoke of it are in the world: they come from where the barrel's end is seen to be)
-    const flash = side === 'L' && m.twin ? m.twin.flash : m.flash;
-    const muzzleWorld = flash.root.parent
-      ? this.toWorld(this.vmCamera.worldToLocal(flash.root.getWorldPosition(new THREE.Vector3())), camera)
-      : camera.position.clone().add(new THREE.Vector3(0.12, -0.1, -0.9).applyQuaternion(camera.quaternion));
     if (!suppressed) {
       flash.fire(FLAME[kind]);
     }
@@ -4348,9 +4352,10 @@ export class Weapons {
     // crack past this ear, or land where it can be seen, is flown as before; the shot is heard and its flash seen.)
     const cam = this.mainCam?.position;
     const far = !!cam && origin.distanceTo(cam) > SHOT_SEEN && _toCam.copy(origin).addScaledVector(out, Math.max(0, _bDir.copy(cam).sub(origin).dot(out))).distanceTo(cam) > SHOT_NEAR;
+    const trace = this.fx.tracers.next((shooter as object | undefined) ?? this.fx, weaponId, suppressed, from && from.pos.distanceTo(origin) < 2.5 ? from.pos.clone().sub(origin) : new THREE.Vector3(0, -0.1, 0), false);
     if (!far || (globalThis as { __noShotCull?: boolean }).__noShotCull) for (let k = 0; k < b.pellets; k++) {
       const d = b.cone ? strewn(out, b.cone) : out.clone();
-      this.bullets.push({ pos: origin.clone().addScaledVector(out, 0.35), vel: d.multiplyScalar(v0), drag: b.drag, damage: 0, v0, life: 4, travelled: 0.35, weapon: weaponId, ghost: true, from: shooter });
+      this.bullets.push({ pos: origin.clone().addScaledVector(out, 0.35), vel: d.multiplyScalar(v0), drag: b.drag, damage: 0, v0, life: 4, travelled: 0.35, weapon: weaponId, ghost: true, from: shooter, trace });
     }
     const d = this.mainCam ? origin.distanceTo(this.mainCam.position) : 0;
     // The flash is at the end of their barrel. (It was put three fifths of a metre out from
@@ -4482,6 +4487,7 @@ export class Weapons {
       const b = this.bullets[i];
       let remaining = dt;
       let dead = false;
+      const flown = b.travelled;
       while (remaining > 0 && !dead) {
         const h = Math.min(remaining, BULLET_STEP);
         remaining -= h;
@@ -4535,6 +4541,7 @@ export class Weapons {
           const n = new THREE.Vector3(hit.normal.x, hit.normal.y, hit.normal.z);
           const target = this.resolveTarget(hit.tag?.owner);
           const dist = b.travelled + hit.toi;
+          if (b.trace) this.fx.tracers.seen(b.trace, pt, b.vel, dist, dist - flown, this.mainCam?.position ?? b.pos);
           if (target || hit.tag?.surface === 'flesh') {
             if (target && !b.ghost) {
               const zone = hit.tag?.zone ?? 'torso';
@@ -4597,6 +4604,7 @@ export class Weapons {
         b.pos.add(step);
         b.travelled += len;
       }
+      if (b.trace && !dead) this.fx.tracers.seen(b.trace, b.pos, b.vel, b.travelled, b.travelled - flown, this.mainCam?.position ?? b.pos);
       b.life -= dt;
       if (dead || b.life <= 0 || b.pos.y < -200) this.bullets.splice(i, 1);
     }

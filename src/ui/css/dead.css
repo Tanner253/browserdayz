@@ -1,0 +1,80 @@
+/* The death screen, and what is said when the game cannot go on. (Part of ../hud.css, which says their order.) */
+
+.hud-fatal {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+  align-content: center;
+  text-align: center;
+  pointer-events: auto;
+  background: rgba(var(--dark-rgb), 0.9);
+}
+.hud-fatal.show { display: grid; }
+.fatal-title { font-size: var(--t8); font-weight: 600; letter-spacing: var(--ls2); text-transform: uppercase; }
+.fatal-sub { margin: 10px 0 0; font-size: var(--t4); color: var(--ink-dim); }
+
+.hud-dead, .hud-start {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+  pointer-events: auto;
+}
+.hud-dead.show, .hud-start.show { display: grid; }
+.dead-btn small { margin-left: 10px; padding: 0 6px; font-family: var(--font); font-size: 0.7em; letter-spacing: var(--ls1); border: 1px solid currentColor; border-radius: var(--radius); opacity: 0.65; vertical-align: 2px; font-weight: 600; }
+.hud-dead .dead-btn { margin: 16px 0 14px; padding: 12px 44px 13px; font-size: var(--t5); letter-spacing: 0.12em; }
+.hud-dead { background: radial-gradient(ellipse at center, rgba(28, 7, 6, 0.66), rgba(5, 4, 4, 0.94)); text-align: center; grid-auto-rows: max-content; align-content: center; justify-items: center; gap: 0; padding: 18px 16px; overflow-y: auto; }
+.dead-title { font-size: 56px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink); line-height: 1; margin-right: -0.12em; }
+.dead-sub { margin: 10px 0 20px; font-family: var(--font); font-size: var(--t4); color: rgba(var(--ink-rgb), 0.86); }
+.start-btn, .dead-btn {
+  margin: 30px 0 26px;
+  padding: 11px 38px;
+  font-family: var(--font);
+  font-size: var(--t4);
+  font-weight: 600;
+  letter-spacing: var(--ls3);
+  text-transform: uppercase;
+  color: var(--on-accent);
+  background: var(--accent);
+  border: 0;
+  cursor: pointer;
+  border-radius: var(--radius);
+}
+.start-btn:hover, .dead-btn:hover { filter: brightness(1.1); }
+/* down, with a moment to spare: the asking (see updates.ts), under everything and out of the way of the button */
+.dead-back { position: static; display: block; flex-direction: column; gap: 5px; width: max-content; max-width: min(640px, calc(86vw / var(--ui-zoom, 1))); padding: 0; text-decoration: none; color: rgba(var(--ink-rgb), 0.78); background: none; border: 0; cursor: pointer; margin-top: 12px; font-size: var(--t3); }
+.dead-back b { font-family: var(--font); font-size: var(--t3); font-weight: 600; letter-spacing: var(--ls1); text-transform: none; color: var(--accent); margin-right: 8px; }
+.dead-back span { font-size: var(--t3); line-height: 1.35; }
+.dead-back:hover { color: var(--ink); }
+
+/* an ad on ZONA's death screen (src/ui/adsense.ts), under the buttons */
+.hud-dead .dead-ad { width: min(728px, 92vw); max-height: 300px; overflow: hidden; margin-top: 14px; pointer-events: auto; }
+
+/* the Discord and X at a death and at a match's end (socialRow in hud.ts) */
+.soc-row { display: flex; justify-content: center; gap: 10px; margin: 14px 0 0; pointer-events: auto; }
+.soc-row a { display: inline-flex; align-items: center; padding: 7px 16px 8px; font: 600 var(--t3) var(--font); letter-spacing: var(--ls1); text-transform: none; text-decoration: none; border: 1px solid var(--line-2); color: var(--ink); background: var(--panel); border-radius: var(--radius); }
+.soc-row a:hover { border-color: currentColor; }
+.soc-row .soc-discord { color: #fff; background: #5865f2; border-color: #5865f2; }
+/* the map to pick where to wake (src/ui/spawn-map.ts): the sheet, and a line for each choice under it */
+.dead-map { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 0; pointer-events: auto; }
+.dead-map canvas { width: min(720px, calc(92vw / var(--ui-zoom, 1))); height: min(330px, calc(38vh / var(--ui-zoom, 1))); border: 1px solid var(--line-2); background: #15170f; cursor: pointer; border-radius: var(--radius); }
+.dead-spots { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: min(720px, calc(92vw / var(--ui-zoom, 1))); }
+.dead-bed.on { background: rgba(var(--accent-rgb), 0.16); border-color: var(--accent); }
+.dead-bed { padding: 7px 18px 8px; font-family: var(--font); font-size: var(--t3); letter-spacing: var(--ls2); text-transform: uppercase; color: var(--ink); background: var(--panel); border: 1px solid var(--line-2); cursor: pointer; font-weight: 600; border-radius: var(--radius); }
+.dead-bed small { margin-left: 8px; letter-spacing: 0; text-transform: none; color: var(--ink-dim); font-size: var(--t3); font-weight: 500; }
+.dead-bed:disabled { opacity: 0.5; cursor: default; border-color: var(--line); }
+
+/* the death screen's Report (src/ui/report.ts) */
+.dead-report { margin-top: 0; pointer-events: auto; }
+.dead-report-btn { background: none; border: 0; color: rgba(var(--ink-rgb), 0.78); font: 500 var(--t3) var(--font); font-variant-numeric: tabular-nums; letter-spacing: 0; padding: 5px 13px 6px; border-radius: 4px; cursor: pointer; }
+.dead-report-btn:hover { color: var(--ink); border-color: var(--ink); }
+.dead-report-btn small { margin-left: 8px; padding: 0 5px; border: 1px solid currentColor; border-radius: 3px; font-size: var(--t1); opacity: 0.7; }
+.dead-report-form { display: grid; gap: 8px; width: min(420px, 90vw); margin: 0 auto; text-align: left; }
+.dead-report-form[hidden] { display: none; }
+.dead-report-form select, .dead-report-form textarea { background: rgba(var(--dark-rgb), 0.75); color: var(--ink); border: 1px solid var(--line-2); border-radius: var(--radius); padding: 6px 8px; font: 500 var(--t3) var(--font); font-variant-numeric: tabular-nums; }
+.dead-report-form textarea { min-height: 70px; resize: vertical; }
+.dead-report-form div { display: flex; gap: 8px; justify-content: flex-end; }
+.dead-report-form button { background: rgba(var(--ink-rgb), 0.12); color: var(--ink); border: 1px solid var(--line-2); border-radius: var(--radius); padding: 5px 14px; font: 600 var(--t3) var(--font); font-variant-numeric: tabular-nums; cursor: pointer; }
+/* (nothing of the living's shows through: the hot bar, the gun and the compass stood under these words) */
+#hud.gone > :is(.hud-hotbar, .hud-weapon, .hud-compass, .hud-bearing, .hud-stamina, .hud-arms, .hud-stance, .hud-side, .hud-minimap, .hud-prompt, .hud-mark, .hud-ride) { visibility: hidden; }

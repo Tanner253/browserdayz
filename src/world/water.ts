@@ -218,7 +218,7 @@ export class Waterways {
     const u = this.material.uniforms;
     u.uTime.value = this.time % 3600;
     u.uSun.value.copy(this.atmo.sunTint).multiplyScalar(this.atmo.sunNow);
-    u.uSky.value = this.atmo.skyNow;
+    u.uSky.value = this.atmo.skySeen;
     if (!u.envMap.value) skyOf(this.atmo, this.material);
     // (a swamp's mist is thickest as the light comes and goes: night is 0 by day, 1 at night, between at dusk and dawn)
     const n = Math.min(1, Math.max(0, this.atmo.night)), thick = SWAMP_MIST.day + (1 - SWAMP_MIST.day) * Math.pow(Math.sin(Math.PI * Math.min(1, n * 1.25)), 0.7);

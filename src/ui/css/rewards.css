@@ -1,0 +1,89 @@
+/* Dog tags and the wallet they are paid to. (Part of ../hud.css, which says their order.) */
+
+/* ------------------------------------------------------------ rewards modal */
+.rw {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: none;
+  place-items: center;
+  padding: 16px;
+  overflow-y: auto;
+  pointer-events: auto;
+  background: rgba(var(--dark-rgb), 0.86);
+}
+.rw.show { display: grid; }
+.rw-card { zoom: var(--dialog-zoom, 1); width: min(720px, 100%); padding: 26px 30px 20px; background: var(--panel-solid); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--lift); }
+.rw.show .rw-card { animation: rw-in 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+@keyframes rw-in { from { opacity: 0; transform: translateY(18px) scale(0.98); } to { opacity: 1; transform: none; } }
+.rw-kicker { font-family: var(--font); font-size: var(--t3); letter-spacing: var(--ls2); text-transform: uppercase; color: var(--accent); font-weight: 600; }
+.rw-card h2 { margin: 8px 0 20px; font-size: var(--t7); font-weight: 600; line-height: 1.12; letter-spacing: var(--ls1); text-wrap: balance; }
+
+.rw-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0 0 16px; padding: 0; list-style: none; counter-reset: rw; }
+.rw-steps li { position: relative; padding: 12px 14px 14px; background: rgba(var(--ink-rgb), 0.04); border: 1px solid var(--line); counter-increment: rw; border-radius: var(--radius); }
+.rw-steps li:not(:last-child)::after { content: ''; position: absolute; top: 64px; right: -12px; width: 9px; height: 9px; border-top: 2px solid var(--accent); border-right: 2px solid var(--accent); transform: rotate(45deg); }
+.rw-art { display: block; width: 100%; height: 104px; margin-bottom: 8px; color: var(--ink-faint); }
+.rw-steps b { display: block; font-size: var(--t4); font-weight: 600; letter-spacing: var(--ls3); text-transform: uppercase; color: var(--ink); }
+.rw-steps b::before { content: counter(rw); margin-right: 8px; font-family: var(--font); font-size: var(--t2); color: var(--accent); }
+.rw-steps span { display: block; margin-top: 2px; font-size: var(--t3); line-height: 1.3; color: var(--ink-dim); }
+.rw-art .t-plate { fill: #8f8d83; stroke: #c4c2b6; stroke-width: 1; }
+.rw-art .t-hole { fill: var(--panel-solid); }
+.rw-art .t-name { fill: #24251f; font-family: var(--font); font-size: 10px; font-weight: 600; letter-spacing: 0.08em; }
+.rw-art .t-line { stroke: rgba(36, 37, 31, 0.5); stroke-width: 1.5; }
+.rw-art .t-chain { fill: none; stroke: #8f8d83; stroke-width: 2.4; stroke-dasharray: 0.1 4.4; stroke-linecap: round; }
+.rw-art .a-ring { fill: none; stroke: currentColor; stroke-width: 1.5; }
+.rw-art .a-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 3 4; }
+.rw-art .a-label { fill: var(--ink-dim); font-family: var(--font); font-size: 8px; letter-spacing: 0.14em; }
+.rw-art .a-x { stroke: var(--danger); stroke-width: 2.2; stroke-linecap: round; }
+.rw-art .a-move { animation: rw-take 3.2s cubic-bezier(0.5, 0, 0.3, 1) infinite; }
+@keyframes rw-take { 0%, 18% { transform: translate(0, 0) rotate(-8deg); opacity: 1; } 60%, 86% { transform: translate(92px, 0) rotate(6deg); opacity: 1; } 94%, 100% { transform: translate(92px, 0) rotate(6deg); opacity: 0; } }
+.rw-art .c-track { fill: none; stroke: rgba(var(--ink-rgb), 0.12); stroke-width: 5; }
+.rw-art .c-ring { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round; transform: rotate(-90deg); transform-box: fill-box; transform-origin: center; }
+.rw-art .c-time { fill: var(--ink); font-family: var(--font); font-size: 15px; font-weight: 600; }
+.rw-art .c-done { fill: var(--ok); }
+
+.rw-pay { display: flex; align-items: center; gap: 14px; margin: 0 0 16px; padding: 10px 14px; background: rgba(var(--accent-rgb), 0.1); border-left: 0; border-radius: var(--radius); }
+.rw-pay svg { flex: none; width: 38px; height: 30px; color: var(--accent); }
+.rw-pay p { margin: 0; font-size: var(--t4); line-height: 1.35; color: var(--ink); }
+.rw-pay small { display: block; margin-top: 3px; font-family: var(--font); font-size: var(--t2); letter-spacing: var(--ls1); text-transform: none; color: var(--accent); }
+.rw-pay small a { color: inherit; }
+.rw-pay b { color: var(--accent); }
+.rw-row { display: flex; gap: 8px; }
+.rw-input { flex: 1; min-width: 0; padding: 10px 11px; font-family: var(--mono); font-size: 13px; color: var(--ink); background: rgba(0, 0, 0, 0.24); border: 1px solid var(--line-2); outline: none; user-select: text; -webkit-user-select: text; border-radius: var(--radius); }
+.rw-input:focus { border-color: var(--accent); }
+.rw-save { padding: 10px 20px; font-family: var(--font); font-size: var(--t4); font-weight: 600; letter-spacing: var(--ls2); text-transform: uppercase; color: var(--on-accent); white-space: nowrap; background: var(--accent); border: 0; cursor: pointer; border-radius: var(--radius); }
+.rw-save:hover { filter: brightness(1.1); }
+.rw-err { min-height: 18px; margin-top: 6px; font-size: var(--t2); color: var(--danger); }
+.rw-hold { margin-top: 8px; padding: 8px 11px; font-size: var(--t3); line-height: 1.35; color: var(--ink); background: rgba(var(--ink-rgb), 0.05); border-left: 0; border-radius: var(--radius); }
+.rw-hold b { color: var(--accent); }
+/* a name and wallet fixed since the first cashed tag (server/pinned.ts): said, and not to be typed over */
+.rw-lock { margin: 8px 0 0; font-size: var(--t2); line-height: 1.35; color: var(--ink-dim); }
+.rw-input[readonly], .start-name[readonly] { cursor: default; opacity: 0.8; }
+.rw-hold em { font-style: normal; font-weight: 700; color: var(--ok); }
+.rw-hold.ok {
+  box-shadow: inset 0 0 0 1px rgba(var(--ok-rgb), 0.5); }
+.rw-hold.ok b { color: var(--ok); }
+.rw-hold.short { background: rgba(var(--danger-rgb), 0.1); box-shadow: inset 0 0 0 1px rgba(var(--danger-rgb), 0.6); }
+.rw-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.rw-fine { font-size: var(--t3); line-height: 1.35; color: var(--ink-dim); }
+.rw-skip { flex: none; padding: 6px 4px; font-family: var(--font); font-size: var(--t3); letter-spacing: var(--ls3); text-transform: uppercase; color: var(--ink-dim); background: none; border: 0; cursor: pointer; }
+.rw-skip:hover { color: var(--ink); }
+@media (max-width: 640px) {
+  .rw-card { padding: 20px 18px 16px; }
+  .rw-card h2 { font-size: var(--t6); }
+  .rw-steps { grid-template-columns: minmax(0, 1fr); }
+  .rw-steps li:not(:last-child)::after { display: none; }
+  .rw-row { flex-direction: column; }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-start *, .rw * { animation: none !important; }
+}
+
+.rw-umb { margin: 0 0 14px; padding: 8px 12px; background: var(--fill); border-left: 0; font-size: var(--t2); color: var(--ink); border-radius: var(--radius); }
+
+/* the payout wallet on Settings' Account page: the rewards window's own parts, drawn into the page (rewards.ts, `inline`) */
+.rw.rw-inline { position: static; inset: auto; z-index: auto; display: block; padding: 0; overflow: visible; background: none; }
+.rw-inline .rw-card { zoom: 1; width: auto; padding: 4px 0 0; background: none; border: 0; animation: none; box-shadow: none; }
+.rw-inline .rw-card h2 { margin: 6px 0 14px; font-size: var(--t5); }

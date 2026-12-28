@@ -58,3 +58,18 @@ export function installTiny(scene: THREE.Scene, renderer: THREE.WebGLRenderer, s
     };
   }
 }
+
+/**
+ * A part of the world put away (`visible` off) is not gone through every frame for where its things are: the two deep
+ * levels of the bunker are a quarter of all there is in the scene, and hidden from everybody who is not down there.
+ * Shown again, all of it is worked out afresh; told to outright (`updateMatrixWorld(true)`), it is, hidden or not.
+ */
+export function restWhileHidden(o: THREE.Object3D) {
+  const real = o.updateMatrixWorld;
+  let owed = false;
+  o.updateMatrixWorld = function (this: THREE.Object3D, force?: boolean) {
+    if (!this.visible && !force) return void (owed = true);
+    real.call(this, force || owed);
+    owed = false;
+  };
+}

@@ -1,0 +1,365 @@
+/* The way in, and the pause. (Part of ../hud.css, which says their order.) */
+
+/* ------------------------------------------------------------ the way in, and the pause */
+/* A bar along the top (the mark, the menu, the ways out to the changelog, the payouts and the
+   Discord), the way in at the lower left (what the game is, a name, the button), and a sheet
+   that opens at the right for the map, how to play, the controls and the settings. Behind it
+   all the Zone is going on (menu-scenes.ts): the picture is left clear where that is, and
+   darkened where the words are.
+   One thing on it is filled in, and that is Deploy; the name plate is beside it. Everything
+   else is words: 2026-10-13, "if we can rework the main menu at all and make it cleaner". */
+.hud-start {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  place-items: stretch;
+  overflow: hidden;
+  /* (The dark at the left is as wide as the words need and no wider: on a screen of sixteen to nine it is what it
+     was, and on a wider one it stops where it stops there. It was a share of the width, and on a very wide screen
+     lay over the middle of the picture, which is where the scenes keep what they show.) */
+  background:
+    linear-gradient(90deg, rgba(var(--dark-rgb), 0.93) 0, rgba(var(--dark-rgb), 0.74) min(24%, 366px), rgba(var(--dark-rgb), 0.2) min(52%, 790px), rgba(var(--dark-rgb), 0) min(70%, 1060px)), linear-gradient(180deg, rgba(var(--dark-rgb), 0.86) 0%, rgba(var(--dark-rgb), 0.55) 9%, rgba(var(--dark-rgb), 0) 20%), linear-gradient(0deg, rgba(var(--dark-rgb), 0.88) 0%, rgba(var(--dark-rgb), 0) 20%);
+}
+/* the cut from one scene behind it to the next */
+.sm-cut { position: absolute; inset: 0; z-index: 0; opacity: 0; background: #050706; pointer-events: none; }
+/* (not while the Emotes' survivor is seen through its sheet: the cut darkened him to black between two scenes) */
+.sm-top, .sm-main, .sm-foot { position: relative; z-index: 1; }
+
+/* --- the bar along the top */
+.sm-top { display: flex; align-items: center; gap: 34px; padding: 18px 40px 0; }
+.sm-brand { display: flex; align-items: center; gap: 12px; font-size: var(--t6); font-weight: 700; letter-spacing: 0.16em; }
+.sm-brand img { display: block; width: 38px; height: 38px; filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.6)); }
+.sm-nav { display: flex; gap: 2px; min-width: 0; }
+.sm-nav button {
+  padding: 9px 14px 8px;
+  font-family: var(--font);
+  font-size: var(--t4);
+  font-weight: 600;
+  letter-spacing: var(--ls2);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgba(var(--ink-rgb), 0.82);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+.sm-nav button:hover { color: var(--ink); }
+/* (The ways out of the menu to pages of their own, the Arena, the changelog and the payouts: at the right beside
+   the Discord, small, in one type, each marked as leaving. The screens of the menu itself stay at the left.) */
+.sm-out { align-self: center; flex: none; padding: 6px 0 7px; font-family: var(--font); font-size: var(--t3); letter-spacing: var(--ls1); text-transform: none; white-space: nowrap; text-decoration: none; color: rgba(var(--ink-rgb), 0.82); transition: color 0.15s; font-weight: 500; }
+.sm-out::after { content: ' \2197'; color: var(--ink-faint); }
+.sm-out:hover { color: var(--ink); }
+.sm-out:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+.sm-nav button.on { color: var(--ink); border-bottom-color: var(--brand); }
+.sm-nav button:focus-visible, .sm-close:focus-visible, .mm-spot:focus-visible, .hud-start .start-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+/* (a window too narrow for the whole row: it is slid along, and does not run into what is at its right) */
+@media (max-width: 1000px) {
+  .sm-nav { overflow-x: auto; scrollbar-width: none; }
+  .sm-nav::-webkit-scrollbar { display: none; }
+}
+.sm-status { display: flex; flex: none; align-items: center; gap: 18px; margin-left: auto; }
+/* who is online: said under the name and the button, where it bears on pressing it (a full server says so there,
+   and that there is a line). It was at the top right, and ran into the menu when it had much to say. */
+.start-online { display: none; margin-top: 16px; font-family: var(--font); font-size: var(--t3); letter-spacing: var(--ls1); color: var(--ok); text-shadow: var(--shade); font-weight: 500; }
+.start-online.show { display: block; }
+.start-online.show::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--ok); vertical-align: 1px; animation: live-dot 2.4s ease-in-out infinite; }
+.start-online.full { color: var(--brand); }
+.hud-start.paused .sm-discord { cursor: pointer; }
+.start-online.full::before { background: var(--brand); }
+@keyframes live-dot { 50% { opacity: 0.35; } }
+
+/* --- the game's news, in the bottom right of the way in: on a desk's screen only, and never over an open sheet.
+   Shut, which is how it starts, it is a pill that says Updates, with how many are new. Open, it is the newest
+   entries of the changelog and under them the posts from X, in one body that scrolls. (2026-10-13: "the main menu
+   updates panel needs to be collapsable and collapsed by default". See `mountNews` in hud.ts.) */
+.sm-news { position: absolute; z-index: 1; right: 40px; bottom: 54px; display: flex; flex-direction: column; width: 332px; max-height: min(660px, calc(100vh / var(--ui-zoom, 1) - 170px)); background: var(--panel-2); border: 1px solid var(--line); transition: border-color 0.15s; border-radius: var(--radius); }
+.sm-news header { display: flex; flex: none; align-items: center; justify-content: space-between; padding-right: 14px; border-bottom: 1px solid var(--line); }
+.sm-news header b { font-family: var(--font); font-size: var(--t3); font-weight: 600; letter-spacing: var(--ls2); text-transform: uppercase; color: var(--ink); }
+.sm-news header > b { padding: 10px 14px; }
+.sm-news header a { font-family: var(--font); font-size: var(--t2); letter-spacing: var(--ls2); text-decoration: none; color: var(--brand); }
+.sm-news header a:hover { text-decoration: underline; }
+/* the word it is opened and shut by, what is new beside it, and which way it will go */
+.sm-news-tab { display: inline-flex; align-items: center; gap: 9px; padding: 10px 14px; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.sm-news-tab:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.sm-news-tab i { display: none; box-sizing: border-box; min-width: 17px; height: 15px; padding: 0 4px; font-family: var(--font); font-size: var(--t1); font-style: normal; font-weight: 600; line-height: 15px; text-align: center; color: var(--on-accent); background: var(--brand); border-radius: 8px; }
+.sm-news-tab i.on { display: inline-block; }
+.sm-news-tab i.on:empty { min-width: 0; width: 7px; height: 7px; padding: 0; border-radius: 50%; }
+.sm-news-tab span { width: 6px; height: 6px; margin: -3px 2px 0 3px; border: solid var(--ink-dim); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.sm-news-tab:hover span { border-color: var(--ink); }
+.sm-news.shut { width: auto; background: var(--panel); }
+.sm-news.shut:hover { border-color: var(--ink-dim); }
+.sm-news.shut header { padding-right: 0; border-bottom: 0; }
+.sm-news.shut header a, .sm-news.shut .sm-news-body { display: none; }
+.sm-news.shut .sm-news-tab span { margin-top: 3px; transform: rotate(-135deg); }
+.sm-news-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(var(--ink-rgb), 0.25) transparent; }
+/* what each part of it is: the game's own changelog, and X */
+.sm-news-h { display: flex; align-items: baseline; justify-content: space-between; margin: 0; padding: 11px 14px 5px; font-family: var(--font); font-size: var(--t1); font-weight: 500; letter-spacing: var(--ls3); text-transform: uppercase; color: var(--ink-dim); }
+.sm-news-h a { letter-spacing: var(--ls2); text-decoration: none; color: var(--brand); }
+.sm-news-h a::after { content: ' \2197'; }
+.sm-news-h a:hover { text-decoration: underline; }
+/* an entry of the changelog: its day, its title, and two lines of what it says. It opens the entry itself. */
+.sm-log { padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.sm-log-item { display: block; padding: 7px 14px 8px; text-decoration: none; color: var(--ink-dim); border-left: 0; }
+.sm-log-item:hover { background: var(--fill); }
+.sm-log-item time { display: block; font-family: var(--font); font-size: var(--t1); letter-spacing: var(--ls2); text-transform: uppercase; color: var(--ink-dim); }
+.sm-log-item.new time::after { content: ' \00b7 new'; color: var(--brand); }
+.sm-log-item b { display: block; margin-top: 2px; font-size: var(--t4); font-weight: 600; line-height: 1.2; letter-spacing: var(--ls1); color: var(--ink); }
+.sm-log-item span { display: -webkit-box; margin-top: 3px; overflow: hidden; font-size: var(--t2); line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.sn-list { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(var(--ink-rgb), 0.25) transparent; }
+.sn-post { padding: 11px 14px 12px; border-bottom: 1px solid var(--line); }
+.sn-post:last-child { border-bottom: 0; }
+.sn-meta { display: flex; justify-content: space-between; font-family: var(--font); font-size: var(--t1); letter-spacing: var(--ls2); text-transform: uppercase; color: var(--ink-faint); }
+.sn-text { display: -webkit-box; margin: 6px 0 0; overflow: hidden; font-size: var(--t2); line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; color: var(--ink-dim); -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+.sn-media { position: relative; width: 100%; max-height: 190px; margin-top: 8px; overflow: hidden; background: #050706; border: 1px solid var(--line); }
+.sn-media img, .sn-media video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sn-play { position: absolute; inset: 0; width: 46px; height: 46px; margin: auto; padding: 0; border: 1px solid rgba(var(--ink-rgb), 0.7); border-radius: 50%; background: rgba(var(--dark-rgb), 0.6); cursor: pointer; }
+.sn-play::before { content: ''; position: absolute; left: 18px; top: 13px; border-left: 14px solid var(--ink); border-top: 9px solid transparent; border-bottom: 9px solid transparent; }
+.sn-play:hover { border-color: var(--brand); background: rgba(var(--dark-rgb), 0.82); }
+.sn-more { position: absolute; right: 6px; bottom: 6px; padding: 2px 6px; font-family: var(--font); font-size: var(--t1); color: var(--ink); background: rgba(var(--dark-rgb), 0.7); }
+.sn-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.sn-acts a { padding: 5px 9px 6px; font-family: var(--font); font-size: var(--t2); letter-spacing: var(--ls1); text-transform: none; text-decoration: none; color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius); font-weight: 600; }
+.sn-acts a:hover { border-color: var(--brand); color: var(--brand); }
+/* the asking, over the posts: what to do for the game on X, and why */
+.sn-back { padding: 11px 14px 13px; border-bottom: 1px solid var(--line); background: var(--fill); }
+.sn-back b { display: block; font-family: var(--font); font-size: var(--t2); font-weight: 600; letter-spacing: var(--ls3); text-transform: uppercase; color: var(--brand); }
+.sn-back p { margin: 6px 0 0; font-size: var(--t2); line-height: 1.4; color: var(--ink-dim); }
+.sn-back .sn-acts a:first-child { font-weight: 600; color: var(--on-accent); background: var(--brand); border-color: var(--brand); }
+.sn-back .sn-acts a:first-child:hover { color: var(--on-accent); filter: brightness(1.1); }
+.hud-start.sheet .sm-news, .hud-start.paused .sm-news, body.touch .sm-news { display: none; }
+.hud-start.enter:not(.paused) .sm-news { animation: enter-fade 0.8s ease both 1.6s; }
+@media (max-width: 1180px), (max-height: 660px), (pointer: coarse) {
+  .sm-news { display: none; }
+}
+/* The same asking wherever the menu is, the pause and a phone too: a line of the strip along the bottom, beside the
+   game's name on X, and said as that is. (It was a box with a gold button under the way in, wherever the news was
+   not; the news is shut now until it is opened, so this is always there. The whole of it, with the reason, is in
+   the Updates panel, and the reason is what this says when it is pointed at.) */
+.sm-back { display: inline-flex; flex: none; align-items: baseline; gap: 10px; font-family: var(--font); white-space: nowrap; text-decoration: none; color: var(--ink-dim); cursor: pointer; }
+.sm-back b { font-size: var(--t3); font-weight: 500; letter-spacing: var(--ls1); color: var(--ink); }
+.sm-back b::after { content: ' \2197'; color: var(--brand); }
+.sm-back em { font-size: var(--t2); font-style: normal; letter-spacing: var(--ls1); }
+.sm-back:hover b { color: var(--brand); }
+.sm-back:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+@media (max-width: 760px), (max-height: 520px) {
+  .sm-back em { display: none; }
+}
+
+/* --- the way in */
+.sm-main { display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; min-height: 0; padding: 0 40px; }
+.hud-start.sheet .sm-main { grid-template-columns: minmax(560px, 1fr) minmax(0, 780px); gap: 32px; }
+.sm-hero { align-self: end; min-width: 0; max-width: 620px; padding-bottom: 24px; text-align: left; }
+.start-kicker { display: flex; align-items: center; gap: 11px; font-size: var(--t3); font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; color: var(--brand); }
+/* (what kind of game, and that it pays: two things said in one line, the second in the plain ink. It was a filled gold label.) */
+.start-kicker em { font-style: normal; color: rgba(var(--ink-rgb), 0.86); }
+.start-kicker em::before { content: '/'; margin-right: 11px; color: var(--ink-faint); }
+.start-title { margin: 8px 0 6px -5px; font-size: 136px; font-weight: 700; line-height: 0.86; letter-spacing: 0.1em; white-space: nowrap; text-shadow: 0 6px 34px rgba(0, 0, 0, 0.5); }
+.start-title span { display: inline-block; }
+.start-sub { margin: 0; font-size: 26px; font-weight: 500; letter-spacing: 0.01em; color: var(--ink); text-shadow: var(--shade); }
+.start-sub2 { max-width: 460px; margin: 7px 0 0; font-size: var(--t4); line-height: 1.38; color: rgba(var(--ink-rgb), 0.84); text-shadow: var(--shade); }
+.sm-enter { display: flex; align-items: center; gap: 14px; margin-top: 26px; }
+/* The name: a field that looks like one, said what it is for (the owner, 2026-10-14: "It is not obvious to the user how
+   to change their username on the main menu"); and beside the way in, the dog tag it is struck into (src/ui/dogtag.ts) */
+.sm-name { display: flex; flex-direction: column; justify-content: center; flex: none; width: 300px; min-height: 64px; padding: 7px 14px; cursor: text; background: var(--panel-2); border: 1px solid var(--line-2); border-radius: var(--radius); transition: border-color 0.15s, background 0.15s, box-shadow 0.15s; }
+.sm-name:hover { border-color: rgba(var(--ink-rgb), 0.5); }
+.sm-name:focus-within { border-color: var(--accent); background: rgba(var(--dark-rgb), 0.95); box-shadow: 0 0 0 1px var(--accent); }
+.sm-name-label { display: flex; align-items: baseline; gap: 9px; font-size: var(--t2); font-weight: 600; letter-spacing: var(--ls2); text-transform: uppercase; white-space: nowrap; color: var(--brand); }
+.sm-name-label em { overflow: hidden; text-overflow: ellipsis; font-size: var(--t2); font-style: normal; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink-dim); }
+.sm-name-field { display: flex; align-items: center; gap: 9px; margin-top: 1px; }
+.sm-name-pen { flex: none; width: 18px; height: 18px; color: var(--ink-dim); transition: color 0.15s; }
+.sm-name:focus-within .sm-name-pen { color: var(--brand); }
+.start-name { flex: 1; min-width: 0; padding: 0; font-family: var(--font); font-size: var(--t6); font-weight: 600; letter-spacing: var(--ls2); text-transform: uppercase; color: var(--ink); caret-color: var(--brand); background: transparent; border: 0; outline: none; }
+.start-name::placeholder { font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink-faint); }
+.sm-name-left { flex: none; font-family: var(--font); font-size: var(--t2); font-style: normal; color: var(--ink-faint); }
+/* the tag hangs beside Deploy, over the world, taking no room from the row */
+.sm-tag { flex: none; width: 236px; margin: -86px 0 -46px 2px; cursor: pointer; perspective: 700px; }
+.sm-tag .dt-svg { display: block; width: 100%; height: auto; overflow: visible; transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)); transition: transform 0.35s ease-out; }
+.dt-swing { transform-box: view-box; transform-origin: 32% -40%; animation: dt-swing 6s ease-in-out infinite; }
+@keyframes dt-swing { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.2deg); } }
+.dt-lit, .dt-ink { font-family: var(--mono); font-weight: 700; letter-spacing: 0.08em; }
+.dt-lit { fill: rgba(var(--ink-rgb), 0.6); }
+.dt-ink { fill: #262723; fill-opacity: 0.84; }
+.dt-meta text { font-weight: 600; letter-spacing: 0.26em; }
+.dt-meta .dt-ink { fill-opacity: 0.8; }
+.dt-name.blank .dt-ink { fill-opacity: 0.34; }
+.dt-name.blank .dt-lit { fill-opacity: 0.3; }
+.dt-strike { animation: dt-strike 0.24s ease-out; }
+@keyframes dt-strike { from { opacity: 0; } to { opacity: 1; } }
+.sm-tag.struck .dt-front { animation: dt-jolt 0.18s ease-out; }
+@keyframes dt-jolt { from { transform: translate(0, 2px); } to { transform: none; } }
+.dt-sheen { transition: transform 0.3s ease-out; }
+.sm-tag:not(:hover) .dt-sheen { animation: dt-glint 8s ease-in-out infinite 2.5s; }
+@keyframes dt-glint { 0%, 72% { transform: translateX(0) skewX(-18deg); } 100% { transform: translateX(330px) skewX(-18deg); } }
+.hud-start.sheet .sm-tag { display: none; }
+.hud-start .start-btn { position: relative; min-width: 206px; margin: 0; padding: 0 34px; font-size: var(--t6); font-weight: 700; letter-spacing: 0.14em; text-indent: 0.14em; white-space: nowrap; color: var(--on-accent); background: var(--accent); transition: filter var(--quick); border-radius: var(--radius); }
+.sm-enter .start-btn { min-height: 64px; }
+.hud-start .start-btn:hover { filter: brightness(1.08); }
+.hud-start .start-btn:active { transform: none; }
+/* (connecting, in line: it says so, and is not pressed again) */
+.hud-start.busy .start-btn { pointer-events: none; color: var(--ink); }
+.hud-start.busy .start-btn::after { content: ''; position: absolute; left: 0; bottom: 0; width: 34%; height: 2px; background: var(--brand); animation: sm-busy 1.1s ease-in-out infinite; }
+@keyframes sm-busy { 0% { transform: translateX(-100%); } 100% { transform: translateX(295%); } }
+.hud-start.busy .start-btn { overflow: hidden; font-size: var(--t4); letter-spacing: var(--ls2); text-indent: 0; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--accent); }
+.hud-start.busy .sm-name, .hud-start.busy .sm-tag { opacity: 0.5; pointer-events: none; }
+/* how a life goes, in five words: a line of them under the way in, each with its number and no box round it */
+.sm-loop { display: flex; flex-wrap: wrap; gap: 6px 0; margin: 18px 0 0; padding: 0; list-style: none; font-size: var(--t3); font-weight: 500; letter-spacing: var(--ls1); text-transform: none; color: rgba(var(--ink-rgb), 0.84); text-shadow: var(--shade); }
+.sm-loop li { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.sm-loop li:not(:last-child)::after { content: ''; width: 14px; height: 1px; margin: 0 9px 0 4px; background: var(--ink-faint); }
+.sm-loop i { font-family: var(--font); font-size: var(--t3); font-style: normal; font-weight: 600; letter-spacing: 0; color: var(--brand); }
+/* waiting in line for a full server */
+.start-queue { display: none; margin-top: 14px; }
+/* (turned away at the door: why, in words that stay) */
+.start-refused { max-width: 560px; margin-top: 14px; padding: 9px 14px 10px; font-size: var(--t4); line-height: 1.3; color: #ffdcd3; background: rgba(82, 20, 13, 0.88); border-left: 0; border-radius: var(--radius); }
+.start-refused[hidden] { display: none; }
+.start-queue.show { display: block; }
+.hud-start.queued .start-online { display: none; }
+.sq-pos { font-size: var(--t6); font-weight: 600; letter-spacing: var(--ls2); color: var(--ink); }
+.sq-sub { max-width: 430px; margin: 4px 0 12px; font-size: var(--t4); line-height: 1.4; color: rgba(var(--ink-rgb), 0.84); }
+.sq-leave { padding: 8px 16px 9px; font-family: var(--font); font-size: var(--t3); letter-spacing: var(--ls1); text-transform: none; color: var(--ink); background: var(--panel); border: 1px solid var(--line-2); cursor: pointer; font-weight: 500; border-radius: var(--radius); }
+.sq-leave:hover { color: var(--ink); border-color: var(--ink-dim); }
+
+/* --- the sheet at the right */
+.sm-sheet { display: none; align-self: stretch; min-width: 0; margin: 20px 0 20px; padding: 18px 26px 22px; overflow-y: auto; text-align: left; background: rgba(17, 20, 21, 0.94); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--lift); }
+.hud-start.sheet .sm-sheet { display: block; animation: sm-sheet var(--ease) both; }
+@keyframes sm-sheet { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+.sm-sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.sm-sheet-head h2 { margin: 0; font-size: var(--t6); font-weight: 600; letter-spacing: var(--ls2); text-transform: uppercase; }
+.sm-close { display: grid; place-items: center; width: 34px; height: 34px; padding: 0 0 3px; font-size: var(--t7); line-height: 1; color: var(--ink-dim); background: none; border: 0; cursor: pointer; border-radius: var(--radius); }
+.sm-close:hover { color: var(--ink); background: var(--fill-2); }
+.start-pane { display: none; }
+
+.start-brief[data-tab='map'] .pane-map, .start-brief[data-tab='brief'] .pane-brief { display: block; }
+/* How to play: a card over the screen (HUD.howTo), once on the first visit, and its button in the menu on every screen of it */
+/* the way across to the other game: a red box as tall as the Discord's */
+.sm-out.sm-arena { padding: 7px 12px 8px; color: #ff4a36; border: 1px solid rgba(255, 74, 54, 0.6); }
+.sm-out.sm-arena:hover { color: #ff6a58; border-color: #ff4a36; }
+
+/* how to play */
+
+/* controls: a keyboard and a mouse, not a list */
+.start-gfx { text-align: left; }
+
+/* --- the strip along the bottom: the coin's address, the game on X and the asking, and at the right what is being shown behind */
+.sm-foot { display: flex; align-items: center; gap: 24px; min-width: 0; padding: 0 40px 15px; }
+.sl-ca { display: inline-flex; align-items: center; padding: 0; background: none; border: 0; cursor: pointer; }
+.sl-ca:hover code { color: var(--ink); }
+.sl-ca.done code { color: var(--ok); }
+.sl-ca code { font-family: var(--font); font-size: var(--t3); letter-spacing: var(--ls1); white-space: nowrap; color: rgba(var(--ink-rgb), 0.7); }
+.sl-x { font-family: var(--font); font-size: var(--t3); letter-spacing: var(--ls1); white-space: nowrap; color: rgba(var(--ink-rgb), 0.82); text-decoration: none; font-weight: 500; }
+.sl-x:hover { color: var(--brand); }
+.sm-live { display: flex; align-items: center; gap: 9px; min-width: 0; margin-left: auto; font-family: var(--font); font-size: var(--t3); letter-spacing: var(--ls1); text-transform: none; color: var(--ink); opacity: 0; transition: opacity 0.5s; font-weight: 500; text-shadow: var(--shade); }
+.sm-live.on { opacity: 1; }
+.sm-live i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #ff5a44; animation: live-dot 2.4s ease-in-out infinite; }
+.sm-live span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* (a scene that is new to whoever is looking, which its caption begins by saying: the line is lit, and its dot is the menu's own yellow) */
+.sm-live.new { color: var(--ink); }
+.sm-live.new i { background: var(--brand); }
+
+/* --- paused: the game is what is behind it, dimmed */
+.hud-start.paused { cursor: pointer; background: linear-gradient(90deg, rgba(var(--dark-rgb), 0.94) 0, rgba(var(--dark-rgb), 0.82) min(40%, 610px), rgba(var(--dark-rgb), 0.62) min(74%, 1130px)); }
+.hud-start.paused .sm-top, .hud-start.paused .sm-hero > *, .hud-start.paused .sm-sheet, .hud-start.paused .sm-foot > * { cursor: default; }
+.hud-start.paused .start-btn, .hud-start.paused button, .hud-start.paused a { cursor: pointer; }
+/* (what can be pressed in the strip along the bottom and under the way in says so in the pause as well: each is named, or the line above wins) */
+.hud-start.paused .sm-foot a, .hud-start.paused .sm-foot button, .hud-start.paused .sm-hero > button { cursor: pointer; }
+.hud-start.paused .sm-cut, .hud-start.paused .sm-live, .hud-start.paused .start-kicker em, .hud-start.paused .start-sub2, .hud-start.paused .sm-loop, .hud-start.paused .sm-name, .hud-start.paused .sm-tag { display: none; }
+.hud-start.paused .sm-main { align-items: center; }
+.hud-start.paused .sm-hero { align-self: center; padding-bottom: 60px; --tfs: 92px; display: grid; grid-template-columns: max-content 1fr; column-gap: 28px; align-items: center; }
+/* the number online beside the name, on its middle; everything else across the whole width as before */
+.hud-start.paused .sm-hero > * { grid-column: 1 / -1; }
+.hud-start.paused .start-title { grid-column: 1; grid-row: 2; font-size: var(--tfs); }
+/* (the letters sit low in their line, 0.115 of their size below its middle: the number is moved down as far, by twice that in margin) */
+.hud-start.paused .start-online { grid-column: 2; grid-row: 2; margin: calc(var(--tfs, 92px) * 0.23) 0 0; }
+/* (the room the number used to take under Resume, kept above the wallet line) */
+.hud-start.paused .start-sub { font-size: var(--t4); color: rgba(var(--ink-rgb), 0.86); }
+.hud-start.paused.live .start-sub { max-width: 620px; font-size: var(--t4); line-height: 1.35; }
+/* leaving the proper way: a square beside Resume, as tall as it, on the pause screen when playing on a server */
+.start-out { display: none; flex: none; width: 58px; height: 58px; padding: 0; place-items: center; font-family: var(--font); font-size: var(--t5); font-weight: 600; color: var(--ink-dim); background: var(--panel); border: 1px solid var(--line-2); cursor: pointer; border-radius: var(--radius); }
+.start-out svg { width: 24px; height: 24px; }
+/* (the drawing and the seconds share the one middle) */
+.start-out > * { grid-area: 1 / 1; }
+.start-out b { font-weight: inherit; }
+.start-out:hover { color: var(--ink); border-color: rgba(var(--ink-rgb), 0.6); }
+.start-out.counting { color: var(--brand); border-color: var(--brand); }
+.start-out.counting svg { display: none; }
+.hud-start.paused.live .start-out { display: grid; }
+
+.hud-start.paused .start-btn { min-height: 58px; }
+
+/* --- the entrance: once, as the loading screen lifts */
+.hud-start.enter:not(.paused) .sm-top { animation: enter-down 0.7s ease both 0.1s; }
+.hud-start.enter:not(.paused) .start-kicker { animation: enter-up 0.7s ease both 0.25s; }
+.hud-start.enter:not(.paused) .start-title span { animation: enter-letter 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(0.3s + var(--i) * 0.09s); }
+.hud-start.enter:not(.paused) .start-sub { animation: enter-up 0.7s ease both 0.75s; }
+.hud-start.enter:not(.paused) .start-sub2 { animation: enter-up 0.7s ease both 0.85s; }
+.hud-start.enter:not(.paused) .sm-enter { animation: enter-up 0.7s ease both 1s; }
+/* (the tag drops in on its chain) */
+.hud-start.enter:not(.paused) .sm-tag { animation: enter-tag 0.9s cubic-bezier(0.2, 0.8, 0.3, 1.25) both 1.15s; }
+@keyframes enter-tag { from { opacity: 0; transform: translateY(-40px) rotate(-7deg); } to { opacity: 1; transform: none; } }
+.hud-start.enter:not(.paused) .sm-loop { animation: enter-fade 0.8s ease both 1.25s; }
+.hud-start.enter:not(.paused) .sm-foot { animation: enter-fade 0.8s ease both 1.4s; }
+@keyframes enter-letter { from { opacity: 0; transform: translateY(26px); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes enter-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes enter-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes enter-down { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+
+/* --- a window too narrow for the way in and a sheet side by side: the sheet lies over the way in */
+@media (max-width: 900px) {
+  .hud-start.sheet .sm-main { grid-template-columns: minmax(0, 1fr); }
+  .hud-start.sheet .sm-hero { display: none; }
+  .sm-sheet { width: 100%; max-width: 720px; justify-self: center; }
+.sm-nav button { padding: 10px 12px 9px; }
+}
+/* --- a phone on its side (the whole HUD is drawn smaller there: these are the sizes before that) */
+@media (max-height: 520px) {
+  .sm-top { gap: 14px; padding: 10px calc(22px + env(safe-area-inset-right)) 0 calc(22px + env(safe-area-inset-left)); }
+  .sm-brand b { display: none; }
+  .sm-nav { overflow-x: auto; scrollbar-width: none; }
+  .sm-nav::-webkit-scrollbar { display: none; }
+  .sm-nav button { padding: 12px 14px 10px; }
+  .sm-main { padding: 0 calc(22px + env(safe-area-inset-right)) 0 calc(22px + env(safe-area-inset-left)); }
+  .hud-start.sheet .sm-main { grid-template-columns: minmax(0, 1fr); }
+  .hud-start.sheet .sm-hero { display: none; }
+  .sm-hero { padding-bottom: 12px; }
+  .start-title { margin-top: 6px; font-size: 96px; }
+  .start-sub { font-size: var(--t6); }
+  .start-sub2 { display: none; }
+  .sm-enter { margin-top: 28px; }
+  .sm-enter .start-btn { min-height: 62px; }
+  .sm-loop { margin-top: 14px; }
+  .sm-sheet { position: relative; width: 100%; max-width: none; margin: 10px 0 8px; padding: 14px 66px 14px 18px; }
+  .sm-sheet-head { position: absolute; right: 12px; top: 12px; margin: 0; }
+  .sm-sheet-head h2 { display: none; }
+  .sm-close { width: 40px; height: 40px; }
+  /* the map beside what is said of it, not over it: there is width and no height */
+  .start-brief[data-tab='map'] .pane-map { display: grid; grid-template-columns: calc(100vh / var(--ui-zoom, 1) - 150px) minmax(0, 1fr); gap: 26px; align-items: center; }
+  .mm { width: 100%; margin: 0; }
+  .mm-tip { display: none; }
+  .mm-side { margin-top: 0; text-align: left; }
+  .mm-said { min-height: 96px; margin-bottom: 18px; padding: 10px 14px 12px; border-left: 2px solid var(--brand); background: rgba(var(--ink-rgb), 0.04); }
+  .mm-said.on { display: block; }
+  .mm-said.on + .mm-legend { opacity: 0.75; }
+  .mm-said b { display: block; font-size: var(--t5); font-weight: 600; letter-spacing: var(--ls3); text-transform: uppercase; color: var(--ink); }
+  .mm-said span { display: block; margin-top: 4px; font-size: var(--t4); line-height: 1.32; color: var(--ink-dim); }
+  .mm-legend { flex-direction: column; align-items: flex-start; gap: 9px; font-size: var(--t1); }
+  .mm-hint { margin-bottom: 14px; font-size: var(--t4); }
+  .mm-side:has(.mm-said.on) .mm-hint { display: none; }
+  .mm-spot { width: 34px; height: 34px; margin: -17px 0 0 -17px; }
+  .mm-spot.k-spawn { width: 22px; height: 22px; margin: -11px 0 0 -11px; }
+  .start-brief[data-tab='brief'] .pane-brief { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+  .sm-foot { gap: 16px; padding: 0 calc(22px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(22px + env(safe-area-inset-left)); }
+  .hud-start.paused .sm-hero { padding-bottom: 20px; }
+  .hud-start.paused .sm-hero { --tfs: 76px; }
+}
+/* --- and one stood up, or a very narrow window */
+@media (max-width: 640px) {
+  .sm-top { flex-wrap: wrap; gap: 6px 14px; padding: 10px 18px 0; }
+  .sm-nav { order: 3; width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .sm-main, .sm-foot { padding-left: 18px; padding-right: 18px; }
+  .start-title { font-size: 92px; }
+  .sm-enter { flex-direction: column; align-items: flex-start; gap: 18px; }
+  .sm-name { width: min(100%, 330px); }
+  .sm-tag { display: none; }
+  .sm-enter .start-btn { width: 100%; }
+  .sm-enter .start-btn { min-height: 58px; }
+  .sm-foot { flex-wrap: wrap; gap: 8px 16px; }
+  .sm-live { display: none; }
+}

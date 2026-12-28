@@ -7,6 +7,7 @@ float bodySkin = 0.0;
 float bodyHair = 0.0;
 float bodyShell = 0.0;
 float bodyCloth = 0.0;
+float bodyFold = 0.0;
 vec3 bodyStrand = vec3(0.0);
 vec2 bodySlope = vec2(0.0);`;
 
@@ -33,7 +34,7 @@ export const BODY_GRAIN = `
 
     vec3 dx = dFdx(vRest), dy = dFdy(vRest);
     // A line of constant phase follows the hair through a turn of the head.
-    vec3 comb = vec3(2290.0, 255.0, 1650.0);
+    vec3 comb = vec3(1660.0, 218.0, 1090.0);
     bodyStrand.xy = vec2(-dot(dy, comb), dot(dx, comb));
     float pixel = max(length(dx), length(dy));
     float see = 1.0 - smoothstep(0.00085, 0.0032, pixel);
@@ -41,12 +42,15 @@ export const BODY_GRAIN = `
     float grain = 0.0, rib = 0.0;
     if (see > 0.0) {
       // The derivative of the continuous phase retires each thread before it aliases.
-      vec3 thread = mix(vec3(1410.0, 1870.0, -1030.0), comb, bodyHair);
+      // Dye can change across a texel. Keep it out of the strand frequency.
+      vec3 thread = bodyHair > 0.18 ? comb : vec3(1410.0, 1870.0, -1030.0);
       float phase = dot(vRest, thread) + fleck * 1.6;
       vec2 stepUV = vec2(dot(dx, thread), dot(dy, thread));
       float contrast = 1.0 - smoothstep(0.94, 3.04, abs(stepUV.x) + abs(stepUV.y));
-      rib = sin(phase) * contrast * (bodyCloth + bodyHair);
-      vec3 scale = mix(vec3(405.0), vec3(510.0, 83.0, 465.0), bodyHair);
+      float bundle = sin(phase * 0.47 + fleck * 2.7);
+      float coarse = 1.0 - smoothstep(1.6, 5.8, abs(stepUV.x) + abs(stepUV.y));
+      rib = sin(phase) * contrast * (bodyCloth + bodyHair) + 0.65 * bundle * coarse * bodyHair;
+      vec3 scale = bodyHair > 0.18 ? vec3(387.0, 47.0, 351.0) : vec3(405.0);
       grain = woundNoise(vRest * scale) - 0.5;
       // Use the fibre slope directly. Differentiating the faded pattern would crease silhouettes.
       vec2 weave = stepUV * (cos(phase) * contrast * (0.031 * bodyCloth + 0.064 * bodyHair));
@@ -54,7 +58,7 @@ export const BODY_GRAIN = `
       bodySlope = (weave + pores) * see;
     }
     grainK += bodyNear * (grain * 0.65 * see + rib * 0.17 * see + fleck * 0.18);
-    float yarn = rib * (0.07 + 0.095 * bodyHair) + grain * (0.16 + 0.25 * bodyHair);
+    float yarn = rib * (0.07 + 0.22 * bodyHair) + grain * (0.16 + 0.43 * bodyHair);
     float shade = 1.0 + fleck * (0.054 + 0.14 * bodyShell + 0.18 * bodyHair) + yarn * see;
     vec3 skinTone = mix(vec3(1.02, 0.923, 0.866), vec3(0.988, 0.97, 0.964), deadK);
     skinTone += vec3(0.036, 0.055, 0.067) * fleck + grain * see * (0.074 + deadK * 0.083);
@@ -67,6 +71,9 @@ export const BODY_GRAIN = `
 export const BODY_BUMP = `
   if (bodyNear > 0.0) {
     float dry = bodyNear * (1.0 - woundK);
+    // Steep normals in a pale fold see less of the sky than the raised yarn.
+    float pale = smoothstep(0.068, 0.38, dot(diffuseColor.rgb, vec3(0.213, 0.715, 0.072)));
+    bodyFold = dry * bodyCloth * smoothstep(0.006, 0.115, 1.0 - dot(normal, nonPerturbedNormal)) * (0.14 + 0.28 * pale);
     float surfaceRough = 0.83 * bodyCloth + 0.51 * bodyShell + 0.59 * bodyHair
                        + (0.54 + 0.12 * deadK) * bodySkin;
     roughnessFactor = mix(roughnessFactor, surfaceRough + 0.12 * (grainK - 0.5), dry * 0.81);
@@ -97,11 +104,13 @@ export const BODY_LIGHT = `
       if (bodyHair > 0.01) {
         vec3 h = geometryViewDir + directionalLights[0].direction;
         float alignment = dot(h, bodyStrand) * inversesqrt(max(1.0e-12, dot(h,h) * dot(bodyStrand,bodyStrand)));
-        float silk = 1.0 - smoothstep(0.04, 0.31, abs(alignment));
-        reflectedLight.directDiffuse *= 1.0 + silk * bodyHair * dry * fibre * 0.33;
+        float silk = 1.0 - smoothstep(0.035, 0.25, abs(alignment - 0.095));
+        float band = silk * bodyHair * dry * fibre;
+        reflectedLight.directSpecular += reflectedLight.directDiffuse * band * vec3(0.69, 0.65, 0.59);
+        reflectedLight.indirectSpecular += reflectedLight.indirectDiffuse * band * 0.14;
       }
     #endif
-    reflectedLight.directDiffuse *= 1.0 + nap;
-    reflectedLight.indirectDiffuse *= 1.0 + nap * 1.18;
+    reflectedLight.directDiffuse *= (1.0 + nap) * (1.0 - 0.46 * bodyFold);
+    reflectedLight.indirectDiffuse *= (1.0 + nap * 1.18) * (1.0 - bodyFold);
     reflectedLight.indirectDiffuse *= 1.0 - bodyNear * 0.49 * (1.0 - smoothstep(-0.02, 0.55, vRest.y));
   }`;

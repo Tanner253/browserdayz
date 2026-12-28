@@ -42,7 +42,7 @@ export interface Shape { drawn: Drawn[]; solids: Solid[] }
  * `rocks_ground_02` for all the earth, which read as brown dirt and not as desert.)
  */
 export const PAINTS: Record<Paint, { tex: string; tint: V3; tile: number; mean: V3 }> = {
-  stone: { tex: 'castle_wall_slates', tint: [1.4, 1.36, 1.38], tile: 2.1, mean: [0.255, 0.209, 0.132] },
+  stone: { tex: 'castle_wall_slates', tint: [1.54, 1.34, 1.18], tile: 2.1, mean: [0.255, 0.209, 0.132] },
   core: { tex: 'sandy_gravel_02', tint: [1.02, 1.42, 1.8], tile: 2.2, mean: [0.329, 0.174, 0.082] },
   earth: { tex: 'sandy_gravel_02', tint: [0.86, 1.14, 1.4], tile: 2.2, mean: [0.329, 0.174, 0.082] },
   sand: { tex: 'sand_01', tint: [1.04, 1.04, 1.04], tile: 2.6, mean: [0.384, 0.309, 0.16] },

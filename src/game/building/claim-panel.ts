@@ -22,15 +22,15 @@ const CSS = `
 .inv-wrap.cl-on .inv-gear{display:none}
 .inv-col.cl-panel{display:flex;flex-direction:column;gap:12px}
 .cl-panel h3{margin:0}
-.cl-left{font-size:30px;font-weight:700;line-height:1.1}
-.cl-left.dry{color:#ff5a4a}.cl-left.low{color:#f0b44a}
-.cl-panel p{margin:0;color:#bfc4c0;font-size:14px;line-height:1.45}
+.cl-left{font-size:var(--t7);font-weight:700;line-height:1.1}
+.cl-left.dry{color:var(--danger)}.cl-left.low{color:var(--accent)}
+.cl-panel p{margin:0;color:var(--ink-dim);font-size:var(--t3);line-height:1.45}
 .cl-rows{display:flex;flex-direction:column}
-.cl-row{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid rgba(255,255,255,.08)}
-.cl-row i{width:44px;height:44px;background:rgba(0,0,0,.35) center/contain no-repeat;border-radius:3px}
-.cl-row b{font-size:16px}.cl-row span{font-size:14px;color:#bfc4c0;text-align:right;white-space:nowrap}
-.cl-row span.short{color:#ff7a6a}
-.cl-who{margin-top:auto;font-size:14px;color:#bfc4c0;line-height:1.5}
+.cl-row{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.cl-row i{width:44px;height:44px;background:rgba(0,0,0,.24) center/contain no-repeat;border-radius:var(--radius)}
+.cl-row b{font-size:var(--t4)}.cl-row span{font-size:var(--t3);color:var(--ink-dim);text-align:right;white-space:nowrap}
+.cl-row span.short{color:var(--danger)}
+.cl-who{margin-top:auto;font-size:var(--t3);color:var(--ink-dim);line-height:1.5}
 `;
 
 /** the screen's words, as they are now */

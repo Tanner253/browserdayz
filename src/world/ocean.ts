@@ -270,7 +270,7 @@ export class Ocean {
     // (kept small: the waves' layers are scrolled by it, and a float of many thousands of seconds loses the step)
     u.uTime.value = this.time % 3600;
     u.uSun.value.copy(this.atmo.sunTint).multiplyScalar(this.atmo.sunNow);
-    u.uSky.value = this.atmo.skyNow;
+    u.uSky.value = this.atmo.skySeen;
     if (!u.envMap.value) this.useSky();
     if (camera) this.frustum.setFromProjectionMatrix(this.seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     for (const t of this.tiles) {

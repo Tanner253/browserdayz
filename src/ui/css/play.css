@@ -1,0 +1,548 @@
+/* The HUD in play: the crosshair, the prompt, the keys, the compass, the corner map, the gun, the hot bar, the feed. (Part of ../hud.css, which says their order.) */
+
+/* ------------------------------------------------------------ HUD */
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  zoom: var(--ui-zoom, 1);
+}
+#hud.hidden > *:not(.hud-start):not(.hud-dead):not(.hud-esp):not(.hud-powers):not(#arena-menu):not(#br-menu):not(.hud-howto):not(.em-over) {
+  opacity: 0 !important;
+}
+.hud-cross {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: rgba(var(--ink-rgb), 0.92);
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.9);
+  transition: opacity 0.15s;
+  /* (moved with the gun's lag every frame it lags: a layer of its own, so the move is the card's alone) */
+  will-change: translate;
+}
+.hud-cross.off {
+  opacity: 0;
+}
+/* with a gun in the hands: four ticks, as far apart as the shot can go */
+.hud-cross i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: none;
+  width: 7px;
+  height: 2px;
+  margin: -1px 0 0 -3.5px;
+  background: rgba(var(--ink-rgb), 0.88);
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.9);
+  transition: transform 0.08s linear;
+}
+.hud-cross.gun i { display: block; }
+.hud-cross i:nth-child(1) { transform: translateX(calc(-1 * var(--gap, 10px) - 3.5px)); }
+.hud-cross i:nth-child(2) { transform: translateX(calc(var(--gap, 10px) + 3.5px)); }
+.hud-cross i:nth-child(3) { transform: translateY(calc(-1 * var(--gap, 10px) - 3.5px)) rotate(90deg); }
+.hud-cross i:nth-child(4) { transform: translateY(calc(var(--gap, 10px) + 3.5px)) rotate(90deg); }
+.hud-hit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  opacity: 0;
+}
+.hud-hit.show {
+  opacity: 1;
+}
+.hud-hit i {
+  position: absolute;
+  width: 8px;
+  height: 2px;
+  background: #f2e9d8;
+  box-shadow: 0 0 2px #000;
+}
+.hud-hit i:nth-child(1) { left: 0; top: 4px; transform: rotate(45deg); }
+.hud-hit i:nth-child(2) { right: 0; top: 4px; transform: rotate(-45deg); }
+.hud-hit i:nth-child(3) { left: 0; bottom: 4px; transform: rotate(-45deg); }
+.hud-hit i:nth-child(4) { right: 0; bottom: 4px; transform: rotate(45deg); }
+
+/* (beside the crosshair, small, out of the middle of the picture, as DayZ's: the owner, 2026-10-25, "im not a big fan of
+   the text showing in the middle of screen for interactions". It sat centred under it, at 16px) */
+.hud-prompt {
+  position: absolute;
+  left: calc(50% + 40px);
+  top: calc(50% + 14px);
+  font-size: var(--t3);
+  letter-spacing: var(--ls1);
+  color: var(--ink);
+  /* (as the chat's lines are: with the one soft shadow, a prompt that is only its small print, a locked reader's, could
+     not be read over sand or snow in daylight, 2026-11-14) */
+  text-shadow: var(--shade);
+  opacity: 0;
+  transition: opacity 0.12s;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.hud-prompt.show { opacity: 1; }
+/* what the hands can do with what is in them: in the corner, a small mouse with the button lit and the word for it */
+/* (bottom left, over the chat: "would look better in the bottom left corner than the right corner above the
+   player status bars", 2026-10-12. Each is the mouse, then what it does.) */
+/* (in a column with the keys under them, src/ui/keys-view.ts: the column stands on the chat and grows up from it) */
+.hud-side { position: absolute; left: 22px; bottom: 272px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; pointer-events: none; }
+.hud-acts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  opacity: 0;
+  transition: opacity 0.12s;
+  pointer-events: none;
+}
+.hud-acts.show { opacity: 1; }
+/* the keys that do something now: two columns of a key and its word, small, over a faint shade that fades out to the
+   right (bare words were lost on snow and sand; a grey box was too much, the owner, 2026-10-20: "i dont like the grey
+   background to it, should be subtle"); quieter after a while, when only the moment's own are left */
+.hud-keys { display: grid; grid-template-columns: auto auto; padding: 26px 44px 26px 30px; background: radial-gradient(ellipse closest-side, rgba(var(--dark-rgb), 0.36), rgba(var(--dark-rgb), 0.3) 50%, rgba(var(--dark-rgb), 0)); opacity: 0; transition: opacity 0.6s; gap: 5px 18px; margin: -18px 0 -18px -30px; }
+.hud-keys:not(.show) { display: none; }
+.hud-keys.show { opacity: 0.95; animation: hk-in 0.3s ease-out; }
+@keyframes hk-in { from { opacity: 0; } }
+.hud-keys.show.quiet { opacity: 0.92; }
+.hud-keys.quiet .hk.gen { display: none; }
+/* how the player stands, under the keys: the one figure, bare as the mouse's helpers are (the owner: "currently
+   sometimes players dont know theyre crouched", "can be a bit larger so its visable") */
+.hud-stance:not(.show) { display: none; }
+.hud-stance svg { display: block; width: 34px; height: 34px; fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.9)); }
+.hud-stance svg circle { fill: var(--ink); stroke: none; }
+.hk { display: flex; align-items: center; gap: 7px; font-size: var(--t2); letter-spacing: var(--ls1); color: var(--ink); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 5px rgba(0, 0, 0, 0.7); white-space: nowrap; font-weight: 500; }
+.hk.gen1 { grid-column: 1; }
+.hk-keys { display: flex; gap: 3px; }
+.hk kbd { min-width: 20px; padding: 0 5px; font-size: 12px; line-height: 16px; background: rgba(var(--dark-rgb), 0.55); }
+.hk svg { flex: none; width: 11px; height: 17px; overflow: visible; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7)); }
+.hk svg .m-body { fill: rgba(var(--dark-rgb), 0.5); stroke: rgba(var(--ink-rgb), 0.82); stroke-width: 6; }
+.hk svg .m-line { fill: none; stroke: rgba(var(--ink-rgb), 0.6); stroke-width: 5; }
+.hk svg .m-part { fill: transparent; }
+.hk svg .m-wheel { fill: rgba(var(--dark-rgb), 0.85); stroke: rgba(var(--ink-rgb), 0.6); stroke-width: 5; }
+.hk svg .on { fill: var(--accent); }
+.hk svg .m-wheel.on { stroke: var(--accent); }
+.hud-act { display: flex; flex-direction: row-reverse; align-items: center; gap: 11px; text-shadow: var(--shade); }
+.hud-act-text { text-align: left; line-height: 1.2; }
+.hud-act-text b { display: block; font-size: var(--t3); font-weight: 600; letter-spacing: var(--ls2); text-transform: uppercase; color: var(--ink); }
+.hud-act-text small { display: block; font-family: var(--font); font-size: var(--t2); letter-spacing: var(--ls1); color: var(--ink-dim); }
+.hud-act svg { flex: none; width: 21px; height: 33px; overflow: visible; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7)); }
+.hud-act svg .m-body { fill: rgba(var(--dark-rgb), 0.5); stroke: rgba(var(--ink-rgb), 0.82); stroke-width: 5; }
+.hud-act svg .m-line { fill: none; stroke: rgba(var(--ink-rgb), 0.6); stroke-width: 4; }
+.hud-act svg .m-part { fill: transparent; }
+.hud-act svg .m-wheel { fill: rgba(var(--dark-rgb), 0.85); stroke: rgba(var(--ink-rgb), 0.6); stroke-width: 4; }
+/* (lit brighter than the accent is anywhere else: it is a few pixels, and has to be found at a glance) */
+.hud-act svg .on { fill: var(--accent); }
+.hud-act svg .m-wheel.on { stroke: var(--accent); }
+/* (the first of them is the one the button does: the others are smaller under it) */
+.hud-act + .hud-act { opacity: 0.78; }
+.hud-act + .hud-act .hud-act-text b { font-size: var(--t1); font-weight: 500; }
+.hud-act + .hud-act svg { width: 16px; height: 25px; margin-right: 2.5px; }
+.hud-act.hold svg .on { animation: act-held 1.2s ease-in-out infinite; }
+@keyframes act-held { 50% { fill-opacity: 0.45; } }
+.hud-act .act-key { flex: none; min-width: 34px; padding: 3px 6px; border: 1px solid rgba(var(--ink-rgb), 0.5); background: var(--panel); font-family: var(--font); font-size: var(--t1); letter-spacing: var(--ls2); text-transform: uppercase; text-align: center; color: var(--accent); border-radius: var(--radius); }
+/* (a phone: the hands' words over its buttons, and no keys; the column let go so they stand where they did) */
+body.touch .hud-side { display: contents; }
+body.touch .hud-keys { display: none; }
+body.touch .hud-stance { display: none; }
+body.touch .hud-acts { position: absolute; right: auto; left: 46%; bottom: 196px; transform: translateX(-50%); align-items: center; }
+/* four corners round the thing F would take: it need not be dead under the cross-hair */
+.hud-mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  opacity: 0;
+  transition: opacity 0.1s;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--accent), var(--accent)) left top / 8px 2px, linear-gradient(var(--accent), var(--accent)) left top / 2px 8px,
+    linear-gradient(var(--accent), var(--accent)) right top / 8px 2px, linear-gradient(var(--accent), var(--accent)) right top / 2px 8px,
+    linear-gradient(var(--accent), var(--accent)) left bottom / 8px 2px, linear-gradient(var(--accent), var(--accent)) left bottom / 2px 8px,
+    linear-gradient(var(--accent), var(--accent)) right bottom / 8px 2px, linear-gradient(var(--accent), var(--accent)) right bottom / 2px 8px;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.9));
+}
+.hud-mark.show { opacity: 0.95; }
+.hud-prompt kbd {
+  margin-right: 7px;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.hud-prompt small { color: rgba(var(--ink-rgb), 0.86); margin-left: 6px; font-size: var(--t2); }
+/* (small print that is the whole prompt, a locked reader's: said in the prompt's own ink, not as an aside to nothing) */
+.hud-prompt small.lone { color: var(--ink); margin-left: 0; font-size: var(--t2); }
+/* base building's card (src/game/building): the piece, what it takes against what is carried, the keys under */
+.hud-prompt .bc { display: inline-block; max-width: min(460px, calc(50vw - 60px)); white-space: normal; text-align: left; padding: 6px 10px; background: var(--panel); border: 0; border-radius: var(--radius); font-size: var(--t2); line-height: 1.35; }
+.hud-prompt .bc b { color: var(--accent); letter-spacing: var(--ls2); margin-right: 4px; }
+.hud-prompt .bc .ok { color: var(--ok); }
+.hud-prompt .bc .no { color: var(--danger); }
+.hud-prompt .bc small { margin-left: 2px; }
+/* a piece's health, a moment after a blow lands on it (src/game/building/raid.ts) */
+.hud-prompt .bc .bhp { display: inline-block; width: 92px; height: 6px; margin: 0 6px 2px; vertical-align: middle; background: rgba(var(--ink-rgb), 0.14); border-radius: 3px; overflow: hidden; }
+.hud-prompt .bc .bhp span { display: block; height: 100%; background: var(--accent); transition: width 0.15s ease-out; }
+/* inside a claim's reach (src/game/building/claims.ts): whose, and how long it is kept */
+.hud-claim { position: absolute; left: 50%; top: 58px; transform: translate(-50%, -6px); padding: 4px 12px; border-radius: var(--radius); font-size: var(--t2); letter-spacing: var(--ls2); background: var(--panel); border: 1px solid var(--line); color: var(--ink); opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none; white-space: nowrap; }
+.hud-claim.show { opacity: 1; transform: translate(-50%, 0); }
+.hud-claim.ok { border-color: rgba(var(--ok-rgb), 0.7); color: var(--ok); }
+.hud-claim.low, .hud-claim.theirs { border-color: rgba(var(--accent-rgb), 0.6); color: var(--accent); }
+.hud-claim.dry { border-color: rgba(var(--danger-rgb), 0.8); color: var(--danger); }
+.hud-prompt .bc i { display: block; font-style: normal; font-size: var(--t1); letter-spacing: var(--ls2); color: var(--ink-dim); margin-top: 2px; }
+
+/* Every timed thing (eating, a dressing, a throw winding up, a fuse running down, digging, drinking): one thin ring
+   round the crosshair, filling clockwise from the top on a faint dark track, its name under it on a dark pill (the
+   owner, 2026-10-24: "a circular progress bar rather than a flat horizontal bar, like dayz"). Gone at once when it is
+   put off: there is no easing on it. */
+.hud-progress { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: 0; pointer-events: none; }
+.hud-progress.show { opacity: 1; }
+.hud-ring { position: absolute; left: -23px; top: -23px; width: 46px; height: 46px; overflow: visible; transform: rotate(-90deg); }
+.hud-ring circle { fill: none; stroke-width: 2.6; }
+.hud-ring .ring-track { stroke: rgba(var(--dark-rgb), 0.5); }
+.hud-ring .ring-fill { stroke: var(--accent); stroke-dasharray: 100 100; stroke-dashoffset: 100; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.6)); }
+.hud-progress.idle .hud-ring { display: none; }
+/* (words with no ring, what a thing in the hands is used with: where they always were, lower, clear of the aim) */
+.hud-progress.idle .hud-progress-label { top: 70px; }
+.hud-progress-label {
+  position: absolute;
+  left: 0;
+  top: 32px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 11px 3px;
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: var(--t2);
+  font-weight: 600;
+  letter-spacing: var(--ls2);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+/* (a fuse running down, a grenade with its pin out in the hand: the ring red, the seconds left the biggest thing in its
+   line, to be read at a glance over grass, snow or a dark wall) */
+.hud-progress.hot .hud-ring .ring-fill { stroke: #ff6a4d; }
+.hud-progress.hot .hud-progress-label b { font-family: var(--font); font-size: var(--t7); font-weight: 600; line-height: 1; letter-spacing: 0; color: #ff6a4d; }
+.hud-progress.hot .hud-progress-label b i { margin-left: 3px; font-size: var(--t1); font-style: normal; text-transform: none; color: var(--ink); }
+/* (on a phone, bigger, for the view between the thumbs) */
+body.touch .hud-ring { left: -32px; top: -32px; width: 64px; height: 64px; }
+body.touch .hud-ring circle { stroke-width: 3.5; }
+body.touch .hud-progress-label { top: 42px; font-size: var(--t1); }
+body.touch .hud-progress.idle .hud-progress-label { top: 70px; }
+
+.hud-compass {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  width: 420px;
+  height: 30px;
+  margin-left: -210px;
+  overflow: hidden;
+  opacity: 0;
+}
+.hud-compass.show { opacity: 1; }
+/* (its marks, and the fade at its ends, are drawn into this: see HUD.drawCompass) */
+.hud-compass-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hud-bearing { position: absolute; top: 47px; left: 50%; transform: translateX(-50%); display: none; font-family: var(--font); font-size: var(--t2); letter-spacing: var(--ls2); color: var(--ink); text-shadow: var(--shade); font-weight: 500; }
+.hud-bearing.show { display: block; }
+
+/* the corner map: north up, you in the middle */
+.hud-minimap {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  width: 176px;
+  height: 176px;
+  border-radius: 50%;
+  /* (not hidden: the bookmark's arrow stands outside the ring; the canvas is rounded instead) */
+  overflow: visible;
+  border: 0;
+  box-shadow: 0 0 0 1px rgba(var(--ink-rgb), 0.42), 0 0 0 4px rgba(var(--dark-rgb), 0.72), 0 6px 18px rgba(0, 0, 0, 0.45);
+  background: #1b1f17;
+}
+.hud-minimap canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
+/* the bookmark out of view: the player's yellow arrow outside the ring, the distance inside it */
+.hud-mm-pin svg { position: absolute; width: 16px; height: 16px; overflow: visible; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8)); }
+.hud-mm-pin path { fill: var(--accent); stroke: rgba(0, 0, 0, 0.85); stroke-width: 1.6; stroke-linejoin: round; }
+.hud-mm-pin em { position: absolute; font: 700 var(--t2) 'Barlow Condensed', 'Bahnschrift', sans-serif; font-style: normal; white-space: nowrap; color: #fff8e0; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+/* this player has just been shown to everyone (they carry a tag they took) */
+.hud-minimap.marked { box-shadow: 0 0 0 2px rgba(255, 92, 60, 0.85), 0 0 18px rgba(255, 92, 60, 0.45); }
+.hud-minimap b { position: absolute; top: 3px; left: 50%; transform: translateX(-50%); font-size: var(--t2); font-weight: 700; color: #fff; text-shadow: var(--shade); }
+.hud-minimap span { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: var(--t2); color: var(--ink); text-shadow: var(--shade); font-weight: 500; }
+.hud-minimap kbd { font-size: 12px; padding: 0 5px; margin-right: 4px; line-height: 16px; min-width: 18px; }
+/* M: the whole map, in the middle of the screen */
+.hud-compass-needle { position: absolute; left: 50%; bottom: 0; width: 1px; height: 7px; background: var(--accent); }
+
+.hud-area { position: absolute; top: 22%; left: 0; right: 0; text-align: center; opacity: 0; }
+.hud-area:not(.show) { display: none; }
+.hud-area span {
+  font-size: var(--t8);
+  font-weight: 600;
+  letter-spacing: var(--ls3);
+  text-transform: uppercase;
+  color: var(--ink);
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.7), 0 0 22px rgba(0, 0, 0, 0.55);
+}
+.hud-area.show { animation: area 4.5s ease forwards; }
+@keyframes area { 0% { opacity: 0; transform: translateY(6px); } 14% { opacity: 1; transform: none; } 78% { opacity: 1; } 100% { opacity: 0; } }
+
+.hud-notes {
+  position: absolute;
+  top: 78px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  z-index: 1;
+}
+.note {
+  font-size: var(--t3);
+  padding: 3px 12px 4px;
+  color: var(--ink);
+  background: var(--panel);
+  border-left: 0;
+  transition: opacity 0.6s, transform 0.6s;
+  animation: notein 0.25s ease;
+  font-weight: 500;
+  border-radius: var(--radius);
+  box-shadow: inset 0 0 0 1px transparent;
+}
+.note-warn {
+  color: #ffd9d0;
+  box-shadow: inset 0 0 0 1px rgba(var(--danger-rgb), 0.75); }
+.note-good {
+  box-shadow: inset 0 0 0 1px rgba(var(--ok-rgb), 0.55); }
+.note.out { opacity: 0; transform: translateY(-6px); }
+@keyframes notein { from { opacity: 0; transform: translateY(6px); } }
+
+.hud-weapon {
+  position: absolute;
+  right: 26px;
+  bottom: 136px;
+  text-align: right;
+  opacity: 0;
+  text-shadow: var(--shade);
+}
+.hud-weapon.show { opacity: 1; }
+.hud-weapon-name { font-size: var(--t2); letter-spacing: var(--ls2); text-transform: uppercase; color: rgba(var(--ink-rgb), 0.86); font-weight: 500; }
+.hud-weapon-ammo { font-family: var(--font); font-size: var(--t4); color: rgba(var(--ink-rgb), 0.82); margin-top: -3px; font-weight: 500; }
+.hud-weapon-ammo b { font-size: var(--t8); font-weight: 600; color: var(--ink); line-height: 1; margin-right: 1px; }
+.hud-weapon-ammo em { font-style: normal; margin-left: 12px; color: rgba(var(--ink-rgb), 0.82); font-size: var(--t3); }
+.hud-weapon-ammo em::before { content: '+ '; }
+.hud-weapon-ammo i { font-style: normal; color: var(--accent); margin-left: 8px; }
+
+/* (health, blood, food and water are symbols in the corner now, with no bar and no number: at the end of this file) */
+@keyframes pulse { 50% { transform: scale(1.12); } }
+
+.hud-stamina {
+  position: absolute;
+  left: 50%;
+  bottom: 30px;
+  width: 180px;
+  height: 3px;
+  margin-left: -90px;
+  background: rgba(var(--dark-rgb), 0.5);
+  opacity: 0;
+  transition: opacity 0.6s;
+  box-shadow: 0 0 0 1px rgba(var(--dark-rgb), 0.35);
+}
+.hud-stamina.show { opacity: 1; }
+/* the arms, above it: runs down while a gun is held up to the eye */
+.hud-arms { position: absolute; left: 50%; bottom: 36px; width: 120px; height: 2px; margin-left: -60px; background: rgba(var(--dark-rgb), 0.5); opacity: 0; transition: opacity 0.6s; }
+.hud-arms.show { opacity: 1; }
+.hud-arms div { height: 100%; background: var(--accent); transform-origin: left center; will-change: transform; }
+.hud-arms.spent div { background: var(--danger); }
+.hud-stamina div { height: 100%; background: rgba(var(--ink-rgb), 0.9); transform-origin: left center; will-change: transform; }
+/* out of breath: the bar has to fill to the mark before the next sprint */
+.hud-stamina.spent div { background: var(--danger); }
+.hud-stamina.boost div { background: var(--accent); }
+.hud-stamina.spent::after { content: ''; position: absolute; left: 15%; top: -2px; width: 1px; height: 7px; background: rgba(var(--ink-rgb), 0.7); }
+
+.hud-hit.kill i { background: #ff5a44; }
+.hud-hit.head i { background: #ffc94a; width: 10px; }
+
+.hud-hotbar {
+  position: absolute;
+  left: 50%;
+  bottom: 46px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 5px;
+  align-items: flex-end;
+}
+.hb {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  /* (dark enough for a dark gun's picture to be read over lit ground: at 0.42 the three guns of a kit were three grey
+     smudges over grass or sand by day, 2026-11-14) */
+  background: linear-gradient(180deg, rgba(74, 79, 80, 0.62), rgba(24, 27, 28, 0.74));
+  border: 1px solid rgba(var(--dark-rgb), 0.5);
+  transition: border-color 0.15s, background 0.15s;
+  border-radius: var(--radius);
+  box-shadow: inset 0 0 0 1px rgba(var(--ink-rgb), 0.12);
+}
+.hb.on { background: linear-gradient(180deg, rgba(104, 106, 100, 0.7), rgba(44, 45, 42, 0.8)); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.9), inset 0 -3px 0 var(--accent); }
+.hb.empty { opacity: 1; background: rgba(var(--dark-rgb), 0.28); box-shadow: inset 0 0 0 1px rgba(var(--ink-rgb), 0.1); border-color: transparent; }
+.hb.dim i { opacity: 0.35; filter: grayscale(1); }
+/* (the key's number drawn as a key, so that it is not read as one more count: Fettah 2026-10-18, "a square around them so they look like buttons") */
+.hb b { position: absolute; left: 5px; top: 3px; font-family: var(--font); font-size: var(--t2); font-weight: 600; line-height: 14px; color: rgba(var(--ink-rgb), 0.82); z-index: 1; text-shadow: 0 1px 2px #000; }
+.hb.on b { color: var(--accent); }
+.hb i { position: absolute; inset: 13px 5px 12px; background-size: contain; background-repeat: no-repeat; background-position: center; filter: brightness(1.22) drop-shadow(0 0 0.7px rgba(var(--ink-rgb), 0.75)); }
+.hb em { position: absolute; right: 5px; bottom: 2px; font-family: var(--font); font-size: var(--t2); font-style: normal; color: var(--ink); text-shadow: 0 1px 2px #000; font-weight: 600; line-height: 14px; }
+.hb-gap { width: 10px; }
+.hud-fps, .hud-net { right: 16px; font-size: var(--t2); font-weight: 500; color: rgba(var(--ink-rgb), 0.78); text-shadow: var(--shade); }
+
+.hud-fps { position: absolute; top: 12px; font-family: var(--font); }
+/* playing with no server: the same place, and not to be missed */
+.hud-net { position: absolute; top: 28px; font-family: var(--font); }
+.hud-feed { position: absolute; top: 52px; right: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.feed {
+  font-size: var(--t3);
+  padding: 2px 10px 3px;
+  color: var(--ink);
+  background: var(--panel);
+  border-right: 0;
+  transition: opacity 0.7s;
+  animation: notein 0.25s ease;
+  font-weight: 500;
+  border-radius: var(--radius);
+}
+.feed.mine { color: var(--accent); }
+.feed.out { opacity: 0; }
+
+/* ------------------------------------------------------------ carried dog tags */
+/* under the map, one below the other: the leaderboard, then the tags being carried */
+.hud-under { position: absolute; top: 206px; left: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.hud-tags { display: flex; flex-direction: column; gap: 4px; }
+.hud-board { width: 184px; font-size: var(--t2); color: var(--ink-dim); background: var(--panel); border-top: 0; border-radius: var(--radius); }
+.hud-board:empty { display: none; }
+.lb-head, .lb-row { display: grid; grid-template-columns: 14px minmax(0, 1fr) 30px 30px; align-items: center; gap: 4px; padding: 2px 8px; }
+.lb-head { grid-template-columns: minmax(0, 1fr) 30px 30px; padding: 5px 9px 4px; font-family: var(--font); font-size: var(--t1); letter-spacing: var(--ls2); text-transform: uppercase; color: var(--ink-dim); border-bottom: 1px solid var(--line); }
+.lb-row { padding: 2px 9px; }
+.lb-head b { font-weight: 400; text-align: right; letter-spacing: var(--ls2); }
+.lb-row i { font-family: var(--font); font-size: var(--t1); font-style: normal; color: var(--ink-dim); }
+.lb-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.lb-row.me span { color: var(--accent); }
+.lb-row b { font-family: var(--font); font-size: var(--t3); font-weight: 600; text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
+.lb-row.me { color: var(--accent); background: rgba(var(--accent-rgb), 0.1); }
+.lb-row em.vip-tag { font-size: 11px; }
+.lb-row.me b, .lb-row.me i { color: var(--accent); }
+.lb-row:last-child { padding-bottom: 5px; }
+.lb-gap { height: 1px; margin: 2px 8px; background: var(--line); }
+.lb-none { padding: 5px 8px 6px; font-size: var(--t1); color: var(--ink-faint); }
+.tag-row { display: flex; align-items: center; gap: 8px; padding: 3px 10px; font-size: var(--t3); color: var(--ink); background: var(--panel); border-left: 0; border-radius: var(--radius); }
+.tag-row i { width: 13px; height: 8px; border: 1.5px solid var(--accent); border-radius: 3px; }
+.tag-row b { margin-left: 6px; font-family: var(--font); font-size: var(--t3); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.inv-item .tagclock { position: absolute; left: 2px; right: 2px; bottom: 1px; font-family: var(--font); font-size: var(--t1); font-weight: 600; text-align: center; color: var(--accent); text-shadow: 0 1px 2px #000; font-variant-numeric: tabular-nums; pointer-events: none; }
+
+.hud-logout { position: absolute; top: 96px; left: 50%; transform: translateX(-50%); display: none; padding: 6px 14px; font-family: var(--font); font-size: var(--t2); letter-spacing: var(--ls2); color: var(--accent); background: var(--panel-2); border: 1px solid rgba(var(--accent-rgb), 0.5); pointer-events: none; z-index: 40; white-space: nowrap; border-radius: var(--radius); }
+.hud-logout.show { display: block; }
+/* said to everybody by an admin: across the screen, for a while */
+.hud-announce { position: absolute; top: 18%; left: 50%; transform: translateX(-50%); display: none; max-width: min(820px, 86vw); padding: 12px 22px 14px; text-align: center; background: var(--panel-2); border: 1px solid rgba(var(--accent-rgb), 0.5); box-shadow: var(--lift); pointer-events: none; z-index: 45; border-radius: var(--radius); }
+.hud-announce.show { display: block; animation: announce 9s ease both; }
+.hud-announce small { display: block; margin-bottom: 4px; font-family: var(--font); font-size: var(--t1); letter-spacing: var(--ls3); text-transform: uppercase; color: var(--accent); }
+.hud-announce div { font-size: var(--t6); font-weight: 600; line-height: 1.2; color: var(--ink); overflow-wrap: anywhere; }
+@keyframes announce { 0% { opacity: 0; transform: translate(-50%, -8px); } 4%, 90% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 0); } }
+/* names over heads, as an admin's free camera shows them */
+/* An admin's far sight: a name where each player stands, through whatever is in the way. Not put out of sight with
+   the rest of the HUD (see #hud.hidden): it is for when the view has left the body, too. Each is moved, not laid out. */
+.hud-esp { position: absolute; inset: 0; pointer-events: none; overflow: hidden; contain: strict; }
+.hud-esp i { position: absolute; left: 0; top: 0; will-change: transform; display: flex; flex-direction: column; align-items: center; padding-bottom: 3px; font-style: normal; font-family: var(--mono); font-size: 12px; line-height: 1.15; white-space: nowrap; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
+.hud-esp b { font-weight: 700; letter-spacing: 0.03em; color: #fff; }
+.hud-esp small { font-size: 0.82em; color: #d9c2ff; }
+.hud-esp i[data-k='dead'] b { color: var(--ink-dim); }
+.hud-esp i[data-k='ghost'] b { color: #9fd0ff; }
+.hud-esp i[data-k='me'] { opacity: 0.6; }
+/* an admin's far sight of the things lying about, coloured by what sort of thing (src/game/game/hands.ts LOOT_KIND) */
+.hud-esp i[data-k='gun'] b { color: #ff7a66; }
+.hud-esp i[data-k='ammo'] b { color: #ffcf5c; }
+.hud-esp i[data-k='med'] b { color: #74e891; }
+.hud-esp i[data-k='gear'] b { color: #8ec2ff; }
+.hud-esp i[data-k='food'] b { color: #f0a868; }
+.hud-esp i[data-k='item'] b { color: #e6e0cf; font-weight: 600; }
+.hud-esp i[data-k='box'] b { color: #d2a8ff; }
+.hud-esp i[data-k='beast'] b { color: #4fe0c8; }
+.hud-esp i[data-k='zed'] b { color: #ff4d6d; }
+.hud-esp i:is([data-k='gun'], [data-k='ammo'], [data-k='med'], [data-k='gear'], [data-k='food'], [data-k='item'], [data-k='box']) small { color: #bdb6a6; }
+
+/* what somebody near called out, over their head */
+.hud-says { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.say {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -100%) scale(var(--k, 1));
+  transform-origin: 50% 100%;
+  padding: 2px 9px 3px;
+  font: 700 var(--t4) var(--font);
+  letter-spacing: var(--ls2);
+  white-space: nowrap;
+  color: var(--on-accent);
+  background: #f0ece2;
+  border-radius: var(--radius);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+.say::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: -5px; border: 5px solid transparent; border-top-color: #f0ece2; border-bottom: 0; }
+
+/* sat in a jeep: its speed, and under it what is in the tank and what the jeep itself has left */
+.hud-ride { position: absolute; right: 26px; bottom: 136px; text-align: right; opacity: 0; transition: opacity 0.3s; pointer-events: none; text-shadow: var(--shade); }
+.hud-ride.show { opacity: 1; }
+.hud-ride b { font-family: var(--font); font-size: 46px; font-weight: 600; color: var(--ink); line-height: 1; }
+.hud-ride small { margin-left: 6px; font-size: var(--t3); letter-spacing: var(--ls2); text-transform: uppercase; color: rgba(var(--ink-rgb), 0.86); }
+.ride-bars { margin-top: 6px; display: grid; gap: 4px; justify-items: end; }
+.ride-bars > div { width: 150px; height: 4px; background: rgba(var(--dark-rgb), 0.5); }
+.ride-bars i { display: block; height: 100%; margin-left: 0; background: var(--ink); width: 100%; transform-origin: right; }
+.ride-fuel i { background: var(--accent); }
+.ride-bars > div.low i { background: var(--danger); }
+.ride-seats { margin-top: 10px; display: grid; gap: 3px; justify-items: end; font-size: var(--t2); letter-spacing: var(--ls2); font-weight: 500; }
+.ride-seats > div { display: flex; gap: 8px; align-items: baseline; color: rgba(var(--ink-rgb), 0.82); }
+.ride-seats span { text-transform: uppercase; }
+.ride-seats em { font-style: normal; min-width: 64px; text-align: left; color: var(--ink); }
+.ride-seats .free em { color: rgba(var(--ink-rgb), 0.7); }
+.ride-seats .me span, .ride-seats .me em { color: var(--accent); }
+
+/* carrying tags out of the Zona: said in the middle of the screen, with the seconds left */
+.zone-warn {
+  position: absolute; left: 50%; top: 21%; transform: translateX(-50%);
+  display: none; flex-direction: column; align-items: center; gap: 4px;
+  padding: 14px 34px 16px; text-align: center; pointer-events: none;
+  background: rgba(38, 9, 6, 0.9); border: 1px solid var(--danger);
+  box-shadow: var(--lift);
+  text-transform: uppercase; color: #fff; border-radius: var(--radius);
+}
+/* (the beat is the light of a layer over it, never a shadow made again each frame) */
+.zone-warn::after { content: ''; position: absolute; inset: -1px; border: 2px solid #ff8a78; border-radius: var(--radius); opacity: 0; }
+.zone-warn.show { display: flex; }
+.zone-warn.show::after { animation: zone-pulse 1s ease-in-out infinite; }
+.zone-warn b { font-size: var(--t6); letter-spacing: var(--ls3); }
+.zone-warn span { font-size: var(--t3); letter-spacing: var(--ls3); opacity: 0.9; }
+.zone-warn i { font-style: normal; font-size: 64px; font-weight: 700; line-height: 1; color: var(--accent); min-height: 0; }
+.zone-warn i:empty { display: none; }
+.zone-warn em { font-style: normal; font-size: var(--t2); letter-spacing: var(--ls1); text-transform: none; opacity: 0.85; }
+@keyframes zone-pulse { 50% { opacity: 1; } }
+
+/* who is talking near (hold V): a name and a mark beside it, half way up the left edge (the chat is below it) */
+.hud-voice { position: absolute; left: 22px; top: 48%; display: flex; flex-direction: column; gap: 4px; pointer-events: none; font-size: var(--t2); letter-spacing: var(--ls2); text-transform: uppercase; color: var(--ink); }
+.hud-voice div { display: flex; align-items: center; gap: 8px; padding: 3px 10px 3px 8px; background: var(--panel); border-left: 0; border-radius: var(--radius); }
+.hud-voice div::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+.hud-voice div.me::before { background: var(--accent); }
+body.touch .hud-voice { top: 34%; }
+
+/* the server is about to restart: across the top, over everything but the menus */
+.hud-restart { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); display: none; flex-direction: column; align-items: center; gap: 2px; max-width: min(760px, 90vw); padding: 10px 26px 11px; text-align: center; background: rgba(38, 13, 9, 0.93); border: 1px solid rgba(var(--danger-rgb), 0.8); box-shadow: var(--lift); pointer-events: none; z-index: 40; border-radius: var(--radius); }
+.hud-restart.show { display: flex; }
+.hud-restart b { font-family: var(--font); font-size: var(--t4); font-weight: 700; letter-spacing: var(--ls3); text-transform: uppercase; color: #ffb49a; }
+.hud-restart span { font-size: var(--t5); font-weight: 600; line-height: 1.15; color: var(--ink); overflow-wrap: anywhere; }
+.hud-restart small { font-size: var(--t2); color: var(--ink-dim); }
+.hud-mm-pin svg, .hud-mm-pin em { left: 50%; top: 50%; }

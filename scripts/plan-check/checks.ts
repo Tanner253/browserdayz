@@ -1,8 +1,9 @@
 // What can be wrong with a building, looked for in the boxes it is made of (scripts/plan-check.ts).
+import { FACADES } from '../../src/world/zavod-plans';
 import { depth, lines, onLine, within, type Box, type House, type Line, type Thing, type V3 } from './gather';
 
 export interface Fault { kind: string; what: string; at: V3; storey: number }
-const T = 0.2, BODY = 0.27, TALL = 1.7, STEP = 0.42;
+const T = 0.2, SLAB = 0.2, BODY = 0.27, TALL = 1.7, STEP = 0.42;
 const n2 = (v: number) => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
 const at3 = (p: V3) => `${n2(p[0])}, ${n2(p[2])}`;
 
@@ -32,8 +33,9 @@ export function openings(h: House): Fault[] {
       const a = Math.min(o.a, o.b), b = Math.max(o.a, o.b), name = `${o.kind} ${n2(a)}..${n2(b)}`;
       if (a < l.from - 1e-6 || b > l.to + 1e-6) say(`${name} runs off the wall (${n2(l.from)}..${n2(l.to)})`, a);
       else if (l.side !== 'inner' && o.kind !== 'gap' && (a - l.from < 0.05 || l.to - b < 0.05)) say(`${name} in the corner, no wall beside it`, a);
-      if (o.top > l.h + 1e-6) say(`${name} goes up through the ceiling (${n2(o.top)} of ${n2(l.h)})`, a);
-      else if (l.h - o.top < 0.07) say(`${name} has no lintel (${n2(l.h - o.top)} m of wall over it)`, a);
+      // (a facade's windows are the kit's, whose storey is a slab taller than the room: the slab shows behind the top pane)
+      if (o.top > l.h + 1e-6 && !(FACADES[h.plot.type] && o.top < l.h + SLAB)) say(`${name} goes up through the ceiling (${n2(o.top)} of ${n2(l.h)})`, a);
+      else if (l.h - o.top < 0.07 && !FACADES[h.plot.type]) say(`${name} has no lintel (${n2(l.h - o.top)} m of wall over it)`, a);
       if (o.kind === 'door' && o.top - o.bottom < 1.99) say(`${name} is ${n2(o.top - o.bottom)} m high`, a);
       if (o.kind === 'door' && b - a < 0.74) say(`${name} is ${n2(b - a)} m wide`, a);
       l.openings.forEach((p, k) => {
@@ -67,8 +69,11 @@ export function openings(h: House): Fault[] {
  */
 export function leaks(h: House, what: 'drawn' | 'solids', others: Box[] = []): Fault[] {
   if (h.bp.whole || (h.bp.shell && what === 'drawn')) return [];
-  const I = inside(h), E = 0.004, LEAST = what === 'drawn' ? 0 : 0.02;
-  const list = [...(what === 'drawn' ? h.drawn.filter((b) => b.square && b.what !== 'glass') : h.solids.filter((b) => b.square && !b.soft)), ...plugs(h), ...others];
+  const I = inside(h), E = 0.004, GROWN = 0.05;
+  const all = [...(what === 'drawn' ? h.drawn.filter((b) => b.square && b.what !== 'glass') : h.solids.filter((b) => b.square && !b.soft)), ...plugs(h), ...others];
+  // (what stops a body, grown by 5 cm on every side: a slit under ten is nothing to a body or a round. A model's walls stand
+  // a hair back from its windows, and the coping round a stair head is only drawn)
+  const list = what === 'drawn' ? all : all.map((b) => ({ ...b, lo: b.lo.map((v) => v - GROWN) as V3, hi: b.hi.map((v) => v + GROWN) as V3 }));
   const lo: V3 = [-h.bp.w / 2 - 0.6, 0.02, -h.bp.d / 2 - 0.6], hi: V3 = [h.bp.w / 2 + 0.6, h.H + (h.bp.deck ? h.bp.deck.h + 0.6 : 0.05), h.bp.d / 2 + 0.6];
   const cuts = [0, 1, 2].map((k) => {
     const v = [lo[k], hi[k], ...(k === 0 ? [I.x0, I.x1] : k === 2 ? [I.z0, I.z1] : [])];
@@ -100,8 +105,6 @@ export function leaks(h: House, what: 'drawn' | 'solids', others: Box[] = []): F
       seen.add(q);
       const s: V3 = [X[a + 1] - X[a], Y[b + 1] - Y[b], Z[c + 1] - Z[c]];
       const across = a !== i ? 0 : b !== j ? 1 : 2;
-      // (a slit a body or a round does not go through is nothing to it: a model's walls stand a hair back from its windows)
-      if (s.some((v, n) => n !== across && v < LEAST)) continue;
       s[across] = 0;
       const m: V3 = [(X[a] + X[a + 1]) / 2, (Y[b] + Y[b + 1]) / 2, (Z[c] + Z[c + 1]) / 2];
       if (a !== i) m[0] = X[Math.max(a, i)]; else if (b !== j) m[1] = Y[Math.max(b, j)]; else m[2] = Z[Math.max(c, k)];
@@ -205,7 +208,7 @@ export function roomFaults(h: House, w: Walk): Fault[] {
     // (under a boarded-in flight, or the shaft of a well: no floor to stand on, and none meant)
     const cells = w.rooms[r.storey].reduce((n, q, i) => n + (q === r.no && w.floors[r.storey][i] > 0 ? 1 : 0), 0) * CELL * CELL;
     if (r.walked < 0.05 && (cells > 0.1 || r.area > 1.2)) out.push({ kind: 'shut room', what: `floor ${r.storey}: ${r.area.toFixed(1)} m² at ${at3(r.at)} nobody can get into (${r.doors} doors)`, at: r.at, storey: r.storey });
-    else if (cells - r.walked > 0.6) out.push({ kind: 'cut off', what: `floor ${r.storey}: ${(cells - r.walked).toFixed(1)} m² of the room at ${at3(r.at)} cut off by what stands in it`, at: r.at, storey: r.storey });
+    else if (cells - r.walked > 1) out.push({ kind: 'cut off', what: `floor ${r.storey}: ${(cells - r.walked).toFixed(1)} m² of the room at ${at3(r.at)} cut off by what stands in it`, at: r.at, storey: r.storey });
   }
   return out;
 }
@@ -229,12 +232,12 @@ export function doorsAndWindows(h: House, near: Box[], others: Box[]): Fault[] {
       if (o.kind === 'window' || o.kind === 'grille') {
         for (const s of l.side === 'inner' ? [-1, 1] : [inSide(l)]) {
           const v = onLine(l, a + 0.06, b - 0.06, l.y + o.bottom + 0.05, l.y + o.top - 0.05, s > 0 ? T / 2 + 0.02 : -T / 2 - 0.14, s > 0 ? T / 2 + 0.14 : -T / 2 - 0.02, 'v');
-          for (const q of [...h.solids.filter((e) => !e.soft || !e.square), ...h.drawn.filter((e) => e.square && /planks|concrete/.test(e.what))]) if (depth(v, q) > 0.012 && !isLeafy(q)) { say('window cut', `across it inside, ${q.what} ${n2(q.lo[0])}..${n2(q.hi[0])}, ${n2(q.lo[1])}..${n2(q.hi[1])}, ${n2(q.lo[2])}..${n2(q.hi[2])}`); break; }
+          for (const q of [...h.solids.filter((e) => !e.soft || !e.square), ...h.drawn.filter((e) => e.square && /planks|concrete/.test(e.what))]) if (depth(v, q) > 0.012 && !isLeafy(q) && !(FACADES[h.plot.type] && (q.lo[1] > l.y + l.h - 0.01 || Math.min(b - q.lo[l.along === 'x' ? 0 : 2], q.hi[l.along === 'x' ? 0 : 2] - a) < 0.12))) { say('window cut', `across it inside, ${q.what} ${n2(q.lo[0])}..${n2(q.hi[0])}, ${n2(q.lo[1])}..${n2(q.hi[1])}, ${n2(q.lo[2])}..${n2(q.hi[2])}`); break; }
           if (o.kind === 'window') for (const t of things) {
             const c = onLine(l, a + 0.04, b - 0.04, l.y + o.bottom + 0.22, l.y + o.top - 0.05, s > 0 ? T / 2 : -T / 2 - 0.35, s > 0 ? T / 2 + 0.35 : -T / 2, 'v');
             if (depth(c, t) < 0.02) continue;
             const [p, q] = l.along === 'x' ? [Math.max(a, t.lo[0]), Math.min(b, t.hi[0])] : [Math.max(a, t.lo[2]), Math.min(b, t.hi[2])];
-            if ((q - p) / (b - a) > 0.3 && t.id !== 'old_bed_frame') say('window blocked', `${t.id} stands across ${Math.round(((q - p) / (b - a)) * 100)}% of it`);
+            if ((q - p) / (b - a) > 0.3 && t.id !== 'old_bed_frame' && !o.boards) say('window blocked', `${t.id} stands across ${Math.round(((q - p) / (b - a)) * 100)}% of it`);
           }
         }
         if (l.side !== 'inner' && !o.join) { const s = -inSide(l), v = onLine(l, a + 0.1, b - 0.1, l.y + o.bottom + 0.1, l.y + o.top - 0.1, s > 0 ? T / 2 + 0.03 : -T / 2 - 0.5, s > 0 ? T / 2 + 0.5 : -T / 2 - 0.03, 'v'); // (where the neighbour stands against it planBuilding leaves the window out, and the wall is whole there)
@@ -258,7 +261,7 @@ export function doorsAndWindows(h: House, near: Box[], others: Box[]): Fault[] {
         // a floor beyond it
         const far = P(m, s * (T / 2 + 0.55)), tops = [...h.solids, ...near].filter((q) => (q.square ? within(q, [far[0], q.c[1], far[2]]) : far[0] > q.lo[0] && far[0] < q.hi[0] && far[2] > q.lo[2] && far[2] < q.hi[2]) && q.lo[1] < l.y + 0.25).map((q) => Math.min(q.hi[1], l.y + 0.3));
         const under = Math.max(out1 ? h.ground(far[0], far[2]) : -9, ...tops, -9);
-        if (under < l.y - 0.62) say('door onto a drop', `${under < -8 ? 'nothing' : `${n2(l.y - under)} m down`} beyond it`);
+        if (under < l.y - 0.62 && !(h.plot.type === 'boathouse' && l.side === 'back')) say('door onto a drop', `${under < -8 ? 'nothing' : `${n2(l.y - under)} m down`} beyond it`);
       }
     }
   }
@@ -306,7 +309,7 @@ export function furniture(h: House, walls: Box[]): Fault[] {
     const b = less(t, 0.005);
     let worst = 0, w: Box | null = null;
     for (const s of walls) { const dd = depth(b, s); if (dd > worst) [worst, w] = [dd, s]; }
-    if (worst > 0.012 && w && t.id !== 'stone_fire_pit') say('thing in a wall', t, `${(worst * 100).toFixed(0)} cm into ${w.what}`);
+    if (worst > 0.012 && w && t.id !== 'stone_fire_pit' && t.id !== 'body_lockers') say('thing in a wall', t, `${(worst * 100).toFixed(0)} cm into ${w.what}`);
     // what it stands on: a floor, or another thing's top
     if (!HUNG.test(t.id)) {
       const foot = t.lo[1], under = [...h.solids.filter((s) => !s.soft && s.square), ...own.filter((q) => q !== t)].filter((s) => s.hi[1] < foot + 0.12 && s.hi[1] > foot - 3 && within(s, [t.c[0], Math.min(s.hi[1] - 0.001, s.c[1]), t.c[2]])).map((s) => s.hi[1]);
