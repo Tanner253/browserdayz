@@ -14,13 +14,16 @@ const looks = new WeakMap<THREE.Material, { kind: number; space: THREE.Matrix4; 
 /** An animal's model as it is loaded: what each of its paints is of, and what its file says wrong put right. */
 export function readCoat(scene: THREE.Object3D) {
   scene.updateMatrixWorld(true);
+  const made = new Map<THREE.Material, THREE.MeshStandardMaterial>();
   scene.traverse((o) => {
     const m = o as THREE.SkinnedMesh;
     if (!m.isMesh) return;
-    const mat = m.material as THREE.MeshPhysicalMaterial, kind = kindOf(m.name, mat.name);
+    // (their site calls every paint a physical one, which has nothing of one here and is a longer shader, and one more)
+    const was = m.material as THREE.MeshStandardMaterial, mat = made.get(was) ?? new THREE.MeshStandardMaterial().copy(was), kind = kindOf(m.name, mat.name);
+    made.set(was, mat);
+    m.material = mat;
     mat.metalness = 0;
     mat.roughness = kind < 0 ? 0.09 : kind ? 0.82 : 0.55;
-    if (mat.isMeshPhysicalMaterial) (mat.ior = 1.45), (mat.specularIntensity = kind > 0 ? 0.6 : 1), mat.specularColor.setRGB(1, 1, 1);
     // (its points in metres, as it stands: they are packed, and the hairs are laid by them; and which way it is long)
     const space = m.isSkinnedMesh ? new THREE.Matrix4().copy(m.skeleton.bones[0].matrixWorld).multiply(m.skeleton.boneInverses[0]).multiply(m.bindMatrix) : m.matrixWorld.clone();
     m.geometry.computeBoundingBox();
@@ -76,7 +79,12 @@ float coatNoise(vec3 p) {
     // (its picture's light and dark stand up: a parting is a hollow)
     vec2 ux = dFdx(vMapUv), uy = dFdy(vMapUv);
     const vec3 L = vec3(0.3, 0.59, 0.11);
-    float h = dot(texture2D(map, vMapUv).rgb, L), k = 0.0048 * coatNear, e = 0.0015;
+    #ifdef USE_NORMALMAP_TANGENTSPACE
+      const float raised = 0.0012;
+    #else
+      const float raised = 0.0055;
+    #endif
+    float h = dot(texture2D(map, vMapUv).rgb, L), k = raised * coatNear, e = 0.0015;
     float hx = (dot(texture2D(map, vMapUv + ux).rgb, L) - h) * k + dFdx(coatHair) * e, hy = (dot(texture2D(map, vMapUv + uy).rgb, L) - h) * k + dFdy(coatHair) * e;
     vec3 sx = -dFdx(vViewPosition), sy = -dFdy(vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx);
     float det = dot(sx, r1);
@@ -89,7 +97,7 @@ float coatNoise(vec3 p) {
     float rim = pow3(1.0 - saturate(dot(geometryNormal, geometryViewDir)));
     reflectedLight.directDiffuse *= 1.0 + rim * (1.1 + coatHair);
     reflectedLight.indirectDiffuse *= 1.0 + rim * (0.75 + coatHair);
-    reflectedLight.directSpecular *= 0.7 + coatHair * 0.8;
+    reflectedLight.directSpecular *= 0.45 + coatHair * 0.6;
   } else if (uCoat < -0.5) {
     // (a lamp looked back at from: what falls on an eye comes out again the way it came, green and gold)
     vec3 fell = reflectedLight.directDiffuse / max(diffuseColor.rgb, vec3(0.03));
