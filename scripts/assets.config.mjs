@@ -739,8 +739,16 @@ export const LOCAL_MODELS = {
   },
   // The bunker's own fittings, all out of one download ("Bunker PBR Showcase Props JFG"): each is
   // a few of its shapes, picked out by name and brought to the size of a room three metres high.
-  bunker_terminal: { dir: 'bunker_props', only: /^SM_TerminalBaseOnly/, size: 1.5, tex: 2048, tags: ['prop'], changes: 'Only these of its shapes are used here, scaled to the rooms of the bunker and stood on the ground; textures re-encoded as WebP; geometry compressed.' },
-  bunker_machine: { dir: 'bunker_props', only: /^SM_Machine_1_(Main|Buttons|Deco|Windows)/, size: 3.6, tex: 2048, tags: ['prop'], changes: 'Only these of its shapes are used here, scaled to the rooms of the bunker and stood on the ground; textures re-encoded as WebP; geometry compressed.' },
+  bunker_terminal: {
+    dir: '../incoming/higgsfield/terminal', file: 'terminal.glb', scale: 1, tex: 2048, tags: ['prop', 'box'],
+    changes: 'Brought to the size of the one it stands in for, its paint darkened to a room without a studio’s light (scripts/yard-two.mjs); textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.',
+    credit: { name: 'Bunker control console', author: 'ZONA (Higgsfield, Tripo image-to-3D)', url: 'https://higgsfield.ai', line: '"Bunker control console" made for ZONA with Higgsfield (Tripo from a picture made for it), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms' },
+  },
+  bunker_machine: {
+    dir: '../incoming/higgsfield/machine', file: 'machine.glb', scale: 1, tex: 2048, tags: ['prop', 'box'],
+    changes: 'Brought to the size of the machine it stands in for, its paint darkened to a room without a studio’s light (scripts/yard-two.mjs); textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.',
+    credit: { name: 'Diesel generating set', author: 'ZONA (Higgsfield, Tripo image-to-3D)', url: 'https://higgsfield.ai', line: '"Diesel generating set" made for ZONA with Higgsfield (Tripo from a picture made for it), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms' },
+  },
   bunker_grate: { dir: 'bunker_props', only: /^SM_GrateRoblox/, size: 1.03, tex: 1024, tags: ['prop'], changes: 'Only these of its shapes are used here, scaled to the rooms of the bunker and stood on the ground; textures re-encoded as WebP; geometry compressed.' },
   bunker_light: { dir: 'bunker_props', only: /^SM_Light_/, size: 0.95, tex: 1024, tags: ['prop'], changes: 'Only these of its shapes are used here, scaled to the rooms of the bunker and stood on the ground; textures re-encoded as WebP; geometry compressed.' },
   bunker_rail: { dir: 'bunker_props', only: /^SM_Rail_1/, size: 1.85, tex: 1024, tags: ['prop'], changes: 'Only these of its shapes are used here, scaled to the rooms of the bunker and stood on the ground; textures re-encoded as WebP; geometry compressed.' },
