@@ -184,8 +184,8 @@
  },
  "zBite": {
   "lands": 0.42,
-  "reach": 0.56,
-  "out": 0.4,
+  "reach": 0.92,
+  "out": 0.5,
   "dur": 1.6
  },
  "zTackle": {
@@ -196,10 +196,10 @@
  },
  "zFallBack": {
   "rest": [
-   -0.53,
-   -0.15
+   -0.82,
+   -0.23
   ],
-  "dur": 1.68
+  "dur": 1.6
  },
  "zFallSwept": {
   "rest": [

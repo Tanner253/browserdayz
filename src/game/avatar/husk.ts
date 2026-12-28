@@ -16,7 +16,7 @@ type Gait = 'idle' | 'walk' | 'hurry' | 'run';
 interface Act { name: HuskMove; t: number; from: number; to: number; rate: number; legs: number | 'go'; loop: boolean; blow: number; leave: number }
 
 /** over how long the body goes from one thing to the next, seconds */
-const OVER = { gait: 0.32, stop: 0.4, blow: 0.13, after: 0.3, hit: 0.07, fall: 0.11 };
+const OVER = { gait: 0.32, stop: 0.4, blow: 0.13, after: 0.3, hit: 0.07, fall: 0.24 };
 /** the falls there are for each way of going down (0 back, 1 forward, 2 aside: `variant`), and those for one that was running, or was struck hard */
 const FALLS = [
   { still: ['zFallBack'], going: ['zFallSwept'], hard: ['zFallBlown'], head: ['zFallSack', 'zFallBack'] },
@@ -66,6 +66,8 @@ export class Husk {
   private fallT = 0;
   private killed: Killed | null = null;
   private laid = false;
+  /** seconds since its gait last changed */
+  private since = 0;
   /** who or what it has its eyes on, in the world (null: nothing), and how much of that its head does */
   readonly eyes = new THREE.Vector3();
   look = 0;
@@ -264,11 +266,12 @@ export class Husk {
     const a = this.a, v = a.speed, was = this.gait, m = this.m;
     // --- which gait. (After somebody it runs from its first step, short ones; else it walks, and hurries to a noise)
     let g: Gait = was;
-    if (roused > 0.7) g = v > (was === 'run' ? 1.05 : 1.35) ? 'run' : v > (was === 'idle' ? 0.22 : 0.1) ? 'hurry' : 'idle';
+    if (roused > 0.7) g = v > (was === 'run' ? 1.05 : 1.35) ? 'run' : v > (was === 'hurry' ? 0.75 : 0.95) ? 'hurry' : v > (was === 'idle' ? 0.22 : 0.1) ? 'walk' : 'idle';
     else g = v > (was === 'run' ? 2.1 : 2.4) ? 'run' : v > (was === 'hurry' ? 1.05 : 1.25) ? 'hurry' : v > (was === 'idle' ? 0.2 : 0.1) ? 'walk' : 'idle';
     const clip = g === 'idle' ? m.idle : g === 'walk' ? m.walk : g === 'hurry' ? 'zHurry' : m.run;
     if (g !== was) {
       this.gait = g;
+      this.since = 0;
       this.t = g === 'idle' ? (this.t + this.seed) % HUSK[clip].dur : this.match(clip);
       this.cut(Math.max(this.left, g === 'idle' ? OVER.stop : OVER.gait));
     }
@@ -463,8 +466,10 @@ export class Husk {
     const a = this.a, pelvis = a.joints.pelvis, off = pos.distanceToSquared(Avatar.eye), down = this.act?.name === 'zTrip';
     if (!pelvis) return;
     // (at a run as high as its lowest step has it, and held there: let down at every step, or to the middle of them, it
-    // never left the ground nor came down on it, and its feet were pushed along it on their way forward)
-    if (!down) a.plant(dt, 14, this.gait === 'run' && this.legs < 0.5 ? 0.6 : 14);
+    // never left the ground nor came down on it, and its feet were pushed along it on their way forward. Its first steps
+    // find that height: another movement's is another)
+    if (!down) a.plant(dt, 14, this.gait === 'run' && this.legs < 0.5 ? 0.6 + 7 * Math.exp(-2.5 * this.since) : 14);
+    this.since += dt;
     if (this.sag > 0.002) {
       pelvis.position.add(_v.set(0, -this.sag / (pelvis.parent!.getWorldScale(_w).y || 1), 0).applyQuaternion(pelvis.parent!.getWorldQuaternion(_q).invert()));
       pelvis.updateWorldMatrix(false, false);

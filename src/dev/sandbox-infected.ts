@@ -9,6 +9,7 @@
 //   &act=eat|scream|pain|trip|hit|hithead|hitside|start    torn at, a scream, a head held, down on its hands, a shot taken
 //   &act=blow&blow=zClub                    a blow thrown, by name (none said: the next of its own), carried in as the game carries it
 //   &act=fall0|fall1|fall2 &hard=1 &head=1  shot dead from in front (falls back), from behind (forward), from the side
+//   &from=0                                 set off from a stand, gathering pace as they do in the game
 //   &when=0.6                               how far into the strip it does it, seconds
 //   &far=1 (or 0,1,0,1: one each)           their far copies
 //   &round=1                                gathered round the survivor as the game keeps them apart (`gatherRound`)
@@ -64,7 +65,7 @@ export async function stageInfected(q: URLSearchParams): Promise<StagedInfected[
     body.root.scale.set(across, up, across);
     drawFar(body.root, (fars[k] ?? fars[0]) === '1');
     // (facing the camera that looks at the line of them from in front: the game's bodies face -z)
-    let yaw = q.has('yaw') ? THREE.MathUtils.degToRad(+q.get('yaw')!) : Math.PI, t = 0, went = 0, blow = -1, bt = 0, done = false, dead = false, gait = speed;
+    let yaw = q.has('yaw') ? THREE.MathUtils.degToRad(+q.get('yaw')!) : Math.PI, t = 0, went = 0, blow = -1, bt = 0, done = false, dead = false, gait = +(q.get('from') ?? speed);
     const pos = new THREE.Vector3(), at = new THREE.Vector3(), vel = new THREE.Vector3(), ahead = new THREE.Vector3();
     // --- the slide of the feet: how far the sole that bears the weight (the lower of the two, and on the ground) goes over it
     // while it does, centimetres a step; not of a foot swung or dragged past the other
@@ -123,7 +124,10 @@ export async function stageInfected(q: URLSearchParams): Promise<StagedInfected[
         if (bt >= B.dur) (blow = -1), (gait = speed);
       } else if (husk.doing === 'zTrip') v = gait = Math.max(0, gait - 3.2 * dt);
       else if (dead) v = gait = Math.max(0, gait - gait * 5 * dt);
-      else if (roused && speed > 2.5) v *= 1.05 * (1 - 0.34 * husk.stumble);
+      else {
+        gait += THREE.MathUtils.clamp(speed - gait, -8 * dt, 3.2 * dt);
+        v = roused && speed > 2.5 ? gait * 1.05 * (1 - 0.34 * husk.stumble) : gait;
+      }
       vel.copy(ahead).multiplyScalar(v);
       if (travel) at.addScaledVector(vel, dt);
       else at.copy(pos);

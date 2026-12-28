@@ -72,18 +72,18 @@ const BLOWS = {
 const DEEDS = {
   // shot dead: over backwards; its legs run out from under it (going when it was hit in front); thrown back by a charge of
   // shot; its knees gone, straight down; onto its face; onto its side
-  zFallBack: { from: 'Shot_and_Fall_Backward', dir: SRC, cut: [1.85, 3.53] },
+  zFallBack: { from: 'Shot_and_Fall_Backward', dir: SRC, cut: [1.4, 3.4], lands: 2.1, windup: 0.42, dur: 1.6 },
   zFallSwept: { from: 'Knock_Down_1', dir: ZOMBIES, cut: [0.62, 2.6], dur: 1.7 },
   zFallBlown: { from: 'Shot_and_Blown_Back', dir: ZOMBIES, cut: [0.74, 2.2], dur: 1.3, travel: 0.28 },
   zFallSack: { from: 'falling_down', dir: ZOMBIES, cut: [0.2, 1.75], dur: 1.25 },
   zFallFront: { from: 'Shot_and_Fall_Forward', dir: SRC, cut: [0.75, 2.2], dur: 1.3 },
   zFallSide: { from: 'Fall_Dead_from_Abdominal_Injury', dir: SRC, cut: [0.45, 2.75], dur: 1.75 },
   // killed at a run from behind, or in the head: headlong, hands out too late, and its face in the ground
-  zFallRun: { from: 'sliding_stumble', dir: ZOMBIES, cut: [4.3, 4.98], then: { from: 'Dead', dir: SRC, cut: [2.02, 2.8], over: 0.22 } },
+  zFallRun: { from: 'sliding_stumble', dir: ZOMBIES, headlong: true, cut: [4.3, 4.98], then: { from: 'Dead', dir: SRC, cut: [2.02, 2.8], over: 0.22 } },
   // struck: in the face, in the belly; shot through a leg at a run: down on its hands, and up off them again
   zHitHead: { from: 'Face_Punch_Reaction', dir: ZOMBIES, spot: true, cut: [0.43, 2.3], dur: 0.95 },
   zHitBody: { from: 'Hit_Reaction_to_Waist', dir: ZOMBIES, spot: true, cut: [0.2, 1.5], dur: 0.8 },
-  zTrip: { from: 'sliding_stumble', dir: ZOMBIES, spot: true, cut: [4.3, 5.2], dur: 0.8, then: { from: 'sliding_stumble', dir: ZOMBIES, spot: true, cut: [6.7, 8.7], dur: 1.15, over: 0.18 } },
+  zTrip: { from: 'sliding_stumble', dir: ZOMBIES, spot: true, headlong: true, cut: [4.3, 5.2], dur: 0.8, then: { from: 'sliding_stumble', dir: ZOMBIES, spot: true, cut: [6.7, 8.7], dur: 1.15, over: 0.18 } },
   // tears at what lies on the ground, screams on seeing somebody, holds its head
   zEat: { from: 'Pull_Radish', dir: ZOMBIES, still: true },
   zScream: { from: 'Zombie_Scream', dir: ZOMBIES },
@@ -156,12 +156,17 @@ for (const [name, m] of Object.entries(BLOWS)) {
     more: m.bite ? (p, s) => {
       // (its hands on them, the head goes in: three times, each shorter, wrenched to one side as it comes away)
       const k = THREE.MathUtils.smoothstep(s, m.windup - 0.1, m.windup + 0.08) * (1 - THREE.MathUtils.smoothstep(s, m.dur - 0.35, m.dur)), beat = Math.max(0, Math.sin((s - m.windup) * 11 + 1.2));
-      p.turn('spine_03', SIDE, 0.16 * k + 0.12 * k * beat);
-      p.turn('neck_01', SIDE, 0.3 * k * beat);
-      p.turn('Head', SIDE, 0.18 * k * beat - 0.1 * k);
+      p.turn('spine_01', SIDE, 0.14 * k);
+      p.turn('spine_03', SIDE, 0.2 * k + 0.2 * k * beat);
+      p.turn('neck_01', SIDE, 0.42 * k * beat);
+      p.turn('Head', SIDE, 0.24 * k * beat - 0.16 * k);
       p.turn('Head', FWD, 0.32 * k * Math.sin((s - m.windup) * 5.5));
       p.turn('spine_02', UP, 0.12 * k * Math.sin((s - m.windup) * 5.5 + 0.8));
       p.move(new THREE.Vector3(0, -0.05 * k, 0.04 * k * beat));
+      // (its hands at the shoulders, not the belt: out straight as they come to them, then dragging them in to its mouth)
+      const g = THREE.MathUtils.smoothstep(s, 0.04, m.windup - 0.06) * (1 - THREE.MathUtils.smoothstep(s, m.dur - 0.4, m.dur)), pull = THREE.MathUtils.smoothstep(s, m.windup + 0.04, m.windup + 0.3);
+      arm(p, 'l', { hang: 0.92 * g, fwd: 1.62 - 0.75 * pull, out: 0.16, bend: 0.12 + 0.85 * pull, droop: 0.35 }, 0.06 * k * beat, 0.05 * k * beat);
+      arm(p, 'r', { hang: 0.92 * g, fwd: 1.5 - 0.6 * pull, out: 0.2, bend: 0.2 + 0.65 * pull, droop: 0.35 }, -0.05 * k * beat, 0.06 * k * beat);
     } : null,
   });
   const f = furthest(name);
@@ -172,7 +177,15 @@ for (const [name, m] of Object.entries(BLOWS)) {
 for (const [name, m] of Object.entries(DEEDS)) {
   await fetch(m.from, name, m.dir, { still: !!m.still });
   if (m.square !== undefined) reshape(doc, sk, name, { keep: m.square });
-  const cut = (clip, c) => c.cut && once(doc, sk, clip, { from: c.cut[0], to: c.cut[1], dur: c.dur ?? c.cut[1] - c.cut[0], spot: !!c.spot, more: c.travel ? (p) => p.shorten(c.travel) : null });
+  // (one brought down at a run is bent over its feet already, both hands going out for the ground: the man captured slid
+  // onto his knees with his back straight and an arm in the air)
+  const headlong = (p, s) => {
+    const k = 1 - THREE.MathUtils.smoothstep(s, 0.18, 0.52), g = 1 - THREE.MathUtils.smoothstep(s, 0.4, 0.6);
+    for (const [b, a] of [['spine_01', 0.3], ['spine_02', 0.28], ['spine_03', 0.2], ['neck_01', -0.3]]) p.turn(b, SIDE, a * k);
+    arm(p, 'l', { hang: 0.95 * g, fwd: 1.25, out: 0.18, bend: 0.25, droop: -0.4 });
+    arm(p, 'r', { hang: 0.95 * g, fwd: 1.0, out: 0.24, bend: 0.4, droop: -0.4 });
+  };
+  const cut = (clip, c) => c.cut && once(doc, sk, clip, { from: c.cut[0], to: c.cut[1], lands: c.lands ?? null, windup: c.windup, dur: c.dur ?? c.cut[1] - c.cut[0], spot: !!c.spot, more: c.travel ? (p) => p.shorten(c.travel) : c.headlong ? headlong : null });
   cut(name, m);
   if (m.then) {
     await fetch(m.then.from, name + '_b', m.then.dir, { still: false });
