@@ -29,7 +29,7 @@ export interface FarFrom {
 /** the picture: red, green and blue as light falls on it (red under nothing: water), and how high it stands, as half floats */
 export function farLand(f: FarFrom): Uint16Array<ArrayBuffer> {
   const { step, x0, z0 } = FAR_LAND, W = FAR_W, H = FAR_H, n = W * H;
-  const high = new Float32Array(n), rgb = new Float32Array(n * 3), wood = new Float32Array(n), tall = new Float32Array(n), stone = new Float32Array(n);
+  const high = new Float32Array(n), rgb = new Float32Array(n * 3), wood = new Float32Array(n), stood = new Float32Array(n), tall = new Float32Array(n), stone = new Float32Array(n);
   const put = (x: number, z: number, much: number, up: number, into: Float32Array) => {
     const fx = (x - x0) / step - 0.5, fz = (z - z0) / step - 0.5, ix = Math.floor(fx), iz = Math.floor(fz);
     for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) {
@@ -37,7 +37,7 @@ export function farLand(f: FarFrom): Uint16Array<ArrayBuffer> {
       if (i < 0 || j < 0 || i >= W || j >= H) continue;
       const k = Math.abs(1 - a - (fx - ix)) * Math.abs(1 - b - (fz - iz)) * much;
       into[j * W + i] += k;
-      tall[j * W + i] = Math.max(tall[j * W + i], up * Math.min(1, k * 2));
+      if (into === wood) stood[j * W + i] += up * k;
     }
   };
   // (the land beyond has the map's own trees turned over with it: beyond.ts)
@@ -46,6 +46,11 @@ export function farLand(f: FarFrom): Uint16Array<ArrayBuffer> {
     for (const px of [x, 2 * WORLD_X1 - x]) for (const pz of [z, 2 * WORLD_Z1 - z, 2 * WORLD_Z0 - z]) if (px < FAR_LAND.x1 && pz > z0 && pz < FAR_LAND.z1) put(px, pz, much, up * 0.8, wood);
   }
   for (let t = 0; t < f.houses.length; t += 2) for (const [a, b] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) put(f.houses[t] + a, f.houses[t + 1] + b, 0.9, 5, stone);
+  // (a wood stands as high as its trees where they close; a tree alone is a dark spot, and no hill of its own six metres wide)
+  for (let o = 0; o < n; o++) {
+    const shut = Math.min(1, Math.max(0, (wood[o] - 0.35) / 0.5));
+    tall[o] = Math.max(Math.min(5, stone[o] * 6), wood[o] > 0 ? (stood[o] / wood[o]) * shut * shut * (3 - 2 * shut) : 0);
+  }
   const ground = (x: number, z: number) => heightAt(f.heights, x, z);
   const fold = (v: number, lo: number, hi: number) => (v > hi ? 2 * hi - v : v < lo ? 2 * lo - v : v);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
@@ -131,7 +136,8 @@ bool landSeen(vec3 d, out vec3 c) {
   float rough = smoothstep(0.12, 0.6, 1.0 - N.y), f0 = farAt(q).a, broken = (f0 - farAt(q + vec2(3.0, 5.0)).a) * 0.1;
   N = normalize(N + rough * 0.16 * vec3(farAt(q - vec2(4.0, 0.0)).a - f0, 0.0, farAt(q - vec2(0.0, 4.0)).a - f0));
   at.rgb *= 1.0 + clamp(broken, -0.3, 0.3) * (0.35 + rough);
-  vec3 air = atmoFogColor(d);
+  // (by day one colour; at dusk the air is paler than the sky behind it, and a far sea lay white under an orange one)
+  vec3 air = mix(atmoFogColor(d), atmoSkyColor(d), smoothstep(600.0, 2600.0, t));
   if (at.r < 0.0) c = mix(vec3(0.016, 0.034, 0.04) * (uLandSun + uLandSky), air, 0.5);
   else c = at.rgb * (uLandSky * (0.55 + 0.45 * N.y) + uLandSun * max(dot(N, uSun), 0.0));
   float amt = atmoFogAmount(o, d, t);
