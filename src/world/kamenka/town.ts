@@ -12,6 +12,7 @@ import { onionDomes } from '../domes';
 import { weathered } from '../weathered';
 import { heightAt, type World } from '../worldgen';
 import { KAM_FLOOR } from '../worldgen/kamenka';
+import { washingMade } from './cloth';
 import { marksMade } from './marks';
 import { Stock, type StreetKey, type Stuff } from './mesher';
 import { cobbles, flights, kerbs, masses, pavements, planks } from './street';
@@ -70,6 +71,20 @@ export function buildKamenka(world: World, atmo: Atmosphere, scene: THREE.Object
     mesh.renderOrder = 1;
     scene.add(mesh);
     buildings.keepFar((on) => (mesh.visible = on), KAM.x, KAM.z, REACH, 330);
+  }
+
+  // the washing: folds of its own, and it throws a shadow (gone where a house is a speck)
+  const hung = washingMade();
+  if (hung) {
+    const map = assets.texture('assets/tex/washing_diff.webp', { srgb: true, whenDrawn: true }), mat = new THREE.MeshStandardMaterial({ map, vertexColors: true, side: THREE.DoubleSide, roughness: 0.95, metalness: 0 });
+    mat.onBeforeRender = () => { assets.want(map); delete (mat as { onBeforeRender?: unknown }).onBeforeRender; };
+    atmo.register(mat);
+    const mesh = new THREE.Mesh(hung, mat);
+    mesh.name = 'kamenka washing';
+    mesh.receiveShadow = mesh.castShadow = true;
+    mesh.matrixAutoUpdate = false;
+    scene.add(mesh);
+    buildings.keepFar((on) => (mesh.visible = on), KAM.x, KAM.z, REACH, 260);
   }
 
   // the church's domes: one over the nave's middle, one on the belfry
