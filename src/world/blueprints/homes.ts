@@ -110,6 +110,23 @@ export function townhousePlan(): Blueprint {
       { id: 'old_bed_frame', x: 4.65, z: -4.3, rot: 0, y: 3.294 },
       { id: 'painted_wooden_cabinet', x: 0.78, z: 6.72, rot: Math.PI, y: 3.294 },
       { id: 'Shelf_01', x: 3.68, z: -6.2, rot: -Math.PI / 2, y: 3.294 },
+      // (lived in, since 2026-12-27: the model is an empty shell, and two rooms of eighty metres had nine things in them.
+      // None of these is searched, so no box or place anybody knows is renumbered)
+      { id: 'scandinavian_masonry_heater', x: 0.52, z: 1.2, rot: -Math.PI / 2 },
+      { id: 'wooden_bookshelf_worn', x: 0.9, z: 2.65, rot: -Math.PI / 2 },
+      { id: 'sofa_02', x: 4.5, z: -2.8, rot: -Math.PI / 2 },
+      { id: 'GreenChair_01', x: 2.5, z: -3.5, rot: Math.PI / 2 + 0.4 },
+      { id: 'painted_wooden_bench', x: -3.2, z: -4.5, rot: Math.PI / 2 },
+      { id: 'med_sink', x: 3.3, z: -6.2, rot: -Math.PI / 2 },
+      { id: 'painted_wooden_table', x: -0.9, z: 4.4, rot: Math.PI / 2 },
+      { id: 'painted_wooden_chair_01', x: -0.05, z: 4.0, rot: -Math.PI / 2 },
+      { id: 'painted_wooden_chair_01', x: 0.05, z: 4.95, rot: -Math.PI / 2 - 0.3 },
+      { id: 'painted_wooden_nightstand', x: -0.85, z: -6.72, rot: 0, y: 3.294 },
+      { id: 'painted_wooden_nightstand', x: 3.92, z: -5.1, rot: 0, y: 3.294 },
+      { id: 'wooden_bookshelf_worn', x: -1.92, z: 3.2, rot: Math.PI / 2, y: 3.294 },
+      { id: 'sofa_02', x: 4.5, z: -1.4, rot: -Math.PI / 2, y: 3.294 },
+      { id: 'WoodenTable_01', x: 3.6, z: 5.7, rot: Math.PI / 2, y: 3.294 },
+      { id: 'painted_wooden_chair_01', x: 2.9, z: 5.5, rot: Math.PI / 2, y: 3.294 },
     ],
     loot: [
       [0.3, 0.57, -5.6], [0.9, 0.57, -5.6], [-1.9, 1.2, -6.1], [-1.68, 0.44, 6.9], [-1.68, 1.24, 6.9],
@@ -133,7 +150,16 @@ export function shantyPlan(): Blueprint {
       off: { y: 0.25, rooms: [[-2.88, 4.76, -7.64, -4.08], [-2.88, 4.75, 1.58, 7.9]] },
     },
     walls: [],
-    furniture: [],
+    // (somebody lived here, since 2026-12-27: its two rooms were bare boards. None of it is searched)
+    furniture: [
+      { id: 'old_bed_frame', x: 0.4, z: -6.8, rot: Math.PI / 2, y: 0.351 },
+      { id: 'wood_stove', x: 3.9, z: -6.95, rot: -Math.PI / 2, y: 0.351 },
+      { id: 'WoodenTable_01', x: -1.2, z: -4.72, rot: 0, y: 0.351 },
+      { id: 'painted_wooden_chair_01', x: -1.1, z: -5.4, rot: 0.2, y: 0.351 },
+      { id: 'Shelf_01', x: 1.0, z: 2.02, rot: 0, y: 0.351 },
+      { id: 'painted_wooden_bench', x: -2.45, z: 3.3, rot: Math.PI / 2, y: 0.351 },
+      { id: 'sofa_02', x: -1.1, z: 4.5, rot: Math.PI, y: 0.351 },
+    ],
     loot: [
       [-1.9, 0.371, -6.4], [3.6, 0.371, -5.9], [-1.4, 0.371, 3.1], [3.6, 0.371, 4.1],
       // (measured in the game, a ray down from each: its first floor is boards at two heights nine centimetres apart)
