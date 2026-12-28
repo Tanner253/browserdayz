@@ -142,13 +142,14 @@ export const SEA_GLSL = /* glsl */ `
     high *= ( is.x + is.y ) / ( w.x + w.y );
     return vec4( high * ( e - 0.3 ), high * e * -2.0 * past / ( wide * wide * ( ${SURF.near.toFixed(1)} + ${SURF.more.toFixed(3)} * g ) ), past, line );
   }
-  // The sheet running up the sand: how high it stands now, how high this one ran, and how lately (1: it is still there,
+  // The sheet running up the sand: how high it stands now, how high this one has got, and how lately (1: it is still there,
   // 0: long sunk in); and whether it is on its way up. One level along any few metres of beach, so that it has one edge.
   vec4 surfRun( vec2 p, float edge ) {
     float u = edge - ${(CREST - 0.05).toFixed(2)}, k = floor( u );
     u -= k;
     float most = mix( ${SURF.run[0].toFixed(3)}, ${SURF.run[1].toFixed(3)}, smoothstep( 0.2, 0.8, textureLod( uWaves, p * 0.0043 + k * vec2( 0.29, 0.53 ), 0.0 ).b ) );
-    return vec4( most * ( u < 0.32 ? sin( u * 4.9087 ) : 1.0 - smoothstep( 0.32, 1.0, u ) ), most, 1.0 - smoothstep( 0.45, 1.0, u ), smoothstep( 0.0, 0.05, u ) * ( 1.0 - smoothstep( 0.22, 0.4, u ) ) );
+    float now = most * ( u < 0.32 ? sin( u * 4.9087 ) : 1.0 - smoothstep( 0.32, 1.0, u ) );
+    return vec4( now, u < 0.32 ? now : most, 1.0 - smoothstep( 0.45, 1.0, u ), smoothstep( 0.0, 0.05, u ) * ( 1.0 - smoothstep( 0.22, 0.4, u ) ) );
   }
   vec2 swellAt( vec2 p, float t ) { return p * 0.0093 - vec2( t * 0.055, t * 0.01 ); }
   float swellOf( float g ) { return ${(SURF.swell * 2).toFixed(3)} * smoothstep( 0.0, 40.0, g ); }`;
@@ -345,7 +346,7 @@ export const WATER_MAIN = /* glsl */ `
 
   #ifdef WATER_SEA
     // (a hand's breadth of water over sand mirrors no more than the shining sand it has just left: no line between them)
-    touch *= mix( 0.5, 1.0, smoothstep( 0.0, 0.3, thick ) );
+    touch = mix( 0.55, 1.0, smoothstep( 0.0, 0.3, thick ) );
   #endif
   F *= touch;
   vec3 col = body * ( 1.0 - F ) + sky * F + spark * touch;
