@@ -10,16 +10,8 @@ import { shapeOf } from '../../sim/build/solids';
 import { inBase } from '../../sim/build/doors';
 import { toWorld, worldYaw } from '../../sim/build/snap';
 import type { Bases } from '../../sim/build/bases';
+import type { Rungs as Line } from '../rungs';
 
-/** a climbable line in the world: where it stands, the way out from its rungs to whoever climbs it, its foot and top */
-interface Line {
-  x: number;
-  z: number;
-  nx: number;
-  nz: number;
-  y0: number;
-  y1: number;
-}
 
 export interface Climber {
   pos: THREE.Vector3;
@@ -63,6 +55,15 @@ export class LadderView {
       else out.push({ ...l });
     }
     this.lines = out;
+  }
+
+  /** the ladder somebody else is on: hung off its rungs, their feet off the floor (nothing is sent to say so) */
+  under(at: THREE.Vector3): Line | null {
+    for (const l of this.lines) {
+      const rx = at.x - l.x, rz = at.z - l.z, d = rx * l.nx + rz * l.nz;
+      if (d > 0.22 && d < 0.68 && Math.abs(rx * l.nz - rz * l.nx) < 0.3 && at.y > l.y0 + 0.12 && at.y < l.y1 - 0.06) return l;
+    }
+    return null;
   }
 
   /** each frame: on a ladder, what the keys do; at one, W into it climbs it, and at its top F climbs down */
