@@ -1934,6 +1934,9 @@ export class Game {
   glass = 0;
   /** when they were last put down: the same key press must not bring them straight back up */
   glassDown = 0;
+  /** the glasses at the eyes as others see them: which they are, and when they were last told so (0: down) */
+  glassTold = 0;
+  glassId = '';
   // when the player was last told what the marks on the map mean (said once in a while, not every half minute)
   markedSaid = -1e9;
   pingSaid = -1e9;
@@ -2042,6 +2045,7 @@ export interface Game {
   addRemote: Methods<typeof onlineMethods>['addRemote'];
   act: Methods<typeof onlineMethods>['act'];
   showUsed: Methods<typeof onlineMethods>['showUsed'];
+  glassSeen: Methods<typeof onlineMethods>['glassSeen'];
   wear: Methods<typeof onlineMethods>['wear'];
   syncBack: Methods<typeof onlineMethods>['syncBack'];
   wornKeys: Methods<typeof onlineMethods>['wornKeys'];

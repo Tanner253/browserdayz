@@ -174,6 +174,7 @@ export const frameMethods = {
       this.glass = 0;
       this.glassDown = now;
     }
+    if (this.glassTold) this.glassSeen();
     this.updateWheel(playing && !uiOpen && !typing && !TOUCH, now);
     // (the building plan and the hammer: before the hands, so that the hammer at a piece is not a swing: src/game/building)
     this.build.update(dt, playing && !uiOpen && !typing && !p.dead && !this.gesture.wheelOn && !this.garage.ride);

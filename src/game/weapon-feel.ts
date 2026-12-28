@@ -3,6 +3,7 @@
 // Looks only: nothing here is read by a shot. What moves the aim is in weapons.ts, and is left as it was.
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /** a number for a whole number, the same every time, -1..1 */
 const at = (n: number) => {
@@ -78,11 +79,29 @@ export function shadeEachOther(root: THREE.Object3D) {
 }
 
 /** Spent brass, turned on a lathe from the outline of one: rim, the groove cut before it, the wall, and a rifle's shoulder and neck, open at the mouth. */
-export function caseShape(long: boolean): THREE.BufferGeometry {
-  const line = long
+export type CaseKind = 'short' | 'long' | 'hull';
+/** the brass, and the plastic of a shotgun's hull (its second group of triangles) */
+export const caseLooks = (of: (o: THREE.MeshStandardMaterialParameters) => THREE.MeshStandardMaterial, brass: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial[] => [
+  of(brass), of({ name: 'spent hull', color: 0x7d1812, metalness: 0, roughness: 0.42 }),
+];
+export function caseShape(kind: CaseKind): THREE.BufferGeometry {
+  if (kind === 'hull') return hullShape();
+  const long = kind === 'long', line = long
     ? [[0, 0], [0.0058, 0], [0.0061, 0.0004], [0.0061, 0.0014], [0.0051, 0.0019], [0.0051, 0.0027], [0.006, 0.0034], [0.0057, 0.04], [0.0041, 0.045], [0.0041, 0.053], [0.0037, 0.053], [0.0037, 0.046], [0, 0.04]]
     : [[0, 0], [0.0047, 0], [0.005, 0.0003], [0.005, 0.0012], [0.0042, 0.0016], [0.0042, 0.0022], [0.0049, 0.0028], [0.0048, 0.019], [0.0044, 0.019], [0.0043, 0.012], [0, 0.009]];
   const g = new THREE.LatheGeometry(line.map(([x, y]) => new THREE.Vector2(x, y - (long ? 0.0265 : 0.0095))), 14);
+  // (all of it the first material's: the hull has two)
+  g.addGroup(0, g.index!.count, 0);
+  return g;
+}
+
+/** A twelve gauge shell as it is thrown out: a brass head, a red hull opened out at the mouth where its crimp was. */
+function hullShape() {
+  const lathe = (line: number[][]) => new THREE.LatheGeometry(line.map(([x, y]) => new THREE.Vector2(x, y - 0.033)), 14);
+  const g = mergeGeometries([
+    lathe([[0, 0], [0.0108, 0], [0.0111, 0.0006], [0.0111, 0.0016], [0.0102, 0.0022], [0.0103, 0.016], [0.0099, 0.0164]]),
+    lathe([[0.0099, 0.016], [0.0101, 0.018], [0.01, 0.06], [0.0104, 0.066], [0.0097, 0.066], [0.0093, 0.06], [0.0093, 0.02], [0, 0.018]]),
+  ], true);
   return g;
 }
 

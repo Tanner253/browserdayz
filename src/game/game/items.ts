@@ -30,6 +30,7 @@ import { POISON, fallsIll } from '../../sim/sickness';
 import { isTrap } from '../../sim/traps';
 import { WHEEL_REACH, type TimedAction, type Game } from '../game';
 import { chosen } from '../survivors';
+import { BITE } from '../held-mouth';
 
 export const itemsMethods = {
   // ------------------------------------------------------------ item actions
@@ -37,12 +38,13 @@ export const itemsMethods = {
   /** @param seen what the people around are told the hands are doing, where that is not what `kind` says (see ACTS) */
   startUse(this: Game, label: string, dur: number, itemId: string, kind: UseKind, sound: TimedAction['sound'], done: () => void, seen?: Act) {
     this.toggleInventory(false);
-    this.use = { label, t: 0, dur, sound, soundT: 0, done };
+    // (food and drink are heard as they reach the mouth: see BITE)
+    this.use = { label, t: 0, dur, sound, soundT: kind === 'eat' || kind === 'drink' ? BITE.every - BITE.first : 0, done };
     this.weapons.beginUse(itemId, kind, dur);
     // (what everybody else sees of an injection is the hands at work on a wound, as with a dressing; and what is eaten,
     // drunk or put on a wound in them, but a smoke's packet)
     const shown = kind === 'eat' || kind === 'drink' || kind === 'bandage' || kind === 'inject' || kind === 'drip';
-    this.act(seen ?? (kind === 'inject' ? 'bandage' : kind === 'smoke' ? 'eat' : kind === 'swipe' || kind === 'live' ? 'open' : kind === 'unload' ? 'load' : kind === 'drip' ? 'bandage' : kind), dur, shown && !seen ? itemId : undefined);
+    this.act(seen ?? (kind === 'inject' ? 'bandage' : kind === 'smoke' ? 'eat' : kind === 'swipe' || kind === 'live' ? 'open' : kind === 'unload' ? 'load' : kind === 'drip' ? 'bandage' : kind === 'look' ? 'drink' : kind), dur, (shown || kind === 'look') && !seen ? itemId : undefined);
     // (a smoke is one sound from the lighter to the last breath of it, made once)
     if (sound === 'smoke') audio.ui('smoke');
   },
@@ -264,7 +266,7 @@ export const itemsMethods = {
     if (def.throw) return this.pullPin(item, now);
     if (isTrap(item.id)) return this.traps.begin(item);
     // how the hands hold it while it is used: a smoke goes to the mouth, a radio is worked with both, a bag of blood lies in the palm as a roll of dressing does
-    const kind: UseKind = def.call ? 'open' : def.look ? 'drink' : isBag(item.id) ? 'drip' : u.sound;
+    const kind: UseKind = def.call ? 'open' : def.look ? 'look' : isBag(item.id) ? 'drip' : u.sound;
     const sound: TimedAction['sound'] = def.look || def.call ? null : u.sound;
     this.glass = 0;
     this.startUse(def.look ? 'Binoculars' : def.call ? 'Calling a drop in' : `${u.verb} ${def.name}`, u.time, item.id, kind, sound, () => {
@@ -277,6 +279,7 @@ export const itemsMethods = {
         // kept, and held up: see the frame loop for what puts them down again
         if (from) this.inv.add(item);
         this.glass = def.look;
+        this.glassSeen(item.id);
         return;
       }
       if (item.id === 'firewood') {

@@ -14,6 +14,7 @@ import { CLIPS } from './pose';
 import { Feet, Floors } from './feet';
 import { Gait, moveClips } from './gait';
 import { Deeds, MOCAP, MOVES } from './deeds';
+import { Weight } from './weight';
 import { AVATAR_LAYER, BODY_REACH, BODY_SCALE, CLEAN, FP_BODY_LAYER, FP_HIDDEN, LAID, SOLE_UNDER, WOUND_BONES, _m1, _q1, _v1, _v2, _v3, shareSkeleton, unread, Avatar, type ArmRig } from '../avatar';
 
 /** (the wounds those paints show: none; see CLEAN) */
@@ -173,7 +174,7 @@ export const makeMethods = {
     this.legs = [];
     for (const s of ['l', 'r']) {
       const thigh = bone(`thigh_${s}`), calf = bone(`calf_${s}`), foot = bone(`foot_${s}`);
-      if (thigh && calf && foot) this.legs.push({ thigh, calf, foot });
+      if (thigh && calf && foot) this.legs.push({ thigh, calf, foot, ball: bone(`ball_${s}`) ?? undefined });
     }
     // The infected's feet, as each body was MADE standing (see `plant`): which way the foot lies, how its toes lie
     // on it, and how high its ankle is over its sole. Not as its skeleton rests: these bodies wear a skeleton
@@ -223,6 +224,7 @@ export const makeMethods = {
         if (leg) {
           const f = _v1.setFromMatrixPosition(_m1.copy(toFoot).invert()).clone(), b = _v2.setFromMatrixPosition(_m1.copy(sk.boneInverses[bi]).invert()).clone(), sole = f.y - low * per;
           leg.pad = new THREE.Vector3(b.x, sole, b.z).applyMatrix4(toFoot);
+          leg.up = new THREE.Vector3(0, 1, 0).applyQuaternion(_q1.copy(made).invert());
           leg.heel = new THREE.Vector3(f.x + (f.x - b.x) * 0.3, sole, f.z + (f.z - b.z) * 0.3).applyMatrix4(toFoot);
         }
         if (file !== 'survivor') this.soles.push({ foot, ball, high: low * foot.getWorldScale(_v1).y, down: 1, made, toe: made.clone().invert().multiply(toes) });
@@ -230,6 +232,7 @@ export const makeMethods = {
     }
     // (not for a body whose feet or whose skin were not found)
     this.feet = this.legs.length === 2 && this.legs.every((l) => l.heel && l.pad) ? new Feet() : undefined;
+    this.weight = this.feet && !this.sick ? new Weight() : undefined;
     this.floors = new Floors(this.root, this.legs);
     if (this.skin) shareSkeleton(model, this.skin);
     this.collarL = bone('clavicle_l');
@@ -345,7 +348,7 @@ export const makeMethods = {
         bones: named(model)!, fpBones: named(fpModel), suit: of(model, SUIT), fpSuit: of(fpModel, ['body']),
         into: this.skin.parent ?? model, fpInto: fpModel?.getObjectByName('body')?.parent ?? null,
         atmo, uniforms: this.uniforms, ref: this.skin, layers: () => this.layerMask, fpLayer: FP_BODY_LAYER, inSight, dressed: (parts) => Avatar.onDressed(parts),
-        lengths: (l, scale, fit) => this.proportion(l, scale, fit),
+        lengths: (l, scale, fit, skin) => this.proportion(l, scale, fit, skin),
         bulk: (b) => this.setBulk(b),
       });
     }

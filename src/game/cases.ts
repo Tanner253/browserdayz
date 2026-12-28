@@ -5,33 +5,35 @@
 import * as THREE from 'three';
 import { SOLID_GROUPS, physics } from '../core/physics';
 import type { Atmosphere } from '../world/atmosphere';
-import { caseShape } from './weapon-feel';
+import { caseLooks, caseShape, type CaseKind } from './weapon-feel';
 
 const MOST = 56, LIES = 45, FADES = 2;
 interface Case { p: THREE.Vector3; v: THREE.Vector3; q: THREE.Quaternion; axis: THREE.Vector3; spin: number; floor: number; t: number; hits: number; wait: number }
 const _m = new THREE.Matrix4(), _s = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _hidden = new THREE.Matrix4().makeScale(0, 0, 0);
+
+const KINDS: CaseKind[] = ['short', 'long', 'hull'];
 
 export class Cases {
   private readonly kinds: { mesh: THREE.InstancedMesh; all: Case[]; next: number; r: number }[] = [];
 
   constructor(scene: THREE.Scene, atmo: Atmosphere) {
     // (not quite all metal: out here a whole one shows only what little sky there is for it to mirror, and is brown)
-    const brass = new THREE.MeshStandardMaterial({ name: 'spent brass', color: 0xdca84a, metalness: 0.74, roughness: 0.27 });
-    atmo.register(brass);
-    for (const long of [false, true]) {
-      const mesh = new THREE.InstancedMesh(caseShape(long), brass, MOST);
+    const looks = caseLooks((o) => new THREE.MeshStandardMaterial(o), { name: 'spent brass', color: 0xdca84a, metalness: 0.74, roughness: 0.27 });
+    for (const m of looks) atmo.register(m);
+    for (const kind of KINDS) {
+      const mesh = new THREE.InstancedMesh(caseShape(kind), looks as unknown as THREE.Material, MOST);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.frustumCulled = false;
       mesh.receiveShadow = true;
       mesh.count = 0;
       scene.add(mesh);
-      this.kinds.push({ mesh, all: [], next: 0, r: long ? 0.0061 : 0.005 });
+      this.kinds.push({ mesh, all: [], next: 0, r: kind === 'hull' ? 0.0111 : kind === 'long' ? 0.0061 : 0.005 });
     }
   }
 
   /** @param after how long it has been in the air already, in the hands' own scene: it is not shown twice */
-  throw(at: THREE.Vector3, v: THREE.Vector3, long: boolean, after = 0) {
-    const k = this.kinds[long ? 1 : 0];
+  throw(at: THREE.Vector3, v: THREE.Vector3, kind: CaseKind, after = 0) {
+    const k = this.kinds[KINDS.indexOf(kind)];
     // (where it will come down, near enough: half a second on)
     const g = physics.raycast({ x: at.x + v.x * 0.5, y: at.y + 0.1, z: at.z + v.z * 0.5 }, { x: 0, y: -1, z: 0 }, 4, SOLID_GROUPS);
     if (!g) return;

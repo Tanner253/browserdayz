@@ -52,6 +52,8 @@ export interface HandGrip {
    * arm that is itself the thing being shown.
    */
   elbow?: THREE.Vector3;
+  /** the elbow sent another way than a gun's hold has it (as `reach` takes it: right, up, back), by so much */
+  bend?: { to: THREE.Vector3; k: number };
   /** something long that is carried, when nothing is being done with it, laid back on the shoulder (a bat) */
   shoulder?: boolean;
   /** held up before the chest, the forearm raised, what is in the fist standing up and a little out (a torch) */
@@ -69,6 +71,10 @@ export interface Grips {
    * at a time.
    */
   work?: { bolt?: THREE.Vector3; feed?: THREE.Vector3; tube?: boolean };
+  /** how long its reload takes, seconds: with a round still in it, and run dry (0: it has no other) */
+  takes?: [number, number];
+  /** a pair, one in each hand */
+  pair?: boolean;
   /**
    * How it is carried at a run by whoever is seen with it, where that is not how its kind is: where the gun's own
    * origin sits from the point between the shoulders (x right, y up, z back) and how it is turned ([nose up, nose
