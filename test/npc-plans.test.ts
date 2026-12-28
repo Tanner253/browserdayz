@@ -6,6 +6,7 @@
 //   - those lying in wait hold their fire until whoever it is is well inside their reach, and then fire together;
 //   - what is taken off a body was in its bag, is no dog tag, and nothing is made or lost by it;
 //   - a party's plans are thought of once a second at most.
+// Without the map's walls: none of this is about them, and with them it is four minutes long.
 // The server itself with its clock in this test's hands: no loop of its own runs, and no site is asked for anything.
 //   npx tsx test/npc-plans.test.ts
 
@@ -14,7 +15,7 @@ import { mkdtempSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-Object.assign(process.env, { SITE_URL: 'http://127.0.0.1:9', PORT: '8455', INFECTED: 'off', DATA_DIR: mkdtempSync(path.join(os.tmpdir(), 'zona-plans-')) });
+Object.assign(process.env, { SITE_URL: 'http://127.0.0.1:9', PORT: '8455', INFECTED: 'off', WALLS: 'off', DATA_DIR: mkdtempSync(path.join(os.tmpdir(), 'zona-plans-')) });
 let dice = 7, clock = 1_800_000_000_000;
 Math.random = () => {
   dice = (dice + 0x6d2b79f5) >>> 0;
@@ -32,7 +33,7 @@ console.log = () => {};
 const load = (p: string) => import(p);
 const { wallsIn, boxes, world } = await load('../server/index');
 await wallsIn;
-const { npcsTick } = await load('../server/npcs');
+const { npcsTick, faults } = await load('../server/npcs');
 const { npcs, reachOf } = await load('../server/npc-self');
 const { NOTES, PLANS, barred, takeFrom } = await load('../server/npc-plans');
 const { clients } = await load('../server/players');
@@ -147,5 +148,7 @@ assert.equal(again.length, 0, `it took what was not there: ${again.join(', ')}`)
 const gone = had.map((h) => h.id).filter((id) => !took.includes(id) && !left.includes(id));
 assert.equal(gone.length, 0, `lost in the searching: ${gone.join(', ')}`);
 ok(`off a body: ${took.join(', ')}; its own ${own} left there, and the dog tag`);
+assert.equal(faults.n, 0, `their thinking failed ${faults.n} times: ${faults.last}`);
+ok('and in all that time nothing went wrong in their heads');
 say(`npc-plans: ${checks} checks passed`);
 process.exit(0);

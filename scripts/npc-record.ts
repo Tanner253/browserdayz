@@ -51,7 +51,7 @@ interface Moment { ms: number; kind: string; ids: number[]; x: number; z: number
 const moments: Moment[] = [];
 const index = await import('../server/index');
 await index.wallsIn;
-const { npcsTick, npcInfos, npcRows } = await import('../server/npcs');
+const { npcsTick, npcInfos, npcRows, faults } = await import('../server/npcs');
 const { npcs } = await import('../server/npc-self');
 const { NOTES } = await import('../server/npc-plans');
 const { clients } = await import('../server/players');
@@ -118,6 +118,7 @@ function cut(kind: string, from: number, to: number, x: number, z: number, says:
 }
 // (without the map's walls they see and shoot through houses: no film of that)
 const { WALLS } = await import('../server/walls');
+if (faults.n) say(`THEIR THINKING FAILED ${faults.n} times: ${faults.last}`);
 say(WALLS.on ? `walls: ${WALLS.pieces} pieces` : `NO WALLS: ${WALLS.why}${FILM ? '; no film is cut' : ''}`);
 if (FILM && WALLS.on) {
   mkdirSync(FILM, { recursive: true });

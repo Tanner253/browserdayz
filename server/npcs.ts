@@ -115,6 +115,116 @@ export function npcRows() {
   });
 }
 
+/** what went wrong in their heads: counted, so that a test or the recorder says so */
+export const faults = { n: 0, last: '', saidAt: 0 };
+/** One whose thinking fails lets go of what it was about and is thought for again: the game goes on for everybody, where an error in this loop would stop the server. */
+function guard(n: Npc | null, think: () => void) {
+  try {
+    think();
+  } catch (e) {
+    faults.n++;
+    faults.last = e instanceof Error ? (e.stack ?? e.message) : String(e);
+    if (Date.now() - faults.saidAt > 60000) (faults.saidAt = Date.now()), log(`[npc ${n?.id ?? '-'}] a fault (${faults.n} so far): ${faults.last}`);
+    if (!n) return;
+    n.band.trip = n.band.road = n.to = n.search = null;
+    n.way = [];
+    n.lootUid = '';
+    n.lootAt = 0;
+    if (n.state !== 'roam') calm(n, Date.now());
+  }
+}
+
+/** one of them, a tick of it */
+function about(n: Npc, now: number, dt: number, people: Client[]) {
+  if (!n.alive) {
+    if (now - n.diedAt > 20000) {
+      npcs.delete(n.id);
+      n.band.all = n.band.all.filter((q) => q !== n);
+      broadcast({ t: 'leave', id: n.id });
+      owed.push({ at: now + rnd(NPC.back[0], NPC.back[1]) * 1000, zone: n.zone });
+    }
+    return;
+  }
+  // (a dressing on: a wound it has had a moment's peace with, behind its cover or with nobody to fight)
+  if (n.healAt && now >= n.healAt) {
+    n.healAt = 0;
+    n.bandages--;
+    n.hp = Math.min(NPC.hp, n.hp + 45);
+    if (SAY) log(`[npc ${n.id}] dressed, ${Math.round(n.hp)}`);
+  }
+  if (!n.healAt && n.hp < 60 && n.bandages > 0 && now - n.hitAt > 2500 && (n.state !== 'fight' || n.act === 'hide')) {
+    n.healAt = now + 3500;
+    if (n.state === 'fight') n.until = Math.max(n.until, now + 3600);
+  }
+  if (zeds(n, now, dt)) return;
+  // (whoever it has had in view long enough to know of, the nearest: it is after them. One it only half knows of it
+  // stops and looks toward, as somebody does who thinks they saw something move)
+  n.wary = NaN;
+  if (n.state !== 'fight' && !n.dry) {
+    const seenBy: { c: Foe; d: number }[] = [], keen = n.state !== 'roam';
+    let wd = Infinity;
+    const look = (c: Foe, far: number) => {
+      const d = Math.hypot(c.pose[0] - n.pose[0], c.pose[2] - n.pose[2]);
+      if (d > far) return;
+      const [vx, vz] = going(c), t = noticeIn(n.pose, c.pose, keen, Math.hypot(vx, vz));
+      let a = n.aware.get(c.id) ?? 0;
+      if (t === Infinity) {
+        if ((a -= dt / 4) > 0) n.aware.set(c.id, a);
+        else n.aware.delete(c.id);
+        return;
+      }
+      n.aware.set(c.id, (a = Math.min(1, a + dt / (keen ? t * 0.5 : t))));
+      if (a >= 1) seenBy.push({ c, d });
+      else if (a > 0.3 && d < wd) (wd = d), (n.wary = yawTo(n.pose[0], n.pose[2], c.pose[0], c.pose[2]));
+    };
+    for (const c of people) if (fair(c)) look(c, SIGHT.feels);
+    // (and any other of them but the one it keeps with)
+    // (not every two parties that meet are at odds: server/npc-mind.ts)
+    for (const o of npcs.values()) if (o !== n && o.alive && o.band !== n.band && atOdds(partyOf(n), partyOf(o))) look(o, SIGHT.sees);
+    seenBy.sort((a, b) => a.d - b.d);
+    if (seenBy[0] && !holds(n, seenBy[0].c, now)) onTo(n, seenBy[0].c, now);
+  }
+  if (n.state === 'fight') {
+    fight(n, now, dt);
+    return;
+  }
+  if (n.state === 'alert' || n.state === 'hunt') {
+    // (toward what it heard or where they were, sights up, and a look about when it is there)
+    const moving = step(n, dt);
+    if (moving) face(n, Math.atan2(-n.vx, -n.vz), dt, 10);
+    else {
+      n.to = null;
+      n.vx = n.vz = 0;
+      // (a look this way and that, each held a moment, as a head turns: not a turning on the spot)
+      if (isNaN(n.gaze) || now > n.gazeAt) (n.gaze = n.pose[3] + rnd(-1.7, 1.7)), (n.gazeAt = now + rnd(1200, 2600));
+      face(n, n.gaze, dt, 3);
+      // (nobody where they were: after a look about, on the way they were going, twice, before it gives them up)
+      if (n.state === 'hunt' && n.seek > 0) {
+        if (!n.seekAt) n.seekAt = now + rnd(1500, 3000);
+        else if (now > n.seekAt) {
+          const a = (Math.hypot(n.lastV[0], n.lastV[1]) > 1 ? Math.atan2(n.lastV[0], n.lastV[1]) : rnd(0, Math.PI * 2)) + rnd(-0.6, 0.6), d = rnd(10, 18);
+          const x = n.pose[0] + Math.sin(a) * d, z = n.pose[2] + Math.cos(a) * d;
+          if (standAt(x, z, ground.height(x, z) + 0.3) !== null) n.to = { x, z };
+          n.pace = NPC.walk;
+          n.seek--;
+          n.seekAt = 0;
+          if (SAY) log(`[npc ${n.id}] lost them: looking on`);
+        }
+      }
+    }
+    n.pose[5] = flagsOf(n, moving, !moving, n.state === 'alert' && !moving);
+    if (now > n.until) calm(n, now);
+    return;
+  }
+  if (!isNaN(n.wary)) {
+    n.vx = n.vz = 0;
+    face(n, n.wary, dt, 3.5);
+    n.pose[5] = n.lie ? F_GROUND | F_PRONE : flagsOf(n, false, false, false);
+    return;
+  }
+  atPeace(n, now, dt, people);
+}
+
 /** Ten times a second: those near anybody think and move; the dead are cleared away, and the owed come. */
 export function npcsTick(now: number, dt: number) {
   // (one that finds no place now tries again in a while: with somebody at every place, say)
@@ -139,97 +249,9 @@ export function npcsTick(now: number, dt: number) {
   }
   const people = [...clients.values()].filter((c) => c.alive);
   ways.left = ways.a_tick;
-  plansTick(now);
-  roadsTick();
-  for (const n of [...npcs.values()]) {
-    if (!n.alive) {
-      if (now - n.diedAt > 20000) {
-        npcs.delete(n.id);
-        n.band.all = n.band.all.filter((q) => q !== n);
-        broadcast({ t: 'leave', id: n.id });
-        owed.push({ at: now + rnd(NPC.back[0], NPC.back[1]) * 1000, zone: n.zone });
-      }
-      continue;
-    }
-    // (a dressing on: a wound it has had a moment's peace with, behind its cover or with nobody to fight)
-    if (n.healAt && now >= n.healAt) {
-      n.healAt = 0;
-      n.bandages--;
-      n.hp = Math.min(NPC.hp, n.hp + 45);
-      if (SAY) log(`[npc ${n.id}] dressed, ${Math.round(n.hp)}`);
-    }
-    if (!n.healAt && n.hp < 60 && n.bandages > 0 && now - n.hitAt > 2500 && (n.state !== 'fight' || n.act === 'hide')) {
-      n.healAt = now + 3500;
-      if (n.state === 'fight') n.until = Math.max(n.until, now + 3600);
-    }
-    if (zeds(n, now, dt)) continue;
-    // (whoever it has had in view long enough to know of, the nearest: it is after them. One it only half knows of it
-    // stops and looks toward, as somebody does who thinks they saw something move)
-    n.wary = NaN;
-    if (n.state !== 'fight' && !n.dry) {
-      const seenBy: { c: Foe; d: number }[] = [], keen = n.state !== 'roam';
-      let wd = Infinity;
-      const look = (c: Foe, far: number) => {
-        const d = Math.hypot(c.pose[0] - n.pose[0], c.pose[2] - n.pose[2]);
-        if (d > far) return;
-        const [vx, vz] = going(c), t = noticeIn(n.pose, c.pose, keen, Math.hypot(vx, vz));
-        let a = n.aware.get(c.id) ?? 0;
-        if (t === Infinity) {
-          if ((a -= dt / 4) > 0) n.aware.set(c.id, a);
-          else n.aware.delete(c.id);
-          return;
-        }
-        n.aware.set(c.id, (a = Math.min(1, a + dt / (keen ? t * 0.5 : t))));
-        if (a >= 1) seenBy.push({ c, d });
-        else if (a > 0.3 && d < wd) (wd = d), (n.wary = yawTo(n.pose[0], n.pose[2], c.pose[0], c.pose[2]));
-      };
-      for (const c of people) if (fair(c)) look(c, SIGHT.feels);
-      // (and any other of them but the one it keeps with)
-      // (not every two parties that meet are at odds: server/npc-mind.ts)
-      for (const o of npcs.values()) if (o !== n && o.alive && o.band !== n.band && atOdds(partyOf(n), partyOf(o))) look(o, SIGHT.sees);
-      seenBy.sort((a, b) => a.d - b.d);
-      if (seenBy[0] && !holds(n, seenBy[0].c, now)) onTo(n, seenBy[0].c, now);
-    }
-    if (n.state === 'fight') {
-      fight(n, now, dt);
-      continue;
-    }
-    if (n.state === 'alert' || n.state === 'hunt') {
-      // (toward what it heard or where they were, sights up, and a look about when it is there)
-      const moving = step(n, dt);
-      if (moving) face(n, Math.atan2(-n.vx, -n.vz), dt, 10);
-      else {
-        n.to = null;
-        n.vx = n.vz = 0;
-        // (a look this way and that, each held a moment, as a head turns: not a turning on the spot)
-        if (isNaN(n.gaze) || now > n.gazeAt) (n.gaze = n.pose[3] + rnd(-1.7, 1.7)), (n.gazeAt = now + rnd(1200, 2600));
-        face(n, n.gaze, dt, 3);
-        // (nobody where they were: after a look about, on the way they were going, twice, before it gives them up)
-        if (n.state === 'hunt' && n.seek > 0) {
-          if (!n.seekAt) n.seekAt = now + rnd(1500, 3000);
-          else if (now > n.seekAt) {
-            const a = (Math.hypot(n.lastV[0], n.lastV[1]) > 1 ? Math.atan2(n.lastV[0], n.lastV[1]) : rnd(0, Math.PI * 2)) + rnd(-0.6, 0.6), d = rnd(10, 18);
-            const x = n.pose[0] + Math.sin(a) * d, z = n.pose[2] + Math.cos(a) * d;
-            if (standAt(x, z, ground.height(x, z) + 0.3) !== null) n.to = { x, z };
-            n.pace = NPC.walk;
-            n.seek--;
-            n.seekAt = 0;
-            if (SAY) log(`[npc ${n.id}] lost them: looking on`);
-          }
-        }
-      }
-      n.pose[5] = flagsOf(n, moving, !moving, n.state === 'alert' && !moving);
-      if (now > n.until) calm(n, now);
-      continue;
-    }
-    if (!isNaN(n.wary)) {
-      n.vx = n.vz = 0;
-      face(n, n.wary, dt, 3.5);
-      n.pose[5] = n.lie ? F_GROUND | F_PRONE : flagsOf(n, false, false, false);
-      continue;
-    }
-    atPeace(n, now, dt, people);
-  }
+  guard(null, () => plansTick(now));
+  guard(null, roadsTick);
+  for (const n of [...npcs.values()]) guard(n, () => about(n, now, dt, people));
   for (const n of npcs.values()) if (n.alive) eased(n, dt);
   // (by the clock their `dt` is measured on, or a tick that was long about it is a runner faster than any)
   movedAt = now - BOOT;

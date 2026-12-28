@@ -610,8 +610,10 @@ function goThrough(n: Npc, b: Band, t: Trip, now: number, dt: number) {
     return;
   }
   if (now < n.waitUntil) return stand(false);
-  if (!n.to && !t.next) {
+  // (nothing in hand to go to: also where another leads than set out, or they come back to it from a fight)
+  if (n.lootUid ? !n.to : !t.next) {
     n.lootUid = '';
+    n.to = null;
     if (t.here) {
       const l = t.took < 3 ? lootNear(n, 14) : null;
       if (l) (n.to = { x: l.x, z: l.z }), (n.lootUid = l.uid), t.took++;
@@ -641,6 +643,8 @@ function goThrough(n: Npc, b: Band, t: Trip, now: number, dt: number) {
   n.vx = n.vz = 0;
   if (n.lootUid) {
     if (got) n.lootAt = now + rnd(1800, 3200);
+    // (no way to it: left lying)
+    else n.lootUid = '';
   } else if (got) {
     t.here = true;
     t.took = 0;
