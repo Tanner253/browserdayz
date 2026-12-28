@@ -47,7 +47,13 @@ export function plantPlan(): Blueprint {
   g.floor([-7.0, 0.8], [0.2, 3.6], [7.0, 1.0], [-16.0, 1.6], [14.6, 4.6], [-2.4, -6.0]);
   g.loot.push([-12, up + 0.02, -7.2], [-1, up + 0.02, -7.4], [11.6, up + 0.02, -7.2]);
   g.put('wooden_military_crate', -1.6, -8.1, 0.1, up).put('metal_office_desk', 11.6, -8.2, 0, up).put('SchoolChair_01', 11.6, -7.3, PI, up).put('steel_locker', 14.4, -8.4, 0, up);
+  // the hall's two ends, which were bare floor: the fitters' corner by the west door, the gas and the crates; engines waiting at the east
+  const pile = (x: number, z: number, n: number) => { for (let k = 0; k < n; k++) g.put('plastic_crate_02', x + 0.03 * (roll(k, x) - 0.5), z + 0.03 * (roll(k, z) - 0.5), Q + 0.14 * (roll(k, x + z) - 0.5), k * 0.248); };
+  g.put('bb_workbench', -18.85, 1.4, 0).put('painted_wooden_stool', -18.0, 1.9, 0.4).put('metal_toolbox', -18.1, 0.5, 1.1).put('barrel_stove', -18.75, 2.85, 0.5).put('oxygen_bottles', -18.95, 6.0, Q).put('portable_welding_cart', -18.65, 7.05, Q + 0.2).put('engine_stand', -13.9, 3.2, 0.5).put('tool_cart', -13.0, 0.6, 0.35);
+  g.put('engine_stand', 17.0, -1.3, 2.3).put('tool_cart', 15.2, -2.7, 1.3).put('painted_wooden_stool', 16.2, -2.2, 0.9).put('trashbag', 18.7, 7.4, 0.4).put('trashbag', 18.2, 8.2, 2.2);
+  pile(-18.9, 8.35, 5); pile(-18.35, 8.38, 2); pile(18.95, 3.5, 6); pile(18.93, 4.05, 3); pile(18.96, 5.2, 4);
   const list: Fitting[] = [
+    box('steel', -18.81, -18.69, 0.85, H - 0.01, 2.79, 2.91, { soft: true }),
     // the gallery along the back wall, on its posts, with its rail; a stair to it at the west end
     box('steel', -14.2, X, up - 0.1, up, -Z, -6.0), ...[-14, -9.4, -4.7, 0, 4.7, 9.4, 14, 18.6].flatMap((x) => [box('steel', x - 0.08, x + 0.08, 0, up - 0.1, -6.2, -6.04), box('steel', x - 0.02, x + 0.02, up, up + 1.05, -6.06, -6.02, { soft: true })]),
     box('steel', -14.2, X, up + 1.0, up + 1.05, -6.07, -6.01), box('steel', -14.2, X, up + 0.5, up + 0.53, -6.05, -6.03, { soft: true }),
