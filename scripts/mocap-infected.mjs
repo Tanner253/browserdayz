@@ -14,7 +14,7 @@ import path from 'node:path';
 import { close, heelFirst, leftOf, readClip, reshape, wayOf } from './mocap-pose.mjs';
 import { ROOT, SRC, loadBody, carry } from './mocap-carry.mjs';
 import { writeMoves } from './mocap-write.mjs';
-import { carriage, FWD, SIDE, UP, arm, join, lurched, once, wreck } from './mocap-wreck.mjs';
+import { carriage, FWD, SIDE, UP, arm, join, lurched, once, pinned, wreck } from './mocap-wreck.mjs';
 
 const ZOMBIES = path.join(SRC, '..', '..', 'zombies', 'anim');
 
@@ -25,7 +25,7 @@ const HANG = { hang: 0.85, fwd: 0.35, out: 0.16, bend: 0.3, swing: 0.4 };
  */
 const RUNS = {
   // bent nearly double and flat out, both arms trailing and thrown about by its own steps
-  zRage: { from: 'RunFast', dir: ZOMBIES, sick: { n: 5, seed: 11, stride: 0.72, hip: -0.12, pitch: -0.12, neck: 1.2, look: -0.34, heavy: [0.05, 0.03], lurch: 0.12, list: 0.08, twist: 0.12, roll: 0.07, loll: 0.12, trips: { 3: 0.6 }, L: { ...HANG, fwd: 0.75, out: 0.3, swing: 0.55 }, R: { ...HANG, fwd: 0.35, out: 0.34, swing: 0.7, bend: 0.5 } } },
+  zRage: { near: 0.1, from: 'RunFast', dir: ZOMBIES, sick: { n: 5, seed: 11, stride: 0.72, hip: -0.12, pitch: -0.12, neck: 1.2, look: -0.34, heavy: [0.05, 0.03], lurch: 0.12, list: 0.08, twist: 0.12, roll: 0.07, loll: 0.12, trips: { 3: 0.6 }, L: { ...HANG, fwd: 0.75, out: 0.3, swing: 0.55 }, R: { ...HANG, fwd: 0.35, out: 0.34, swing: 0.7, bend: 0.5 } } },
   // one arm out at them, the other dragged behind it, and lurching off its bad side
   zGrasp: { from: 'Female_Throwing_Stance_Charge', dir: ZOMBIES, square: 0.35, sick: { n: 4, seed: 23, stride: 0.66, hip: 0.06, pitch: 0.02, neck: 1.1, look: -0.12, heavy: [0.075, 0.03], lurch: 0.14, list: -0.1, twist: 0.08, roll: 0.09, loll: -0.2, lift: [0.75, 1], trips: { 2: 0.45 }, L: { hang: 0.8, fwd: 1.25, out: 0.12, bend: 0.25, swing: 0.16, droop: 0.5, jolt: 0.16 }, R: { hang: 0.55, fwd: -0.45, out: 0.4, bend: 0.3, swing: 0.25 } } },
   // the arms hung in front of it like dead weight, the head swung from side to side over them
@@ -145,6 +145,7 @@ for (const [set, gait] of [[WALKS, 'walk'], [RUNS, 'run']]) for (const [name, m]
   const evened = lurched(doc, sk, name, { clear: gait === 'run' ? m.clear ?? 0.07 : 0 });
   console.log(`  ${name}: ${pace.toFixed(2)} m/s as it came, ${evened.pace.toFixed(2)} by its feet; the hips ${(evened.far * 100).toFixed(0)} cm before and behind`);
   pace = evened.pace;
+  console.log(`    its worst step went ${(pinned(doc, sk, name, pace, m.near) * 100).toFixed(0)} cm over the ground`);
   row(name, { way: 'F', gait, pace: +pace.toFixed(3), ...(m.sick ? { strides: m.sick.n, trips: Object.entries(m.sick.trips ?? {}).map(([k, v]) => [+k, v]) } : {}) });
 }
 

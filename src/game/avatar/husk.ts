@@ -67,8 +67,8 @@ export class Husk {
   private fallT = 0;
   private killed: Killed | null = null;
   private laid = false;
-  /** seconds since its gait last changed */
-  private since = 0;
+  /** how far over the ground the lowest step of its run has it, metres: its own, by its legs (`lowest`) */
+  private low = Infinity;
   /** who or what it has its eyes on, in the world (null: nothing), and how much of that its head does */
   readonly eyes = new THREE.Vector3();
   look = 0;
@@ -267,6 +267,25 @@ export class Husk {
     this.a.mixer.update(0);
   }
 
+  /**
+   * How far over the ground a movement has its lower foot where that is lowest. Looked for once, as its first run begins
+   * (it is posed anew straight after): found as it went, the first second of every run skimmed its feet along the ground.
+   */
+  private lowest(clip: HuskMove): number {
+    const a = this.a, ground = a.root.position.y;
+    let low = Infinity;
+    for (let k = 0; k < 24; k++) {
+      this.show(clip, (k / 24) * HUSK[clip].dur);
+      for (const b of this.bones) {
+        b.to.quaternion.copy(b.from.quaternion);
+        if (b.low === 2) b.to.position.copy(b.from.position);
+      }
+      settle(a.root);
+      for (const s of a.soles) low = Math.min(low, s.foot.getWorldPosition(_v).y - ground - s.high);
+    }
+    return low;
+  }
+
   private cut(over: number) {
     this.over = this.left = over;
     this.marked = over > 0;
@@ -281,7 +300,7 @@ export class Husk {
     const clip = g === 'idle' ? m.idle : g === 'walk' ? m.walk : g === 'hurry' ? 'zHurry' : m.run;
     if (g !== was) {
       this.gait = g;
-      this.since = 0;
+      if (g === 'run' && this.low === Infinity) this.low = this.lowest(clip);
       this.t = g === 'idle' ? (this.t + this.seed) % HUSK[clip].dur : this.match(clip);
       this.cut(Math.max(this.left, g === 'idle' ? OVER.stop : OVER.gait));
     }
@@ -476,10 +495,8 @@ export class Husk {
     const a = this.a, pelvis = a.joints.pelvis, off = pos.distanceToSquared(Avatar.eye), down = this.act?.name === 'zTrip';
     if (!pelvis) return;
     // (at a run as high as its lowest step has it, and held there: let down at every step, or to the middle of them, it
-    // never left the ground nor came down on it, and its feet were pushed along it on their way forward. Its first steps
-    // find that height: another movement's is another)
-    if (!down) a.plant(dt, 14, this.gait === 'run' && this.legs < 0.5 ? 0.6 + 7 * Math.exp(-2.5 * this.since) : 14);
-    this.since += dt;
+    // never left the ground nor came down on it, and its feet were pushed along it on their way forward)
+    if (!down) a.plant(dt, 14, this.gait === 'run' && this.legs < 0.5 ? this.low : undefined);
     if (this.sag > 0.002) {
       pelvis.position.add(_v.set(0, -this.sag / (pelvis.parent!.getWorldScale(_w).y || 1), 0).applyQuaternion(pelvis.parent!.getWorldQuaternion(_q).invert()));
       pelvis.updateWorldMatrix(false, false);

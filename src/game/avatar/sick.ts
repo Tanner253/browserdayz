@@ -21,7 +21,7 @@ export const sickMethods = {
    * is left to the movement.
    * @param rate how fast it is lifted onto its feet, a second, and `sinks` how fast let down to them
    */
-  plant(this: Avatar, dt: number, rate = 14, sinks = rate) {
+  plant(this: Avatar, dt: number, rate = 14, held = Infinity) {
     const pelvis = this.joints.pelvis;
     if (!pelvis || this.soles.length < 2) return;
     settle(this.root);
@@ -29,8 +29,8 @@ export const sickMethods = {
     let gap = Infinity;
     for (const s of this.soles) gap = Math.min(gap, s.foot.getWorldPosition(_v1).y - ground - s.high);
     // (it comes to its feet over a few frames, not at once: the nearer foot changes as it walks)
-    const to = THREE.MathUtils.clamp(gap, -0.15, 0.3);
-    this.sunk += (to - this.sunk) * (1 - Math.exp(-(to < this.sunk ? rate : sinks) * dt));
+    const to = THREE.MathUtils.clamp(Math.min(gap, held), -0.15, 0.3);
+    this.sunk += (to - this.sunk) * (1 - Math.exp(-rate * dt));
     const up = pelvis.parent!.getWorldScale(_v2).y || 1;
     _v1.set(0, -this.sunk / up, 0).applyQuaternion(pelvis.parent!.getWorldQuaternion(_q3).invert());
     pelvis.position.add(_v1);

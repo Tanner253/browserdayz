@@ -302,4 +302,58 @@ export function lurched(doc, sk, name, { most = 0.17, clear = 0 } = {}) {
   return { pace, far };
 }
 
+/**
+ * Each foot that bears held to the one place on the ground while it does, the ground going by at `pace`; what that moved
+ * it by is given back while it swings. (`lurched` finds the pace that suits all of a gait's steps best: once a run was made
+ * a sick body's no two of its steps were alike, and the worst went 11 to 23 cm over the ground.)
+ * `near`: how low a foot is that bears, metres. More of it for a sprinter's, whose feet touch for a fifteenth of a second:
+ * a heavy body is down on each for longer, so his are set down sooner, pressed to the ground, and taken up later.
+ * @returns how far the worst step went before, metres
+ */
+export function pinned(doc, sk, name, pace, near = 0.035) {
+  const clip = readClip(doc, sk, name), n = clip.frames, dt = clip.dur / n, Q = [], T = [], feet = [];
+  for (let f = 0; f <= n; f++) {
+    const q = clip.qAt(f), t = clip.tAt(f), W = sk.pose(q, t);
+    Q.push(q), T.push(t.clone());
+    feet.push(['l', 'r'].map((s) => ['ball_', 'foot_'].map((b) => posOf(W[sk.index(b + s)]))));
+  }
+  let worst = 0;
+  const off = [0, 1].map((k) => {
+    const low = [0, 1].map((j) => Math.min(...feet.map((F) => F[k][j].y))), up = (f, j) => feet[f][k][j].y - low[j];
+    // what the sole does over the ground from each frame to the next, by whichever end of it is down
+    const go = Array.from({ length: n }, (_, f) => {
+      const j = up(f, 0) + up(f + 1, 0) <= up(f, 1) + up(f + 1, 1) ? 0 : 1, a = feet[f][k][j], b = feet[f + 1][k][j];
+      return { z: b.z - a.z + pace * dt, x: b.x - a.x, high: Math.min(up(f, 0), up(f, 1)), down: Math.max(up(f, j), up(f + 1, j)) < near && (b.z - a.z) / dt < -pace * 0.25 };
+    });
+    const out = Array.from({ length: n }, () => null), free = go.findIndex((g) => !g.down);
+    if (free < 0) return out.map(() => ({ x: 0, y: 0, z: 0 }));
+    // each step: held where the middle of it is
+    for (let i = 0; i < n; i++) {
+      const a = (free + i) % n;
+      if (!go[a].down || go[(a + n - 1) % n].down) continue;
+      const way = [{ x: 0, z: 0 }];
+      for (let f = a; go[f].down && way.length < n; f = (f + 1) % n) way.push({ x: way.at(-1).x + go[f].x, z: way.at(-1).z + go[f].z });
+      const mid = way[way.length >> 1];
+      worst = Math.max(worst, ...way.map((w) => Math.abs(w.z - way[0].z)));
+      way.forEach((w, j) => (out[(a + j) % n] = { x: mid.x - w.x, y: -Math.max(0, go[(a + j) % n].high - 0.012), z: mid.z - w.z }));
+    }
+    // and between two of them, from where the one left it to where the next will have it
+    const held = out.map((o, f) => (o ? f : -1)).filter((f) => f >= 0);
+    if (!held.length) return out.map(() => ({ x: 0, y: 0, z: 0 }));
+    return out.map((o, f) => {
+      if (o) return o;
+      const next = held.find((h) => h > f) ?? held[0] + n, last = held.findLast((h) => h < f) ?? held.at(-1) - n, a = out[(last + n) % n], b = out[next % n], u = smooth((f - last) / (next - last), 0, 1);
+      return { x: a.x + (b.x - a.x) * u, y: a.y * (1 - smooth(f - last, 0, 3)) + b.y * (1 - smooth(next - f, 0, 3)), z: a.z + (b.z - a.z) * u };
+    });
+  });
+  for (let f = 0; f <= n; f++) {
+    const p = posed(sk, Q[f], T[f]);
+    p.feet.forEach((F, k) => F.at.add(new THREE.Vector3(off[k][f % n].x, off[k][f % n].y, off[k][f % n].z)));
+    p.land();
+    Q[f] = p.q;
+  }
+  writeClip(doc, clip, Q, T, clip.dur);
+  return worst;
+}
+
 export { carriage, arm, SIDE, FWD, UP };
