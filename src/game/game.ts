@@ -101,6 +101,7 @@ import { EMBED } from '../core/embed';
 import { Gas } from './gas';
 import { GAS, bunkerUnder } from '../sim/gas';
 import { DAY } from '../sim/daynight';
+import { GameWeather } from './weather';
 import { Hearths } from '../sim/fires';
 import { Fires } from './fires';
 import { Lockers } from './lockers';
@@ -549,6 +550,7 @@ export class Game {
     this.effects.world(this.s.terrain, world);
     this.fires = new Fires(world, r.scene, this.effects, atmo);
     this.lamps = new Lamps(r.scene);
+    this.weather = new GameWeather(atmo, r.scene);
     this.bunker = new BunkerSite(world, atmo, r.scene, this.s.terrain.lid, (o) => r.ready(o).then(() => r.send(o)));
     this.down = new WayDown({
       scene: r.scene, atmo, terrain: this.s.terrain, veg: this.s.veg, bunker: this.bunker,
@@ -1913,6 +1915,7 @@ export class Game {
   /** the hour held still (for looking at a time of day: see T.hour in the harness), or null */
   hourHeld: number | null = null;
   wasNight: boolean | null = null;
+  weather!: GameWeather;
 
   buriedT = 0;
   /** when this player last died, by this game's clock (Space respawns, but not in the same breath) */

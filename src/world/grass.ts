@@ -218,7 +218,7 @@ export class Grass {
           .replace('#include <worldpos_vertex>', GRASS_WORLDPOS)
           .replace('#include <fog_vertex>', GRASS_FOG);
         shader.fragmentShader = thinLight(shader.fragmentShader)
-          .replace('#include <common>', '#include <common>\ncentroid varying vec4 vGrass;\nvarying float vGrassFar;')
+          .replace('#include <common>', '#define WET_SHINE 0.12\n#include <common>\ncentroid varying vec4 vGrass;\nvarying float vGrassFar;')
           .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
 normal = normalize(normal * (1.0 - 0.85 * vGrassFar) + viewMatrix[1].xyz * (1.9 + vGrassFar));`)
           .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>

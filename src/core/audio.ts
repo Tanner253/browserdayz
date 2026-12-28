@@ -3,6 +3,7 @@
 // Positional sounds use HRTF panners; gunshots get an outdoor slap-back echo.
 
 import type { Surface } from './physics';
+import { WeatherSound } from './weather-sound';
 import { VOICES } from '../sim/survivor';
 import { alarmShare, alarmTop } from '../sim/heard';
 import { ITEMS } from '../sim/items';
@@ -2165,6 +2166,21 @@ export class AudioEngine {
     this.ambience.insects = insects;
   }
 
+  private sky: WeatherSound | null = null;
+  private raining = 0;
+  private get skySound() {
+    return (this.sky ??= new WeatherSound({ ctx: this.ctx, hiss: this.noiseBuf, open: this.amb, bare: this.bus.ambience }));
+  }
+  /** how hard it rains here, 0 to 1 */
+  rain(amount: number, indoors: boolean) {
+    this.raining = amount;
+    if (this.ready && (amount > 0.01 || this.sky)) this.skySound.rain(amount, indoors);
+  }
+  /** a bolt so many metres off is heard now */
+  thunder(far: number, turn: number) {
+    if (this.ready) this.skySound.thunder(far, turn);
+  }
+
   /** a crow somewhere off in the trees */
   private crow(listener: V3) {
     const a = Math.random() * Math.PI * 2;
@@ -2996,6 +3012,8 @@ export class AudioEngine {
     }
     this.ambience.birdsT -= dt;
     if (this.ambience.birdsT > 0) return;
+    // (nothing sings in the rain)
+    if (this.raining > 0.25) return void (this.ambience.birdsT = 6);
     this.ambience.birdsT = 2 + Math.random() * 6;
     const a = Math.random() * Math.PI * 2;
     const r = 20 + Math.random() * 50;

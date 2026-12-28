@@ -19,6 +19,15 @@
     0.59974
    ],
    "level": 0.56362
+  },
+  "grey": {
+   "base": "assets/sky/grey.bin",
+   "detail": "assets/sky/grey.webp",
+   "horizon": [
+    0.29713,
+    0.31205,
+    0.34431
+   ]
   }
  },
  "textures": {

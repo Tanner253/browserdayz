@@ -10,7 +10,7 @@ import { FullLater, become } from './full-later';
 import { breathe } from './breathe';
 import { drawnNear, nearModels } from './near-models';
 import { modelLight } from './model-light';
-import type { SkyFiles } from '../world/sky';
+import type { GreyFiles, SkyFiles } from '../world/sky';
 
 export interface ModelEntry {
   url: string;
@@ -40,7 +40,7 @@ export interface Manifest {
   generated?: string;
   /** `phone`: the sky a phone is sent, `background` at half its size each way (scripts/sky-phone.mjs) */
   /** the game's sky (scripts/sky.mjs), and one photograph to light the dev pages by */
-  hdri: { env: string; afternoon?: SkyFiles };
+  hdri: { env: string; afternoon?: SkyFiles; grey?: GreyFiles };
   textures: Record<string, { diff: string; nor: string; arm: string }>;
   models: Record<string, ModelEntry>;
 }

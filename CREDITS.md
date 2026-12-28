@@ -580,6 +580,7 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | Type | Asset | Authors |
 | --- | --- | --- |
 | hdri | [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | Greg Zaal, Jarod Guest |
+| hdri | [Kloofendal Overcast (Pure Sky)](https://polyhaven.com/a/kloofendal_overcast_puresky) | Greg Zaal |
 | model | [Alarm Clock 01](https://polyhaven.com/a/alarm_clock_01) | Yann Kervran, James Ray Cock |
 | model | [Ammo Box](https://polyhaven.com/a/ammo_box) | DanKit |
 | model | [Barrel_01](https://polyhaven.com/a/Barrel_01) | Jorge Camacho |

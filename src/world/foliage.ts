@@ -290,6 +290,7 @@ if (vFolVis < 0.999) {
 
     if (leaf) {
       shader.fragmentShader = thinLight(shader.fragmentShader, true)
+        .replace('#include <common>', '#define WET_SHINE 0.3\n#include <common>')
         .replace('#include <map_fragment>', leafCut(!!opts.crown) + `
 // Preserve the stem of each deciduous spray and a few sheltered clusters.
 float shed = 0.0;

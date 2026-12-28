@@ -20,6 +20,7 @@ import { Ocean, ROOMS_GLSL, roomsFor, sharedWaves, skyOf } from './ocean';
 import { LAKE_LOOK, PEAT_LOOK, RIVER_LOOK, SWAMP_LOOK, WATER_MAIN, WATER_PARS, lookOf, wetMaterial } from './water-shade';
 import { behind } from './water-behind';
 import { WADE, inside, type River, type WaterRoom, type Waters } from '../sim/water';
+import { weatherUniforms } from './weather-paint';
 
 /** The mist on a swamp: its sheets' heights over the water and how thick each is, at its thickest (dusk and dawn). */
 export const SWAMP_MIST = { sheets: [0.25, 0.7, 1.3], thick: [0.55, 0.4, 0.22], day: 0.1 };
@@ -86,6 +87,7 @@ export class Waterways {
         envMap: { value: null },
         fogColor: { value: fog ? fog.color : new THREE.Color() },
         fogDensity: atmo.seconds,
+      uWeather: weatherUniforms.uWeather,
       },
       defines: fog ? { USE_FOG: '', FOG_EXP2: '' } : {},
       vertexShader: RIVER_VERTEX,
@@ -222,6 +224,7 @@ export class Waterways {
     u.uSun.value.copy(this.atmo.sunTint).multiplyScalar(this.atmo.sunNow);
     u.uSky.value = this.atmo.skySeen;
     if (!u.envMap.value) skyOf(this.atmo, this.material);
+    else u.envMap.value = this.atmo.skyLight;
     // (a swamp's mist is thickest as the light comes and goes: night is 0 by day, 1 at night, between at dusk and dawn)
     const n = Math.min(1, Math.max(0, this.atmo.night)), thick = SWAMP_MIST.day + (1 - SWAMP_MIST.day) * Math.pow(Math.sin(Math.PI * Math.min(1, n * 1.25)), 0.7);
     for (const m of this.mists) {

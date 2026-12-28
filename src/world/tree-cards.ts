@@ -9,6 +9,7 @@ import { Cells, boxInside } from './cells';
 import { CROWN_COLOUR, TREE_SNOW, SNOW_PAINT, TREE_TINT, snowUniforms } from './foliage';
 import { footY } from './lod-set';
 import { SNOW, type Instance } from './worldgen';
+import { weatherUniforms } from './weather-paint';
 
 /**
  * Where a tree's simpler model gives way to its baked card, metres. It was 115-130, which from
@@ -236,6 +237,7 @@ export class Impostors {
         uFade: { value: new THREE.Vector2(...HANDOVER) },
         fogColor: { value: fog.color },
         fogDensity: this.seconds,
+        uWeather: weatherUniforms.uWeather,
         uCardSun: { value: atmo.sunDir },
         uCardTint: { value: atmo.sunTint },
         uBakeTint: { value: atmo.sunColor.clone() },

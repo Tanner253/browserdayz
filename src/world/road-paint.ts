@@ -2,6 +2,7 @@ import { SNOW_LIES, SNOW_PAINT, snowUniforms } from './foliage';
 import { macroTexture } from './macro';
 import { WEAR_VERTEX, WEAR_VERTEX_PARS, wearUniforms } from './wear-data';
 import type { Wear } from './weathering';
+import { WET_ROAD } from './weather-paint';
 
 const ROAD = /* glsl */ `
 {
@@ -118,7 +119,7 @@ vec2 skew = 0.16 * sin(aRoad.y * vec2(0.113, 0.151)) + 0.057 * sin(aRoad.y * vec
 ${WEAR_VERTEX}
 vRoad = vec4(aRoad, aEdge, max(0.1, uv.x * 5.0 - aRoad.x));`);
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', `#include <common>
+        .replace('#include <common>', `${WET_ROAD}#include <common>
 varying vec4 vRoad;
 varying vec3 vWearP;
 varying vec4 vWearLand;

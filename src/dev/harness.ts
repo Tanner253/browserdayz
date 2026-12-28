@@ -3,6 +3,7 @@
 // teleport, aim at things. Never loaded in production builds.
 
 import * as THREE from 'three';
+import type { WeatherKind } from '../sim/weather';
 import { assets } from '../core/assets';
 import { physics } from '../core/physics';
 import { heightAt, TOWN } from '../world/worldgen';
@@ -101,6 +102,10 @@ export function installHarness(g: Game) {
     /** hold the hour at a share of the day (0 first light, 0.3 day, 0.72 dusk, 0.85 night), or let the clock run again (null) */
     hour(p: number | null) {
       g.hourHeld = p;
+    },
+    /** hold the weather ('clear', 'grey', 'fog', 'rain', 'storm'), or let its clock run again (null) */
+    weather(kind: WeatherKind | null) {
+      g.weather.hold(kind);
     },
     /** stop the world (the last rendered frame stays on screen for a screenshot) */
     freeze(on = true) {

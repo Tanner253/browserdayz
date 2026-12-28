@@ -34,6 +34,7 @@ import type { Atmosphere } from '../world/atmosphere';
 import { type Flames, ripple, ART as FLAMES_ART } from './flames';
 import { ART, BURNS, BURN_FADE, BURN_LIFE, DUST, FIREBALL, KIND, LAND, LIES, MOST, PAINTS, PAINT_PX, T, THROWN, THROWS, TIER, TILES, WIND, _DOWN, pick, rnd, smooth, tile, type Blast, type BlastKind, type Card, type Ground } from './blast/rules';
 import { CARD_FRAG, CARD_VERT, THROWN_FRAG, THROWN_PARS, THROWN_VERT } from './blast/shaders';
+import { weatherUniforms } from '../world/weather-paint';
 
 export { FIREBALL } from './blast/rules';
 export type { BlastKind, Ground } from './blast/rules';
@@ -139,6 +140,7 @@ export class Blasts {
         uSun: { value: atmo.sunDir },
         fogColor: { value: fog ? fog.color : new THREE.Color(0.6, 0.66, 0.72) },
         fogDensity: atmo.seconds,
+      uWeather: weatherUniforms.uWeather,
       },
       defines: fog ? { USE_FOG: '', FOG_EXP2: '' } : {},
       vertexShader: CARD_VERT(),
