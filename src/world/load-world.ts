@@ -11,7 +11,7 @@ export const mapFrom = { how: '', secs: 0 };
  * The map; and with `ground`, what the ground is reckoned to be of it (ground-work.ts) from a worker of its own that is
  * handed the map as soon as there is one: null where that cannot be, and whoever asked reckons it.
  */
-export function loadWorldAndGround(): { world: Promise<World>; ground: Promise<GroundWork | null> } {
+export function loadWorldAndGround(came?: () => void): { world: Promise<World>; ground: Promise<GroundWork | null> } {
   let port: MessagePort | undefined, worker: Worker | undefined;
   const ground = new Promise<GroundWork | null>((resolve) => {
     try {
@@ -31,18 +31,20 @@ export function loadWorldAndGround(): { world: Promise<World>; ground: Promise<G
   });
   // (a map the page had to make itself went past that worker: it is let go, and says nothing)
   let none = () => {};
-  const world = loadWorld(port).then((w) => (mapFrom.how === 'page' && none(), w));
+  const world = loadWorld(port, came).then((w) => (mapFrom.how === 'page' && none(), w));
   return { world, ground: Promise.race([ground, new Promise<null>((r) => (none = () => r(null)))]).finally(() => worker?.terminate()) };
 }
 
-export async function loadWorld(port?: MessagePort): Promise<World> {
+/** @param came told when the map's file is down, a second or two before it is unpacked */
+export async function loadWorld(port?: MessagePort, came?: () => void): Promise<World> {
   let worker: Worker | undefined;
   const t0 = performance.now();
   const done = (how: string) => Object.assign(mapFrom, { how, secs: Math.round((performance.now() - t0) / 100) / 10 });
   try {
     worker = new Worker(new URL('./world.worker.ts', import.meta.url), { type: 'module' });
     return await new Promise<World>((resolve, reject) => {
-      worker!.onmessage = (event: MessageEvent<{ world?: World; how?: string; error?: string }>) => {
+      worker!.onmessage = (event: MessageEvent<{ came?: true; world?: World; how?: string; error?: string }>) => {
+        if (event.data.came) return came?.();
         if (event.data.world) resolve((done(event.data.how ?? ''), event.data.world));
         else reject(new Error(event.data.error ?? 'world worker failed'));
       };
