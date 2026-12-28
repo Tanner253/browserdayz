@@ -80,7 +80,7 @@ export const MOVES = {
   // shot at a run (the owner, 2026-12-28, of a video of men shot running: "how clean the body movement animations are"):
   // the leg that comes down gives, both knees go into the ground with the chest over them, and it ends on its face as
   // deathF does, on the same last frame, so the body to be searched is the one that lies there
-  deathRun: { from: 'sliding_stumble', dir: ZOMBIES, fold: [4.3, 4.9], then: { from: 'Shot_and_Fall_Forward', cut: [1.5, 2.2], over: 0.2 } },
+  deathRun: { from: 'sliding_stumble', dir: ZOMBIES, fold: [4.3, 4.9], then: { from: 'Shot_and_Fall_Forward', cut: [1.36, 2.2], over: 0.2 } },
   // a shot taken, in the body and in the head
   hitBody: { from: 'Hit_Reaction', cut: [0, 1.0] },
   hitHead: { from: 'Gunshot_Reaction', cut: [0, 0.9] },

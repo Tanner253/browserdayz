@@ -685,6 +685,18 @@ export const updateMethods = {
             _qa.slerp(turned(s, _qb), away);
           }
           obj.quaternion.copy(_qa).multiply(base);
+          // Carried at a run it goes with the shoulders, the way they have turned over this step, rolls a little from one
+          // hand to the other, and is a moment late coming up with the body (it was held as still across the chest as if
+          // it were bolted there, the owner's runners of 2026-12-28 swinging theirs)
+          const swung = this.gait && !firstPerson ? carry * this.moveT * hold : 0;
+          if (swung > 0.01) {
+            this.armR.arm.getWorldPosition(_w).sub(this.armL.arm.getWorldPosition(_v1));
+            const step = this.gait!.phase * Math.PI * 2, off = Math.atan2(-_w.z, _w.x) - this.yaw;
+            const by = THREE.MathUtils.clamp(Math.atan2(Math.sin(off), Math.cos(off)), -0.3, 0.3) * POSE.carrySwing.shoulders + POSE.carrySwing.turn * Math.cos(step);
+            obj.position.applyQuaternion(_q1.setFromAxisAngle(UP, by * swung));
+            obj.quaternion.premultiply(_q1).premultiply(_q2.setFromAxisAngle(_Z, POSE.carrySwing.roll * Math.cos(step - 0.7) * swung));
+            obj.position.y += POSE.carrySwing.bob * Math.cos(step * 2 - 0.9) * swung;
+          }
           // the hands at work on the weapon (grip points are in its own space: x toward the muzzle, y up)
           let gripR = grips.right, gripL = grips.left, loads: Loading | null = null;
           if (ges) {

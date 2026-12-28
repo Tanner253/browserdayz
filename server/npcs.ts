@@ -280,6 +280,7 @@ export const npcInfos = (): PlayerInfo[] => [...npcs.values()].map(infoOf);
  * times a second and are told of fifteen: every third row was the one before it over again, taken for news, and a
  * runner was seen stopped dead for a tick and off again (2026-12-28) */
 let movedAt = 0;
+const BOOT = Date.now();
 
 /** each one's row of 'ps', beside the players' (server/index.ts) */
 export function npcRows() {
@@ -361,6 +362,8 @@ function step(n: Npc, dt: number): boolean {
     n.pose[2] = s.z;
     n.vx = (Math.sin(a) * far) / dt;
     n.vz = (Math.cos(a) * far) / dt;
+    // (turned aside by something in the way, more than a stride bends: it has checked its pace for it)
+    if (Math.abs(wrap(a - n.bear)) > 0.7) n.v = Math.min(n.v, 1.5);
     n.bear = a;
     n.went = true;
     return true;
@@ -1135,7 +1138,8 @@ export function npcsTick(now: number, dt: number) {
     n.pose[5] = n.lie ? F_GROUND | F_PRONE : flagsOf(n, moving, false, !moving && n.lootAt > 0);
   }
   for (const n of npcs.values()) if (n.alive) eased(n, dt);
-  movedAt = Math.round(performance.now());
+  // (by the clock their `dt` is measured on, or a tick that was long about it is a runner faster than any)
+  movedAt = now - BOOT;
 }
 
 /** the way out of where it stands that it can see furthest along: a window, a doorway, a street; NaN where there is none */

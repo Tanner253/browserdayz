@@ -69,6 +69,8 @@ export const POSE = {
   /** leaning out (Q, E): how far over the body goes from the waist up, radians, and how far the hips go with it, metres */
   leanAngle: 0.64,
   leanHips: 0.1,
+  /** a long gun or a pistol carried at a run: how much of the shoulders' own turning it has, what it turns and rolls besides with each step, radians, and rises and falls, metres */
+  carrySwing: { shoulders: 0.5, turn: 0.055, roll: 0.05, bob: 0.012 },
   /** how fast the death clip is played */
   deathRate: 1.15,
   /** going down to lie (`proneDown`): the seconds of it over which the body comes down (its hips: crouched to 0.55, on the ground by 1.25), and how fast it is played back to get up */
