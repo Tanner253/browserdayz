@@ -15,6 +15,7 @@ import { controls, translation, type Controls } from '../core/keys';
 import type { Atmosphere } from '../world/atmosphere';
 import type { Terrain } from '../world/terrain';
 import { Barrel, type Vegetation } from '../world/vegetation';
+import { LAMP_POLE, poleLamp } from '../world/wires';
 import { BARREL } from '../sim/barrels';
 import type { Grass } from '../world/grass';
 import type { Strewn } from '../world/strewn';
@@ -85,6 +86,7 @@ import { QUICK, QUICK_GUNS } from '../core/quick';
 import '../ui/person';
 import { BotCheck } from './botcheck';
 import { Near } from './near';
+import { rush } from '../core/breathe';
 import { Perf } from '../core/perf';
 import { loadGraphics, loadMix, type Graphics } from '../core/settings';
 import { Horde, Infected } from './infected';
@@ -590,7 +592,10 @@ export class Game {
       this.hud.note(opening ? 'The bunker is opening' : 'The bunker is shutting', 'warn');
     };
     // the street lamps: where the head of each is
-    for (const q of world.props) if (q.kind.startsWith('street_lamp')) this.streetLamps.push(new THREE.Vector3(q.x, q.y + 3.55 * (q.scale ?? 1), q.z));
+    for (const q of world.props) {
+      if (q.kind === LAMP_POLE) this.streetLamps.push(poleLamp(q));
+      else if (q.kind.startsWith('street_lamp')) this.streetLamps.push(new THREE.Vector3(q.x, q.y + 3.55 * (q.scale ?? 1), q.z));
+    }
     // (a list of its own: a fire built offline is added to it by the keeper, and to what is drawn by fires.add)
     this.hearths = new Hearths(this.fires.spots.map((s) => ({ x: s.x, z: s.z })));
     // the helicopters' pads: on the hospital's roof, and by the fort (src/world/helipad.ts)
@@ -923,7 +928,7 @@ export class Game {
     this.economy = new Economy(buildings.lootPoints, {
       spawn: (l) => void (inside(l) || this.loot.spawn(l)),
       despawn: (l) => void (inside(l) || this.loot.despawn(l)),
-    });
+    }, undefined, true);
     // (the print of the places is said with hello, for the server to hold against its own: see lootPrint)
     let printed = '';
     this.net.lootPrint = () => (printed ||= lootPrint(buildings.lootPoints));
@@ -1129,6 +1134,7 @@ export class Game {
       });
     this.open = () => {
         this.isLoaded = true;
+        rush(false);
         performance.mark('the way in is open');
         // (and the inventory's first opening got ready behind the menu: see InventoryUI.warm)
         if (!QUICK) this.invUI?.warm();

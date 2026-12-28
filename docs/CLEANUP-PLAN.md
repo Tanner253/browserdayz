@@ -13,6 +13,9 @@ Taken 2026-12-27, ranked by the time each saves for an hour spent on it. How to 
 | `Game`'s own fields (declared one to a line) | 136 | 118; the rest, and more its other files had put on it, moved into `sight`, `down`, `gesture`, `faces`, `about`, `supply`, `drums` |
 | `src/game/game.ts` | 2304 lines | 2180 |
 | `src/sim/ruins.ts` | 1308 lines | 34, and five parts in `src/sim/ruins/`, the largest 565 |
+| `ui/hud.ts` 2289, `ui/admin-ui.ts` 1879, `game/menu-scenes.ts` 1742, `ui/bigmap.ts` 1740 | 7650 lines | 1344, 861, 683, 731, and parts by what they do in a folder of each one's name |
+| `game/infected.ts` 1442, `game/blast.ts` 1415, `sim/inventory.ts` 1259, `game/loot.ts` 1178, `game/garage.ts` 1123, `game/building/index.ts` 1108 | 7525 lines | 997, 887, 809, 403, 935, 487, and their parts |
+| Models, pictures and code nothing uses | 32 MB in 57 files, 130 lines | gone (`scripts/forget.mjs`, `scripts/dead.ts`) |
 | Finding the jeeps' places, at every start of a server and in every game | 5.4 s (8.1 on a busy PC) | 0.08 s, the same places |
 | A house redrawn inside | a reset for everybody | what is kept in it is set clear of its new walls (`server/replan.ts`), and a boulder where there was none the same |
 | What whoever starts here reads | 160 KB | 13 (`docs/HANDOFF.md`); what was, `docs/HISTORY.md` |
@@ -27,13 +30,13 @@ Taken 2026-12-27, ranked by the time each saves for an hour spent on it. How to 
 2. **The slowest tests.** admin 500 s (679 under load), clothes 277, handover 199, bunker-door 160, probation 158,
    keep 125, death 123. Most of it is servers started and waited for. With the PC
    at its limit a server can take over a minute; the tests wait three before they say it did not start.
-3. **Files over 800 lines: 40, holding 60,300 lines.** Every read of one is paid for. No other work was in these, and
-   they part cleanly: `ui/admin-ui.ts` 1864, `ui/bigmap.ts` 1729, `game/infected.ts` 1442, `server/index.ts` 1438,
-   `game/blast.ts` 1415, `sim/inventory.ts` 1259, `server/npcs.ts` 1223, `game/loot.ts` 1178,
-   `sim/bunker.ts` 1147, `game/garage.ts` 1123, `game/building/index.ts` 1108, `server/admin.ts` 1060. When their lanes
-   are in: `game/weapons.ts` 5757, `ui/inventory-ui.ts` 3294, `world/buildings.ts` 3095, `core/audio.ts` 2978,
-   `world/worldgen/generate.ts` 2745, `ui/hud.ts` 2263, `game/menu-scenes.ts` 1742. (`api/_lib/payouts.ts` 1700 is money:
-   leave it whole until somebody works on it.)
+3. **Files over 800 lines: 37 without the films, holding some 52,800 lines.** Every read of one is paid for, and
+   `scripts/split/` parts them without changing a line. Next: `server/index.ts` 1448, `server/npcs.ts` 1223,
+   `server/handle.ts` 1186, `sim/bunker.ts` 1147, `game/game/online.ts` 1132 (one method of it, `wireNet`, is 560 lines), `server/admin.ts`
+   1060 (one function, `command`, is 750: a table of commands would part it), `game/doll.ts` 1048. When their lanes are in:
+   `game/weapons.ts` 5765, `ui/inventory-ui.ts` 3294, `world/buildings.ts` 3189, `core/audio.ts` 2978,
+   `world/worldgen/generate.ts` 2745, `game/player.ts` 1479. (`api/_lib/payouts.ts` 1700 is money: leave it whole until
+   somebody works on it.)
 4. **`Game`'s fields, by who owns them.** Still loose: the frame rate's counters, the timers of what is
    told to the server (`sendT`, `meT`, `tagT`, `saveT`), the drop held down, the prompt's own (`poi`, `near`, `focus`). One feature at a time, `scripts/split/state.ts`.
 5. **Eight tests need `.env.local-server`** (bait, build, camp, chat-translate, craft, creative, gather, party), so no
@@ -52,10 +55,11 @@ a few lines, and the owner's to say, as it touches the live server.
 
 Found by `scripts/dead.ts`; left because another lane was in the file, or because it is money (marked $).
 
-- `world/`: atmosphere `shadowsReach`, rock-blend `rockBlend`, west-plan `westStarts`, west-towns `kalatShare`,
-  `BunkerSite.sealedAt`, `Vegetation.barkMats`
-- `game/`: `Avatar.setStay` (`avatar.ts`, `acts.ts`), `WeaponRig.layer`; `Building.keepLocal` and `restoreLocal` are
-  written and were never joined up: a solo game does not keep what was built. Join them or delete them
+- `Avatar.setStay` (`game/avatar.ts`, `avatar/acts.ts`): a body kept in one movement (on a ladder, swimming, asleep).
+  Written, and nothing asks for it: join it up or delete it with the branch it feeds
+- what a solo game built is not kept with its save: the two methods meant for it were never called, and are gone
+- `wood_stove_door`: the stove's own door, packed as a model of its own and put nowhere, so every wood stove stands open
+- `liftPack`'s branch for an arm (`game/rig.ts`); a gun in somebody else's hands still goes through it
 - $ paid-before `PAID_BEFORE_AT`, custody `stripTags`, rewards `onTagPay` and `RewardsModal.openAtEntry`, store/account `onPerks`
 
 ## Said twice
@@ -70,13 +74,9 @@ in the films (each film copies the one before it: a shared stage would pay for i
 
 ## Files in `public/` that nothing names (none deleted)
 
-15 files, 1.8 MB of 1.15 GB: not worth an hour by themselves.
-
-- `changelog/media/`: payout-rules-1022, holder-bonus, blood-on-the-glass, blood-low, first-payout, zona-edge,
-  free-tags, nsb-paid, arena-door, rocks-fixed, rocks-black (`.jpg`)
-- `assets/models/`: sniper50_lod1 132 KB, sawnoffs_lod1 80 KB, melee_crowbar_lod1 69 KB (`.glb`); `brand/icon-512.png` 57 KB
-- in the manifest, and asked for by name nowhere: m9_fp, acog_sight, wood_stove_door, rock_face_02, tree_stump_02,
-  root_cluster_01
+Left because something outside the repo may show them: `changelog/media/` payout-rules-1022, holder-bonus,
+blood-on-the-glass, blood-low, first-payout, zona-edge, free-tags, nsb-paid, arena-door, rocks-fixed, rocks-black (`.jpg`),
+and `brand/icon-512.png` 57 KB. `node scripts/forget.mjs` lists what lies in the models' and pictures' folders unknown.
 
 ## Times
 

@@ -396,8 +396,8 @@ for (const [id, cfg] of Object.entries(WEAPON_PACKS)) {
   Object.assign(packEntries, made.entries);
   localCredits.push(made.credit);
 }
-// pictures for effects (the flash at a muzzle)
-localCredits.push(...(await buildFx({ SRC, OUT, exists })));
+// pictures for effects (the smoke)
+await buildFx({ SRC, OUT, exists });
 
 const manifest = {
   generated: new Date().toISOString(),

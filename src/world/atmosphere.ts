@@ -159,9 +159,6 @@ export function shadowFall(out: THREE.Vector3): number {
   return SEEN.hi.length ? SEEN.long : Infinity;
 }
 
-/** how far from the eye a shadow can be seen, metres: the furthest cascade with its fade, and the longest shadow of a man's height now (until the first frame, everywhere) */
-export const shadowsReach = () => (SEEN.hi.length ? SEEN.hi[SEEN.hi.length - 1] + SEEN.long : Infinity);
-
 let rankNext = 0;
 /**
  * Two surfaces of one plane argue over every pixel, and move as the eye does (the owner, 2026-11-01: "clean up overlapping z index arguing"). The bunker's rooms are laid floor by

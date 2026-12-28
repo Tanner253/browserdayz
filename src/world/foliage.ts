@@ -33,7 +33,7 @@ export interface FoliageOpts {
   of?: 'pine' | 'birch' | 'oak' | 'aspen' | 'ash';
   /**
    * Snow on it, where it stands above the snow line (SNOW in the world's generator; 2026-10-13: "snowcapped, with
-   * snowy rocks and snowy trees"). 'leaf' catches snow on the tops of sprays, clear of the hanging tips.
+   * snowy rocks and snowy trees"). 'leaf' catches snow on the tops of sprays and in clumps at the tips.
    * 'solid': bark and stone, on what faces the sky and not on what stands upright.
    */
   snow?: 'leaf' | 'solid';
@@ -76,12 +76,25 @@ float treeSnow(vec3 foot) {
 export const SNOW_PAINT = 'vec3(0.80, 0.83, 0.88)';
 
 // Age and colour follow the planted foot through both LODs and the atlas handover.
-export const TREE_TINT = /* glsl */ `
+const plantTint = (tree: boolean) => /* glsl */ `
 vec3 treeTint(vec2 foot, float pine) {
   vec2 seed = floor(foot * 8.0 + 0.5);
   vec2 age = fract(vec2(dot(seed, vec2(0.1371, 0.3117)), dot(seed, vec2(0.4193, 0.0737))));
-  float gold = (age.x - 0.5) * (1.0 - 0.72 * pine);
-  return (0.82 + 0.36 * age.y) * (1.0 + gold * vec3(0.86, -0.13, -0.44));
+  ${tree ? `
+  // Most neighbours differ in value. A few turn gold, or die brown on the hill.
+  float turn = smoothstep(0.903 + 0.069 * pine, 0.931 + 0.059 * pine, age.x);
+  vec3 tint = 1.0 + (age.x - 0.46) * vec3(0.23, -0.025, -0.15);
+  vec3 autumn = mix(vec3(1.42, 0.84, 0.64), vec3(1.30, 0.61, 0.53), pine);
+  return (0.86 + 0.28 * age.y) * mix(tint, autumn, turn);` : `
+  float gold = age.x - 0.5;
+  return (0.82 + 0.36 * age.y) * (1.0 + gold * vec3(0.86, -0.13, -0.44));`}
+}`;
+export const TREE_TINT = plantTint(true);
+
+// Reflectance relative to green. The models and the atlas use the same dry leaf colour.
+export const CROWN_COLOUR = /* glsl */ `
+vec3 crownColour(float pine) {
+  return mix(vec3(0.655, 1.0, 0.355), vec3(0.59, 1.0, 0.31), pine);
 }`;
 
 // Three has already applied the shadow, hour and light intensity at RE_Direct, even for a bake.
@@ -129,45 +142,56 @@ const LEAF_VERTEX = /* glsl */ `
   vSpray = vec4(0.0);
   if (vFolSnow > 0.0 || uFolBake) {
     vec2 reach = (mat3(modelMatrix) * rot * vec3(q.x, 0.0, q.z)).xz;
-    float upwind = -dot(reach, uRimeWind) * inversesqrt(0.12 + dot(reach, reach));
-    float outer = smoothstep(0.04, 0.62, length(q.xz) + 0.42 * top * top);
-    // Local coordinates keep the same gaps in the winter atlas and on the mesh.
-    vSpray = vec4(uv.y, fract(lp * 0.32) * 2.0 - 1.0, outer, 0.34 * top + 0.14 * upwind);
+    float upwind = uFolBake ? 0.0 : -dot(reach, uRimeWind) * inversesqrt(0.12 + dot(reach, reach));
+    float rim = smoothstep(0.18, 0.48, length(q.xz) + 0.18 * top * top);
+    // The artist's normals point away from the crown. Remove that rise to find the top of each spray.
+    float clump = fract(lp * 0.32) * 2.0 - 1.0;
+    float seat = 0.31 * normal.y - 0.79 * (top - 0.5) + 0.085 * upwind;
+    seat += 0.24 * clump + 0.46 * (0.425 - uv.y);
+    // Only the exposed rim above the natural snow line carries hoar in addition to plates.
+    rim *= 1.0 + 0.11 * smoothstep(${SNOW.from.toFixed(1)}, ${SNOW.full.toFixed(1)}, origin.y);
+    vSpray = vec4(uv.y, clump, rim, seat);
   }
 `;
 
 // Close by the leaf's picture is read sharper than its size asks, which gives each needle its edge. Kept up further off it
 // left single leaves between the dots, and a crown at 15 to 40 m ended in hard black specks (the picture is drawn without
 // multisampling as a rule, so nothing softens them after). So the sharpness goes as the leaf grows small, and what its
-// smaller copies lose in cover is given back.
-const LEAF_CUT = THREE.ShaderChunk.map_fragment
+// smaller copies lose in cover is given back. The middle mesh (positive fade-in)
+// already enlarges its sprays by 55%, so it needs less of that allowance.
+const leafCut = (tree: boolean) => THREE.ShaderChunk.map_fragment
   .replace('vec4 sampledDiffuseColor', `vec2 leafDx = dFdx(vMapUv), leafDy = dFdy(vMapUv);
   float leafSmall = 0.5 * log2(max(max(dot(leafDx, leafDx), dot(leafDy, leafDy)), 1e-12)) + log2(float(textureSize(map, 0).x));
   vec4 sampledDiffuseColor`)
-  .replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, -0.82 * (1.0 - clamp(leafSmall - 0.2, 0.0, 1.0)) )')
-  .replace('diffuseColor *= sampledDiffuseColor;', 'sampledDiffuseColor.a *= 1.0 + 0.14 * clamp(leafSmall - 0.4, 0.0, 3.0);\n  diffuseColor *= sampledDiffuseColor;');
+  .replace('texture2D( map, vMapUv )', `texture2D( map, vMapUv, mix(-0.82, ${tree ? '-0.32 * (1.0 - uPine)' : '0.0'}, clamp(leafSmall - 0.2, 0.0, 1.0)) )`)
+  .replace('diffuseColor *= sampledDiffuseColor;', `sampledDiffuseColor.a *= 1.0 + ${tree ? '(0.085 + 0.055 * uPine - 0.048 * step(0.0, uLod.x))' : '0.14'} * clamp(leafSmall - 0.4, 0.0, 3.0);
+  diffuseColor *= sampledDiffuseColor;`);
 
 const LEAF_PAINT = /* glsl */ `
 vec3 leaf = diffuseColor.rgb;
-leaf.rb += (leaf.gg - leaf.rb) * (vec2(0.1, 0.17) * uPine);
-// (a broadleaf crown against the sky was a brighter green than any May has)
-if (uPine < 0.5 && uCrown.y > 0.0) leaf = mix(vec3(dot(leaf, vec3(0.25, 0.65, 0.1))), leaf, 0.74) * 0.9;
+leaf.rb += (leaf.gg - leaf.rb) * (vec2(0.06, 0.09) * uPine);
+#ifdef TREE_CROWN
+// (a broadleaf crown against the sky was a brighter green than any May has: near to, where the photograph is the colour)
+if (uPine < 0.5) leaf = mix(leaf, mix(vec3(dot(leaf, vec3(0.25, 0.65, 0.1))), leaf, 0.74) * 0.9, 1.0 - 0.8 * vCrownRange);
+// Leave the photographed colour close up. Carry its green detail through the handover.
+leaf.rb = mix(leaf.rb, leaf.gg * crownColour(uPine).rb, 0.91 * vCrownRange);
+#endif
 diffuseColor.rgb = leaf * vLeaf.rgb;
 float cap = 0.0;
 if (vFolSnow > 0.0 || uFolBake) {
-  // Rime wraps the whole spray. The thick plate stops short of the drooping tips.
-  float up = dot(vNormal, viewMatrix[1].xyz);
-  float seat = 0.42 * up + vSpray.w + 0.19 * vSpray.y - 0.52 * vSpray.x;
-  float plate = smoothstep(-0.19, 0.09, seat);
-  float hoar = clamp(0.23 + vSpray.w + 0.29 * vSpray.z, 0.12, 0.92);
-  cap = mix(hoar, 0.99, plate) * (0.30 + 0.70 * vSpray.z);
+  // Let the needle photograph break the lip of the plate. Only some tips carry its weight.
+  float seat = vSpray.w + clamp(1.5 * (leaf.g - 0.085), -0.092, 0.092);
+  seat += 0.21 * smoothstep(0.66, 0.98, vSpray.x) * smoothstep(-0.18, 0.32, vSpray.y);
+  float plate = smoothstep(-0.035, 0.047, seat);
+  cap = max(min(vSpray.z, 1.0) * plate, vSpray.z - 1.0);
+  diffuseColor.rgb *= 1.0 - 0.34 * uPine * vFolSnow;
 }
 float laid = cap * vFolSnow;
 vec3 rime = mix(vec3(0.36, 0.48, 0.64), ${SNOW_PAINT}, cap);
 diffuseColor.rgb = mix(diffuseColor.rgb, rime, laid);
 float plantSky = mix(vLeaf.a, 0.94, laid);
 vec3 plantThrough = mix(vec3(1.14, 0.98, 0.42), vec3(1.44, 0.96, 0.18), uPine)
-                  * (uTrans * (1.0 - laid) * vLeaf.a);
+                  * (uTrans * (1.0 - laid) * vLeaf.a * (1.0 - 0.58 * uPine * vFolSnow));
 `;
 
 const BARK_PAINT = /* glsl */ `
@@ -196,6 +220,7 @@ varying float vFolVis;
 ${opts.snow ? 'varying float vFolSnow;' : ''}
 ${foot ? 'uniform vec2 uFoot; uniform bool uIcyRock; varying float vFolOver; varying vec3 vFolWorld;' : ''}
 ${moving ? 'uniform vec4 uCrown; uniform bool uFolBake; uniform float uPine;' : ''}
+${moving && opts.crown ? '#define TREE_CROWN\nvarying float vCrownRange;' : ''}
 ${bark ? 'varying float vBarkShade;' : ''}
 ${leaf ? 'varying vec4 vLeaf; varying vec4 vSpray;' : ''}`;
 
@@ -217,7 +242,7 @@ uniform float uWindStrength;
 uniform vec3 uFol;
 uniform vec4 uLod;
 ${pars}
-${leaf ? TREE_TINT : ''}
+${leaf ? plantTint(!!opts.crown) : ''}
 ${moving ? TREE_SNOW : opts.snow ? SNOW_LIES : ''}`)
       .replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
 {
@@ -229,6 +254,7 @@ ${moving ? TREE_SNOW : opts.snow ? SNOW_LIES : ''}`)
   #endif
   vec3 origin = (modelMatrix * vec4(instO, 1.0)).xyz;
   float d = distance(origin, cameraPosition);
+  ${moving && opts.crown ? 'vCrownRange = smoothstep(12.0, 33.0, d);' : ''}
   // (coming in it keeps the dots that what it takes over from lets go, and going out the others: both by the same dots, a
   // trunk was half holes all the way through the change. Under nothing: coming in)
   float comes = smoothstep(uLod.x, uLod.y, d);
@@ -255,7 +281,7 @@ ${moving ? TREE_SNOW : opts.snow ? SNOW_LIES : ''}`)
   vFolOver = (position.y - uFoot.x) * length(mat3(modelMatrix) * rot[1]);` : ''}
 }`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${pars}\nuniform float uTrans;`)
+      .replace('#include <common>', `#include <common>\n${pars}\nuniform float uTrans;\n${bark ? 'uniform vec2 uRimeWind;' : ''}\n${leaf && opts.crown ? 'uniform vec4 uLod;\n' + CROWN_COLOUR : ''}`)
       .replace('#include <clipping_planes_fragment>', /* glsl */ `#include <clipping_planes_fragment>
 if (vFolVis < 0.999) {
   float dots = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
@@ -264,7 +290,7 @@ if (vFolVis < 0.999) {
 
     if (leaf) {
       shader.fragmentShader = thinLight(shader.fragmentShader, true)
-        .replace('#include <map_fragment>', LEAF_CUT + `
+        .replace('#include <map_fragment>', leafCut(!!opts.crown) + `
 // Preserve the stem of each deciduous spray and a few sheltered clusters.
 float shed = 0.0;
 #ifdef USE_MAP
@@ -284,6 +310,9 @@ if (laid > 0.0) normal = normalize(normal + viewMatrix[1].xyz * (1.35 * laid * c
     float sun = directLight.color.g * max(0.0, 0.75 * dot(snowN, directLight.direction) + 0.25);
     // Bias the winter mask above zero so the bake's firefly clamp preserves shed leaves.
     outgoingLight.b = 1.0 + (shed > 0.46 ? -shed : cap * (rime.g / 0.83) * RECIPROCAL_PI * (sun + 0.94 * (irradiance.g + iblIrradiance.g)));
+    // The alpha test already cut the spray. A second partial cut at resolve thins the whole tree.
+    outgoingLight.rg = vec2(outgoingLight.g, 0.0);
+    diffuseColor.a = 1.0;
   }
 #endif
 #include <opaque_fragment>`);
@@ -297,8 +326,9 @@ ${bark ? 'float twigFrost = 0.0;' : ''}
   float footRag = 0.5 + 0.5 * sin(vFolWorld.x * 9.1 + vFolWorld.z * 7.3) * sin(vFolWorld.z * 11.7 - vFolWorld.x * 5.3);
   diffuseColor.rgb *= 1.0 - 0.5 * (1.0 - smoothstep(0.0, 0.12 + 0.22 * footRag, vFolOver));` : ''}
   ${bark ? `if (vFolSnow > 0.0 || uFolBake) {
-    float twig = smoothstep(0.14, 0.36, 1.0 - vBarkShade);
-    twigFrost = mix(0.16 * (1.0 - twig), 0.96, smoothstep(-0.08, 0.61, folN.y));
+    // Upright bark keeps a narrow windward stripe. Only branches can hold a broad cap.
+    float stripe = uFolBake ? 0.10 : smoothstep(0.78, 0.98, -dot(folN.xz, uRimeWind) + 0.07 * (diffuseColor.g - 0.1));
+    twigFrost = max(0.52 * stripe, 0.88 * smoothstep(0.41, 0.85, folN.y));
   }` : ''}
   if (vFolSnow > 0.0) {
     float laid = vFolSnow * ${bark ? 'twigFrost' : 'smoothstep(0.3, 0.7, folN.y)'};
@@ -311,13 +341,21 @@ ${bark ? 'float twigFrost = 0.0;' : ''}
       roughnessFactor = mix(roughnessFactor, 0.42 - 0.17 * ice, vFolSnow);
       laid = vFolSnow * smoothstep(0.37, 0.71, up);
     }` : ''}
-    ${foot ? 'laid = max(laid, vFolSnow * (1.0 - smoothstep(0.0, uFoot.y * (0.45 + 1.1 * footRag), vFolOver)));' : ''}
+    ${foot && !bark ? 'laid = max(laid, vFolSnow * (1.0 - smoothstep(0.0, uFoot.y * (0.45 + 1.1 * footRag), vFolOver)));' : ''}
     diffuseColor.rgb = mix(diffuseColor.rgb, ${SNOW_PAINT}, laid);
     roughnessFactor = mix(roughnessFactor, 0.65, laid);
     metalnessFactor *= 1.0 - laid;
   }
 }`);
-      if (bark) shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', 'if (uFolBake) outgoingLight.b = 1.0 + twigFrost * min(1.0, outgoingLight.g / max(0.025, diffuseColor.g));\n#include <opaque_fragment>');
+      if (bark) shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+// Roll off white bark in open sun without lifting the shaded foot.
+float chalk = max(0.0, outgoingLight.g - 0.125);
+outgoingLight *= 1.0 / (1.0 + 2.65 * chalk * vCrownRange * (1.0 - vFolSnow));
+if (uFolBake) {
+  outgoingLight.b = 1.0 + twigFrost * min(1.0, outgoingLight.g / max(0.025, diffuseColor.g));
+  outgoingLight.r = 0.0;
+}
+#include <opaque_fragment>`);
     }
     wear?.patch(shader);
   };

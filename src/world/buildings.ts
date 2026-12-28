@@ -23,11 +23,11 @@ import { castleLoot, castleProps } from '../sim/castle';
 import { CRATE_KINDS, SEARCHED_KINDS, markInside } from '../sim/storage';
 import { frameToWorld, planBasements, type RoomKind } from '../sim/basements';
 import { buildBasement, roomVolume, type Kit } from './basement-build';
-import { boxGeo } from './box-geo';
-import { beyond, clearWaysOut, clearWells } from './ways-out';
+import { boxGeo, laidOut } from './box-geo';
+import { beyond, buildingsBy, clearWaysOut, clearWells } from './ways-out';
 import { cullBatch, letGoOnPhone } from './batch-cull';
 import { wearPiece, type WearFace, type WearHouse } from './wear-data';
-import { shellSkin } from './shell-skin';
+import { layShell } from './shell-lay';
 import { HouseParts, type Hole, type HouseJob, type HousePart } from './house/parts';
 import { dice } from './house/shape';
 import { isLogs, outsideWalls } from './house/walls';
@@ -168,6 +168,11 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   int_whole: { tex: 'grey_plaster_02', tile: 2.0, color: 0xf6ecdc, gain: 1.15, surface: 'plaster' },
   floor_wood: { tex: 'wood_floor_worn', tile: 2.2, surface: 'wood' },
   floor_lino: { tex: 'old_linoleum_flooring_01', tile: 1.6, color: 0xd6e2ee, gain: 0.95, surface: 'wood' },
+  // (a public building's: grey terrazzo; a shop's and a police post's: red quarry tile. Every floor that was not of boards was the one lino)
+  floor_terrazzo: { tex: 'terrazzo_tiles', tile: 2.4, color: 0xc6dcea, gain: 0.95, surface: 'wood' },
+  floor_quarry: { tex: 'dirty_tiles', tile: 2, color: 0xf0fbff, gain: 1.9, surface: 'wood' },
+  // (the town house's own: src/world/shell-lay.ts)
+  shell_floor: { tex: 'wood_floor_worn', tile: 2.2, surface: 'wood' },
   floor_concrete: { tex: 'garage_floor', tile: 3, color: 0xe9ecf0, gain: 0.92, surface: 'concrete' },
   // (a barn's: trodden earth with straw in it)
   floor_earth: { tex: 'forrest_sand_01', tile: 2.4, color: 0xf7e2bd, gain: 1.55, surface: 'dirt' },
@@ -223,6 +228,10 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   // see SKINS.)
   // brick: new and red, whitewashed, rendered and coming through
   brick_red: { tex: 'red_brick_03', tile: 1.05, gain: 1.6, surface: 'concrete' },
+  // (what is behind fallen plaster, and what a window was closed with: see BARED in weathering.ts)
+  // (a log house's corners near by: sawn ends, and the moss its seams are packed with. scripts/log-ends.mjs)
+  log_end: { tex: 'log_ends', tile: 1, surface: 'wood' },
+  brick_bared: { tex: 'red_brick_03', tile: 1.05, gain: 1.9, surface: 'concrete' },
   brick_white: { tex: 'white_bricks', tile: 1.7, surface: 'concrete' },
   brick_rough: { tex: 'rough_plaster_brick_02', tile: 1.7, surface: 'concrete' },
   // plaster: bare, and distempered yellow or green
@@ -296,10 +305,14 @@ function reskin(bp: Blueprint, seed: number): Blueprint {
   return { ...bp, ext, walls, ...(upper ? { upper } : {}), roof: as(bp.roof) };
 }
 /** Cast walls are the plain concrete, and a house of boards with no floor laid stands on earth. */
-function bared(bp: Blueprint): Blueprint {
-  const cast = (key: MatKey): MatKey => (key === 'concrete' ? 'wall_concrete' : key);
-  const floor: MatKey = bp.floor === 'floor_concrete' && /^planks/.test(bp.ext) ? 'floor_earth' : bp.floor;
-  return { ...bp, floor, ext: cast(bp.ext), int: cast(bp.int), walls: bp.walls.map((wd) => ({ ...wd, ext: cast(wd.ext), int: cast(wd.int) })) };
+const LAID: Record<string, MatKey> = {
+  hospital: 'floor_terrazzo', hospital_wing: 'floor_terrazzo', hospital_lobby: 'floor_terrazzo', police_hq: 'floor_terrazzo', police_cells: 'floor_terrazzo', clinic: 'floor_terrazzo', works_office: 'floor_terrazzo',
+  police: 'floor_quarry', store: 'floor_quarry',
+};
+function bared(bp: Blueprint, type: string): Blueprint {
+  const cast = (key: MatKey): MatKey => (key === 'concrete' ? 'wall_concrete' : key), laid = (key: MatKey): MatKey => (key === 'floor_lino' ? LAID[type] ?? key : key);
+  const floor: MatKey = bp.floor === 'floor_concrete' && /^planks/.test(bp.ext) ? 'floor_earth' : laid(bp.floor);
+  return { ...bp, floor, ...(bp.levels ? { levels: bp.levels.map((l) => ({ ...l, floor: laid(l.floor) })) } : {}), ext: cast(bp.ext), int: cast(bp.int), walls: bp.walls.map((wd) => ({ ...wd, ext: cast(wd.ext), int: cast(wd.int) })) };
 }
 /** a paper's picture stood on its end: its flowers grow across it */
 function onEnd(g: THREE.BufferGeometry) {
@@ -1224,16 +1237,16 @@ export class Buildings {
       }
       return best;
     };
-    const inBuilding = (x: number, z: number, but: BuildingPlot, margin: number) =>
-      this.world.buildings.some((o) => {
+    const near = buildingsBy(this.world.buildings), inBuilding = (x: number, z: number, but: BuildingPlot, margin: number) =>
+      near(x, z).some((o) => {
         if (o === but) return false;
         const [w, d] = BUILDING_FOOTPRINT[o.type], dx = x - o.x, dz = z - o.z;
         if (beyond(dx, dz, w / 2 + margin, d / 2 + margin)) return false;
         const c = Math.cos(o.rot), s = Math.sin(o.rot);
         return Math.abs(dx * c - dz * s) < w / 2 + margin && Math.abs(dx * s + dz * c) < d / 2 + margin;
       });
-    const lying = this.world.props.filter((q) => !q.far);
-    const laid: [number, number][] = [];
+    const allLying = this.world.props.filter((q) => !q.far);
+    const laid = this.fences;
     /** the yards fenced so far: no later yard's fence is run through one of them */
     const yards: { plot: BuildingPlot; x0: number; x1: number; z0: number; z1: number }[] = [];
     const inYard = (x: number, z: number) =>
@@ -1249,8 +1262,9 @@ export class Buildings {
       const out = (lx: number, lz: number): [number, number] => [plot.x + lx * c + lz * s, plot.z - lx * s + lz * c];
       const deep = plot.type === 'flats' ? 9 : 7 + Math.floor(dice.next() * 3), x0 = -w / 2 - 1.0, x1 = w / 2 + 1.0, zb = -d / 2 - deep;
       // (down one side, across the back, up the other)
-      // (the map's trees are asked once for each yard, not once for each of its fence's panels: a ninth of the whole plan's time)
-      const reach = Math.hypot(w / 2 + 1, d / 2 + deep) + 2, trees = this.world.trees.filter((q) => Math.abs(q.x - plot.x) < reach && Math.abs(q.z - plot.z) < reach);
+      // (the map's trees and things are asked once for each yard, not once for each of its fence's panels: a quarter of the whole plan's time)
+      const reach = Math.hypot(w / 2 + 1, d / 2 + deep) + 2, close = (q: { x: number; z: number }) => Math.abs(q.x - plot.x) < reach && Math.abs(q.z - plot.z) < reach;
+      const trees = this.world.trees.filter(close), lying = allLying.filter(close);
       const runs: [number, number, number, number, boolean][] = [[x0, -d / 2 + 0.5, x0, zb, false], [x0, zb, x1, zb, true], [x1, zb, x1, -d / 2 + 0.5, false]];
       for (const [ax, az, bx, bz, back] of runs) {
         const len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(len / 2.1)), L = len / n, dx = (bx - ax) / len, dz = (bz - az) / len;
@@ -1280,6 +1294,9 @@ export class Buildings {
 
   /** buildings whose outsides are models: which, and where each stands */
   private shells: { model: string; m: THREE.Matrix4; /** it is solid as it is drawn: every triangle of it stops a body, and sounds like this */ solid?: Surface }[] = [];
+
+  /** the middle of every panel of the yards' fences (the grass stands rank along them: src/world/sward.ts) */
+  readonly fences: [number, number][] = [];
 
   /** the containers that stand about, in the order they were stood (their leaves are doors: see the end of `plan`) */
   containers: Instance[] = [];
@@ -1529,7 +1546,7 @@ export class Buildings {
     if (plot.type === 'tower') return this.planTower(plot);
     const rng = new RNG(plot.seed);
     const firstPoint = this.lootPoints.length;
-    const bp = bared(reskin(blueprint(plot.type, rng), plot.seed));
+    const bp = bared(reskin(blueprint(plot.type, rng), plot.seed), plot.type);
     // (a watchtower is the bell tower stood alone, the army's lookout: its store is a soldier's, see src/sim/watchtowers.ts)
     if (plot.id.startsWith('watchtower_')) bp.usage = ['Military', 'Hunting'];
     // (all of it let down together, model, floors and places for things: see seatDrop)
@@ -1835,7 +1852,8 @@ export class Buildings {
           addBox(key, o.a, o.a + fw, o.bottom, o.top, fz0, fz1, F, false);
           addBox(key, o.b - fw, o.b, o.bottom, o.top, fz0, fz1, F, false);
           // (between the two posts: lapped over them, its grain and theirs flickered through each other at each corner)
-          addBox(key, o.a + fw, o.b - fw, o.top - fw, o.top, fz0, fz1, F, false);
+          // (and a door's down over the top of the leaf: a line of daylight stood along every one)
+          addBox(key, o.a + fw, o.b - fw, o.top - fw - (mine && o.kind === 'door' ? 0.035 : 0), o.top, fz0, fz1, F, false);
           if (o.kind === 'window') {
             // (a board under it indoors; outdoors its sill, src/world/house/walls.ts)
             addBox(key, o.a - 0.04, o.b + 0.04, o.bottom - 0.04, o.bottom + 0.02, fz0 - 0.04, mine ? -0.002 : fz1 + 0.06, F, false);
@@ -2304,7 +2322,7 @@ export class Buildings {
     } else if (!bp.levels) {
       addBox(bp.roof, -hw - 0.25, hw + 0.25, H, H + 0.22, -hd - 0.25, hd + 0.25, B);
       // (the rooms under it had the roof's own mouldy concrete over them: whitewashed, and no lower to a head by more than a finger's nail)
-      if (ours && overhead === 'ceiling') addBox(overhead, -hw + T, hw - T, H - 0.008, H + 0.01, -hd + T, hd - T, B, false);
+      if (ours && !/planks|concrete/.test(overhead)) addBox('ceiling', -hw + T, hw - T, H - 0.008, H + 0.01, -hd + T, hd - T, B, false);
     }
 
     // furniture: indoors, so it only has to be drawn from close by (through a window or the door).
@@ -2683,7 +2701,7 @@ export class Buildings {
       const l = Math.hypot(nx, nz);
       const side = (i / 9) % 2 < 1 ? 1 : -1;
       const px = x + (-nz / l) * 4.4 * side, pz = z + (nx / l) * 4.4 * side;
-      this.world.props.push({ kind: 'street_lamp_01', x: px, y: heightAt(this.world.heights, px, pz), z: pz, rot: Math.atan2(nx, nz) + (side > 0 ? -Math.PI / 2 : Math.PI / 2), scale: 1 });
+      this.world.props.push({ kind: 'lamp_pole', x: px, y: heightAt(this.world.heights, px, pz), z: pz, rot: Math.atan2(nx, nz) + (side > 0 ? -Math.PI / 2 : Math.PI / 2), scale: 1 });
     }
     // military checkpoint dressing
     const camp = this.world.pois.find((p) => p.name === 'Military Checkpoint')!;
@@ -2737,7 +2755,7 @@ export class Buildings {
       for (const e of list) {
         const k = whose(e);
         if (!parts.has(k)) parts.set(k, []);
-        parts.get(k)!.push(e.g.index ? e.g.toNonIndexed() : e.g);
+        parts.get(k)!.push(e.g);
       }
       const mesh = this.batch(parts, mat);
       if (!mesh) continue;
@@ -2770,11 +2788,11 @@ export class Buildings {
     }
   }
 
-  /** One BatchedMesh of parts (each a list of pieces, unindexed, in the world's frame), each part kept in `far`. @param bare only where its points are (for a shadow) */
+  /** One BatchedMesh of parts (each a list of pieces in the world's frame), each part kept in `far`. @param bare only where its points are (for a shadow) */
   private batch(parts: Map<string, THREE.BufferGeometry[]>, mat: THREE.Material, bare = false): THREE.BatchedMesh | null {
     const made: THREE.BufferGeometry[] = [];
     for (const pieces of parts.values()) {
-      const g = mergeGeometries(bare ? pieces.map((p) => new THREE.BufferGeometry().setAttribute('position', p.getAttribute('position'))) : pieces, false);
+      const g = laidOut(pieces, bare);
       if (g) made.push(g);
     }
     if (!made.length) return null;
@@ -2963,13 +2981,24 @@ export class Buildings {
       void assets.model(model).then((src) => {
         src.updateMatrixWorld(true);
         const at = new THREE.Matrix4();
+        const pieces: { geometry: THREE.BufferGeometry; matrixWorld: THREE.Matrix4; name: string; paint: THREE.Material; shade?: 'none' | 'only' }[] = [];
         src.traverse((o) => {
           const m = o as THREE.Mesh;
           if (!m.isMesh) return;
-          const paint = this.paintShell(painted, m.material as THREE.Material, model);
+          const paint = this.paintShell(painted, m.material as THREE.Material);
+          if (model !== 'house_interior' || !m.geometry.index) return void pieces.push({ geometry: m.geometry, matrixWorld: m.matrixWorld, name: m.name, paint });
+          // (the brick block's great faces in the houses' own paints; into the shadow maps the model goes whole, as one)
+          const { rest, laid } = layShell(m.geometry, m.matrixWorld, (key) => this.tile(key));
+          pieces.push({ geometry: rest, matrixWorld: m.matrixWorld, name: m.name, paint, shade: 'none' });
+          for (const [key, geometry] of laid) pieces.push({ geometry, matrixWorld: new THREE.Matrix4(), name: `${m.name}:${key}`, paint: this.material(key, this.multiDraw ? '' : ' shell'), shade: 'none' });
+          pieces.push({ geometry: m.geometry, matrixWorld: m.matrixWorld, name: `${m.name} shadow`, paint: new THREE.MeshBasicMaterial({ shadowSide: THREE.DoubleSide }), shade: 'only' });
+        });
+        for (const m of pieces) {
+          const { paint } = m, unseen = m.shade === 'only';
           if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
           const reach = (mx: THREE.Matrix4) => m.geometry.boundingSphere!.clone().applyMatrix4(mx);
           if (paint.transparent || list.length === 1) {
+            if (unseen) continue;
             for (const sh of list) {
               const one = new THREE.Mesh(m.geometry, paint);
               one.matrixAutoUpdate = false;
@@ -2982,7 +3011,7 @@ export class Buildings {
               this.far.push({ show: (on) => (one.visible = on), shown: true, x: s.center.x, z: s.center.z, r: s.radius });
             }
             this.drawnFrom = null;
-            return;
+            continue;
           }
           // (each copy a part of one BatchedMesh: drawn only where it is in the view, or in a shadow map, and within the draw distance)
           if (this.multiDraw) {
@@ -2995,15 +3024,18 @@ export class Buildings {
             }
             many.sortObjects = false;
             many.matrixAutoUpdate = false;
-            many.castShadow = many.receiveShadow = true;
+            many.castShadow = m.shade !== 'none';
+            many.receiveShadow = !unseen;
             many.renderOrder = WALLS_FIRST;
             many.name = m.name;
             // (culled a copy at a time without three's list sent to the card at every drawing: see cullBatch)
             many.perObjectFrustumCulled = false;
             cullBatch(many);
+            const parts = many.intersectsFrustum;
+            if (unseen) many.intersectsFrustum = function (this: THREE.BatchedMesh, f) { return SHADOW_FRUSTA.has(f) && parts.call(this, f); };
             scene.add(many);
             this.drawnFrom = null;
-            return;
+            continue;
           }
           const many = new THREE.InstancedMesh(m.geometry, paint, list.length);
           // (drawn into a view, or a shadow map, when one of the copies is in it: the copies stand all over the map,
@@ -3012,14 +3044,15 @@ export class Buildings {
             many.setMatrixAt(i, at.multiplyMatrices(sh.m, m.matrixWorld));
             return m.geometry.boundingSphere!.clone().applyMatrix4(at);
           });
-          many.intersectsFrustum = (f) => balls.some((b) => f.intersectsSphere(b));
+          many.intersectsFrustum = (f) => (!unseen || SHADOW_FRUSTA.has(f)) && balls.some((b) => f.intersectsSphere(b));
           many.computeBoundingSphere();
           many.matrixAutoUpdate = false;
-          many.castShadow = many.receiveShadow = true;
+          many.castShadow = m.shade !== 'none';
+          many.receiveShadow = !unseen;
           many.renderOrder = WALLS_FIRST;
           many.name = m.name;
           scene.add(many);
-        });
+        }
         const round = new THREE.Box3().setFromObject(src).getBoundingSphere(new THREE.Sphere());
         for (const sh of list) {
           if (!sh.solid) continue;
@@ -3062,7 +3095,7 @@ export class Buildings {
    * the brick house black indoors, where there is no sun and that shade took all the light there was.) One for each
    * paint of the download, however many copies of the model there are.
    */
-  private paintShell(painted: Map<THREE.Material, THREE.Material>, was: THREE.Material, model: string): THREE.Material {
+  private paintShell(painted: Map<THREE.Material, THREE.Material>, was: THREE.Material): THREE.Material {
     let mine = painted.get(was);
     if (mine) return mine;
     const src = was as THREE.MeshStandardMaterial;
@@ -3077,10 +3110,7 @@ export class Buildings {
     // (which model's pictures these are, for when they are wanted at the size they came: see Assets.sharpen)
     made.userData.hi = src.userData.hi;
     const wear = weatherShell(src.name);
-    const brick = model === 'house_interior' ? assets.pbr(MATS.brick_red.tex) : null;
-    const skin = brick && shellSkin(brick.map, brick.normalMap, 1.5);
-    if (skin) this.atmo.register(made, (sh) => { wear.patch(sh); skin.patch(sh); }, `${wear.key}|${skin.key}`);
-    else this.atmo.register(made, wear.patch, wear.key);
+    this.atmo.register(made, wear.patch, wear.key);
     painted.set(was, (mine = made));
     return mine;
   }

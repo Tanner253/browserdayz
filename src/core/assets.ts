@@ -240,6 +240,38 @@ const sharpPictures = {
 };
 
 /**
+ * A model's pictures read out of its file where they lie. The loader's own way is: copy a picture's bytes out of the
+ * file, wrap the copy as a file of its own (a second copy), give that an address, and fetch the address (a third, and a
+ * trip through the browser's network code, which holds the page while it is had). For a model of fifteen megabytes that
+ * was 25 to 45 ms in one go, on the page's own thread. The packed ones go to their own unpacker's worker as they are.
+ */
+function fromWhereTheyLie(parser: unknown, unpack: (file: Blob) => Promise<ImageBitmap>) {
+  const p = parser as SharpParser, itsOwn = p.loadImageSource.bind(p);
+  p.loadImageSource = (index, loader) => {
+    const def = p.json.images?.[index];
+    const view = def?.bufferView !== undefined ? p.json.bufferViews?.[def.bufferView] : undefined;
+    // (bytes that are packed some way of their own are left to the loader, which knows how)
+    if (!def || !view || view.extensions) return itsOwn(index, loader);
+    const had = p.sourceCache[index];
+    if (had !== undefined) return had.then((t) => t.clone());
+    const made = p.getDependency('buffer', view.buffer).then(async (bin) => {
+      const from = view.byteOffset ?? 0;
+      let t: THREE.Texture;
+      if (loader instanceof KTX2Loader) t = await new Promise<THREE.Texture>((done, not) => loader.parse(bin.slice(from, from + view.byteLength), done, not));
+      else {
+        t = new THREE.Texture(await unpack(new Blob([new Uint8Array(bin, from, view.byteLength)], { type: def.mimeType })));
+        t.needsUpdate = true;
+      }
+      if (def.extras && typeof def.extras === 'object') Object.assign(t.userData, def.extras);
+      t.userData.mimeType = def.mimeType;
+      return t;
+    });
+    p.sourceCache[index] = made;
+    return made;
+  };
+}
+
+/**
  * The world's own pictures (its ground, walls, bark, leaves) unpacked as they arrive, not as they are first drawn
  * (2026-10-12). They came as image elements, and an image element is unpacked by the browser at the moment it is
  * first put on the graphics card, on the page's own thread: 15 to 45 ms for each, three to a surface, so the first
@@ -374,37 +406,17 @@ export class Assets {
 
   constructor() {
     this.gltf.setMeshoptDecoder(MeshoptDecoder);
+    // (every model of the start came the long way round, a thousand pictures of them: 2.2 s of the page's thread, 2026-12-27)
+    if (UNPACK_AHEAD) this.gltf.register((parser) => (fromWhereTheyLie(parser, (file) => createImageBitmap(file, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })), { name: 'ZONA_pictures' }));
     this.paint.setMeshoptDecoder(MeshoptDecoder);
     this.paint.register((parser) => {
       // (on a phone the pictures are made smaller as they are read, which is its own asking: left as it was)
       if (TOUCH) return { name: 'ZONA_sharp_pictures' };
-      const p = parser as unknown as SharpParser;
-      p.textureLoader = sharpPictures;
-      // The loader's own way to a picture inside a model's file is: copy its bytes out of the file, wrap the copy
-      // as a file of its own (a second copy), give that an address, and fetch the address (a third, and a trip
-      // through the browser's network code). For a model of fifteen megabytes that was 25 to 45 ms in one go, on
-      // the page's own thread. Here the bytes are wrapped where they lie, once, a picture to a frame's spare time.
-      const itsOwn = p.loadImageSource.bind(p);
-      p.loadImageSource = (index, loader) => {
-        const def = p.json.images?.[index];
-        const view = def?.bufferView !== undefined ? p.json.bufferViews?.[def.bufferView] : undefined;
-        // (bytes that are packed some way of their own are left to the loader, which knows how)
-        if (!def || !view || view.extensions) return itsOwn(index, loader);
-        const had = p.sourceCache[index];
-        if (had !== undefined) return had.then((t) => t.clone());
-        const made = p.getDependency('buffer', view.buffer).then(async (bin) => {
-          await breathe();
-          const file = new Blob([new Uint8Array(bin, view.byteOffset ?? 0, view.byteLength)], { type: def.mimeType });
-          const picture = (await plainPicture(file)) ? await createImageBitmap(file) : await createImageBitmap(file, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-          const t = new THREE.Texture(picture);
-          t.needsUpdate = true;
-          if (def.extras && typeof def.extras === 'object') Object.assign(t.userData, def.extras);
-          t.userData.mimeType = def.mimeType;
-          return t;
-        });
-        p.sourceCache[index] = made;
-        return made;
-      };
+      (parser as unknown as SharpParser).textureLoader = sharpPictures;
+      fromWhereTheyLie(parser, async (file) => {
+        await breathe();
+        return (await plainPicture(file)) ? createImageBitmap(file) : createImageBitmap(file, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+      });
       return { name: 'ZONA_sharp_pictures' };
     });
     this.paint.register(() => ({ name: 'ZONA_paint_only', loadMesh: () => Promise.resolve(new THREE.Group()), loadAnimation: () => Promise.resolve(new THREE.AnimationClip('', 0, [])) }) as never);
@@ -652,7 +664,9 @@ export class Assets {
   /**
    * The menu's files asked for from the first second, in the order the start comes to want them (first-files.json, made
    * by scripts/first-files.mjs): each was sent for only when the building got to it, and on a 50 megabit line that line
-   * stood idle for half of the start (2026-12-27). What asks for a file later is handed it (`taken`). Not on a phone, whose files are others; and once a visitor has had them, not again until the next release.
+   * stood idle for half of the start (2026-12-27). By a worker (ahead.worker.ts): sent for by the page, nothing came down in the
+   * eight seconds it was raising the houses, and then the woods waited for fifty megabytes. What asks for a file later is
+   * handed it (`taken`). Not on a phone, whose files are others; and once a visitor has had them, not again until the next release.
    */
   async ahead() {
     if (!DESK || !import.meta.env.PROD || !this.packed || this.allSharp || this.whole) return;
@@ -661,33 +675,46 @@ export class Assets {
     } catch {
       return;
     }
-    const files = [...(await import('./first-files.json')).default], one = async () => {
-      for (let rel = files.shift(); rel; rel = files.shift()) {
-        // ('!': as it was made, none of the copies a computer has of the rest: see `keepPictures`)
-        const at = rel[0] === '!' ? rel.slice(1) : this.leanOf(rel);
-        // (the start got to it first: sent for again, a third of the list came down twice in a browser with little room to keep it)
-        if (!this.versions[at] || this.asked.has(at)) continue;
-        const file = fetch(this.url(at), { priority: 'low', signal: AbortSignal.timeout(60_000) })
-          .then((r) => (r.ok ? r.arrayBuffer() : null))
-          .then((b) => ((this.received += b?.byteLength ?? 0), b))
-          .catch(() => null);
-        this.early.set(at, file);
-        await file;
+    const files: [rel: string, url: string][] = [], went = new Map<string, (data: ArrayBuffer | null) => void>();
+    for (const rel of (await import('./first-files.json')).default) {
+      // ('!': as it was made, none of the copies a computer has of the rest: see `keepPictures`)
+      const at = rel[0] === '!' ? rel.slice(1) : this.leanOf(rel);
+      // (the start got to it first: sent for again, a third of the list came down twice in a browser with little room to keep it)
+      if (!this.versions[at] || this.asked.has(at)) continue;
+      files.push([at, new URL(this.url(at), location.href).href]);
+      this.early.set(at, new Promise((go) => went.set(at, go)));
+    }
+    const worker = new Worker(new URL('./ahead.worker.ts', import.meta.url), { type: 'module' });
+    const over = () => {
+      worker.terminate();
+      this.hurry = null;
+      for (const go of went.values()) go(null);
+    };
+    worker.onmessage = ({ data: { rel, data } }: MessageEvent<{ rel: string; data: ArrayBuffer | null }>) => {
+      this.received += data?.byteLength ?? 0;
+      went.get(rel)?.(data);
+      went.delete(rel);
+      if (went.size) return;
+      over();
+      try {
+        localStorage.setItem('zona.first', __BUILT__);
+      } catch {
+        /* (a browser that keeps nothing asks again: they are in its cache) */
       }
     };
-    await Promise.all(Array.from({ length: 4 }, one));
-    try {
-      localStorage.setItem('zona.first', __BUILT__);
-    } catch {
-      /* (a browser that keeps nothing asks again: they are in its cache) */
-    }
+    worker.onerror = (e) => (e.preventDefault(), over());
+    this.hurry = (rel) => worker.postMessage({ want: rel });
+    worker.postMessage({ files });
   }
 
   /** what `ahead` has sent for and nobody has come for yet: handed over once, and not left to the browser's cache, which may keep none of it */
   private early = new Map<string, Promise<ArrayBuffer | null>>();
+  /** a file on that list wanted now: it goes to the front of the line */
+  private hurry: ((rel: string) => void) | null = null;
   private async taken(rel: string) {
     const file = this.early.get(rel);
     this.early.delete(rel);
+    if (file) this.hurry?.(rel);
     return file ?? null;
   }
 

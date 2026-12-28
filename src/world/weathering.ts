@@ -62,6 +62,87 @@ varying float vWearSnow;
 uniform vec4 uWearKind;
 `;
 
+// A board's picture holds a dozen boards, and laid over and over it was the same dozen in rows. Each board of a wall is
+// given another's face, begun somewhere else along it, and is cut and begun again every few metres; each course of a
+// brick wall another course (by two, so that the joints still break). uWearRows: how many the picture holds, where the
+// first begins, 1 where they stand on end, 1 for bricks.
+const ROWS_PARS = /* glsl */ `
+uniform vec4 uWearRows;
+vec2 wearShift = vec2(0.0);
+float wearBoard = 0.5, wearButt = 0.0;
+float wearDie(float a, float b) { return fract(sin(a * 12.9898 + b * 78.233) * 43758.5453); }
+`;
+const ROWS = /* glsl */ `
+#include <map_fragment>
+#ifdef USE_MAP
+{
+  vec2 rowDx = dFdx(vMapUv), rowDy = dFdy(vMapUv);
+  if (uWearRows.x > 0.0) {
+    float row = floor((uWearRows.z > 0.5 ? vMapUv.x : vMapUv.y) * uWearRows.x + uWearRows.y), of = vHouse.x * 31.0;
+    if (uWearRows.w > 0.5) {
+      wearShift = vec2(floor(wearDie(row, of) * 5.0) / 5.0, 2.0 * floor(wearDie(row, of + 3.0) * uWearRows.x * 0.5) / uWearRows.x);
+    } else {
+      float along = (uWearRows.z > 0.5 ? vMapUv.y : vMapUv.x) * 0.43 + wearDie(row, of) * 7.0, piece = floor(along);
+      wearShift = vec2(wearDie(row, piece + of), floor(wearDie(row, piece + of + 5.0) * uWearRows.x) / uWearRows.x);
+      if (uWearRows.z > 0.5) wearShift = wearShift.yx;
+      else wearButt = 1.0 - smoothstep(0.0012, 0.0022, abs(fract(along + 0.5) - 0.5));
+      wearBoard = wearDie(row, piece + of + 9.0);
+    }
+    diffuseColor = vec4(diffuse, opacity) * textureGrad(map, vMapUv + wearShift, rowDx, rowDy);
+  }
+}
+#endif
+#define vRoughnessMapUv (vRoughnessMapUv + wearShift)
+`;
+const ROWS_LATER = /* glsl */ `
+#define vNormalMapUv (vNormalMapUv + wearShift)
+#define vAoMapUv (vAoMapUv + wearShift)
+`;
+
+// The brick under fallen plaster was never meant to be seen: mortar smeared over it, dust in it, a brick here and there
+// broken or gone. The plaster round it stands proud, and what it shades is told by the corners there being turned in.
+const BARED = /* glsl */ `
+  if (bared) {
+    #ifdef USE_MAP
+      float course = floor(vMapUv.y * uWearRows.x + uWearRows.y);
+      float brick = floor((vMapUv.x + wearShift.x) * 5.0 - (mod(course, 2.0) > 0.5 ? 0.47 : 0.93));
+      float lot = wearDie(brick, course + 1.7), burnt = wearDie(brick, course + 8.3);
+      vec4 near1 = texture2D(tWearNoise, plane * 0.61), near2 = texture2D(tWearNoise, plane * 2.3);
+      vec3 turnedN = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
+      float rim = smoothstep(0.0, 0.20, 1.0 - saturate(dot(turnedN, nonPerturbedNormal)));
+      c = mix(c, vec3(wearGrey(c)) * vec3(1.18, 0.98, 0.82), 0.50) * (0.58 + 0.54 * burnt);
+      float gone = step(0.93, lot) * smoothstep(0.30, 0.42, near2.g);
+      c = mix(c, vec3(0.030, 0.024, 0.019), 0.80 * gone);
+      float smear = smoothstep(0.53, 0.61, 0.55 * near1.b + 0.45 * near2.b + 0.11 * rim + 0.10 * pit) * (1.0 - 0.75 * gone);
+      c = mix(c, vec3(0.225, 0.196, 0.158) * (0.62 + 0.76 * near2.r), 0.80 * smear);
+      c *= 1.0 - rim * saturate(0.52 - 0.55 * worldN.y);
+      normal = normalize(mix(normal, nonPerturbedNormal, 0.55 * smear));
+    #endif
+  }
+`;
+
+// In the desert the wind heaps sand against what stands in its way, scours it as high as sand flies, and the sun has the
+// rest. (The wind is the ground's own: airFlow in ground-paint.ts.)
+const SAND = /* glsl */ `
+    float desert = smoothstep(0.55, 0.92, dry) * (1.0 - snow);
+    if (desert > 0.0) {
+      float windward = 0.5 - 0.5 * dot(worldN.xz, vec2(0.91, -0.41));
+      // (in drifts along the wall and not a line drawn round the house)
+      vec3 lie = texture2D(tWearNoise, vec2(dot(vWearP.xz, vec2(0.71, 0.70)) * 0.034, 0.37)).rgb;
+      vec3 grain = texture2D(tWearNoise, plane * vec2(1.7, 3.1)).rgb - 0.5;
+      float heap = desert * mix(0.10, 0.36, windward) * (0.55 + 1.0 * smoothstep(0.25, 0.75, lie.b));
+      float over = vWearUp - heap, bank = desert * (1.0 - smoothstep(-0.09, 0.07, over + 0.10 * (fleck - 0.5) + 0.14 * grain.r));
+      float scour = desert * (0.40 + 0.60 * windward) * (1.0 - smoothstep(0.35, 1.65, over + 0.9 * (stain.r - 0.5) + 0.35 * (lines.g - 0.5)));
+      c = mix(c, vec3(wearGrey(c) * 1.16 + 0.03) * vec3(1.14, 1.0, 0.82), 0.62 * scour);
+      c = mix(c, c * 1.16 + 0.022, 0.75 * desert * smoothstep(1.1, 3.2, vWearUp) * (1.0 - roof));
+      c = mix(c, earth * vec3(0.73, 0.86, 0.96) * (1.0 + 0.4 * (lie.g - 0.5) + 0.55 * grain.b + 0.35 * grain.g + 0.30 * (grit - 0.5)), max(bank, 0.30 * scour * smoothstep(0.42, 0.62, fleck)));
+      // (it lies back from the wall, so the sky and a high sun are on it)
+      normal = normalize(mix(normal, normalize(nonPerturbedNormal + 1.15 * (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.85 * bank));
+      roughnessFactor = mix(roughnessFactor, 0.95, max(bank, 0.6 * scour));
+      metalnessFactor *= 1.0 - bank;
+    }
+`;
+
 // One tap for broad stains, a second for streaks. Only within reach do we resolve the grit.
 const DETAIL = /* glsl */ `
   vec3 worldN = nonPerturbedNormal * mat3(viewMatrix);
@@ -105,7 +186,8 @@ const DETAIL = /* glsl */ `
 const WALL = /* glsl */ `
 {
   float porous = uWearKind.x, painted = uWearKind.y, iron = uWearKind.z, relief = uWearKind.w;
-  float wood = max(uWearFinish.x, 0.0), peel = max(-uWearFinish.x, 0.0), roof = uWearFinish.y, floorMat = uWearFinish.z, aoLevel = uWearFinish.w;
+  bool bared = uWearFinish.x < -1.5;
+  float wood = max(uWearFinish.x, 0.0), peel = bared ? 0.0 : max(-uWearFinish.x, 0.0), roof = uWearFinish.y, floorMat = uWearFinish.z, aoLevel = uWearFinish.w;
   bool house = vHouse.x > 0.0;
   bool outer = house && vHouse.y > 0.5;
   bool inner = house && vHouse.w > 0.5;
@@ -118,6 +200,8 @@ const WALL = /* glsl */ `
     if (roof > 0.5) runUV = vMapUv * 2.0 + seed * 31.0;
   #endif
   ${DETAIL}
+  c *= (0.84 + 0.32 * wearBoard) * (1.0 - 0.7 * wearButt);
+  ${BARED}
   if (peel > 0.0) {
     // (one picture of red oil paint is every colour of it, and its colour lay on the bare plaster too: that is known by
     // its grey, and left grey. And on half of the wall the paint has held, its cracks closed)
@@ -221,6 +305,11 @@ const WALL = /* glsl */ `
       c = mix(c, scale * 0.71 + c * vec3(0.94, 0.78, 0.62), rust);
       metalnessFactor *= (1.0 - rust) * (1.0 - 0.88 * painted);
       roughnessFactor = mix(roughnessFactor, 0.86, rust);
+      // (and all of it by the ground, where it stands wet: a pipe's foot goes first)
+      float low = step(0.2, iron) * (1.0 - smoothstep(0.05, 2.1, vWearUp + 0.9 * (stain.b - 0.5))) * smoothstep(0.42, 0.74, fleck + 0.25 * lines.r + 0.55 * (grit - 0.5));
+      c = mix(c, mix(scale, vec3(wearGrey(scale)), 0.35) * 0.8 + c * 0.25, 0.75 * low * (1.0 - rust));
+      metalnessFactor *= 1.0 - low;
+      roughnessFactor = mix(roughnessFactor, 0.9, low);
     }
     if (roof > 0.0) {
       // (years of sun: old clay is a dull red-brown, never the orange it was fired; and grey rings of lichen on it)
@@ -236,6 +325,7 @@ const WALL = /* glsl */ `
     c *= 1.0 + dry * foot * porous * 0.16;
     roughnessFactor = mix(roughnessFactor, 0.92, dust);
     metalnessFactor *= 1.0 - dust;
+    ${SAND}
     float frost = snow * saturate(ledge * (0.81 + 0.35 * fleck) + splash * 0.43);
     c = mix(c, wearSnowColour, frost);
     roughnessFactor = mix(roughnessFactor, 0.65, frost);
@@ -259,6 +349,8 @@ const PROP = /* glsl */ `
   c *= 0.89 + 0.18 * vWearOne;
   if (indoor > 0.5) {
     // (old white gloss is yellow and grubby, darkest where hands have been: clean, a chair glowed in a dark room)
+    float vivid = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+    c = mix(c, grey * vec3(1.02, 1.0, 0.95), 0.58 * smoothstep(0.10, 0.34, vivid));
     float white = smoothstep(0.20, 0.55, grey);
     c *= mix(vec3(1.0), vec3(0.50, 0.435, 0.325), white);
     c = mix(c, vec3(0.115, 0.082, 0.052), 0.85 * white * smoothstep(0.62, 0.67, fleck + 0.20 * pit));
@@ -327,14 +419,14 @@ const GLASS = /* glsl */ `
   diffuseColor.a = mix(diffuseColor.a * min(clearPane, 1.0), 0.54 + 0.30 * fresnel + 0.11 * film, farDay);
 }`;
 
-function weather(family: 'wall' | 'prop' | 'glass', kind?: Vector4, finish?: Vector4): Wear {
+function weather(family: 'wall' | 'prop' | 'glass', kind?: Vector4, finish?: Vector4, rows = new Vector4()): Wear {
   const prop = family === 'prop', glass = family === 'glass';
   return {
     key: glass ? 'worn-glass' : prop ? 'worn-prop' : 'worn',
     patch(shader) {
       Object.assign(shader.uniforms, wearUniforms, { tWearNoise: { value: macroTexture() } });
       if (kind) shader.uniforms.uWearKind = { value: kind };
-      if (finish) shader.uniforms.uWearFinish = { value: finish };
+      if (finish) Object.assign(shader.uniforms, { uWearFinish: { value: finish }, uWearRows: { value: rows } });
       // Snow changes over much larger distances than a wall. Keep its patch loop off the fragment stage.
       if (!glass) Object.assign(shader.uniforms, snowUniforms);
       const vertexPars = (prop ? 'varying float vWearLocalY;' : 'varying vec2 vWearBox;')
@@ -346,10 +438,11 @@ function weather(family: 'wall' | 'prop' | 'glass', kind?: Vector4, finish?: Vec
         .replace('#include <begin_vertex>', `#include <begin_vertex>\n${WEAR_VERTEX}\n${atVertex}`);
       const pars = PLACE + (prop ? '\nvarying float vWearLocalY;' : BOX + '\nvarying vec4 vHouse;')
         + (glass ? '' : SOLID + `\nconst vec3 wearSnowColour = ${SNOW_PAINT};`)
-        + (finish ? '\nvarying vec4 vWear;\nuniform vec4 uWearFinish;' : '');
+        + (finish ? '\nvarying vec4 vWear;\nuniform vec4 uWearFinish;' + ROWS_PARS : '');
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>\n${pars}\n`)
-        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${glass ? GLASS : prop ? PROP : WALL}`);
+        .replace('#include <map_fragment>', finish ? ROWS : '#include <map_fragment>')
+        .replace('#include <normal_fragment_maps>', `${finish ? ROWS_LATER : ''}#include <normal_fragment_maps>\n${glass ? GLASS : prop ? PROP : WALL}`);
     },
   };
 }
@@ -363,11 +456,15 @@ export function weatherWall(key: MatKey, surface: Surface): Wear {
   const block = key.includes('brick') || key === 'slab';
   const porosity = metal ? 0.26 : wood ? 0.70 : 0.96;
   const oxide = key === 'roof_iron' ? 1 : metal ? (roof ? 0.72 : 0.39) : 0;
-  const silver = key.startsWith('paint_') ? -1 : key === 'trim' ? 1 : key === 'planks' ? 0.57 : wood && !floor ? 0.24 : 0;
-  const ao = key === 'roof_slate' ? 0.64 : key === 'roof_iron' ? 0.79 : key === 'brick_red' ? 0.85 : 0.93;
+  const silver = key === 'brick_bared' ? -2 : key.startsWith('paint_') ? -1 : key === 'trim' ? 1 : key === 'planks' ? 0.57 : wood && !floor ? 0.24 : 0;
+  const ao = key === 'roof_slate' ? 0.64 : key === 'roof_iron' ? 0.79 : key === 'brick_red' || key === 'brick_bared' ? 0.85 : 0.93;
   return weather('wall', new Vector4(porosity, painted ? 1 : block ? 0.37 : 0.14, oxide, block || wood ? 1 : metal ? 0.46 : 0.84),
-    new Vector4(silver, +roof, key === 'floor_concrete' || key === 'floor_garage' ? 2 : +floor, ao));
+    new Vector4(silver, +roof, key === 'floor_concrete' || key === 'floor_garage' ? 2 : +floor, ao), rowsOf(key));
 }
+// (measured on the pictures: the dark lines between the boards, the light ones between the courses)
+const rowsOf = (key: MatKey) =>
+  key.startsWith('planks_') ? new Vector4(13, 0.508) : key === 'planks' ? new Vector4(9, 0.46, 1) : key === 'boards_blue' ? new Vector4(6, 0.66)
+  : key === 'brick_red' || key === 'brick_bared' ? new Vector4(14, 0.1, 0, 1) : undefined;
 
 export function weatherShell(name: string): Wear {
   const roof = /roof|tile|slate/i.test(name), wood = /wood|plank|timber|door/i.test(name);

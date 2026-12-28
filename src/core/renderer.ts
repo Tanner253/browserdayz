@@ -672,6 +672,22 @@ export class Renderer {
   }
 
   /**
+   * The shaders of the passes laid over the picture, asked for before the world's hundreds are. A pass is drawn with
+   * when it is wanted, made or not: with the gas over the Chemical Works in the menu's view its one shader, asked for
+   * last, held the page 2 s while the card's workers made all those before it (2026-12-27).
+   */
+  askPasses() {
+    const prev = this.renderer.getRenderTarget();
+    for (const pass of this.composer.passes) {
+      const own = pass as unknown as { scene?: THREE.Scene; camera?: THREE.Camera };
+      if (!own.scene?.children.length || own.scene === this.scene || !own.camera) continue;
+      this.renderer.setRenderTarget(pass.renderToScreen ? null : this.composer.inputBuffer);
+      this.renderer.compile(own.scene, own.camera);
+    }
+    this.renderer.setRenderTarget(prev);
+  }
+
+  /**
    * Every shader asked for so far made, waited for without holding the page (the card's own workers make them where
    * it has them), and how many are made said as it goes. A shader drawn with before it is made is waited for there
    * and then with nothing else let happen: the world drawn ahead at the start was 21 seconds of a page that answered

@@ -6,11 +6,12 @@ import { withCaves } from './caves-carved';
 import { looksWhole, unpackWorld } from './world-file';
 
 const endpoint = globalThis as unknown as {
-  onmessage: (() => void) | null;
+  onmessage: ((e: MessageEvent<{ port?: MessagePort } | null>) => void) | null;
   postMessage: (value: unknown, transfer?: ArrayBuffer[]) => void;
 };
 
-endpoint.onmessage = () => { void make(); };
+// (`port`: to whoever reckons the ground from the map, ground.worker.ts)
+endpoint.onmessage = (e) => { void make(e.data?.port); };
 
 /**
  * The map as the site was built with it: the file beside this worker, named after it (vite.config.ts `worldFile`), so
@@ -23,6 +24,8 @@ async function fetched(file: string): Promise<World | null> {
     const res = await fetch(file);
     if (!res.ok) return null;
     let bytes = new Uint8Array(await res.arrayBuffer());
+    // (the line is free for the start's other files: Assets.ahead)
+    endpoint.postMessage({ came: true });
     // (gzipped as it is kept; a host that unpacked it on the way has sent it plain)
     if (bytes[0] === 0x1f && bytes[1] === 0x8b) bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
     const world = unpackWorld(bytes);
@@ -32,7 +35,7 @@ async function fetched(file: string): Promise<World | null> {
   }
 }
 
-async function make() {
+async function make(port?: MessagePort) {
   try {
     // Vite's content-hashed worker URL changes with the generator and its dependencies. Development never caches.
     const key = import.meta.env.PROD && typeof location !== 'undefined' ? location.href : undefined;
@@ -46,6 +49,7 @@ async function make() {
         return withCaves(generateWorld());
       });
     }
+    port?.postMessage(world);
     const buffers = new Set<ArrayBuffer>();
     const seen = new Set<object>();
     const collect = (value: unknown) => {

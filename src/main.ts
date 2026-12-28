@@ -40,16 +40,18 @@ import { RockField } from './world/rock-field';
 import { CANYON_ROCK_TINT } from './world/ground';
 import { came } from './net/came';
 import { Strewn } from './world/strewn';
+import { makeWires } from './world/wires';
 import { outcropPieces } from './world/outcrops';
 import { passPlan } from './world/worldgen';
-import { loadWorld, mapFrom } from './world/load-world';
+import { loadWorld, loadWorldAndGround, mapFrom } from './world/load-world';
 import { Atmosphere, SHADOW_FRUSTA, castsInto } from './world/atmosphere';
 import { installTiny, restHidden } from './core/tiny';
 import { layBait } from './net/bait';
-import { Terrain } from './world/terrain';
+import { OLD_PAINT, Terrain } from './world/terrain';
 import { setLand } from './world/wear-data';
 import { Vegetation } from './world/vegetation';
 import { Grass } from './world/grass';
+import { swardMap } from './world/sward';
 import { Undergrowth } from './world/undergrowth';
 import { Buildings } from './world/buildings';
 import { buildRoad } from './world/road';
@@ -195,7 +197,9 @@ async function boot() {
   // The map, made on a worker of its own while everything else is fetched, and kept in the browser for the next
   // visit (src/world/load-world.ts; from the performance branch of 2026-10-15). Where a worker cannot be had, the
   // page makes it a stage at a time, as it did.
-  const worldReady = loadWorld();
+  // (and the ground reckoned from it on another, while the page goes on: a phone, whose memory is short, does without)
+  let came1 = () => {};
+  const changed = import.meta.env.DEV && /[?&](ruins|towns)\b/.test(location.search), mapCame = new Promise<void>((go) => (came1 = go)), maps = OLD_PAINT || changed ? { world: loadWorld(undefined, came1), ground: null } : loadWorldAndGround(came1), worldReady = maps.world;
   // (the lists of files and the physics asked for before the page is busy making the renderer)
   const listed = Promise.all([physics.init(), assets.init()]);
   rush(true);
@@ -219,7 +223,7 @@ async function boot() {
   stage('assets');
   await listed;
   // (the map's own file first: asked for beside a dozen others it was six seconds late)
-  void worldReady.then(() => assets.ahead(), () => {});
+  void Promise.race([mapCame, worldReady]).then(() => assets.ahead(), () => {});
 
   stage('world');
   await frame();
@@ -247,14 +251,21 @@ async function boot() {
   atmo.gases = import.meta.env.DEV && new URLSearchParams(location.search).has('nogas') ? [] : gasClouds(world);
   await atmo.init();
   if (atmo.gasPass) r.overWorld(atmo.gasPass);
+  if (!QUICK) r.askPasses();
   stage('ground');
   const terrain = new Terrain(world, atmo);
-  await terrain.build(r.scene);
+  // (its shape, kinds and pictures come in behind: waited for before the forest)
+  terrain.begin(r.scene, maps.ground);
   // (the ground's shader takes the card's workers eight seconds and more by itself, and the first picture waited for that
-  // one alone, every other long made, 2026-12-27: asked for now, while nothing but the ground and the sky is in the world)
-  if (!QUICK) void r.compileSoftly([], true, Infinity).catch((e) => console.error('the ground asked for early', e));
-  // (what the weather on everything built goes by: how high the ground is, and what it is made of)
-  if (terrain.ground) setLand(terrain.heightTex, terrain.ground.top);
+  // one alone, every other long made, 2026-12-27: asked for now, while nothing but the ground and the sky is in the world.
+  // The walls' and the woods' after it as they are raised: asked for by the first picture, seven of the walls' held the
+  // menu back 17 s)
+  // (and waited for to be asked, not to be made: left to go on by itself, the ground's was asked for when the houses stood,
+  // nine seconds on, as the page did not stop for breath before)
+  const asked = async () => {
+    if (!QUICK) await r.compileSoftly([], true, Infinity).catch((e) => console.error('shaders asked for early', e));
+  };
+  await asked();
   stage('buildings');
   const buildings = new Buildings(world, atmo);
   buildings.plan();
@@ -264,6 +275,7 @@ async function boot() {
   // (?nobatch: the walls drawn as before 2026-10-16, to compare the two)
   buildings.multiDraw = r.renderer.extensions.has('WEBGL_multi_draw') && !new URLSearchParams(location.search).has('nobatch');
   buildings.build(r.scene);
+  await asked();
   ruins?.stand(world, atmo, r, terrain, buildings);
   void towns?.stand(atmo, r, buildings);
   // THE WEST (plan v5): the towns' walls, domes, facades and piers (src/world/towns.ts); Kalat's ruins
@@ -338,14 +350,20 @@ async function boot() {
     if (hit) q.y = hit.point.y;
   }
   stage('forest');
+  await terrain.laid;
+  // (what the weather on everything built goes by: how high the ground is, and what it is made of)
+  if (terrain.ground) setLand(terrain.heightTex, terrain.ground.top);
   await frame();
   const veg = new Vegetation(world, atmo, terrain.heightTex);
   await veg.build(r.renderer, r.scene);
-  const grass = new Grass(terrain, atmo, world.surface, world.reeds);
+  const grass = new Grass(terrain, atmo, world.surface, world.reeds, swardMap(world, terrain, buildings.fences));
   grass.build(r.scene);
   // (stones, bushes and sticks over the ground: src/world/strewn.ts)
   const strewn = new Strewn(atmo, terrain, world);
+  const wires = makeWires(world);
+  if (wires) r.scene.add(wires);
   void strewn.build(r.scene).then(() => r.ready(strewn.group)).catch((e) => console.error('strewn', e));
+  await asked();
 
   stage('game');
   const game = new Game({ r, world, atmo, terrain, veg, grass, buildings, strewn });
