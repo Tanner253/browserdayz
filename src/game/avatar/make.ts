@@ -393,7 +393,11 @@ export const makeMethods = {
     if (side === 'l') palmW.negate();
     const fingers = ['index', 'middle', 'ring', 'pinky'].map((f) => [1, 2, 3].map((i) => B(`${f}_0${i}`)).filter((b): b is THREE.Bone => !!b));
     const thumb = ['thumb_01', 'thumb_02', 'thumb_03', 'thumb_04_leaf'].map(B).filter((b): b is THREE.Bone => !!b);
-    return { arm, fore, hand, la: pa.distanceTo(pf), lb: pf.distanceTo(ph), fingersLocal: fingersW.applyQuaternion(hq), palmLocal: palmW.applyQuaternion(hq), fingers, open: fingers.map((chain) => chain.map((b) => b.quaternion.clone())), thumb, pole: pole.normalize() };
+    // (an elbow folds the forearm forward: the way the toes point)
+    const foot = B('foot'), ball = B('ball'), ahead = foot && ball ? at(ball).sub(at(foot)).setY(0).normalize() : new THREE.Vector3(0, 0, -1);
+    const fold = pf.clone().sub(pa).cross(ahead).normalize();
+    const hinge = [arm, fore].map((b) => fold.clone().applyQuaternion(b.getWorldQuaternion(new THREE.Quaternion()).invert())) as [THREE.Vector3, THREE.Vector3];
+    return { hinge, handRest: hand.quaternion.clone(), arm, fore, hand, la: pa.distanceTo(pf), lb: pf.distanceTo(ph), fingersLocal: fingersW.applyQuaternion(hq), palmLocal: palmW.applyQuaternion(hq), fingers, open: fingers.map((chain) => chain.map((b) => b.quaternion.clone())), thumb, pole: pole.normalize() };
   },
 
   /**

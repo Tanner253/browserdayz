@@ -180,6 +180,12 @@ export interface ArmRig {
   /** from its root out; the last is only the tip */
   thumb: THREE.Bone[];
   pole: THREE.Vector3;
+  /** the line the elbow folds about, as the upper arm and the forearm have it, and the hand as it stands at rest (see `reach`) */
+  hinge: [THREE.Vector3, THREE.Vector3];
+  handRest: THREE.Quaternion;
+  /** where the thumb is told to be this frame, and which way it bows (see HandGrip.pad) */
+  pad?: THREE.Vector3 | null;
+  bow?: THREE.Vector3 | null;
 }
 
 export const _a = new THREE.Vector3();

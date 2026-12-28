@@ -54,6 +54,12 @@ export interface HandGrip {
   elbow?: THREE.Vector3;
   /** the elbow sent another way than a gun's hold has it (as `reach` takes it: right, up, back), by so much */
   bend?: { to: THREE.Vector3; k: number };
+  /** closed on the thing itself (avatar/grasp.ts): the joints are said from an open hand; where the thumb's pad is and which way it bows, in the hand's own frame */
+  fitted?: boolean;
+  /** where a gun's trigger is, for the hand whose finger is on it */
+  trigger?: THREE.Vector3;
+  pad?: THREE.Vector3;
+  bow?: THREE.Vector3;
   /** something long that is carried, when nothing is being done with it, laid back on the shoulder (a bat) */
   shoulder?: boolean;
   /** held up before the chest, the forearm raised, what is in the fist standing up and a little out (a torch) */
