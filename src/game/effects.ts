@@ -24,6 +24,7 @@ import { Cases } from './cases';
 import { MuzzleFlash, MuzzleGas, muzzleArt } from './muzzle';
 import { smokeMethods } from './effects/smoke';
 import { stainsMethods } from './effects/stains';
+import { weatherUniforms } from '../world/weather-paint';
 
 const MAX_P = 600, _brake = new THREE.Vector3();
 export const MAX_DECALS = 160;
@@ -202,7 +203,7 @@ export class Effects {
         // (And the air between has them, as it has everything else: a column of smoke across the valley stood as
         // sharp and as dark as one at arm's length, and one in the gas was drawn as if the gas were not there.
         // Reckoned at each puff's middle: see `airGlsl` in blast.ts.)
-        uniforms: { uSun: { value: atmo.sunDir }, tMap: smoke, uSheet: sheet, uLight: additive ? { value: 1 } : atmo.daylight, fogColor: { value: fog ? fog.color : new THREE.Color() }, fogDensity: atmo.seconds },
+        uniforms: { uSun: { value: atmo.sunDir }, uWeather: weatherUniforms.uWeather, tMap: smoke, uSheet: sheet, uLight: additive ? { value: 1 } : atmo.daylight, fogColor: { value: fog ? fog.color : new THREE.Color() }, fogDensity: atmo.seconds },
         defines: fog ? { USE_FOG: '', FOG_EXP2: '' } : {},
         vertexShader: bitVertex(),
         fragmentShader: bitFragment(additive),

@@ -7,6 +7,7 @@ import { SNOW_LIES, SNOW_PAINT, snowUniforms } from '../foliage';
 import { macroTexture } from '../macro';
 import { WEAR_VERTEX, WEAR_VERTEX_PARS, wearUniforms } from '../wear-data';
 import type { Wear } from '../weathering';
+import { WET_ROAD } from '../weather-paint';
 
 /** @param joints whether its picture has joints for grass to stand in (slabs), or cracks alone */
 export function groundPaint(joints: boolean): Wear {
@@ -18,7 +19,7 @@ export function groundPaint(joints: boolean): Wear {
         .replace('#include <common>', `#include <common>\n${WEAR_VERTEX_PARS}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>\n${WEAR_VERTEX}`);
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', `#include <common>
+        .replace('#include <common>', `${WET_ROAD}#include <common>
 varying vec3 vWearP;
 varying vec4 vWearLand;
 uniform sampler2D tWearNoise;

@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-28T15:00:12.893Z",
+ "generated": "2026-12-28T16:46:35.583Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -19,6 +19,15 @@
     0.59974
    ],
    "level": 0.56362
+  },
+  "grey": {
+   "base": "assets/sky/grey.bin",
+   "detail": "assets/sky/grey.webp",
+   "horizon": [
+    0.29713,
+    0.31205,
+    0.34431
+   ]
   }
  },
  "textures": {
@@ -16405,6 +16414,246 @@
      "tris": 383
     }
    ]
+  },
+  "pot_enamel_01": {
+   "url": "assets/models/pot_enamel_01.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 99136,
+   "srcTris": 11416,
+   "tris": 2198,
+   "min": [
+    -0.1315,
+    0.0001,
+    -0.0902
+   ],
+   "max": [
+    0.1315,
+    0.1784,
+    0.0902
+   ],
+   "lods": []
+  },
+  "jug_01": {
+   "url": "assets/models/jug_01.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 63372,
+   "srcTris": 5770,
+   "tris": 1800,
+   "min": [
+    -0.1523,
+    0.0002,
+    -0.0838
+   ],
+   "max": [
+    0.123,
+    0.2116,
+    0.0838
+   ],
+   "lods": []
+  },
+  "alarm_clock_01": {
+   "url": "assets/models/alarm_clock_01.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 141712,
+   "srcTris": 8265,
+   "tris": 2601,
+   "min": [
+    -0.0658,
+    -0.0012,
+    -0.0242
+   ],
+   "max": [
+    0.0658,
+    0.1729,
+    0.038
+   ],
+   "lods": []
+  },
+  "wooden_cutting_board": {
+   "url": "assets/models/wooden_cutting_board.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 112112,
+   "srcTris": 3520,
+   "tris": 900,
+   "min": [
+    -0.2242,
+    0.0001,
+    -0.1233
+   ],
+   "max": [
+    0.2257,
+    0.0413,
+    0.1234
+   ],
+   "lods": []
+  },
+  "enamel_kettle": {
+   "url": "assets/models/enamel_kettle.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 83852,
+   "srcTris": 18426,
+   "tris": 2600,
+   "min": [
+    -0.117,
+    0,
+    -0.0965
+   ],
+   "max": [
+    0.1171,
+    0.2698,
+    0.0966
+   ],
+   "lods": []
+  },
+  "valve_radio": {
+   "url": "assets/models/valve_radio.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 73176,
+   "srcTris": 19352,
+   "tris": 2000,
+   "min": [
+    -0.1798,
+    0,
+    -0.1354
+   ],
+   "max": [
+    0.18,
+    0.2261,
+    0.1353
+   ],
+   "lods": []
+  },
+  "milk_jug": {
+   "url": "assets/models/milk_jug.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 54788,
+   "srcTris": 15494,
+   "tris": 1600,
+   "min": [
+    -0.0894,
+    0,
+    -0.0756
+   ],
+   "max": [
+    0.089,
+    0.22,
+    0.075
+   ],
+   "lods": []
+  },
+  "enamel_mug": {
+   "url": "assets/models/enamel_mug.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 48164,
+   "srcTris": 9910,
+   "tris": 1100,
+   "min": [
+    -0.0589,
+    0.0003,
+    -0.047
+   ],
+   "max": [
+    0.0589,
+    0.09,
+    0.047
+   ],
+   "lods": []
+  },
+  "plate_stack": {
+   "url": "assets/models/plate_stack.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 96948,
+   "srcTris": 41666,
+   "tris": 2200,
+   "min": [
+    -0.1224,
+    0,
+    -0.1236
+   ],
+   "max": [
+    0.1221,
+    0.0741,
+    0.1235
+   ],
+   "lods": []
+  },
+  "ashtray": {
+   "url": "assets/models/ashtray.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 44788,
+   "srcTris": 13468,
+   "tris": 898,
+   "min": [
+    -0.0748,
+    0,
+    -0.081
+   ],
+   "max": [
+    0.075,
+    0.0428,
+    0.0809
+   ],
+   "lods": []
+  },
+  "book_row": {
+   "url": "assets/models/book_row.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 286792,
+   "srcTris": 26938,
+   "tris": 11766,
+   "min": [
+    -0.104,
+    0,
+    -0.0815
+   ],
+   "max": [
+    0.104,
+    0.2374,
+    0.0815
+   ],
+   "lods": []
+  },
+  "oil_lamp": {
+   "url": "assets/models/oil_lamp.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 135116,
+   "srcTris": 5856,
+   "tris": 2600,
+   "min": [
+    -0.0792,
+    0,
+    -0.0792
+   ],
+   "max": [
+    0.0792,
+    0.3392,
+    0.0792
+   ],
+   "lods": []
   }
  }
 }

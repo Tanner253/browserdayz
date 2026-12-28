@@ -458,6 +458,7 @@ export function join(ws: WebSocket, m: Extract<C2S, { t: 'hello' }>): Client | n
     infected: horde.list(),
     // (the hour is the wall clock's: every game on the server is at the same one, and a restart does not put it back)
     hour: phaseOf(Date.now() / 1000),
+    now: Date.now() / 1000,
     spawn: sp,
     me: resume ? { inv: resume.inv!, vitals: resume.vitals ?? { health: 100, energy: 80, water: 80, stamina: MAX_STAMINA, bleeding: false, blood: BLOOD.full, bleed: 0 }, tag: resume.tagMs ?? 0 } : null,
     bases: basesFor(c),

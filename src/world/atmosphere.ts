@@ -10,10 +10,11 @@ import { CSM } from 'three/addons/csm/CSM.js';
 import { GasPass } from './gas-pass';
 import { assets } from '../core/assets';
 import { LEAN, TOUCH } from '../core/device';
-import { FAR_H, FAR_LAND, FAR_W, type FarFrom } from './far-land';
+import { FAR_H, FAR_LAND, FAR_W, type FarFrom, type farLand } from './far-land';
 import { HAZE_TINT, askSky, makeSky, type Sky } from './sky';
 import { lampUniforms } from '../core/lamplight';
 import { roomUniforms } from './room-light';
+import { GREY_AIR, WEATHER_PARS, WET, WET_GROUND_PARS, WET_MIRROR, weatherUniforms } from './weather-paint';
 import { type GasCloud, type GasZone } from '../sim/gas';
 
 /** the sky paints the country past the draw distance (far-land.ts); a phone has its haze as it was, and `?nofar` shows anybody that */
@@ -62,6 +63,7 @@ export const antiFirefly: ShaderPatch = (shader) => {
 };
 
 // (the sun's own turn, as three's cascades take it, and the eye seen from the sun: see Atmosphere.update)
+const _grey = new THREE.Color(), _dark = new THREE.Color();
 const _orient = new THREE.Matrix4(), _orientInv = new THREE.Matrix4();
 const _ORIGIN = new THREE.Vector3(), _UP = new THREE.Vector3(0, 1, 0), _eye = new THREE.Vector3(), _place = new THREE.Vector3(), _dir = new THREE.Vector3();
 
@@ -213,6 +215,19 @@ export class Atmosphere {
   sunNow = 3.4;
   skyNow = 0.9;
   readonly sunTint = new THREE.Color(1, 0.95, 0.88);
+  /**
+   * The weather as it is where the eye is (src/game/weather.ts): how grey the sky, how thick the air, how wet what lies
+   * open, how hard it rains, how near a storm is (0 to 1 each), and how bright a bolt is at
+   * this moment, which way it is and its number.
+   */
+  readonly weather = { grey: 0, mist: 0, wet: 0, rain: 0, storm: 0, flash: 0, turn: 0, bolt: 0 };
+  /** the air's colour as it is now */
+  get air() { return (this.scene.fog as THREE.FogExp2).color; }
+  /** the grey the world's own light was last made for, and that light */
+  private litGrey = 0;
+  private greyLight: THREE.WebGLRenderTarget | null = null;
+  private makeLight: ((into: THREE.WebGLRenderTarget | null) => THREE.WebGLRenderTarget) | null = null;
+  private asking = false;
   /** what the hour alone leaves: of the sun, the sky's light, the sky as seen, and the air's colour */
   private hour = { sun: 1, sky: 1, back: 1, air: new THREE.Color() };
   /** how low the sun stands (0..1): what the glow along the horizon is drawn by */
@@ -239,8 +254,10 @@ export class Atmosphere {
   private dome!: Sky;
   /** how brightly the sky itself is drawn at this hour: what a water mirrors (it lights the ground by less, `skyNow`) */
   get skySeen() {
-    return this.hour.back;
+    return this.dome.gain.value;
   }
+  /** the sky as a light, sunny or grey as it is now: what the waters mirror */
+  get skyLight() { return this.scene.environment!; }
   csm!: CSM;
   /** whether the sun's three shadow maps are drawn afresh: not for an eye shut in under the ground (src/game/underground.ts) */
   sunShadows(on: boolean) {
@@ -289,13 +306,14 @@ export class Atmosphere {
     // Hold the light on level ground whatever height the sun is given.
     this.sunIntensity = 2.48 / Math.max(this.sunDir.y, 0.3);
     this.fogColor.setRGB(...files.horizon).multiplyScalar(this.skyGain).lerp(new THREE.Color(0.38, 0.51, 0.69), 0.68);
-    const sc = this.sunColor, sky = (this.dome = await makeSky(this.renderer, files, this.fogColor.clone().multiplyScalar(1 / this.skyGain), new THREE.Vector3(sc.r * 1.51, sc.g * 1.32, sc.b * 1.03), asked));
+    const sc = this.sunColor, sky = (this.dome = await makeSky(this.renderer, files, this.fogColor.clone().multiplyScalar(1 / this.skyGain), new THREE.Vector3(sc.r * 1.51, sc.g * 1.32, sc.b * 1.03), asked, !TOUCH));
     const { pmrem, room } = asked;
     const make = () => {
       this.lightUp = () => {};
       const { texture } = pmrem.fromEquirectangular(sky.light.texture, room);
-      pmrem.dispose();
-      sky.light.dispose();
+      // (kept for the first grey day, but on a phone, whose light only grows dimmer)
+      if (sky.again) this.makeLight = (into) => (sky.again!(), pmrem.fromEquirectangular(sky.light.texture, into));
+      else { pmrem.dispose(); sky.light.dispose(); }
       return texture;
     };
     if (later && room) {
@@ -464,7 +482,7 @@ export class Atmosphere {
 #endif`;
     THREE.ShaderChunk.fog_pars_fragment = /* glsl */ `
 #ifdef USE_FOG
-  uniform vec3 fogColor;
+  uniform vec3 fogColor;${WEATHER_PARS}
   varying vec3 vFogWorldPos;
   // (the camera's own, for where it stops drawing: see fog_fragment)
   uniform mat4 projectionMatrix;
@@ -484,21 +502,24 @@ export class Atmosphere {
     #else
       float a = 1.0 / max( fogFar, 1.0 );
     #endif
+    // (mist is the same air, thicker, lying higher, and begun at the eye)
+    float mist = uWeather.y;
+    a *= 1.0 + 6.0 * mist * mist;
     // Thin air above the valley, a little blue even between high ridges.
     float h = max(ro.y + 0.5 * dist * rd.y, -15.0);
-    float density = 0.18 + 0.82 * exp(-h * ATMO_FALLOFF);
-    float column = dist * (0.14 + 0.86 * smoothstep(35.0, 420.0, dist));
+    float density = mix(0.18, 0.6, mist) + mix(0.82, 0.4, mist) * exp(-h * ATMO_FALLOFF);
+    float column = dist * mix(0.14 + 0.86 * smoothstep(35.0, 420.0, dist), 1.0, 0.7 * mist);
     return 1.0 - exp(-a * density * column);
   }
   vec3 atmoFogColor( vec3 rd ) {
     // A broad warm lobe catches the horizon below the sun. Night keeps its own tint.
     float mu = max(dot(rd, ATMO_SUN_DIR), 0.0);
-    vec3 hue = mix(${HAZE_TINT}, ATMO_SUN_COLOR, mu * mu);
+    vec3 hue = mix(mix(${HAZE_TINT}, ATMO_SUN_COLOR, mu * mu), vec3(1.0), uWeather.x);
     // (and the sky's own depth behind a hill that stands up into it: what fades fades into the sky that is there, which
     // is a third as light twenty degrees up as at the horizon. Of one colour, a far wood was a pale cut-out on deep blue.)
     float lift = max(rd.y, 0.0);
     float deep = mix(mix(0.5, 0.29, smoothstep(0.08, 0.5, lift)), 1.0, exp(-lift * 10.0));
-    return fogColor * mix(vec3(1.0), hue, smoothstep(0.035, 0.34, fogColor.g)) * deep;
+    return fogColor * mix(vec3(1.0), hue, smoothstep(0.035, 0.34, fogColor.g)) * mix(deep, 1.0, 0.8 * uWeather.x);
   }
   // What the last quarter of the way closes in: the sky itself as it is drawn there at this hour (its gain: setHour). The
   // air has a colour of its own by night and goes slower than the sky at dusk, and a far table-top stood cut out in it.
@@ -506,7 +527,7 @@ export class Atmosphere {
     float mu = max(dot(rd, ATMO_SUN_DIR), 0.0), lift = max(rd.y, 0.0);
     float day = clamp((fogColor.g - ${NIGHT_AIR.g}) / ${(this.fogColor.g - NIGHT_AIR.g).toFixed(5)}, 0.0, 1.0);
     float deep = mix(mix(0.5, 0.29, smoothstep(0.08, 0.5, lift)), 1.0, exp(-lift * 10.0));
-    return ${vec3(this.fogColor.r, this.fogColor.g, this.fogColor.b)} * mix(${HAZE_TINT}, ATMO_SUN_COLOR, mu * mu) * deep * mix(${(NIGHT.back / this.skyGain).toFixed(5)}, 1.0, pow(day, 2.4));
+    return mix(${vec3(this.fogColor.r, this.fogColor.g, this.fogColor.b)} * mix(${HAZE_TINT}, ATMO_SUN_COLOR, mu * mu) * deep * mix(${(NIGHT.back / this.skyGain).toFixed(5)}, 1.0, pow(day, 2.4)), fogColor, uWeather.x);
   }
 #endif`;
     THREE.ShaderChunk.fog_fragment = /* glsl */ `
@@ -539,17 +560,27 @@ export class Atmosphere {
   /**
    * The country past the draw distance (far-land.ts): its picture made by a worker and handed to the sky.
    * @param from what it is made of (its arrays are the world's own, and are copied)
+   * @param rock the ground's own uniform of its kinds' photographs (small ones give way to full ones in it)
    */
-  farCountry(from: FarFrom) {
+  farCountry(from: FarFrom, rock: { value: THREE.Texture | null }) {
     if (!FAR_COUNTRY) return;
+    (this.dome.dome.material as THREE.ShaderMaterial).uniforms.tRock = rock;
     const worker = new Worker(new URL('./far-land.worker.ts', import.meta.url), { type: 'module' });
     worker.onerror = (e) => console.warn('the far country', e.message);
-    worker.onmessage = ({ data }: MessageEvent<Uint16Array<ArrayBuffer>>) => {
+    worker.onmessage = ({ data: { land: data, tops } }: MessageEvent<ReturnType<typeof farLand>>) => {
       worker.terminate();
       const t = new THREE.DataTexture(data, FAR_W, FAR_H, THREE.RGBAFormat, THREE.HalfFloatType), L = this.dome.land;
       t.minFilter = t.magFilter = THREE.LinearFilter;
       t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping;
       t.needsUpdate = true;
+      const h = new THREE.DataTexture(tops[0], FAR_W, FAR_H, THREE.RedFormat, THREE.HalfFloatType);
+      h.mipmaps = tops.map((d, l) => ({ data: d, width: FAR_W >> l, height: FAR_H >> l }));
+      h.minFilter = THREE.NearestMipmapNearestFilter;
+      h.magFilter = THREE.NearestFilter;
+      h.wrapS = h.wrapT = THREE.MirroredRepeatWrapping;
+      h.generateMipmaps = false;
+      h.needsUpdate = true;
+      L.tTops.value = h;
       let top = 0;
       for (let i = 3; i < data.length; i += 4) top = Math.max(top, THREE.DataUtils.fromHalfFloat(data[i]));
       L.tLand.value = t;
@@ -583,10 +614,11 @@ export class Atmosphere {
       shader.uniforms.CSM_cascades = this.parts ??= shader.uniforms.CSM_cascades;
       // (the hour, for whatever a patch writes into the shader that is light of its own)
       shader.uniforms.uDaylight = this.daylight;
-      Object.assign(shader.uniforms, lampUniforms, roomUniforms);
+      Object.assign(shader.uniforms, lampUniforms, roomUniforms, weatherUniforms);
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uDaylight;');
       patch?.(shader);
       antiFirefly(shader);
+      shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `${WET}\n#include <emissivemap_fragment>`).replace('void main() {', `${WET_GROUND_PARS}void main() {`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${WET_MIRROR}`);
     };
     mat.customProgramCacheKey = () => 'csm|' + (cacheKey ?? '');
     return mat;
@@ -631,31 +663,62 @@ export class Atmosphere {
       sun *= this.cover[k].sun;
       sky *= this.cover[k].sky;
     }
+    // (under cloud the sun is a glow with no shadows, and all there is comes from the sky. A camera opens up for such a day:
+    // the sky itself goes nearly white and what lies under it can be seen. The heavier the rain, the darker)
+    const W = this.weather, g = W.grey, dull = 1 - 0.2 * W.rain - 0.24 * W.storm;
+    sun *= Math.pow(1 - 0.985 * g, 1.3);
+    sky = sky * (1 + 1.75 * g) * dull + 1.1 * W.flash * (sky / Math.max(h.sky, 0.01));
+    this.greyer(g);
+    this.daylight.value = THREE.MathUtils.lerp(NIGHT.amb, 1, 1 - this.night) * (1 - 0.48 * g) * (1 - g + g * dull);
     this.sunNow = this.sunIntensity * sun;
     this.skyNow = (0.58 + 0.24 * this.night) * sky;
-    this.bounce.intensity = 0.26 * sky * (1 - this.night);
+    this.bounce.intensity = 0.26 * sky * (1 - this.night) * (1 - 0.6 * g);
     for (const l of this.csm.lights) {
       l.intensity = this.sunNow;
       l.color.copy(this.sunTint);
     }
     this.scene.environmentIntensity = this.skyNow;
     // (a film may put a plain colour behind everything: then the sky is not drawn over it)
-    this.dome.gain.value = h.back;
+    this.dome.gain.value = h.back * (1 + g * (1.45 * dull - 1)) + (0.12 + 0.5 * h.back) * W.flash;
+    const air = (this.scene.fog as THREE.FogExp2).color.copy(h.air);
+    if (g > 0) air.lerp(_grey.copy(GREY_AIR).multiplyScalar(this.skyGain * dull * (1 - this.night)).add(_dark.setRGB(0.024, 0.028, 0.036).multiplyScalar(this.night)), g);
+    if (W.flash > 0) air.addScalar(0.1 * W.flash);
+    this.dome.bolt.set(W.turn, W.flash, W.bolt % 97);
+    weatherUniforms.uWeather.value.set(g, W.mist, W.wet, W.rain);
     // (what the far country is lit by: the sun as a lit material has it, and the sky's own light)
     this.dome.land.uLandSun.value.copy(this.sunTint).multiplyScalar(this.sunNow / Math.PI);
-    this.dome.land.uLandSky.value.copy(h.air).multiplyScalar(0.55 * this.skyNow);
+    this.dome.land.uLandSky.value.copy(air).multiplyScalar(0.55 * this.skyNow);
     this.dome.dome.visible = !this.scene.background;
-    (this.scene.fog as THREE.FogExp2).color.copy(h.air);
     if (this.glow) {
       this.glow.position.copy(this.camera.position);
       // (inside the draw distance, or the camera's far cuts it away)
       this.glow.scale.setScalar(Math.min(1, (this.camera.far * 0.9) / 1400));
       this.glow.visible = this.low > 0.01;
-      (this.glow.material as THREE.ShaderMaterial).uniforms.uLow.value = this.low;
+      (this.glow.material as THREE.ShaderMaterial).uniforms.uLow.value = this.low * (1 - 0.85 * g);
     }
     const dark = Math.max(0, this.night - 0.5) / 0.5;
-    this.dome.night(dark * dark);
+    this.dome.night(dark * dark * (1 - g));
   }
+
+  /** The sky and the light it gives turned grey: its files asked for at the first cloud, the light made again at each eighth of the way. */
+  private greyer(g: number) {
+    const f = assets.manifest.hdri.grey;
+    if (!f || (g <= 0 && this.dome.grey.value <= 0)) return;
+    if (!this.asking) {
+      this.asking = true;
+      void this.dome.greyFiles(f).then(() => (this.greyHere = true), () => undefined);
+    }
+    this.dome.grey.value = this.greyHere ? g : 0;
+    const step = Math.round(this.dome.grey.value * 8) / 8;
+    if (step === this.litGrey || !this.makeLight || !this.greyHere) return;
+    this.litGrey = step;
+    const now = this.dome.grey.value;
+    this.dome.grey.value = step;
+    this.greyLight = this.makeLight(this.greyLight);
+    this.dome.grey.value = now;
+    this.scene.environment = step > 0 ? this.greyLight.texture : this.envMap;
+  }
+  private greyHere = false;
 
   private buildGlow() {
     // The low sun's colour along the horizon, strongest toward where the sun is. (The sky is a

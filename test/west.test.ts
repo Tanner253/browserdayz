@@ -84,9 +84,10 @@ const ok = (what: string) => { checks++; console.log(`  ok  ${what}`); };
 // (taken again 2026-12-28 for Zelenaya Dolina, its streets bent and its houses set each its own way: every change of ground, paint, tree, thing and
 // house lies within x -92 to 146, z -72 to 132)
 // (and once more the same day for the bare tops' crags, worldgen/crags.ts: every change of ground and paint lies east of x 520 and over 120 m up,
-// and of the trees only those by themselves on a cliff are gone, by the map's own comparison, scripts/stash-guard.ts)
+// and of the trees only those by themselves on a cliff are gone, by the map's own comparison, scripts/stash-guard.ts;
+// and again when those crags were given the shape of worn mountains instead of a row of teeth: x 524 to 768 and nothing else)
 const WAS = {
-  heights: 'efa7a116c4b16117', surface: '5a2a098ae386e160', splat: '7dae3cc5c079504c', grass: 'a0debe5f28dd6ace', trees: '84150a0de4b6d21a', rocks: 'bcd491c1f1364858',
+  heights: 'dbd0827a8934b80d', surface: 'cad671b6fefe44f7', splat: '6abe4add23de02ae', grass: 'a0debe5f28dd6ace', trees: '0df05937d50e4b7d', rocks: 'bcd491c1f1364858',
   props: '499b952bce793298', buildings: '083ef0516d2c9277', spawns: 'a8a476dff69fa1c0', roads: '29e59b63c59403de', rest: 'fe19584da53b1ed2',
 };
 for (const [k, v] of Object.entries(WAS)) assert.equal(prints[k as keyof typeof prints], v, `the east's ${k} are not what they were`);

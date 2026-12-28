@@ -645,6 +645,7 @@ export const frameMethods = {
       if (this.wasNight !== null) this.hud.note(hour.night ? 'Night has fallen' : 'First light');
       this.wasNight = hour.night;
     }
+    this.weather.update(dt, cam, this.started && !this.down.underground.shut, heightAt(this.s.world.heights, cam.position.x, cam.position.z), this.indoors, this.s.r.renderer.domElement.height);
     atmo.update();
     if (this.started) this.down.underground.update(cam.position, dt);
     veg.update(dt, cam);

@@ -19,6 +19,7 @@
 import * as THREE from 'three';
 import { BEHIND } from './water-behind';
 import { RIPPLES } from './ripples';
+import { RINGS } from './weather-paint';
 
 export interface WaterLook {
   /** what is lost of red, green and blue in each metre of it */
@@ -213,6 +214,11 @@ export const WATER_PARS = /* glsl */ `
     crest = max( crest, t.b * ( 1.0 - gone ) );
   }
 
+  #ifndef USE_FOG
+    uniform vec4 uWeather;
+  #endif
+  ${RINGS}
+
   // The rings running on it: their slope, and how high the water stands.
   vec3 stirred( vec2 p ) {
     if ( uRippleAt.w <= 0.0 ) return vec3( 0.0 );
@@ -285,7 +291,9 @@ export const WATER_MAIN = /* glsl */ `
   // given: p, V, dist, foot; depth (metres of water, by the world's own ground), slope (its waves), rough, crest, foam
   // (0 to 1, where it is white by itself), still (1 in a flooded room), shown (a river thins into a lake)
   vec3 ring = stirred( p );
-  slope += ring.xy;
+  slope += ring.xy + rainRings( p, dist, uTime );
+  // (and further out than a ring can be seen, a skin of them)
+  rough += 0.004 * uWeather.w * smoothstep( 6.0, 24.0, dist );
   // (looked across, a wave's far side is hidden: what is seen is flatter than the wave)
   vec3 N = normalize( vec3( -slope.x, 1.0, -slope.y ) );
   float NoV = max( dot( N, V ), 0.03 );
@@ -319,8 +327,8 @@ export const WATER_MAIN = /* glsl */ `
       // (its bed is silt and gravel, whatever grows on the bank)
       bed = mix( bed, dot( bed, vec3( 0.3, 0.6, 0.1 ) ) * vec3( 0.86, 0.74, 0.57 ), uWet.z * smoothstep( 0.0, 0.3, thick ) );
       // (the sun's web: two nets of light drifting across each other, bright where both are, laid along the sun's own
-      // way down; only where the bed is sunlit, and none by the moon)
-      float web = uWeb.y * smoothstep( 0.03, 0.2, thick ) * ( 1.0 - smoothstep( 0.35 * uWeb.z, uWeb.z, thick ) ) * smoothstep( 0.1, 0.5, uSunDir.y ) * ( 1.0 - smoothstep( 14.0, 45.0, dist ) );
+      // way down; only where the bed is sunlit, and none by the moon or under cloud)
+      float web = uWeb.y * ( 1.0 - uWeather.x ) * smoothstep( 0.03, 0.2, thick ) * ( 1.0 - smoothstep( 0.35 * uWeb.z, uWeb.z, thick ) ) * smoothstep( 0.1, 0.5, uSunDir.y ) * ( 1.0 - smoothstep( 14.0, 45.0, dist ) );
       if ( web > 0.004 ) {
         vec2 g = G.xz + uSunDir.xz / max( uSunDir.y, 0.2 ) * thick * 0.7 + slope * 0.6;
         float soft = thick * 1.6, a = textureLod( uWaves, g * uWeb.x + vec2( uTime * 0.021, uTime * 0.013 ), soft ).a, b = textureLod( uWaves, g * uWeb.x * 1.31 + vec2( -uTime * 0.017, uTime * 0.019 ) + 0.37, soft ).a;

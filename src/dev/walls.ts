@@ -13,6 +13,7 @@ import { Renderer } from '../core/renderer';
 import { extractParts, groundParts, joinByPaint } from '../core/gltf-utils';
 import { Atmosphere } from '../world/atmosphere';
 import { Buildings, CONTAINER, containerShell, paintBlue } from '../world/buildings';
+import { hungThings } from '../world/house/hung';
 import { lightHouses } from '../world/room-light';
 import { foliagePatch } from '../world/foliage';
 import { loadWorld } from '../world/load-world';
@@ -91,7 +92,7 @@ async function main() {
   await towns?.build();
   const ruins = world.kalat ? new Ruins(atmo, r.scene, ruinsPlan(world.kalat), async () => {}, (x, z) => heightAt(world.heights, x, z)) : null;
   // the props in reach of the eye, each kind from its own model at its nearest detail
-  const stood = new THREE.Group(), beds = dressBeds(world, world.props), seen = beds.props.filter((p) => !beds.bare.has(p));
+  const stood = new THREE.Group(), beds = dressBeds(world, world.props), seen = [...beds.props.filter((p) => !beds.bare.has(p)), ...hungThings];
   r.scene.add(stood);
   const paints = new Map<string, { geometry: THREE.BufferGeometry; material: THREE.Material }[]>(), feet = new Map<string, Foot>();
   const props = async (x: number, z: number, reach: number) => {

@@ -81,6 +81,7 @@ export const onlineMethods = {
     onBought(() => this.net.send({ t: 'perks' }));
     // the server's hour, from which this game's clock runs on
     if (typeof w.hour === 'number') this.hourBase = { phase: w.hour, at: performance.now() };
+    if (typeof w.now === 'number') this.weather.clock(w.now);
     // Nothing of this game's own making is in a server's world: whatever it laid out or packed by itself is taken
     // up before the server's is put down. (Picked up, a thing the server had never heard of was refused, and
     // vanished from the hands: "when i shift click from vicinity into my inventory sometimes the item

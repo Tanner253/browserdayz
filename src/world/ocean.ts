@@ -22,6 +22,7 @@ import { depthGrid, oceanTiles, shallowestIn, shoreField, waveMap, type Rect, ty
 import { keptDry, type WaterRoom } from '../sim/water';
 import { SEA_GLSL, SEA_LOOK, SURF, WATER_MAIN, WATER_PARS, lookOf, wetMaterial, type WaterLook } from './water-shade';
 import { behind } from './water-behind';
+import { weatherUniforms } from './weather-paint';
 
 export interface OceanOptions extends Rect {
   /** the height of the water's surface */
@@ -198,6 +199,7 @@ export class Ocean {
       // (the hour's air, the very object the haze has, and the seconds gone by: see Atmosphere.seconds)
       fogColor: { value: fog ? fog.color : new THREE.Color() },
       fogDensity: atmo.seconds,
+      uWeather: weatherUniforms.uWeather,
     };
     const sea: Record<string, string> = moves ? { WATER_SEA: '', SWELL_RISE: (w.rise * 0.0093).toFixed(5) } : {};
     const made = (solid: boolean) =>
@@ -275,6 +277,7 @@ export class Ocean {
     u.uSun.value.copy(this.atmo.sunTint).multiplyScalar(this.atmo.sunNow);
     u.uSky.value = this.atmo.skySeen;
     if (!u.envMap.value) this.useSky();
+    else u.envMap.value = this.atmo.skyLight;
     if (camera) this.frustum.setFromProjectionMatrix(this.seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     for (const t of this.tiles) {
       const dx = Math.max(t.r.x0 - eye.x, 0, eye.x - t.r.x1), dz = Math.max(t.r.z0 - eye.z, 0, eye.z - t.r.z1);

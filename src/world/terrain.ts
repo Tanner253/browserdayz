@@ -16,6 +16,7 @@ import { snowUniforms, tellSnow } from './snow';
 import { CELL, SNOW, WORLD_NX, WORLD_NZ, WORLD_X0, WORLD_X1, WORLD_Z0, WORLD_Z1, bunkerPlace, groundField, heightAt, idx, type World } from './worldgen';
 import { frameToWorld, inWell, type Basement } from '../sim/basements';
 import { BUNKER, bunkerAt, bunkerLocal } from '../sim/bunker';
+import { WET_GROUND } from './weather-paint';
 
 // The paint as it was: four layers, in the order of the splat's channels (grass, forest floor, rock, gravel), and
 // the metres each was laid to a repeat. The paint as it is now has the kinds of src/world/ground.ts, each at the
@@ -314,7 +315,7 @@ export class Terrain {
         uSnowPicBox: picBox,
         uSnowPicAt: picAt,
         uSnowWind: { value: wind },
-        tColour: { value: made.colour },
+        tColour: (this.photos = { value: made.colour }),
         tRelief: { value: made.loud },
         tReliefQuiet: { value: made.soft },
         tLean: leans,
@@ -355,7 +356,7 @@ export class Terrain {
         .replace('#include <common>', '#include <common>\nvarying vec3 vTerrainPos;\nvarying vec3 vTerrainNormal;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTerrainPos = (modelMatrix * vec4(position, 1.0)).xyz;\nvTerrainNormal = normal;');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', `#include <common>\n${OLD_PAINT ? TERRAIN_PARS : GROUND_PARS}\n${WELL_PARS}`)
+        .replace('#include <common>', `${WET_GROUND}#include <common>\n${OLD_PAINT ? TERRAIN_PARS : GROUND_PARS}\n${WELL_PARS}`)
         .replace('#include <clipping_planes_fragment>', `${WELL_CUT}\n#include <clipping_planes_fragment>`)
         .replace('#include <map_fragment>', OLD_PAINT ? TERRAIN_SAMPLE : GROUND_SAMPLE)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = tRough;')
@@ -403,6 +404,8 @@ export class Terrain {
 
   /** each kind of ground's mean colour (linear), three by three, once its pictures are here: what the far country is painted with */
   means = new Float32Array(0);
+  /** every kind of ground's photograph, one over another: the paint's own uniform, for the far country to read its rock from */
+  photos: { value: THREE.Texture | null } = { value: null };
 
   /** the ground's pieces, of what has been reckoned (ground-work.ts) */
   private stand(w: GroundWork, mat: THREE.Material) {

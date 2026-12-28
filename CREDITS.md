@@ -469,6 +469,23 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Changes made: Stood about its own middle, 72 cm long; simplified; textures re-encoded as WebP at 1024 (they came at 2048); geometry compressed.
 - "Truck engine on a stand" made for ZONA with Higgsfield (Nano Banana and Tripo H3.1), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms
   Changes made: Stood on the floor about its own middle, 1.25 m long; simplified; textures re-encoded as WebP at 1024 (they came at 2048); geometry compressed.
+- "Enamel kettle" made for ZONA with Higgsfield (Nano Banana and Tripo H3.1), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Cut out of one model of six things and stood about its own middle, 27 cm high; simplified; textures re-encoded as WebP at 512; geometry compressed.
+- "Valve radio" made for ZONA with Higgsfield (Nano Banana and Tripo H3.1), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Cut out of one model of six things and stood about its own middle, 36 cm long; simplified; textures re-encoded as WebP at 512; geometry compressed.
+- "Milk jug" made for ZONA with Higgsfield (Nano Banana and Tripo H3.1), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Cut out of one model of six things and stood about its own middle, 22 cm high; simplified; textures re-encoded as WebP at 512; geometry compressed.
+- "Enamel mug" made for ZONA with Higgsfield (Nano Banana and Tripo H3.1), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Cut out of one model of six things and stood about its own middle, 9 cm high; simplified; textures re-encoded as WebP at 512; geometry compressed.
+- "Stack of plates" made for ZONA with Higgsfield (Nano Banana and Tripo H3.1), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Cut out of one model of six things and stood about its own middle, 24 cm across; simplified; textures re-encoded as WebP at 512; geometry compressed.
+- "Ashtray" made for ZONA with Higgsfield (Nano Banana and Tripo H3.1), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Cut out of one model of six things and stood about its own middle, 15 cm across; simplified; textures re-encoded as WebP at 512; geometry compressed.
+- "Book Encyclopedia Set 01" (https://polyhaven.com/a/book_encyclopedia_set_01) by John Malcolm (Poly Haven): CC0
+  Changes made: Eight volumes of its twenty-four, stood about their own middle; simplified; textures re-encoded as WebP at 512; geometry compressed.
+- "Vintage Oil Lamp" (https://polyhaven.com/a/vintage_oil_lamp) by Monsta3D (Poly Haven): CC0
+  Changes made: Its flame taken out; simplified; textures re-encoded as WebP at 512; geometry compressed.
+  Also: Its flame and its glass taken out; simplified; textures re-encoded as WebP at 512; geometry compressed.
 - "Uaz-469" (https://skfb.ly/6x8RE) by Yo.Ri is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
   Changes made: Scaled to metres and turned to face the way the game drives; each wheel re-centred on its own middle; textures re-encoded as WebP; geometry compressed. The two halves of the body brought together at the middle, where they lay through one another; the canvas top painted afresh, its left half on a piece of the picture of its own (scripts/jeep-canvas.mjs).
 - This work is based on "Crouch To Prone" (https://sketchfab.com/3d-models/crouch-to-prone-2f89619f6b994a61a7fa68be73085913) by TarkovMarck (https://sketchfab.com/Marck_TK) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
@@ -563,6 +580,8 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | Type | Asset | Authors |
 | --- | --- | --- |
 | hdri | [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | Greg Zaal, Jarod Guest |
+| hdri | [Kloofendal Overcast (Pure Sky)](https://polyhaven.com/a/kloofendal_overcast_puresky) | Greg Zaal |
+| model | [Alarm Clock 01](https://polyhaven.com/a/alarm_clock_01) | Yann Kervran, James Ray Cock |
 | model | [Ammo Box](https://polyhaven.com/a/ammo_box) | DanKit |
 | model | [Barrel_01](https://polyhaven.com/a/Barrel_01) | Jorge Camacho |
 | model | [Barrel 03](https://polyhaven.com/a/barrel_03) | Serhii Khromov |
@@ -593,6 +612,7 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | model | [Green Chair 01](https://polyhaven.com/a/GreenChair_01) | Kirill Sannikov |
 | model | [Hatchet](https://polyhaven.com/a/hatchet) | James Ray Cock, Ulan Cabanilla |
 | model | [Industrial Wall Lamp](https://polyhaven.com/a/industrial_wall_lamp) | Kuutti Siitonen |
+| model | [Jug 01](https://polyhaven.com/a/jug_01) | Kuutti Siitonen |
 | model | [Large Castle Door](https://polyhaven.com/a/large_castle_door) | Tina |
 | model | [Life Jacket](https://polyhaven.com/a/life_jacket) | PierreB3D |
 | model | [Long Life Food](https://polyhaven.com/a/long_life_food) | Mia Pecina Zorko |
@@ -638,6 +658,7 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | model | [Plastic Thermos](https://polyhaven.com/a/plastic_thermos) | PierreB3D |
 | model | [Portable Generator](https://polyhaven.com/a/portable_generator) | James Ray Cock |
 | model | [Portable Welding Cart](https://polyhaven.com/a/portable_welding_cart) | Georgii Gorbunov |
+| model | [Pot Enamel 01](https://polyhaven.com/a/pot_enamel_01) | Kuutti Siitonen |
 | model | [Power Box 01](https://polyhaven.com/a/power_box_01) | Rico Cilliers, Yann Kervran |
 | model | [Propane Tank](https://polyhaven.com/a/propane_tank) | Slinc |
 | model | [Pull Chain Light Socket](https://polyhaven.com/a/pull_chain_light_socket) | Josh Dean |
@@ -670,6 +691,7 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | model | [Wooden Bookshelf Worn](https://polyhaven.com/a/wooden_bookshelf_worn) | Ulan Cabanilla |
 | model | [Wooden Candlestick](https://polyhaven.com/a/wooden_candlestick) | Josh Dean |
 | model | [Wooden Crate 01](https://polyhaven.com/a/wooden_crate_01) | James Ray Cock |
+| model | [Wooden Cutting Board](https://polyhaven.com/a/wooden_cutting_board) | Kuutti Siitonen |
 | model | [Wooden Ladder](https://polyhaven.com/a/wooden_ladder) | Miroslav Turura |
 | model | [Wooden Military Crate](https://polyhaven.com/a/wooden_military_crate) | Prabhjinder Singh |
 | model | [Wooden Table 01](https://polyhaven.com/a/WoodenTable_01) | Ethan Place |
@@ -711,6 +733,7 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | texture | [Fabric Pattern 05](https://polyhaven.com/a/fabric_pattern_05) | Rob Tuytel |
 | texture | [Fabric Pattern 07](https://polyhaven.com/a/fabric_pattern_07) | Rob Tuytel |
 | texture | [Rough Linen](https://polyhaven.com/a/rough_linen) | colormass, Rico Cilliers |
+| texture | [Wood Cabinet Worn Long](https://polyhaven.com/a/wood_cabinet_worn_long) | Dimitrios Savva, Rico Cilliers |
 | texture | [Denim Fabric](https://polyhaven.com/a/denim_fabric) | Rob Tuytel |
 | texture | [Forest Ground 01](https://polyhaven.com/a/forrest_ground_01) | Rob Tuytel |
 | texture | [Forest Ground 03](https://polyhaven.com/a/forrest_ground_03) | Rob Tuytel |

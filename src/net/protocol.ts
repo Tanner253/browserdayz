@@ -518,6 +518,8 @@ export type S2C =
       infected?: InfectedInfo[];
       /** the hour: which share of the day it is at the moment of this message (see src/sim/daynight.ts) */
       hour?: number;
+      /** the server's clock, in seconds: the weather is reckoned from it (src/sim/weather.ts) */
+      now?: number;
       /** the bunker's door stands open */
       bunker?: boolean;
       /** the map's containers that somebody is searching at the moment: a locker among them stands with its doors open (see 'cdoor'). Not said by a server from before 2026-10-13 */

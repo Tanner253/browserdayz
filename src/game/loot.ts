@@ -151,7 +151,7 @@ export class LootManager {
 
   /** Furniture tops and shelves: keep the whole footprint on the board, square to it unless there is room to turn. */
   private placeOnSurface(l: WorldLoot, pt: LootPoint, hx: number, hz: number) {
-    const s = pt.surf!;
+    const s = pt.spare ?? pt.surf!;
     const over = 0.03;
     const r0 = hash01(l.uid, 1), r1 = hash01(l.uid, 2), r2 = hash01(l.uid, 3);
     const fitA = hx <= s.hx + over && hz <= s.hz + over;
