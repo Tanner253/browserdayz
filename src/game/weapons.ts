@@ -10,7 +10,7 @@ import { physics, SHOT_GROUPS, type Surface } from '../core/physics';
 import { CRACK, audio, type Voice } from '../core/audio';
 import { heardShare, shotHeard } from '../sim/heard';
 import type { Input } from '../core/input';
-import { Line } from '../core/breathe';
+import { Line, pressing } from '../core/breathe';
 import { extractPartsSlowly, type MeshPart } from '../core/gltf-utils';
 import { ITEMS, isBag, capacityOf, chambered, fittedOf, handlingOf, hasMod, magFits, magRoom, nextMag, pieceShown, swapMag, type ItemInstance, quietOf, canOf } from '../sim/items';
 import { suppressorGeometry } from './procedural';
@@ -3233,7 +3233,7 @@ export class Weapons {
       this.currentItem = next;
       this.going = undefined;
       this.current = next ? this.models.get(next.id) ?? null : null;
-      if (next && this.unbuilt(next.id)) void this.need([next.id]);
+      if (next && this.unbuilt(next.id)) void pressing(this.need([next.id]));
       if (this.current) {
         wearFinish(this.current.worn ?? this.current.root, next!.id, finishOn(next));
         this.vmRoot.add(this.current.root);
@@ -3264,7 +3264,7 @@ export class Weapons {
     if (item !== this.currentItem && !(this.action && (item === this.going || item === this.wanted))) {
       if (this.current) this.vmRoot.remove(this.current.root);
       this.current = item ? this.models.get(item.id) ?? null : null;
-      if (item && this.unbuilt(item.id)) void this.need([item.id]);
+      if (item && this.unbuilt(item.id)) void pressing(this.need([item.id]));
       this.currentItem = item;
       if (this.current) this.vmRoot.add(this.current.root);
       this.action = null;

@@ -2,6 +2,7 @@
 // profile, with a parkerised-steel material, and the stamped dog tag.
 
 import * as THREE from 'three';
+import { pen } from '../core/pen';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { MeshPart } from '../core/gltf-utils';
 
@@ -12,7 +13,7 @@ function gunSteel() {
     const c = document.createElement('canvas');
     c.width = 64;
     c.height = 256;
-    const g = c.getContext('2d')!;
+    const g = pen(c);
     g.fillStyle = '#8a8a8a';
     g.fillRect(0, 0, 64, 256);
     for (let y = 0; y < 256; y++) {
@@ -63,7 +64,7 @@ function keycardPaint(look = KEYCARDS['@keycard']): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H * 2 + GAP;
-  const g = c.getContext('2d')!;
+  const g = pen(c);
   let s = 417;
   const rnd = () => ((s = (Math.imul(s, 1664525) + 1013904223) | 0) >>> 0) / 4294967296;
   // (the plastic it is made of, where an edge shows it)

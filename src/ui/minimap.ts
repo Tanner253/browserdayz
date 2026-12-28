@@ -3,7 +3,7 @@
 // it, with one exception: whoever carries a tag they took is shown to everyone for a few
 // seconds, every half minute (see ping). M opens the sheet itself, large: that is another thing (bigmap.ts).
 
-import { playEdge } from '../world/outline';
+import { edgeReckoned, playEdge } from '../world/outline';
 import { ZONA_VOID } from '../sim/items';
 import { BUILDING_FOOTPRINT, SQUARE_HALF, WORLD_X0, WORLD_X1, WORLD_Z0, WORLD_Z1, type World } from '../world/worldgen';
 import { gasClouds, type GasZone } from '../sim/gas';
@@ -203,7 +203,7 @@ export class Minimap {
     g.fillStyle = 'rgba(24, 44, 22, 0.5)';
     let n = 0;
     for (const t of world.trees) {
-      if (n++ % 500 === 0) await breathe();
+      if (n++ % 500 === 0) await breathe(true);
       if (t.kind.startsWith('bush')) continue;
       g.beginPath();
       g.arc(X(t.x), Y(t.z), 2.4 * SCALE, 0, Math.PI * 2);
@@ -239,6 +239,7 @@ export class Minimap {
     // where the map ends: one line round the valley and all that has been added to it, and a glow of its colour
     // along the inside of it, so that the little of it the corner shows still says which side is in. (It was a
     // dashed arc for each round: "i dont like the segmented circles". The sheet opened large draws the same line.)
+    if (ZONA_VOID) await edgeReckoned();
     g.beginPath();
     // (no line while the Zona voids nothing: ZONA_VOID, off until there are bases)
     for (const ring of ZONA_VOID ? playEdge() : []) {

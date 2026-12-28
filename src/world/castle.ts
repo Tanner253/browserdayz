@@ -373,7 +373,8 @@ export class CastleSite {
     this.post = new PostSite(place, atmo, scene, { ground: o.ground, loose: o.loose, snow: this.snowU, ready: o.ready });
     this.making = this.make(steps, shape);
     this.timing.boot = performance.now() - this.born;
-    void this.makeBetweenFrames();
+    // (nobody is near it at the menu, which sees it from far off: begun once the menu is up, or as soon as somebody is)
+    assets.later(() => void this.makeBetweenFrames());
   }
 
   /**
@@ -401,10 +402,13 @@ export class CastleSite {
     this.making = null;
   }
 
+  private begun = false;
   /** It is made between frames, a couple of thousandths of a second of it at a time (see `breathe`): begun as the game starts, done long before anybody has walked to the mountain. */
   private async makeBetweenFrames() {
+    if (this.begun) return;
+    this.begun = true;
     while (this.making) {
-      await breathe();
+      await breathe(true);
       const m = this.making, t0 = performance.now();
       while (m && performance.now() - t0 < 2) if (m.next().done) break;
       this.went(performance.now() - t0);
@@ -446,6 +450,7 @@ export class CastleSite {
   /** Its pictures are sent for. (Nothing waits on them: they come when they come.) */
   private ask() {
     this.state = 'asked';
+    void this.makeBetweenFrames();
     this.sets = SHEETS.map((s) => (PICTURES[s].tex && !(s === 'earth' && this.o.earth) ? assets.pbr(PICTURES[s].tex!) : null));
     void Promise.all([assets.model('fort_kit'), assets.model('large_castle_door'), assets.model('rock_face_01'), assets.model('rock_face_01', 1)]).then(() => void (this.kitHere = true));
   }
@@ -455,6 +460,7 @@ export class CastleSite {
     this.farAsked = true;
     const kit = await kitMeshes('fort_kit', castleKit().filter((p) => (typeof p.scale === 'number' ? p.scale : 1) >= 0.3), {
       lod: 1,
+      behind: true,
       attr: { name: 'aSnow', of: (p, n) => [castleSky(p, n), 9] },
       dress: (m, name) => this.atmo.register(m, stoneLook({ ...(KIT_STONE[name] ?? {}), snow: this.snowU, attr: 'aSnow' }), `castle far kit ${name}`),
     }).catch(() => null);
@@ -649,7 +655,7 @@ export class CastleSite {
     if (this.state === 'asked' && this.skins && this.come()) void this.build();
     const near = this.state === 'near' && off < NEAR;
     this.near.visible = near;
-    if (!this.farAsked && off < FAR_KIT) void this.askFar();
+    if (!this.farAsked && this.begun && off < FAR_KIT) void this.askFar();
     this.far.visible = this.farKit.visible = !near;
     const under = near && off < UNDER_SEEN && this.seesUnder(eye);
     this.under.visible = under;

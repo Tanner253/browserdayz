@@ -37,11 +37,15 @@ export class Rooms {
       while (stack.length) {
         const c = stack.pop()!, i = c % nx, j = (c - i) / nx;
         area++, (sx += i), (sz += j);
-        x0 = Math.min(x0, i), (x1 = Math.max(x1, i)), (z0 = Math.min(z0, j)), (z1 = Math.max(z1, j));
-        for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const a = i + di, b = j + dj, k = b * nx + a;
-          if (a >= 0 && b >= 0 && a < nx && b < nz && id[k] === -2) (id[k] = n), stack.push(k);
-        }
+        if (i < x0) x0 = i;
+        if (i > x1) x1 = i;
+        if (j < z0) z0 = j;
+        if (j > z1) z1 = j;
+        // (written out: a list of the four ways, made anew for each of a floor's thousand patches, was most of this)
+        if (i + 1 < nx && id[c + 1] === -2) (id[c + 1] = n), stack.push(c + 1);
+        if (i > 0 && id[c - 1] === -2) (id[c - 1] = n), stack.push(c - 1);
+        if (j + 1 < nz && id[c + nx] === -2) (id[c + nx] = n), stack.push(c + nx);
+        if (j > 0 && id[c - nx] === -2) (id[c - nx] = n), stack.push(c - nx);
       }
       this.list.push({ id: n, x: -hw + (sx / area + 0.5) * CELL, z: -hd + (sz / area + 0.5) * CELL, area: area * CELL * CELL, w: (x1 - x0 + 1) * CELL, d: (z1 - z0 + 1) * CELL, x0: -hw + x0 * CELL, z0: -hd + z0 * CELL });
     }

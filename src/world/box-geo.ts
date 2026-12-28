@@ -103,6 +103,8 @@ export function ballOf(g: THREE.BufferGeometry) {
  */
 export function laidOut(pieces: THREE.BufferGeometry[], bare = false): THREE.BufferGeometry | null {
   if (!pieces.length) return null;
+  // (laid out already, wall-lay.ts)
+  if (pieces.length === 1 && !pieces[0].index && !bare) return pieces[0].getAttribute('position').count ? pieces[0] : null;
   const names = bare ? ['position'] : Object.keys(pieces[0].attributes), out = new THREE.BufferGeometry();
   let n = 0;
   for (const p of pieces) n += p.index ? p.index.count : p.getAttribute('position').count;

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { ITEMS } from '../sim/items';
 import { assets } from '../core/assets';
+import { pen } from '../core/pen';
 import type { ItemModels } from '../game/loot';
 import { wearFinish, type Finish } from '../game/finish';
 import { BEARD, HAIR_STYLES, loadCharacter, lookPatch, lookUniforms, setLookUniforms, suitPatch, type Look } from '../game/look';
@@ -184,7 +185,7 @@ export async function renderIcons(renderer: THREE.WebGLRenderer, models: ItemMod
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 50);
   const prevTarget = renderer.getRenderTarget();
   const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d')!;
+  const ctx = pen(canvas);
   // Drawing a thing puts every picture it is painted with on the graphics card, and there they stay: the pictures
   // of every item in the game, most of which are never seen in a given hour, sat there from the first second (with
   // every model at the size it came, some gigabytes of them: more than many cards have). What was put there for
@@ -541,7 +542,7 @@ export async function renderDoll(renderer: THREE.WebGLRenderer, env: THREE.Textu
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
-  const ctx = canvas.getContext('2d')!;
+  const ctx = pen(canvas);
   const img = ctx.createImageData(W, H);
   for (let y = 0; y < H; y++) img.data.set(buf.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);
   ctx.putImageData(img, 0, 0);

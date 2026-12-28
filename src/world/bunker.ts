@@ -5,6 +5,7 @@
 // by one turn about its middle.
 
 import * as THREE from 'three';
+import { pen } from '../core/pen';
 import { physics, GLASS_GROUPS } from '../core/physics';
 import { assets } from '../core/assets';
 import { audio } from '../core/audio';
@@ -31,7 +32,7 @@ export function painted(w: number, h: number, draw: (g: CanvasRenderingContext2D
   c.height = h;
   let s = seed;
   const rnd = () => ((s = (Math.imul(s, 1664525) + 1013904223) | 0) >>> 0) / 4294967296;
-  draw(c.getContext('2d')!, rnd);
+  draw(pen(c), rnd);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   if (repeat) tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -310,7 +311,7 @@ const OPEN_FROM = 30;
 function contactPaint() {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
-  const g = c.getContext('2d')!, grad = g.createRadialGradient(32, 32, 6, 32, 32, 32);
+  const g = pen(c), grad = g.createRadialGradient(32, 32, 6, 32, 32, 32);
   grad.addColorStop(0, 'rgba(255,255,255,1)');
   grad.addColorStop(0.55, 'rgba(255,255,255,0.8)');
   grad.addColorStop(1, 'rgba(255,255,255,0)');
