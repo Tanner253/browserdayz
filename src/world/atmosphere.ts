@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { CSM } from 'three/addons/csm/CSM.js';
 import { GasPass } from './gas-pass';
 import { assets } from '../core/assets';
-import { makeSky, type Sky } from './sky';
+import { askSky, makeSky, type Sky } from './sky';
 import { lampUniforms } from '../core/lamplight';
 import { roomUniforms } from './room-light';
 import { type GasCloud, type GasZone } from '../sim/gas';
@@ -268,7 +268,15 @@ export class Atmosphere {
     this.later = null;
   }
 
-  async init() {
+  /** makes the world's light of the sky, if `init` left it for later: before anything lit by it is drawn */
+  lightUp = () => {};
+
+  /**
+   * @param asked the sky's shaders, asked for ahead (sky.ts, askSky)
+   * @param later the light is left for `lightUp`. Every shader is written for it from the start, as the place it will be
+   *   in is there; made at once, it held the page 0.8 s for a shader asked for a second before (2026-12-27).
+   */
+  async init(asked = askSky(this.renderer), later = false) {
     // (three small files, 420 KB waited for: the photograph was 1.4 MB before the start and 20 after it)
     const files = assets.manifest.hdri.afternoon!;
     this.skyGain = 0.88;
@@ -276,11 +284,19 @@ export class Atmosphere {
     // Hold the light on level ground whatever height the sun is given.
     this.sunIntensity = 2.48 / Math.max(this.sunDir.y, 0.3);
     this.fogColor.setRGB(...files.horizon).multiplyScalar(this.skyGain).lerp(new THREE.Color(0.38, 0.51, 0.69), 0.68);
-    const sc = this.sunColor, sky = (this.dome = await makeSky(this.renderer, files, this.fogColor.clone().multiplyScalar(1 / this.skyGain), new THREE.Vector3(sc.r * 1.51, sc.g * 1.32, sc.b * 1.03)));
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.envMap = pmrem.fromEquirectangular(sky.light.texture).texture;
-    pmrem.dispose();
-    sky.light.dispose();
+    const sc = this.sunColor, sky = (this.dome = await makeSky(this.renderer, files, this.fogColor.clone().multiplyScalar(1 / this.skyGain), new THREE.Vector3(sc.r * 1.51, sc.g * 1.32, sc.b * 1.03), asked));
+    const { pmrem, room } = asked;
+    const make = () => {
+      this.lightUp = () => {};
+      const { texture } = pmrem.fromEquirectangular(sky.light.texture, room);
+      pmrem.dispose();
+      sky.light.dispose();
+      return texture;
+    };
+    if (later && room) {
+      this.envMap = room.texture;
+      this.lightUp = make;
+    } else this.envMap = make();
 
     this.scene.environment = this.envMap;
     this.scene.environmentIntensity = 0.58;

@@ -629,14 +629,24 @@ export class Renderer {
     return true;
   }
 
+  /** what the camera sees and fifteen degrees more to every side */
+  private wideView() {
+    const c = this.camera, wide = new THREE.PerspectiveCamera(Math.min(c.fov + 30, 120), c.aspect * 1.2, c.near, c.far);
+    c.updateMatrixWorld();
+    return new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(wide.projectionMatrix, c.matrixWorldInverse));
+  }
+
   /**
    * The world's shaders asked for a part of the scene at a time, a frame's spare time apart (with `extra`, things
    * not in it). All in one, it was two to four seconds of a page that answered nothing.
    * @param fine one of each kind of thing at a time, not a whole branch of the scene: behind the menu, where a
    *   branch was a quarter to three quarters of a second of a menu that stood still
    * @param hold no more than this many asked for and not yet made at once
+   * @param seen of what is shown and in front of the camera alone (with a good deal to each side of it), for the menu's
+   *   first picture: of 156 shaders made before the menu 73 were for nothing it shows, the Works, the bridge, the caves
+   *   and the west among them, and the card's workers make a dozen at a time (2026-12-27)
    */
-  async compileSoftly(extra: THREE.Object3D[] = [], fine = false, hold = 12) {
+  async compileSoftly(extra: THREE.Object3D[] = [], fine = false, hold: number | (() => number) = 12, seen = false) {
     const tops = [...this.scene.children, ...extra];
     const only = (o: THREE.Object3D) => ({ traverse: (f: (x: THREE.Object3D) => void) => f(o), traverseVisible: (f: (x: THREE.Object3D) => void) => f(o) }) as unknown as THREE.Object3D;
     let parts = tops;
@@ -644,10 +654,12 @@ export class Renderer {
     if (fine) {
       // (one of each: what a shader is written for is the paint, the sort of thing, its shape, and whether shadows fall on it)
       const one = new Map<string, THREE.Object3D>();
+      const view = seen ? this.wideView() : null;
       for (const top of tops) {
-        top.traverse((o) => {
+        if (view) top.updateWorldMatrix(false, true);
+        top[view ? 'traverseVisible' : 'traverse']((o) => {
           const key = kindOf(o);
-          if (key && !one.has(key)) one.set(key, o);
+          if (key && !one.has(key) && (!view || (o.layers.test(this.camera.layers) && (!o.frustumCulled || view.intersectsObject(o))))) one.set(key, o);
         });
       }
       parts = [...one.values()].map(only);
@@ -664,7 +676,7 @@ export class Renderer {
       }
       // (behind the menu, no more are asked for at once than the card's workers have in hand: what comes into sight
       // meanwhile has not all of them to wait for)
-      if (asked.size >= hold) {
+      if (asked.size >= (typeof hold === 'number' ? hold : hold())) {
         await made(asked, 30_000);
         asked.clear();
       }
@@ -684,6 +696,15 @@ export class Renderer {
       this.renderer.setRenderTarget(pass.renderToScreen ? null : this.composer.inputBuffer);
       this.renderer.compile(own.scene, own.camera);
     }
+    // (and the small passes the bloom is made in, which are inside its effect and in none of the lists)
+    const { luminancePass: light, mipmapBlurPass: blur } = this.bloom as unknown as Record<string, { scene: THREE.Scene; camera: THREE.Camera; fullscreenMaterial: THREE.Material; downsamplingMaterial: THREE.Material; upsamplingMaterial: THREE.Material } | undefined>;
+    this.renderer.setRenderTarget(this.composer.inputBuffer);
+    if (light?.scene) this.renderer.compile(light.scene, light.camera);
+    if (blur?.scene)
+      for (const m of [blur.upsamplingMaterial, blur.downsamplingMaterial]) {
+        blur.fullscreenMaterial = m;
+        this.renderer.compile(blur.scene, blur.camera);
+      }
     this.renderer.setRenderTarget(prev);
   }
 

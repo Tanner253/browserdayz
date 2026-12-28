@@ -23,7 +23,7 @@ import { SEA_LEVEL, WORLD_X0, WORLD_Z0, WORLD_Z1, heightAt } from './world/world
 import { Towns } from './world/towns';
 import { Ruins } from './world/ruins';
 import { ruinLoot, ruinsPlan } from './sim/ruins';
-import { Ocean } from './world/ocean';
+import { giveWaves, Ocean } from './world/ocean';
 import { depthBeyond } from './world/beyond';
 import { Waterways } from './world/water';
 import { WaterPlay } from './game/water-play';
@@ -44,8 +44,11 @@ import { Strewn } from './world/strewn';
 import { makeWires } from './world/wires';
 import { outcropPieces } from './world/outcrops';
 import { passPlan } from './world/worldgen';
+import type { GroundMore } from './world/ground-work';
 import { loadWorld, loadWorldAndGround, mapFrom } from './world/load-world';
 import { Atmosphere, SHADOW_FRUSTA, castsInto } from './world/atmosphere';
+import { menuEye } from './game/menu-eye';
+import { askSky } from './world/sky';
 import { installTiny, restHidden } from './core/tiny';
 import { layBait } from './net/bait';
 import { OLD_PAINT, Terrain } from './world/terrain';
@@ -201,7 +204,7 @@ async function boot() {
   // page makes it a stage at a time, as it did.
   // (and the ground reckoned from it on another, while the page goes on: a phone, whose memory is short, does without)
   let came1 = () => {};
-  const changed = import.meta.env.DEV && /[?&](ruins|towns)\b/.test(location.search), mapCame = new Promise<void>((go) => (came1 = go)), maps = OLD_PAINT || changed ? { world: loadWorld(undefined, came1), ground: null } : loadWorldAndGround(came1), worldReady = maps.world;
+  const changed = import.meta.env.DEV && /[?&](ruins|towns)\b/.test(location.search), mapCame = new Promise<void>((go) => (came1 = go)), maps = OLD_PAINT || changed ? { world: loadWorld(undefined, came1), ground: null } : loadWorldAndGround(came1, giveWaves), worldReady = maps.world;
   // (the lists of files and the physics asked for before the page is busy making the renderer)
   const listed = Promise.all([physics.init(), assets.init()]);
   rush(true);
@@ -218,6 +221,8 @@ async function boot() {
   } catch {
     /* a browser that will not say */
   }
+  // (the light's shaders, ahead of every other: drawn with first)
+  const skyAsked = askSky(r.renderer);
   assets.maxAnisotropy = Math.min(16, r.maxAnisotropy);
   assets.usePacked(r.renderer);
   assets.smallFirst = !QUICK;
@@ -252,21 +257,31 @@ async function boot() {
   restHidden(r.scene);
   // (`?nogas` on a development build leaves it out of the shaders, to measure what it costs)
   atmo.gases = import.meta.env.DEV && new URLSearchParams(location.search).has('nogas') ? [] : gasClouds(world);
-  await atmo.init();
+  await atmo.init(skyAsked, true);
   if (atmo.gasPass) r.overWorld(atmo.gasPass);
   if (!QUICK) r.askPasses();
   stage('ground');
   const terrain = new Terrain(world, atmo);
   // (its shape, kinds and pictures come in behind: waited for before the forest)
   terrain.begin(r.scene, maps.ground);
+  // (and what the same worker has made besides, where it is in by the time it is wanted)
+  let more: GroundMore | undefined;
+  void maps.ground?.then((w) => {
+    performance.mark('the ground is reckoned');
+    more = w?.more;
+  });
   // (the ground's shader takes the card's workers eight seconds and more by itself, and the first picture waited for that
   // one alone, every other long made, 2026-12-27: asked for now, while nothing but the ground and the sky is in the world.
   // The walls' and the woods' after it as they are raised: asked for by the first picture, seven of the walls' held the
   // menu back 17 s)
   // (and waited for to be asked, not to be made: left to go on by itself, the ground's was asked for when the houses stood,
   // nine seconds on, as the page did not stop for breath before)
-  const asked = async () => {
-    if (!QUICK) await r.compileSoftly([], true, Infinity).catch((e) => console.error('shaders asked for early', e));
+  // (of what the menu's eye sees, five seconds on: the rest are asked for behind it, Game.buildRest)
+  const asked = async (set?: (eye: THREE.PerspectiveCamera) => void) => {
+    if (QUICK) return;
+    menuEye(r.camera, world, performance.now() + 5000);
+    set?.(r.camera);
+    await r.compileSoftly([], true, Infinity, !TOUCH).catch((e) => console.error('shaders asked for early', e));
   };
   await asked();
   stage('buildings');
@@ -309,10 +324,6 @@ async function boot() {
   // the card held in Present for 80 to 650 ms at a time; 2026-10-19, traced)
   void caves.dressed.then(() => caves.field && ready(caves.field.group));
   if (caves.field) caves.field.camera = r.camera;
-  // (the canyon country's outcrops, read off its ground: src/world/outcrops.ts)
-  const outcrops = new RockField(r.scene, atmo, outcropPieces(world, passPlan), { name: 'outcrops', near: 40, solid: 50, heightTex: terrain.heightTex, flat: 'grit', tint: CANYON_ROCK_TINT });
-  outcrops.camera = r.camera;
-  void outcrops.build().then(() => ready(outcrops.group));
   buildings.lootPoints.push(...caveLootPoints());
   // (and the towns' parts': src/sim/town-parts.ts)
   buildings.lootPoints.push(...buildings.laterLoot);
@@ -343,7 +354,7 @@ async function boot() {
   buildWells(wells, atmo, wellsGroup);
   zonaOnly.push(road, works);
   if (!world.castle || !wells.some((w) => nearArena(world, w.x, w.z))) zonaOnly.push(wellsGroup);
-  for (const o of [kalatRuins?.group, caves.group, caves.field?.group, outcrops.group, sea.group, waters?.group]) if (o) zonaOnly.push(o);
+  for (const o of [kalatRuins?.group, caves.group, caves.field?.group, sea.group, waters?.group]) if (o) zonaOnly.push(o);
   // (a stash in a cave stands on the carved rock, whose floor is the plan's give or take most of a metre: measured once
   // the caves are solid and before what stands is drawn. The server keeps the plan's height, which opens it as well.
   // A ray finds only what a step of the world has taken in: one is taken first.)
@@ -354,7 +365,14 @@ async function boot() {
     if (hit) q.y = hit.point.y;
   }
   stage('forest');
+  // (the far trees' pictures, made next, are the first thing lit by the sky)
+  atmo.lightUp();
   await terrain.laid;
+  // (the canyon country's outcrops, read off its ground: src/world/outcrops.ts; stood here, when the worker that reads them is done)
+  const outcrops = new RockField(r.scene, atmo, more?.outcrops ?? outcropPieces(world, passPlan), { name: 'outcrops', near: 40, solid: 50, heightTex: terrain.heightTex, flat: 'grit', tint: CANYON_ROCK_TINT });
+  outcrops.camera = r.camera;
+  void outcrops.build().then(() => ready(outcrops.group));
+  zonaOnly.push(outcrops.group);
   // (what the weather on everything built goes by: how high the ground is, and what it is made of)
   if (terrain.ground) setLand(terrain.heightTex, terrain.ground.top);
   await frame();
@@ -363,11 +381,12 @@ async function boot() {
   const grass = new Grass(terrain, atmo, world.surface, world.reeds, swardMap(world, terrain, buildings.fences));
   grass.build(r.scene);
   // (stones, bushes and sticks over the ground: src/world/strewn.ts)
-  const strewn = new Strewn(atmo, terrain, world);
+  const strewn = new Strewn(atmo, terrain, world, more?.strewn);
   const wires = makeWires(world);
   if (wires) r.scene.add(wires);
   void strewn.build(r.scene).then(() => r.ready(strewn.group)).catch((e) => console.error('strewn', e));
-  await asked();
+  // (the woods as they are drawn from there: which trees are models and which are cards)
+  await asked((eye) => veg.update(1, eye));
 
   stage('game');
   const game = new Game({ r, world, atmo, terrain, veg, grass, buildings, strewn });
@@ -437,6 +456,7 @@ async function boot() {
     for (const from = r.shaders.frames; r.shaders.frames < from + 2 && !document.hidden; ) await frame();
     game.still = true;
   }
+  // (the rifle, the range and the shaders of all the menu does not see: a computer goes on without them, src/game/game.ts)
   game.buildBehind();
   await game.loaded;
   game.onReadied = null;
@@ -465,6 +485,8 @@ async function boot() {
   // headless browser is a first visit: the owner, "when running locally simply disable the how to play modal")
   if (mode === 'zona' && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) game.hud.howTo(false);
   B.done = true;
+  const made = (r.renderer.info.programs ?? []) as unknown as { used?: boolean }[];
+  performance.mark(`shaders at the menu: ${made.length}, drawn with ${made.filter((p) => p.used).length}`);
   came('menu', (Date.now() - B.t0) / 1000);
   screen.done();
   B.stage = 'up';

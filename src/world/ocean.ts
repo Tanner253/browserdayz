@@ -18,7 +18,7 @@
 
 import * as THREE from 'three';
 import type { Atmosphere } from './atmosphere';
-import { depthGrid, oceanTiles, shallowestIn, shoreField, waveMap, type Rect } from './ocean-waves';
+import { depthGrid, oceanTiles, shallowestIn, shoreField, waveMap, type Rect, type Waves } from './ocean-waves';
 import { keptDry, type WaterRoom } from '../sim/water';
 import { SEA_GLSL, SEA_LOOK, SURF, WATER_MAIN, WATER_PARS, lookOf, wetMaterial, type WaterLook } from './water-shade';
 import { behind } from './water-behind';
@@ -100,10 +100,13 @@ export const OCEAN = {
 };
 
 let waves: { tex: THREE.DataTexture; slope: number; rise: number } | null = null;
-/** The picture every water's waves are drawn from: made once (some 25 ms), the sea, lakes and rivers all reading it. */
+let given: Waves | null = null;
+/** the waves' picture as a worker has made it, before any water is */
+export const giveWaves = (w: Waves) => void (given = w);
+/** The picture every water's waves are drawn from: made once, the sea, lakes and rivers all reading it. */
 export function sharedWaves(anisotropy = 8) {
   if (waves) return waves;
-  const w = waveMap(), tex = new THREE.DataTexture(w.data, w.res, w.res, THREE.RGBAFormat);
+  const w = given ?? waveMap(), tex = new THREE.DataTexture(w.data, w.res, w.res, THREE.RGBAFormat);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
