@@ -4,3 +4,5 @@
 - [ ] Models of the roller shutters (`rollershutter_*`), if any copy is left in `public/assets/models` | `rollerDoor` in `src/world/house/openings.ts` | ebc6721e | `grep -rn shutter src/world`
 - [ ] Pictures nothing draws: `concrete_floor_painted`, `plaster_brick_01`, `beige_wall_001`, `painted_brick`, `hangar_concrete_floor`, `anti_slip_concrete` (`public/assets/tex`, `scripts/assets.config.mjs`) | never used, or no longer | 2001ff24 | grep each name in `src`, `server`, `tools`
 - [ ] `src/core/first-files.json` still names the pictures the menu's houses had | make it again with `scripts/first-files.mjs` before a release | 2001ff24 | see `docs/cleanup/loading.md`
+- [x] `src/world/shell-skin.ts` (the brick block's picture with brick laid over it) | `src/world/shell-lay.ts` | 1565d7e2 | gone
+- [ ] `public/assets/models/house_interior.glb`'s own picture is seen on its stair and balcony alone now: 512 a side is enough | `src/world/shell-lay.ts` | 1565d7e2 | its entry in `scripts/assets.config.mjs`
