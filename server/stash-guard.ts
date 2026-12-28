@@ -7,12 +7,14 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { boxes, log } from './index';
+import { boxes, log, wallsIn, world } from './index';
+import { settleStashes } from './stash-spot';
 
 /** how near a change a stash counts as touched by it, metres */
 const NEAR = 15;
 
-export const STASH_GUARD = { base: '', checked: 0, near: 0 };
+/** `older`: what was kept is from another map than this one. `moved`: stashes that this map put something on, moved to open ground beside it; `stuck`: any it could not help */
+export const STASH_GUARD = { base: '', checked: 0, near: 0, older: false, moved: 0, stuck: 0 };
 
 let cells: { size: number; set: Set<string> } | null | undefined;
 function changed() {
@@ -26,6 +28,12 @@ function changed() {
 
 /** Count the buried stashes kept near a change of this release, and say so. */
 export function guardStashes() {
+  if (STASH_GUARD.older) void wallsIn.then(() => {
+    const { looked, moved, stuck } = settleStashes(boxes.values(), world);
+    STASH_GUARD.moved += moved;
+    STASH_GUARD.stuck = stuck;
+    log(`[stash-guard] ${stuck ? '!!! ' : ''}the map is another than these were buried in: of ${looked} stashes ${moved} had something put on them and were moved to open ground beside it${stuck ? `, and ${stuck} could not be` : ''}`);
+  });
   const c = changed();
   if (!c) return;
   const S = c.size, reach = Math.ceil(NEAR / S) + 1;

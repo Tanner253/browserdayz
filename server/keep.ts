@@ -9,7 +9,7 @@ import { type ItemInstance, ITEMS } from '../src/sim/items';
 import type { NewsKept } from '../src/sim/news';
 import type { Pose } from '../src/net/protocol';
 import { BOOT, CORPSE_LIFETIME, LOCAL_ADMIN, RECORD_LIFETIME, WORLD_REV, boxes, economy, issue, log, news, stashItem, things, world, type Box } from './index';
-import { guardStashes } from './stash-guard';
+import { STASH_GUARD, guardStashes } from './stash-guard';
 import { SITE_URL, keepTags, tagTime, takeTags, type TagsKept } from './tags';
 import { HUNTING_TOWERS, WATCHTOWERS } from '../src/sim/watchtowers';
 import { inPokrovCourt } from '../src/sim/towns';
@@ -392,6 +392,7 @@ function takeInLate(save: KeptFile) {
   restoreLearned(snap.learned);
   restoreCamp(snap.camp);
   const moved = snap.rev !== WORLD_REV, now = Date.now(), since = replanned(snap);
+  STASH_GUARD.older = moved;
   restoreTraps(since.things(snap.traps));
   takePowers(snap.powers);
   // (from a last word only: see loadKept)
@@ -642,6 +643,7 @@ export async function loadKept() {
     if ((snap.wipe ?? '') !== WIPE) KEPT.read = true;
     if ((snap.wipe ?? '') !== WIPE) return open(`what was kept is of the world "${snap.wipe ?? ''}", and this is "${WIPE}": everybody begins afresh`);
     const moved = snap.rev !== WORLD_REV, now = Date.now(), since = replanned(snap);
+    STASH_GUARD.older = moved;
     // (which guns are plated, before any gun is read: each is read wearing what the record says)
     plating.restore(snap.plates);
     restoreBases(snap.bases);

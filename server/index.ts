@@ -135,7 +135,7 @@ const t0 = Date.now();
 
 export const world = buildWorldData(ROOT);
 // (the map's own walls, read while the rest starts: until they are in, a round is stopped by the ground and bases alone)
-const wallsIn = loadWalls(path.join(ROOT, 'server/solids.bin.gz'), wallsPrint(world.buildings, plansPrint(world.buildings, true)), log);
+export const wallsIn = loadWalls(path.join(ROOT, 'server/solids.bin.gz'), wallsPrint(world.buildings, plansPrint(world.buildings, true)), log);
 
 /** this server's print of its places for things, held against each game's as it comes in (see lootPrint) */
 export const LOOT_PRINT = lootPrint(world.lootPoints);
