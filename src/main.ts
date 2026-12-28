@@ -64,7 +64,7 @@ import { buildRoad } from './world/road';
 import { Game } from './game/game';
 import { initRotatePrompt } from './ui/rotate';
 import { LoadingScreen } from './ui/loading-screen';
-import { loadingFx } from './ui/loading-fx';
+import { hangSign } from './ui/loading-sign';
 import { gasClouds } from './sim/gas';
 import { buildWorks } from './world/works';
 import { buildWells } from './world/wells';
@@ -80,7 +80,7 @@ if (BAITED) layBait(['__game']);
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const loading = document.getElementById('loading')!;
 const screen = new LoadingScreen(loading);
-loadingFx(loading);
+void hangSign(loading).then((s) => screen.hang(s));
 const frame = () => new Promise((res) => setTimeout(res, 0));
 
 // ------------------------------------------------------------------ the watch on the start
@@ -155,7 +155,7 @@ canvas.addEventListener('webglcontextlost', () => {
     tell('lost');
     screen.fail('the picture was shut down');
     B.say?.('Your device shut the game’s graphics down, which is nearly always for want of memory. Close other tabs and apps, then reload. If it then cannot start, close every window of the browser and open it again.');
-    loading.classList.remove('done');
+    loading.classList.remove('done', 'off', 'hung', 'through');
   }, 3000);
 });
 
@@ -189,17 +189,11 @@ async function boot() {
   }
   // (the battle royale's map: asked of its server while everything loads, the page cut to it once the world is made)
   const brMapP = ARCADE && mode === 'br' ? import('./game/br/cut').then((m) => m.brMapOfPage()) : null;
-  // (the loading screen is the game's own: the Arena's says so)
+  // (the loading screen is the game's own: the other two say which they are)
   if (mode === 'br') {
-    (loading.querySelector('.load-title') as HTMLElement).textContent = 'BATTLE ROYALE';
-    (loading.querySelector('.load-sub') as HTMLElement).textContent = 'drop in · loot · be the last standing · zona pvp';
-    loading.classList.add('arena');
+    screen.mode('Battle Royale');
   }
-  if (mode === 'arena') {
-    (loading.querySelector('.load-title') as HTMLElement).textContent = 'ARENA';
-    (loading.querySelector('.load-sub') as HTMLElement).textContent = 'team matches at the fort · zona pvp';
-    loading.classList.add('arena');
-  }
+  if (mode === 'arena') screen.mode('Arena');
   // The map, made on a worker of its own while everything else is fetched, and kept in the browser for the next
   // visit (src/world/load-world.ts; from the performance branch of 2026-10-15). Where a worker cannot be had, the
   // page makes it a stage at a time, as it did.
@@ -498,7 +492,10 @@ async function boot() {
   B.stage = 'up';
   bootDone();
   if (TOUCH) tell('ok');
-  setTimeout(() => loading.classList.add('done'), 300);
+  // (the last shot through the word, and in through the hole it makes: src/ui/loading-sign.ts)
+  await screen.leave();
+  loading.classList.add('done');
+  setTimeout(() => loading.classList.add('off'), 700);
 }
 
 boot().catch((e) => {

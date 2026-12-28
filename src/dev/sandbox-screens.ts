@@ -53,10 +53,10 @@ export async function gameScreen(name: string, q: URLSearchParams, icons: Record
     const page = new DOMParser().parseFromString(await (await fetch('/index.html')).text(), 'text/html');
     const el = document.importNode(page.getElementById('loading')!, true);
     document.body.appendChild(el);
-    const { LoadingScreen } = await import('../ui/loading-screen'), { loadingFx } = await import('../ui/loading-fx');
+    const { LoadingScreen } = await import('../ui/loading-screen'), { hangSign } = await import('../ui/loading-sign');
     const load = new LoadingScreen(el);
-    loadingFx(el);
     load.stage('props 31/64');
+    (await hangSign(el, { t: 6 }))?.say({ at: Number(q.get('at') ?? 0.6), torch: null });
     // (its lines are drawn by lot: one of each held, and every loop stopped at the same moment)
     await new Promise((r) => setTimeout(r, 1700));
     load.stop();

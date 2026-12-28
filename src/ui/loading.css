@@ -1,0 +1,61 @@
+/* The loading screen: the word in shot steel, and at the foot of the page what is being got ready (src/ui/loading-
+   sign.ts, loading-screen.ts; the mark: scripts/brand/plate.mjs). */
+#loading {
+  position: fixed;
+  inset: 0;
+  background: #07090a;
+  overflow: hidden;
+  z-index: 50;
+  transition: opacity 0.6s ease;
+  --u: max(min(1px, 0.13vh), 0.8px);
+}
+#loading.done { opacity: 0; pointer-events: none; }
+#loading.off { display: none; }
+.load-sign { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.9s ease; cursor: crosshair; }
+#loading.hung .load-sign { opacity: 1; }
+/* the picture of it, where the drawn one stands: until that one is hung, and by itself on a phone */
+.load-word {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: calc(min(50vw, 1180px, 115vh) * 1.0814);
+  height: auto;
+  transform: translate(-50%, -50%);
+  filter: brightness(0.5);
+  -webkit-mask: linear-gradient(100deg, rgba(0, 0, 0, 0.42) 38%, #000 50%, rgba(0, 0, 0, 0.42) 62%) 0 0 / 300% 100%;
+  mask: linear-gradient(100deg, rgba(0, 0, 0, 0.42) 38%, #000 50%, rgba(0, 0, 0, 0.42) 62%) 0 0 / 300% 100%;
+  animation: load-torch 6s ease-in-out infinite alternate;
+  transition: opacity 0.9s ease;
+}
+@keyframes load-torch { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+#loading.hung .load-word { opacity: 0; animation: none; }
+/* gone through the hole: what is behind is the menu */
+#loading.through { background: none; }
+.load-foot {
+  position: absolute;
+  left: max(4vw, env(safe-area-inset-left));
+  right: max(4vw, env(safe-area-inset-right));
+  bottom: max(4.4vh, env(safe-area-inset-bottom));
+  font-family: var(--font);
+  color: var(--ink);
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+#loading.through .load-foot { opacity: 0; }
+.load-mode { margin-bottom: calc(10 * var(--u)); font-size: calc(26 * var(--u)); font-weight: 600; letter-spacing: var(--ls2); text-transform: uppercase; }
+.load-tip { max-width: min(calc(620 * var(--u)), 86vw); margin-bottom: calc(26 * var(--u)); font-size: calc(18 * var(--u)); line-height: 1.36; color: var(--ink-dim); }
+.load-tip b { display: block; margin-bottom: calc(4 * var(--u)); font-size: calc(13 * var(--u)); font-weight: 600; letter-spacing: var(--ls3); text-transform: uppercase; color: var(--accent); }
+.load-tip span { display: block; min-height: 2.7em; text-wrap: pretty; transition: opacity 0.25s ease; }
+.load-line { display: flex; justify-content: space-between; gap: 24px; margin-bottom: calc(9 * var(--u)); font-size: calc(15 * var(--u)); letter-spacing: var(--ls1); }
+.load-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; }
+.load-count { color: var(--ink-faint); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.load-bar { height: 2px; background: var(--line); overflow: hidden; }
+.load-fill { height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 0.25s ease; }
+/* what is said when the start goes wrong or goes slowly, and the way out of it */
+.load-help { max-width: min(calc(720 * var(--u)), 86vw); margin-bottom: calc(22 * var(--u)); font-size: calc(16 * var(--u)); line-height: 1.45; pointer-events: auto; }
+.load-help[hidden], .load-mode[hidden] { display: none; }
+.load-help span { display: block; }
+.load-help button { margin-top: 12px; padding: 10px 26px; font: 600 calc(16 * var(--u)) var(--font); letter-spacing: var(--ls2); text-transform: uppercase; color: var(--on-accent); background: var(--accent); border: 0; border-radius: var(--radius); cursor: pointer; }
+@media (max-width: 900px) { .load-word { width: 86.5vw; } }
+@media (max-height: 460px) { .load-word { top: 34%; width: min(60vw, 100vh); } .load-tip { margin-bottom: 12px; } }
+@media (prefers-reduced-motion: reduce) { .load-word { animation: none; -webkit-mask: none; mask: none; } }
