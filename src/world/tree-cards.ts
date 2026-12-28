@@ -16,7 +16,7 @@ import { SNOW, type Instance } from './worldgen';
  * most of them smaller than a pixel; then 85-100. A card has 384 points to its height, as many as a tree has on a
  * screen 1440 high at 64 m, and it is lit by the hour and from its own side as the model is: no nearer than that.
  */
-export const HANDOVER: [number, number] = [67, 74];
+export const HANDOVER: [number, number] = [66, 98];
 
 const _sphere = new THREE.Sphere();
 const _box = new THREE.Box3();
@@ -381,6 +381,7 @@ varying vec4 vAtlas;
 varying vec4 vTint;
 varying vec4 vAspect;
 varying vec3 vVeil;
+varying vec2 vNear;
 varying vec3 vFogWorldPos;
 ${TREE_TINT}
 ${TREE_SNOW}
@@ -416,6 +417,10 @@ void main() {
   vVeil.z = 0.035 * info.w * smoothstep(${SNOW.from.toFixed(1)}, ${SNOW.full.toFixed(1)}, base.y);
   float baseLight = 1.0 + 0.39 * (live - baked) - farWood * mix(0.1428, 0.54, info.w) - 0.24 * hills;
   vAspect = vec4(live, baseLight, info.w, farWood);
+  // What a tree does near by that its picture did not, let go of as the wood runs together far off, so that the model and
+  // its card are one tree while the one melts into the other (the owner, 2026-12-27: "the trees are changing too many times
+  // as i approach them"): the sun through its leaves from behind (x), and how near it is (y).
+  vNear = vec2(max(0.0, -light.y) * (1.0 - farWood), 1.0 - farWood);
   vec3 wp = base + right * position.x * info.x * iPos.w + vec3(0.0, position.y * info.y * iPos.w, 0.0);
   wp += flatDir * 1.5;
   vUv = uv;
@@ -437,6 +442,7 @@ varying vec4 vAtlas;
 varying vec4 vTint;
 varying vec4 vAspect;
 varying vec3 vVeil;
+varying vec2 vNear;
 #include <fog_pars_fragment>
 float vSmall;
 vec4 frameSample(float f) {
@@ -459,7 +465,7 @@ void main() {
   vec4 c = frameSample(vAtlas.x + step(1.0, t));
   if (t > 0.0 && t < 1.0) c = mix(c, frameSample(vAtlas.x + 1.0), t);
   // Keep the holes between sprays as the mip shrinks. Open the lower crown a little more.
-  float cut = 0.46 - 0.014 * min(vSmall, 4.0) + 0.062 * (1.0 - vUv.y) + 0.05 * (1.0 - vAspect.z);
+  float cut = 0.46 - 0.014 * min(vSmall, 4.0) + 0.062 * (1.0 - vUv.y) + 0.05 * (1.0 - vAspect.z) + 0.10 * vNear.y * vAspect.z;
   float coverage = smoothstep(cut - 0.16, cut + 0.16, c.a);
   if (coverage < uCoverageCut) discard;
   if (vAtlas.z < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < 1.0 - vAtlas.z) discard;
@@ -476,7 +482,8 @@ void main() {
   float flank = smoothstep(0.42, 0.94, sunlit - 0.22 * (vUv.y - 0.5));
   float relief = vAspect.y + vAspect.w * mix(0.34 * sunlit, 0.46 * flank, vAspect.z);
   vec3 leaf = vTint.rgb * mix(vec3(0.98, 1.0, 1.12), vec3(1.19, 1.0, 0.72), sunlit);
-  vec3 tree = light * (leaf * (c.r * relief) + bark * c.g);
+  vec3 tree = light * (leaf * (c.r * relief) + bark * (c.g * (1.0 + 0.9 * vNear.y)));
+  tree += sun * vTint.rgb * vec3(1.25, 1.2, 0.35) * (c.r * vNear.x * (0.55 + 0.6 * vUv.y));
   if (vAtlas.w > 0.0) {
     // Below the bias a leaf has fallen. Above it the atlas carries lit frost.
     if (-c.b * vAtlas.w > 0.46) discard;
@@ -486,7 +493,7 @@ void main() {
     tree *= 1.0 - 0.34 * vAspect.z * vAtlas.w;
     tree = tree * (1.0 - min(0.97, load * 1.38)) + ${SNOW_PAINT} * snowLight * load;
   }
-  tree *= mix(0.53, 1.0, smoothstep(0.0, 0.27, vUv.y));
+  tree *= mix(mix(0.53, 0.88, vNear.y), 1.0, smoothstep(0.0, 0.27, vUv.y));
   gl_FragColor = vec4(tree, coverage);
   #include <fog_fragment>
   // Keep the air's brightness. Light between the lower rows picks up the colour of the wood.
