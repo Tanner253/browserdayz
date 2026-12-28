@@ -197,7 +197,8 @@ async function boot() {
   // visit (src/world/load-world.ts; from the performance branch of 2026-10-15). Where a worker cannot be had, the
   // page makes it a stage at a time, as it did.
   // (and the ground reckoned from it on another, while the page goes on: a phone, whose memory is short, does without)
-  const changed = import.meta.env.DEV && /[?&](ruins|towns)\b/.test(location.search), maps = OLD_PAINT || changed ? { world: loadWorld(), ground: null } : loadWorldAndGround(), worldReady = maps.world;
+  let came1 = () => {};
+  const changed = import.meta.env.DEV && /[?&](ruins|towns)\b/.test(location.search), mapCame = new Promise<void>((go) => (came1 = go)), maps = OLD_PAINT || changed ? { world: loadWorld(undefined, came1), ground: null } : loadWorldAndGround(came1), worldReady = maps.world;
   // (the lists of files and the physics asked for before the page is busy making the renderer)
   const listed = Promise.all([physics.init(), assets.init()]);
   rush(true);
@@ -221,7 +222,7 @@ async function boot() {
   stage('assets');
   await listed;
   // (the map's own file first: asked for beside a dozen others it was six seconds late)
-  void worldReady.then(() => assets.ahead(), () => {});
+  void Promise.race([mapCame, worldReady]).then(() => assets.ahead(), () => {});
 
   stage('world');
   await frame();
