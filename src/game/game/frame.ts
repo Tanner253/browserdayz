@@ -660,9 +660,11 @@ export const frameMethods = {
       // forest floor underfoot means trees overhead: leaves instead of open-field insects
       this.inForest = this.s.terrain.surfaceAt(p.pos.x, p.pos.z) === 'dirt';
     }
-    audio.updateAmbience(dt, cam.position, this.indoors, this.inForest, bunkerDark(this.bunker.place, cam.position.x, cam.position.y, cam.position.z));
+    const under = bunkerDark(this.bunker.place, cam.position.x, cam.position.y, cam.position.z);
+    audio.updateAmbience(dt, cam.position, this.indoors, this.inForest, under);
+    this.s.r.grade.look(this.indoors && !this.down.underground.shut ? Math.max(0, (this.s.atmo.daylight.value - 0.4) / 0.6) * (1 - under) : 0, dt);
     // (the helicopter and its crate: put where the flight's clock has them, and the rotor heard from where it is)
-    this.supply.airdrops.update(dt, cam.position, seen.light, this.indoors, bunkerDark(this.bunker.place, cam.position.x, cam.position.y, cam.position.z));
+    this.supply.airdrops.update(dt, cam.position, seen.light, this.indoors, under);
     // breathing follows how much of the reserve is left, as a percentage
     if (this.started) audio.body(dt, (v.stamina / MAX_STAMINA) * 100, v.health, !p.dead, v.bleeding);
 

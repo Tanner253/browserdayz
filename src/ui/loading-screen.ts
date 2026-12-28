@@ -59,29 +59,29 @@ const TIPS = [
 const TIP_EVERY = 7000;
 
 /** each stage of the start (src/main.ts, Game.init): where the bar stands when it begins (in step with how long
- * each took on a 75 s start), and what is said */
+ * each took on a 35 s start, 2026-12-27), and what is said */
 const STAGES: [prefix: string, at: number, line?: string][] = [
-  ['renderer', 0.01],
-  ['assets', 0.03],
-  ['world', 0.08, 'Raising the Zone out of the mud'],
-  ['sky', 0.3, 'Hanging the clouds. Some of them are gas'],
-  ['ground', 0.31, 'Laying the mud. Lots of mud'],
-  ['buildings', 0.34, 'Boarding up the windows'],
-  ['forest', 0.36, 'Planting a forest to get lost in'],
-  ['game', 0.45, 'Waking up the infected'],
-  ['loading loot', 0.46, 'Hiding the good loot where you won’t look'],
-  ['loading weapons', 0.55, 'Oiling the rifles'],
-  ['compiling shaders', 0.62],
-  ['preparing graphics', 0.63],
-  ['rendering icons', 0.72, 'Labelling the tins'],
-  ['fort', 0.74, 'Pouring concrete for the fort'],
-  ['last files', 0.75, 'Last bodies off the road'],
-  ['shaders', 0.76],
-  ['Readying the guns', 0.78, 'Oiling the rifles'],
-  ['Last touches', 0.94, 'Zeroing the scopes'],
+  ['renderer', 0.03],
+  ['assets', 0.05],
+  ['world', 0.06, 'Raising the Zone out of the mud'],
+  ['sky', 0.12, 'Hanging the clouds. Some of them are gas'],
+  ['ground', 0.15, 'Laying the mud. Lots of mud'],
+  ['buildings', 0.16, 'Boarding up the windows'],
+  ['forest', 0.4, 'Planting a forest to get lost in'],
+  ['game', 0.6, 'Waking up the infected'],
+  ['loading loot', 0.7, 'Hiding the good loot where you won’t look'],
+  ['loading weapons', 0.76, 'Oiling the rifles'],
+  ['compiling shaders', 0.765],
+  ['preparing graphics', 0.77],
+  ['rendering icons', 0.775, 'Labelling the tins'],
+  ['fort', 0.9, 'Pouring concrete for the fort'],
+  ['last files', 0.905, 'Last bodies off the road'],
+  ['shaders', 0.91],
+  ['Readying the guns', 0.92, 'Oiling the rifles'],
+  ['Last touches', 0.93, 'Zeroing the scopes'],
 ];
 /** the share of the bar the files fill before the world is built (assets, up to world) */
-const FILES = [0.03, 0.08];
+const FILES = [0.05, 0.06];
 /** how long a line is shown, ms */
 const EVERY = 1900;
 
