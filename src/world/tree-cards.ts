@@ -406,12 +406,15 @@ void main() {
   float drawFar = projectionMatrix[3][2] / (projectionMatrix[2][2] + 1.0);
   float pines = info.w * farWood;
   // Grey the needles before the atmospheric light is added. Keep the brown of a dead tree.
-  vTint.rgb = mix(vTint.rgb, vec3(dot(vTint.rgb, vec3(0.25, 0.65, 0.10))), 0.34 * pines);
-  vVeil.x = smoothstep(70.0, 174.0, length(toCam)) * (1.0 - smoothstep(0.70, 0.95, length(toCam) / drawFar)) * (1.0 - pines);
+  // (a leaf tree on the hills across the valley goes the same way as the spruces it stands among, further off: with its
+  // meadow's yellow light kept it was a bright blot on a blue hill)
+  float hills = smoothstep(150.0, 330.0, length(toCam)) * (1.0 - info.w);
+  vTint.rgb = mix(vTint.rgb, vec3(dot(vTint.rgb, vec3(0.25, 0.65, 0.10))), 0.34 * pines + 0.30 * hills);
+  vVeil.x = smoothstep(70.0, 174.0, length(toCam)) * (1.0 - smoothstep(0.70, 0.95, length(toCam) / drawFar)) * (1.0 - pines) * (1.0 - 0.92 * hills);
   // The atlas has no planted yaw. Restore windward loading in the live view.
   vVeil.y = -dot(right.xz * (1.45 * position.x) + flatDir.xz * 0.45, uRimeWind);
   vVeil.z = 0.035 * info.w * smoothstep(${SNOW.from.toFixed(1)}, ${SNOW.full.toFixed(1)}, base.y);
-  float baseLight = 1.0 + 0.39 * (live - baked) - farWood * mix(0.1428, 0.54, info.w);
+  float baseLight = 1.0 + 0.39 * (live - baked) - farWood * mix(0.1428, 0.54, info.w) - 0.24 * hills;
   vAspect = vec4(live, baseLight, info.w, farWood);
   vec3 wp = base + right * position.x * info.x * iPos.w + vec3(0.0, position.y * info.y * iPos.w, 0.0);
   wp += flatDir * 1.5;
