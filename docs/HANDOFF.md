@@ -96,7 +96,7 @@ The owner, 09:30 UTC: "we should build everything we discussed you should nto st
 - **WORLD_REV and LOOT_REV are not raised, ever, for a change in one place.** What is kept in a house redrawn inside, or where a boulder has come up, is set clear of it by itself (`server/replan.ts`).
 - **The server's walls** (`server/solids.bin.gz`) must be of the map as it is: `node scripts/solid-bake.mjs`, dev page up, after anything solid moved. Otherwise the server starts without walls and its log says `[walls] none`.
 - **The way down** is whole and live: Bunker 17's Levels 1 to 3, the Old Mine, Bolotnaya, the Kupol, the train, the vault, and the chain of cards that opens them (`src/sim/sites.ts`, `server/sites.ts`).
-- **Bandits**: the server's own armed survivors (`server/npcs.ts` and its `npc-*.ts`). They wear no tag, and a death by one leaves none.
+- **Bandits**: the server's own armed survivors (`server/npcs.ts` and its `npc-*.ts`); not live yet: they go about by plans, up to three together (`npc-plans.ts`, `npc-roads.ts`; `scripts/npc-record.ts` runs them alone on the real map). They wear no tag, and a death by one leaves none.
 - **Base building, gathering, crafting, raiding, traps** are live. C4 and satchel charges are held back ("coming soon").
 - **Payouts**: rules in `api/_lib/payouts.ts`, the state at `/api/cashins?format=status`. The claim sweeps every coin the treasury made. Between players on one connection a tag still does not pay.
 - **One address, many players**: `PER_ADDRESS` and `DEVICE_LIVE` are 0, any number, for a gaming café; set in Render's settings they win over that.
