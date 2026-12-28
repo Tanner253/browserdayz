@@ -14,3 +14,8 @@ What this lane replaced, and what is dead since.
 ## Zelenaya Dolina
 - The straight frames of its two side streets are gone: `frames` in `generate.ts` gives a point of a bent street (`bend` in `VILLAGE_STREETS`, `layout.ts`). Its yards, orchards and gardens are `src/sim/dolina.ts`.
 - `src/dev/walls-views.ts` names its houses by id: they still stand, elsewhere and turned.
+
+## The desert's hamlets, Lipki, Ozerki
+- Peski, Karavan, Bereg and Mys: their straight lanes and rectangular yards in `src/sim/desert.ts` are gone, each has a plan of its own. Karavan has a wall (`KARAVAN_WALL`) and a well (`KARAVAN_WELL`).
+- Lipki's `FRONT_X` (one distance for every house) and Ozerki's `house()` (one row along the lane) are gone.
+- `scripts/stash-guard.ts` was not run over any of these: it needs the live list of stashes.

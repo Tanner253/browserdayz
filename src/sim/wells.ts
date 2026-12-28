@@ -9,6 +9,7 @@ import { outpostWell } from './outposts';
 import { PRIOZERNY } from './priozerny-ground';
 import { CITY_WELL } from './priozerny-things';
 import { POKROV_WELL } from './pokrov';
+import { KARAVAN, KARAVAN_WELL } from './desert';
 
 export const WELL = {
   /** how near its middle somebody has to stand to drink at it, metres */
@@ -110,5 +111,10 @@ export function wellSpots(world: World): Well[] {
   }
   // (and where Priozerny's wooden houses have it, by their lane, 2026-12-28)
   for (const p of world.towns ?? []) if (p.town.name === PRIOZERNY.name) out.push({ x: CITY_WELL.x, y: heightAt(H, CITY_WELL.x, CITY_WELL.z), z: CITY_WELL.z, rot: CITY_WELL.rot, town: PRIOZERNY.name });
+  // (and in the middle of Karavan's walled yard, the same day)
+  for (const p of world.towns ?? []) if (p.town.name === KARAVAN.name) {
+    const [x, z] = townPoint(p.town, KARAVAN_WELL.x, KARAVAN_WELL.z);
+    out.push({ x, y: heightAt(H, x, z), z, rot: p.town.rot + KARAVAN_WELL.rot, town: KARAVAN.name });
+  }
   return out;
 }

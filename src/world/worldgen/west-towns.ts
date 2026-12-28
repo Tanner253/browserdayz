@@ -142,7 +142,9 @@ export function fillTown(t: Town, padY: number, net: Net, out: { buildings: Buil
     // seen. Lager's yard and track were not, 2026-10-23)
     if (out.sands && (t.x < DESERT_EAST || t.level !== undefined)) out.sands[k * 4 + 3] = Math.max(out.sands[k * 4 + 3], Math.round(bare * 215));
     // (the mining town's are worn through the sand to the trodden earth under it: a street has to be seen from the far rim)
-    if (out.sands && t.level !== undefined) out.sands[k * 4] = Math.min(out.sands[k * 4], Math.round(255 * (1 - 0.7 * bare)));
+    // (the desert's hamlets half so, since they have a plan to be seen, 2026-12-28)
+    const worn = t.level !== undefined ? 0.7 : t.x < DESERT_EAST ? 0.5 : 0;
+    if (out.sands && worn) out.sands[k * 4] = Math.min(out.sands[k * 4], Math.round(255 * (1 - worn * bare)));
   });
   // (Two things stood one on the other, as crates are: the upper set a hand's breadth askew. What is searched is
   // known by where it stands, to a tenth of a metre, and not by how high: two at one spot were one container.) The
