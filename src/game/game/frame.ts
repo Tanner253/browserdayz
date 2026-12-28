@@ -24,7 +24,7 @@ import { hpOf } from '../../sim/heli';
 import { EMOTE } from '../../sim/emotes';
 import { stage } from '../../sim/wells';
 import { TOUCH } from '../../core/device';
-import { hourAt, DAY } from '../../sim/daynight';
+import { clockAt, hourAt, DAY } from '../../sim/daynight';
 import { FIRE } from '../../sim/fires';
 import { bunkerDark } from '../../sim/bunker';
 import { rackShows } from '../../sim/crates';
@@ -286,6 +286,7 @@ export const frameMethods = {
       p.thirstMult = this.inv.wear('thirst').reduce((a, b) => a * b, 1);
       p.needMult = this.build.homeEase(p.pos.x, p.pos.z);
       this.hasCompass = !!this.inv.find((i) => i.id === 'compass');
+      this.hasWatch = !!this.inv.find((i) => i.id === 'watch');
     }
     this.tagT += dt;
     if (this.tagT >= 1) {
@@ -730,6 +731,7 @@ export const frameMethods = {
       fire: this.byFire,
       heading: !uiOpen ? heading : null,
       bearing: hasCompass,
+      clock: this.hasWatch ? clockAt(this.hourNow()) : null,
       progress: this.throwing.power !== null ? { label: 'Throw', t: this.throwing.power } : this.cook ? this.cookShown() : this.use ? { label: this.use.label, t: this.use.t / this.use.dur } : this.gather.shown() ?? this.salvage.shown() ?? (this.ready && !LEFT_HELD.has(this.ready.item.id) ? { label: `${ITEMS[this.ready.item.id].name}: ${this.ready.item.id === 'torch' ? (this.build.torches.lit ? 'L puts it out' : 'L lights it') : ITEMS[this.ready.item.id].throw ? (this.touch ? 'hold fire to cook it, let go to throw' : 'hold the left button to cook it, let go to throw · its key again puts it away') : this.touch ? 'fire to use it' : 'hold the left button to use it · its key again puts it away'}`, t: -1 } : null),
       boost: p.boost,
       hotbar: this.hotbar(),

@@ -29,7 +29,7 @@ const quiet = (hotbar: HotbarEntry[]): Frame => ({
   weapon: { name: 'AK-74', ammo: { loaded: 24, reserve: 57, cap: 30, mags: 2 }, action: null, mode: 'auto', zero: 100 },
   glass: false, aiming: false, spread: 0.022, lag: [0, 0], arms: 1, ride: null, scoped: false, range: undefined, zoom: null, breath: null,
   hitMarker: 0, kill: false, head: false, hurt: 0, bleed: null, lowBlood: null, gas: null, fire: null,
-  heading: 62, bearing: true, progress: null, hotbar, fps: 144, ping: 38, dead: false, deadText: '', hidden: false,
+  heading: 62, bearing: true, clock: '14:32', progress: null, hotbar, fps: 144, ping: 38, dead: false, deadText: '', hidden: false,
 });
 
 const KEYS: Frame['keys'] = {

@@ -2006,6 +2006,8 @@ export class Game {
 
   slowT = 1;
   hasCompass = false;
+  /** and a wrist watch, which says the time under it */
+  hasWatch = false;
 
   /** how far down the blood has been said to be: 0 not said, 1 the colour going, 2 the head swimming */
   bloodSaid = 0;
