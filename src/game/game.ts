@@ -226,6 +226,7 @@ const WEST_PLACES: Record<string, [string, MenuSpot['kind'], Tier]> = {
   Pokrov: ['A monastery town in the green west: the cathedral and its belfry inside white walls, the monks\' cells and refectory, and below the walls a street of a tavern, merchants\' houses and a smithy.', 'town', 3],
   Lipki: ['A log village on a knoll: houses behind picket fences, a chapel on the hill, the sawmill and its log yard.', 'town', 2],
   Ozerki: ['A fishing village on the forest lake: log houses along the road, a smokehouse, a boathouse on piers over the water.', 'town', 2],
+  Priozerny: ['A city on the lake\'s east shore: two nine-storey blocks on the hill, one of them half down, brick flats round their yards, a House of Culture on its square, a school, a clinic, a market and a works under the cliff.', 'town', 3],
   Mokroye: ['A hamlet the swamp has drowned: houses standing in the water, boardwalks between them, a dry house and its smokehouse on an island.', 'town', 2],
   Zastava: ['The post at the pass\'s east mouth: slabs across the road, a booth, the barracks, a roadhouse over the road and a watchtower over the canyon. Whoever goes west comes through here.', 'army', 3],
   Zavod: ['The brick works by the desert river, west of the pass: the works hall, its office and the workers\' flats.', 'site', 3],

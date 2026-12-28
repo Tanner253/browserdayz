@@ -446,6 +446,16 @@
    "diff": "assets/tex/log_ends_diff.webp",
    "nor": "assets/tex/log_ends_nor.webp",
    "arm": "assets/tex/log_ends_arm.webp"
+  },
+  "concrete_debris": {
+   "diff": "assets/tex/concrete_debris_diff.webp",
+   "nor": "assets/tex/concrete_debris_nor.webp",
+   "arm": "assets/tex/concrete_debris_arm.webp"
+  },
+  "cracked_concrete": {
+   "diff": "assets/tex/cracked_concrete_diff.webp",
+   "nor": "assets/tex/cracked_concrete_nor.webp",
+   "arm": "assets/tex/cracked_concrete_arm.webp"
   }
  },
  "models": {

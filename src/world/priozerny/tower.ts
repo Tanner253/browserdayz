@@ -145,8 +145,9 @@ export function towerFallenPlan(): Blueprint {
   const floors = [0, 1, 2].map((n) => {
     const seed = 1300 + n * 13, f = new Floor(), paper = pick(PAPERS, seed, 1), other = pick(PAPERS, seed, 2);
     const hurt = (a: number, b: number): Opening => gap(a, b, n === 2 ? 2.6 : 2.3);
-    const front: Opening[] = n === 2 ? [hurt(-4.6, -1.8), win(1.2, 2.8, 0.85, 2.2)] : [win(-3.4, -1.7, 0.85, 2.2), n === 0 ? hurt(0.2, 2.2) : win(1.2, 2.8, 0.85, 2.2)];
-    const left: Opening[] = n === 0 ? [win(3.2, 4.6, 0.85, 2.2), hurt(-3.4, -1.8)] : n === 1 ? [hurt(2.6, 5.4), win(-5.4, -4.2, 0.85, 2.2)] : [hurt(1.4, 6.2), win(-5.4, -4.2, 0.85, 2.2)];
+    // (nothing opens where the heap lies against it: src/world/priozerny/rubble.ts, heap)
+    const front: Opening[] = n === 2 ? [hurt(-4.6, -1.8), win(1.2, 2.8, 0.85, 2.2)] : [n === 0 ? hurt(3.2, 4.8) : win(2.6, 4.2, 0.85, 2.2)];
+    const left: Opening[] = n === 2 ? [hurt(1.4, 6.2)] : [];
     const walls: WallDef[] = [
       { side: 'front', ext: EXT, int: paper, openings: front }, { side: 'back', ext: EXT, int: 'int_plaster', openings: [win(-3.2, -1.6, 0.85, 2.2), n === 2 ? hurt(0.6, 3.6) : win(1.0, 2.6, 0.9, 2.15)] }, { side: 'left', ext: EXT, int: other, openings: left },
       across(0.4, -CX, CW, [gap(-1.2, -0.2), gap(3.0, 4.1)], paper, 'int_painted'), across(-1.5, -CX, CW, [gap(-3.4, -2.5), gap(2.2, 3.2)], 'int_painted', other),

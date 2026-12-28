@@ -11,18 +11,21 @@ import { PRIOZERNY } from '../../sim/priozerny-ground';
 import type { Atmosphere } from '../atmosphere';
 import type { Buildings, MatKey } from '../buildings';
 import { weathered } from '../weathered';
+import { groundPaint } from './ground-paint';
 import { culture } from './culture';
 import { marksMade } from './marks';
 import { type GroundKey, Stock, type Zone, frame } from './mesher';
 import { chimney, flights, fountain, quay, retaining, shelters, stele } from './stone';
+import { rubble } from './rubble';
 import { crossing, pavements, yards } from './streets';
+import { cityYards } from './yard';
 
 /** the parts' middles, how big each is, and how far past its edge the small of it is drawn */
 const PART: Record<Zone, [number, number, number]> = { upper: [-1092, -205, 95], lower: [-985, -170, 100], south: [-1030, 25, 115], far: [PRIOZERNY.x, PRIOZERNY.z, 230] };
 const NEAR = 260;
 /** what lies on the ground: its picture, how many metres it covers, its colour and how much lighter */
 const GROUND: Record<GroundKey, [string, number, number, number]> = {
-  pavement: ['asphalt_02', 4, 0xefe6d6, 1.5], yard: ['asphalt_02', 5, 0xd8d4cc, 1], slabs: ['concrete_tiles_02', 3.2, 0xf4ecdc, 1.25], cast_ground: ['damaged_concrete_floor', 3.4, 0xf0ebe0, 1.1],
+  pavement: ['asphalt_02', 4, 0xefe6d6, 1.5], yard: ['asphalt_02', 5, 0xd8d4cc, 1], slabs: ['concrete_tiles_02', 3.2, 0xf4ecdc, 1.25], cast_ground: ['cracked_concrete', 3.6, 0xe6e4de, 1.1], rubble: ['concrete_debris', 3, 0xe4e0d8, 1.05],
 };
 const isGround = (k: string): k is GroundKey => k in GROUND;
 
@@ -39,6 +42,7 @@ export function buildCity(world: World, atmo: Atmosphere, scene: THREE.Object3D,
   yards(st, H, built);
   for (const [k, x, z] of [[0, -1083, -181], [0, -1095, -90], [3, -1005.6, -111], [3, -1003, -152], [4, -978, -128], [1, -1113, -203]] as const) crossing(H, k, x, z);
   quay(st); flights(st, H); retaining(st, H); fountain(st, H); stele(st, H); shelters(st, H); chimney(st, H);
+  rubble(st, H); cityYards(st, H);
   const front = CITY.find((b) => b.type === 'culture_front')!;
   culture(st, frame(front.x, front.floor, front.z, front.rot));
 
@@ -62,13 +66,14 @@ export function buildCity(world: World, atmo: Atmosphere, scene: THREE.Object3D,
       const m = new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughnessMap: t.armMap, aoMap: t.armMap, roughness: 1, metalness: 0, color, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -1.5 });
       m.color.multiplyScalar(gain);
       m.onBeforeRender = () => { for (const p of [t.map, t.normalMap, t.armMap]) assets.want(p); delete (m as { onBeforeRender?: unknown }).onBeforeRender; };
-      paints.set(k, weathered(atmo, m, 'concrete'));
+      if (k === 'rubble') { m.polygonOffset = false; paints.set(k, weathered(atmo, m, 'concrete')); }
+      else { const p = groundPaint(k === 'slabs'); atmo.register(m, p.patch, p.key); paints.set(k, m); }
     }
     return paints.get(k)!;
   };
   for (const { zone, key, l } of st.laid.values()) {
     if (!l.idx.length) continue;
-    const g = l.made(), lies = isGround(key);
+    const g = l.made(), lies = isGround(key) && key !== 'rubble';
     // (a pavement's normals are the ground's own under it)
     if (lies) g.computeVertexNormals();
     const mesh = new THREE.Mesh(g, paint(key));

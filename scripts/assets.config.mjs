@@ -13,6 +13,9 @@ export const HDRI = { id: 'kloofendal_48d_partly_cloudy_puresky', res: '4k', env
 export const TEXTURES = {
   // the deep levels of the bunker: a look to each level and to its great rooms (src/world/bunker-deep.ts)
   long_white_tiles: { res: '2k', tex: 1024 },
+  // Priozerny's fallen tower and its old yards (src/world/priozerny/city.ts)
+  concrete_debris: { res: '2k', tex: 1024 },
+  cracked_concrete: { res: '2k', tex: 1024 },
   square_tiled_wall: { res: '2k', tex: 1024 },
   worn_tile_floor: { res: '2k', tex: 1024 },
   dirty_tiles: { res: '2k', tex: 1024 },
