@@ -235,7 +235,12 @@ export class Blasts {
   private async picture(rel: string) {
     const r = await fetch(assets.url(rel));
     if (!r.ok) throw new Error(`${r.status} for ${rel}`);
-    return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    const b = await r.blob(), as = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' } as const;
+    if (!TOUCH) return createImageBitmap(b, as);
+    // (a phone has it at half its size: it lay whole in the page until the first blast, 16 MB)
+    const whole = await createImageBitmap(b, as), half = await createImageBitmap(whole, { ...as, resizeWidth: whole.width >> 1, resizeHeight: whole.height >> 1, resizeQuality: 'high' });
+    whole.close();
+    return half;
   }
 
   private async fetchSheet(sheet: { value: THREE.Texture | null }) {

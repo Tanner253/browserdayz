@@ -6,6 +6,7 @@
 
 import * as THREE from 'three';
 import { assets } from '../core/assets';
+import { TOUCH } from '../core/device';
 import { FAR_GLSL } from './far-land';
 import { KIND_AT } from './ground';
 import { BOLT, GREY_AIR_GLSL, weatherUniforms } from './weather-paint';
@@ -185,6 +186,8 @@ export async function makeSky(renderer: THREE.WebGLRenderer, f: SkyFiles, air: T
     const t = new THREE.Texture(image);
     t.flipY = false;
     t.generateMipmaps = false;
+    // (24 MB of the page's own on a phone, once the card has them)
+    if (TOUCH) t.onUpdate = () => image.close();
     return t;
   };
   const detail = picture(sheet), far = picture(range);

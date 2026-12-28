@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { assets } from '../core/assets';
+import { TOUCH } from '../core/device';
 import { physics, SOLID_GROUPS } from '../core/physics';
 import { ITEMS } from '../sim/items';
 import type { WorldLoot } from '../sim/economy';
@@ -74,7 +75,8 @@ export class LootManager {
     this.models = new ItemModels(atmo);
     this.batches = new LootBatches(scene);
     // (a thing repainted from its model's picture reads that picture when it is first made, whenever that is)
-    for (const d of Object.values(ITEMS)) if (d.paint !== undefined && !d.model.startsWith('@')) assets.keepPictures(d.model);
+    // (and on a phone every thing's: the page lets go of a picture there once the card has it, and the inventory's are taken off the card and put back)
+    for (const d of Object.values(ITEMS)) if ((TOUCH || d.paint !== undefined) && !d.model.startsWith('@')) assets.keepPictures(d.model);
   }
 
   /**

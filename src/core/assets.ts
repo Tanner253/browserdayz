@@ -642,7 +642,11 @@ export class Assets {
           // (what the game does to a model as it comes, whoever asked for it: src/game/finish.ts, the karambit's steel)
           for (const f of this.loaded) f(url, g.scene);
           // (on a phone its pictures are made small before anything is drawn with them: see PHONE_FAR)
-          if (TOUCH) return shrinkModel(g, this.far.has(url) ? PHONE_FAR : PHONE_BODY);
+          // (and, but for what is carried, whose pictures the inventory takes off the card and puts back, the page's copy of each goes once the card has it)
+          if (TOUCH) return shrinkModel(g, this.far.has(url) ? PHONE_FAR : PHONE_BODY).then((s) => {
+            if (!this.kept.has(url)) s.scene.traverse((o) => paints(o).forEach((mat) => MAPS.forEach((slot) => mat[slot] && thin(mat[slot]!, 0))));
+            return s;
+          });
           // (and on a computer to DESK_CAP: kept small in the page, so that a picture taken off the card can be put back; a
           // body is marked for its sharper pictures as the manifest's models are in `model`)
           if (DESK && !this.allSharp) return shrinkModel(g, DESK_CAP).then((s) => (url.startsWith('assets/characters/') ? this.mark(url, s) : s));
