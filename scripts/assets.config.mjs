@@ -1716,8 +1716,12 @@ export const WEAPON_PACKS = {
     forward: [1, 0, 0],
     up: [0, 1, 0],
     fit: { to: 'sniper50', piece: 'base' },
-    // (its sling left out; its round a piece of its own, what its loose rounds are drawn as)
-    parts: { Object_2: 'base', Object_3: 'base', Object_5: 'mag', Object_8: 'bullet', Object_6: 'scope', Object_7: 'scope', Object_9: 'base', Object_10: 'base', Object_11: 'base', Object_12: 'base', Object_13: 'base' },
+    // (its sling a piece of its own, drawn taut along its left side as it came: it was left out, and the ends of its
+    // threads, which are drawn with the small things, hung in the air under the gun; its round a piece of its own, what
+    // its loose rounds are drawn as)
+    // (the knurl of its long suppressor smoothed; the card of ranges taped to its stock, a white glare, toned to paper)
+    mend: [{ picture: 'M_Barrel_normal', at: [0, 0, 1, 0.512], soft: 26 }, { picture: 'M_Details_baseColor', at: [0.305, 0.3, 0.555, 0.34], dim: 0.62 }],
+    parts: { Object_2: 'base', Object_3: 'base', Object_4: 'sling', Object_5: 'mag', Object_8: 'bullet', Object_6: 'scope', Object_7: 'scope', Object_9: 'base', Object_10: 'base', Object_11: 'base', Object_12: 'base', Object_13: 'base' },
     credit: {
       name: 'VSSK Vykhlop',
       url: 'https://sketchfab.com/Diamonddogkz',
@@ -1929,6 +1933,7 @@ export const WEAPON_PACKS = {
     forward: [0, 0, 1],
     up: [0, 1, 0],
     fit: { to: 'ak', piece: 'mag' },
+    mend: [{ picture: 'Stock-silencer_normal', at: [0, 0, 0.324, 0.746], soft: 26 }],
     parts: { 'Bone.003_03': 'butt', 'Bone.001_01': 'stock', 'Bone.005_06': 'silencer', 'Bone.006_08': 'trigger', 'Bone.007_09': 'mag', Bone_00: 'base', 'wTube.087': 'bullet' },
     credit: {
       name: '9A-91 Assault Rifle Gameready Lowpoly',

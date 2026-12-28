@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-28T05:29:30.669Z",
+ "generated": "2026-12-28T05:32:28.076Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -11293,9 +11293,9 @@
    "tags": [
     "weapon"
    ],
-   "bytes": 2874888,
-   "srcTris": 85258,
-   "tris": 85258,
+   "bytes": 2993424,
+   "srcTris": 88560,
+   "tris": 88560,
    "min": [
     -0.3655,
     -0.0735,
@@ -11306,14 +11306,7 @@
     0.1884,
     0.0465
    ],
-   "lods": [
-    {
-     "url": "assets/models/vssk_lod1.glb",
-     "tris": 5273,
-     "far": 2,
-     "of": "2874888:1792401217042"
-    }
-   ],
+   "lods": [],
    "holds": {
     "right": [
      -0.08,
@@ -12244,7 +12237,7 @@
    "tags": [
     "weapon"
    ],
-   "bytes": 2914132,
+   "bytes": 2878524,
    "srcTris": 11192,
    "tris": 11192,
    "min": [
@@ -12257,14 +12250,7 @@
     0.1092,
     0.0449
    ],
-   "lods": [
-    {
-     "url": "assets/models/a91_lod1.glb",
-     "tris": 2666,
-     "far": 2,
-     "of": "2914132:1792484273016"
-    }
-   ],
+   "lods": [],
    "holds": {
     "right": [
      -0.3,

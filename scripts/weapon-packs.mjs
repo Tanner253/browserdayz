@@ -116,6 +116,22 @@ function joinAnimations(doc, order, fps) {
   return ranges;
 }
 
+/**
+ * A patch of one of a gun's pictures mended before it is made small: `soft` smooths it (a knurl drawn finer than the small
+ * copies can hold came out of them as fat ribs that are not there: the VSSK's suppressor, the 9A-91's), `dim` darkens it.
+ * `at`: left, top, width and height, as shares of the picture.
+ */
+async function mend(root, patches = []) {
+  for (const { picture, at, soft, dim } of patches) {
+    const t = root.listTextures().find((x) => x.getName().includes(picture) || x.getURI().includes(picture));
+    if (!t) throw new Error(`no picture ${picture} to mend`);
+    const whole = sharp(Buffer.from(t.getImage())), { width, height } = await whole.metadata(), left = Math.round(at[0] * width), top = Math.round(at[1] * height);
+    let patch = whole.clone().removeAlpha().extract({ left, top, width: Math.round(at[2] * width), height: Math.round(at[3] * height) });
+    if (soft) patch = patch.blur((soft * width) / 4096);
+    if (dim) patch = patch.linear(dim, 0);
+    t.setImage(await whole.clone().composite([{ input: await patch.png().toBuffer(), left, top }]).png().toBuffer()).setMimeType('image/png');
+  }
+}
 /** A skinned shape as it stands on its skeleton now: [positions, normals, tangents, the joint each point mostly follows], per primitive. */
 function standSkin(node, meshSpace = false, meshScale = 1) {
   const skin = node.getSkin();
@@ -415,6 +431,7 @@ export async function processWeaponPack(id, cfg, { io, SRC, OUT, FORCE, exists, 
     // movements, were 13,000 pieces of data and 50 MB left in a gun of 13,500 points, which prune let stand)
     for (const a of root.listAccessors()) if (a.listParents().every((p) => p === root)) a.dispose();
     await doc.transform(prune());
+    await mend(root, cfg.mend);
     const bounds = getBounds(scene);
     const tris = countTris(doc);
     // (seen on the ground and in other people's hands, the gun alone does with smaller pictures)

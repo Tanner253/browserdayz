@@ -191,8 +191,8 @@ export const PART_ITEMS: ItemDef[] = [
   },
   {
     id: 'suppressor_9', name: 'Pistol Suppressor', model: '@suppressor', w: 2, h: 1, weight: 0.3, category: 'attachment',
-    desc: 'Screw-on sound suppressor for the M9, the Colt 1911, the Desert Eagle and the MPA30. Much quieter, no muzzle flash, slightly less punch. Softer kick, but the gun is longer and slower in the hand.',
-    attach: { fits: ['colt', 'm9', 'deagle', 'mpa'], slot: 'muzzle', ergo: -8, recoil: 0.85, quiet: true },
+    desc: 'Screw-on sound suppressor for the M9, the Colt 1911, the Desert Eagle, the MPA30 and the Scorpion. Much quieter, no muzzle flash, slightly less punch. Softer kick, but the gun is longer and slower in the hand.',
+    attach: { fits: ['colt', 'm9', 'deagle', 'mpa', 'scorpion'], slot: 'muzzle', ergo: -8, recoil: 0.85, quiet: true },
     loot: { pair: 'PistolSuppressor', at: [0, 1, 10, 0, 0], restock: 1800, usage: ARMY, favour: { Police: 3 } },
     worth: 22,
   },
@@ -212,8 +212,8 @@ export const PART_ITEMS: ItemDef[] = [
   },
   {
     id: 'red_dot', name: 'Holographic Sight', model: 'benelli_m3', nodeRe: '^sight', w: 2, h: 1, weight: 0.3, category: 'attachment',
-    desc: 'A holographic sight: a lit ring and dot that lie on whatever the gun points at. Fits the M9, the Colt 1911, the MPA30, the MP7A1, the shotgun, both assault rifles and the 9A-91. Faster to aim with than irons.',
-    attach: { fits: ['colt', 'm9', 'mpa', 'mp7a1', 'benelli', 'ak', 'ar15', 'a91'], slot: 'optic', ergo: 3 },
+    desc: 'A holographic sight: a lit ring and dot that lie on whatever the gun points at. Fits the M9, the Colt 1911, the MPA30, the MP7A1, the Scorpion, the shotgun, both assault rifles and the 9A-91. Faster to aim with than irons.',
+    attach: { fits: ['colt', 'm9', 'mpa', 'mp7a1', 'scorpion', 'benelli', 'ak', 'ar15', 'a91'], slot: 'optic', ergo: 3 },
     loot: { pair: 'M68Optic', at: [0, 1, 7, 3, 3], restock: 1800, usage: ARMY, lean: 4 },
     worth: 20, sells: 1,
   },
@@ -221,14 +221,14 @@ export const PART_ITEMS: ItemDef[] = [
   {
     id: 'red_dot_1x', name: 'Red Dot Sight', model: 'red_dot_1x', w: 2, h: 1, weight: 0.2, category: 'attachment',
     desc: 'A 1x red dot: a lit dot that lies on whatever the gun points at, with nothing to magnify it. Fits every gun that takes a sight, the pistols and the sniper rifles too. Quicker to aim with than irons, and lighter than the holographic sight.',
-    attach: { fits: ['colt', 'm9', 'deagle', 'mpa', 'mp7a1', 'benelli', 'ak', 'ar15', 'a91', 'mosin', 'vssk', 'sniper50', 'barrett'], slot: 'optic', ergo: 4 },
+    attach: { fits: ['colt', 'm9', 'deagle', 'mpa', 'mp7a1', 'scorpion', 'benelli', 'ak', 'ar15', 'a91', 'mosin', 'vssk', 'sniper50', 'barrett'], slot: 'optic', ergo: 4 },
     loot: { pair: 'M4_T3NRDSOptic', at: [0, 2, 8, 3, 2], restock: 1800, usage: ARMY, lean: 4 },
     worth: 16, sells: 1,
   },
   {
     id: 'gun_light', name: 'Weapon Light', model: 'gun_light', w: 1, h: 1, weight: 0.15, category: 'attachment',
-    desc: 'A light clamped to the gun, switched with L. It shows you the dark, and shows the dark where you are. Fits every gun.',
-    attach: { fits: ['mosin', 'colt', 'm9', 'deagle', 'mpa', 'benelli', 'ak', 'ar15'], slot: 'light', ergo: -2 },
+    desc: 'A light clamped to the gun, switched with L. It shows you the dark, and shows the dark where you are. Fits the pistols, the MPA30, the Scorpion, the Mosin, the shotgun and both assault rifles.',
+    attach: { fits: ['mosin', 'colt', 'm9', 'deagle', 'mpa', 'scorpion', 'benelli', 'ak', 'ar15'], slot: 'light', ergo: -2 },
     // (not in the police station alone: its few shelves are where the gas masks are kept)
     loot: { pair: 'UniversalLight', at: [0, 0, 10, 3, 3], lifetime: 3600, restock: 900, usage: ['Military', 'Industrial', 'Police'], lean: 3 },
     worth: 10, sells: 1,
@@ -272,8 +272,8 @@ export const PART_ITEMS: ItemDef[] = [
   },
   {
     id: 'suppressor_739', name: 'AK Suppressor', model: 'rifle_suppressor', w: 3, h: 1, weight: 0.55, category: 'attachment',
-    desc: 'A suppressor for the AK. A burst with it on is not heard across the valley, and shows no flash: a little less punch, a softer kick, and a longer rifle to swing.',
-    attach: { fits: ['ak'], slot: 'muzzle', ergo: -9, recoil: 0.88, quiet: true },
+    desc: 'A suppressor for the AK and the AKS-74U. A burst with it on is not heard across the valley, and shows no flash: a little less punch, a softer kick, and a longer rifle to swing.',
+    attach: { fits: ['ak', 'aks74u'], slot: 'muzzle', ergo: -9, recoil: 0.88, quiet: true },
     loot: { pair: 'AK_Suppressor', at: [0, 0, 0, 1, 1], restock: 1800, lean: 3, apart: ['Military'] },
     worth: 30,
   },
@@ -282,8 +282,8 @@ export const PART_ITEMS: ItemDef[] = [
     // ar15". It was the AR-15's own stub of a grip. On the double barrel too, till "remove the foregrip it looks bad, we added it
     // aftermarket", 2026-10-18.)
     id: 'foregrip', name: 'Foregrip', model: 'm32', nodeRe: '^base_3$', w: 1, h: 2, weight: 0.12, category: 'attachment',
-    desc: 'A vertical grip for the forward hand, clamped under the AR-15 or the MPA30. It holds the gun down when it fires: a fifth less kick, and it comes up a little faster.',
-    attach: { fits: ['ar15', 'mpa'], slot: 'grip', ergo: 4, recoil: 0.8 },
+    desc: 'A vertical grip for the forward hand, clamped under the AR-15, the MPA30 or the Scorpion. It holds the gun down when it fires: a fifth less kick, and it comes up a little faster.',
+    attach: { fits: ['ar15', 'mpa', 'scorpion'], slot: 'grip', ergo: 4, recoil: 0.8 },
     loot: { pair: 'M4_RISHndgrd', at: [0, 0, 2, 0, 2], restock: 1200, usage: ARMY },
     worth: 12,
   },
