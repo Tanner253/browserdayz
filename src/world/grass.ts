@@ -79,10 +79,13 @@ const SOIL = [
 ].map((rgb, k) => rgb.map((v, c) => v * KINDS[KIND_NAMES[k]].tint[c]));
 const SOIL_W = Math.ceil(WORLD_NX / 2), SOIL_H = Math.ceil(WORLD_NZ / 2);
 /** the ground's colour over the whole map, a point to every four metres (twice the light, to fill its eight bits), and how much of it is a wood's floor */
-function soilPicture(terrain: Terrain) {
-  const px = new Uint8Array(SOIL_W * SOIL_H * 4), [a, b] = terrain.ground!.weights;
+function soilPicture(terrain: Terrain, splat: Uint8Array) {
+  // (A phone's ground is the old paint, which has no kinds: its grass stands on one colour of pasture, and in a wood by the
+  // splat's own channel for its floor. Read as if it had them, the phone's start ended here, 2026-12-28.)
+  const px = new Uint8Array(SOIL_W * SOIL_H * 4), [a, b] = terrain.ground?.weights ?? [], S = splat;
   for (let j = 0; j < SOIL_H; j++) for (let i = 0; i < SOIL_W; i++) {
     const at = (j * 2 * WORLD_NX + i * 2) * 4, o = (j * SOIL_W + i) * 4;
+    if (!a) { for (let c = 0; c < 3; c++) px[o + c] = 510 * SOIL[3][c]; px[o + 3] = S[at + 1]; continue; }
     let sum = 0, r = 0, g = 0, l = 0;
     for (let k = 0; k < 8; k++) {
       const w = k < 4 ? a[at + k] : b[at + k - 4];
@@ -127,7 +130,7 @@ export class Grass {
   private bankBox: THREE.Vector4;
 
   /** @param lie how high it stands and how damp, place by place (src/world/sward.ts); none: all alike */
-  constructor(private terrain: Terrain, private atmo: Atmosphere, heights: Float32Array, reeds?: Reeds, private lie = new THREE.DataTexture(new Uint8Array([128, 0]), 1, 1, THREE.RGFormat), bankReeds?: Reeds) {
+  constructor(private terrain: Terrain, private atmo: Atmosphere, heights: Float32Array, reeds?: Reeds, private lie = new THREE.DataTexture(new Uint8Array([128, 0]), 1, 1, THREE.RGFormat), bankReeds?: Reeds, private splat: Uint8Array = new Uint8Array(WORLD_NX * WORLD_NZ * 4)) {
     this.heights = heights;
     if (lie.image.width === 1) lie.needsUpdate = true;
     const mapped = (r: Reeds = { x0: 0, z0: 0, cell: 1, nx: 1, nz: 1, data: new Uint8Array(1) }): [THREE.DataTexture, THREE.Vector4] => {
@@ -190,7 +193,7 @@ export class Grass {
   private material() {
     const mat = new THREE.MeshStandardMaterial({ roughness: 0.82, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.7 });
     const t = this.terrain;
-    this.soil ??= soilPicture(t);
+    this.soil ??= soilPicture(t, this.splat);
     const uniforms = {
       tSoil: { value: this.soil },
       tHeight: { value: t.heightTex },

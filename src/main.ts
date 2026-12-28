@@ -398,7 +398,7 @@ async function boot() {
   await frame();
   const veg = new Vegetation(world, atmo, terrain.heightTex);
   await veg.build(r.renderer, r.scene);
-  const grass = new Grass(terrain, atmo, world.surface, world.reeds, swardMap(world, terrain, buildings.fences), world.bankReeds);
+  const grass = new Grass(terrain, atmo, world.surface, world.reeds, swardMap(world, terrain, buildings.fences), world.bankReeds, world.splat);
   grass.build(r.scene);
   // (stones, bushes and sticks over the ground: src/world/strewn.ts)
   const strewn = new Strewn(atmo, terrain, world, more?.strewn);

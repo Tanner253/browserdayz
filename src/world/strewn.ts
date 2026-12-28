@@ -174,6 +174,8 @@ export class Strewn {
   }
 
   async build(scene: THREE.Object3D) {
+    // (a phone's ground has no kinds to deal by, and a phone no memory to spare: none there)
+    if (!this.dealt && !this.terrain.ground?.weights.length) return;
     // (read off the ground's paint first, which is let go once the card has it)
     this.map = this.dealt ?? densities(this.world, this.terrain.ground!.weights);
     this.sum();

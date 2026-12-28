@@ -85,8 +85,8 @@ async function fill(world: World, weights: Uint8Array[], fences: [number, number
     if (late()) await rest();
   }
 
-  // (of the ground's own kinds: the trodden earth, and what it calls a hollow; see layGround)
-  const [, , worn, , low] = weights, S = world.splat, G = world.grass, walked = (k: number) => Math.max(worn[k * 4], S[k * 4 + 3]);
+  // (of the ground's own kinds: the trodden earth, and what it calls a hollow; see layGround. A phone's ground has none.)
+  const none = weights.length ? null : new Uint8Array(NX * NZ * 4), [, , worn = none!, , low = none!] = weights, S = world.splat, G = world.grass, walked = (k: number) => Math.max(worn[k * 4], S[k * 4 + 3]);
   for (let j = 1; j < NZ - 1; j++) {
     if (late()) await rest();
     for (let i = 1, k = j * NX + 1; i < NX - 1; i++, k++) {
