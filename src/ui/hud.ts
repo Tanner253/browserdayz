@@ -1,6 +1,7 @@
 // A lean HUD: small vitals, a compass strip, a corner map (src/ui/minimap.ts), prompts
 // only when relevant. Plain DOM; updated once per frame with cheap diffs.
 
+import { assets } from '../core/assets';
 import { ARCADE } from '../core/arcade';
 import '../net/orders';
 import type { Offer, Role } from '../net/orders';
@@ -207,7 +208,7 @@ const splash = (seed: number, pool: string, flecks: string, run: string) =>
     `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 150'><defs><filter id='f' x='-30%' y='-30%' width='160%' height='160%'><feTurbulence type='fractalNoise' baseFrequency='0.05' numOctaves='2' seed='${seed}' result='n'/><feDisplacementMap in='SourceGraphic' in2='n' scale='18'/><feGaussianBlur stdDeviation='1.7' result='b'/><feColorMatrix in='b' values='1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 15 -5.5'/></filter><radialGradient id='g' cx='42%' cy='26%' r='80%'><stop offset='0' stop-color='#8e0e09'/><stop offset='.5' stop-color='#5e0402'/><stop offset='1' stop-color='#330100'/></radialGradient></defs><g filter='url(#f)' fill='url(#g)' opacity='.88'>${pool}${flecks}${run}</g></svg>`,
   )}")`;
 /**
- * Each splash drawn once into a plain picture, as soon as the HUD is made (2026-10-17, the stutter players felt in a
+ * Each splash drawn once into a plain picture, as soon as the menu is up (2026-10-17, the stutter players felt in a
  * fight, "when i get into a fight i lag a lot"): its noise, warp and blur are among the dearest things a browser draws,
  * and drawn as an SVG it was drawn again on the first drop of a fight (a frame of 100 ms) and as each drop grew. The
  * SVG is what is shown until its picture is ready.
@@ -264,7 +265,7 @@ export class HUD {
   splashes: string[] | null = null;
 
   constructor(public icons: Record<string, string> = {}) {
-    void bakeSplashes().then((s) => (this.splashes = s));
+    assets.later(() => void bakeSplashes().then((s) => (this.splashes = s)));
     this.root = document.createElement('div');
     this.root.id = 'hud';
     this.root.innerHTML = `

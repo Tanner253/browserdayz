@@ -81,7 +81,7 @@ import { wellSpots, type Well } from '../sim/wells';
 import { Voice } from './voice';
 import { TIERS, tierAround, type Tier } from '../sim/tiers';
 import { hasSlotIcon, iconSig, renderDoll, renderIcons } from '../ui/icons';
-import { keptIcons } from '../ui/icon-pack';
+import { keptIcons, putKept } from '../ui/icon-pack';
 import { QUICK, QUICK_GUNS } from '../core/quick';
 import '../ui/person';
 import { BotCheck } from './botcheck';
@@ -1100,15 +1100,15 @@ export class Game {
       // (what is worn has two: one for a pocket, one for the place it is worn in. Both are kept or both are made.)
       const own = kept[id], worn = hasSlotIcon(id) ? kept[`slot:${id}`] : undefined;
       if (own?.sig === sig && (!hasSlotIcon(id) || worn?.sig === sig)) {
-        icons[id] = own.url;
-        if (worn) icons[`slot:${id}`] = worn.url;
+        putKept(icons, id, own);
+        if (worn) putKept(icons, `slot:${id}`, worn);
       } else {
         stale.push(id);
         // (meanwhile the picture on disk, of the thing as it was, and not an empty cell: the new one waits on its
         // model, and the guns' come down behind the menu. 2026-10-19, after the texture caps left every gun's picture
         // out of date: "lots of missing icons...")
-        if (own) icons[id] = own.url;
-        if (worn) icons[`slot:${id}`] = worn.url;
+        if (own) putKept(icons, id, own);
+        if (worn) putKept(icons, `slot:${id}`, worn);
       }
     }
     if (stale.length && import.meta.env.DEV) console.info(`${stale.length} item pictures are not kept, or are of what has changed: made here (npm run icons makes them again): ${stale.slice(0, 12).join(', ')}${stale.length > 12 ? '…' : ''}`);
