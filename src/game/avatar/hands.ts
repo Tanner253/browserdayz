@@ -13,7 +13,7 @@ export const handsMethods = {
   setHeld(this: Avatar, obj: THREE.Object3D | null, grips: Grips | null, kind: 'rifle' | 'pistol' | 'auto' | 'melee' = 'rifle', now = false) {
     // A gun in two hands is not changed for another thing in one frame: it is lowered first (update() does
     // that, and then takes this up). Only where it could be seen: a body not yet placed, or not drawn, has it at once.
-    if (now) this.holdT = obj && grips && kind !== 'melee' ? 1 : 0;
+    if (now) this.holdT = this.leads.holdT = obj && grips && kind !== 'melee' ? 1 : 0;
     else if (this.held && this.placed && this.root.visible && this.holdT > HOLD_GONE) {
       this.nextHeld = { obj, grips, kind };
       return;

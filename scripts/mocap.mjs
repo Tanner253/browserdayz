@@ -83,8 +83,8 @@ export const MOVES = {
   drink: { from: 'Stand_and_Drink', cut: [1.8, 6.0], mirror: true },
   // and the rarer, fetched the first time any is wanted: a ladder, the water, a bedroll, a hatchet, a sledgehammer, a
   // grenade, a wall to go over, fists
-  ladder: { from: 'Ladder_Climb_Loop', still: true, close: true, late: true },
-  swim: { from: 'Swim_Forward', still: true, close: true, late: true },
+  ladder: { from: 'Ladder_Climb_Loop', still: true, late: true },
+  swim: { from: 'Swim_Forward', still: true, late: true },
   tread: { from: 'Swim_Idle', still: true, late: true },
   sleep: { from: 'Sleep_Normally', still: true, late: true },
   chop: { from: 'Charged_Axe_Chop', cut: [2.6, 5.4], late: true },
@@ -112,6 +112,9 @@ if (!cands) {
     const m = ALL[name];
     await carry(m.from, name, { mirror: !!m.mirror, still: m.still ?? !!m.way, dir: m.dir ?? SRC });
     const said = {};
+    // (a loop whose end is more than a frame and a half from its beginning is brought round: it jerked there every time.
+    // Before anything else is done to it: its join is moved into the middle of it by heelFirst)
+    if (report[name].open > 1.5) close(doc, sk, name), (said.closed = report[name].open);
     said.was = facing(doc, sk, name);
     if (m.square !== undefined || m.stand || m.head) Object.assign(said, reshape(doc, sk, name, { keep: m.square ?? 0, ref: m.stand ?? null, head: m.head ?? null }));
     if (m.stoop) stoop(doc, sk, name, m.stoop);
@@ -120,7 +123,6 @@ if (!cands) {
     // (the planted feet of the walking loops laid flat: see mocap-pose.mjs plant)
     if (m.way && /^(walk|aim|crouch|limp)/.test(name) && !m.arms) plant(doc, sk, name);
     if (m.way) said.start = +heelFirst(doc, sk, name, wayOf(m.way, left)).toFixed(3);
-    if (m.close) close(doc, sk, name);
     if (m.cut) trim(doc, sk, name, m.cut[0], m.cut[1]);
     if (m.blow) warp(doc, sk, name, m.blow);
     if (m.arms) {

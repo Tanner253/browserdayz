@@ -30,7 +30,7 @@
   "way": "BR",
   "gait": "jog",
   "pace": 1.944,
-  "dur": 0.633
+  "dur": 0.6
  },
  "sprint": {
   "way": "F",
@@ -115,12 +115,12 @@
   "dur": 4.2
  },
  "ladder": {
-  "dur": 1.633,
+  "dur": 1.6,
   "late": true,
   "rise": 0.262
  },
  "swim": {
-  "dur": 4.533,
+  "dur": 4.5,
   "late": true
  },
  "tread": {
