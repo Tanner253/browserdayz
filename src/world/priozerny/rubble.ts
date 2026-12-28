@@ -38,7 +38,7 @@ export function rubble(st: Stock, H: Height) {
   const land = (x: number, z: number) => { const p = spot(m, x, 0, z); return H(p.x, p.z) - at.floor; };
   // ---- the skin: quads along the stump's own walls, so that it meets them; drawn and solid where it is over the ground
   const verts: number[] = [], tris: number[] = [], inside = (x: number, z: number) => x > -W + 0.1 && x < W - 0.1 && z < D - 0.1 && z > -D + 0.1;
-  for (let i = -26; i < 16; i++) for (let j = -40; j < 16; j++) {
+  for (let i = -26; i < 16; i++) for (let j = -40; j < 20; j++) {
     const x0 = -W + i * CELL, z0 = D + j * CELL, c: [number, number][] = [[x0, z0], [x0, z0 + CELL], [x0 + CELL, z0 + CELL], [x0 + CELL, z0]];
     if (inside(x0 + CELL / 2, z0 + CELL / 2)) continue;
     const h = c.map(([x, z]) => heap(x, z)), g = c.map(([x, z]) => land(x, z));

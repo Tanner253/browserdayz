@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { CITY } from '../../sim/priozerny';
 import type { Atmosphere } from '../atmosphere';
 import type { Buildings } from '../buildings';
-import { BUILDING_FOOTPRINT } from '../worldgen';
+import { BUILDING_FOOTPRINT, heightAt, type World } from '../worldgen';
 import { Laid, die, frame } from './mesher';
 
 /** which have one: how many floors, how high one is, their colour as it is through a kilometre of air */
@@ -31,11 +31,20 @@ function face() {
   return t;
 }
 
-export function skyline(atmo: Atmosphere, scene: THREE.Object3D, buildings: Buildings) {
+/** a hill between: how many places on the way are asked, and how far the eye goes before it is asked again */
+const ASKED = 40, MOVED = 8;
+
+export function skyline(atmo: Atmosphere, scene: THREE.Object3D, buildings: Buildings, world: World) {
   const list = CITY.filter((b) => TALL[b.type]), mat = new THREE.MeshStandardMaterial({ map: face(), roughness: 0.95, metalness: 0 });
-  atmo.register(mat);
+  // (past the camera's far, where nothing is drawn and the sky paints the land: held just inside it, so that these are.
+  // The painted land hides nothing, so a hill between the eye and a house is looked for below)
+  atmo.register(mat, (s) => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.z = min( gl_Position.z, gl_Position.w * 0.999999 );'); }, 'skyline');
   const mesh = new THREE.BatchedMesh(list.length, list.length * 24, list.length * 36, mat);
   mesh.name = 'priozerny skyline'; mesh.castShadow = false; mesh.receiveShadow = false;
+  mesh.perObjectFrustumCulled = false; mesh.frustumCulled = false;
+  // (all of them at the one depth: the nearest drawn last)
+  mesh.setCustomSort((l) => l.sort((a, b) => b.z - a.z));
+  const far = list.map(() => false), tops: THREE.Vector3[] = [];
   list.forEach((b, n) => {
     const [floors, h, colour] = TALL[b.type]!, [w, d] = BUILDING_FOOTPRINT[b.type], H = floors * h + 0.7, l = new Laid(1), off = 0.25;
     // (told by the bay and the floor, not by the metre; a hand inside the walls it stands in for, while both are there)
@@ -46,7 +55,18 @@ export function skyline(atmo: Atmosphere, scene: THREE.Object3D, buildings: Buil
     g.dispose();
     mesh.setMatrixAt(id, frame(b.x, b.floor, b.z, b.rot)); mesh.setColorAt(id, new THREE.Color(colour)); mesh.setVisibleAt(id, false);
     // (from a few metres before the house itself is let go of)
-    buildings.keepFar((on) => mesh.setVisibleAt(id, !on), b.x, b.z, Math.hypot(w, d) / 2 - 8, Infinity);
+    tops[id] = new THREE.Vector3(b.x, b.floor + H * 0.85, b.z);
+    buildings.keepFar((on) => { far[id] = !on; asked.x = Infinity; }, b.x, b.z, Math.hypot(w, d) / 2 - 8, Infinity);
   });
+  const asked = new THREE.Vector3(Infinity), draw = mesh.onBeforeRender.bind(mesh);
+  const seen = (e: THREE.Vector3, t: THREE.Vector3) => {
+    for (let k = 1; k < ASKED; k++) { const u = k / ASKED; if (heightAt(world.heights, e.x + (t.x - e.x) * u, e.z + (t.z - e.z) * u) > e.y + (t.y - e.y) * u) return false; }
+    return true;
+  };
+  mesh.onBeforeRender = (...way) => {
+    const e = way[2].position;
+    if (!(asked.distanceToSquared(e) < MOVED * MOVED)) { asked.copy(e); tops.forEach((t, id) => mesh.setVisibleAt(id, far[id] && seen(e, t))); }
+    draw(...way);
+  };
   scene.add(mesh);
 }

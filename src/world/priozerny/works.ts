@@ -74,14 +74,14 @@ export function plantPlan(): Blueprint {
 export function boilerPlan(): Blueprint {
   const X = 5.8, H = 4.4, ext: MatKey = 'brick_rough', g = new Floor();
   g.put('utility_box_01', X - 0.25, 2.2, -Q).put('Barrel_01', 4.6, 3.6).put('metal_jerrycan_green', 3.9, 3.8, 0.6).top('steel_table', -4.4, 3.4, Q, 0.8, 1).put('rack_wide', -5.4, 0.6, Q).floor([-2.4, 2.4], [0.2, 3.0], [4.6, -0.4]);
-  const tank = (x: number): Fitting[] => [box('brick_red', x - 1.1, x + 1.1, 0.25, 2.3, -3.9, -1.2), box('concrete', x - 1.3, x + 1.3, 0, 0.25, -4.1, -1.0), box('steel', x - 0.35, x + 0.35, 0.7, 1.4, -1.2, -1.1), box('steel', x - 0.18, x + 0.18, 2.3, H - 0.02, -3.2, -2.84), box('steel', x - 1.12, x + 1.12, 1.2, 1.26, -3.92, -1.18, { soft: true })];
+  const tank = (x: number): Fitting[] => [box('brick_red', x - 1.1, x + 1.1, 0.25, 2.3, -3.9, -1.2), box('concrete', x - 1.3, x + 1.3, 0, 0.25, -4.1, -1.0), box('steel', x - 0.42, x + 0.42, 0.5, 1.12, -1.2, -1.16, { soft: true }), box('steel', x - 1.12, x + 1.12, 1.2, 1.26, -3.92, -1.18, { soft: true })];
   return {
     w: 12, d: 9, h: H, ext, int: 'int_plaster', floor: 'floor_garage', roof: 'concrete', roofType: 'flat', levels: [], wells: [],
     walls: [
       { side: 'front', ext, int: 'int_plaster', openings: [win(-4.8, -3.2, 1.2, 3.4), gap(-1.4, 1.4, 2.8), win(3.2, 4.8, 1.2, 3.4)] }, { side: 'back', ext, int: 'int_plaster', openings: [win(-0.5, 0.5, 2.6, 3.7)] },
       { side: 'left', ext, int: 'int_plaster', openings: [win(-2.6, -1.0, 1.2, 3.4)] }, { side: 'right', ext, int: 'int_plaster', openings: [door(0.4, 1.5)] },
     ],
-    furniture: g.furniture, loot: g.loot, fittings: [{ level: 0, list: [...tank(-3), ...tank(2.6), box('steel', -3.2, 2.8, 3.3, 3.55, -4.15, -3.9), lamp(H, 0, 1.6)] }],
+    furniture: g.furniture, loot: g.loot, fittings: [{ level: 0, list: [...tank(-3), ...tank(2.6), lamp(H, 0, 1.6)] }],
     deck: { parapet: 0.45, h: 2, walls: [], roofs: [], furniture: [], loot: [], boxes: [box('steel', -3.2, -2.8, 0, 2.6, -3.2, -2.8), box('steel', 2.4, 2.8, 0, 2.6, -3.2, -2.8)] as Deck['boxes'] },
     dress: { plinth: { h: 0.6, key: 'plinth' }, trim: 'trim', bands: 'trim' }, usage: ['Industrial'],
   };
@@ -165,7 +165,9 @@ export function busPlan(): Blueprint {
     fittings: [{ level: 0, list: [
       // the canopy over the stands, carried out past both ends
       box('concrete', -13.4, 13.4, 3.15, 3.37, HD - 0.02, HD + 3.6), box('trim_white', -13.45, 13.45, 3.1, 3.42, HD + 3.6, HD + 3.68, { soft: true }), ...[-12.6, -8.4, -4.2, 0, 4.2, 8.4, 12.6].map((x) => box('trim_white', x - 0.11, x + 0.11, -1.4, 3.15, HD + 2.9, HD + 3.12)),
-      box('concrete', -13.4, 13.4, -1.4, -0.045, HD, HD + 3.5), ...steps(-13.4, 13.4, HD + 3.5, 1, 'concrete', -0.09), ...[-7, 0, 7].flatMap((x) => [lamp(H, x, 2), lamp(H, x, -3.4)]),
+      box('concrete', -13.4, 13.4, -1.4, -0.045, HD, HD + 3.5), ...steps(-13.4, 13.4, HD + 3.5, 1, 'concrete', -0.09),
+      // (its floor carried back along the end wall to the foot of the steps from the market: there was a pit a pace long between them)
+      box('concrete', -13.4, -HW, -1.4, -0.062, 3.2, HD), ...[-7, 0, 7].flatMap((x) => [lamp(H, x, 2), lamp(H, x, -3.4)]),
     ] }],
     deck: { parapet: 0.5, h: 2, walls: [], roofs: [], furniture: [], loot: [[3, 0.05, 0]], boxes: [box('steel', -6, -4.6, 0, 1, -2.6, -1.4), box('steel', 6, 7.4, 0, 1, -2.6, -1.4)] as Deck['boxes'] },
     sign: { x: 0, y: 3.96, out: 0.02, size: 2.1, text: 'АВТОВОКЗАЛ', sub: 'BUS STATION', board: '#23365c', ink: '#efe7d2' },

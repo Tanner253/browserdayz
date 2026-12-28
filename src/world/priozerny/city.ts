@@ -17,6 +17,7 @@ import { cultureInside } from './culture-inside';
 import { marksMade } from './marks';
 import { type GroundKey, Stock, type Zone, frame } from './mesher';
 import { skyline } from './skyline';
+import { boilers } from './boilers';
 import { chimney, flights, fountain, quay, retaining, shelters, stele } from './stone';
 import { doorsteps } from './doorsteps';
 import { rubble } from './rubble';
@@ -49,7 +50,7 @@ export function buildCity(world: World, atmo: Atmosphere, scene: THREE.Object3D,
   yards(st, H, built);
   for (const [k, x, z] of [[0, -1083, -181], [0, -1095, -90], [3, -1005.6, -111], [3, -1003, -152], [4, -978, -128], [1, -1113, -203]] as const) crossing(H, k, x, z);
   quay(st); flights(st, H); retaining(st, H); fountain(st, H); stele(st, H); shelters(st, H); chimney(st, H);
-  rubble(st, H); cityYards(st, H); doorsteps(st, H, world);
+  boilers(st); rubble(st, H); cityYards(st, H); doorsteps(st, H, world);
   const front = CITY.find((b) => b.type === 'culture_front')!;
   const hall = CITY.find((b) => b.type === 'culture_hall')!, F = frame(front.x, front.floor, front.z, front.rot);
   culture(st, F); cultureInside(st, F, frame(hall.x, hall.floor, hall.z, hall.rot));
@@ -92,7 +93,7 @@ export function buildCity(world: World, atmo: Atmosphere, scene: THREE.Object3D,
     if (lies) mesh.renderOrder = -7;
     part(zone).add(mesh);
   }
-  skyline(atmo, scene, buildings);
+  skyline(atmo, scene, buildings, world);
   const marked = marksMade(TOUCH ? 1024 : 2048);
   if (marked) {
     const mesh = new THREE.Mesh(marked.geometry, weathered(atmo, marked.material, 'mark'));
