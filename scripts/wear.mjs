@@ -36,7 +36,7 @@ import { M4, at, carry, legJoints, markRegions, padTexture, plainHands, straight
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 // (assets-src lives in the main checkout only: a session's worktree reads it from there)
-const SRC_ROOT = existsSync(path.join(ROOT, 'assets-src')) ? path.join(ROOT, 'assets-src') : path.resolve(ROOT, '..', '..', '..', 'assets-src');
+const SRC_ROOT = [path.join(ROOT, 'assets-src'), path.resolve(ROOT, '..', '..', '..', 'assets-src'), path.resolve(ROOT, '..', '..', 'Zona', 'assets-src')].find((p) => existsSync(path.join(p, 'characters', 'plain.glb')));
 const SRC = path.join(SRC_ROOT, 'incoming', 'higgsfield', 'survivors');
 const TEMPLATE = path.join(SRC_ROOT, 'characters', 'plain.glb');
 const OUT = path.join(ROOT, 'public', 'assets', 'characters', 'wear');
@@ -67,7 +67,8 @@ const PIECES = {
   // ragged hole under the pocket, 2026-11-14; and what the figure wore under its hem behind left out, a pale band.
   // Tried and taken back: what is far darker than it under the hem left out. The dark line left under its front hem is
   // not its own: it is the gap to the jeans' waist, hidden under any top over the belly, src/game/survivors.ts.)
-  hoodie: { src: 'wear_hoodie.glb', body: 1, ...JACKET, covers: [...JACKET.covers, 'hips', 'thigh'], peeks: [...JACKET.peeks, 'hips', 'thigh'], plain: true, tex: 2048, seat: 0.08 },
+  // (and its cloth kept near one lightness: Meshy's had a hood in splashes of white and black, and a black tongue under its hem)
+  hoodie: { src: 'wear_hoodie.glb', body: 1, ...JACKET, covers: [...JACKET.covers, 'hips', 'thigh'], peeks: [...JACKET.peeks, 'hips', 'thigh'], plain: 0.66, most: 1.26, tex: 2048, seat: 0.08, hem: 0.996, hood: 1.25 },
   flannel: { src: 'wear_flannel.glb', body: 3, ...JACKET, tex: 2048, bridge: 0.02, rag: 0.07, flap: 0.07, crumbs: 250 },
   leather_jacket: { src: 'wear_leather_jacket.glb', body: 3, ...JACKET, plain: true, tex: 2048 },
   parka: { src: 'wear_parka.glb', body: 2, ...JACKET, parts: [...TOP, 'aboveKnee'], covers: [...JACKET.covers, 'hips', 'thigh'], peeks: [...JACKET.peeks, 'hips', 'thigh'], plain: true, tex: 2048, seat: 0.07 },
@@ -197,7 +198,7 @@ async function laid(node) {
  * @param own the piece's colour, 0..1; @param least the darkest a fold of it is, against it (a white T-shirt's are
  * light: a grey patch on one's back was Meshy's paint, at two thirds of the shirt's lightness)
  */
-async function plainCloth(prim, own, least = 0.45) {
+async function plainCloth(prim, own, least = 0.45, most = 1.6) {
   const tex = prim.getMaterial().getBaseColorTexture();
   const { data, info } = await sharp(Buffer.from(tex.getImage())).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const W = info.width, H = info.height, N = W * H, luma = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b;
@@ -210,19 +211,26 @@ async function plainCloth(prim, own, least = 0.45) {
     // too unsteady to judge it by)
     const k = L / lo, off = Math.hypot(r - own[0] * k, g - own[1] * k, b - own[2] * k);
     // (a fold's shadow is half as light as the cloth, its top lit half again: kept)
-    const ok = k > least && k < 1.6 && off < 0.12;
+    const ok = k > least && k < most && off < 0.12;
     if (!ok) bad++;
     good[i] = ok ? 255 : 0;
     if (ok) data.copy(held, i * 3, i * 3, i * 3 + 3);
   }
   // (what is around each texel, of the cloth only: the cloth blurred over the blurred share of it that is cloth)
-  const raw = (buf, channels) => sharp(buf, { raw: { width: W, height: H, channels } }).blur(12).raw().toBuffer();
-  const [sum, share] = await Promise.all([raw(held, 3), raw(good, 1)]);
+  const raw = async (buf, channels, by) => {
+    const p = sharp(buf, { raw: { width: W, height: H, channels } }).blur(by);
+    // (one channel is given back as three unless it is asked for: the shares were read a third of the way across)
+    return (channels === 1 ? p.extractChannel(0) : p).raw().toBuffer();
+  };
+  const [sum, share, farSum, farShare] = await Promise.all([raw(held, 3, 12), raw(good, 1, 12), raw(held, 3, 60), raw(good, 1, 60)]);
+  // (In the middle of a patch too wide for that, the cloth further round it, and failing that its own colour: such patches were
+  // left as Meshy drew them, and a grey hoodie had a hood in splashes of white and black and a black tongue under its hem, 2026-12-27.)
+  const paint = (i) => (share[i] > 2 ? [0, 1, 2].map((c) => (sum[i * 3 + c] * 255) / share[i]) : farShare[i] > 6 ? [0, 1, 2].map((c) => (farSum[i * 3 + c] * 255) / farShare[i]) : own.map((c) => c * 255));
   const out = Buffer.alloc(N * 3);
   for (let i = 0; i < N; i++) {
     let r = data[i * 3], g = data[i * 3 + 1], b = data[i * 3 + 2];
-    if (!good[i] && share[i] > 2) [r, g, b] = [0, 1, 2].map((c) => (sum[i * 3 + c] * 255) / share[i]);
-    const k = Math.min(1.6, Math.max(least, luma(r, g, b) / 255 / lo));
+    if (!good[i]) [r, g, b] = paint(i);
+    const k = Math.min(most, Math.max(least, luma(r, g, b) / 255 / lo));
     for (let c = 0; c < 3; c++) out[i * 3 + c] = Math.max(0, Math.min(255, Math.round(own[c] * k * 255)));
   }
   tex.setImage(new Uint8Array(await sharp(out, { raw: { width: W, height: H, channels: 3 } }).png().toBuffer())).setMimeType('image/png');
@@ -383,6 +391,15 @@ for (const [id, piece] of Object.entries(PIECES)) {
     keep = keep.map((k, i) => (seat(i) && D.P[i].y < low + piece.seat ? (n++, false) : k));
     keep = keep.map((k, i) => keep[one[i]]);
     console.log(`  the seat under the hem left out: ${n} points below ${(low + piece.seat).toFixed(3)} m`);
+  }
+  // (A top whose hem goes level round the figure, `hem` metres up: over the trunk all that is above it and light is the
+  // top, and nothing below it is. By its colour beside the shorts' a grey hoodie had a bite two hands wide out of its hem
+  // in front, through which the wearer was seen to be hollow, 2026-12-27.)
+  if (piece.hem) {
+    const trunk = new Set([REGION.belly, REGION.hips, REGION.thigh]), was = keep;
+    keep = keep.map((k, i) => (near[i] < 0 || !trunk.has(region.getScalar(near[i])) ? k : D.P[i].y > piece.hem && (k || D.P[i].y > piece.hem + 0.025 || (D.C[i][0] + D.C[i][1] + D.C[i][2]) / 3 > 0.45)));
+    keep = keep.map((k, i) => keep[one[i]]);
+    console.log(`  the hem made whole: ${keep.filter((k, i) => k && !was[i]).length} points more, ${keep.filter((k, i) => !k && was[i]).length} fewer`);
   }
   let tris = T.filter((t) => t.every((i) => keep[i]));
   // (the skin Meshy made between a sleeve and the side: how much longer a triangle's longest edge is at rest, arms out,
@@ -563,7 +580,22 @@ for (const [id, piece] of Object.entries(PIECES)) {
   }
   // ---- which part of the body each of its points lies over (REGION): what is worn over it draws it in there (a
   // jacket's chest under a vest: Worn.under in src/game/survivors.ts)
-  D.prim.setAttribute('_REGION', dressed.doc.createAccessor().setType('SCALAR').setArray(new Uint8Array(near.map((n) => (n >= 0 ? region.getScalar(n) : 0)))));
+  const over = near.map((n) => (n >= 0 ? region.getScalar(n) : 0));
+  // (A hood hanging down the back and its strings are over the chest, but on the cloth, not under the vest: drawn in with
+  // it, each along its own normal, the hood's two sides went through one another in splashes and the strings to shreds,
+  // 2026-12-27. What stands off the body or faces it there is the neck's, which no vest draws in.)
+  if (piece.hood) {
+    const loose = over.map((r, i) => {
+      if (r !== REGION.chest || D.P[i].y < piece.hood) return false;
+      const [n, d] = nearest(D.P[i]);
+      return n >= 0 && d > 0.02;
+    });
+    let n = 0;
+    const lift = loose.map((l, i) => l || (over[i] === REGION.chest && D.P[i].y >= piece.hood && [...next[one[i]]].filter((j) => loose[j]).length > 1));
+    lift.forEach((l, i) => l && (n++, (over[i] = REGION.neck)));
+    console.log(`  the hood and its strings left over a vest: ${n} points`);
+  }
+  D.prim.setAttribute('_REGION', dressed.doc.createAccessor().setType('SCALAR').setArray(new Uint8Array(over)));
   // ---- each point's height over the ankle's joint nearest it (the body's own units): a trouser leg's (`_HEM`) goes in
   // below the top of what is worn on the foot with it, and a boot says how high its shaft comes (its material's `top`;
   // src/game/survivors.ts Worn.tuck). Tucked by the parts of the body under it, a hem went in in a sawtooth, torn along
@@ -587,7 +619,7 @@ for (const [id, piece] of Object.entries(PIECES)) {
   // (skin, the shirt), and came in at every island's edge as pink and light slivers, nearer at a distance as the
   // picture is drawn smaller. Everything of the picture the piece does not cover takes the colour of the nearest cloth.
   await padTexture(D.prim, tris);
-  const plain = piece.plain ? await plainCloth(D.prim, own, piece.plain === true ? undefined : piece.plain) : '';
+  const plain = piece.plain ? await plainCloth(D.prim, own, piece.plain === true ? undefined : piece.plain, piece.most) : '';
 
   // ---- weighted as the skin under it is (the owner, 2026-10-25: "the player models are super buggy especially during
   // animations ... our previous player model was better with no stretching textures or distortions"). Meshy rigged the
