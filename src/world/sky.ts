@@ -105,10 +105,18 @@ export async function makeSky(renderer: THREE.WebGLRenderer, f: SkyFiles, air: T
     new THREE.ShaderMaterial({ uniforms: { ...shared, ...uniforms }, vertexShader: vertex, fragmentShader: `varying vec3 vWay;\n#include <common>\n${LOOK}\nvoid main() { ${body} }`, blending: THREE.NoBlending, depthWrite: false, fog: false, toneMapped: false, ...more });
 
   const dome = new THREE.Mesh(
-    new THREE.BoxGeometry(2, 2, 2),
+    new THREE.IcosahedronGeometry(1, 12),
     material({ uDisc: { value: 1 }, uGain: gain }, 'gl_FragColor = vec4( skyAt( normalize( vWay ) ), 1.0 );',
-      // (as far off as can be drawn, whatever the camera's reach)
-      'varying vec3 vWay;\nvoid main() { vWay = position; gl_Position = ( projectionMatrix * vec4( mat3( viewMatrix ) * position, 1.0 ) ).xyww; }', { side: THREE.BackSide }),
+      // It stands where the haze has closed (fog_fragment in atmosphere.ts), a little inside the camera's reach, and what is
+      // past it goes behind it: a hill out there is all haze, and was a flat blue piece cut out of the mesas (2026-12-27).
+      // (its depth is written nowhere: what asks how far off a thing is still finds the hill)
+      `varying vec3 vWay;
+void main() {
+  vWay = position;
+  float reach = projectionMatrix[ 3 ][ 3 ] < 0.5 ? projectionMatrix[ 3 ][ 2 ] / ( projectionMatrix[ 2 ][ 2 ] + 1.0 ) * 0.97 : 1.0;
+  gl_Position = projectionMatrix * vec4( mat3( viewMatrix ) * position * reach, 1.0 );
+  if ( projectionMatrix[ 3 ][ 3 ] >= 0.5 ) gl_Position.z = gl_Position.w;
+}`, { side: THREE.BackSide }),
   );
   dome.name = 'sky';
   dome.frustumCulled = dome.matrixAutoUpdate = false;
