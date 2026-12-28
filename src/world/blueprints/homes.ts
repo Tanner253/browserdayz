@@ -76,12 +76,20 @@ export function houseBrickPlan(): Blueprint {
 
 export function townhousePlan(): Blueprint {
   // The brick block of two floors (a download: `house_interior` in scripts/assets.config.mjs), all of it the
-  // model's: one room a floor in the shape of a cross, a stair that turns on itself, a balcony over the front
-  // door. Measured from its file: floors at 0.18 and 3.474 over its own ground, doorways where the leaves hang.
+  // model's: a stair that turns on itself, a balcony over the front door, and one bare room a floor in the shape of a
+  // cross. The rooms are ours since 2026-12-27: the hall, a kitchen, a wash room, a bedroom and the living room; above,
+  // three bedrooms and a wash room off a landing, and the stair walled in, which was an open hole in the floor. Measured from its file: floors at 0.18 and 3.474 over its own ground, doorways where the leaves hang.
+  const P = 'int_whole' as const;
   return {
-    w: 11.32, d: 14.6, h: 3.1, ext: 'brick_ext', int: 'int_plaster', floor: 'floor_wood', roof: 'roof_iron', roofType: 'flat',
+    w: 11.32, d: 14.6, h: 3.114, ext: 'brick_ext', int: 'int_plaster', floor: 'floor_wood', roof: 'roof_iron', roofType: 'flat',
     whole: {
       model: 'house_interior', lift: 0.18, surface: 'concrete', floors: [3.294, 3.302],
+      rooms: [{ y: 3.294, h: 3.117, walls: [
+        inner([-3.83, -2.65], [5.4, -2.65], [late(-1.6, -0.7), late(1.4, 2.3)], P, P), inner([0.2, -7.04], [0.2, -2.75], [], P, P),
+        inner([-1.95, -2.55], [-1.95, 0.57], [late(-1.9, -1.1)], P, 'tile_wall'),
+        // (the front bedroom, and the stair shut off from it)
+        inner([-2.3, 0.65], [2.6, 0.65], [late(-0.6, 0.3)], P, P), inner([1.29, 0.75], [1.29, 4.25], [], P, P), inner([1.39, 4.15], [3.82, 4.15], [], P, P),
+      ] }],
       doors: [
         // (the front doorway is as wide as a pair of doors: a leaf hung on each jamb)
         { x: -3.88, y: 0, z: -3.346, rot: -Math.PI / 2, w: 0.915, h: 2.17 },
@@ -100,7 +108,11 @@ export function townhousePlan(): Blueprint {
         ['left', 3.99, -2.52, -0.64, 4.36, 5.46],
       ],
     },
-    walls: [],
+    walls: [
+      // (the wall between hall and kitchen, the wash room by the front door, a bedroom at the east end, the living room to the front)
+      inner([-3.83, -3.55], [5.4, -3.55], [late(-3.2, -2.45), late(0.2, 1.1)], P, P), inner([-2.3, -5.46], [-2.3, -3.65], [], P, 'tile_wall'),
+      inner([3.0, -3.45], [3.0, 0.57], [late(-1.5, -0.6)], P, P), inner([-2.3, 0.65], [1.21, 0.65], [late(-1.0, 0.1)], P, P),
+    ],
     furniture: [
       { id: 'WoodenTable_01', x: 0.6, z: -5.6, rot: 0 },
       { id: 'painted_wooden_chair_01', x: 0.2, z: -4.95, rot: Math.PI },
@@ -119,6 +131,43 @@ export function townhousePlan(): Blueprint {
       { id: 'old_bed_frame', x: 4.65, z: -4.3, rot: 0, y: 3.294 },
       { id: 'painted_wooden_cabinet', x: 0.78, z: 6.72, rot: Math.PI, y: 3.294 },
       { id: 'Shelf_01', x: 3.68, z: -6.2, rot: -Math.PI / 2, y: 3.294 },
+      // (and what makes rooms of them, since 2026-12-27. None of this is searched, so no box or place anybody knows is
+      // renumbered.) The kitchen, the wash room, the hall
+      { id: 'med_sink', x: 3.46, z: -6.2, rot: -Math.PI / 2 },
+      { id: 'scandinavian_masonry_heater', x: 2.5, z: -4.34, rot: Math.PI },
+      { id: 'painted_wooden_bench', x: 5.12, z: -4.5, rot: -Math.PI / 2 },
+      { id: 'med_sink', x: -3.46, z: -4.55, rot: Math.PI / 2 },
+      { id: 'mop_bucket', x: -2.86, z: -5.18, rot: 0 },
+      { id: 'painted_wooden_bench', x: -1.2, z: -3.18, rot: 0 },
+      { id: 'painted_wooden_shelves', x: 2.3, z: -3.24, rot: 0 },
+      // the bedroom below, the living room
+      { id: 'old_bed_frame', x: 4.9, z: -2.4, rot: 0 },
+      { id: 'painted_wooden_nightstand', x: 4.15, z: -3.17, rot: 0 },
+      { id: 'painted_wooden_chair_01', x: 4.9, z: 0.1, rot: Math.PI - 0.3 },
+      { id: 'sofa_02', x: -1.82, z: 3.1, rot: Math.PI / 2 },
+      { id: 'GreenChair_01', x: 0.72, z: 1.5, rot: -Math.PI / 2 - 0.3 },
+      { id: 'wooden_bookshelf_worn', x: 0.9, z: 3.1, rot: -Math.PI / 2 },
+      { id: 'painted_wooden_table', x: 0.5, z: 5.6, rot: 0 },
+      { id: 'painted_wooden_chair_01', x: 0.0, z: 4.8, rot: 0.1 },
+      { id: 'painted_wooden_chair_01', x: 0.9, z: 6.4, rot: Math.PI },
+      // above: the two back bedrooms
+      { id: 'painted_wooden_nightstand', x: -0.85, z: -6.72, rot: 0, y: 3.294 },
+      { id: 'wooden_bookshelf_worn', x: -0.2, z: -4.4, rot: -Math.PI / 2, y: 3.294 },
+      { id: 'painted_wooden_chair_01', x: -2.6, z: -3.1, rot: Math.PI + 0.4, y: 3.294 },
+      { id: 'painted_wooden_nightstand', x: 3.92, z: -5.1, rot: 0, y: 3.294 },
+      { id: 'WoodenTable_01', x: 1.4, z: -6.65, rot: 0, y: 3.294 },
+      { id: 'painted_wooden_chair_01', x: 1.4, z: -5.95, rot: Math.PI - 0.2, y: 3.294 },
+      // the wash room, the landing
+      { id: 'med_sink', x: -3.46, z: -1.6, rot: Math.PI / 2, y: 3.294 },
+      { id: 'mop_bucket', x: -2.5, z: 0.25, rot: 0, y: 3.294 },
+      { id: 'sofa_02', x: 4.97, z: -1.1, rot: -Math.PI / 2, y: 3.294 },
+      { id: 'painted_wooden_bench', x: 0.3, z: -2.28, rot: 0, y: 3.294 },
+      // the front bedroom
+      { id: 'old_bed_frame', x: -1.75, z: 1.85, rot: 0, y: 3.294 },
+      { id: 'wooden_bookshelf_worn', x: -1.95, z: 3.65, rot: Math.PI / 2, y: 3.294 },
+      { id: 'GreenChair_01', x: 0.68, z: 3.5, rot: -Math.PI / 2 - 0.3, y: 3.294 },
+      { id: 'WoodenTable_01', x: 3.45, z: 5.5, rot: Math.PI / 2, y: 3.294 },
+      { id: 'painted_wooden_chair_01', x: 2.8, z: 5.4, rot: Math.PI / 2, y: 3.294 },
     ],
     loot: [
       [0.3, 0.57, -5.6], [0.9, 0.57, -5.6], [-1.9, 1.2, -6.1], [-1.68, 0.44, 6.9], [-1.68, 1.24, 6.9],
@@ -142,7 +191,16 @@ export function shantyPlan(): Blueprint {
       off: { y: 0.25, rooms: [[-2.88, 4.76, -7.64, -4.08], [-2.88, 4.75, 1.58, 7.9]] },
     },
     walls: [],
-    furniture: [],
+    // (somebody lived here, since 2026-12-27: its two rooms were bare boards. None of it is searched)
+    furniture: [
+      { id: 'old_bed_frame', x: 0.4, z: -6.8, rot: Math.PI / 2, y: 0.351 },
+      { id: 'wood_stove', x: 3.9, z: -6.95, rot: -Math.PI / 2, y: 0.351 },
+      { id: 'WoodenTable_01', x: -1.2, z: -4.72, rot: 0, y: 0.351 },
+      { id: 'painted_wooden_chair_01', x: -1.1, z: -5.4, rot: 0.2, y: 0.351 },
+      { id: 'Shelf_01', x: 1.0, z: 2.02, rot: 0, y: 0.351 },
+      { id: 'painted_wooden_bench', x: -2.45, z: 3.3, rot: Math.PI / 2, y: 0.351 },
+      { id: 'sofa_02', x: -1.1, z: 4.5, rot: Math.PI, y: 0.351 },
+    ],
     loot: [
       [-1.9, 0.371, -6.4], [3.6, 0.371, -5.9], [-1.4, 0.371, 3.1], [3.6, 0.371, 4.1],
       // (measured in the game, a ray down from each: its first floor is boards at two heights nine centimetres apart)
