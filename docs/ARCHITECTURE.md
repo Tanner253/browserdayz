@@ -145,7 +145,7 @@ Each says at its head how it is used and why it is there.
 | `keys.ts` | 188 | Which key does what, and how fast the mouse turns the head: both the player's to set (2026-10-12: |
 | `lamplight.ts` | 74 | EVERY LAMP IN ONE LIST (2026-12-27). |
 | `leave.ts` | 79 | Whether the page is being left on purpose (2026-10-14). |
-| `light-reach.ts` | 95 | A lamp's light worked out only where it reaches (2026-10-20, the owner: |
+| `light-reach.ts` | 114 | A lamp's light worked out only where it reaches (2026-10-20, the owner: |
 | `model-light.ts` | 34 | How light a model's own paint is, put right (2026-12-27, the owner: |
 | `near-models.ts` | 39 | Which model files a computer draws with their pictures at 1024 while they are close (DESK_NEAR and `sharpen` in src/core/assets.ts), where everything is drawn at 512. |
 | `noise.ts` | 131 | Deterministic noise + RNG. |
@@ -631,7 +631,7 @@ Each says at its head how it is used and why it is there.
 
 | file | lines | what it is |
 |---|---:|---|
-| `build.ts` | 159 | What a base is built from, and the tools that get it (2026-10-24, base building's first step; the rules of gathering are src/sim/gather.ts). |
+| `build.ts` | 161 | What a base is built from, and the tools that get it (2026-10-24, base building's first step; the rules of gathering are src/sim/gather.ts). |
 | `craft.ts` | 112 | What crafting makes and is made of (2026-10-24, plan-crafting: the owner, "We need some sort of crafting like how rust has crafting ... |
 | `fish.ts` | 39 | What fishing takes and gives (2026-12-27, the owner: |
 | `guns.ts` | 353 | The guns, what they fire and the boxes it comes in. |
@@ -640,7 +640,7 @@ Each says at its head how it is used and why it is there.
 | `parts.ts` | 300 | Magazines, and what is fitted to a gun. |
 | `rules.ts` | 125 | What an item's `loot` says: |
 | `tools.ts` | 98 | Tools and odds and ends, the dog tag, and what things are kept in. |
-| `toys.ts` | 73 | The small wins of 2026-10-31 (the owner: |
+| `toys.ts` | 74 | The small wins of 2026-10-31 (the owner: |
 | `wear.ts` | 463 | What is worn and carried. |
 
 ## src/sim/
@@ -974,7 +974,7 @@ Each says at its head how it is used and why it is there.
 | `ground-pictures.ts` | 179 |  |
 | `ground-pictures.worker.ts` | 19 | The ground's layers made of their pictures while the page gets on with the houses (ground-layer.ts says how). |
 | `ground-work.ts` | 172 | WHAT THE GROUND IS RECKONED FROM THE MAP, with nothing of the page in it: its corners and triangles, the kinds of ground at each point (ground.ts), the snow's picture and the grass the snow thins. |
-| `ground.ts` | 536 | Read the generated ground without changing it. |
+| `ground.ts` | 538 | Read the generated ground without changing it. |
 | `ground.worker.ts` | 32 | The ground reckoned while the page makes the sky and plans the houses (ground-work.ts says what). |
 | `helipad.ts` | 68 | The pads the helicopters stand on (src/sim/heli.ts: on the hospital's roof, and by the fort): a painted circle and an H, as every pad has. |
 

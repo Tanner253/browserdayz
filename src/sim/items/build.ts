@@ -88,7 +88,9 @@ export const BUILD_ITEMS: ItemDef[] = [
   },
   // (set down from the hands on a floor of a base, as Rust's: src/sim/build/pieces.ts PLACED; made by hand from what each
   // cost to lay, the research table at a workbench)
-  { id: 'box_small', name: 'Small Box', model: 'bb_small_box', w: 3, h: 2, weight: 4, category: 'misc',
+  // (`scale`: the small box lies as big as it stands, src/sim/build/solids.ts; it lay two metres across, bigger than the
+  // large one. And a gate five metres long is let lie at two)
+  { id: 'box_small', name: 'Small Box', model: 'bb_small_box', scale: 0.42, w: 3, h: 2, weight: 4, category: 'misc',
     desc: 'A small wooden box to keep things in. Hold it and left-click on a floor of your base to set it down; R turns it.' },
   { id: 'box_large', name: 'Large Box', model: 'bb_large_box', w: 4, h: 3, weight: 8, category: 'misc',
     desc: 'A large wooden box to keep things in. Hold it and left-click on a floor of your base to set it down; R turns it.' },
@@ -115,7 +117,7 @@ export const BUILD_ITEMS: ItemDef[] = [
     desc: 'Hold it and aim at a doorway of your base: the left button hangs it there; R turns which way it swings. A lock goes on it after.' },
   { id: 'hatch', name: 'Ladder Hatch', model: 'bb_hatch', w: 4, h: 4, weight: 12, category: 'misc',
     desc: 'Hold it and aim at a hatch hole of your base: the left button hangs it there; R turns which way it swings. A lock goes on it after.' },
-  { id: 'gate_wood', name: 'High Wood Gate', model: 'bb_gate_wood', w: 5, h: 6, weight: 15, category: 'misc',
+  { id: 'gate_wood', name: 'High Wood Gate', model: 'bb_gate_wood', scale: 0.4, w: 5, h: 6, weight: 15, category: 'misc',
     desc: 'Hold it and aim at a high wall of your base: the left button hangs it there; R turns which way it swings. A lock goes on it after.' },
   { id: 'gate_stone', name: 'High Stone Gate', model: 'bb_gate_steel', w: 5, h: 6, weight: 15, category: 'misc',
     desc: 'Hold it and aim at a high wall of your base: the left button hangs it there; R turns which way it swings. A lock goes on it after.' },

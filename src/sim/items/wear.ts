@@ -161,7 +161,7 @@ export const WEAR_ITEMS: ItemDef[] = [
     worth: 2,
   },
   {
-    id: 'work_boots', name: 'Work Boots', model: 'combat_boots', tint: 0x6b4a30, w: 2, h: 2, weight: 1.2, category: 'clothing', slot: 'feet',
+    id: 'work_boots', name: 'Work Boots', model: 'combat_boots', tint: 0xa87850, w: 2, h: 2, weight: 1.2, category: 'clothing', slot: 'feet',
     desc: 'Leather lace-up work boots. A seventh off a bad landing.', wear: { fall: 0.85 },
     dress: { model: 'work_boots', hides: ['foot'] },
     colours: [{ name: 'Brown' }, { name: 'Black', tint: 0x262626 }],
@@ -215,7 +215,7 @@ export const WEAR_ITEMS: ItemDef[] = [
   },
   // ---- the army's
   {
-    id: 'fingerless_gloves', name: 'Fingerless Gloves', model: 'tactical_gloves', tint: 0x2a2a2a, w: 2, h: 1, weight: 0.15, category: 'clothing', slot: 'hands',
+    id: 'fingerless_gloves', name: 'Fingerless Gloves', model: 'tactical_gloves', tint: 0x5c5c5a, w: 2, h: 1, weight: 0.15, category: 'clothing', slot: 'hands',
     desc: 'Tactical gloves with the fingertips cut off, for the trigger. Your punches land a little harder.', wear: { fist: 3 },
     dress: { model: 'fingerless', hides: [], shrinks: ['forearm'] },
     colours: [{ name: 'Black' }, { name: 'Olive', tint: 0x4b5235 }],
@@ -300,7 +300,7 @@ export const WEAR_ITEMS: ItemDef[] = [
     worth: 10,
   },
   {
-    id: 'winter_boots', name: 'Winter Boots', model: 'combat_boots', tint: 0x3a3632, w: 2, h: 2, weight: 1.6, category: 'clothing', slot: 'feet',
+    id: 'winter_boots', name: 'Winter Boots', model: 'combat_boots', tint: 0x7a7268, w: 2, h: 2, weight: 1.6, category: 'clothing', slot: 'feet',
     desc: 'Insulated army winter boots with a deep tread. A third off a bad landing.', wear: { fall: 0.67 },
     dress: { model: 'winter_boots', hides: ['foot'] },
     colours: [{ name: 'Black' }, { name: 'Brown', tint: 0x5a3e2a }],
@@ -318,7 +318,7 @@ export const WEAR_ITEMS: ItemDef[] = [
     // inventory for now, can wear backpack with ghillie and doesnt have reduced inventory slots. ghillie is the best
     // clothing you can get in the game, most rare in the game now": worn as the top, more room than any, a pack over it;
     // one at a time on the top step, in the fort and the bunker, an hour coming back)
-    id: 'ghillie_suit', name: 'Ghillie Suit', model: 'folded_blanket', tint: 0x4f5a34, scale: 1.2, w: 4, h: 3, weight: 2.5, category: 'clothing', slot: 'top',
+    id: 'ghillie_suit', name: 'Ghillie Suit', model: 'ghillie_hood', scale: 1.35, w: 4, h: 3, weight: 2.5, category: 'clothing', slot: 'top',
     desc: 'A sniper\'s suit of burlap strips, head to ankle, its pockets the deepest of any. A shape in the grass, not a survivor; a pack goes on over it. 35 slots.', wear: { cargo: [7, 5] },
     dress: { model: 'ghillie_suit', hides: ['chest', 'belly', 'hips', 'shoulder', 'upperArm', 'forearm', 'thigh', 'aboveKnee', 'shin'] },
     colours: [{ name: 'Woodland' }, { name: 'Mossy', tint: 0x55663a }, { name: 'Desert', tint: 0xb39d70 }, { name: 'Winter', tint: 0xd8dcd6 }],
