@@ -404,7 +404,7 @@ const NO_LINING = new THREE.Vector4(0, 0, 0, 0);
 const LINED = hides(['chest', 'belly', 'hips', 'shoulder', 'upperArm', 'forearm', 'thigh']), LINE = 0.018, LINE_SHADE = 0.42;
 /** each top's colour where it is in no other, and each camouflage's on the whole (sRGB: the middle of their pictures) */
 const CLOTH: Record<string, number> = {
-  m65: 0x52593f, tshirt: 0xe0dfdb, tracksuit_jacket: 0x262b4a, flannel: 0x4e1923, hoodie: 0xa7a7a9, leather_jacket: 0x47342f, telogreika: 0x3f3f3f, parka: 0x474832, tactical_jacket: 0x6f6f6f, combat_shirt: 0x787675, smock: 0x9c9d9a, ghillie_suit: 0x5f5a36,
+  m65: 0x494b35, tshirt: 0xe0dfdb, tracksuit_jacket: 0x262b4a, flannel: 0x4e1923, hoodie: 0xa7a7a9, leather_jacket: 0x47342f, telogreika: 0x3f3f3f, parka: 0x474832, tactical_jacket: 0x6f6f6f, combat_shirt: 0x787675, smock: 0x9c9d9a, ghillie_suit: 0x5f5a36,
   autumn: 0x946f48, desert: 0xae997a, forest: 0x413d2a, snow: 0xc5c8c8, woodland: 0x514632,
 };
 /** how light each body's own shirt is, at the middle of it (linear): node scripts/base-colours.mjs */
@@ -626,6 +626,8 @@ export class Wardrobe {
       if (slot === 'top') {
         _c.set(w.tint ?? CLOTH[w.camo ?? w.model] ?? 0x3a3a3a).multiplyScalar(LINE_SHADE);
         this.hide.lineTint!.value.set(_c.r, _c.g, _c.b, 1);
+        // (and the shirt painted on the body, where a collar gapes over it: a pale fleck at the neck of everybody who aimed)
+        if (!this.hide.shirt!.value.w) this.hide.shirt!.value.set(_c.r, _c.g, _c.b, 1);
       }
       gltf.scene.traverse((o) => {
         const s = o as THREE.SkinnedMesh;
