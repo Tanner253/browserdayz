@@ -1650,7 +1650,7 @@ export class Game {
       online: () => this.online,
       send: (m) => this.net?.send(m),
       note: (text, kind) => this.hud.note(text, kind),
-      scene: r.scene,
+      yard: { scene: r.scene, atmo, effects: this.effects, ground: (x, z) => heightAt(world.surface, x, z), glow: (at, colour, power, reach) => this.lamps.glow(at, colour, power, reach) },
       // (what is carried, and the guns on the back and in the holster: not what is in the hands, nor what is worn, nor a bag with things in it)
       wares: () => [...this.inv.containers.flatMap((c) => c.items.map((pl) => pl.item)), ...WEAPON_SLOTS.map((sl) => this.inv.slots[sl])].filter((it): it is ItemInstance => !!it && !it.cargo?.length),
       count: (id) => this.countOf(id),
@@ -1678,6 +1678,9 @@ export class Game {
     this.recyclers = new RecyclerView(
       {
         scene: r.scene,
+        effects: this.effects,
+        ground: (x, z) => heightAt(world.surface, x, z),
+        register: (m) => void atmo.register(m),
         input: this.input,
         online: () => this.online,
         send: (m) => this.net?.send(m),
@@ -1692,7 +1695,9 @@ export class Game {
       },
       recyclerLayer(world, this.camp.camp),
     );
-    this.traders = new Traders(this.camp.camp?.stalls ?? []);
+    this.traders = new Traders(this.camp.camp?.stalls ?? [], this.camp.outposts.map((o) => o.floor()));
+    // (each has a lamp on a pole, lit with the towns')
+    this.streetLamps.push(...this.camp.outposts.map((o) => o.lamp));
     // (each trader's spot, marked by what it sells: the owner, "We need to mark these on the map and which type")
     // (and the recyclers away from a trader: "each on the map"; one beside a trader is said in its tip)
     const camp = this.camp.camp, besides = (q: { x: number; z: number }) => this.recyclers.spots.some((r) => Math.hypot(r.x - q.x, r.z - q.z) < CAMP.safe);

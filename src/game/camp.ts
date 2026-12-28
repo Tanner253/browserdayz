@@ -1,13 +1,11 @@
 // The trader camp as the game has it (progression v3; the rules are src/sim/camp.ts, the server's side server/camp.ts):
-// its stalls drawn where the camp's layer lays them, each counter's trader (src/game/trader.ts), the counter's screen
+// its outposts where the camp's layer lays them (src/game/outpost.ts), each counter's trader (src/game/trader.ts), the counter's screen
 // (src/ui/shop.ts) asked of here, and the safe zone round the yard. Online every trade is the server's to judge: asked,
 // and answered; the day's record (what was bought, what was paid for things sold, the jobs, the infected put down) is
 // the server's word. Played alone, the same rules on this game's own pockets, the day kept by the browser.
 
 import * as THREE from 'three';
-import { assets } from '../core/assets';
-import { physics } from '../core/physics';
-import { CAMP, FACE_TURN, STALL, STALLS, bookScrap, campLayer, dayFor, inSafe, leftToday, maySell, mayBuy, pays, type Camp, type StallId } from '../sim/camp';
+import { CAMP, STALLS, bookScrap, campLayer, dayFor, inSafe, leftToday, maySell, mayBuy, pays, type Camp, type StallId } from '../sim/camp';
 import { dayOf, jobsFor, mayHandIn, progress } from '../sim/jobs';
 import { madeItems } from '../sim/craft/plan';
 import { MAT } from '../sim/craft/materials';
@@ -15,12 +13,14 @@ import { ITEMS, itemName, type ItemInstance } from '../sim/items';
 import type { C2S, S2C, TradeDay } from '../net/protocol';
 import type { World } from '../world/worldgen';
 import type { ShopHost } from '../ui/shop';
+import { Outpost, type OutpostHost } from './outpost';
 
 export interface CampHost {
   online: () => boolean;
   send: (m: C2S) => void;
   note: (text: string, kind: 'good' | 'warn' | 'info') => void;
-  scene: THREE.Scene;
+  /** what the outposts are drawn with */
+  yard: OutpostHost;
   /** what is carried that may be sold: not in the hands, not worn, no bag with things in it */
   wares: () => ItemInstance[];
   count: (id: string) => number;
@@ -41,6 +41,8 @@ const ANSWER = 4000;
 
 export class TraderCamp {
   readonly camp: Camp | null;
+  /** each trader's shop and the yard round it */
+  readonly outposts: Outpost[];
   /** the stall whose counter is open */
   stall: StallId = 'building';
   private told: TradeDay | null = null;
@@ -56,28 +58,7 @@ export class TraderCamp {
     try {
       this.own = JSON.parse(localStorage.getItem(KEPT_DAY) ?? 'null');
     } catch {}
-    void this.draw();
-  }
-
-  /** the stalls' models where the layer laid them, solid */
-  private async draw() {
-    const spots = this.camp?.stalls ?? [];
-    if (!spots.length) return;
-    const model = await assets.model(STALL.model).catch(() => null);
-    const e = assets.manifest.models[STALL.model];
-    if (!model) return;
-    for (const s of spots) {
-      const m = model.clone();
-      m.position.set(s.x, s.y, s.z);
-      m.rotation.y = s.rot + FACE_TURN;
-      m.scale.setScalar(STALL.scale);
-      this.h.scene.add(m);
-      // (its back and sides stop a body; its counter is a body's height and stops it too)
-      if (e?.min && e.max) {
-        const k = STALL.scale, hx = ((e.max[0] - e.min[0]) / 2) * k, hy = ((e.max[1] - e.min[1]) / 2) * k, hz = ((e.max[2] - e.min[2]) / 2) * k * 0.9;
-        physics.addStatic(physics.R.ColliderDesc.cuboid(hx * 0.9, Math.min(hy, 0.55), hz), 'wood', { x: s.x, y: s.y + 0.55, z: s.z }, s.rot + FACE_TURN);
-      }
-    }
+    this.outposts = (this.camp?.stalls ?? []).map((s) => new Outpost(h.yard, s));
   }
 
   /** the day as whoever judges has it */
