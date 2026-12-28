@@ -696,6 +696,15 @@ export class Renderer {
       this.renderer.setRenderTarget(pass.renderToScreen ? null : this.composer.inputBuffer);
       this.renderer.compile(own.scene, own.camera);
     }
+    // (and the small passes the bloom is made in, which are inside its effect and in none of the lists)
+    const { luminancePass: light, mipmapBlurPass: blur } = this.bloom as unknown as Record<string, { scene: THREE.Scene; camera: THREE.Camera; fullscreenMaterial: THREE.Material; downsamplingMaterial: THREE.Material; upsamplingMaterial: THREE.Material } | undefined>;
+    this.renderer.setRenderTarget(this.composer.inputBuffer);
+    if (light?.scene) this.renderer.compile(light.scene, light.camera);
+    if (blur?.scene)
+      for (const m of [blur.upsamplingMaterial, blur.downsamplingMaterial]) {
+        blur.fullscreenMaterial = m;
+        this.renderer.compile(blur.scene, blur.camera);
+      }
     this.renderer.setRenderTarget(prev);
   }
 

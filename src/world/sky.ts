@@ -111,15 +111,19 @@ export function askSky(renderer: THREE.WebGLRenderer): AskedSky {
   renderer.setRenderTarget(light);
   renderer.compile(flat, new THREE.Camera());
   // (three's own maker of light keeps the shader it blurs with until it is given a picture, and has no way to ask for it:
-  // given the picture's size here, it makes the room and the shader it would then)
-  const pmrem = new THREE.PMREMGenerator(renderer), own = pmrem as unknown as { _setSize?(n: number): void; _allocateTargets?(): THREE.WebGLRenderTarget; _compileMaterial?(m: THREE.Material): void; _ggxMaterial?: THREE.Material | null };
+  // given the picture's size here, it makes the room and the shader it would then. And they are asked for on a shape it
+  // draws with: its own way of asking has one with no points, which is part of what a shader is known by, so that what
+  // it asked for was never what it drew with, and that was made at the first drawing with the page stood waiting.)
+  type Own = { _setSize?(n: number): void; _allocateTargets?(): THREE.WebGLRenderTarget; _ggxMaterial?: THREE.Material; _equirectMaterial?: THREE.Material; _lodMeshes?: THREE.Mesh[] };
+  const pmrem = new THREE.PMREMGenerator(renderer), own = pmrem as unknown as Own;
   let room: THREE.WebGLRenderTarget | null = null;
-  if (own._setSize && own._allocateTargets && own._compileMaterial) {
+  if (own._setSize && own._allocateTargets) {
     own._setSize(FLAT[0] / 4);
     room = own._allocateTargets();
     renderer.setRenderTarget(room);
     pmrem.compileEquirectangularShader();
-    if (own._ggxMaterial) own._compileMaterial(own._ggxMaterial);
+    const shape = own._lodMeshes?.[0]?.geometry;
+    if (shape) for (const m of [own._equirectMaterial, own._ggxMaterial]) if (m) renderer.compile(new THREE.Mesh(shape, m), new THREE.Camera());
   }
   renderer.setRenderTarget(was);
   return { shared, flat, light, pmrem, room };

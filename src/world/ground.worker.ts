@@ -9,18 +9,21 @@ import { passPlan, type World } from './worldgen';
 const endpoint = globalThis as unknown as { onmessage: ((e: MessageEvent<{ port: MessagePort }>) => void) | null; postMessage: (value: unknown, transfer?: ArrayBuffer[]) => void };
 
 endpoint.onmessage = ({ data }) => {
+  // (the picture the water's waves are drawn from wants no map: made while there is none yet)
+  const waves = waveMap();
+  endpoint.postMessage({ waves }, [waves.data.buffer as ArrayBuffer]);
   data.port.onmessage = (e: MessageEvent<World>) => {
     try {
       const work = groundWork(e.data, true);
       const { ground, snow } = work;
       let more: GroundMore | undefined;
       try {
-        more = { strewn: densities(e.data, ground.weights), outcrops: outcropPieces(e.data, passPlan), waves: waveMap() };
+        more = { strewn: densities(e.data, ground.weights), outcrops: outcropPieces(e.data, passPlan) };
       } catch (error) {
         console.warn('left to the page:', error);
       }
       work.more = more;
-      endpoint.postMessage({ work }, [work.pos, work.nrm, work.lean, work.index, work.grass, ground.top, ground.underfoot, ...ground.weights, ...(snow ? [snow.data] : []), ...(more ? [more.strewn, more.waves.data] : [])].map((a) => a.buffer as ArrayBuffer));
+      endpoint.postMessage({ work }, [work.pos, work.nrm, work.lean, work.index, work.grass, ground.top, ground.underfoot, ...ground.weights, ...(snow ? [snow.data] : []), ...(more ? [more.strewn] : [])].map((a) => a.buffer as ArrayBuffer));
     } catch (error) {
       endpoint.postMessage({ error: String(error) });
     }

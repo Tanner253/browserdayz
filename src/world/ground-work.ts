@@ -5,7 +5,6 @@
 import { DataUtils } from 'three';
 import type { RockPiece } from '../sim/pass';
 import { layGround, type Ground } from './ground';
-import type { Waves } from './ocean-waves';
 import { packSnowShelter, snowNet, snowPicture, snowThinsGrass, tellSnow, type SnowPicture } from './snow';
 import { CELL, SQUARE_HALF, WORLD_NX, WORLD_NZ, WORLD_X0, WORLD_Z0, bunkerPlace, idx, seenGround, type World } from './worldgen';
 
@@ -33,8 +32,6 @@ export interface GroundMore {
   strewn: Uint8Array<ArrayBuffer>;
   /** the canyon country's rocks (outcrops.ts) */
   outcrops: RockPiece[];
-  /** the picture the water's waves are drawn from (ocean-waves.ts) */
-  waves: Waves;
 }
 
 /** quads along one side of a ground tile */

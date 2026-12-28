@@ -204,7 +204,7 @@ async function boot() {
   // page makes it a stage at a time, as it did.
   // (and the ground reckoned from it on another, while the page goes on: a phone, whose memory is short, does without)
   let came1 = () => {};
-  const changed = import.meta.env.DEV && /[?&](ruins|towns)\b/.test(location.search), mapCame = new Promise<void>((go) => (came1 = go)), maps = OLD_PAINT || changed ? { world: loadWorld(undefined, came1), ground: null } : loadWorldAndGround(came1), worldReady = maps.world;
+  const changed = import.meta.env.DEV && /[?&](ruins|towns)\b/.test(location.search), mapCame = new Promise<void>((go) => (came1 = go)), maps = OLD_PAINT || changed ? { world: loadWorld(undefined, came1), ground: null } : loadWorldAndGround(came1, giveWaves), worldReady = maps.world;
   // (the lists of files and the physics asked for before the page is busy making the renderer)
   const listed = Promise.all([physics.init(), assets.init()]);
   rush(true);
@@ -268,7 +268,7 @@ async function boot() {
   let more: GroundMore | undefined;
   void maps.ground?.then((w) => {
     performance.mark('the ground is reckoned');
-    if ((more = w?.more)) giveWaves(more.waves);
+    more = w?.more;
   });
   // (the ground's shader takes the card's workers eight seconds and more by itself, and the first picture waited for that
   // one alone, every other long made, 2026-12-27: asked for now, while nothing but the ground and the sky is in the world.
@@ -324,10 +324,6 @@ async function boot() {
   // the card held in Present for 80 to 650 ms at a time; 2026-10-19, traced)
   void caves.dressed.then(() => caves.field && ready(caves.field.group));
   if (caves.field) caves.field.camera = r.camera;
-  // (the canyon country's outcrops, read off its ground: src/world/outcrops.ts)
-  const outcrops = new RockField(r.scene, atmo, more?.outcrops ?? outcropPieces(world, passPlan), { name: 'outcrops', near: 40, solid: 50, heightTex: terrain.heightTex, flat: 'grit', tint: CANYON_ROCK_TINT });
-  outcrops.camera = r.camera;
-  void outcrops.build().then(() => ready(outcrops.group));
   buildings.lootPoints.push(...caveLootPoints());
   // (and the towns' parts': src/sim/town-parts.ts)
   buildings.lootPoints.push(...buildings.laterLoot);
@@ -358,7 +354,7 @@ async function boot() {
   buildWells(wells, atmo, wellsGroup);
   zonaOnly.push(road, works);
   if (!world.castle || !wells.some((w) => nearArena(world, w.x, w.z))) zonaOnly.push(wellsGroup);
-  for (const o of [kalatRuins?.group, caves.group, caves.field?.group, outcrops.group, sea.group, waters?.group]) if (o) zonaOnly.push(o);
+  for (const o of [kalatRuins?.group, caves.group, caves.field?.group, sea.group, waters?.group]) if (o) zonaOnly.push(o);
   // (a stash in a cave stands on the carved rock, whose floor is the plan's give or take most of a metre: measured once
   // the caves are solid and before what stands is drawn. The server keeps the plan's height, which opens it as well.
   // A ray finds only what a step of the world has taken in: one is taken first.)
@@ -372,6 +368,11 @@ async function boot() {
   // (the far trees' pictures, made next, are the first thing lit by the sky)
   atmo.lightUp();
   await terrain.laid;
+  // (the canyon country's outcrops, read off its ground: src/world/outcrops.ts; stood here, when the worker that reads them is done)
+  const outcrops = new RockField(r.scene, atmo, more?.outcrops ?? outcropPieces(world, passPlan), { name: 'outcrops', near: 40, solid: 50, heightTex: terrain.heightTex, flat: 'grit', tint: CANYON_ROCK_TINT });
+  outcrops.camera = r.camera;
+  void outcrops.build().then(() => ready(outcrops.group));
+  zonaOnly.push(outcrops.group);
   // (what the weather on everything built goes by: how high the ground is, and what it is made of)
   if (terrain.ground) setLand(terrain.heightTex, terrain.ground.top);
   await frame();
