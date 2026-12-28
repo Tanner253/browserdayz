@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-28T02:06:14.989Z",
+ "generated": "2026-12-28T04:46:07.519Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -12752,16 +12752,16 @@
    "tags": [
     "loot"
    ],
-   "bytes": 454708,
+   "bytes": 452592,
    "srcTris": 13288,
    "tris": 13288,
    "min": [
-    -0.041,
+    -0.0205,
     0,
     -0.0469
    ],
    "max": [
-    0.041,
+    0.0205,
     0.6,
     0.0469
    ],
@@ -12770,7 +12770,7 @@
      "url": "assets/models/melee_machete_lod1.glb",
      "tris": 1600,
      "far": 2,
-     "of": "454708:1792907544839"
+     "of": "452592:1798433145998"
     }
    ]
   },
@@ -12779,45 +12779,48 @@
    "tags": [
     "loot"
    ],
-   "bytes": 683912,
-   "srcTris": 16376,
-   "tris": 16376,
+   "bytes": 205920,
+   "srcTris": 2300,
+   "tris": 2300,
    "min": [
-    -0.0445,
+    -0.0218,
     0,
-    -0.1088
+    -0.0689
    ],
    "max": [
-    0.0445,
+    0.0218,
     0.6,
-    0.1088
+    0.0689
    ],
-   "lods": []
+   "lods": [],
+   "hi": "assets/models/hi/melee_crowbar.glb",
+   "hiBytes": 1305584,
+   "hiCard": 64
   },
   "melee_bat": {
    "url": "assets/models/melee_bat.glb",
    "tags": [
     "loot"
    ],
-   "bytes": 604328,
+   "bytes": 602664,
    "srcTris": 11524,
    "tris": 11524,
    "min": [
-    -0.0781,
+    -0.0469,
     0,
-    -0.0543
+    -0.0326
    ],
    "max": [
-    0.0781,
+    0.0469,
     0.84,
-    0.0543
+    0.0326
    ],
    "lods": [
     {
      "url": "assets/models/melee_bat_lod1.glb",
      "tris": 1600,
      "far": 2,
-     "of": "604328:1792909129965"
+     "of": "602664:1798433145645"
     }
    ]
   },
@@ -12826,27 +12829,30 @@
    "tags": [
     "loot"
    ],
-   "bytes": 556928,
-   "srcTris": 15004,
-   "tris": 15004,
+   "bytes": 337720,
+   "srcTris": 11436,
+   "tris": 11436,
    "min": [
-    -0.091,
+    -0.0841,
     0,
-    -0.0746
+    -0.0228
    ],
    "max": [
-    0.091,
-    0.95,
-    0.0746
+    0.0841,
+    1.1009,
+    0.0228
    ],
    "lods": [
     {
      "url": "assets/models/melee_shovel_lod1.glb",
      "tris": 1600,
      "far": 2,
-     "of": "556928:1792907546371"
+     "of": "337720:1798433173721"
     }
-   ]
+   ],
+   "hi": "assets/models/hi/melee_shovel.glb",
+   "hiBytes": 2141268,
+   "hiCard": 64
   },
   "alcohol_bottle": {
    "url": "assets/models/alcohol_bottle.glb",
@@ -13086,33 +13092,6 @@
    "hiBytes": 996788,
    "hiCard": 64
   },
-  "sledgehammer_slim": {
-   "url": "assets/models/sledgehammer_slim.glb",
-   "tags": [
-    "loot"
-   ],
-   "bytes": 294608,
-   "srcTris": 2955,
-   "tris": 2955,
-   "min": [
-    -0.0938,
-    0,
-    -0.1838
-   ],
-   "max": [
-    0.0938,
-    0.9108,
-    0.1838
-   ],
-   "lods": [
-    {
-     "url": "assets/models/sledgehammer_slim_lod1.glb",
-     "tris": 1599,
-     "far": 2,
-     "of": "294608:1792900899107"
-    }
-   ]
-  },
   "rope_coil_hemp": {
    "url": "assets/models/rope_coil_hemp.glb",
    "tags": [
@@ -13331,45 +13310,41 @@
    "tags": [
     "loot"
    ],
-   "bytes": 430992,
-   "srcTris": 2950,
-   "tris": 2950,
+   "bytes": 350964,
+   "srcTris": 2218,
+   "tris": 2218,
    "min": [
-    -0.0402,
+    -0.0289,
     0,
-    -0.1083
+    -0.1282
    ],
    "max": [
-    0.0402,
+    0.0289,
     0.8,
-    0.1083
+    0.1282
    ],
-   "lods": [
-    {
-     "url": "assets/models/felling_axe_lod1.glb",
-     "tris": 1600,
-     "far": 2,
-     "of": "430992:1793008961937"
-    }
-   ]
+   "lods": [],
+   "hi": "assets/models/hi/felling_axe.glb",
+   "hiBytes": 2446608,
+   "hiCard": 64
   },
   "hammer": {
    "url": "assets/models/hammer.glb",
    "tags": [
     "loot"
    ],
-   "bytes": 391248,
+   "bytes": 391048,
    "srcTris": 2478,
    "tris": 2478,
    "min": [
-    -0.0276,
+    -0.021,
     0,
-    -0.0892
+    -0.0714
    ],
    "max": [
-    0.0276,
+    0.021,
     0.33,
-    0.0892
+    0.0714
    ],
    "lods": []
   },
@@ -13378,38 +13353,48 @@
    "tags": [
     "loot"
    ],
-   "bytes": 397860,
-   "srcTris": 2986,
-   "tris": 2986,
+   "bytes": 346068,
+   "srcTris": 6196,
+   "tris": 6196,
    "min": [
-    -0.1159,
+    -0.0279,
     0,
-    -0.2257
+    -0.2218
    ],
    "max": [
-    0.1159,
+    0.0279,
     0.9,
-    0.2257
+    0.2218
    ],
-   "lods": []
+   "lods": [
+    {
+     "url": "assets/models/pickaxe_lod1.glb",
+     "tris": 1600,
+     "far": 2,
+     "of": "346068:1798433178151"
+    }
+   ],
+   "hi": "assets/models/hi/pickaxe.glb",
+   "hiBytes": 1936904,
+   "hiCard": 64
   },
   "torch": {
    "url": "assets/models/torch.glb",
    "tags": [
     "loot"
    ],
-   "bytes": 527948,
+   "bytes": 527592,
    "srcTris": 2394,
    "tris": 2394,
    "min": [
-    -0.062,
+    -0.0459,
     0,
-    -0.0665
+    -0.0492
    ],
    "max": [
-    0.062,
+    0.0459,
     0.6,
-    0.0665
+    0.0492
    ],
    "lods": []
   },
@@ -13458,20 +13443,30 @@
    "tags": [
     "loot"
    ],
-   "bytes": 423324,
-   "srcTris": 7316,
-   "tris": 7316,
+   "bytes": 369356,
+   "srcTris": 2548,
+   "tris": 2548,
    "min": [
-    -0.0298,
+    -0.0204,
     0,
-    -0.31
+    -0.3165
    ],
    "max": [
-    0.0298,
-    0.1877,
-    0.31
+    0.0204,
+    0.1665,
+    0.3165
    ],
-   "lods": []
+   "lods": [
+    {
+     "url": "assets/models/hand_saw_lod1.glb",
+     "tris": 1599,
+     "far": 2,
+     "of": "369356:1798433178916"
+    }
+   ],
+   "hi": "assets/models/hi/hand_saw.glb",
+   "hiBytes": 2289412,
+   "hiCard": 64
   },
   "key_lock": {
    "url": "assets/models/key_lock.glb",
@@ -15201,6 +15196,36 @@
    ],
    "hi": "assets/models/hi/lamp_pole.glb",
    "hiBytes": 2280840,
+   "hiCard": 64
+  },
+  "sledgehammer_wood": {
+   "url": "assets/models/sledgehammer_wood.glb",
+   "tags": [
+    "loot"
+   ],
+   "bytes": 238012,
+   "srcTris": 3014,
+   "tris": 3014,
+   "min": [
+    -0.0452,
+    0,
+    -0.1042
+   ],
+   "max": [
+    0.0452,
+    0.9054,
+    0.1042
+   ],
+   "lods": [
+    {
+     "url": "assets/models/sledgehammer_wood_lod1.glb",
+     "tris": 1600,
+     "far": 2,
+     "of": "238012:1798433182708"
+    }
+   ],
+   "hi": "assets/models/hi/sledgehammer_wood.glb",
+   "hiBytes": 1176160,
    "hiCard": 64
   }
  }

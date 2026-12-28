@@ -10,7 +10,7 @@
 //     the game puts it on: none, the old suit), aim, crouch or prone, idle /
 //     walk / jog / sprint / run (the hurried crouch) or a pace (v2.5, m/s), a way (F B L R FL FR BL BR), turn (on the
 //     spot), up / down (the aim pitched), noise (the way gone jittered 8 degrees, as another player's is), lag (the way gone following the facing a beat late, as another player's does turning), limp, prod (production's steps: the body's own clips), swing (a blow with what is in the fist, the moments drawn across it),
-//     saw / arm / eat / drink / bandage (the hands at that work, as the game's act shows it to everybody)
+//     back-ak (that thing slung on the back; twice, two of them crossed), saw / arm / eat / drink / bandage (the hands at that work, as the game's act shows it to everybody)
 //   &frames=12&fps=15&settle=1.2    moments drawn (after so many seconds of going), how many a second
 //   &across=4                       moments to a row of blocks (a picture is drawn no more than 8192 a side)
 //   &cols=4&view=q                  bodies across a block; the camera (q, side, front, back, top), framed on each body
@@ -100,8 +100,8 @@ export async function stageBodies(o: Stage) {
   const atmo = atmosphereOf(scene, sun);
   Avatar.ground = () => 0;
   // (the guns as the game makes them for somebody's hands: its own loader, every gun)
-  const guns = specs.some((s) => s.held);
-  const weapons = guns ? new Weapons(new THREE.Scene(), new THREE.PerspectiveCamera(), atmo, {} as never, {} as never, {} as never) : null;
+  const guns = specs.some((s) => s.held || s.words.includes('back-'));
+  const weapons = guns ? new Weapons(new THREE.Scene(), new THREE.PerspectiveCamera(), atmo, {} as never, { slots: {}, held: () => null } as never, {} as never) : null;
   if (weapons) await weapons.needAll();
   const held = (id: string) => {
     // (&mods=rifle_wrap,pu_scope: fitted to every gun held, where it fits)
@@ -140,6 +140,9 @@ export async function stageBodies(o: Stage) {
     }
     scene.add(a.root);
     a.root.traverse((m) => { if ((m as THREE.Mesh).isMesh) { m.castShadow = true; m.frustumCulled = false; } });
+    // (back-pickaxe: slung on its back, as the game hangs it there; two of them, crossed)
+    const back = s.words.split('.').filter((w) => w.startsWith('back-')).map((w): [string, string[]] => [w.slice(5), []]);
+    if (back.length && weapons) a.setSlung(weapons.slungOf(back));
     if (s.held) {
       const h = held(s.held);
       if (h) a.setHeld(h.obj, h.grips, h.kind, true);

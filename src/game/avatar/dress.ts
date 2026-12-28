@@ -9,6 +9,24 @@ import { _k6, _m1, _m2, Avatar } from '../avatar';
 import { proportion, type BodyFit, type Bulk, type Lengths } from '../survivors';
 import { BODY_SCALE } from '../avatar';
 
+/** how far behind the spine's own mark a clothed back is at the shoulder blades, metres (measured: a shirt 0.063, a parka 0.071) */
+const ON_BACK = 0.052;
+/** that mark itself, behind the body's middle (make.ts) */
+const SLUNG_AT = 0.16;
+const _bx = new THREE.Box3(), _bm = new THREE.Matrix4();
+/** the box of what is drawn of a thing (what is put away on a gun, its scope or its long magazine, is not) */
+function shownBox(o: THREE.Object3D, box = new THREE.Box3()): THREE.Box3 {
+  o.updateMatrixWorld(true);
+  const inv = o.parent ? _bm.copy(o.parent.matrixWorld).invert() : _bm.identity();
+  o.traverseVisible((m) => {
+    const g = (m as THREE.Mesh).isMesh ? (m as THREE.Mesh).geometry : null;
+    if (!g) return;
+    if (!g.boundingBox) g.computeBoundingBox();
+    box.union(_bx.copy(g.boundingBox!).applyMatrix4(m.matrixWorld).applyMatrix4(inv));
+  });
+  return box;
+}
+
 export const dressMethods = {
   /** where a thing hung on this body goes on it, by its own head and chest (see hangFit in ./gear) */
   gearFit(this: Avatar, g: { bone: string; pack?: boolean }, inv: THREE.Matrix4): THREE.Matrix4 {
@@ -46,17 +64,26 @@ export const dressMethods = {
 
   /**
    * Puts copies of what is slung on the back there: the first with its muzzle up over the left shoulder, flat
-   * against the back, and a second crossing it, up over the right.
+   * against the back, and a second crossing it, up over the right. (2026-12-27: they stood edge on to the back and half
+   * in it, the second leaning 45 degrees off it: each is laid by its own thickness now, its near side on the shoulder
+   * blades, leaning out at the head as a back does.)
    */
   setSlung(this: Avatar, objs: THREE.Object3D[] | THREE.Object3D | null) {
     this.slung.clear();
     const list = !objs ? [] : Array.isArray(objs) ? objs : [objs];
+    let over = 0;
     list.slice(0, 2).forEach((obj, k) => {
-      const c = obj.clone();
-      c.traverse((o) => (o.layers.mask = this.layerMask));
-      c.rotation.set(0.25, -Math.PI / 2, Math.PI * (k ? 0.38 : 0.62));
-      c.position.set(k ? -0.1 : 0.1, 0.04, 0.01 + this.packOut + k * 0.045);
-      c.userData.over = k * 0.045;
+      const c = new THREE.Group(), thing = obj.clone();
+      thing.traverse((o) => (o.layers.mask = this.layerMask));
+      thing.rotation.set(0, 0, Math.PI * (k ? 0.36 : 0.64));
+      c.add(thing);
+      const box = shownBox(thing), deep = box.max.z - box.min.z;
+      // (its middle on the spine, whatever its own origin is: a gun's is by its grip)
+      thing.position.set(-(box.min.x + box.max.x) / 2, -(box.min.y + box.max.y) / 2, -box.min.z);
+      c.rotation.x = 0.05;
+      c.userData.over = over;
+      c.position.set(k ? 0.02 : -0.02, 0.03, ON_BACK + this.packOut + over);
+      over += deep;
       this.slung.add(c);
     });
     if (this.slung.children.length) Avatar.onDressed([...this.slung.children]);
@@ -97,9 +124,10 @@ export const dressMethods = {
       if (g.bone === 'spine_03' && !g.pack) chest.push({ obj, rest: _m1.clone() });
       rest.bone.add(holder);
       this.gearObjs.push(holder);
-      if (g.pack) this.packOut = 0.2;
+      // (what is slung rides on the pack's own back, whichever pack: a flat 20 cm left a gun hanging in the air behind a small one)
+      if (g.pack) this.packOut = Math.max(0, shownBox(obj).applyMatrix4(this.gearFit(g, rest.inv).multiply(_m1)).max.z - SLUNG_AT - ON_BACK);
     }
-    for (const c of this.slung.children) c.position.z = 0.01 + this.packOut + (c.userData.over ?? 0);
+    for (const c of this.slung.children) c.position.z = ON_BACK + this.packOut + (c.userData.over ?? 0);
     // (the tag laid on what is worn over the chest now: the vest hung on the body, or the suit's own plate carrier)
     const at = this.gearRest.get('spine_03');
     if (this.tag && at) this.tag.fit(at.bone, at.inv, chest, ids.flatMap((id) => WORN[id] ?? []));

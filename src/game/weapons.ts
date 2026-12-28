@@ -729,7 +729,7 @@ const EDGE_IN = new Set(['machete']);
  * 2026-10-26: "the saw is not in the hand properly ... it looks bad in first and third person"; found from its points,
  * progress/saw/sawgeo.mjs). Laid with the bar upright and the blade away from the eye, teeth down.
  */
-const GRIP_AT: Record<string, [number, number, number]> = { hand_saw: [0, 0.065, -0.28] };
+const GRIP_AT: Record<string, [number, number, number]> = { hand_saw: [0, 0.08, -0.3] };
 /** and those whose striking face leads, not the side of the head furthest off the handle: a claw hammer's claw stands
  * further off than its face, and it was held claw first (the owner, 2026-10-25: "building hammer is backwards in hand") */
 const FACE_LEADS = new Set(['hammer']);
@@ -2977,7 +2977,8 @@ export class Weapons {
         const lie = new THREE.Group();
         body.position.y = -(box.min.y + box.max.y) / 2;
         lie.add(body);
-        lie.rotation.z = -Math.PI / 2;
+        // (its broad side to the back: an axe's head, a shovel's blade, stood out from it edge on)
+        lie.rotation.set(box.max.z - box.min.z > box.max.x - box.min.x ? Math.PI / 2 : 0, 0, -Math.PI / 2);
         const held = new THREE.Group();
         held.add(lie);
         out.push(held);
