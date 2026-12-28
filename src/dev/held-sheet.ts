@@ -179,7 +179,8 @@ async function others(id: string, put: Put, act: string) {
     on(60, 6.2);
     from('left', 'at a run');
   } else {
-    const dur = d.use?.time ?? 2;
+    // (a pair of glasses is up for as long as it is looked through)
+    const dur = d.look ? 2 : (d.use?.time ?? 2);
     on(60);
     await b.use(0, act as never, dur, id);
     let t = 0;

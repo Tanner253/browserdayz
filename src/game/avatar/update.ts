@@ -12,7 +12,9 @@ const CHOPPED = [-0.15, -0.1, -0.95];
 const HEAVED = [0.06, -0.36, -0.42];
 import type { HandGrip } from '../arms';
 import { POSE, type Clip, CLIPS, type Stride, STRIDES, SIT, PRONE, type Stance } from './pose';
-import { CLAW, CLAW_HIT, CUT, FP_BACK, HANG, HOLD_GONE, RAISE, READY, READY_CLAW, SHOULDER, SICK_GAIT, THUMB_SEEN, UP, _X, _Z, _a, _aimQ, _b, _euler, _fwd, _head, _k1, _k2, _k3, _k4, _k5, _k6, _k7, _k8, _kq, _kr, _m1, _q1, _q2, _qa, _qb, _right, _slide, _v1, _v2, _w, settle, strikeAt, strikeShare, wrap, Avatar, type ArmRig, type Eased } from '../avatar';
+import { rested, type Loading } from './loading';
+import { STOWED } from './stow';
+import { CLAW, CLAW_HIT, CUT, FP_BACK, HANG, RAISE, READY, READY_CLAW, SHOULDER, SICK_GAIT, THUMB_SEEN, UP, _X, _Z, _a, _aimQ, _b, _euler, _fwd, _head, _k1, _k2, _k3, _k4, _k5, _k6, _k7, _k8, _kq, _kr, _m1, _q1, _q2, _qa, _qb, _right, _slide, _v1, _v2, _w, settle, strikeAt, strikeShare, wrap, Avatar, type ArmRig, type Eased } from '../avatar';
 
 const _way = new THREE.Vector3();
 
@@ -20,6 +22,8 @@ const _hangNow = new THREE.Vector3(), _hangAt = new THREE.Vector3(), _hangWant =
 const _fpN = new THREE.Vector3(), _fpP = new THREE.Vector3(), _fpF = new THREE.Vector3();
 /** how far a body standing at ease carries its neck ahead of its hips, metres (the first-person body steps back for more) */
 const FP_UPRIGHT = 0.06;
+/** how far into its bend a body stops to bind its leg, how far it sways there, and how much of the bend it takes */
+const BOW = { at: 0.4, sway: 0.012, k: 0.72 };
 /** what of a body's movements its feet are told: see feet.ts Floors */
 const _floor = { low: 0, toes: 0 };
 
@@ -35,13 +39,23 @@ export const updateMethods = {
     this[what] += (lead - this[what]) * k;
   },
 
+  /** what its starting, stopping, turning and landing do to it (see weight.ts), so much of it */
+  weigh(this: Avatar, dt: number, velocity: THREE.Vector3, k: number) {
+    const W = this.weight!;
+    if (k < 0.01) return W.reset();
+    W.step(dt, velocity, this.yaw, this.moveT);
+    settle(this.root);
+    W.lay(this.joints.pelvis!, this.spine, this.neck, this.yaw, k, (b, axis, by) => this.turn(b, axis, by));
+  },
+
   /** the feet held to the ground (see feet.ts), while standing on it is what the body is doing */
   stand(this: Avatar, dt: number, pos: THREE.Vector3, velocity: THREE.Vector3, firstPerson: boolean, w: Record<Clip, number>) {
     const feet = this.feet, pelvis = this.joints.pelvis, off = pos.distanceToSquared(Avatar.eye);
     if (!feet || !pelvis || (off > 3600 && !firstPerson)) return;
-    const speed = Math.hypot(velocity.x, velocity.z), gait = this.gait, up = this.downT <= 0 && this.lieT <= 0 && this.seatT < 0.05 && this.groundT < 0.05;
+    const speed = Math.hypot(velocity.x, velocity.z), gait = this.gait, up = this.downT < 0.45 && this.lieT <= 0 && this.seatT < 0.05 && this.groundT < 0.05;
     if (!up) return feet.reset();
-    const hold = !this.wasAir && this.danceT < 0.05 && !this.emo && this.stayT < 0.05 && this.deed?.name !== 'vault' && !this.dive && (firstPerson || off < 45 * 45);
+    // (somebody going down is let go of by the ground as the fall takes them, not on the first frame of it: 5 cm in one step)
+    const hold = this.downT <= 0 && !this.wasAir && this.danceT < 0.05 && !this.emo && this.stayT < 0.05 && this.deed?.name !== 'vault' && !this.dive && (firstPerson || off < 45 * 45);
     // (how far over the ground what it is doing has it, by how much of each; the infected are stood on their feet already: see plant)
     _floor.low = _floor.toes = 0;
     if (gait && this.floors) {
@@ -54,7 +68,7 @@ export const updateMethods = {
     settle(this.root);
     feet.step(this.legs, pelvis, {
       dt, pos, speed, hold, yaw: this.yaw,
-      over: _floor.low * this.stature, toes: _floor.toes,
+      over: _floor.low * this.stature, toes: _floor.toes, ease: this.sick ? 0 : w.idle * (1 - THREE.MathUtils.smoothstep(speed, 0.05, 0.6)),
       backX: Math.sin(this.yaw) * back, backZ: Math.cos(this.yaw) * back,
       way: speed > 0.05 ? _way.set(velocity.x / speed, 0, velocity.z / speed) : _way.set(0, 0, 0),
       warp: gait && speed > 0.3 ? 1 + (gait.warp - 1) * Math.min(1, gait.share) * (1 - this.airT) : 1,
@@ -74,6 +88,8 @@ export const updateMethods = {
     this.speed += (speedNow - this.speed) * ease(12);
     const speed = this.speed;
     const armed = !!this.held;
+    if (!dead) this.lost && this.gotUp();
+    else if (!this.lost && this.downT === 0 && !firstPerson && this.placed) this.hadIt();
     if (this.gesture) {
       this.gesture.t += dt;
       if (this.gesture.t >= Math.min(this.gesture.dur, this.gesture.stop ?? Infinity) || dead) this.gesture = null;
@@ -103,8 +119,10 @@ export const updateMethods = {
     const busy = (!!ges && ges.kind !== 'bolt' && ges.kind !== 'reload' && ges.kind !== 'check') || !!mv || this.hold !== null || this.seated;
     const wantHold = !!this.held && !busy && !dead && !this.nextHeld;
     if (!this.placed) this.holdT = this.leads.holdT = wantHold ? 1 : 0;
-    else this.toward('holdT', wantHold ? 1 : 0, wantHold ? 11 : dead ? 13 : 16, dt);
-    if (this.nextHeld && this.holdT <= HOLD_GONE) {
+    // (going down, the arms are let go of as the fall takes them: see dying.ts)
+    else if (dead) this.holdT = this.leads.holdT = Math.min(this.holdT, 1 - THREE.MathUtils.smoothstep(this.downT, 0, 0.36));
+    else this.toward('holdT', wantHold ? 1 : 0, this.held?.long ? (wantHold ? 6.5 : 8) : wantHold ? 9 : 11, dt);
+    if (!dead && this.change(dt, this.root.visible && !firstPerson && !dead && !busy && this.proneT < 0.3 && this.root.position.distanceToSquared(Avatar.eye) < 60 * 60) && this.nextHeld) {
       const n = this.nextHeld;
       this.nextHeld = null;
       this.takeUp(n.obj, n.grips, n.kind);
@@ -156,13 +174,14 @@ export const updateMethods = {
     else this.downT = 0;
 
     // --- how much of each clip
-    const down = dead ? THREE.MathUtils.smoothstep(this.downT, 0, 0.24) : 0;
+    const down = dead ? THREE.MathUtils.smoothstep(this.downT, 0, 0.32) : 0;
     // coming down from a jump or a drop, the knees give for a moment: a dip into the crouch
     const inAir = !grounded && !dead;
     if (this.wasAir && !inAir && this.airT > 0.45) {
       this.landT = 0;
       // a hop barely bends the knees; a drop from a roof folds the body right down
       this.landK = THREE.MathUtils.clamp(-this.fallV / 10, 0.28, 1);
+      this.weight?.landed(this.landK);
     }
     this.fallV = inAir ? Math.min(this.fallV, velocity.y) : 0;
     // leaving the ground upward is a jump: it gets the push-off. Walking off an edge does not.
@@ -173,11 +192,14 @@ export const updateMethods = {
     else if (!inAir) this.jumpT = -1;
     else if (this.jumpT >= 0) this.jumpT += dt;
     this.wasAir = inAir;
+    // (at a run a jump is a leap: the run's own stride, open, held till a foot comes down on it and run on out of; with both
+    // knees up and a stop to land in, it was a hop on the spot carried along)
+    const striding = this.gait ? THREE.MathUtils.smoothstep(speed, 2.8, 4.4) * (1 - this.crouchT) : 0;
     let land = 0;
     if (this.landT >= 0) {
       this.landT += dt;
       if (this.landT > POSE.landing[1] || inAir) this.landT = -1;
-      else land = POSE.landing[0] * this.landK * THREE.MathUtils.smoothstep(this.landT, 0, 0.07) * (1 - THREE.MathUtils.smoothstep(this.landT, POSE.landing[1] * 0.3, POSE.landing[1])) * (1 - down);
+      else land = POSE.landing[0] * this.landK * THREE.MathUtils.smoothstep(this.landT, 0, 0.07) * (1 - THREE.MathUtils.smoothstep(this.landT, POSE.landing[1] * 0.3, POSE.landing[1])) * (1 - down) * (1 - 0.6 * striding);
     }
     const bent = this.crouchT;
     const feet = (1 - this.airT) * (1 - down) * (1 - land);
@@ -193,8 +215,12 @@ export const updateMethods = {
     if (this.hitT >= 0) {
       this.hitT += dt;
       if (this.hitT >= hitLen) this.hitT = -1;
-      else hit = POSE.flinch * Math.sin((Math.PI * this.hitT) / hitLen) * (1 - down);
+      // (a blow is felt at once and got over slowly: risen and fallen evenly, the body was seen to be hit half a second late)
+      else hit = POSE.flinch * THREE.MathUtils.smoothstep(this.hitT, 0, 0.07) * (1 - THREE.MathUtils.smoothstep(this.hitT, hitLen * 0.3, hitLen)) * (1 - down);
     }
+    // (on the motion capture it is laid over what the body is doing, below: see `flinch`)
+    const jolt = this.deeds ? hit : 0;
+    if (this.deeds) hit = 0;
     const rest = 1 - hit;
     // the dance takes the place of standing and walking; nobody dances crouched or in the air
     const dn = this.danceT;
@@ -205,8 +231,8 @@ export const updateMethods = {
       dance: stand * dn * rest,
       crouchIdle: duck * (1 - move) * rest,
       crouchWalk: duck * move * rest,
-      jumpStart: air * push * rest,
-      jumpLoop: air * (1 - push) * rest,
+      jumpStart: air * push * rest * (1 - striding),
+      jumpLoop: air * (1 - push) * rest * (1 - striding),
       jumpLand: land * rest,
       death: 0,
       deathFront: 0,
@@ -236,7 +262,7 @@ export const updateMethods = {
     }
     // (a survivor's steps are the motion capture's: its gait takes the walk's, the run's and the crouched walk's share)
     const gait = this.gait;
-    if (gait) gait.step(dt, speed, wrap(velYaw - this.yaw), w.walk + w.run, w.crouchWalk, hold, this.limpT);
+    if (gait) gait.step(dt, speed, wrap(velYaw - this.yaw), w.walk + w.run + air * rest * striding * (1 - st) * (1 - lying), w.crouchWalk, hold, this.limpT, inAir && striding > 0.3);
     // (the player's own: the eye's bob, the gun's walk and run in first person and the steps heard are kept on the old
     // clips' clock, as production has them. On the motion capture's a sprint is two strides a second against
     // production's one, and the gun's own run, drawn a stride to a turn, pumped twice as fast: the owner, 2026-10-25,
@@ -321,9 +347,8 @@ export const updateMethods = {
     const deeds = this.deeds;
     if (deeds) {
       deeds.mute();
-      const fall = MOCAP[this.deathClip], flinch = MOCAP[this.hitClip];
+      const fall = MOCAP[this.deathClip];
       if (w[this.deathClip] > 0) deeds.set(fall, w[this.deathClip], this.downT);
-      if (w[this.hitClip] > 0) deeds.set(flinch, w[this.hitClip], this.hitT);
       // (and stands on it: see MOVES.idle)
       if (w.idle > 0) deeds.set('idle', w.idle, this.clock % MOVES.idle.dur);
       this.actions.idle.setEffectiveWeight(0);
@@ -354,6 +379,10 @@ export const updateMethods = {
         for (const b of this.neck) this.turn(b, _right, (-how.back * 0.6 * inCar) / this.neck.length);
       }
     }
+
+    // (a flinch: the body's, and a little of the legs' standing: all of theirs had the feet run about under it)
+    const flinch = jolt > 0.002 ? deeds?.get(MOCAP[this.hitClip]) : null;
+    if (flinch) this.layer(flinch, this.hitT, jolt, 0.3 * (1 - this.moveT) * (1 - this.crouchT));
 
     // --- a blow with something in the fist, or one of the infected's: the library's drawing of one, laid over all that
     if (this.strikeT >= 0) {
@@ -386,6 +415,12 @@ export const updateMethods = {
     if (act && !dead && act.k > 0.002) {
       this.layer(act.a, act.t, act.k, act.legs);
       act.a.setEffectiveWeight(0);
+    }
+    // (a leg bound up: the body bent down to it, as it is caught bending to pick something up; the hands: gestures.ts)
+    const bow = ges?.kind === 'bandage' && this.used?.id === 'splint' && !dead ? this.deeds?.get('pickUp') : null;
+    if (bow && ges) {
+      const over = Math.min(ges.dur, ges.stop ?? Infinity), k = THREE.MathUtils.smoothstep(ges.t, 0, 0.55) * (1 - THREE.MathUtils.smoothstep(ges.t, over - 0.4, over));
+      this.layer(bow, (BOW.at + BOW.sway * Math.sin(ges.t * 2.1)) * bow.getClip().duration, BOW.k * k * (1 - this.crouchT), 1 - this.moveT);
     }
     // --- on the motion capture: what is kept up (a ladder, the water, a bedroll), the whole body; and what is done once
     // over it, the legs too while standing (a pick-up, a swing, a throw), the arms alone for a drink
@@ -439,7 +474,9 @@ export const updateMethods = {
     if (this.dive) this.root.rotation.x = this.dive;
     // (its feet held to the ground, and its steps stretched to the pace it goes at, Gait's warp: see feet.ts. The infected's
     // once the rest of them is posed. Not past 60 m: a foot that slides is not seen there)
+    if (this.weight && this.joints.pelvis) this.weigh(dt, velocity, firstPerson || down > 0.99 || pos.distanceToSquared(Avatar.eye) > 45 * 45 ? 0 : (1 - down) * (1 - lying) * (1 - st) * (1 - this.danceT) * (1 - this.stayT) * (1 - 0.45 * this.crouchT));
     if (!this.sick) this.stand(dt, pos, velocity, firstPerson, w);
+    if (this.deeds) this.lies(dt, pos.y, down);
     this.heldPivot.visible = !dead && hold > 0.1;
     // (and what is in the fist is put away as a gun is, while the hands are at something else)
     if (this.inHand) this.inHand.obj.visible = !using;
@@ -629,22 +666,37 @@ export const updateMethods = {
           turned(ready, _qa);
           if (carry > 0.001) _qa.slerp(turned(carried, _qb), carry / Math.max(1e-4, 1 - wAim));
           if (wAim > 0.001) _qa.slerp(turned(set.aim, _qb), wAim);
-          if (hold < 1) {
-            // being put away, or taken up: down toward the belt, its muzzle tipped to the ground
-            const away = 1 - THREE.MathUtils.smoothstep(hold, 0, 1);
-            obj.position.y -= 0.24 * away;
-            obj.position.z += 0.1 * away;
-            _qa.multiply(_qb.setFromAxisAngle(_X, -0.7 * away));
+          if (hold < 1 && !dead) {
+            // being put away, or taken up: to where it is kept, or from there (see stow.ts)
+            const away = 1 - THREE.MathUtils.smoothstep(hold, 0.02, 1), s = STOWED[long ? 'long' : 'pistol'];
+            obj.position.lerp(_k6.set(s.p[0], s.p[1], s.p[2]), away);
+            // (out round the front of the shoulder, not through it)
+            obj.position.z -= 0.16 * Math.sin(Math.PI * away);
+            _qa.slerp(turned(s, _qb), away);
           }
           obj.quaternion.copy(_qa).multiply(base);
           // the hands at work on the weapon (grip points are in its own space: x toward the muzzle, y up)
-          let gripR = grips.right, gripL = grips.left;
+          let gripR = grips.right, gripL = grips.left, loads: Loading | null = null;
           if (ges) {
             const k = ges.t / ges.dur;
             const sm = (a: number, b: number) => THREE.MathUtils.smoothstep(k, a, b);
             const live = left(ges);
             const work = grips.work;
-            if (ges.kind === 'check') {
+            obj.updateWorldMatrix(true, false);
+            const load = ges.kind === 'reload' ? this.loading(ges.t, ges.dur, live, obj, grips, held.works, held.kind) : null;
+            if (load) {
+              // brought up in front of the chest with its muzzle lifted, rolled over to the hand that feeds it, and looked down at
+              gripL = load.left;
+              gripR = load.right;
+              loads = load;
+              obj.position.y += (long ? 0.02 : 0.05) * load.up;
+              obj.quaternion.multiply(_q1.setFromAxisAngle(_Z, (long ? 0.3 : 0.55) * load.up)).multiply(_q2.setFromAxisAngle(_X, (long ? 0.32 : -0.25) * load.up));
+              if (load.tip) {
+                obj.position.y -= 0.07 * Math.abs(load.tip);
+                obj.quaternion.multiply(_q1.setFromAxisAngle(_X, -0.6 * load.tip));
+              }
+              for (const b of this.neck) this.turn(b, _right, (-0.4 * load.look) / this.neck.length);
+            } else if (ges.kind === 'check') {
               // Looked over: brought up in front of the chest with its muzzle lifted, turned over to show one side
               // and then the other, and let back down. Both hands stay on it and turn with it.
               const up = sm(0, 0.14) * (1 - sm(0.86, 1)) * live;
@@ -652,34 +704,16 @@ export const updateMethods = {
               obj.position.y += 0.07 * up;
               obj.position.z += 0.04 * up;
               obj.quaternion.multiply(_q1.setFromAxisAngle(_Z, 0.45 * up)).multiply(_q2.setFromAxisAngle(_X, 0.85 * over));
-            } else if (long && ges.kind === 'bolt' && gripR && work?.bolt) {
+            } else if (long && ges.kind === 'bolt' && gripR && (work?.bolt || held.works.knob)) {
               // The right hand leaves the grip for the bolt handle: up with it, back, home, and down. The rifle
               // rolls a little to meet the hand. (It was sent to where the old rifle's bolt was, which on these
               // is further up the gun than the arm is long: the arm went out straight and stopped there.)
               const off = sm(0, 0.16) * (1 - sm(0.84, 1)) * live;
               const lift = sm(0.16, 0.3) - sm(0.7, 0.84), back = sm(0.3, 0.48) - sm(0.52, 0.7);
-              gripR = { ...gripR, pos: gripR.pos.clone().lerp(_w.copy(work.bolt).add(_v1.set(-0.085 * back, 0.03 * lift, -0.012 * lift)), off) };
+              gripR = { ...gripR, pos: gripR.pos.clone().lerp((work?.bolt ? _w.copy(work.bolt) : _w.copy(held.works.knob!).add(_v2.set(-0.075, 0.015, 0.045))).add(_v1.set(-0.085 * back, 0.03 * lift, -0.012 * lift)), off) };
+              held.works.moved = true;
+              for (const s of held.works.bolts) s.o.position.copy(s.p).add(_v1.set(-0.08 * back * live, 0, 0));
               obj.quaternion.multiply(_q1.setFromAxisAngle(_X, 0.2 * off));
-            } else if (long && ges.kind === 'reload' && gripL && work?.feed) {
-              // The forward hand leaves the fore-end to feed the gun, and the gun is rolled over to it.
-              const t = ges.t, end = ges.dur;
-              let at: number;
-              if (work.tube) {
-                // a shell at a time into the tube: the hand in under the port as each goes home, and away for the next
-                at = THREE.MathUtils.smoothstep(t, 0.08, 0.5) * (1 - THREE.MathUtils.smoothstep(t, end - 0.5, end - 0.08));
-                // (in, and away between shells only while there are shells going in: eased, at both ends of the loading)
-                const fed = THREE.MathUtils.smoothstep(t, 0.3, 0.55) * (1 - THREE.MathUtils.smoothstep(t, end - 0.67, end - 0.42));
-                const push = 1 - fed * (0.5 - 0.5 * Math.cos(((t - 0.55) / 0.48) * Math.PI * 2));
-                _w.copy(work.feed).add(_v1.set(0.035 * push - 0.03 * (1 - push), 0.02 * push - 0.075 * (1 - push), -0.035 * (1 - push)));
-              } else {
-                // a magazine: the hand to it, down and away with the old one to the belt, back up with the new, and home
-                at = sm(0.06, 0.24) * (1 - sm(0.8, 0.97));
-                const away = sm(0.28, 0.42) * (1 - sm(0.48, 0.62));
-                _w.copy(work.feed).add(_v1.set(-0.06 * away, -0.26 * away, -0.07 * away));
-              }
-              at *= live;
-              gripL = { ...gripL, pos: gripL.pos.clone().lerp(_w, at) };
-              obj.quaternion.multiply(_q1.setFromAxisAngle(_X, (work.tube ? 0.34 : 0.18) * at));
             } else if (!long && gripL) {
               // a fresh magazine: the left hand goes down to the belt for it and comes back up under the grip
               // (to the belt at its own side: 30 cm straight down from the gun is further than the arm is long, and
@@ -689,6 +723,7 @@ export const updateMethods = {
               obj.quaternion.multiply(_q1.setFromAxisAngle(_X, -0.3 * sm(0, 0.15) * (1 - sm(0.8, 1)) * live));
             }
           }
+          if (!ges || (ges.kind !== 'reload' && ges.kind !== 'bolt')) rested(held.works);
           this.heldPivot.updateMatrixWorld(true);
           // (both shoulders drawn a little forward to a pistol held out in front, as shoulders are when the arms reach
           // ahead of the chest: without it, from behind, the arms went in front of a back as narrow as the chest, and
@@ -707,7 +742,7 @@ export const updateMethods = {
           for (let pass = 0; pass < 3; pass++) {
             const far = (grip: HandGrip | null, r: ArmRig) => (grip ? _a.copy(grip.pos).applyMatrix4(obj.matrixWorld).distanceTo(r.arm.getWorldPosition(_b)) - (r.la + r.lb) * POSE.hold.within : 0);
             // (and of a long gun, its forward hand too, by up to 15 cm: the hand on the fore-end, not slid back to the magazine)
-            const over = Math.max(far(grips.right, this.armR), long ? Math.min(0.15, far(gripL, this.armL)) : far(grips.left, this.armL));
+            const over = Math.max(far(grips.right, this.armR), hold < 0.8 ? 0 : long ? Math.min(0.15, far(loads ? grips.left : gripL, this.armL)) : far(grips.left, this.armL));
             if (over <= 0.001) break;
             const back = this.armL.arm.getWorldPosition(_a).add(this.armR.arm.getWorldPosition(_b)).multiplyScalar(0.5).sub(obj.getWorldPosition(_w));
             // (aimed, hardly downward at all: the sights stay at the eye)
@@ -715,11 +750,14 @@ export const updateMethods = {
             this.heldPivot.position.add(back.normalize().multiplyScalar(Math.min(0.1, over * 1.2)).applyQuaternion(_q1.copy(this.root.quaternion).invert()));
             this.heldPivot.updateMatrixWorld(true);
           }
-          if (gripR) this.solveArm(this.armR, gripR, obj, aimQ, undefined, hold);
+          // (the gun hand stays on it all the way to where it is kept; the other lets go as it leaves the front of the chest)
+          const onR = dead ? hold : Math.max(THREE.MathUtils.smoothstep(hold, 0, 0.3), this.nextHeld || this.grabT > 0.3 ? 1 : 0), onL = dead ? hold * hold : THREE.MathUtils.smoothstep(hold, 0.4, 0.85);
+          if (gripR) this.solveArm(this.armR, gripR, obj, aimQ, undefined, onR);
           // the forward hand may sit further back along the stock than the first-person arms
           // have it: these arms are only so long
           // (a gun carried in the one hand at a run: the other is let go of it by as much as it is carried so, and swings as the body runs)
-          if (gripL) this.solveArm(this.armL, gripL, obj, aimQ, gripR && !(ges && !long) ? _slide.set(0, 0, 1).applyQuaternion(_qa).applyQuaternion(this.heldPivot.getWorldQuaternion(_q1)) : undefined, hold * (grips.carry?.free ? 1 - carry : 1));
+          if (gripL) this.solveArm(this.armL, gripL, obj, aimQ, gripR && !loads && !(ges && !long) ? _slide.set(0, 0, 1).applyQuaternion(_qa).applyQuaternion(this.heldPivot.getWorldQuaternion(_q1)) : undefined, onL * (grips.carry?.free ? 1 - carry : 1));
+          if (held.works.moved && ges?.kind === 'reload') this.carry(obj, held.works, loads?.carried ?? null);
         }
       }
     }
@@ -838,6 +876,9 @@ export const updateMethods = {
         this.setWorldQuat(hand, _q2.identity().slerp(_q1, this.hangT).multiply(hand.getWorldQuaternion(_qa)));
       }
     }
+
+    if (!this.held && !dead && !firstPerson) this.grab();
+    if (this.lost) this.letGo(dt, pos.y);
 
     // --- the arms at their own business: a guard and a punch, hands at work, the wheel's calls (gestures.ts)
     this.gestures(dt, dead, using, ges, mv, pitch);
