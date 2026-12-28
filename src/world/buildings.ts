@@ -268,6 +268,8 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   // (the monastery's: old limewash, the brick showing where it has fallen. It was white_bricks, which read as grey
   // rubble in the game's light; the owner, 2026-10-23: "its ugly its textures around the walls dont look good")
   lime_brick: { tex: 'damaged_plaster', tile: 2.2, gain: 1.3, surface: 'plaster' },
+  // (rough stone laid as it came out of the canyon: Rudnogorsk's footings and its foremen's houses)
+  stone_ext: { tex: 'rock_wall_10', tile: 2.6, surface: 'concrete' },
   // sheet iron not yet rusted through: bare, and painted
   roof_iron_clean: { tex: 'worn_corrugated_iron', tile: 1.5, surface: 'metal' },
   roof_iron_green: { tex: 'worn_corrugated_iron', tile: 1.5, color: 0x86b08a, gain: 2.1, surface: 'metal' },

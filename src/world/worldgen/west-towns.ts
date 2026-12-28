@@ -137,7 +137,7 @@ export function fillTown(t: Town, padY: number, net: Net, out: { buildings: Buil
     out.grass[k] = Math.round(out.grass[k] * (1 - bare));
     // (in the desert the sand lies over the paint: there a yard or a track is its trodden, cracked earth, or it is not
     // seen. Lager's yard and track were not, 2026-10-23)
-    if (out.sands && t.x < DESERT_EAST) out.sands[k * 4 + 3] = Math.max(out.sands[k * 4 + 3], Math.round(bare * 215));
+    if (out.sands && (t.x < DESERT_EAST || t.level !== undefined)) out.sands[k * 4 + 3] = Math.max(out.sands[k * 4 + 3], Math.round(bare * 215));
   });
   // (Two things stood one on the other, as crates are: the upper set a hand's breadth askew. What is searched is
   // known by where it stands, to a tenth of a metre, and not by how high: two at one spot were one container.) The

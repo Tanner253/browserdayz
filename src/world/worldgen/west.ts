@@ -32,6 +32,7 @@ import { isOutpost } from '../../sim/outposts';
 import { POKROV_LANE } from '../../sim/pokrov';
 import { HUNTING_TOWERS, WATCHTOWERS, huntingId, watchtowerId } from '../../sim/watchtowers';
 import type { Instance, POI, Reeds, Site } from './types';
+import { layRudnik } from './rudnik-ground';
 
 /** the shape of the new ground, in metres west of the square's edge (`d`) or from the shore (`c`, + inland) */
 export const WEST = {
@@ -222,6 +223,7 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
   padY.set(MOKROYE.name, swampPad(swamp));
   // (a town's part on its town's pad, laid with it: src/sim/town-parts.ts)
   for (const t of PLACED) if (t.part) padY.set(t.name, padY.get(t.part)!);
+  for (const t of PLACED) if (t.level !== undefined) padY.set(t.name, t.level);
   for (const t of PLACED) if (!t.part) layPad(heights, net, t, padY.get(t.name)!, t.name === OZERKI.name ? lake : undefined);
 
   // KALAT, on its own land in the desert
@@ -343,6 +345,9 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
   holdShore(heights, net, PLAN.lake.outline, lake);
   // (the ground as it is seen moved as the ground was by the beds: in the square's opened west too)
   if (own) for (let i = 0; i < n; i++) if (heights[i] !== preBed[i]) surface[i] += heights[i] - preBed[i];
+
+  // (the mining town's footings and lanes cut into the canyon's rims: rudnik-ground.ts)
+  layRudnik(heights, own ? surface : null, net, (i) => gap[i] < 1 || riverWet[i] > -1e8);
 
   // THE TRADING POST'S BUILDINGS on their yard, by the rule they were first set by (generate.ts: `seat`, then `pad`):
   // each floor a little over the ground it covers, the ground under it and a pace round it brought to just below it,
@@ -475,7 +480,7 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
   const layTown = (t: Town) => {
     const y = padY.get(t.name)!;
     // (Pokrov's things too: a lamp on its north road and a barrier on its ramp's bank stood at its pad's height, off the ground)
-    fillTown(t, y, net, { buildings: tools.buildings, props: tools.props, slabs, splat, grass, trees: tools.trees, sands }, ground, t.x < DESERT_EAST || t.name === POKROV.name);
+    fillTown(t, y, net, { buildings: tools.buildings, props: tools.props, slabs, splat, grass, trees: tools.trees, sands }, ground, t.x < DESERT_EAST || t.name === POKROV.name || t.level !== undefined);
     towns.push(placed(t, y));
     if (!t.part) tools.pois.push({ name: t.name, x: t.x, z: t.z, radius: Math.round(Math.hypot(t.pad[0], t.pad[1])) });
   };
