@@ -5,11 +5,14 @@
 // it, as one dug by hand has, and on flat ground there is nothing to see. Nothing is eased toward a level over tens of
 // metres, which is what had made pads look stamped.
 //
+// The benches down the south bank are the other way: level, and held by a wall (`BENCHES`). The ground steps up behind
+// that wall, never before it: a sample nearer the edge than a step of the net keeps the height below.
+//
 // Laid after the roads' beds and the river's, which it never moves (`kept`). Pieces come in their list's order and a
 // later one cuts into an earlier: the mill's bench into the crusher's bank over it.
 
 import { Simplex, clamp } from '../../core/noise';
-import { CUTTINGS, HEAPS, footings } from '../../sim/rudnogorsk';
+import { BENCHES, CUTTINGS, HEAPS, footings } from '../../sim/rudnogorsk';
 import { BUILDING_FOOTPRINT } from './layout';
 import { CELL, WORLD_SEED } from './places';
 import type { Net } from './west-relief';
@@ -57,6 +60,20 @@ export function layRudnik(H: Float32Array, seen: Float32Array | null, net: Net, 
       if (out > REACH) return was;
       const e = Math.max(0, out - f.inner) * uneven(x, z), y = f.y + (f.dx ?? 0) * clamp(dx, -f.hx, f.hx) + (f.dz ?? 0) * clamp(dz, -f.hz, f.hz);
       return clamp(was, y - e * f.fill, y + e * f.cut);
+    });
+  }
+  for (const b of BENCHES) {
+    const xs = b.edge.map((p) => p[0]), zs = b.edge.map((p) => p[1]), wall = b.edge.map(([x, z]): [number, number, number] => [x, 0, z]), shut = [...wall, wall[0]];
+    over(Math.min(...xs) - 12, Math.min(...zs) - 12, Math.max(...xs) + 12, Math.max(...zs) + 12, (x, z, was) => {
+      let inside = false;
+      for (let i = 0, j = b.edge.length - 1; i < b.edge.length; j = i++) {
+        const [xi, zi] = b.edge[i], [xj, zj] = b.edge[j];
+        if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+      }
+      if (!inside) return Math.min(was, b.y + beside(shut, x, z)[0] * uneven(x, z));
+      const d = beside(wall, x, z)[0];
+      // (the wall's own top lies over it for the four metres in which the net comes up: a hand under it there)
+      return d < CELL ? Math.min(was, b.y - 0.15) : d < 2 * CELL + 0.3 ? b.y - 0.06 : b.y;
     });
   }
   for (const h of HEAPS) over(...lineBox(h.line, HEAP_REACH), (x, z, was) => {

@@ -122,16 +122,24 @@ export class Grass {
   /** the swamp's reed map (World.reeds), as the blades read it: grown tall where it says (see GRASS_BEGIN) */
   private reedTex: THREE.DataTexture;
   private reedBox: THREE.Vector4;
+  /** the desert river's, the same (World.bankReeds) */
+  private bankTex: THREE.DataTexture;
+  private bankBox: THREE.Vector4;
 
   /** @param lie how high it stands and how damp, place by place (src/world/sward.ts); none: all alike */
-  constructor(private terrain: Terrain, private atmo: Atmosphere, heights: Float32Array, reeds?: Reeds, private lie = new THREE.DataTexture(new Uint8Array([128, 0]), 1, 1, THREE.RGFormat)) {
+  constructor(private terrain: Terrain, private atmo: Atmosphere, heights: Float32Array, reeds?: Reeds, private lie = new THREE.DataTexture(new Uint8Array([128, 0]), 1, 1, THREE.RGFormat), bankReeds?: Reeds) {
     this.heights = heights;
     if (lie.image.width === 1) lie.needsUpdate = true;
-    const r = reeds ?? { x0: 0, z0: 0, cell: 1, nx: 1, nz: 1, data: new Uint8Array(1) };
-    this.reedTex = new THREE.DataTexture(r.data, r.nx, r.nz, THREE.RedFormat);
-    this.reedTex.magFilter = this.reedTex.minFilter = THREE.LinearFilter;
-    this.reedTex.needsUpdate = true;
-    this.reedBox = new THREE.Vector4(r.x0, r.z0, (r.nx - 1) * r.cell, (r.nz - 1) * r.cell);
+    const mapped = (r: Reeds = { x0: 0, z0: 0, cell: 1, nx: 1, nz: 1, data: new Uint8Array(1) }): [THREE.DataTexture, THREE.Vector4] => {
+      const tex = new THREE.DataTexture(r.data, r.nx, r.nz, THREE.RedFormat);
+      tex.magFilter = tex.minFilter = THREE.LinearFilter;
+      // (rows of single bytes are not all a multiple of four long)
+      tex.unpackAlignment = 1;
+      tex.needsUpdate = true;
+      return [tex, new THREE.Vector4(r.x0, r.z0, (r.nx - 1) * r.cell, (r.nz - 1) * r.cell)];
+    };
+    [this.reedTex, this.reedBox] = mapped(reeds);
+    [this.bankTex, this.bankBox] = mapped(bankReeds);
   }
 
   build(scene: THREE.Scene) {
@@ -190,6 +198,8 @@ export class Grass {
       tMacro: { value: t.macroTex },
       tReed: { value: this.reedTex },
       uReedBox: { value: this.reedBox },
+      tBankReed: { value: this.bankTex },
+      uBankBox: { value: this.bankBox },
       ...worldUniforms(),
       uRadius: { value: this.radius },
       uDensity: this.density,
@@ -327,6 +337,8 @@ uniform sampler2D tMacro;
 // (the swamp's reeds, and the box they are mapped over: its corner and size in metres)
 uniform sampler2D tReed;
 uniform vec4 uReedBox;
+uniform sampler2D tBankReed;
+uniform vec4 uBankBox;
 // (the world's north-west corner and size in metres; its samples across and down; metres between samples)
 uniform vec4 uWorld;
 uniform vec2 uWorldRes;
@@ -390,12 +402,13 @@ vec3 transformed;
   float wood = floorAt.a, reed = 0.0, cattail = 0.0;
   float keep = mix(smoothstep(0.02, 0.2, density), 0.5 * density, wood);
   vec2 ruv = (middle - uReedBox.xy) / max(uReedBox.zw, vec2(0.001));
-  if (all(greaterThan(ruv, vec2(0.0))) && all(lessThan(ruv, vec2(1.0)))) {
-    reed = smoothstep(0.12, 0.5, texture2D(tReed, ruv).r);
-    if (reed > 0.05) {
-      keep = 0.2 + 0.4 * reed;
-      cattail = step(0.93, r1);
-    }
+  if (all(greaterThan(ruv, vec2(0.0))) && all(lessThan(ruv, vec2(1.0)))) reed = smoothstep(0.12, 0.5, texture2D(tReed, ruv).r);
+  // (and the desert river's banks, a map of their own: the two are eight hundred metres apart)
+  ruv = (middle - uBankBox.xy) / max(uBankBox.zw, vec2(0.001));
+  if (all(greaterThan(ruv, vec2(0.0))) && all(lessThan(ruv, vec2(1.0)))) reed = max(reed, smoothstep(0.12, 0.5, texture2D(tBankReed, ruv).r));
+  if (reed > 0.05) {
+    keep = 0.2 + 0.4 * reed;
+    cattail = step(0.93, r1);
   }
   // Cull before the four height taps, both macro taps, wind and contact tests.
   bool marsh = reed > 0.05;

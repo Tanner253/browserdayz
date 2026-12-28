@@ -2740,6 +2740,7 @@ function* worldStages(seed: number): Generator<string, World, void> {
     water: world.water,
     sand: world.sand,
     reeds: world.reeds,
+    bankReeds: world.bankReeds,
     posts,
   };
 }

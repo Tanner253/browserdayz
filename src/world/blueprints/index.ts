@@ -76,6 +76,6 @@ export function blueprint(type: BuildingPlot['type'], rng: RNG): Blueprint {
       return guardpostPlan();
     default:
       // (the mining town's: src/world/rudnik/)
-      return rudnikPlan(type);
+      return rudnikPlan(type, () => rng.next());
   }
 }

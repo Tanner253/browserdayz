@@ -22,31 +22,39 @@ function fence(kind: string, pts: P[], gone: number[] = []): TownThing[] {
 
 const THINGS: Record<string, TownThing[]> = {
   Rudnogorsk: [
-    // the square: the cart the shop's goods came on, benches at the club's wall, barrels
-    put('ore_cart', -1968.6, -329.4, 0.5), put('painted_wooden_bench', -1984.4, -345.2, PI), put('painted_wooden_bench', -1981.6, -345.1, PI + 0.06), put('Barrel_01', -1966.2, -343.4, 0.2), put('barrel_03', -1965.5, -342.7, 0),
-    put('firewood_stack', -1996.4, -365.4, Q + 0.1), put('firewood_stack', -1953.6, -350.4, Q - 0.2), put('log_pile', -2006.6, -343, 0.2), put('timber_stack', -1933.4, -338.6, Q + 0.4),
-    put('covered_car', -1951.6, -346.6, 0.5), put('tractor_wreck', -1916, -338.4, -0.5), put('scrap_pile', -1931.4, -322.6, 0.8), put('old_tyre', -1934.6, -324, 0.3), put('Barrel_01', -1918.6, -333.4, 0),
-    ...fence('fence_grey', [[-2006, -368], [-1998.6, -368.4]], []), ...fence('fence_grey', [[-1951, -319], [-1938, -317.6], [-1936.6, -322]], [2, 5]),
-    ...fence('fence_grey', [[-1914, -356], [-1912, -368], [-1920, -370]], [4]),
+    // THE SQUARE: the first cart on its plinth (src/world/rudnik/town-bits.ts), benches about it, its lamp
+    put('ore_cart', -1972, -337.4, 0, { y: 13.32 }), put('painted_wooden_bench', -1975.6, -336.8, -Q), put('painted_wooden_bench', -1968.4, -337.8, Q), put('lamp_pole', -1965.6, -340.4, 0), put('Barrel_01', -1963.6, -330.4, 0.2), put('barrel_03', -1962.9, -331.2, 0),
+    put('covered_car', -1980.4, -331.6, 0.12),
+    // THE STREET, end to end: its lamps down the south side; carts, stacks and what never drove off, each something to get behind
+    put('lamp_pole', -2003.6, -345.6, 0), put('lamp_pole', -1983.2, -340.6, 0), put('lamp_pole', -1947.8, -340.4, 0), put('lamp_pole', -1931.6, -343.2, 0), put('lamp_pole', -1912.6, -348.4, 0),
+    put('zil_wreck', -2003.4, -347.4, 1.2), put('pirozhok_wreck', -1965.4, -347.4, 1.72), put('firewood_stack', -1985.4, -349.8, Q + 0.05), put('ore_cart', -1949.2, -341.6, 0.5), put('Barrel_01', -1952.4, -348.9, 0.4), put('barrel_03', -1953.2, -348.7, 0), put('timber_stack', -1936.6, -342.4, 0.24),
+    put('tractor_wreck', -1922.6, -347.2, 2.2), put('log_pile', -2008.6, -349.6, 1.2), put('firewood_stack', -1939.8, -352.9, 0.06), put('old_tyre', -1933.6, -353.6, 0.3), put('old_tyre', -1932.8, -353.2, 1.3), put('scrap_pile', -1918.6, -321, 0.8), put('Barrel_01', -1910.6, -340.2, 0),
+    put('painted_wooden_bench', -1995.6, -340.4, 0.03), put('painted_wooden_bench', -1963.2, -349.9, PI),
+    // yards behind and beside, their fences to the street and not a straight one among them
+    ...fence('fence_grey', [[-1949.4, -329.6], [-1949, -321.4], [-1961.6, -320.8], [-1962.4, -327]], [2, 7]), ...fence('fence_grey', [[-1936.6, -339.6], [-1936, -329.4], [-1941.4, -326.6], [-1948.6, -327.6]], [3]),
+    ...fence('fence_grey', [[-1939.6, -354.6], [-1937.6, -355], [-1937.4, -366.4], [-1946.6, -368]], [4, 8]), ...fence('fence_grey', [[-1924.6, -356], [-1923.2, -358.4], [-1923, -370.2], [-1911.6, -371.4], [-1910.8, -358.6]], [0, 6, 12]),
+    ...fence('fence_grey', [[-1986.4, -360.6], [-1985.8, -365.4]]), ...fence('fence_grey', [[-1998.6, -366.6], [-1992.4, -369.8]], [1]), ...fence('fence_grey', [[-1913.6, -339], [-1910, -345.8]], [1]),
+    put('firewood_stack', -1996.6, -362, 0.35), put('log_pile', -1943.4, -365.4, 0.1), put('firewood_stack', -1914.6, -368.8, 0.1),
+    // the benches: what was carried down and never up again
+    put('Barrel_01', -1987.3, -388.6, 0, { y: 6.02 }), put('firewood_stack', -1955.4, -388.8, 0.02, { y: 6.02 }), put('barrel_03', -1943.2, -388.2, 0, { y: 6.02 }), put('timber_stack', -1921.4, -389.6, 0.04, { y: 7.42 }), put('ore_cart', -1984.4, -403.8, 0.3, { y: -1.38 }), put('firewood_stack', -1951.6, -402.6, Q, { y: -1.38 }), put('log_pile', -1932.4, -404.4, 0.03, { y: -1.38 }), put('Barrel_01', -1918.2, -401.6, 0, { y: -1.38 }),
     // the corral by the stable, the river side of it broken
     ...fence('fence_grey', [[-1983, -417.4], [-1986.4, -421], [-1986, -431], [-1975, -432.4], [-1964.6, -431.4], [-1964, -420.6], [-1967.6, -417.2]], [3, 9, 14]),
-    put('firewood_stack', -1981.6, -409.8, Q), put('ore_cart', -1960.4, -411.4, 0.2),
-    put('pirozhok_wreck', -1922.6, -434, 1.2), put('firewood_stack', -1905.6, -441, 0.1), put('Barrel_01', -1904.4, -433.6, 0),
+    put('ore_cart', -1960.4, -411.4, 0.2), put('pirozhok_wreck', -1922.6, -434, 1.2), put('firewood_stack', -1905.6, -441, 0.1), put('Barrel_01', -1904.4, -433.6, 0),
   ],
   Avtobaza: [
     // the truck stop: the pump under its roof, what never drove off, the tyres
-    put('fuel_station', -2003.4, -216, 0), put('zil_wreck', -2010.4, -226, 0.24), put('covered_car', -1999.6, -224.4, 1.2), put('uaz_469', -1997.2, -207.6, Q + 0.2),
-    put('old_tyre', -2004, -229.4, 0.2), put('old_tyre', -2004.9, -230, 1.2), put('Barrel_01', -1995, -228.6, 0.2), put('Barrel_01', -1994.2, -229.2, 0), put('metal_jerrycan_green', -2004.2, -210.8, 0.6),
-    put('concrete_road_barrier', -2012.6, -205.4, Q), put('concrete_road_barrier', -2012.8, -207.4, Q + 0.05), put('lamp_pole', -2011, -213, Q),
+    put('fuel_station', -2003.4, -216, 0), put('zil_wreck', -2010.4, -226, 0.24), put('covered_car', -1999.6, -224.4, 1.2), put('uaz_469', -1998.6, -207.6, Q + 0.2),
+    put('old_tyre', -2004, -229.4, 0.2), put('old_tyre', -2004.9, -230, 1.2), put('Barrel_01', -1995.4, -228.2, 0.2), put('Barrel_01', -1994.6, -228.8, 0), put('metal_jerrycan_green', -2004.2, -210.8, 0.6),
+    put('concrete_road_barrier', -2012.6, -205.4, Q), put('concrete_road_barrier', -2012.8, -207.4, Q + 0.05), put('lamp_pole', -2011, -213, Q), put('lamp_pole', -1981, -262, Q), put('lamp_pole', -1969.6, -315, Q),
     ...fence('fence_grey', [[-1957.4, -266], [-1955, -279], [-1967, -284.6]], [3, 8]), put('firewood_stack', -1959.4, -277.6, 0.3), put('log_pile', -1976.6, -271, 0.2),
   ],
   Estakada: [],
   Rudnik: [
-    put('timber_stack', -2079, -537.4, 0.1), put('timber_stack', -2074.6, -537, 0.06), put('log_pile', -2083.6, -543, 0.2), put('ore_cart', -2068.6, -546, 1.4), put('rope_coil_hemp', -2055.6, -577.4, 0.4),
-    put('Barrel_01', -2069.8, -558.6, 0), put('Barrel_01', -2070.6, -558, 0.4), put('scrap_pile', -2047.6, -583.4, 0.2), put('zil_wreck', -2032.6, -562.6, 0.9), put('crate_big', -2047.4, -546.2, 0.2), put('crate_big', -2046.6, -547.6, 0.7),
-    put('firewood_stack', -2016.6, -574, 0.25), put('tractor_wreck', -2000.4, -551, 0.4), put('lamp_pole', -2053, -541, 0),
+    put('timber_stack', -2072.4, -537.2, 0.1), put('timber_stack', -2084, -549.4, 1.5), put('log_pile', -2084, -546, 0.2), put('ore_cart', -2069.6, -546, 1.4), put('rope_coil_hemp', -2047.4, -573.4, 0.4),
+    put('Barrel_01', -2070.6, -551.4, 0), put('Barrel_01', -2071.2, -550.6, 0.4), put('scrap_pile', -2047.6, -583.4, 0.2), put('zil_wreck', -2056.6, -562.6, 0.9), put('crate_big', -2049.4, -541.2, 0.2), put('crate_big', -2048.4, -542.4, 0.7),
+    put('firewood_stack', -2019.6, -573.4, 0.25), put('tractor_wreck', -1998.4, -558.6, 0.4), put('lamp_pole', -2055, -540, 0), put('lamp_pole', -2024, -559, 0), put('lamp_pole', -1990, -559.6, 0),
   ],
-  Podnozhye: [put('ore_cart', -1974, -506.6, 0.02, {}), put('timber_stack', -1961, -512.4, Q), put('firewood_stack', -1981.6, -501.4, 0.1), put('Barrel_01', -1999.6, -506.4, 0), put('barrel_03', -1945.4, -502, 0.3)],
+  Podnozhye: [put('timber_stack', -1961, -512.4, Q), put('firewood_stack', -1981.6, -497.4, 0.1), put('Barrel_01', -1999.6, -505.4, 0), put('barrel_03', -1945.4, -502, 0.3)],
 };
 
 /** a town's things out of doors, in its own frame (its rot is none) */

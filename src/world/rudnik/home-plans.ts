@@ -48,7 +48,7 @@ export function housePlankPlan(): Blueprint {
     .put('painted_wooden_bench', -0.2, 3.45, PI).floor([0.6, 1.2]);
   g.bed(-4.1, 2.3, 0).top('painted_wooden_cabinet', -2.4, 0.35, 0, 1.2).put('painted_wooden_nightstand', -3.3, 3.5, PI).floor([-2.6, 2.6]);
   g.bed(-4.1, -2.6, 0).case('wooden_bookshelf_worn', -1.5, -3.6, 0, [0.67, 1.28]).put('painted_wooden_stool', -2.9, -1.0, 0.4).floor([-2.4, -2.2]);
-  g.put('steel_frame_shelves_01', 0.9, -3.55, 0).top('electric_stove', 4.5, -2.6, -Q, 0.88).put('barrel_03', 4.4, -3.5, 0.3).floor([2.6, -2.4]);
+  g.shelves(0.9, -3.55, 0, [1, 2]).top('electric_stove', 4.5, -2.6, -Q, 0.88).put('barrel_03', 4.4, -3.5, 0.3).floor([2.6, -2.4]);
   return {
     w: HW * 2, d: HD * 2, h: 2.6, ext: 'planks_ext', int: B, floor: 'floor_wood', roof: 'roof_iron', roofType: 'gable',
     walls: [
@@ -66,9 +66,9 @@ export function houseStonePlan(): Blueprint {
   const HW = 4.5, HD = 3.5, g = new Floor();
   g.put('scandinavian_masonry_heater', 1.3, -0.2, PI).top('WoodenTable_01', -2.4, 1.7, Q, 0.57).put('painted_wooden_bench', -1.55, 1.7, -Q).put('painted_wooden_chair_01', -3.3, 1.9, Q).bed(3.75, 1.4, PI).top('painted_wooden_cabinet', -4.05, 0.05, Q, 1.2)
     .floor([0.6, 1.9]);
-  g.case('Shelf_01', -4.05, -2.2, Q, [0.66, 1.22, 1.75]).put('wooden_crate_01', -1.6, -2.95, 0.2).put('barrel_03', 3.9, -2.9, 0).put('barrel_03', 3.3, -2.95, 0.6).put('steel_frame_shelves_01', 1.4, -3.05, 0).floor([-2.4, -2.2], [2.6, -1.8]);
+  g.case('Shelf_01', -4.05, -2.2, Q, [0.66, 1.22, 1.75]).put('wooden_crate_01', -1.6, -2.95, 0.2).put('barrel_03', 3.9, -2.9, 0).put('barrel_03', 3.3, -2.95, 0.6).shelves(1.4, -3.05, 0, [1, 2]).floor([-2.4, -2.2], [2.6, -1.8]);
   return {
-    w: HW * 2, d: HD * 2, h: 2.8, ext: 'stone_ext', int: 'int_plaster', floor: 'floor_wood', roof: 'roof_iron', roofType: 'shed',
+    w: HW * 2, d: HD * 2, h: 2.8, ext: 'stone_ext', int: 'int_plaster', floor: 'floor_wood', roof: 'roof_tiles', roofType: 'gable',
     walls: [
       ...round('stone_ext', 'int_plaster', { front: [door(-0.4, 0.6), win(-3.2, -2.2), win(2.0, 3.1)], back: [win(-0.5, 0.2, 1.5, 2.1)], left: [win(1.2, 2.1)], right: [door(-2.5, -1.6)] }),
       inner([-HW + 0.2, -0.75], [HW - 0.2, -0.75], [door(-2.6, -1.7)], 'int_plaster', 'int_plaster'),
@@ -86,7 +86,7 @@ export function houseStonePlan(): Blueprint {
  */
 export function houseBankPlan(): Blueprint {
   const HW = 4.5, HD = 3.5, g = new Floor(), u = new Floor();
-  g.put('bb_workbench', -4.1, -0.6, 0).put('steel_frame_shelves_01', -2.6, 3.05, PI).put('barrel_03', -4.0, 2.9, 0).put('Barrel_01', 2.4, 2.8).top('steel_table', -0.4, 2.2, Q, 0.8).put('wooden_crate_01', 1.4, 3.0, 0.2).put('old_tyre', -3.9, 1.6, 0.4)
+  g.put('bb_workbench', -4.1, -0.6, 0).shelves(-2.6, 3.05, PI, [1, 2]).put('barrel_03', -4.0, 2.9, 0).put('Barrel_01', 2.4, 2.8).top('steel_table', -0.4, 2.2, Q, 0.8).put('wooden_crate_01', 1.4, 3.0, 0.2).put('old_tyre', -3.9, 1.6, 0.4)
     .floor([-2.2, 0.6], [1.2, 0.4]);
   u.bed(-3.8, 2.2, 0).top('painted_wooden_cabinet', -1.5, 3.0, PI, 1.2).case('Shelf_01', -4.1, -2.2, Q, [0.66, 1.22]).floor([-2.2, -1.6]);
   u.put('wood_stove', 0.0, 2.95, PI).top('WoodenTable_01', 1.9, -1.6, 0, 0.57).put('painted_wooden_chair_01', 1.5, -0.8, PI).put('painted_wooden_stool', 2.5, -2.3, 0).floor([0.6, 0.6]);
@@ -114,9 +114,9 @@ export function houseBankCartPlan(): Blueprint {
   g.put('crate_big', 0.4, 2.7, 0.1).put('crate_big', 1.6, 2.75, -0.1).put('Barrel_01', 4.2, 2.8).put('Barrel_01', 3.5, 2.95).put('old_tyre', 4.3, -0.4, 0.2).put('rack_wide', 2.6, -3.1, 0).put('firewood', -1.2, 2.8, 0.5).floor([2.2, 0.8], [-0.8, 0.2]);
   u.bed(4.2, -2.3, 0).top('painted_wooden_cabinet', 2.5, -3.05, 0, 1.2).put('sofa_02', 4.35, 1.6, -Q).case('wooden_bookshelf_worn', 1.6, 3.2, PI, [0.67, 1.28]).floor([2.6, 0.4]);
   u.top('WoodenTable_01', -1.2, -2.3, 0, 0.57).put('painted_wooden_chair_01', -1.9, -2.2, Q).top('electric_stove', 0.4, -3.15, 0, 0.88).put('painted_wooden_bench', -1.6, 3.2, PI).floor([-1.0, 0.8]);
-  const S = 'brick_rough' as const, P = 'boards_pale' as const;
+  const S = 'brick_rough' as const, P = 'planks_ext' as const;
   return {
-    w: HW * 2, d: HD * 2, h: 3.0, ext: P, int: B, floor: 'floor_earth', roof: 'roof_iron_red', roofType: 'gable', dress: { trim: 'trim' },
+    w: HW * 2, d: HD * 2, h: 3.0, ext: P, int: B, floor: 'floor_earth', roof: 'bitumen', roofType: 'gable',
     walls: round(S, 'int_plaster', { back: [gap(-1.0, 1.6, 2.5), win(2.8, 3.8, 1.1, 2.0)], right: [win(-1.4, -0.6, 1.3, 2.0)] }),
     furniture: g.furniture, loot: g.loot,
     stairs: { x0: -4.7, x1: -3.55, foot: -2.5, top: 2.1 },
@@ -141,7 +141,7 @@ export function merchantMinePlan(): Blueprint {
   g.bed(5.35, -2.9, 0).put('wood_stove', 1.2, -3.55, 0).top('WoodenTable_01', 3.0, -2.6, 0, 0.57).put('painted_wooden_chair_01', 2.6, -1.8, PI).floor([4.2, -1.6]);
   const ext = 'boards_pale' as const;
   return {
-    w: HW * 2, d: HD * 2, h: 3.0, ext, int: 'int_painted', floor: 'floor_wood', roof: 'roof_iron', roofType: 'gable', dress: { trim: 'trim' },
+    w: HW * 2, d: HD * 2, h: 3.0, ext, int: 'int_painted', floor: 'floor_wood', roof: 'roof_shifer', roofType: 'gable', dress: { trim: 'trim' },
     walls: [
       ...round(ext, 'int_painted', { front: [win(-4.8, -2.4, 0.8, 2.2), door(-0.6, 0.6, 2.2), win(2.4, 4.8, 0.8, 2.2)], back: [door(-4.6, -3.6), win(-1.8, -1.0), win(2.4, 3.3)], left: [win(1.2, 2.2, 1.95, 2.45)], right: [door(1.6, 2.5), win(-2.6, -1.8)] }),
       inner([-HW + 0.2, K], [HW - 0.2, K], [door(1.6, 2.5)], 'int_painted', 'int_plaster'), inner([0.6, -HD + 0.2], [0.6, K - 0.1], [door(-1.95, -1.1)], 'int_plaster', 'int_painted'),
@@ -170,7 +170,7 @@ export function clubMinePlan(): Blueprint {
   g.case('wooden_bookshelf_worn', -7.5, -3.6, Q, [0.67, 1.28]).case('wooden_bookshelf_worn', -7.5, -2.5, Q, [0.67, 1.28]).top('WoodenTable_01', -5.6, -3.4, 0, 0.57).put('painted_wooden_chair_01', -5.2, -2.7, PI).floor([-6.4, -2.2]);
   const ext = 'plaster_yellow' as const, I = 'int_painted' as const;
   return {
-    w: HW * 2, d: HD * 2, h: 4.0, ext, int: I, floor: 'floor_wood', roof: 'roof_iron_red', roofType: 'gable',
+    w: HW * 2, d: HD * 2, h: 4.0, ext, int: I, floor: 'floor_wood', roof: 'roof_sage', roofType: 'gable',
     dress: { plinth: { h: 0.55, key: 'plinth' }, trim: 'trim_white', piers: { front: [-7.9, -4.2, -0.9, 2.4, 7.9], back: [-7.9, -4.2, -0.9, 2.4, 7.9], w: 0.42, key: 'trim_white' }, bands: 'trim_white' },
     walls: [
       ...round(ext, I, { front: [win(-6.8, -5.6, 1.0, 2.8), win(-3.3, -1.9, 1.0, 3.0), win(0.1, 1.5, 1.0, 3.0), door(3.2, 4.4, 2.5)], back: [win(-6.8, -5.6, 1.0, 2.8), win(-3.3, -1.9, 1.0, 3.0), win(0.1, 1.5, 1.0, 3.0), win(3.2, 4.2, 1.0, 3.0)], left: [door(-0.8, 0.8, 2.6)], right: [door(1.4, 2.4, 2.9)] }),
@@ -197,7 +197,7 @@ export function tavernRoadPlan(): Blueprint {
   g.bed(1.0, -2.3, 0).bed(4.9, -2.3, 0).top('painted_wooden_cabinet', 2.6, -2.95, 0, 1.2).put('steel_locker', 5.95, -1.5, -Q).floor([3.6, -1.6]);
   const ext = 'brick_white' as const, I = 'int_painted' as const;
   return {
-    w: HW * 2, d: HD * 2, h: 3.0, ext, int: I, floor: 'floor_quarry', roof: 'roof_iron_green', roofType: 'shed', dress: { plinth: { h: 0.45, key: 'plinth' }, trim: 'trim_white' },
+    w: HW * 2, d: HD * 2, h: 3.0, ext, int: I, floor: 'floor_quarry', roof: 'roof_tar', roofType: 'gable', dress: { plinth: { h: 0.45, key: 'plinth' }, trim: 'trim_white' },
     walls: [
       ...round(ext, I, { front: [win(-5.8, -3.6, 0.8, 2.2), win(-3.2, -1.2, 0.8, 2.2), door(-0.5, 0.6, 2.2), win(1.2, 3.2, 0.8, 2.2), win(3.6, 5.8, 0.8, 2.2)], back: [door(-3.3, -2.4), win(0.6, 1.4, 1.2, 2.0), win(4.4, 5.2, 1.2, 2.0)], left: [win(0.8, 2.2, 0.8, 2.2)], right: [door(0.6, 1.5)] }),
       inner([-HW + 0.2, K], [HW - 0.2, K], [door(-1.7, -0.8), door(3.1, 4.0)], I, I), inner([-0.2, -HD + 0.2], [-0.2, K - 0.1], [], I, I),
@@ -212,7 +212,7 @@ export function tavernRoadPlan(): Blueprint {
 /** The pit ponies' stable, the town's still: four stalls behind an open front, the tack room at one end, hay on the boards over them. */
 export function barnStablePlan(): Blueprint {
   const HW = 5.5, HD = 3.2, g = new Floor();
-  g.put('steel_frame_shelves_01', 5.0, -2.2, -Q).put('bb_workbench', 4.95, 0.6, PI).put('Barrel_01', 3.4, -2.7).put('rope_coil_hemp', 4.95, -0.4, 0, 0.0).floor([4.0, 1.8], [-3.6, 0.8]);
+  g.shelves(5.0, -2.2, -Q, [1, 2]).put('bb_workbench', 4.95, 0.6, PI).put('Barrel_01', 3.4, -2.7).put('rope_coil_hemp', 4.95, -0.4, 0, 0.0).floor([4.0, 1.8], [-3.6, 0.8]);
   g.put('firewood', 1.9, -2.5, 0.2).put('wooden_crate_01', -4.8, 2.5, 0.1).floor([0.4, 1.6]);
   const ext = 'planks_ext' as const, rail = (x: number): Fitting[] => [0.3, 0.75, 1.2].map((y) => ({ key: B, x0: x - 0.04, x1: x + 0.04, y0: y, y1: y + 0.22, z0: -HD + 0.21, z1: 0.4 }));
   return {
@@ -238,9 +238,9 @@ export function barracksMinePlan(): Blueprint {
   u.bed(2.0, -2.8, 0).bed(3.6, -2.8, 0).top('painted_wooden_cabinet', 5.0, -3.45, 0, 1.2).put('steel_locker', 5.4, 3.5, PI).floor([3.4, 0.6]);
   const ext = 'planks_ext' as const;
   return {
-    w: HW * 2, d: HD * 2, h: 2.9, ext, int: B, floor: 'floor_wood', roof: 'roof_iron', roofType: 'gable',
+    w: HW * 2, d: HD * 2, h: 2.9, ext, int: B, floor: 'floor_wood', roof: 'roof_shifer', roofType: 'gable',
     walls: [
-      ...round(ext, B, { front: [win(-7.6, -6.6), door(-5.6, -4.6), win(-3.4, -2.4), win(0.6, 1.6), door(4.4, 5.4)], back: [win(-7.6, -6.6), win(-5.4, -4.4), door(3.9, 4.9), win(0.9, 1.5, 1.6, 2.1)], left: [win(-1.0, 0.2)], right: [win(-2.4, -1.6)] }),
+      ...round('stone_ext', B, { front: [win(-7.6, -6.6), door(-5.6, -4.6), win(-3.4, -2.4), win(0.6, 1.6), door(4.4, 5.4)], back: [win(-7.6, -6.6), win(-5.4, -4.4), door(3.9, 4.9), win(0.9, 1.5, 1.6, 2.1)], left: [win(-1.0, 0.2)], right: [win(-2.4, -1.6)] }),
       inner([-0.9, -HD + 0.2], [-0.9, HD - 0.2], [door(1.4, 2.4)], B, B),
     ],
     furniture: g.furniture, loot: g.loot,
@@ -255,6 +255,57 @@ export function barracksMinePlan(): Blueprint {
     // (its foot at the left end is where the outside stair comes up: src/world/rudnik/ways.ts)
     fittings: [{ level: 1, list: gallery(-HW, HW, HD, HD + 1.8, { foot: -3.6, roof: 2.38, posts: [-8.92, -5.9, -2.95, 0, 2.95, 5.9, 8.92], ends: 'right' }) }],
     sign: { x: -0.4, y: 2.45, text: 'ОБЩЕЖИТИЕ', sub: '№ 2' },
+    usage: ['Town'],
+  };
+}
+
+/** The bath house: undressing room, wash room, steam room behind the great stove; its water by the barrel at the door. */
+export function houseBanyaPlan(): Blueprint {
+  const HW = 4.5, HD = 3, g = new Floor();
+  g.put('painted_wooden_bench', -3.9, -1.6, Q).put('painted_wooden_bench', -2.6, 2.45, PI).put('steel_locker', -4.0, 2.4, PI).case('Shelf_01', -1.75, -2.4, 0, [0.66, 1.22]).floor([-2.8, 0.2]);
+  g.put('barrel_03', 1.3, -2.4, 0).put('barrel_03', 0.6, -2.5, 0.5).put('painted_wooden_bench', 1.2, 2.45, PI).put('wood_stove', 1.45, -0.4, -Q).floor([0.0, 1.0]);
+  g.put('firewood', 2.6, 2.3, 0.3).floor([3.0, 0.6]);
+  const S = 'stone_ext' as const;
+  return {
+    w: HW * 2, d: HD * 2, h: 2.4, ext: S, int: B, floor: 'floor_concrete', roof: 'roof_tar', roofType: 'gable', dress: { trim: 'trim' },
+    walls: [
+      ...round(S, B, { front: [door(-3.4, -2.4), win(0.2, 0.9, 1.2, 1.9)], back: [win(-0.2, 0.4, 1.4, 1.9)], left: [win(-0.4, 0.4, 1.2, 1.9)], right: [door(1.2, 2.1)] }),
+      inner([-1.2, -HD + 0.2], [-1.2, HD - 0.2], [door(0.2, 1.1)], B, B), inner([2.0, -HD + 0.2], [2.0, HD - 0.2], [door(0.6, 1.4)], B, B),
+    ],
+    furniture: g.furniture, loot: g.loot,
+    // (the shelves of the steam room, one over the other)
+    fittings: [{ level: 0, list: [{ key: B, x0: 2.2, x1: 4.3, y0: 0.42, y1: 0.48, z0: -2.8, z1: -1.0 }, { key: B, x0: 2.2, x1: 4.3, y0: 0.9, y1: 0.96, z0: -2.8, z1: -1.9 }, { key: 'trim', x0: 2.2, x1: 4.3, y0: 0, y1: 0.42, z0: -1.08, z1: -1.0 }] }],
+    sign: { x: -2.9, y: 2.3, text: 'БАНЯ', sub: 'ЖЕН. ВТ  МУЖ. СБ', size: 0.9, board: '#5b4a33' },
+    usage: ['Village'],
+  };
+}
+
+/** The town's office: the post's counter below, the stair behind it, the council's room above with its balcony over the street. */
+export function officeMinePlan(): Blueprint {
+  const HW = 5.5, HD = 4, g = new Floor(), u = new Floor();
+  g.put('painted_wooden_bench', -4.8, 2.4, Q).case('Shelf_01', -4.9, -2.2, Q, [0.66, 1.22, 1.75]).case('Shelf_01', -4.9, -0.8, Q, [0.66, 1.22, 1.75]).top('metal_office_desk', -2.0, -2.6, 0, 0.8).put('SchoolChair_01', -2.0, -3.3, 0).put('steel_locker', 0.4, -3.5, 0)
+    .put('steel_locker', 1.3, -3.5, 0).put('painted_wooden_bench', 2.4, 3.45, PI).floor([-1.4, 1.8], [-3.2, -1.2], [2.6, 0.6]);
+  u.top('metal_office_desk', -3.2, -0.6, Q, 0.8).put('SchoolChair_01', -4.1, -0.6, Q).case('wooden_bookshelf_worn', -1.8, -3.6, 0, [0.67, 1.28]).case('wooden_bookshelf_worn', -0.6, -3.6, 0, [0.67, 1.28]).put('gun_rack', -4.0, -3.72, 0).put('sofa_02', -4.0, 3.2, PI).floor([-1.6, 1.4]);
+  u.bed(1.9, 2.4, 0).put('steel_locker', 0.6, 3.5, PI).put('vintage_radio_transceiver', 1.8, -3.4, 0, 0.72).put('WoodenTable_01', 1.8, -3.35, 0).floor([1.8, 0.2]);
+  const S = 'brick_white' as const, P = 'plaster_green' as const, I = 'office_wall' as const;
+  return {
+    w: HW * 2, d: HD * 2, h: 3.0, ext: P, int: I, floor: 'floor_lino', roof: 'roof_tin', roofType: 'gable',
+    dress: { plinth: { h: 0.5, key: 'plinth' }, trim: 'trim_white', bands: 'trim_white', dado: { office_wall: 'office_dado' } },
+    walls: [
+      ...round(S, I, { front: [win(-4.4, -2.8), door(-0.6, 0.6, 2.3), win(2.2, 3.6)], back: [win(-3.0, -1.8), door(1.8, 2.7)], left: [win(0.4, 1.6)], right: [win(-0.6, 0.6, 1.3, 2.1)] }),
+      inner([-HW + 0.2, 0.2], [0.8, 0.2], [{ a: -3.6, b: -1.4, bottom: 1.0, top: 2.1, kind: 'gap' }, door(-0.3, 0.6)], I, I),
+    ],
+    furniture: g.furniture, loot: g.loot,
+    stairs: { x0: 4.05, x1: 5.25, foot: 2.6, top: -2.1 },
+    upper: {
+      h: 2.8, int: I, floor: 'floor_wood', furniture: u.furniture, loot: u.loot,
+      walls: [
+        ...round(P, I, { front: [win(-4.4, -2.8), door(-0.6, 0.6, 2.2), win(2.2, 3.6)], back: [win(-3.4, -2.2), win(1.0, 2.0)], left: [win(-0.8, 0.6)], right: [win(-0.4, 0.6)] }),
+        inner([0.0, -HD + 0.2], [0.0, -0.4], [door(-2.0, -1.1)], I, I), inner([0.9, -0.3], [0.9, HD - 0.2], [door(0.4, 1.3)], I, I), inner([0.1, -0.35], [3.9, -0.35], [door(2.6, 3.5)], I, I),
+      ],
+    },
+    fittings: [{ level: 1, list: gallery(-1.7, 1.7, HD, HD + 1.4, { foot: -3.4, posts: [-1.6, 1.6] }) }],
+    sign: { x: 0, y: 2.62, text: 'ПОССОВЕТ', sub: 'ПОЧТА  ТЕЛЕГРАФ', size: 1.15 },
     usage: ['Town'],
   };
 }

@@ -24,7 +24,7 @@ export function worksWindingPlan(): Blueprint {
     .put('Barrel_01', -4.7, -3.3).put('Barrel_01', -4.05, -3.45).put('gun_rack', -2.4, -3.72, 0).floor([-3.6, 2.6], [0.4, 3.2], [2.6, -3.0]);
   const ext = 'brick_red' as const, I = 'brick_white' as const;
   return {
-    w: HW * 2, d: HD * 2, h: 5.6, ext, int: I, floor: 'floor_concrete', roof: 'roof_iron', roofType: 'gable',
+    w: HW * 2, d: HD * 2, h: 5.6, ext, int: I, floor: 'floor_concrete', roof: 'roof_tin', roofType: 'gable',
     dress: { plinth: { h: 0.6, key: 'plinth' }, trim: 'trim_white', bands: 'brick_red', piers: { front: [-5.38, -1.75, 1.75, 5.38], back: [-5.38, -1.75, 1.75, 5.38], left: [-2.2, 2.2], right: [-2.2, 2.2], w: 0.36, key: 'brick_red' } },
     walls: round(ext, I, { front: [win(-4.6, -2.6, 1.2, 4.2), { a: -0.9, b: 0.9, bottom: 3.2, top: 4.6, kind: 'gap' }, door(2.4, 3.6, 2.5)], back: [win(-4.4, -2.9, 1.6, 4.2), door(-1.0, 0.2, 2.4), win(2.6, 4.4, 1.6, 4.2)], left: [win(-1.0, 1.0, 1.4, 4.2)], right: [win(-1.0, 1.0, 1.4, 4.2)] }),
     furniture: g.furniture, loot: g.loot,
@@ -34,51 +34,87 @@ export function worksWindingPlan(): Blueprint {
   };
 }
 
-/** The crusher house on the cliff's edge: the ore carts run in at its back over the bars of the hopper; a floor of boards round the jaws; out at the front to the stair down the cliff. */
+/** The crusher house on the cliff's edge, the tallest of the works: the ore carts run in at its side over the bars of the hopper; a floor of boards round the jaws; out at the front to the stair down the cliff. */
 export function worksCrusherPlan(): Blueprint {
-  const HW = 6, HD = 4.5, g = new Floor();
-  g.put('rack_wide', 5.45, -2.9, -Q).put('rack_wide', 5.45, -0.9, -Q).put('Barrel_01', -5.3, 3.9).put('Barrel_01', -4.6, 4.0).put('crate_big', -2.2, 3.85, 0.1).put('steel_frame_shelves_01', -5.5, 0.6, Q).put('scrap_pile', -3.6, 3.6, 0.4).floor([4.2, 1.8], [-3.8, 1.6], [2.6, 3.4], [-4.6, -2.2]);
-  const ext = 'roof_iron' as const, I = 'planks' as const;
+  const HW = 7, HD = 5, g = new Floor();
+  g.put('rack_wide', 6.45, -3.4, -Q).put('rack_wide', 6.45, -1.4, -Q).put('Barrel_01', -6.3, 4.4).put('Barrel_01', -5.6, 4.5).put('crate_big', -3.2, 4.3, 0.1).shelves(-6.5, 1.6, Q, [1, 2]).put('scrap_pile', -4.4, 3.4, 0.4).put('bb_workbench', 6.4, 1.6, 0)
+    .floor([5.0, 2.4], [-4.6, 1.8], [3.0, 4.0], [5.2, -3.6]);
+  const ext = 'boards_red' as const, I = 'planks' as const;
   return {
-    w: HW * 2, d: HD * 2, h: 5.0, ext, int: I, floor: 'planks', roof: 'roof_iron', roofType: 'shed', dress: { trim: 'trim' },
-    walls: round(ext, I, { front: [door(4.4, 5.5, 2.3), win(-4.6, -3.2, 1.0, 2.2), win(-1.8, -0.4, 1.0, 2.2), win(-4.6, -3.2, 3.2, 4.2), win(-1.8, -0.4, 3.2, 4.2), win(1.0, 2.4, 3.2, 4.2)], back: [gap(-1.6, 1.6, 3.0), win(3.0, 4.4, 3.0, 4.0), win(-4.6, -3.2, 3.0, 4.0)], left: [win(-2.6, -1.2, 1.0, 2.2), door(1.6, 2.6)], right: [win(1.0, 2.4, 1.0, 2.2), win(-3.6, -2.2, 3.0, 4.0)] }),
+    w: HW * 2, d: HD * 2, h: 7.4, ext, int: I, floor: 'planks', roof: 'roof_tin', roofType: 'gable', dress: { trim: 'trim_white' },
+    walls: round(ext, I, { front: [door(5.2, 6.3, 2.3), win(-5.6, -4.0, 1.2, 2.6), win(-2.6, -1.0, 1.2, 2.6), win(0.8, 2.4, 1.2, 2.6), win(-5.6, -4.0, 4.4, 5.8), win(-2.6, -1.0, 4.4, 5.8), win(0.8, 2.4, 4.4, 5.8), win(4.2, 5.8, 4.4, 5.8)], back: [win(-4.6, -3.0, 4.2, 5.6), win(-0.8, 0.8, 4.2, 5.6), win(3.0, 4.6, 4.2, 5.6)],
+      left: [gap(-4.1, -0.9, 3.1), door(2.6, 3.7, 2.3), win(-0.6, 1.0, 4.4, 5.8)], right: [win(-3.0, -1.4, 1.2, 2.6), win(1.0, 2.6, 4.4, 5.8)] }),
     furniture: g.furniture, loot: g.loot,
-    fittings: [{ level: 0, list: frame(HW, HD, 4.6, [-3.0, 0, 3.0]).filter((f) => f.soft || Math.abs(f.x0) > 1 || f.z0 > 0) }],
+    fittings: [{ level: 0, list: frame(HW, HD, 6.2, [-3.6, 0, 3.6]).filter((f) => f.soft || f.z0 > 0) }],
     usage: ['Industrial'],
   };
 }
 
-/** The mill on its bench half way down: the long drum that ground the ore on its cradles, the sorting tables, windows over the river. In from the stair behind, out by the stair before. */
+/** The washing plant under it: the settling tanks in a row (machines.ts), the walk between them, light from both long sides. */
+export function worksWashPlan(): Blueprint {
+  const HW = 9, HD = 4.5, g = new Floor();
+  g.put('steel_locker', 8.6, -3.4, -Q).put('steel_locker', 8.6, -2.5, -Q).put('rack_small', 8.4, 0.4, -Q).top('steel_table', 6.2, -3.9, Q, 0.8, 2).put('Barrel_01', -8.4, 3.9).put('Barrel_01', -7.7, 4.0).put('wooden_military_crate', 4.2, -4.0, 0).put('crate_big', -8.3, 1.4, 0.08)
+    .floor([7.4, 1.2], [-7.2, 0.4], [5.0, -2.6]);
+  const ext = 'boards_red' as const, I = 'planks' as const;
+  return {
+    w: HW * 2, d: HD * 2, h: 4.2, ext, int: I, floor: 'floor_concrete', roof: 'roof_iron', roofType: 'gable', dress: { trim: 'trim_white' },
+    walls: round(ext, I, { front: [win(-8.2, -6.6, 1.0, 2.8), win(-5.4, -3.8, 1.0, 2.8), win(-2.6, -1.0, 1.0, 2.8), win(0.2, 1.8, 1.0, 2.8), win(3.0, 4.6, 1.0, 2.8), door(7.2, 8.3, 2.3)], back: [door(-8.3, -7.2, 2.3), win(-4.0, -2.4, 2.6, 3.6), win(1.0, 2.6, 2.6, 3.6)], left: [win(-1.8, -0.2, 1.2, 2.6)], right: [win(-0.8, 0.8, 1.2, 2.6)] }),
+    furniture: g.furniture, loot: g.loot,
+    fittings: [{ level: 0, list: frame(HW, HD, 4.0, [-5.6, -1.8, 2.4, 6.0]).filter((f) => f.soft) }],
+    usage: ['Industrial'],
+  };
+}
+
+/** The mill on its bench over the river: the two long drums that ground the ore on their cradles, the sorting tables, windows over the water. In from the stair behind, out by the stair before. */
 export function worksMillPlan(): Blueprint {
-  const HW = 6, HD = 4.5, g = new Floor();
-  g.top('steel_table', -4.4, 3.2, 0, 0.8, 2).top('steel_table', -1.4, 3.5, Q, 0.8, 2).put('steel_locker', 5.6, -3.2, -Q).put('steel_locker', 5.6, -2.3, -Q).put('rack_small', 5.5, 1.6, -Q).put('Barrel_01', 5.35, 0.2).put('Barrel_01', 5.4, -0.6).put('wooden_military_crate', -2.4, -3.95, 0)
-    .put('crate_big', -5.3, -1.3, 0.08).put('portable_generator', 2.2, 3.8, 0.2).floor([4.0, -3.4], [0.6, 2.6], [-3.0, -3.4]);
-  const ext = 'planks_ext' as const, I = 'planks' as const;
+  const HW = 9, HD = 4.5, g = new Floor();
+  g.top('steel_table', -7.2, 3.6, Q, 0.8, 2).put('steel_locker', 8.6, -3.4, -Q).put('steel_locker', 8.6, -2.5, -Q).put('rack_wide', 8.45, 0.2, -Q).put('Barrel_01', -8.4, 0.4).put('Barrel_01', -8.35, -0.4).put('wooden_military_crate', 6.2, -4.0, 0)
+    .put('crate_big', -5.6, -3.95, 0.08).put('portable_generator', 5.4, 3.7, 0.2).put('gun_rack', 3.4, -4.22, 0).floor([7.2, -2.2], [-6.8, 1.6], [0.2, 0.2], [6.8, 2.0]);
+  const ext = 'boards_red' as const, I = 'planks' as const;
   return {
-    w: HW * 2, d: HD * 2, h: 4.4, ext, int: I, floor: 'floor_concrete', roof: 'roof_iron', roofType: 'shed', dress: { trim: 'trim' },
-    walls: round(ext, I, { front: [win(-5.2, -3.8, 1.0, 2.6), win(-3.0, -1.6, 1.0, 2.6), win(-0.8, 0.6, 1.0, 2.6), win(1.4, 2.8, 1.0, 2.6), door(4.2, 5.3, 2.3)], back: [door(-5.3, -4.2, 2.3)], left: [door(0.8, 1.8), win(-2.6, -1.2, 1.2, 2.6)], right: [win(-1.0, 0.6, 1.2, 2.6)] }),
+    w: HW * 2, d: HD * 2, h: 4.4, ext, int: I, floor: 'floor_concrete', roof: 'roof_tin', roofType: 'gable', dress: { trim: 'trim_white' },
+    walls: round(ext, I, { front: [win(-8.2, -6.6, 1.0, 3.0), win(-5.4, -3.8, 1.0, 3.0), win(-2.6, -1.0, 1.0, 3.0), win(0.2, 1.8, 1.0, 3.0), win(3.0, 4.6, 1.0, 3.0), door(7.2, 8.3, 2.3)], back: [door(-8.3, -7.2, 2.3)], left: [win(-1.8, -0.2, 1.2, 2.6)], right: [win(-1.4, 0.2, 1.2, 2.6)] }),
     furniture: g.furniture, loot: g.loot,
-    fittings: [{ level: 0, list: frame(HW, HD, 4.2, [-3.4, 0.1, 3.0]) }],
+    fittings: [{ level: 0, list: frame(HW, HD, 4.2, [-5.6, -1.8, 2.4, 6.0]).filter((f) => f.soft) }],
     usage: ['Industrial'],
   };
 }
 
-/** The bins at the cliff's foot: stone below, with two mouths the carts were run under to be filled; above, the floor the ore came down to, and the stair from the mill. */
+/** The bins at the cliff's foot: stone below, with three mouths the carts were run under to be filled; above, the floor the ore came down to, and the stair from the mill. */
 export function worksBinsPlan(): Blueprint {
-  const HW = 6, HD = 3.8, g = new Floor(), u = new Floor();
-  g.put('Barrel_01', 5.3, -3.0).put('rack_small', 1.7, -3.2, 0).put('scrap_pile', -4.8, -2.8, 0.2).put('wooden_crate_01', 0.2, -3.2, 0.1).floor([4.6, 0.6], [0.0, 1.2], [-3.4, -2.4]);
-  u.put('rack_wide', -5.45, 0.8, Q).put('bb_workbench', -2.8, 3.2, Q).put('steel_locker', 0.4, 3.3, PI).put('steel_locker', 1.3, 3.3, PI).put('crate_big', -2.6, -3.1, 0.1).put('wood_stove', 2.6, -3.2, 0).put('painted_wooden_bench', 0.2, -3.2, 0).floor([-3.6, 0.4], [1.2, 0.8]);
-  const S = 'stone_ext' as const, P = 'roof_iron_clean' as const, I = 'planks' as const;
+  const HW = 9, HD = 3.8, g = new Floor(), u = new Floor();
+  g.put('Barrel_01', 8.3, -3.0).put('rack_wide', 5.4, -3.3, 0).put('scrap_pile', -4.2, -2.8, 0.2).put('wooden_crate_01', 0.4, -3.2, 0.1).put('Barrel_01', -8.2, -3.1).floor([5.6, 1.4], [0.4, 1.2], [-6.2, -2.2], [-3.8, 1.8]);
+  u.put('rack_wide', -8.45, 0.8, Q).put('bb_workbench', -5.4, 3.2, Q).put('steel_locker', 1.4, 3.3, PI).put('steel_locker', 2.3, 3.3, PI).put('crate_big', -7.8, -3.0, 0.1).put('wood_stove', 0.6, -3.2, 0).put('painted_wooden_bench', -2.4, -3.2, 0).bed(-4.6, -2.6, 0).floor([-5.6, 0.4], [1.2, 0.8]);
+  const S = 'stone_ext' as const, P = 'boards_red' as const, I = 'planks' as const;
   return {
-    w: HW * 2, d: HD * 2, h: 3.7, ext: P, int: I, floor: 'floor_concrete', roof: 'roof_iron', roofType: 'shed', dress: { trim: 'trim' },
-    walls: round(S, 'wall_concrete', { front: [gap(-4.6, -2.0, 2.9), gap(0.4, 3.0, 2.9), win(4.1, 5.0, 1.2, 2.2)], right: [win(-1.2, 0.0, 1.4, 2.4)], left: [door(1.4, 2.4)] }),
+    w: HW * 2, d: HD * 2, h: 3.7, ext: P, int: I, floor: 'floor_concrete', roof: 'roof_sage', roofType: 'gable', dress: { trim: 'trim_white' },
+    walls: round(S, 'wall_concrete', { front: [gap(-7.8, -5.0, 2.9), gap(-3.2, -0.4, 2.9), gap(1.4, 4.2, 2.9), win(6.4, 7.4, 1.2, 2.2)], right: [win(-1.2, 0.0, 1.4, 2.4)], left: [door(1.4, 2.4)] }),
     furniture: g.furniture, loot: g.loot,
-    stairs: { x0: 4.35, x1: 5.6, foot: 2.6, top: -2.6 },
+    stairs: { x0: 7.35, x1: 8.6, foot: 2.6, top: -2.6 },
     upper: {
-      h: 2.6, int: I, floor: 'planks', furniture: u.furniture, loot: u.loot,
-      walls: round(P, I, { front: [win(-4.4, -3.0), win(-1.8, -0.4), win(1.8, 3.2)], back: [door(-5.3, -4.2, 2.2), win(-1.4, -0.4)], left: [win(-1.6, -0.4)], right: [win(0.6, 1.8)] }),
+      h: 2.8, int: I, floor: 'planks', furniture: u.furniture, loot: u.loot,
+      walls: round(P, I, { front: [win(-7.6, -6.2), win(-4.8, -3.4), win(-2.0, -0.6), win(3.4, 4.8)], back: [door(2.6, 3.7, 2.2), win(-1.4, -0.4)], left: [win(-1.6, -0.4)], right: [win(0.6, 1.8)] }),
     },
     usage: ['Industrial'],
+  };
+}
+
+/** The garage at the truck stop: three bays open to the yard, the pit in the middle one, the dispatcher's room at the end with its own door. */
+export function worksGaragePlan(): Blueprint {
+  const HW = 8.5, HD = 4.5, g = new Floor();
+  g.put('bb_workbench', -8.0, -1.4, 0).put('bb_workbench', -8.0, -3.2, 0).put('rack_wide', -5.6, -4.1, 0).put('rack_wide', -3.2, -4.1, 0).put('old_tyre', -1.6, -3.9, 0.2).put('old_tyre', -0.9, -3.8, 1.2).put('Barrel_01', 0.6, -4.0).put('Barrel_01', 1.3, -4.05).shelves(3.4, -4.15, 0, [1, 2])
+    .put('portable_generator', -7.8, 2.6, Q).put('metal_jerrycan_green', 2.6, -3.9, 0.4).floor([-5.4, 0.4], [2.6, -1.4], [-2.2, 1.6]);
+  g.top('metal_office_desk', 7.4, -1.6, -Q, 0.8).put('SchoolChair_01', 8.05, -1.6, -Q).bed(6.0, -2.9, 0).put('steel_locker', 8.1, 1.2, -Q).put('wood_stove', 5.6, 3.9, PI).floor([6.6, 1.0]);
+  const ext = 'brick_white' as const, I = 'brick_white' as const;
+  return {
+    w: HW * 2, d: HD * 2, h: 4.0, ext, int: I, floor: 'floor_concrete', roof: 'bitumen', roofType: 'flat', dress: { plinth: { h: 0.4, key: 'plinth' }, trim: 'steel', bands: 'brick_red', piers: { front: [-8.35, -4.45, -0.5, 3.45, 8.35], w: 0.4, key: 'brick_red' } },
+    walls: [
+      ...round(ext, I, { front: [gap(-8.0, -4.8, 3.3), gap(-4.1, -0.9, 3.3), gap(-0.2, 3.1, 3.3), door(6.6, 7.6, 2.3), win(4.4, 5.9, 1.0, 2.4)], back: [win(-7.4, -5.8, 2.2, 3.2), win(-3.2, -1.6, 2.2, 3.2), win(1.0, 2.6, 2.2, 3.2), win(5.6, 6.8, 1.2, 2.4)], right: [win(-0.6, 0.8, 1.0, 2.4)], left: [door(1.4, 2.4, 2.3)] }),
+      inner([4.0, -HD + 0.2], [4.0, HD - 0.2], [door(0.4, 1.4)], I, 'int_painted'),
+    ],
+    furniture: g.furniture, loot: g.loot,
+    sign: { x: -0.5, y: 3.68, text: 'АВТОБАЗА № 4', sub: 'РЕМОНТ  МАСЛО  ШИНЫ', size: 1.7 },
+    usage: ['Industrial', 'Farm'],
   };
 }
 
@@ -90,7 +126,7 @@ export function worksOfficePlan(): Blueprint {
   g.put('gun_rack', 3.0, -3.22, 0).put('wooden_military_crate', 5.2, -2.6, Q).put('old_military_crate', 5.2, -1.2, Q).top('steel_table', 1.7, -2.4, 0, 0.8).floor([3.6, -1.8]);
   const ext = 'plaster_green' as const, I = 'office_wall' as const;
   return {
-    w: HW * 2, d: HD * 2, h: 3.0, ext, int: I, floor: 'floor_lino', roof: 'roof_slate', roofType: 'gable', dress: { plinth: { h: 0.5, key: 'plinth' }, trim: 'trim_white', dado: { office_wall: 'office_dado' } },
+    w: HW * 2, d: HD * 2, h: 3.0, ext, int: I, floor: 'floor_lino', roof: 'roof_shifer', roofType: 'gable', dress: { plinth: { h: 0.5, key: 'plinth' }, trim: 'trim_white', dado: { office_wall: 'office_dado' } },
     walls: [
       ...round(ext, I, { front: [door(-1.4, -0.4, 2.3), win(-4.8, -3.4), win(2.6, 4.2)], back: [win(-3.0, -2.0, 1.2, 2.0), { ...win(3.6, 4.4, 1.3, 2.0), bars: true }, door(-0.6, 0.3)], left: [win(-1.4, -0.4)], right: [win(0.6, 1.6)] }),
       inner([0.9, -HD + 0.2], [0.9, HD - 0.2], [door(0.2, 1.1), door(-1.7, -0.8)], I, I), inner([1.0, -0.4], [HW - 0.2, -0.4], [], I, I),

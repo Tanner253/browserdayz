@@ -21,6 +21,7 @@ import { wreckUnder } from '../sim/bridge';
 import { LATER_TOWNS, TOWNS } from '../sim/towns';
 import { castleLoot, castleProps } from '../sim/castle';
 import { CRATE_KINDS, SEARCHED_KINDS, markInside } from '../sim/storage';
+import { benchAt } from '../sim/rudnik-works';
 import { frameToWorld, planBasements, type RoomKind } from '../sim/basements';
 import { buildBasement, roomVolume, type Kit } from './basement-build';
 import { ballOf, boxGeo, laidOut } from './box-geo';
@@ -269,7 +270,15 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   // rubble in the game's light; the owner, 2026-10-23: "its ugly its textures around the walls dont look good")
   lime_brick: { tex: 'damaged_plaster', tile: 2.2, gain: 1.3, surface: 'plaster' },
   // (rough stone laid as it came out of the canyon: Rudnogorsk's footings and its foremen's houses)
-  stone_ext: { tex: 'rock_wall_10', tile: 2.6, surface: 'concrete' },
+  stone_ext: { tex: 'rock_wall_10', tile: 2.6, color: 0xe6bd9c, gain: 2.2, surface: 'concrete' },
+  // (boards in the red iron oxide a mine was painted with, gone brown where the weather had them)
+  // (the mining town's roofs: tar paper, zinc, green paint, and the grey asbestos sheet half the country is roofed with.
+  // It stands on a rim the wind sweeps: these keep their own colour where the desert's dust makes one brown of the rest)
+  roof_tar: { tex: 'bitumen', tile: 2.6, color: 0x9a958e, gain: 2.4, surface: 'concrete' },
+  roof_tin: { tex: 'worn_corrugated_iron', tile: 1.5, color: 0xe2ebf2, gain: 1.35, surface: 'metal' },
+  roof_sage: { tex: 'worn_corrugated_iron', tile: 1.5, color: 0x7f9f86, gain: 1.9, surface: 'metal' },
+  roof_shifer: { tex: 'dirty_concrete', tile: 2.2, color: 0xd9dcdc, gain: 1.5, surface: 'concrete' },
+  boards_red: { tex: 'weathered_brown_planks', tile: 1.9, color: 0xc4705a, gain: 2.6, surface: 'wood' },
   // sheet iron not yet rusted through: bare, and painted
   roof_iron_clean: { tex: 'worn_corrugated_iron', tile: 1.5, surface: 'metal' },
   roof_iron_green: { tex: 'worn_corrugated_iron', tile: 1.5, color: 0x86b08a, gain: 2.1, surface: 'metal' },
@@ -2236,7 +2245,7 @@ export class Buildings {
       slope: bp.roofType === 'gable' ? hd / Math.cos(lean) + 0.45 : d / Math.cos(lean) + 0.35, over, against, deck: bp.levels && bp.deck ? roofY : null, holes,
       storeys: bp.levels ? storeyY.slice() : bp.upper ? [0, h + SLAB] : [0], sides: (['front', 'back', 'left', 'right'] as const).filter((q) => !joined.has(q)),
       dressed: !!bp.dress, frames: FR, lived: homely,
-      ground: (x, z) => { at.set(x, 0, z).applyMatrix4(B); return heightAt(this.world.heights, at.x, at.z) - at.y; },
+      ground: (x, z) => { at.set(x, 0, z).applyMatrix4(B); return Math.max(heightAt(this.world.heights, at.x, at.z), benchAt(at.x, at.z)) - at.y; },
       tile: (key) => this.tile(key),
       solid: (key, x0, x1, y0, y1, z0, z1, frame) => addBox(key, x0, x1, y0, y1, z0, z1, frame ? B.clone().multiply(frame) : B, false),
       part: (p) => { worn.push(p); },
@@ -2250,7 +2259,7 @@ export class Buildings {
       let foot = -0.14;
       for (const x of [o.a - 0.22, (o.a + o.b) / 2, o.b + 0.22]) for (const z of [T / 2, T / 2 + 0.72]) {
         at.set(x, 0, z).applyMatrix4(o.F);
-        foot = Math.min(foot, heightAt(this.world.heights, at.x, at.z) - at.y - 0.03);
+        foot = Math.min(foot, Math.max(heightAt(this.world.heights, at.x, at.z), benchAt(at.x, at.z)) - at.y - 0.03);
       }
       const stairs = plot.under !== undefined && foot < -STEP_DOWN;
       addBox('concrete', o.a - 0.22, o.b + 0.22, foot < -STEP_DOWN && !stairs ? -0.14 : foot, -0.012, T / 2 - 0.03, T / 2 + 0.72, o.F, stairs);

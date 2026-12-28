@@ -23,6 +23,7 @@ import { BUILDING_FOOTPRINT, SNOW, type BuildingPlot } from './layout';
 import { CELL, SEA_LEVEL, SQUARE_HALF, SQUARE_RES, WORLD_NX, WORLD_NZ, WORLD_SEED, WORLD_X0, WORLD_Z0, WORLD_Z1 } from './places';
 import { catmullRom, heightAt, slopeAt } from './ground';
 import { PLACED, PLAN, bed, inBox, inside, movedPost, onLine, openness, outside } from './west-plan';
+import { layBanks } from './river-banks';
 import { rockHeaps } from './rock-heaps';
 import { passFloor, passLine, ridgeAt, shapeRelief, valleyLine } from './west-relief';
 import { carveRiver, cutLake, cutSwamp, holdShore, lakeLevel, riverMask, riverWater, swampIn, swampShore } from './west-water';
@@ -92,6 +93,7 @@ export interface WestFields extends SquareFields {
   slabs: SlabRun[];
   water: Waters;
   sand: Uint8Array;
+  bankReeds: Reeds;
   reeds: Reeds;
 }
 
@@ -382,7 +384,7 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
   // woods' and the valley's slopes' floors; the swamp's mud; west of the ridge's crest the desert's bare sand, but for
   // the river's green line through it; bare on the beach and under the sea; the roads' verges bare.
   const rimWood = (x: number, z: number) => (W.seam - x > W.woods[1] ? -1 : tools.forestMask(x, z) - 2 * smoothstep(W.woods[0], W.woods[1], W.seam - x));
-  const banks = riverBanks(river, net), sands = new Uint8Array(n * 4);
+  const banks = riverBanks(river, net), sands = new Uint8Array(n * 4), dryland = new Uint8Array(n);
   // (THE DESERT: all of the ridge, a dry fringe east of it, and the country about the pass's east mouth, the owner:
   // "The canyon and surrounding area should be desert, like the grand canyon")
   const mouth = passLine.at(0), M0 = PLAN.desert.mouth;
@@ -398,6 +400,7 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
       // (each noise asked only where it can tell)
       let rock = slope < 0.39 ? 0 : clamp(smoothstep(0.5, 0.85, slope + 0.1 * n3.noise(x * 0.05, z * 0.05)), 0, 1);
       const desert = x <= east ? 1 : Math.max(1 - smoothstep(east + 20, east + PLAN.desert.fringe + 40 * n2.noise(x * 0.006, z * 0.006), x), 1 - smoothstep(M0[0], M0[1] + 50 * n3.noise(x * 0.008, z * 0.008), Math.hypot(x - mouth.x, z - mouth.z))), bank = banks[i] / 255;
+      dryland[i] = Math.round(desert * 255);
       let forest = desert >= 1 ? 0 : Math.max(smoothstep(-0.05, 0.25, rimWood(x, z)), pineWood(x, z), birchWood(x, z), walls[i] / 255 * 0.85);
       // (the swamp's mud and reeds, and fading out into the land over 20 to 40 m)
       const sIn = inBounds(SB, x, z, 50) ? swampIn(x, z) : -50, marsh = sIn > 0 ? 1 : 1 - smoothstep(0, 30 + 10 * n2.noise(x * 0.02 + 7, z * 0.02), -sIn);
@@ -432,6 +435,9 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
       }
     }
   }
+  // (THE RIVER'S BANKS where it runs through the desert: river-banks.ts. What was planted and strewn by the desert's
+  // share of the ground asks it as it was before them, `asked`: not a tree or a boulder moves for a change of paint)
+  const asked = sands.slice(), bankReeds = layBanks(river, net, dryland, heights, splat, grass, sands);
   // (NO GRASS UNDER WATER: none under the lake, nor under the river more than a hand deep; in the swamp, its reeds
   // and grass through the water only where it is shallow, its pools clear)
   {
@@ -632,7 +638,7 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
         continue;
       }
       // (none in the desert's fringe east of the ridge, nor about the pass's mouth)
-      if (sands[i * 4] > 128) continue;
+      if (asked[i * 4] > 128) continue;
       // (the wet meadow round the swamp: the trees thinning out toward its shore, a bush here and there)
       if (sIn > -35) {
         const wet = 1 - smoothstep(0, 35, -sIn);
@@ -664,7 +670,7 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
         const hx = hash2(Math.round(gx * 10), Math.round(gz * 10), seed + 81), hz = hash2(Math.round(gz * 10), Math.round(gx * 10), seed + 83);
         const x = gx + (hx - 0.5) * G * 0.9, z = gz + (hz - 0.5) * G * 0.9, hv = hash2(Math.round(x * 7), Math.round(z * 7), seed + 85);
         const i = clamp(Math.round((z - WORLD_Z0) / CELL), 0, NZ - 1) * NX + clamp(Math.round((x - WORLD_X0) / CELL), 0, NX - 1);
-        if (sands[i * 4] < 200 || sands[i * 4 + 1] > 40) continue;
+        if (asked[i * 4] < 200 || asked[i * 4 + 1] > 40) continue;
         const slope = slopeAt(heights, x, z), near = passNear(x, z) < 40 ? passLine.near(x, z) : null, onFloor = !!near && near.d < PLAN.pass.floor - 2 && near.along > 4 && near.along < passLine.total - 4;
         let every = B.open;
         if (near && onFloor) {
@@ -704,11 +710,11 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
     slope: (x, z) => slopeAt(heights, x, z),
     open: (x, z, pad) => {
       const i = clamp(Math.round((z - WORLD_Z0) / CELL), 0, NZ - 1) * NX + clamp(Math.round((x - WORLD_X0) / CELL), 0, NX - 1);
-      return sands[i * 4] >= 200 && sands[i * 4 + 1] <= 40 && !clear(x, z, pad) && !PLAN.starts.z.some((sz) => Math.hypot(x - PLAN.starts.x, z - sz) < 30) && !things.some((t) => Math.abs(t.x - x) < pad * 0.6 && Math.abs(t.z - z) < pad * 0.6);
+      return asked[i * 4] >= 200 && asked[i * 4 + 1] <= 40 && !clear(x, z, pad) && !PLAN.starts.z.some((sz) => Math.hypot(x - PLAN.starts.x, z - sz) < 30) && !things.some((t) => Math.abs(t.x - x) < pad * 0.6 && Math.abs(t.z - z) < pad * 0.6);
     },
   }));
   return {
-    heights, surface, splat, grass, towns, kalat, slabs, sand: sands, reeds,
+    heights, surface, splat, grass, towns, kalat, slabs, sand: sands, reeds, bankReeds,
     water: {
       lakes: [{ name: OZERKI.name, level: lake, outline: L }, { name: 'swamp', level: swamp, outline: S, swamp: true }],
       rivers: [{ name: 'the river', pts: river }],
