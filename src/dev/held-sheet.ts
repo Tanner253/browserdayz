@@ -200,19 +200,72 @@ async function others(id: string, put: Put, act: string) {
   from('left', 'on the back, its left');
 }
 
-/** `id`, or `id:kind:act`: how the hands use it (UseKind) and what others are shown (Gesture) */
+/** A gun's movements in one's own hands, a row to each and eight moments of it: raised, walked with, run with, aimed, fired, loaded with a round left and with none, looked over. */
+async function moves(id: string, put: Put) {
+  const b = B(), w = b.weapons as unknown as Any, d = ITEMS[id], [mag, loaded, mods] = LOAD[id] ?? [null, 5];
+  const over = () => {
+    for (let i = 0; i < 700 && w.action; i++) b.step(1);
+    b.step(40);
+  };
+  /** eight pictures over an action from where it begins, however long it is */
+  const through = async (name: string, start: () => void) => {
+    start();
+    for (let i = 0; i < 30 && !w.action; i++) b.step(1);
+    for (let k = 0; k < 8; k++) {
+      for (let i = 0; i < 700 && w.action && w.action.t / w.action.dur < 0.05 + k * 0.128; i++) b.step(1);
+      put(`${name} ${w.action ? Math.round((100 * w.action.t) / w.action.dur) + '%' : 'over'}`);
+    }
+    await b.wait(300);
+    over();
+  };
+  const frames = (name: string, at: number[], at0?: Record<number, () => void>) => {
+    let n = 0;
+    for (const f of at) {
+      while (n < f) at0?.[n]?.(), b.step(1), n++;
+      put(`${name} ${(f / 60).toFixed(2)}`);
+    }
+  };
+  const tap = (k: string) => (b.key(k, true), b.step(1), b.key(k, false));
+  b.place('sun');
+  b.clear();
+  const it = (await b.hold(id, { ...(mag ? { mag } : {}), loaded, mods })) as Any;
+  if (!mag) b.inv.add(Object.assign(makeItem(d.weapon!.ammo), { qty: 40 }));
+  over();
+  w.take(null);
+  b.step(60);
+  await through('raise', () => w.take(it));
+  frames('walk', [30, 37, 44, 51, 58, 65, 72, 79], { 0: () => b.key('KeyW', true) });
+  frames('run', [6, 14, 24, 50, 60, 70, 86, 98], { 0: () => b.key('ShiftLeft', true), 72: () => (b.key('ShiftLeft', false), b.key('KeyW', false)) });
+  b.step(60);
+  frames('aim', [2, 6, 10, 16, 50, 54, 60, 70], { 0: () => b.key('Mouse2', true), 50: () => b.key('Mouse2', false) });
+  b.step(40);
+  b.key('Mouse2', true);
+  b.step(60);
+  frames('fire', [1, 2, 4, 7, 12, 20, 34, 60], { 0: () => b.key('Mouse0', true), 1: () => b.key('Mouse0', false) });
+  b.key('Mouse2', false);
+  await b.wait(300);
+  over();
+  it.loaded = Math.min(2, loaded - 1);
+  await through('load', () => tap('KeyR'));
+  it.loaded = 0;
+  await through('load, dry', () => tap('KeyR'));
+  await through('look over', () => tap('KeyI'));
+}
+
+/** `id:moves`, a gun's movements; else `id`, or `id:kind:act`: how the hands use it (UseKind) and what others are shown (Gesture) */
 export async function sheet(what: string, w: number, h: number): Promise<string> {
   const [id, kind = ITEMS[id]?.use?.sound ?? 'open', act = kind] = what.split(':');
   if (!ITEMS[id]) throw new Error('no such thing: ' + id);
   const b = B(), cv = b.r.renderer.domElement, c = document.createElement('canvas');
-  c.width = w * COLS;
-  c.height = h * 4;
+  const film = kind === 'moves', cols = film ? 8 : COLS;
+  c.width = w * cols;
+  c.height = h * (film ? 8 : 4);
   const x = c.getContext('2d')!;
   x.font = '15px Arial';
   let n = 0;
   const put = (row: number): Put => (label) => {
     b.draw();
-    const px = (n % COLS) * w, py = (Math.floor(n / COLS) + row) * h, k = Math.min(cv.width / w, cv.height / h);
+    const px = (n % cols) * w, py = (Math.floor(n / cols) + row) * h, k = Math.min(cv.width / w, cv.height / h);
     n++;
     x.drawImage(cv, (cv.width - w * k) / 2, (cv.height - h * k) / 2, w * k, h * k, px, py, w - 2, h - 2);
     const text = n === 1 && !row ? `${id}: ${label}` : label;
@@ -222,9 +275,12 @@ export async function sheet(what: string, w: number, h: number): Promise<string>
     x.strokeText(text, px + 6, py + 17);
     x.fillText(text, px + 6, py + 17);
   };
-  await first(id, put(0), kind, act);
-  n = 0;
-  await others(id, put(2), act);
+  if (film) await moves(id, put(0));
+  else {
+    await first(id, put(0), kind, act);
+    n = 0;
+    await others(id, put(2), act);
+  }
   b.clear();
   return c.toDataURL('image/jpeg', 0.92).split(',')[1];
 }
