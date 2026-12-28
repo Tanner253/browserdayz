@@ -28,6 +28,9 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace
 const OUT = process.env.TREES_OUT ?? path.join(ROOT, 'public', 'assets', 'trees');
 const EZ = path.join(ROOT, 'node_modules', '@dgreenheck', 'ez-tree', 'src', 'lib', 'assets');
 
+/** a leaf's picture: the library's own, but the spruce's, which is put together from it (scripts/pine-spray.mjs) */
+const leafFile = (leaf) => (leaf === 'pine' ? path.join(ROOT, 'scripts', 'trees', 'pine_color.png') : path.join(EZ, 'leaves', `${leaf}_color.png`));
+
 // name, preset, seed, target height (m), bark, leaf texture
 const VARIANTS = [
   ['pine_a', 'Pine Medium', 101, 19, 'pine', 'pine'],
@@ -142,7 +145,7 @@ function middleLeaves(g, quadsPerLeaf, center, most, grow) {
  * 0.46, oak 0.61, ash 0.55, and nothing seen is different.
  */
 async function outline(leaf) {
-  const S = 256, data = await sharp(path.join(EZ, 'leaves', `${leaf}_color.png`)).resize(S, S).ensureAlpha().raw().toBuffer();
+  const S = 256, data = await sharp(leafFile(leaf)).resize(S, S).ensureAlpha().raw().toBuffer();
   const left = [], right = [];
   let y0 = S, y1 = 0;
   for (let y = 0; y < S; y++) {
@@ -312,7 +315,7 @@ async function lateSummer(file) {
   return sharp(data, { raw: info });
 }
 for (const leaf of ['pine', 'aspen', 'oak', 'ash']) {
-  const file = path.join(EZ, 'leaves', `${leaf}_color.png`);
+  const file = leafFile(leaf);
   const { data, info } = await (leaf === 'aspen' ? await lateSummer(file) : sharp(file)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   // (aspen and oak were photographed on white, and each leaf kept a white rim of it: a birch far off was a cloud of pale
   // specks. A needle is hardly a pixel wide and never quite solid, so a pine keeps more of its own)
