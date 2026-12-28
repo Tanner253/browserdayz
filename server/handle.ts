@@ -49,6 +49,7 @@ import { seen } from './seen';
 import { came } from './came';
 import { roster } from './roster';
 import { proofs } from './proofs';
+import { feedback } from './feedback';
 import { ago, reportLines, reports } from './reports';
 import { pinned } from './pinned';
 import { stashBuriedNear } from './stash-sight';
@@ -924,6 +925,7 @@ export function handle(c: Client, m: C2S) {
       return void send(c, {
         t: 'adm',
         ...(found ? { found } : {}),
+        ...(admin ? { feedback: feedback.latest(40).map((s) => ({ n: s.n, mins: Math.round((now - s.at) / 60000), from: s.from, kind: s.kind, text: s.text, reach: s.reach, on: s.on })) } : {}),
         ...(admin ? { reports: reports.latest(30).map((r) => ({ n: r.n, mins: Math.round((now - r.at) / 60000), from: r.from.name, about: r.death.by?.name ?? null, reason: r.reason, text: r.text, death: reportLines(r, ago)[1].trim() })) } : {}),
         players: [...clients.values()].map((o) => ({
           id: o.id, name: o.name, role: roleOf(o), x: Math.round(o.pose[0]), z: Math.round(o.pose[2]), yaw: Math.round(o.pose[3] * 100) / 100, alive: o.alive, flags: o.check.flags, mins: Math.round((now - o.joinedAt) / 60000),

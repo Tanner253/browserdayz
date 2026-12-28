@@ -395,7 +395,7 @@ What is not CC0 is listed first, with the credit its licence asks for.
 - "Sledgehammer 01" (https://polyhaven.com/a/sledgehammer_01) and "Picke Dirty 01" (https://polyhaven.com/a/picke_dirty_01) by Dylan Guzman; Dennis Halbeck (Poly Haven): CC0
   Changes made: Stood head up, 90 cm long, the first's head on the second's wooden shaft (scripts/sledge.mjs); textures re-encoded as WebP at the 2048 they came; geometry compressed.
 - "Uaz-469" (https://skfb.ly/6x8RE) by Yo.Ri is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
-  Changes made: Scaled to metres and turned to face the way the game drives; each wheel re-centred on its own middle; textures re-encoded as WebP; geometry compressed.
+  Changes made: Scaled to metres and turned to face the way the game drives; each wheel re-centred on its own middle; textures re-encoded as WebP; geometry compressed. The two halves of the body brought together at the middle, where they lay through one another; the canvas top painted afresh, its left half on a piece of the picture of its own (scripts/jeep-canvas.mjs).
 - This work is based on "Crouch To Prone" (https://sketchfab.com/3d-models/crouch-to-prone-2f89619f6b994a61a7fa68be73085913) by TarkovMarck (https://sketchfab.com/Marck_TK) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: Only its movement is used, carried onto the game's own skeleton bone by bone; its hips eased to begin over the feet and end where the game's lying body lies.
 - This work is based on "Prone Forward" (https://sketchfab.com/3d-models/prone-forward-6797a2e24be34fef94634887b07e6254) by TarkovMarck (https://sketchfab.com/Marck_TK) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

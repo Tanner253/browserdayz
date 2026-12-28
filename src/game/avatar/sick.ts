@@ -35,19 +35,17 @@ export const sickMethods = {
     settleDown(pelvis);
     for (const s of this.soles) {
       const at = s.foot.getWorldPosition(_v1), off = at.y - ground - s.high;
-      const down = 1 - THREE.MathUtils.smoothstep(off, 0.03, 0.14);
+      // (over a few frames: at a chase's pace a foot is down and up again in one or two, and flapped 36 to 76 degrees at every stride)
+      const down = (s.down += (1 - THREE.MathUtils.smoothstep(off, 0.03, 0.14) - s.down) * (1 - Math.exp(-16 * dt)));
       if (down < 0.02) continue;
       // (and its toes lie on it as they were made: bent up by a movement drawn for a boot, a bare foot is a claw)
       s.ball.quaternion.slerp(s.toe, down);
-      // How the foot would lie if the body stood here just as it was made, turned about to point the way this
-      // foot points over the ground: that is how a foot that is down lies. (Level, and on the flat of its sole:
-      // neither tipped onto its toes nor rolled onto its edge.)
-      const made = _q2.copy(this.modelRoot.getWorldQuaternion(_q1)).multiply(s.made);
+      // A foot that is down lies level, on the flat of its sole: what was up in it as it was made is up, by the shortest
+      // turn there is from how it is held. (Laid by the way its toes point over the ground instead, it was turned right
+      // round with its heel up behind it, where they point down and back.)
       const here = s.foot.getWorldQuaternion(_q3);
-      const now = _v2.copy(s.ball.position).applyQuaternion(here), was = _v3.copy(s.ball.position).applyQuaternion(made);
-      if (Math.hypot(now.x, now.z) < 1e-5 || Math.hypot(was.x, was.z) < 1e-5) continue;
-      made.premultiply(_qa.setFromAxisAngle(UP, Math.atan2(now.x, now.z) - Math.atan2(was.x, was.z)));
-      here.slerp(made, down);
+      const top = _v2.copy(UP).applyQuaternion(_q2.copy(s.made).invert()).applyQuaternion(here);
+      here.premultiply(_qa.identity().slerp(_q1.setFromUnitVectors(top, UP), down));
       s.foot.quaternion.copy(s.foot.parent!.getWorldQuaternion(_qb).invert().multiply(here));
       settleDown(s.foot);
     }
@@ -102,6 +100,8 @@ export const sickMethods = {
       return;
     }
     settle(this.root);
+    // (hooked as much whatever the reach's share, which `reach` closes them by: they sprang open as it began)
+    const hooked = [0.5 / w, 0.58 / w, 0.66 / w, 0.74 / w] as [number, number, number, number];
     const from = head.getWorldPosition(_head);
     const at = (f: number, u: number, r: number) => new THREE.Vector3().copy(from).addScaledVector(fwd, f).addScaledVector(UP, u).addScaledVector(_right, r);
     const dirOf = (f: number, u: number, r: number) => new THREE.Vector3().addScaledVector(fwd, f).addScaledVector(UP, u).addScaledVector(_right, r);
@@ -113,7 +113,7 @@ export const sickMethods = {
       const to = strike < 0 ? out.lerp(at(0.24, 0.16, sd * 0.24), -strike * 2) : out.lerp(at(0.5, -0.5, sd * 0.1), strike);
       const F = dirOf(1, -0.25 - Math.max(0, strike) * 0.8, -sd * 0.1);
       const N = dirOf(-0.2, -1, -sd * 0.15);
-      this.reach(sd > 0 ? this.armR : this.armL, to, F, N, [0.5, 0.58, 0.66, 0.74], aimQ, w);
+      this.reach(sd > 0 ? this.armR : this.armL, to, F, N, hooked, aimQ, w);
     }
   },
 };

@@ -46,15 +46,17 @@ export function installPins(game: Game) {
         if (also.hour) g.hourHeld = +also.hour;
         p.spawn(v.x, v.y - p.eye, v.z, v.yaw);
         p.setFly(true);
-        // (the eye is not quite where the feet say until it has settled: put right by what is left over, for a second)
-        let n = 0;
-        const settle = setInterval(() => {
-          const c = g.s.r.camera.position;
-          p.pos.set(p.pos.x + v.x - c.x, p.pos.y + v.y - c.y, p.pos.z + v.z - c.z);
+        // (the eye is not quite where the feet say: put right by what is left over once it has come, which is a few frames
+        // on. Put right while it was still on its way, it ran off with the whole distance: 2026-12-27)
+        const right = () => {
+          const c = g.s.r.camera.position, dx = v.x - c.x, dy = v.y - c.y, dz = v.z - c.z;
+          if (Math.hypot(dx, dy, dz) < 4) p.pos.set(p.pos.x + dx, p.pos.y + dy, p.pos.z + dz);
           p.yaw = v.yaw;
           p.pitch = v.pitch;
-          if (++n > 20) clearInterval(settle);
-        }, 50);
+        };
+        p.yaw = v.yaw;
+        p.pitch = v.pitch;
+        for (const ms of [800, 2000, 4000]) setTimeout(right, ms);
       }, 200);
     },
   });

@@ -84,7 +84,7 @@ function relax(body, clip, dur) {
  * and by the hips (m/s), the hips' whole travel (metres: ahead z, left x as the file stands), and what giveRun said
  */
 export async function carry(body, file, clip, { mirror = false, still = true, src = SRC } = {}) {
-  let run = runOf(await io.read(path.join(src, file + '.glb')), meshyBone, still);
+  let run = runOf(await io.read(path.join(src, file + '.glb')), meshyBone, still, still);
   if (mirror) run = mirrored(run);
   if (!still) {
     const o = run.moved[0].clone();
@@ -107,7 +107,7 @@ export async function carry(body, file, clip, { mirror = false, still = true, sr
   }
   going.sort((a, b) => a - b);
   const feet = going.length ? going[Math.floor(going.length / 2)] * k : 0;
-  const got = { from: file, mirror, dur: +run.dur.toFixed(3), pace: +feet.toFixed(3), hips: +((Math.hypot(t.x, t.z) * k) / run.dur).toFixed(3), along: [+(t.x * k).toFixed(3), +(t.y * k).toFixed(3), +(t.z * k).toFixed(3)], said };
+  const got = { from: file, mirror, open: +run.open.toFixed(2), dur: +run.dur.toFixed(3), pace: +feet.toFixed(3), hips: +((Math.hypot(t.x, t.z) * k) / run.dur).toFixed(3), along: [+(t.x * k).toFixed(3), +(t.y * k).toFixed(3), +(t.z * k).toFixed(3)], said };
   console.log(`${clip.padEnd(34)} ${said}  feet ${got.pace} m/s, hips ${got.hips} m/s`);
   return got;
 }

@@ -283,6 +283,29 @@ export function trim(doc, sk, name, a, b) {
 }
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
+/**
+ * A loop whose end is not its beginning (the ladder's hand came round 50 degrees out, the swimmer's foot 43) made one:
+ * what is left between them is shared out over the third of it either side of the join, half to each, so that it comes
+ * round to one pose half way between and at one speed.
+ */
+export function close(doc, sk, name, over = 0.34) {
+  const clip = readClip(doc, sk, name), { Q, T } = frameOf(clip), n = clip.frames, ease = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+  const first = Q[0].map((q) => q?.clone()), last = Q[n].map((q) => q?.clone()), gapT = T[0].clone().sub(T[n]);
+  for (let f = 0; f <= n; f++) {
+    // (0.5 at the join, on both sides of it, and nothing a third of the loop away)
+    const b = 0.5 * (1 - ease(f / n / over)), e = 0.5 * (1 - ease((1 - f / n) / over));
+    for (let i = 0; i < Q[f].length; i++) {
+      if (!Q[f][i]) continue;
+      const gap = last[i].clone().invert().multiply(first[i]);
+      if (gap.w < 0) gap.set(-gap.x, -gap.y, -gap.z, -gap.w);
+      if (e > 0) Q[f][i].multiply(new THREE.Quaternion().slerp(gap, e));
+      if (b > 0) Q[f][i].multiply(new THREE.Quaternion().slerp(gap.invert(), b));
+    }
+    T[f].addScaledVector(gapT, e - b);
+  }
+  writeClip(doc, clip, Q, T, clip.dur);
+}
+
 const posOf = (m) => new THREE.Vector3().setFromMatrixPosition(m);
 const rotOf = (m) => {
   const q = new THREE.Quaternion();

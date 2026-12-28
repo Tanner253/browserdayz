@@ -220,6 +220,7 @@ export default defineConfig({
     proxy: {
       '/ws': { target: 'ws://localhost:8080', ws: true },
       '/healthz': 'http://localhost:8080',
+      '/feedback': 'http://localhost:8080',
       // (only the arena server's own two: its socket, /arena?..., and its list, /arena/lobbies. Not what else is under
       // /arena: arena/rules.ts is the game's own code, served here, and forwarded it stopped every page loading)
       '^/arena(/lobbies)?(\\?.*)?$': {

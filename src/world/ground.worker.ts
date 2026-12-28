@@ -10,7 +10,7 @@ endpoint.onmessage = ({ data }) => {
     try {
       const work = groundWork(e.data, true);
       const { ground, snow } = work;
-      endpoint.postMessage({ work }, [work.pos, work.nrm, work.index, work.grass, ground.top, ground.underfoot, ...ground.weights, ...(snow ? [snow.data] : [])].map((a) => a.buffer as ArrayBuffer));
+      endpoint.postMessage({ work }, [work.pos, work.nrm, work.lean, work.index, work.grass, ground.top, ground.underfoot, ...ground.weights, ...(snow ? [snow.data] : [])].map((a) => a.buffer as ArrayBuffer));
     } catch (error) {
       endpoint.postMessage({ error: String(error) });
     }

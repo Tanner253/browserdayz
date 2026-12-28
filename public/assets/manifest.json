@@ -2916,7 +2916,7 @@
    "tags": [
     "vehicle"
    ],
-   "bytes": 183976,
+   "bytes": 224108,
    "srcTris": 12488,
    "tris": 12488,
    "min": [
@@ -2931,7 +2931,7 @@
    ],
    "lods": [],
    "hi": "assets/models/hi/uaz_469.glb",
-   "hiBytes": 534816,
+   "hiBytes": 855252,
    "hiCard": 85
   },
   "police_car": {

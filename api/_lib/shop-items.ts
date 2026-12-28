@@ -54,6 +54,12 @@ export const SHOP: Record<ItemId, ShopItem> = {
 export const ITEM_IDS = Object.keys(SHOP) as ItemId[];
 export const isItem = (v: unknown): v is ItemId => typeof v === 'string' && v in SHOP;
 
+/**
+ * The address of the owner's Stripe payment link, where a tip is paid by card (the amount the giver's to pick): a public
+ * address, https://buy.stripe.com/... Empty: the menu's Support button opens the store.
+ */
+export const CARD_TIP = '';
+
 /** the coffee's amounts in dollars: the least, the most, and the three offered */
 export const COFFEE = { min: 1, max: 1000, picks: [3, 5, 10] };
 /** how long a quote's price holds, ms */
