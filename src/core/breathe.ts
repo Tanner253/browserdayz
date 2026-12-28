@@ -35,14 +35,36 @@ const waiting: (() => void)[] = [];
  * rest of a frame takes is known from the one before the last: every second frame draws the menu (src/game/game/drops.ts).
  */
 const HASTE_FRAME = 60, HASTE_LEAST = 14, HASTE_MOST = 48, LAST_MS = 6;
-let hasty = false, spent = 0;
+let hasty = false, spent = 0, letIn = false, bare = 0;
 const rests = [30, 30];
 /** what they do not wait for (`breathe(true)`: the fort, the corner map): a little of a frame nothing else is asked of, and as the rest is once they are in */
 const last: (() => void)[] = [];
 export function haste(on: boolean) {
+  letIn = on;
+  hurried();
+}
+/**
+ * The same for as long as this takes: a gun is asked for in the hands and is not built. A share of a few milliseconds of a
+ * frame built it in ten seconds and more, with nothing in the hands (2026-12-28): a second of longer frames costs whoever
+ * holds nothing less.
+ */
+export async function pressing<T>(work: Promise<T>): Promise<T> {
+  bare++;
+  hurried();
+  try {
+    return await work;
+  } finally {
+    bare--;
+    hurried();
+  }
+}
+function hurried() {
+  const on = letIn || bare > 0;
+  if (on === hasty) return;
   hasty = on;
   share = on ? HASTE_LEAST : SHARE_MS;
   if (!on) waiting.push(...last.splice(0));
+  if (waiting.length) arm();
 }
 
 /** one of those waiting is let go on, and when its piece is done (it asks again, or is finished) the next, while the frame's share lasts */
