@@ -363,6 +363,17 @@ export const LOCAL_MODELS = {
     tags: ['loot', 'magazine'],
     changes: 'Only its drum magazine is used here: scaled to metres and stood on the ground about its own middle; its texture re-encoded as WebP at the size it came; geometry compressed.',
   },
+  // (the rail off the same rifle's top cover: what a sight is stood on, on a gun that has none)
+  top_rail: {
+    dir: 'rpk_drum',
+    only: /RPK_Toprail/,
+    isles: { drop: (lo) => lo[1] < 12.5 },
+    rot: [0, Math.PI / 2, 0],
+    scale: 0.0186,
+    tex: 1024,
+    tags: ['attachment'],
+    changes: 'The rail off its top cover is used too: taken off the cover, laid along the barrel, scaled to metres and stood on the ground about its own middle; its texture re-encoded as WebP at the size it came; geometry compressed.',
+  },
   ar_mag_60: {
     dir: 'ar15_magazines',
     only: /^Object_3[12] /,

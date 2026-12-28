@@ -18,14 +18,14 @@ import { type PlayerInventory } from '../sim/inventory';
 import type { Atmosphere } from '../world/atmosphere';
 import type { Player } from './player';
 import type { Effects } from './effects';
-import { MuzzleFlash, muzzleArt } from './muzzle';
+import { BRAKED, flameOf, MuzzleFlash, muzzleArt } from './muzzle';
 import type { Crowns } from './crowns';
 import type { Trace } from './tracers';
 import { WeaponRig, gunInWorld, gunStuff } from './rig';
 import { Breath, aimHandShadow, caseLooks, caseShape, type CaseKind, groundGlow, handShadow, shadeEachOther, wander } from './weapon-feel';
 import { GUN_LIGHT, gunLook } from './gun-look';
 import { type Curl, FPArms, type Grips, type HandGrip, mixCurl } from './arms';
-import { type Blow, blowAt, BLOWS, roundHandle, type Stance, stanceQuat } from './tool-swing';
+import { type Blow, blowAt, afterThrow, blowMet, BLOWS, DIG, digAt, forkAt, LET_GO, roundHandle, type Stance, stanceQuat } from './tool-swing';
 import type { Look } from './look';
 import { MAX_STAMINA } from '../net/protocol';
 import { BULLET_STEP, GRAVITY, GUNS, QUIETED, SOUND, anywhereIn, coneOf, cooled, crackOf, damageKept, elevationFor, intervalOf, kickOf, scatterOf, shotOf, zeroOf } from '../sim/gunplay';
@@ -40,8 +40,14 @@ import { handMove, jabAt, lengthOf, slashAt } from './held-mocap';
 import { atEyes, atMouth, glasses, toMouth } from './held-mouth';
 import { drawn as drawnOff, KITS, kitScale, openKit, shutKit, Strip, workKit, type Kit } from './held-kit';
 import { showLoading } from './load-show';
+import { ClipLoad, clipHeard } from './clip-load';
+import { ShellLoad, shellHeard } from './shell-load';
 import { Carry } from './carry';
 import { handsOnRungs, type Climb } from './rungs';
+import { FP_GRIP, FP_HOLDS } from './fp-hold';
+import { FLIP_AT, flipSights, RING_NEAR } from './flip-sights';
+import { drawnShot, GunKick, PAIR_PORT, PAIR_UP, shoveTaken } from './gun-kick';
+import { WallShy } from './wall-shy';
 import { MOCAP_HANDS } from './mocap-switch';
 import { CHARGES } from '../sim/build/charges';
 export type HitZone = 'head' | 'torso' | 'legs' | 'arms';
@@ -97,7 +103,7 @@ function boltAction(id: string): boolean {
  *           found: the underside of the gun at that place is what its top is set against (y
  *           here is added to that).
  */
-const FIT: Record<string, { dot?: { at: [number, number, number]; size: number }; /** the Elcan, the AR-15's own magnified sight: where its foot stands on the rail */ elcan?: { at: [number, number, number]; size: number }; light?: { at: [number, number, number]; size: number; /** how high the gun's underside is where the light hangs (measured off the model: looked for there, where it is not said) */ under?: number; /** clamped to the gun's right side and not hung under it: `at` is then where its foot meets that side, at the height of its middle */ side?: boolean }; /** the foregrip, which is the M32's own vertical grip taken off it: where the middle of its top meets the rail under this gun, and the node it rides on in the hands where that is not the gun's body */ grip?: { at: [number, number, number]; size: number; on?: string }; /** magazines that are models of their own, not a piece of the gun's: which, where its top goes (hung by it), how big, and turned how far about the upright */ mags?: Record<string, { model: string; at: [number, number, number]; size: number; turn?: number }>; /** a suppressor out of a model of its own, screwed onto the mouth of the barrel */ can?: { model: string; size: number; /** how far back over the muzzle it is drawn, metres */ over?: number }; /** how far down its slide a pistol's barrel lies, as a share of the slide's height (0.42 where not said) */ bore?: number; /** the Mosin's cheek rest strapped to this stock: the top of the comb under the middle of it, and how big */ pad?: { at: [number, number, number]; size: number } }> = {
+const FIT: Record<string, { dot?: { at: [number, number, number]; size: number }; /** the Elcan, the AR-15's own magnified sight: where its foot stands on the rail */ elcan?: { at: [number, number, number]; size: number }; light?: { at: [number, number, number]; size: number; /** how high the gun's underside is where the light hangs (measured off the model: looked for there, where it is not said) */ under?: number; /** clamped to the gun's right side and not hung under it: `at` is then where its foot meets that side, at the height of its middle */ side?: boolean }; /** the foregrip, which is the M32's own vertical grip taken off it: where the middle of its top meets the rail under this gun, and the node it rides on in the hands where that is not the gun's body */ grip?: { at: [number, number, number]; size: number; on?: string }; /** magazines that are models of their own, not a piece of the gun's: which, where its top goes (hung by it), how big, and turned how far about the upright */ mags?: Record<string, { model: string; at: [number, number, number]; size: number; turn?: number }>; /** a suppressor out of a model of its own, screwed onto the mouth of the barrel */ can?: { model: string; size: number; /** how far back over the muzzle it is drawn, metres */ over?: number }; /** the rail put along the top of a gun that has none, under any sight fitted to it: the middle of its foot, and how big */ rail?: { at: [number, number, number]; size: number }; /** how far down its slide a pistol's barrel lies, as a share of the slide's height (0.42 where not said) */ bore?: number; /** the Mosin's cheek rest strapped to this stock: the top of the comb under the middle of it, and how big */ pad?: { at: [number, number, number]; size: number } }> = {
   // (The undersides are measured off each model. Looked for by rule, the M9's was not found at
   // all and the other pistol's was its trigger guard: both lights hung in the air under the gun.)
   m9: { dot: { at: [0.045, 0.0835, 0.0035], size: 0.5 }, light: { at: [0.167, 0, 0.0035], size: 0.62, under: 0.046 } },
@@ -112,7 +118,8 @@ const FIT: Record<string, { dot?: { at: [number, number, number]; size: number }
   // either side of the rifle; it comes leaning, its foot forward, as the rifle's own magazine hangs.)
   // (And its light under the barrel, a hand's width ahead of the fore-end, clamped to the rod that lies there: the
   // hand that holds the rifle up has the fore-end itself.)
-  ak: { dot: { at: [-0.095, 0.1062, 0.0012], size: 0.85 }, light: { at: [0.27, 0, 0.001], size: 0.85 }, mags: { drum_ak: { model: 'ak_drum', at: [-0.035, 0.0678, 0.0015], size: 1, turn: Math.PI / 2 } }, can: { model: 'rifle_suppressor', size: 1 } },
+  // (what a sight stands on is a rail along that cover, as they are sold for it: it stood on the bare round of it)
+  ak: { dot: { at: [-0.1, 0.1105, 0.0012], size: 0.85 }, rail: { at: [-0.112, 0.1052, 0.0015], size: 0.84 }, light: { at: [0.27, 0, 0.001], size: 0.85 }, mags: { drum_ak: { model: 'ak_drum', at: [-0.035, 0.0678, 0.0015], size: 1, turn: Math.PI / 2 } }, can: { model: 'rifle_suppressor', size: 1 } },
   // (the short Kalashnikov: the same can, screwed on where its flash hider is and so drawn back over it, not hung off its end)
   aks74u: { can: { model: 'rifle_suppressor', size: 1, over: 0.066 } },
   // (the long magazine lies across its file, its foot to the back: turned a quarter, to hang along the gun with its foot forward)
@@ -130,9 +137,10 @@ const FIT: Record<string, { dot?: { at: [number, number, number]; size: number }
   // (the MP7A1: the holographic sight on its rail where its own sight stood, between its folded irons and on their line:
   // on the middle of the gun's box, 3 mm right of them, the gun was seen from one side under it, "not straight")
   mp7a1: { dot: { at: [0.049, 0.1171, -0.0085], size: 0.8 } },
-  // (the 9A-91: a sight stands on the top of its rear sight's block, over the folded stock, which lies 6.5 mm over the
-  // receiver's cover and was through the foot of one stood on the cover)
-  a91: { dot: { at: [-0.03, 0.1092, 0.0015], size: 0.85 } },
+  // (the 9A-91: a sight stands on a rail held by its rear sight's block, over the folded stock, which lies 6.5 mm over the
+  // receiver's cover and was through the foot of one stood on the cover. Stood on the block alone there was 9 mm of clear
+  // air under all but a finger's width of it)
+  a91: { dot: { at: [-0.075, 0.1135, 0.0015], size: 0.85 }, rail: { at: [-0.098, 0.107, 0.0015], size: 0.9 } },
   // (the Scorpion, railed above and below, took nothing: a sight stands between its own irons, on their line; its grip at
   // the front of the rail under its fore-end, ahead of the hand, and its light on the right of the fore-end, clear of both)
   scorpion: { dot: { at: [0.13, 0.1135, -0.0083], size: 0.85 }, light: { at: [0.32, 0.066, 0.0125], size: 0.62, side: true }, grip: { at: [0.335, 0.032, -0.0086], size: 0.65 } },
@@ -189,6 +197,10 @@ const RED_DOT_AT: Record<string, { at?: [number, number, number]; size?: number;
   // sight"): on the rail along the top of its barrel, measured off the file (scripts/sight-profile.mjs), toward its back.
   // That barrel stands still when the slide runs back, as a real one's does, so the sight is hung on the body)
   deagle: { at: [0.18, 0.0881, 0.0035], size: 0.5, body: true },
+  // (under the middle of these guns' own scopes its clamp hung over the front end of the rail: both its screws on it)
+  benelli: { at: [-0.158, 0.0727, -0.0108] },
+  sniper50: { at: [0.2, 0.1079, 0.0008] },
+  mosin: { at: [-0.13, 0.0817, -0.0145] },
 };
 /**
  * The ACOG (2026-12-27): a four times sight of one power, for the guns with a rail along their top. Its foot stands where
@@ -317,6 +329,10 @@ interface VmModel {
   /** where the hand that works the bolt goes from where its pack puts it, while it is on the bolt (the gun's own space), and how far it is on it this frame */
   boltHand?: THREE.Vector3;
   boltOn?: number;
+  /** its rounds going in from their clip, and the hand that puts them there (./clip-load.ts) */
+  clip?: ClipLoad;
+  /** a shotgun's shells, one at a time (./shell-load.ts) */
+  shells?: ShellLoad;
   flash: MuzzleFlash;
   /** attachment meshes, shown when the item has the mod */
   scope?: THREE.Object3D;
@@ -324,6 +340,8 @@ interface VmModel {
   suppressor?: THREE.Object3D;
   /** the lit marks of its sights: drawn only when the gun is at the eye */
   marks?: THREE.Object3D[];
+  /** the gun's own pieces by name, each as it hangs in the pack's hands */
+  pieces?: Map<string, THREE.Object3D>;
   /** the rounds drawn in the mouth of its magazine, and of the fresh one of a reload: there when the magazine has that many (see `roundsOf`) */
   rounds?: { piece: THREE.Object3D; fresh: boolean; nth: number }[];
   /** everything on it that is only there with something fitted: [what is drawn, the attachment it goes with] */
@@ -343,7 +361,7 @@ interface VmModel {
    * controlling their respective hands"): the left one's flash and where its muzzle is (the right one's are `flash`
    * and `muzzle`), what of the pack moves with each hand as it fires, and how long since each fired.
    */
-  twin?: { flash: MuzzleFlash; muzzle: THREE.Vector3; roots: { L: string[]; R: string[] }; shotT: { L: number; R: number } };
+  twin?: { flash: MuzzleFlash; muzzle: THREE.Vector3; roots: { L: string[]; R: string[] }; shotT: { L: number; R: number }; /** how far each is brought up to fire */ up: { L: number; R: number }; /** where each throws its cases from */ port: { L?: VmModel['port']; R?: VmModel['port'] } };
   /** a bipod's legs in the hands, each on its hinge (see `hinged`), and how far down they are, 0 folded to 1 standing */
   bipod?: { hinges: THREE.Object3D[]; t: number };
   /** a folding stock's pieces in the hands, each on its hinge (see STOCKS), and how far folded it is, 0 open to 1 folded */
@@ -367,6 +385,10 @@ interface VmModel {
   /** seconds since it last fired, and which of the pack's movements that shot is */
   shotT?: number;
   shotClip?: string;
+  /** the forward hand put round the foregrip, or back where it holds the gun without one */
+  onGrip?: (fitted: boolean) => void;
+  /** where the gun stood, toward the eye, as its last shot began: what its pack shoves it back is measured from there */
+  shotZ?: number;
   /** a pistol in a pack whose bolt is its slide: the joint that is */
   slideOn?: string;
   /** its hammer, where that is let down when the slide is home (see HAMMER): the piece, where it turns (the space the piece is in), how far down */
@@ -514,7 +536,8 @@ function magMark(parts: MeshPart[]): THREE.Vector3 | null {
 
 /** A smoke: where it hangs between draws and where it is at the lips (the eye's space), how long before it is first lifted, and how long each draw takes. */
 const SMOKE = {
-  low: new THREE.Vector3(0.115, -0.105, -0.33),
+  // (high enough that the fingers it is between are in the picture: it stood by itself at the foot of it)
+  low: new THREE.Vector3(0.125, -0.045, -0.4),
   lips: new THREE.Vector3(0.012, -0.08, -0.215),
   lift: 0.35,
   every: (dur: number) => Math.max(1.3, (dur - 0.7) / 2),
@@ -564,8 +587,8 @@ export const HOLD = {
  * much of the right hand's way it goes (`by`, each way: across, up, back), and how much of its turn.
  */
 const SWUNG = { by: new THREE.Vector3(0.35, 0.3, 0.25), turn: 0.55 };
-/** the empty hand through a throw (see Weapons.throwOut): over which part of the captured throw, how long, how much of its way and its turn */
-const THROWN_OUT = { from: 0.06, to: 0.32, time: 0.5, by: new THREE.Vector3(0.3, 0.25, 0.32), turn: 0.4, open: [0.16, 0.2, 0.26, 0.34] as [number, number, number, number] };
+/** the hand that has let a grenade go, its fingers open */
+const OPENED: [number, number, number, number] = [0.16, 0.2, 0.26, 0.34];
 const _swungP = new THREE.Vector3(), _swungQ = new THREE.Quaternion(), _swungI = new THREE.Quaternion(), _swungE = new THREE.Euler();
 
 export const LIVE = {
@@ -772,7 +795,7 @@ const EDGE_IN = new Set(['machete']);
  * 2026-10-26: "the saw is not in the hand properly ... it looks bad in first and third person"; found from its points,
  * progress/saw/sawgeo.mjs). Laid with the bar upright and the blade away from the eye, teeth down.
  */
-const GRIP_AT: Record<string, [number, number, number]> = { hand_saw: [0, 0.08, -0.3] };
+const GRIP_AT: Record<string, [number, number, number]> = { hand_saw: [0, 0.115, -0.295] };
 /** and those whose striking face leads, not the side of the head furthest off the handle: a claw hammer's claw stands
  * further off than its face, and it was held claw first (the owner, 2026-10-25: "building hammer is backwards in hand") */
 const FACE_LEADS = new Set(['hammer']);
@@ -903,19 +926,14 @@ const MELEE_STYLE: Record<string, MeleeStyle> = (() => {
   // (crafting's: the stone hatchet in one hand as the hatchet is; the bone knife as the combat knife, at its bound grip; the
   // sledgehammer in both hands as the axe)
   styles.stone_hatchet = styles.hatchet;
-  styles.bone_knife = { ...styles.knife, idle: { p: [0.16, -0.13, -0.42], tip: [-0.3, 0.74, -0.6], edge: [-0.2, -0.65, -0.73] }, grip: 0.062 };
+  styles.bone_knife = { ...styles.knife, strokes: [], blows: BLOWS.knife, idle: { p: [0.16, -0.13, -0.42], tip: [-0.3, 0.74, -0.6], edge: [-0.2, -0.65, -0.73] }, grip: 0.062 };
   styles.sledgehammer = { ...styles.shovel, grip: 0.41, apart: 0.3 };
   // (the fishing rods, src/game/fishing.ts: carried up and ahead in both hands, the right at the reel; a cast is the one
   // stroke of it, drawn back over the shoulder and sent forward to stop high, the line let go as it comes through)
-  const CAST: Stroke = [
-    { at: 0.4, pitch: 58, yaw: -10, by: [0.03, 0.12, 0.07] },
-    { at: 0.6, pitch: -20, yaw: 3, by: [-0.05, 0.09, -0.17] },
-    { at: 0.8, pitch: -12, yaw: 2, by: [-0.05, 0.06, -0.14] },
-  ];
   styles.fishing_rod = {
     idle: { p: [0.13, -0.17, -0.44], tip: [-0.2, 0.66, -0.72], edge: [-0.12, -0.75, -0.65] },
     guard: { p: [0.18, -0.07, -0.4], tip: [-0.97, 0.2, -0.1], edge: [0.05, -0.1, -1] },
-    strokes: [CAST],
+    strokes: [], blows: BLOWS.cast,
     elbow: [0.34, -0.36, -0.18],
     two: true,
     grip: 0.3,
@@ -928,7 +946,7 @@ const MELEE_STYLE: Record<string, MeleeStyle> = (() => {
   // (the karambit as a claw, the owner, 2026-10-25: "a karambit is held with the index finger through the ring, the
   // blade curving down and forward out of the bottom of the fist": its ring up at the top of the fist, the claw under it,
   // the inner edge forward; drawn a third bigger than it is, "the karambit knife is way too small in hand")
-  styles.karambit = { ...styles.knife, grip: 0.14, flip: true, fpScale: 1.35, idle: { p: [0.15, -0.05, -0.4], tip: [0.25, 0.85, -0.45], edge: [-0.5, -0.3, -0.8] } };
+  styles.karambit = { ...styles.knife, strokes: [], blows: BLOWS.claw, grip: 0.14, flip: true, fpScale: 1.35, idle: { p: [0.15, -0.05, -0.4], tip: [0.25, 0.85, -0.45], edge: [-0.5, -0.3, -0.8] } };
   return styles;
 })();
 /**
@@ -965,6 +983,7 @@ const BLADE = {
 };
 const _mp = new THREE.Vector3(), _mv = new THREE.Vector3(), _mel = new THREE.Vector3(), _mel2 = new THREE.Vector3(), _mq = new THREE.Quaternion(), _mq2 = new THREE.Quaternion(), _mq3 = new THREE.Quaternion(), _me = new THREE.Euler();
 const _bh = new THREE.Vector3();
+const _shoveM = new THREE.Matrix4();
 /** the middle of what is at the top of a thing stood on its head (a karambit's ring): its points in the top fifth */
 function ringOf(o: THREE.Object3D, tall: number) {
   o.updateMatrixWorld(true);
@@ -1051,7 +1070,7 @@ const OWN_RETICLE: Record<string, string> = { sniper50: 'mildot', barrett: 'mild
  * the VSSK's model, its foot where it stands on the gun (the gun's own space, as FIT's), and looked through as the
  * VSSK's own is, two to six times with its chevrons.
  */
-const PSO_AT: Record<string, [number, number, number]> = { ak: [-0.04, 0.114, -0.012] };
+const PSO_AT: Record<string, [number, number, number]> = { ak: [-0.085, 0.1085, 0.0023] };
 const psoOn = (it: ItemInstance | null | undefined) => !!it && it.id !== 'vssk' && hasMod(it, 'scope_vssk');
 /**
  * Scopes turned on the wheel while looked through, from and to, times (the owner, 2026-10-17: "make the vssk 6x scope
@@ -1186,14 +1205,10 @@ const WORK_ON: Record<string, Grips['work']> = {
 };
 /** how far under the ears of the shotgun's front sight the top of its post is (the eye is put level with the post) */
 const IRON_DROP = 0.004;
-/** rifles that came with no sights of their own and are given plain ones: a post at the muzzle, a notch over the breech (see `Weapons.fitIrons`) */
-const PLAIN_SIGHTS = new Set(['mosin', 'ar15', 'sniper50', 'barrett']);
+/** every sight that can be fitted: under any of them a gun's flip-up sights (./flip-sights.ts) are put away */
+const OPTICS = Object.keys(ITEMS).filter((id) => ITEMS[id].attach?.slot === 'optic');
 /** guns with a scope of their own that also have irons of their own, aimed along with the scope off (the Mosin's post and leaf) */
 const OWN_IRONS = new Set(['mosin9130']);
-/** where a gun's plain sights stand along it (x in its own file), where the highest of its top is not the place for the
- * notch nor its mouth the place for the post: the Barrett's both on its rail (read off its top, progress/opt/top-profile.mjs).
- * (None on the VSSK: "we dont need iron sights on vssk", the owner, 2026-10-18.) */
-const IRON_AT: Record<string, { rear: number; front: number }> = { barrett: { rear: 0.08, front: 0.43 } };
 /** a gun whose own scope is on it: one that is a part of it, or (the .50s and the VSSK) its parted scope fitted */
 const ownScopeOn = (it: ItemInstance | null | undefined) => {
   const w = it ? ITEMS[it.id]?.weapon : undefined;
@@ -1213,12 +1228,6 @@ const SIGHT_LINE: Record<string, { notch: [number, number, number]; post: [numbe
   // (the Scorpion's: the middle of the ring of its rear drum, and the tip of the post between the ears of its hood,
   // level with each other; read off the file looking down its barrel, scripts/sight-profile.mjs)
   scorpion: { notch: [0.017, 0.1316, -0.0081], post: [0.258, 0.1316, -0.0083], near: 0.07 },
-  // (the MP7's sights stay folded flat in its pack's hands, as on the gun itself until they are flipped up: the line
-  // runs over the middle of the folded rear ring and the folded front hood, scripts/sight-profile.mjs and
-  // progress/weapons/sight-in-hands.js)
-  // (the MP7's rear: a notch between two ears on its drum. The eye was over the ears, where the front post stood hidden
-  // behind them: through the notch, the post's tip in it)
-  mp7a1: { notch: [-0.089, 0.1338, -0.0076], post: [0.137, 0.1352, -0.0067] },
   // (the double barrel's: along the rib between its barrels, from over the breech to the bead at the muzzle)
   db12: { notch: [0.3, 0.1135, -0.0094], post: [0.96, 0.113, -0.0094] },
   // (the AKS-74U's as the AK's: the middle of the notch at the height of its leaf, the post's tip 3 mm lower)
@@ -1242,6 +1251,8 @@ const LENS: Record<string, string> = { m32: 'sight' };
  * on the MP7's short rail it stood 13 cm further off than on the AK, a small window far down the gun.
  */
 const DOT_NEAR: Record<string, number> = { mp7a1: 0.13 };
+/** no sight on a gun held at the shoulder stands further than this from the eye that looks through it, metres */
+const DOT_FAR = 0.29;
 /**
  * A lean a pack gives its gun as it is brought to the eye, degrees (+ to the right), undone as it comes up: the MP7's
  * stood 5.5 degrees over to the left, aimed (the owner, 2026-10-18: "the gun itself is not straight its leaning to the left").
@@ -1359,8 +1370,8 @@ const VOICE: Record<string, Voice> = {
   colt: { rate: 0.9, gain: 1.2 },
   // (a flare goes with a pop and no crack)
   flare_gun: { rate: 1.45, gain: 0.6 },
-  // (the weapons pass's, each its own: see scripts/sounds.mjs for what each is a recording of)
-  aks74u: { rate: 1, gain: 1.4, rec: 'shot_aks' },
+  // (the weapons pass's, each its own: see scripts/sounds.mjs for what each is a recording of. The AKS is quieted as the 9A-91 is, a little sharper)
+  aks74u: { rate: 1, gain: 1.4, rec: 'shot_aks', quiet: 'shot_vssk', quietGain: 0.3, quietRate: 1.06 },
   // (the 9A-91: the AKS's recording a little deeper; with its can on, the VSSK's quieted one. Its rounds are the AK's,
   // faster than sound: they crack as they pass)
   a91: { rate: 0.92, gain: 1.3, rec: 'shot_aks', quiet: 'shot_vssk', quietGain: 0.3 },
@@ -1406,6 +1417,8 @@ const RUN_OWN: Record<string, RunOwn> = {
 };
 /** how much of a pack's drawing of its gun put away can be seen, where the rest is under the picture */
 const HOLSTER_SEEN: Record<string, number> = { mp7a1: 0.45, scorpion: 0.76 };
+/** what a tool springs back off, where wood, earth and flesh hold it (blowMet) */
+const HARD = new Set<Surface>(['rock', 'metal', 'concrete', 'asphalt', 'plaster', 'glass']);
 const NO_CASE = new Set(['flare_gun', 'm32', 'db12', 'dual_sawnoff']);
 
 /** The lit mark of a holographic sight: its own light, whatever the hour, drawn over whatever is behind the glass. */
@@ -1497,9 +1510,6 @@ function frontOf(obj: THREE.Object3D, within = 0.01): THREE.Vector3 | null {
   return ring.getCenter(new THREE.Vector3()).setZ(z0);
 }
 
-/** how long the flame at the muzzle is, metres */
-const FLAME: Record<GunKind, number> = { pistol: 0.25, rifle: 0.58, auto: 0.43 };
-
 /** A pack gun standing in the hands: how much of the pack's own idle sway a full breath uses (see Breath). */
 const IDLE = { part: 0.22 };
 
@@ -1582,6 +1592,10 @@ export class Weapons {
   private bullets: Bullet[] = [];
   private kick = new Spring(210, 19);
   private kickRot = new Spring(170, 15);
+  /** the muzzle's climb with a shot (./gun-kick.ts), and how far its pack has just shoved the gun back, metres */
+  private climb = new GunKick();
+  private shy = new WallShy();
+  private shove = 0;
   private sway = new Spring(120, 14);
   /** what the hands do of themselves, standing still */
   private resting = new Breath();
@@ -1915,7 +1929,7 @@ export class Weapons {
     // submachine gun. Whatever is held in either wants that gun built before it.)
     const job = (id: string, needs: string[], files: string[], make: () => Promise<unknown>) => void this.jobs.set(id, { needs, files, make: async () => void (await make()) });
     // ---- the guns that come as packs: arms, gun and every movement in one file
-    job('mosin', [], ['sniper_fp', 'sniper'], async () => this.models.set('mosin', await this.packGun({ pack: 'sniper', item: 'mosin', kind: 'rifle', hip: HELD.sniper, flashSize: 0.32, flash: mkFlash() })));
+    job('mosin', ['mpa'], ['sniper_fp', 'sniper', 'flip_sights'], async () => this.models.set('mosin', await this.packGun({ pack: 'sniper', item: 'mosin', kind: 'rifle', hands: true, hip: HELD.sniper, flashSize: 0.32, flash: mkFlash() })));
     // The submachine gun and the three pistols, in the hands that came with the submachine gun (2026-10-11): the
     // AK's maker's, on the AK's arms. As with the AK, the pack's own drawing of its gun is put away and the gun
     // alone is hung on its joints, piece by piece. A pistol is hung there in its place: its frame on the body, its
@@ -1926,7 +1940,7 @@ export class Weapons {
     const smgOwn = ['Object_93', 'Object_94', 'Object_96'];
     const smgSpare: [string, string] = ['Pmag_2_062', smgRide.mag];
     job('mpa', [], ['smg_fp', 'smg'], async () => {
-      const mpa = await this.packGun({ pack: 'smg', item: 'mpa', gun: 'smg', kind: 'auto', hip: HELD.smg, flashSize: 0.24, flash: mkFlash(), ownArms: true, square: true, strip: smgOwn, ride: smgRide, spare: smgSpare });
+      const mpa = await this.packGun({ pack: 'smg', item: 'mpa', gun: 'smg', kind: 'auto', hip: HELD.smg, flashSize: 0.24, flash: mkFlash(), ownArms: true, hands: true, square: true, strip: smgOwn, ride: smgRide, spare: smgSpare });
       mpa.reseat = { body: smgRide.base, L: { shoulder: SMG_SHOULDERS.L }, R: { shoulder: SMG_SHOULDERS.R } };
       mpa.gait = true;
       mpa.fast = { body: smgRide.base, to: [smgRide.mag, 'IK_Hand_Cntrl_R_037'] };
@@ -1938,9 +1952,9 @@ export class Weapons {
     });
     // The CZ Scorpion (2026-10-17, the weapons pass): a pack on arms of its own, played as it came; the gun alone hung
     // on its joints as the AK's is, the pack's own drawing of it put away.
-    job('sniper50', ['mpa'], ['sniper50_fp', 'sniper50'], async () => this.models.set('sniper50', await this.packGun({ pack: 'sniper50', item: 'sniper50', gun: 'sniper50', kind: 'rifle', hands: true, hip: HELD.sniper50, flashSize: 0.4, flash: mkFlash(), strip: [], ride: { base: 'base', scope: 'scope', boltrear: 'boltback', bolt: 'bolt', trigger: 'trigger', mag: 'mag', bullet: 'bullet' } })));
+    job('sniper50', ['mpa'], ['sniper50_fp', 'sniper50', 'flip_sights'], async () => this.models.set('sniper50', await this.packGun({ pack: 'sniper50', item: 'sniper50', gun: 'sniper50', kind: 'rifle', hands: true, hip: HELD.sniper50, flashSize: 0.4, flash: mkFlash(), strip: [], ride: { base: 'base', scope: 'scope', boltrear: 'boltback', bolt: 'bolt', trigger: 'trigger', mag: 'mag', bullet: 'bullet' } })));
     // (the Barrett and the VSSK came with no movements: held in the .50's, on its pieces' nodes; their own bolts stand still, they load themselves)
-    job('barrett', ['mpa'], ['sniper50_fp', 'barrett'], async () => this.models.set('barrett', await this.packGun({ pack: 'sniper50', item: 'barrett', gun: 'barrett', kind: 'rifle', hands: true, hip: HELD.barrett, flashSize: 0.45, flash: mkFlash(), strip: [], ride: { base: 'base', scope: 'scope', mag: 'mag', bolt: 'base', trigger: 'trigger', bipodR: 'base', bipodL: 'base' } })));
+    job('barrett', ['mpa'], ['sniper50_fp', 'barrett', 'flip_sights'], async () => this.models.set('barrett', await this.packGun({ pack: 'sniper50', item: 'barrett', gun: 'barrett', kind: 'rifle', hands: true, hip: HELD.barrett, flashSize: 0.45, flash: mkFlash(), strip: [], ride: { base: 'base', scope: 'scope', mag: 'mag', bolt: 'base', trigger: 'trigger', bipodR: 'base', bipodL: 'base' } })));
     // (squared to the eye when aimed, its sight's tube along the eye's line: held as the pack holds its own rifle, the
     // tube looked down at a slant, its far end low in its window)
     job('m32', ['mpa'], ['sniper50_fp', 'm32'], async () => {
@@ -1979,7 +1993,7 @@ export class Weapons {
     const aksRide = { base: 'wpn_body_068', bolt: 'wpn_zatvor_069', trigger: 'wpn_trigger_070', mag: 'wpn_magazine_072' };
     job('aks74u', ['mpa'], ['aks74u_fp', 'aks74u'], async () => this.models.set('aks74u', await this.packGun({ pack: 'aks74u', item: 'aks74u', gun: 'aks74u', kind: 'auto', hands: true, hip: HELD.aks74u, flashSize: 0.3, flash: mkFlash(), square: true, strip: [], ride: aksRide, spare: ['wpn_magazine_2_074', aksRide.mag] })));
     const mp7Ride = { base: 'body_0161', stock: 'stock_0162', foregrip: 'foregrip_0170', mag: 'mag_0167', bolt: 'bolt_handle_0172', trigger: 'trigger_0164', safety: 'fire_switch_0156', silencer: 'silencer_0173', sightF: 'front_scope_0174', sightR: 'back_scope_0175' };
-    job('mp7a1', ['mpa'], ['mp7a1_fp', 'mp7a1'], async () => {
+    job('mp7a1', ['mpa'], ['mp7a1_fp', 'mp7a1', 'flip_sights'], async () => {
       const mp7 = await this.packGun({ pack: 'mp7a1', item: 'mp7a1', gun: 'mp7a1', kind: 'auto', hands: true, hip: HELD.mp7a1, flashSize: 0.22, flash: mkFlash(), square: true, strip: ['scope_0177'], ride: mp7Ride });
       mp7.gait = true;
       this.models.set('mp7a1', mp7);
@@ -2014,21 +2028,28 @@ export class Weapons {
     job('flare_gun', ['mpa'], ['smg_fp', 'flare_gun'], () => inSmg('flare_gun', 'flare_gun', 0.3));
     // And the shotgun, in the rifle's hands: every piece of it rides on the rifle's body (nothing
     // on it moves by itself), in place of the rifle and everything on the rifle.
-    job('benelli', ['mosin'], ['sniper_fp', 'benelli_m3'], async () => this.models.set('benelli', await this.packGun({
-      pack: 'sniper', item: 'benelli', gun: 'benelli_m3', kind: 'rifle', hip: HELD.sniper, flashSize: 0.34, flash: mkFlash(), nudge: NUDGE.benelli,
+    job('benelli', ['mosin'], ['sniper_fp', 'benelli_m3', 'shell_12'], async () => {
+      const gun = await this.packGun({
+        pack: 'sniper', item: 'benelli', gun: 'benelli_m3', kind: 'rifle', hands: true, hip: HELD.sniper, flashSize: 0.34, flash: mkFlash(), nudge: NUDGE.benelli,
       strip: ['base', 'scope', 'glass', 'boltrear', 'bolt', 'cheekrest', 'trigger', 'clip', 'bullet', 'silencer'],
       ride: { base: 'base', sight: 'base', silencer: 'base', forend: 'base' },
-    })));
+      });
+      const shell = (await extractPartsSlowly(await assets.model('shell_12')))[0], on = gun.pieces?.get('base');
+      if (shell && on && gun.rig?.ours) gun.shells = new ShellLoad(gun.rig.ours, on, new THREE.Mesh(shell.geometry, plainMaterial(shell.material)));
+      this.models.set('benelli', gun);
+    });
     // The Mosin 91/30 (2026-10-19), in the same hands: its bolt on the rifle's, worked by the rifle's own hand, and its
     // round on the body, seen only as it goes in.
     // (its handle is shorter than the rifle's and lower when it is lifted: the hand that works it is brought down onto it)
     job('mosin9130', ['mosin'], ['sniper_fp', 'mosin9130'], async () => {
       const mosin = await this.packGun({
-        pack: 'sniper', item: 'mosin9130', gun: 'mosin9130', kind: 'rifle', hip: HELD.sniper, flashSize: 0.32, flash: mkFlash(), nudge: NUDGE.mosin9130, boltFed: true,
+        pack: 'sniper', item: 'mosin9130', gun: 'mosin9130', kind: 'rifle', hands: true, hip: HELD.sniper, flashSize: 0.32, flash: mkFlash(), nudge: NUDGE.mosin9130, boltFed: true,
         strip: ['base', 'scope', 'glass', 'boltrear', 'bolt', 'cheekrest', 'trigger', 'clip', 'bullet', 'silencer'],
         ride: { base: 'base', scope: 'base', trigger: 'trigger', bolt: 'bolt', wrap: 'base', bullet: 'base' },
       });
       mosin.boltHand = BOLT_HAND.mosin9130;
+      const round = mosin.round, on = mosin.pieces?.get('base');
+      if (round && on && mosin.rig?.ours) mosin.clip = new ClipLoad(mosin.rig.ours, on, round);
       mosin.rig!.reseat('R', 'base', {});
       this.models.set('mosin9130', mosin);
     });
@@ -2038,15 +2059,15 @@ export class Weapons {
     // can be put on it and taken off, and the AR-15 held in the same hands the same way), and the pack's own
     // drawing of it is put away. Its second magazine, the fresh one of a reload, is left as the pack draws it.
     const akRide = { base: 'PBody_058', bolt: 'Rif_059', safety: 'Safety_061', trigger: 'Trigger_060', mag: 'Pmag_062' };
-    job('ak', ['mpa'], ['ak_fp', 'ak'], async () => this.models.set('ak', await this.packGun({ pack: 'ak', item: 'ak', gun: 'ak', kind: 'auto', hip: HELD.ak, flashSize: 0.3, flash: mkFlash(), ownArms: true, square: true, strip: ['Object_97', 'Object_99'], ride: akRide, spare: ['Pmag2_063', akRide.mag] })));
-    job('ar15', ['mpa'], ['ak_fp', 'ar15'], async () => this.models.set('ar15', await this.packGun({
-      pack: 'ak', item: 'ar15', gun: 'ar15', kind: 'auto', hip: HELD.ak, flashSize: 0.28, flash: mkFlash(), ownArms: true, square: true, strip: ['Object_97', 'Object_99'],
+    job('ak', ['mpa'], ['ak_fp', 'ak'], async () => this.models.set('ak', await this.packGun({ pack: 'ak', item: 'ak', gun: 'ak', kind: 'auto', hip: HELD.ak, flashSize: 0.3, flash: mkFlash(), ownArms: true, hands: true, square: true, strip: ['Object_97', 'Object_99'], ride: akRide, spare: ['Pmag2_063', akRide.mag] })));
+    job('ar15', ['mpa'], ['ak_fp', 'ar15', 'flip_sights'], async () => this.models.set('ar15', await this.packGun({
+      pack: 'ak', item: 'ar15', gun: 'ar15', kind: 'auto', hip: HELD.ak, flashSize: 0.28, flash: mkFlash(), ownArms: true, hands: true, square: true, strip: ['Object_97', 'Object_99'],
       ride: { base: akRide.base, mag: akRide.mag, brake: akRide.base, silencer: akRide.base, sight: akRide.base, foregrip: akRide.base, light: akRide.base },
       spare: ['Pmag2_063', akRide.mag],
     })));
     // (the 9A-91 the same way, its trigger on the AK's; its stock and butt plate on the body, each on its hinge: STOCKS)
     job('a91', ['mpa'], ['ak_fp', 'a91'], async () => this.models.set('a91', await this.packGun({
-      pack: 'ak', item: 'a91', gun: 'a91', kind: 'auto', hip: HELD.ak, flashSize: 0.26, flash: mkFlash(), ownArms: true, square: true, strip: ['Object_97', 'Object_99'],
+      pack: 'ak', item: 'a91', gun: 'a91', kind: 'auto', hip: HELD.ak, flashSize: 0.26, flash: mkFlash(), ownArms: true, hands: true, square: true, strip: ['Object_97', 'Object_99'],
       ride: { base: akRide.base, mag: akRide.mag, trigger: akRide.trigger, silencer: akRide.base, stock: akRide.base, butt: akRide.base },
       spare: ['Pmag2_063', akRide.mag],
     })));
@@ -2056,10 +2077,11 @@ export class Weapons {
       const bladeFp = assets.manifest.models.knife_fp;
       if (KNIVES.includes(id) && bladeFp?.rig && !MELEE_STYLE[id]?.flip) {
         const rig = new WeaponRig(await assets.gltfOf('knife_fp'), bladeFp.rig, packMaterial);
-        if (this.sleeves) rig.repaint(/arm/i, this.sleeves);
         m.worn = hangKnife(rig, m.root);
         m.root = new THREE.Group();
         m.root.add(rig.root);
+        // (in the same arms as every gun: the owner, "the hands should not change")
+        rig.wear(await assets.gltfOf('smg_fp'), assets.manifest.models.smg_fp.rig!, HELD.smg.clone().sub(HELD.knife), SMG_SHOULDERS, HELD.knife, (mat) => this.sleevesOwn ?? packMaterial(mat));
         m.rig = rig;
         m.hip = HELD.knife;
       }
@@ -2071,7 +2093,7 @@ export class Weapons {
       }
     };
     // ---- melee weapons: held upright in the right hand
-    for (const id of ['hatchet', 'machete', 'crowbar', 'bat', 'shovel', 'pitchfork', 'hand_saw', 'felling_axe', 'pickaxe', 'hammer', 'stone_hatchet', 'bone_knife', 'sledgehammer', 'fishing_rod', 'stick_rod', ...KNIVES]) job(id, KNIVES.includes(id) ? ['mosin'] : id === 'pitchfork' ? ['mpa'] : [], [ITEMS[id].model, ...(KNIVES.includes(id) ? ['knife_fp'] : id === 'pitchfork' ? ['pitchfork_fp'] : [])], async () => {
+    for (const id of ['hatchet', 'machete', 'crowbar', 'bat', 'shovel', 'pitchfork', 'hand_saw', 'felling_axe', 'pickaxe', 'hammer', 'stone_hatchet', 'bone_knife', 'sledgehammer', 'fishing_rod', 'stick_rod', ...KNIVES]) job(id, KNIVES.includes(id) ? ['mpa'] : id === 'pitchfork' ? ['mpa'] : [], [ITEMS[id].model, ...(KNIVES.includes(id) ? ['knife_fp'] : id === 'pitchfork' ? ['pitchfork_fp'] : [])], async () => {
       const def = ITEMS[id];
       const sc = await assets.model(def.model);
       const root = new THREE.Group();
@@ -2277,7 +2299,7 @@ export class Weapons {
    * @param o.ride which of the pack's pieces each piece of that gun rides on (so: moves with)
    * @param o.nudge where that gun sits in the pack's hands, from where the fitting of one gun to the other left it (the gun's own space)
    */
-  private async packGun(o: { pack: string; item: string; gun?: string; kind: GunKind; /** held in our own arms (the AK's pair), the pack's own not drawn: ./hands-on.ts */ hands?: boolean; /** a second of the gun, in the left hand: its pieces on these nodes, its flash, and what of the pack moves with each hand */ twin?: { ride: Record<string, string>; flash: MuzzleFlash; roots: { L: string[]; R: string[] } }; hip: THREE.Vector3; flash: MuzzleFlash; flashSize: number; strip?: string[]; ride?: Record<string, string>; nudge?: THREE.Vector3; /** the pack's arms are its own, and not the one pair every other gun is held in */ ownArms?: boolean; /** the pack holds its gun turned in to the middle of the picture: at the eye it is squared to the line of sight */ square?: boolean; /** a second magazine: [the piece it is hung on, the piece it is hung by] */ spare?: [string, string]; /** where it sits in the pack's hands, from where the pack's own gun does (the gun's own space): only in the hands, the gun as others see it is not moved */ seat?: { move: THREE.Vector3; turn?: THREE.Euler; size?: number }; /** loaded through its open bolt, its `bullet` the round seen going in (VmModel.boltFed) */ boltFed?: boolean }): Promise<VmModel> {
+  private async packGun(o: { pack: string; item: string; gun?: string; kind: GunKind; /** held in our own arms (the AK's pair), the pack's own not drawn: ./hands-on.ts (on the AK's own pack too, for the holds of ./fp-hold.ts) */ hands?: boolean; /** a second of the gun, in the left hand: its pieces on these nodes, its flash, and what of the pack moves with each hand */ twin?: { ride: Record<string, string>; flash: MuzzleFlash; roots: { L: string[]; R: string[] } }; hip: THREE.Vector3; flash: MuzzleFlash; flashSize: number; strip?: string[]; ride?: Record<string, string>; nudge?: THREE.Vector3; /** the pack's arms are its own, and not the one pair every other gun is held in */ ownArms?: boolean; /** the pack holds its gun turned in to the middle of the picture: at the eye it is squared to the line of sight */ square?: boolean; /** a second magazine: [the piece it is hung on, the piece it is hung by] */ spare?: [string, string]; /** where it sits in the pack's hands, from where the pack's own gun does (the gun's own space): only in the hands, the gun as others see it is not moved */ seat?: { move: THREE.Vector3; turn?: THREE.Euler; size?: number }; /** loaded through its open bolt, its `bullet` the round seen going in (VmModel.boltFed) */ boltFed?: boolean }): Promise<VmModel> {
     /** a gun held at the shoulder in both hands (anything that is not a pistol) */
     const long = o.kind !== 'pistol';
     /** what the gun's own body is hung on in the pack (and so what is fitted to it) */
@@ -2355,93 +2377,18 @@ export class Weapons {
       }
       if (!ring.isEmpty()) ring.getCenter(mouth).setX(span.max.x);
     }
-    // Sights of its own for a rifle that came with none (the sniper: whoever made it meant it for a scope, and
-    // with the scope off there was nothing to aim along but a cross drawn on the screen). A post at the muzzle
-    // and a notch ahead of the breech, as the old rifle had. They are not out of a model: a blade and two small
-    // blocks of steel made here, a few millimetres each, set on the barrel where its own shape is highest.
-    let ironPost: THREE.Object3D | null = null;
-    if (PLAIN_SIGHTS.has(o.item)) {
-      // Where the gun's own top is under each of them is found by looking straight down on its shape there. (Not
-      // from its points: a barrel is a few rings of them a long way apart, and the nearest ring to the notch was
-      // the rail's, a finger higher than the barrel under it: the sights stood in the air over the gun.)
-      // (Every look down is along the one line across the gun at mouth.z: the triangles over it are found once, and each
-      // look meets only those. A look was a ray through every triangle of the gun, a hundred and twenty of them, and the
-      // first time an AR-15 was taken up that was a third of a gigabyte thrown away: found playing the game through,
-      // 2026-10-20. What each look finds is the same: the highest of the triangles, either face, that its line meets.)
-      const over: number[] = [];
-      for (const p of alone) {
-        if (p.name.replace(/_\d+$/, '') !== 'base') continue;
-        const P = p.geometry.getAttribute('position'), I = p.geometry.getIndex(), n = I ? I.count : P.count;
-        for (let t = 0; t + 2 < n; t += 3) {
-          const a = I ? I.getX(t) : t, b = I ? I.getX(t + 1) : t + 1, c = I ? I.getX(t + 2) : t + 2;
-          const az = P.getZ(a), bz = P.getZ(b), cz = P.getZ(c);
-          if (Math.min(az, bz, cz) > mouth.z || Math.max(az, bz, cz) < mouth.z) continue;
-          over.push(P.getX(a), P.getY(a), az, P.getX(b), P.getY(b), bz, P.getX(c), P.getY(c), cz);
-        }
-      }
-      const topAt = (x: number, half = 0) => {
-        let top = -Infinity;
-        for (const dx of half ? [-half, 0, half] : [0]) {
-          const qx = x + dx, qz = mouth.z;
-          for (let i = 0; i < over.length; i += 9) {
-            const ax = over[i], ay = over[i + 1], az = over[i + 2], bx = over[i + 3], by = over[i + 4], bz = over[i + 5], cx = over[i + 6], cy = over[i + 7], cz = over[i + 8];
-            if (qx < Math.min(ax, bx, cx) || qx > Math.max(ax, bx, cx)) continue;
-            // (where the line falls in the triangle seen from above, if it does: its height there)
-            const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
-            if (Math.abs(d) < 1e-12) continue;
-            const u = ((bz - cz) * (qx - cx) + (cx - bx) * (qz - cz)) / d, v = ((cz - az) * (qx - cx) + (ax - cx) * (qz - cz)) / d, w = 1 - u - v;
-            if (u < 0 || v < 0 || w < 0) continue;
-            top = Math.max(top, u * ay + v * by + w * cy);
-          }
-        }
-        return top;
-      };
-      // The notch stands on the back end of the rail the scope goes on (the highest stretch of the gun's top,
-      // about its middle: anywhere ahead of it and the rail itself would be in the way of the eye), and the
-      // post on the barrel a finger back from its mouth, as tall as brings its tip level with the notch.
-      const long = span.max.x - span.min.x;
-      let peak = -Infinity, railBack = span.min.x + long * 0.56;
-      for (let k = 0; k <= 60; k++) peak = Math.max(peak, topAt(span.min.x + long * (0.3 + (0.4 * k) / 60)));
-      for (let k = 0; k <= 60; k++) {
-        const x = span.min.x + long * (0.3 + (0.4 * k) / 60);
-        if (topAt(x) > peak - 0.004) {
-          railBack = x;
-          break;
-        }
-      }
-      const xr = IRON_AT[o.item]?.rear ?? railBack + 0.016, xf = IRON_AT[o.item]?.front ?? span.max.x - 0.02;
-      const rearTop = topAt(xr, 0.009), muzzleTop = topAt(xf, 0.006);
-      if (Number.isFinite(muzzleTop) && Number.isFinite(rearTop)) {
-        const line = Math.max(rearTop + 0.0085, muzzleTop + 0.011);
-        const steel = gunLook(new THREE.MeshStandardMaterial({ color: 0x232426, metalness: 0.8, roughness: 0.5 }), 'gun');
-        const block = (w: number, h: number, d: number, x: number, y0: number, z: number) => {
-          const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), steel);
-          mesh.position.set(x, y0 + h / 2, z);
-          mesh.castShadow = false;
-          return mesh;
-        };
-        const make = () => {
-          const g = new THREE.Group();
-          g.name = 'irons';
-          // (at the muzzle: a band let into the top of the barrel, a tower on it, and the blade on that)
-          g.add(block(0.018, 0.006, 0.014, xf, muzzleTop - 0.004, mouth.z));
-          g.add(block(0.012, line - 0.006 - muzzleTop, 0.007, xf, muzzleTop + 0.001, mouth.z));
-          const blade = block(0.005, 0.007, 0.0022, xf, line - 0.007, mouth.z);
-          blade.name = 'post';
-          g.add(blade);
-          // (on the rail: a block let a little into its teeth, and the two ears of the notch)
-          g.add(block(0.022, line - 0.0045 - rearTop + 0.002, 0.018, xr, rearTop - 0.002, mouth.z));
-          for (const side of [-1, 1]) g.add(block(0.005, 0.0062, 0.0058, xr, line - 0.0045, mouth.z + side * 0.0056));
-          return g;
-        };
-        world.add(make());
-        const mine = make();
-        mine.position.copy(nudge);
-        rig.hang(mine, onBody);
-        // (they are under the sight when one is on, where its mount stands: with it, they are put away)
-        shown.push([mine, `${ITEMS[o.item].weapon?.optic ? `!${ITEMS[o.item].weapon!.optic}` : PLAIN_SIGHTS.has(o.item) && o.item !== 'mosin' ? '!red_dot' : '!pu_scope'}|${RED_DOT}|${ACOG}`]);
-        ironPost = mine.getObjectByName('post') ?? null;
-      }
+    // Sights of its own for a gun that came with none, and for the MP7, whose own lie flat till they are wanted: ./flip-sights.ts
+    // (with the scope off there was nothing to aim along but a cross drawn on the screen)
+    let flip: { notch: THREE.Vector3; post: THREE.Vector3; on: THREE.Object3D } | null = null;
+    if (FLIP_AT[o.item]) {
+      const pair = flipSights(await extractPartsSlowly(await assets.model('flip_sights')), FLIP_AT[o.item], packMaterial);
+      world.add(pair.irons());
+      const mine = pair.irons();
+      mine.position.copy(nudge);
+      rig.hang(mine, onBody);
+      // (they are under the sight when one is on, where its mount stands: with it, they are put away)
+      shown.push([mine, `!${OPTICS.join('|')}`]);
+      flip = { notch: pair.notch, post: pair.post, on: mine };
     }
     let suppressor: THREE.Object3D | undefined;
     if (o.kind === 'pistol' || ITEMS.suppressor_9.attach!.fits.includes(o.item)) {
@@ -2478,6 +2425,8 @@ export class Weapons {
         // (and a piece that comes off when something goes on in its place)
         const off = Object.keys(hides).find((m) => hides[m].includes(piece));
         if (off) shown.push([g, `!${off}`]);
+        // (the MP7's folded sights, lying flat under whatever is fitted over them)
+        if (FLIP_AT[o.item]?.leaves && /^sight[FR]$/.test(piece)) shown.push([g, OPTICS.join('|')]);
       }
       // (a bipod's legs, each on its hinge, in the hands and on the copy others see; folded as the gun is first held)
       if (BIPODS.has(o.item)) {
@@ -2602,6 +2551,10 @@ export class Weapons {
       }
       return mine;
     };
+    if (fit?.rail) {
+      const rail = await fitted('rail', 'top_rail', fit.rail.at, fit.rail.size, onBody, () => {});
+      shown.find(([obj]) => obj === rail)![1] = OPTICS.join('|');
+    }
     if (fit?.dot) {
       // (it stands on its foot: the model's own ground is the bottom of it)
       const dot = await fitted('red_dot', 'holo', fit.dot.at, fit.dot.size, o.kind === 'pistol' ? o.ride?.slide ?? 'slide' : onBody, () => {});
@@ -2762,7 +2715,7 @@ export class Weapons {
       rig.rest();
       rig.root.updateMatrixWorld(true);
       const G = hung.get('base')!.matrixWorld;
-      const line = SIGHT_LINE[o.item];
+      const line = SIGHT_LINE[o.item] ?? (flip && { notch: flip.notch.toArray(), post: flip.post.toArray() });
       const notch = line ? new THREE.Vector3(...line.notch).add(nudge).applyMatrix4(G) : null;
       const f = line ? new THREE.Vector3(...line.post).add(nudge).applyMatrix4(G).sub(notch!).normalize() : new THREE.Vector3(1, 0, 0).transformDirection(G);
       const u = new THREE.Vector3(0, 1, 0).transformDirection(G);
@@ -2787,6 +2740,16 @@ export class Weapons {
       opticRot.setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, u, f.clone().negate()).transpose());
     }
     const squared = (v: THREE.Vector3) => v.clone().applyEuler(aimRot);
+    // (what this gun has for our hands to hold where its pack's hold another gun's shape)
+    if (rig.ours) {
+      rig.rest();
+      rig.root.updateMatrixWorld(true);
+      for (const s of ['L', 'R'] as const) {
+        const h = FP_HOLDS[o.item]?.[s], on = h && (hung.get(h.on ?? 'base') ?? rig.filed(h.on ?? 'base'));
+        if (on) rig.ours.hold(s, on, h);
+      }
+    }
+    const onGrip = rig.ours && FP_GRIP[o.item] && hung.has('base') ? rig.ours.either('L', hung.get('base')!, FP_GRIP[o.item]) : undefined;
     const root = new THREE.Group();
     const body = new THREE.Group();
     body.add(rig.root);
@@ -2824,10 +2787,10 @@ export class Weapons {
         }
       });
     }
-    if (ironPost) {
-      // (the plain sights it was given: their post is the post)
-      const bx = new THREE.Box3().setFromObject(ironPost);
-      post = new THREE.Vector3((bx.min.x + bx.max.x) / 2, bx.max.y, (bx.min.z + bx.max.z) / 2);
+    // (the sights it was given: the tip of their post)
+    if (flip) {
+      flip.on.updateWorldMatrix(true, false);
+      post = flip.post.clone().applyMatrix4(flip.on.matrixWorld);
     }
     // (through a holographic sight: the eye on the lit mark, a hand and a half behind the glass)
     // (a gun in the rifle's hands with a holographic sight of its own: the mark is put in its glass, which is the upper part of it)
@@ -2866,9 +2829,14 @@ export class Weapons {
     // (a sight of its own looked through, the M32's and the MP7's: as near the eye as a holographic sight stood on a gun
     // is, 10 cm behind it, its window round its mark. At 20 cm it was a small ring in the middle of the view, off the
     // gun: the owner, 2026-10-18, "the mp7a1 red dot sight is broken and does NOT look okay")
-    const ads = long && !lit ? new THREE.Vector3(-through.x, -through.y, -sight.max.z - (lensRig ? 0.1 : ownScope ? 0.09 : hung.size ? 0.2 : 0.075)) : lit ? new THREE.Vector3(-lit.x, -lit.y, o.hip.z + (long ? 0.02 : 0.07) + (DOT_NEAR[o.item] ?? 0)) : irons!;
+    /** how much nearer the hip's place a sight stood on a gun is brought, aimed: near enough, on a gun held at the shoulder, to be
+     * looked through (far forward on a shotgun's or a bolt rifle's rail, the simple red dot was a speck at 60 cm) */
+    const nearer = (at: THREE.Vector3) => Math.max(o.hip.z + (long ? 0.02 : 0.07) + (DOT_NEAR[o.item] ?? 0), long ? -DOT_FAR - at.z : -Infinity);
+    const ads = long && !lit ? new THREE.Vector3(-through.x, -through.y, -sight.max.z - (lensRig ? 0.1 : ownScope ? 0.09 : hung.size ? 0.2 : 0.075)) : lit ? new THREE.Vector3(-lit.x, -lit.y, nearer(lit)) : irons!;
     const fc = frame.getCenter(new THREE.Vector3());
     const tip = post ? squared(post as THREE.Vector3) : null;
+    /** (a ring is looked through from close behind it: from where a notch is, it was a speck) */
+    const ring = flip ? RING_NEAR + squared(flip.notch.clone().applyMatrix4(flip.on.matrixWorld)).z : 0;
     // (where its barrels are a piece of their own, that piece: the double barrel's flame came out at its fore-end)
     const barrelOf = (h: Map<string, THREE.Object3D>) => h.get('barrels') ?? h.get('front') ?? h.get('base');
     const mouthAt = long && hung.has('base') ? frontOf(barrelOf(hung)!) : null;
@@ -2896,7 +2864,7 @@ export class Weapons {
       if (!t.isEmpty()) triggerAt = t.getCenter(new THREE.Vector3());
     }
     const m: VmModel = {
-      root, kind: o.kind, flash: o.flash, body, rig, world, suppressor, brass: !!o.gun, shown, marks,
+      root, kind: o.kind, flash: o.flash, body, rig, world, suppressor, brass: !!o.gun, shown, onGrip, marks, pieces: hung,
       boltFed: o.boltFed, round: o.boltFed ? hung.get('bullet') : undefined,
       bipod: hinges.length ? { hinges, t: 0 } : undefined,
       stock: folds.length ? { hinges: folds, t: 0 } : undefined,
@@ -2907,7 +2875,7 @@ export class Weapons {
       hipRot: new THREE.Euler(0, 0, 0),
       ads,
       // (through the red dot: its dot before the eye, as near as a holographic sight's mark is)
-      adsDot: litRd ? new THREE.Vector3(-litRd.x, -litRd.y, o.hip.z + (long ? 0.02 : 0.07) + (DOT_NEAR[o.item] ?? 0)) : undefined,
+      adsDot: litRd ? new THREE.Vector3(-litRd.x, -litRd.y, nearer(litRd)) : undefined,
       // (through the ACOG: its eyepiece a hand's breadth before the eye, till the view in it takes over)
       adsAcog: eyeAc ? new THREE.Vector3(-eyeAc.x, -eyeAc.y, -eyeAc.z - 0.08) : undefined,
       optic: ITEMS[o.item].weapon?.optic ?? (long ? (hung.size ? 'red_dot' : 'pu_scope') : dotAt ? 'red_dot' : undefined),
@@ -2915,7 +2883,7 @@ export class Weapons {
       lamp: lamp ?? undefined,
       // without its optic the eye goes along the top of the action (a pistol's: along its own sights)
       // (a gun with a scope of its own has no line over its irons: it came up on one, 2 cm over its receiver and under its scope)
-      adsIron: ITEMS[o.item].weapon?.fixedSight || (ownScope && !PLAIN_SIGHTS.has(o.item) && !OWN_IRONS.has(o.item)) ? undefined : long ? (lineAt ? new THREE.Vector3(-lineAt.x, -lineAt.y, o.hip.z + (SIGHT_LINE[o.item]?.near ?? IRON_NEAR)) : tip ? new THREE.Vector3(-(ironPost ? tip.x : mouthAt ? squared(mouthAt).x : fc.x), -tip.y + IRON_DROP, o.hip.z + IRON_NEAR) : new THREE.Vector3(-fc.x, -frame.max.y - 0.018, o.hip.z + 0.1)) : dotAt ? irons! : undefined,
+      adsIron: ITEMS[o.item].weapon?.fixedSight || (ownScope && !FLIP_AT[o.item] && !OWN_IRONS.has(o.item)) ? undefined : long ? (lineAt ? new THREE.Vector3(-lineAt.x, -lineAt.y, flip ? -ring : o.hip.z + (SIGHT_LINE[o.item]?.near ?? IRON_NEAR)) : tip ? new THREE.Vector3(-(flip ? tip.x : mouthAt ? squared(mouthAt).x : fc.x), -tip.y + (flip ? 0 : IRON_DROP), flip ? -ring : o.hip.z + IRON_NEAR) : new THREE.Vector3(-fc.x, -frame.max.y - 0.018, o.hip.z + 0.1)) : dotAt ? irons! : undefined,
       aimRot: o.square ? aimRot : undefined,
       aimRotOptic: lensRig && o.square ? opticRot : undefined,
       // (a rifle's: the mouth of the barrel itself. Three fifths of the way up its body is under the barrel.)
@@ -2970,7 +2938,8 @@ export class Weapons {
       const at = (tb ? frontOf(barrelOf(twinHung)!) : null) ?? m.muzzle.clone();
       o.twin.flash.root.position.copy(at);
       body.add(o.twin.flash.root);
-      m.twin = { flash: o.twin.flash, muzzle: at, roots: o.twin.roots, shotT: { L: 9, R: 9 } };
+      m.twin = { flash: o.twin.flash, muzzle: at, roots: o.twin.roots, shotT: { L: 9, R: 9 }, up: { L: 0, R: 0 }, port: {} };
+      if (!NO_CASE.has(o.item)) m.twin.port = { L: tb && { on: tb, at: PAIR_PORT }, R: hung.has('base') ? { on: hung.get('base')!, at: PAIR_PORT } : undefined };
       // (each gun of a pair kicks by itself in its pack's drawing of its shot: its flash rides on that gun, not on the
       // pair's body, where the right gun's stood off in the air beside it once the gun had jumped)
       for (const [flash, gun] of [[o.flash, hung.get('base')], [o.twin.flash, tb]] as const) {
@@ -3060,8 +3029,8 @@ export class Weapons {
     // of another model, a drum or a suppressor or a long magazine, is named for that thing and is there when it is
     // fitted: it was asked of the gun's own pieces, which know nothing of it, and every AK anybody was seen
     // holding had its drum and its suppressor on.)
-    const optic = PLAIN_SIGHTS.has(id) && id !== 'mosin' ? 'red_dot' : 'pu_scope';
-    for (const piece of c.children) piece.visible = piece.name === 'irons' ? !mods.includes(optic) && !mods.includes(RED_DOT) && !mods.includes(ACOG) : EXTRA[piece.name] ? mods.includes(EXTRA[piece.name]) : ITEMS[piece.name]?.attach || ITEMS[piece.name]?.mag ? mods.includes(piece.name) : pieceShown(id, piece.name, mods);
+    const optic = mods.some((x) => OPTICS.includes(x));
+    for (const piece of c.children) piece.visible = piece.name === 'irons' ? !optic : FLIP_AT[id]?.leaves && /^sight[FR]$/.test(piece.name) ? optic : piece.name === 'rail' ? optic : EXTRA[piece.name] ? mods.includes(EXTRA[piece.name]) : ITEMS[piece.name]?.attach || ITEMS[piece.name]?.mag ? mods.includes(piece.name) : pieceShown(id, piece.name, mods);
     // (what is put away on it is never shown on this copy: readied and kept on the card by what is shown, see walkShown)
     c.userData.onlyShown = true;
     return c;
@@ -3672,7 +3641,12 @@ export class Weapons {
     if ((item.loaded ?? 0) <= 0 || !this.boltReady) {
       // (in the arena an empty gun is reloaded at the trigger, as in CS:GO)
       if (this.freeReload && (item.loaded ?? 0) <= 0) return this.reload(m, item);
-      if (trigger) audio.dryFire();
+      if (trigger) {
+        audio.dryFire();
+        // (pulled against nothing: the muzzle is tugged down and a little aside, as no shot is there to hide it)
+        this.kickRot.v.x -= 0.55;
+        this.kickRot.v.y -= 0.3;
+      }
       if (side) this.twinCool[side] = 0.25;
       else this.fireCooldown = 0.25;
       return;
@@ -3746,8 +3720,9 @@ export class Weapons {
     this.kickRot.v.x += (big ? 9 : kind === 'auto' ? 5.5 : 7) * own;
     this.kickRot.v.z += (Math.random() - 0.5) * (big ? 3 : 2) * own;
     this.kickRot.v.y += (Math.random() - 0.5) * (big ? 6 : 4) * own;
+    if (!side) this.climb.fire(item.id, big);
     if (!suppressed) {
-      flash.fire(FLAME[kind]);
+      flash.fire(flameOf(item.id, kind));
     }
     // The smoke of one's own shot: a breath of it, thrown well ahead and gone in under a second. (It was what a
     // shot seen from across a field gives, five puffs that hang two seconds: held open, a rifle stood a bank of
@@ -3756,14 +3731,29 @@ export class Weapons {
     // string held open gives a puff to every other shot after its first two. It comes from the end of the can.
     const ahead = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
     const thin = gun?.auto && this.burst > 2 && this.burst % 2 === 0 ? 0 : (suppressed ? 0.3 : kind === 'pistol' ? 0.45 : 0.8) * (gun?.auto ? 0.4 : 1) * THREE.MathUtils.lerp(1, 0.5, this.adsT);
-    this.fx.muzzle(suppressed ? muzzleWorld.addScaledVector(ahead, kind === 'pistol' ? 0.13 : 0.19) : muzzleWorld, ahead, big || kind === 'auto', suppressed, 0, thin, 1 - this.sunVis * Math.min(1, this.atmo.sunNow / 3.4));
+    // (its light by how near a wall it goes off at: at arm's length in the dark the whole wall was burned white)
+    const wall = physics.raycast(camera.position, ahead, 2.2, SHOT_GROUPS, this.player.collider), room = wall ? Math.max(0.22, wall.toi / 2.2) : 1;
+    // (and a long barrel's end was behind a wall nearer than that, its light and its smoke with it: they stay this side of it)
+    const past = wall ? _toCam.copy(muzzleWorld).sub(camera.position).dot(ahead) - (wall.toi - 0.1) : 0;
+    if (past > 0) muzzleWorld.addScaledVector(ahead, -past);
+    this.fx.muzzle(suppressed ? muzzleWorld.addScaledVector(ahead, kind === 'pistol' ? 0.13 : 0.19) : muzzleWorld, ahead, big || kind === 'auto', suppressed, 0, thin, room * (1 - this.sunVis * Math.min(1, this.atmo.sunNow / 3.4)), flameOf(item.id, kind), BRAKED.has(item.id));
     audio.gunshot(kind === 'auto' ? 'rifle' : kind, undefined, 0, kind === 'auto', suppressed, VOICE[item.id], VOICE[item.id]?.subsonic ? 0 : crackOf(v0));
 
     // (a pair: the hand that fired takes the shot by itself, at the pace of one gun of the two)
     if (side && m.twin) {
       m.twin.shotT[side] = 0;
       this.twinCool[side] += interval * 2;
+      if (!NO_CASE.has(item.id)) {
+        this.eject(m, false, m.twin.port[side]);
+        // (thirty a second from the two: one in two of them is heard and lies on the ground)
+        if (this.burst % 2) audio.shellDrop(), this.dropCase(camera);
+      }
       return;
+    }
+    // (measured from where it was held; a shot of a string held open, from where the first of them found it)
+    if (m.rig && (m.shotT ?? 9) >= m.rig.seconds(m.shotClip ?? 'fire')) {
+      m.shotZ = undefined;
+      this.shoved(m);
     }
     m.shotT = 0;
     m.shotClip = m.rig?.has('fireLast') && (item.loaded ?? 0) === 0 ? 'fireLast' : 'fire';
@@ -3829,12 +3819,12 @@ export class Weapons {
   private brassGeo: Record<CaseKind, THREE.BufferGeometry> | null = null;
   private brassMat: THREE.MeshStandardMaterial[] | null = null;
 
-  private eject(m: VmModel, long: boolean) {
+  private eject(m: VmModel, long: boolean, port = m.port) {
     this.brassGeo ??= { short: caseShape('short'), long: caseShape('long'), hull: caseShape('hull') };
     this.brassMat ??= caseLooks((o) => gunLook(new THREE.MeshStandardMaterial(o), 'gun'), { color: 0xb8923e, metalness: 0.95, roughness: 0.3 });
     let b = this.brass.find((x) => x.life <= 0);
     if (!b) {
-      if (this.brass.length >= 8) return;
+      if (this.brass.length >= 14) return;
       b = { mesh: new THREE.Mesh(this.brassGeo.short, this.brassMat), v: new THREE.Vector3(), spin: new THREE.Vector3(), life: 0 };
       b.mesh.castShadow = false;
       this.brass.push(b);
@@ -3842,7 +3832,7 @@ export class Weapons {
     b.mesh.geometry = this.brassGeo[this.caseOf()];
     // the port is on top of the action, a hand's width behind the weapon's middle
     b.mesh.position.copy(m.root.position).add(_toCam.set(0.012 + 0.02 * this.adsT, (long ? 0.062 : 0.068) - 0.02 * this.adsT, (long ? 0.2 : 0.05) - (long ? 0.3 : 0.12) * this.adsT).applyEuler(m.root.rotation));
-    if (m.port) this.vmRoot.worldToLocal(m.port.on.localToWorld(b.mesh.position.copy(m.port.at)));
+    if (port) this.vmRoot.worldToLocal(port.on.localToWorld(b.mesh.position.copy(port.at)));
     b.mesh.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
     // up and out to the right, slow enough to be seen leaving
     // (down the sights the port is under the eye: one went up past it as big as a barrel, across the target)
@@ -3927,7 +3917,7 @@ export class Weapons {
       // brought back up.
       const n = Math.min(need, have);
       this.onAct('reload', 0.55 + n * 0.48 + 0.5);
-      for (let k = 0; k < n; k++) audio.shellIn(0.55 + k * 0.48);
+      for (let k = 0; k < n; k++) audio.shellIn(shellHeard(k));
       this.start('reload', 0.55 + n * 0.48 + 0.5, () => {
         this.boltReady = true;
         this.dry.delete(item);
@@ -3936,12 +3926,12 @@ export class Weapons {
     }
     if (m.rig && m.boltFed && fed) {
       // The Mosin, from its clip through the open bolt, as the old rifle was loaded: the bolt drawn back, the clip's rounds
-      // pushed down a round at a time, and the bolt run home (0.55 s, 0.48 s a round, 0.5 s: the slow reload the owner
+      // pushed down under the thumb (./clip-load.ts), and the bolt run home (0.55 s, 0.48 s a round, 0.5 s: the slow reload the owner
       // asked back, 2026-10-19). The clip that was in it goes back in a pocket with what is left in it, as a magazine does.
       const n = Math.max(1, free ? capacityOf(item) - 1 : next?.rounds ?? 1);
       const dur = 0.55 + n * 0.48 + 0.5;
       audio.magOut(0.15, true);
-      for (let k = 0; k < n; k++) audio.shellIn(0.6 + k * 0.48);
+      for (const at of clipHeard(dur, n)) audio.shellIn(at);
       audio.magIn(dur - 0.35, true);
       this.onAct('reload', dur);
       this.start('magswap', dur, () => {
@@ -4068,7 +4058,8 @@ export class Weapons {
       // (not the packet: one out of it)
       const c = (this.smoke ??= cigarette());
       if (this.held) this.vmRoot.remove(this.held.root);
-      this.held = { root: c.root, id, kind, t: 0, age: 0, dur, size: new THREE.Vector3(0.008, 0.008, 0.082), ending: 0, coal: c.coal, puffs: 0, wispT: 0 };
+      // (`wait` too: only taken into the hand, it was smoked to the end by itself)
+      this.held = { root: c.root, id, kind, t: 0, age: 0, dur, wait, size: new THREE.Vector3(0.008, 0.008, 0.082), ending: 0, coal: c.coal, puffs: 0, wispT: 0 };
       this.vmRoot.add(c.root);
       return;
     }
@@ -4180,6 +4171,8 @@ export class Weapons {
       // (the work was over before its model came: a card that took six seconds stayed in the hand for good)
       if (asked !== this.useAsked) return;
       if (this.held) this.vmRoot.remove(this.held.root);
+      (h.root.userData.hid as THREE.Object3D[] | undefined)?.forEach((c) => (c.visible = true));
+      h.root.userData.hid = undefined;
       this.held = { root: h.root, id, kind, t: 0, age: 0, dur, size: h.size, ending: 0, wait, round: h.round, kit: h.kit, strip: h.strip };
       // (not seen until it has been put where it goes: it is made at the eye itself)
       h.root.visible = false;
@@ -4201,15 +4194,17 @@ export class Weapons {
   }
 
   /**
-   * A grenade thrown: it has left the hand, and the hand goes on through the throw as the body everybody else sees
-   * throws (the motion capture's, see held-mocap.ts), then is let down. @returns false when there was nothing to throw from
+   * A grenade thrown: it has left the hand, and the hand goes on through the throw (`afterThrow`),
+   * then is let down. @returns false when there was nothing to throw from
    */
   throwOut(then?: () => void): boolean {
     const h = this.held;
     if (!h || h.ending || h.thrown !== undefined) return false;
     h.thrown = 0;
     h.then = then;
-    for (const c of h.root.children) c.visible = false;
+    // (hidden, and shown again when the next of its kind is taken up: what is held is made once and kept)
+    const hid: THREE.Object3D[] = (h.root.userData.hid = h.root.children.filter((c) => c.visible));
+    for (const c of hid) c.visible = false;
     return true;
   }
 
@@ -4347,6 +4342,8 @@ export class Weapons {
           audio.impact(s, pt, 1);
           if (a.name === 'swing') this.onWhack(hit.tag?.owner, pt, this.currentItem?.id ?? 'fists');
         }
+        a.data.met = a.t / a.dur;
+        a.data.hard = target || !HARD.has(hit.tag?.surface ?? 'dirt') ? 0 : 1;
         // the blow lands: the view jolts
         this.kickRot.v.x -= 6;
         this.aimRecoil.v.y += a.name === 'punch' ? 0.25 : 0.4;
@@ -4420,8 +4417,9 @@ export class Weapons {
     // (The fresh magazine of a reload is there only while one is being changed, and is the kind that is going in:
     // at rest the pack parks it by the butt, under the eye, where a drum showed in the corner of the picture.)
     const fresh = this.action?.name === 'magswap' || this.action?.name === 'reload' ? this.incoming ?? it?.mag ?? null : null;
-    // ('!a|b': there while neither is fitted)
-    for (const [obj, mod] of m.shown ?? []) obj.visible = obj.userData.fresh ? (mod === '*' ? !!fresh : mod === fresh) : mod.startsWith('!') ? !mod.slice(1).split('|').some((x) => hasMod(it, x)) : hasMod(it, mod);
+    // ('a|b': there with either; '!a|b': there while neither is fitted)
+    m.onGrip?.(hasMod(it, 'foregrip'));
+    for (const [obj, mod] of m.shown ?? []) obj.visible = obj.userData.fresh ? (mod === '*' ? !!fresh : mod === fresh) : mod.startsWith('!') ? !mod.slice(1).split('|').some((x) => hasMod(it, x)) : mod.split('|').some((x) => hasMod(it, x));
     for (const mark of m.marks ?? []) mark.visible = this.adsT > 0.75;
     // (the rounds seen in a magazine's mouth are there when the magazine has them: what is in the gun less the one in its chamber)
     if (m.rounds === undefined) m.rounds = m.rig ? this.roundsOf(m.root) : [];
@@ -4467,7 +4465,7 @@ export class Weapons {
     // seen, a rifle's length out from the eye and a little under it.
     const seen = from && from.pos.distanceTo(origin) < 2.5 ? from : null;
     const at = seen ? seen.pos : origin.clone().addScaledVector(out, kind === 'pistol' ? 0.6 : 1).add(new THREE.Vector3(0, kind === 'pistol' ? 0 : -0.05, 0));
-    this.fx.muzzle(at, seen ? seen.dir : out, kind !== 'pistol', suppressed, FLAME[kind]);
+    this.fx.muzzle(at, seen ? seen.dir : out, kind !== 'pistol', suppressed, flameOf(weaponId, kind), 1, undefined, undefined, BRAKED.has(weaponId));
     // (heard as far as that gun carries, and fading out steeply past it: see src/sim/heard.ts)
     const heard = shotHeard(weaponId, suppressed);
     if (d < heard[1]) audio.gunshot(kind === 'auto' ? 'rifle' : kind, origin, d, false, suppressed, VOICE[weaponId], VOICE[weaponId]?.subsonic ? 0 : crackOf(v0), heardShare(heard, d));
@@ -4874,6 +4872,18 @@ export class Weapons {
     rot.z += sw.x * trail * (0.35 + 0.4 * heft) * (1 - ads);
     pos.x += sw.x * (0.12 + 0.16 * heft) * (1 - ads);
     pos.y -= sw.y * (0.08 + 0.1 * heft) * (1 - ads);
+    // brought up to the eye: it dips and rolls in to the shoulder on the way, and is level when it is there
+    const bring = 4 * ads * (1 - ads);
+    pos.y -= 0.012 * bring;
+    rot.z += 0.05 * bring;
+    // leant out: the head goes over further than the hands do, so the gun is left a little the other way
+    rot.z += p.lean * 0.07 * (1 - ads);
+    pos.x -= p.lean * 0.012 * (1 - ads);
+    // at a wall
+    const still = !this.action && this.sinceShot > 0.7 && this.lowerT < 0.02;
+    if (still && ads < 0.02 && this.sprintT < 0.02) this.shy.measure(m, m.flash.root, this.vmCamera);
+    this.shy.step(dt, m, camera, ads, still && !this.scoped);
+    this.shy.lay(pos, rot, m.kind === 'pistol');
     // sidestepping: the gun rolls and trails a little behind the move
     rot.z += p.strafe * -0.045 * (1 - ads * 0.6);
     pos.x += p.strafe * -0.006 * (1 - ads);
@@ -5022,18 +5032,12 @@ export class Weapons {
         m.mag.visible = true;
       }
     }
-    // (the Mosin loaded through its open bolt as the old rifle was: rolled up to the eye, and each round seen going down
-    // into the action, from over it to its own place in the magazine)
+    // (the Mosin loaded through its open bolt as the old rifle was: rolled up to the eye; its rounds: ./clip-load.ts)
     if (a?.name === 'magswap' && a.data?.bolt) {
       // (the old rifle's roll was half a radian: held so, this pack's hand on the lifted bolt filled the picture)
       const tilt = THREE.MathUtils.smoothstep(a.t, 0, 0.35) * (1 - THREE.MathUtils.smoothstep(a.t, a.dur - 0.35, a.dur));
       rot.z += tilt * 0.12;
       pos.y += 0.01 * tilt;
-      if (m.round) {
-        const local = (a.t - 0.55) % 0.48;
-        m.round.visible = a.t > 0.55 && a.t < a.dur - 0.5 && local < 0.3;
-        m.round.position.y = 0.11 - (local / 0.3) * 0.08;
-      }
     }
 
     // pistol slide: snaps back on fire, stays locked when empty
@@ -5080,6 +5084,8 @@ export class Weapons {
     rot.z += kr.z * 0.01;
     // (and off to a side, a different one each shot, while it is not at the eye)
     rot.y += kr.y * 0.01 * (1 - ads);
+    pos.z -= this.shove * shoveTaken(ads);
+    this.climb.step(dt, ads, pos, rot);
 
     // coming back up after using an item
     pos.y -= this.lowerT * 0.35;
@@ -5126,7 +5132,10 @@ export class Weapons {
     const rig = m.rig!;
     const a = this.action;
     m.shotT = (m.shotT ?? 9) + dt;
+    this.shove = 0;
     if (a) {
+      // (a pair's hands are busy: neither gun is up to fire any more)
+      if (m.twin) m.twin.shotT = { L: 9, R: 9 }, (m.twin.up = { L: 0, R: 0 });
       const k = Math.min(1, a.t / a.dur);
       // (as far as it goes in the picture, over all of the time it is given: the MP7's hands were away for two thirds of it)
       const seen = HOLSTER_SEEN[this.currentItem?.id ?? ''] ?? 1;
@@ -5149,6 +5158,7 @@ export class Weapons {
         const part = t < 0.55 ? 0.45 * (t / 0.55) : t > end ? THREE.MathUtils.lerp(0.55, 1, (t - end) / 0.5) : 0.45 + 0.1 * (0.5 - 0.5 * Math.cos((((t - 0.55) / 0.48) % 1) * Math.PI * 2));
         rig.pose('bolt', part);
         m.boltOn = onBolt(part);
+        m.clip?.pose(t, a.dur, a.data.bolt);
       }
       else if (a.name === 'reload' && rig.has('reload')) {
         // Shell by shell, with a movement drawn for changing a magazine: its first third turns
@@ -5157,6 +5167,7 @@ export class Weapons {
         const t = a.t, end = a.dur - 0.5;
         const part = t < 0.55 ? 0.36 * (t / 0.55) : t > end ? THREE.MathUtils.lerp(0.62, 1, (t - end) / 0.5) : 0.36 + 0.26 * (0.5 - 0.5 * Math.cos((((t - 0.55) / 0.48) % 1) * Math.PI * 2));
         rig.pose('reload', part);
+        m.shells?.pose(t, a.dur);
       }
       else if (a.name === 'magswap') {
         // (begun part way in when there was no magazine to take out: see `reload`)
@@ -5185,8 +5196,9 @@ export class Weapons {
     const len = rig.seconds(shot);
     if (m.shotT < len) {
       rig.pose(shot, m.shotT / len);
-      // (the launcher is played on the .50's kick, drawn for a rifle: at the eye less than half of it)
-      if (this.adsT > 0 && this.currentItem?.id === 'm32') rig.mix(shot, 0, 0.6 * this.adsT);
+      const drawn = drawnShot(this.currentItem?.id);
+      if (drawn < 1) rig.mix(shot, 0, 1 - drawn);
+      this.shove = this.shoved(m);
     }
     // run dry, a pistol stays as its last shot left it: slide back
     else if (m.kind === 'pistol' && this.chamberEmpty && rig.has('fireLast')) rig.pose('fireLast', 1);
@@ -5208,12 +5220,15 @@ export class Weapons {
     }
     // (a pair: each hand and its gun fire by themselves, over the other standing as it was)
     if (m.twin) {
-      const parts: { clip: string; k: number; roots: string[] }[] = [];
+      const parts: { clip: string; k: number; roots: string[]; w: number }[] = [];
       for (const s of ['L', 'R'] as const) {
-        m.twin.shotT[s] += dt;
+        const t = (m.twin.shotT[s] += dt);
         // (a pack that draws each hand's shot by itself, the sawn-offs: `fireL`, `fireR`; one that draws both at once: `fire`)
         const own = rig.has(`fire${s}`) ? `fire${s}` : shot, ownLen = rig.seconds(own);
-        if (m.twin.shotT[s] < ownLen) parts.push({ clip: own, k: m.twin.shotT[s] / ownLen, roots: m.twin.roots[s] });
+        // (brought up to fire, held there a moment for the next, and let down: see PAIR_UP. Reloaded or put away, it is down)
+        const down = t - ownLen - PAIR_UP.hold;
+        m.twin.up[s] = THREE.MathUtils.clamp(down > 0 ? 1 - down / PAIR_UP.lower : m.twin.up[s] + dt / PAIR_UP.raise, 0, 1);
+        if (t < 9 && m.twin.up[s] > 0) parts.push({ clip: own, k: Math.min(1, t / ownLen), roots: m.twin.roots[s], w: PAIR_UP.part * THREE.MathUtils.smoothstep(m.twin.up[s], 0, 1) });
       }
       // (both hands' poses taken before either is put: see Rig.layers)
       rig.layers(parts);
@@ -5222,6 +5237,15 @@ export class Weapons {
     if (m.slideOn && this.chamberEmpty && m.shotT >= len) rig.slide(m.slideOn, -SLIDE_LOCK);
     this.cockHammer(m);
     this.reseat(m);
+  }
+
+  /** how far its pack's shot has the gun back from where it stood before it, toward the eye */
+  private shoved(m: VmModel) {
+    const on = m.pieces?.get('base') ?? m.rig!.node('base');
+    if (!on || m.kind === 'pistol' || m.twin) return 0;
+    on.updateWorldMatrix(true, false);
+    const z = _bh.setFromMatrixPosition(on.matrixWorld).applyMatrix4(_shoveM.copy(m.root.matrixWorld).invert()).z;
+    return z - (m.shotZ ??= z);
   }
 
   /** A hammer that is let down (see HAMMER): back for the moment of a shot and while the gun is empty, down otherwise. */
@@ -5253,7 +5277,10 @@ export class Weapons {
     // (the hand on a bolt that is not the pack's own: wherever it is, by how far it is on the bolt)
     if (m.boltHand && m.rig && m.boltOn) m.rig.reseat('R', 'base', { move: _bh.copy(m.boltHand).multiplyScalar(m.boltOn), letGo: [9, 10] });
     m.boltOn = 0;
-    m.rig?.follow();
+    if (m.clip && !this.action?.data?.bolt) m.clip.pose();
+    if (m.shells && this.action?.name !== 'reload') m.shells.pose();
+    // (the trigger is pulled in the moment before the flash is seen gone, and let out over a tenth of a second)
+    m.rig?.follow(1 - THREE.MathUtils.smoothstep(m.shotT ?? 9, 0.04, 0.16));
   }
 
   /**
@@ -5276,7 +5303,11 @@ export class Weapons {
     // (The body's own drawn blow is not what is shown here: seen from its own eyes nearly all
     // of it passes outside the picture. The hands throw one made to be seen from the eye.)
     if (st.blows) {
-      if (a && a.name === 'swing') blowAt(st.blows[(a.data?.stroke ?? 0) % st.blows.length], Math.min(1, a.t / a.dur), pos, quat);
+      if (a && a.name === 'swing') {
+        const blow = a.data?.dig ? DIG[this.currentItem?.id === 'shovel' ? 'spade' : 'blade'] : st.blows[(a.data?.stroke ?? 0) % st.blows.length], k = Math.min(1, a.t / a.dur), met = a.data?.met;
+        if (met) blowMet(blow, k, met, !!a.data?.hard, pos, quat);
+        else blowAt(blow, k, pos, quat);
+      }
       // (the shoulder carries the elbow half the way the fist goes)
       elbow.addScaledVector(_mv.copy(pos).sub(_mel2.set(...st.idle.p)), 0.5);
     } else if (a && a.name === 'swing') {
@@ -5370,11 +5401,14 @@ export class Weapons {
     // of a blow, a forearm alone was a sleeve with a hole in the near end.)
     let grips = m.grips ?? null;
     if (m.fists && m.body && grips?.right) {
-      const g = (m.fistGrips ??= { right: { ...grips.right, pos: new THREE.Vector3(), fingers: new THREE.Vector3(), palm: new THREE.Vector3(), elbow: new THREE.Vector3(), curl: FIST_CURL }, left: grips.left ? { ...grips.left, pos: new THREE.Vector3(), fingers: new THREE.Vector3(), palm: new THREE.Vector3(), curl: FIST_CURL } : null });
+      const g = (m.fistGrips ??= { right: { ...grips.right, pos: new THREE.Vector3(), fingers: new THREE.Vector3(), palm: new THREE.Vector3(), elbow: new THREE.Vector3(), curl: FIST_CURL }, left: grips.left ? { ...grips.left, pos: new THREE.Vector3(), fingers: new THREE.Vector3(), palm: new THREE.Vector3(), elbow: new THREE.Vector3(), curl: FIST_CURL } : null });
       m.root.updateMatrixWorld(true);
       const inBody = (v: THREE.Vector3) => m.body!.worldToLocal(v.applyMatrix4(this.vmCamera.matrixWorld));
-      roundHandle(g.right!, m.fists[0], inBody(g.right!.elbow!.copy(elbow)), 1, FIST_AT);
-      if (g.left) roundHandle(g.left, m.fists[1], inBody(_mv.set(...LEFT_ELBOW)), -1, FIST_AT);
+      // (a thing drawn bigger than it is has its own space drawn bigger too, and the hand is not)
+      const off = st.fpScale ? (FIST_AT.map((v) => v / st.fpScale!) as typeof FIST_AT) : FIST_AT;
+      roundHandle(g.right!, m.fists[0], inBody(g.right!.elbow!.copy(elbow)), 1, off);
+      // (and the left forearm from there too: left to its shoulder, the cut top of its sleeve stood in the corner of the picture)
+      if (g.left) roundHandle(g.left, m.fists[1], inBody(g.left.elbow!.set(...LEFT_ELBOW)), -1, off);
       grips = g;
     } else if (grips?.right && m.body) {
       m.root.updateMatrixWorld(true);
@@ -5402,7 +5436,9 @@ export class Weapons {
     const g = this.guardT;
     // a blow begun: the next of the run, from its first frame
     m.shotT = (m.shotT ?? 9) + dt;
-    if (a && a.name === 'swing' && a !== this.bladeOf) {
+    // (the fork is driven by the arms, its hands as they hold it: forkAt)
+    const fork = this.currentItem?.id === 'pitchfork';
+    if (a && a.name === 'swing' && a !== this.bladeOf && !fork && !a.data?.dig) {
       this.bladeOf = a;
       m.shotClip = BLADE.blows[(a.data?.stroke ?? 0) % BLADE.blows.length];
       // (as far into it as the swing is, less what of its drawing back is left out)
@@ -5460,6 +5496,12 @@ export class Weapons {
       R.r[1] * sp + G.r[1] * g,
       R.r[2] * sp + G.r[2] * g + Math.cos(ph) * 0.025 * amp + kr.z * 0.01,
     );
+    if (a?.name === 'swing' && (fork || a.data?.dig)) {
+      if (a.data?.dig) digAt(Math.min(1, a.t / a.dur), _mp, _me);
+      else forkAt(Math.min(1, a.t / a.dur), a.data?.met || undefined, (a.data?.stroke ?? 0) % 2 === 1, _mp, _me);
+      m.root.position.add(_mp);
+      m.root.quaternion.premultiply(_mq2.setFromEuler(_me));
+    }
     m.root.position.add(this.carry.pos);
     m.root.quaternion.premultiply(_mq2.setFromEuler(this.carry.rot));
     // looked over (knifeLook): the hands, knife and all, turned about the wrist (about the pack's own origin, a hand's
@@ -5478,6 +5520,8 @@ export class Weapons {
       }
     }
     m.root.visible = true;
+    // (our arms after the pack's, once the pair of hands is where it goes this frame)
+    rig.follow();
     // (a pack brings its own arms)
     this.arms.update(null, null, this.vmCamera.quaternion, false);
   }
@@ -5559,7 +5603,7 @@ export class Weapons {
       return;
     }
     // (thrown: the hand goes on through the throw, see the grenade below, and then it is done)
-    if (h.thrown !== undefined && (h.thrown += dt) >= THROWN_OUT.time) {
+    if (h.thrown !== undefined && (h.thrown += dt) >= LET_GO) {
       this.vmRoot.remove(h.root);
       this.held = null;
       this.arms.update(null, null, this.vmCamera.quaternion, false);
@@ -5643,12 +5687,13 @@ export class Weapons {
       drawn = w >= 2 ? 0 : THREE.MathUtils.smoothstep(k, 0, 0.2) * (1 - THREE.MathUtils.smoothstep(k, 0.58, 0.8));
       pos.lerpVectors(SMOKE.low, SMOKE.lips, drawn);
       rot.set(THREE.MathUtils.lerp(0.55, 0.1, drawn), THREE.MathUtils.lerp(-0.55, -0.1, drawn), THREE.MathUtils.lerp(0.15, 0, drawn));
+      h.coal!.visible = !h.wait;
       const coal = h.coal!.material as THREE.MeshBasicMaterial;
       const lit = 0.35 + 0.65 * THREE.MathUtils.smoothstep(k, 0.22, 0.4) * (1 - THREE.MathUtils.smoothstep(k, 0.55, 0.62)) * (w < 2 ? 1 : 0);
       coal.color.setRGB(0.5 + 4.2 * lit, 0.12 + 0.95 * lit, 0.03 + 0.12 * lit);
       // what comes off it: a thread from the coal all the while, and a breath of it after each draw
       const cam = this.mainCam;
-      if (cam && enter > 0.9 && !exit) {
+      if (cam && enter > 0.9 && !exit && !h.wait) {
         const out = (v: THREE.Vector3) => this.toWorld(v, cam);
         h.wispT = (h.wispT ?? 0) - dt;
         if (h.wispT <= 0 && drawn < 0.5) {
@@ -5754,14 +5799,11 @@ export class Weapons {
       const L = h.size.z > 0.2 ? LIVE.stick : LIVE;
       pos.set(L.at[0] + Math.sin(t * 37) * s, L.at[1] + Math.sin(t * 29 + 1) * s, L.at[2] + Math.sin(t * 23 + 2) * s * 0.5);
       rot.set(L.turn[0], L.turn[1], L.turn[2] + Math.sin(t * 31) * s * 6);
-      // Thrown: the empty fist on from where it let go, forward and over and down, by a share of the captured throw's
-      // way (see THROWN_OUT), the arm falling on across the body as it does after a thing thrown hard.
+      // Thrown: the empty hand on from where it let go, forward and over and down (tool-swing.ts).
       if (h.thrown !== undefined) {
-        const k = Math.min(1, h.thrown / THROWN_OUT.time), u = THREE.MathUtils.lerp(THROWN_OUT.from, THROWN_OUT.to, Math.sqrt(k)), on = THREE.MathUtils.smoothstep(k, 0.2, 1);
-        handMove('throw', 'r', u, THROWN_OUT.from, _swungP, _swungQ);
-        pos.set(L.at[0] - 0.2 * on, L.at[1] - 0.42 * on * on, L.at[2] + 0.08 * on).add(_swungP.multiply(THROWN_OUT.by));
-        _swungE.setFromQuaternion(_swungQ.slerp(_swungI, 1 - THROWN_OUT.turn), 'XYZ');
-        rot.set(L.turn[0] + _swungE.x - 0.5 * on, L.turn[1] + _swungE.y + 0.35 * on, L.turn[2] + _swungE.z);
+        pos.set(L.at[0], L.at[1], L.at[2]);
+        rot.set(L.turn[0], L.turn[1], L.turn[2]);
+        afterThrow(Math.min(1, h.thrown / LET_GO), pos, rot);
       }
     } else {
       pos.set(H.work[0], H.work[1] + sy * H.workBy[0] + Math.sin(t * 9) * 0.004, H.work[2] + sy * H.workBy[1]);
@@ -5801,7 +5843,7 @@ export class Weapons {
       right = { pos: new THREE.Vector3(C.wrist[0], C.wrist[1], C.wrist[2]), fingers: new THREE.Vector3(C.fingers[0], C.fingers[1], C.fingers[2]).normalize(), palm: new THREE.Vector3(C.palm[0], C.palm[1], C.palm[2]).normalize(), curl: C.curl as [number, number, number, number], fold: C.fold as [number, number, number], thumb: C.thumb, tuck: C.tuck, spread: C.spread };
     }
     // between the first two fingers, near the filter, the hand under it and its palm to the face
-    if (drawn >= 0) right = { pos: new THREE.Vector3(-0.009, -0.168, 0.05), fingers: new THREE.Vector3(0, 0.97, -0.24), palm: new THREE.Vector3(0, 0.24, 0.97), curl: [0.08, 0.12, 1.0, 1.1], thumb: 0.55 };
+    if (drawn >= 0) right = { pos: new THREE.Vector3(-0.009, -0.126, 0.053), fingers: new THREE.Vector3(0, 0.97, -0.24), palm: new THREE.Vector3(0, 0.24, 0.97), curl: [0.08, 0.12, 1.0, 1.1], thumb: 0.55 };
     if (offered || (h.kind === 'inject' && h.wait)) {
       // Both hands are said in the eye's space and turned into the injector's own, which is what
       // the arms are posed in. The right is a fist round the barrel, thumb at the end that is
@@ -5949,7 +5991,7 @@ export class Weapons {
       right = { pos: up.clone().multiplyScalar(S.grip).addScaledVector(fingers, -S.fist[0]).addScaledVector(palm, -S.fist[1]), fingers, palm, curl: S.curl, thumb: S.thumb, tuck: S.tuck };
     }
     // (it lets go with an open hand)
-    if (h.thrown !== undefined) right = { ...right, curl: THROWN_OUT.open, thumb: 0.1, tuck: undefined };
+    if (h.thrown !== undefined) right = { ...right, curl: OPENED, thumb: 0.1, tuck: undefined };
     this.arms.update(h.root, { right, left }, this.vmCamera.quaternion, true);
   }
 }

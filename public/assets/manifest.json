@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-28T10:55:25.001Z",
+ "generated": "2026-12-28T10:33:13.231Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -15703,6 +15703,77 @@
    "hi": "assets/models/hi/rowing_boat.glb",
    "hiBytes": 1159420,
    "hiCard": 64
+  },
+  "flip_sights": {
+   "url": "assets/models/flip_sights.glb",
+   "tags": [
+    "attachment"
+   ],
+   "bytes": 410388,
+   "srcTris": 1852,
+   "tris": 1852,
+   "min": [
+    -0.0197,
+    -0.0071,
+    -0.0163
+   ],
+   "max": [
+    0.0197,
+    0.0375,
+    0.0198
+   ],
+   "lods": []
+  },
+  "top_rail": {
+   "url": "assets/models/top_rail.glb",
+   "tags": [
+    "attachment"
+   ],
+   "bytes": 545044,
+   "srcTris": 55503,
+   "tris": 932,
+   "min": [
+    -0.1113,
+    0,
+    -0.0103
+   ],
+   "max": [
+    0.1113,
+    0.0083,
+    0.0103
+   ],
+   "lods": []
+  },
+  "fingerless_gloves": {
+   "url": "assets/models/fingerless_gloves.glb",
+   "tags": [
+    "loot",
+    "gear"
+   ],
+   "bytes": 917908,
+   "srcTris": 50657,
+   "tris": 50657,
+   "min": [
+    -0.1185,
+    0.001,
+    -0.0768
+   ],
+   "max": [
+    0.1179,
+    0.1303,
+    0.1236
+   ],
+   "lods": [
+    {
+     "url": "assets/models/fingerless_gloves_lod1.glb",
+     "tris": 3550,
+     "far": 2,
+     "of": "917908:1798457196871"
+    }
+   ],
+   "hi": "assets/models/hi/fingerless_gloves.glb",
+   "hiBytes": 1998024,
+   "hiCard": 32
   }
  }
 }
