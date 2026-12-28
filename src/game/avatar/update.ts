@@ -17,6 +17,8 @@ import { rested, type Loading } from './loading';
 import { STOWED } from './stow';
 import { CUT, FP_BACK, HANG, RAISE, READY, READY_CLAW, SHOULDER, THUMB_SEEN, UP, _X, _Z, _a, _aimQ, _b, _euler, _fwd, _head, _k1, _k2, _k3, _k4, _k5, _k6, _k7, _k8, _k9, _kq, _kr, _m1, _q1, _q2, _qa, _qb, _right, _slide, _v1, _v2, _w, settle, strikeAt, strikeShare, wrap, Avatar, type ArmRig, type Eased } from '../avatar';
 
+const _root = new THREE.Vector3(), _own = new THREE.Vector3();
+
 const _way = new THREE.Vector3();
 
 const _hangNow = new THREE.Vector3(), _hangAt = new THREE.Vector3(), _hangWant = new THREE.Vector3();
@@ -554,7 +556,7 @@ export const updateMethods = {
           neck.position.copy(neck.parent.worldToLocal(neck.getWorldPosition(_k6).addScaledVector(_fwd, c.crane * k)));
           settle(neck);
           let bent = 0, left = 0, off = 0;
-          for (let pass = 0; pass < 4; pass++) {
+          for (let pass = 0; pass < 7; pass++) {
             face.bone.updateWorldMatrix(true, false);
             _m1.multiplyMatrices(face.bone.matrixWorld, face.inv);
             const eye = _k6.set(c.eye[0], c.eye[1], c.eye[2]).applyMatrix4(_m1), side = _k5.copy(butt).sub(eye).dot(_right);
@@ -563,9 +565,12 @@ export const updateMethods = {
             if (g.under !== null) over = Math.min(over, _k5.set(c.plate, g.under, -0.1).applyMatrix4(_m1).sub(butt).dot(up) - held.sight[0] - 0.006);
             // (being raised, as far as the gun has come up)
             if (!pass) [left, off] = [over * (1 - welded), side * (1 - k)];
-            // (from the root of the neck to the eye, and to where the eye is to be: the neck is swung from the one to the other)
-            eye.sub(neck.getWorldPosition(_k5));
-            const to = _k5.copy(eye).addScaledVector(up, left - over).addScaledVector(_right, side - off), swing = Math.min(eye.angleTo(to), c.bend - bent);
+            // (from the root of the neck to the eye, and to where the eye is to be: the neck is swung from the one to the other.
+            // Held level on it, the head turns back by `level` of that, and the eye is moved by little more than the neck's
+            // own length: swung by so much the more)
+            const root = neck.getWorldPosition(_root), long = eye.distanceTo(root), own = face.bone.getWorldPosition(_own).sub(root).multiplyScalar(c.level).addScaledVector(root, c.level - 1).addScaledVector(eye, 1 - c.level).length();
+            eye.sub(root);
+            const to = _k5.copy(eye).addScaledVector(up, left - over).addScaledVector(_right, side - off), swing = Math.min((eye.angleTo(to) * long) / Math.max(0.08, own), c.bend - bent);
             if (swing < 0.004) break;
             bent += swing;
             const axis = _k9.crossVectors(eye, to).normalize();

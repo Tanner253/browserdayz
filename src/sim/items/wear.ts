@@ -55,16 +55,16 @@ export const WEAR_ITEMS: ItemDef[] = [
     // (the M65: the army's field jacket; still `field_jacket`, which everybody wore until 2026-10-25 and many still do)
     id: 'field_jacket', name: 'Field Jacket', model: 'ground_jacket', tint: 0x4b5235, w: 3, h: 3, weight: 1.3, category: 'clothing', slot: 'top',
     desc: 'An M65 army field jacket: stand collar, four flapped pockets, drawstring waist. 25 slots in its pockets. Take it off and what is in them goes with it.', wear: { cargo: [5, 5] },
-    dress: { model: 'm65', hides: ['chest', 'belly', 'shoulder', 'upperArm', 'forearm'], shrinks: ['hips'] },
-    colours: [{ name: 'Olive', tint: 0x4b5235 }, { name: 'Black', tint: 0x26282a }, { name: 'Woodland', camo: 'woodland' }, { name: 'Autumn', camo: 'autumn' }],
+    dress: { model: 'm65', cuts: true, hides: ['chest', 'belly', 'shoulder', 'upperArm', 'forearm'], shrinks: ['hips'] },
+    colours: [{ name: 'Olive' }, { name: 'Black', tint: 0x26282a }, { name: 'Woodland', camo: 'woodland' }, { name: 'Autumn', camo: 'autumn' }],
     loot: { pair: 'M65Jacket_Olive', at: [0, 0, 8, 0, 0], restock: 900, usage: ARMY, favour: { Military: 2 } },
     worth: 10,
   },
   {
     id: 'field_trousers', name: 'Field Trousers', model: 'ground_trousers', tint: 0x5b5d3e, w: 3, h: 2, weight: 0.8, category: 'clothing', slot: 'legs',
     desc: 'Army field trousers with thigh pockets and knee pads strapped on. 20 slots in their pockets, and the pads take a tenth off a fall.', wear: { cargo: [5, 4], fall: 0.9 },
-    dress: { model: 'field_pants', hides: ['hips', 'thigh', 'aboveKnee', 'shin'] },
-    colours: [{ name: 'Olive', tint: 0x4b5235 }, { name: 'Black', tint: 0x26282a }, { name: 'Woodland', camo: 'woodland' }, { name: 'Autumn', camo: 'autumn' }],
+    dress: { model: 'field_pants', cuts: true, hides: ['hips', 'thigh', 'aboveKnee', 'shin'] },
+    colours: [{ name: 'Olive', tint: 0x4c4a35 }, { name: 'Black', tint: 0x26282a }, { name: 'Woodland', camo: 'woodland' }, { name: 'Autumn', camo: 'autumn' }],
     loot: { pair: 'BDUPants', at: [0, 0, 8, 0, 0], restock: 900, usage: ARMY, favour: { Military: 2 } },
     worth: 8,
   },
@@ -74,7 +74,7 @@ export const WEAR_ITEMS: ItemDef[] = [
     id: 'tshirt', name: 'T-Shirt', model: 'ground_shirt', tint: 0xe8e4da, w: 3, h: 2, weight: 0.2, category: 'clothing', slot: 'top',
     desc: 'A cotton T-shirt. 6 slots in it, and it keeps nothing out.', wear: { cargo: [3, 2] },
     // (what of the body's own shirt is seen past it, at its collar and its hem, is drawn in this one's colour: `shirt`)
-    dress: { model: 'tshirt', hides: ['chest', 'belly', 'shoulder'], shrinks: ['hips', 'upperArm'], shirt: true },
+    dress: { model: 'tshirt', cuts: true, hides: ['chest', 'belly', 'shoulder'], shrinks: ['hips', 'upperArm'], shirt: true },
     colours: [{ name: 'White' }, { name: 'Grey', tint: 0x8d8e8a }, { name: 'Black', tint: 0x2a2a2a }, { name: 'Olive', tint: 0x556040 }, { name: 'Red', tint: 0x8e2a24 }, { name: 'Navy', tint: 0x23304f }],
     loot: { pair: 'TShirt_White', at: [10, 0, 0, 0, 0], restock: 600, usage: [...HOMES, 'Shop'] },
     worth: 1,
@@ -82,7 +82,7 @@ export const WEAR_ITEMS: ItemDef[] = [
   {
     id: 'tracksuit_pants', name: 'Tracksuit Trousers', model: 'ground_trousers', tint: 0x23304f, w: 3, h: 2, weight: 0.4, category: 'clothing', slot: 'legs',
     desc: 'Thin polyester tracksuit trousers. 6 slots in their pockets.', wear: { cargo: [3, 2] },
-    dress: { model: 'tracksuit_pants', hides: ['hips', 'thigh', 'aboveKnee', 'shin'] },
+    dress: { model: 'tracksuit_pants', cuts: true, hides: ['hips', 'thigh', 'aboveKnee', 'shin'] },
     colours: [{ name: 'Navy' }, { name: 'Black', tint: 0x26262a }, { name: 'Grey', tint: 0x7a7c80 }, { name: 'Red', tint: 0x8a2626 }],
     loot: { pair: 'TrackSuitPants_Blue', at: [8, 0, 0, 0, 0], restock: 600, usage: [...HOMES, 'Shop'] },
     worth: 1,
@@ -90,7 +90,7 @@ export const WEAR_ITEMS: ItemDef[] = [
   {
     id: 'trainers', name: 'Trainers', model: 'ground_trainers', tint: 0xd8d8d2, w: 2, h: 2, weight: 0.6, category: 'clothing', slot: 'feet',
     desc: 'Cheap running shoes. Better than bare feet, and that is all.', wear: {},
-    dress: { model: 'trainers', hides: ['foot'] },
+    dress: { model: 'trainers', cuts: true, hides: ['foot'] },
     colours: [{ name: 'White' }, { name: 'Grey', tint: 0x7d7f80 }, { name: 'Black', tint: 0x2a2a2c }],
     loot: { pair: 'AthleticShoes_Grey', at: [8, 0, 0, 0, 0], restock: 600, usage: [...HOMES, 'Shop'] },
     worth: 1,
@@ -98,7 +98,7 @@ export const WEAR_ITEMS: ItemDef[] = [
   {
     id: 'tracksuit_jacket', name: 'Tracksuit Jacket', model: 'ground_jacket', tint: 0x23304f, w: 3, h: 2, weight: 0.5, category: 'clothing', slot: 'top',
     desc: 'A zip-up polyester tracksuit top. 9 slots in its pockets.', wear: { cargo: [3, 3] },
-    dress: { model: 'tracksuit_jacket', hides: ['chest', 'belly', 'shoulder', 'upperArm', 'forearm'], shrinks: ['hips'] },
+    dress: { model: 'tracksuit_jacket', cuts: true, hides: ['chest', 'belly', 'shoulder', 'upperArm', 'forearm'], shrinks: ['hips'] },
     colours: [{ name: 'Navy' }, { name: 'Black', tint: 0x26262a }, { name: 'Grey', tint: 0x7a7c80 }, { name: 'Red', tint: 0x8a2626 }],
     loot: { pair: 'TrackSuitJacket_Blue', at: [6, 0, 0, 0, 0], restock: 600, usage: [...HOMES, 'Shop'] },
     worth: 1,
@@ -113,7 +113,7 @@ export const WEAR_ITEMS: ItemDef[] = [
   {
     id: 'flannel_shirt', name: 'Flannel Shirt', model: 'ground_shirt', tint: 0x8e2a24, w: 3, h: 2, weight: 0.3, category: 'clothing', slot: 'top',
     desc: 'A checked flannel shirt. 9 slots in its pockets.', wear: { cargo: [3, 3] },
-    dress: { model: 'flannel', hides: ['chest', 'belly', 'shoulder', 'upperArm', 'forearm'], shrinks: ['hips'] },
+    dress: { model: 'flannel', cuts: true, hides: ['belly', 'shoulder', 'upperArm', 'forearm'], shrinks: ['chest', 'hips'], shirt: true },
     colours: [{ name: 'Red check' }, { name: 'Blue check', tint: 0x3a5a94 }, { name: 'Green check', tint: 0x3d6b3d }],
     loot: { pair: 'Shirt_RedCheck', at: [8, 0, 0, 0, 0], restock: 600, usage: [...HOMES, 'Farm'] },
     worth: 2,
@@ -121,7 +121,7 @@ export const WEAR_ITEMS: ItemDef[] = [
   {
     id: 'hoodie', name: 'Hoodie', model: 'ground_jacket', tint: 0x8d8e8a, w: 3, h: 3, weight: 0.6, category: 'clothing', slot: 'top',
     desc: 'A cotton pullover hoodie. 15 slots in its pocket and sleeves.', wear: { cargo: [5, 3] },
-    dress: { model: 'hoodie', hides: ['chest', 'belly', 'shoulder', 'upperArm', 'forearm'], shrinks: ['hips'] },
+    dress: { model: 'hoodie', cuts: true, hides: ['chest', 'belly', 'shoulder', 'upperArm', 'forearm'], shrinks: ['hips'] },
     // (and in the two camouflages of the mountain, as Sumrak's Namalsk has them: found where the army is)
     colours: [{ name: 'Grey' }, { name: 'Black', tint: 0x262626 }, { name: 'Green', tint: 0x3d5a3a }, { name: 'Red', tint: 0x7e2a24 }, { name: 'Snow', camo: 'snow' }, { name: 'Forest', camo: 'forest' }],
     loot: { pair: 'Hoodie_Grey', at: [0, 8, 0, 0, 0], restock: 600, usage: [...HOMES, 'Shop'] },
@@ -130,7 +130,7 @@ export const WEAR_ITEMS: ItemDef[] = [
   {
     id: 'jeans', name: 'Jeans', model: 'ground_trousers', tint: 0x3e5d86, w: 3, h: 2, weight: 0.7, category: 'clothing', slot: 'legs',
     desc: 'Denim jeans. 6 slots in their pockets.', wear: { cargo: [3, 2] },
-    dress: { model: 'jeans', hides: ['hips', 'thigh', 'aboveKnee', 'shin'] },
+    dress: { model: 'jeans', cuts: true, hides: ['hips', 'thigh', 'aboveKnee', 'shin'] },
     colours: [{ name: 'Blue' }, { name: 'Black', tint: 0x2a2b2e }, { name: 'Grey', tint: 0x6e7073 }],
     loot: { pair: 'Jeans_Blue', at: [8, 0, 0, 0, 0], restock: 600, usage: [...HOMES, 'Shop'] },
     worth: 2,
@@ -138,7 +138,7 @@ export const WEAR_ITEMS: ItemDef[] = [
   {
     id: 'leather_jacket', name: 'Leather Jacket', model: 'ground_jacket', tint: 0x5a3e2a, w: 3, h: 3, weight: 1.8, category: 'clothing', slot: 'top',
     desc: 'A heavy leather jacket. 16 slots in its pockets, and the hide takes the edge off a hit to the body: five in a hundred less.', wear: { cargo: [4, 4], armor: 0.95 },
-    dress: { model: 'leather_jacket', hides: ['chest', 'belly', 'shoulder', 'upperArm', 'forearm'], shrinks: ['hips'] },
+    dress: { model: 'leather_jacket', cuts: true, hides: ['chest', 'belly', 'shoulder', 'upperArm', 'forearm'], shrinks: ['hips'] },
     colours: [{ name: 'Brown' }, { name: 'Black', tint: 0x1f1d1c }],
     loot: { pair: 'LeatherJacket_Natural', at: [0, 0, 6, 0, 0], restock: 900, usage: ['Town'] },
     worth: 6,
@@ -147,7 +147,7 @@ export const WEAR_ITEMS: ItemDef[] = [
   {
     id: 'quilted_jacket', name: 'Quilted Jacket', model: 'ground_jacket', tint: 0x3a3b3c, w: 3, h: 3, weight: 1.6, category: 'clothing', slot: 'top',
     desc: 'A telogreika: the quilted cotton jacket of every Soviet workman. 16 slots in its pockets.', wear: { cargo: [4, 4] },
-    dress: { model: 'telogreika', hides: ['chest', 'belly', 'shoulder', 'upperArm', 'forearm'], shrinks: ['hips'] },
+    dress: { model: 'telogreika', cuts: true, hides: ['chest', 'belly', 'shoulder', 'upperArm', 'forearm'], shrinks: ['hips'] },
     colours: [{ name: 'Charcoal' }, { name: 'Grey', tint: 0x6b6c6a }, { name: 'Navy', tint: 0x26304a }, { name: 'Olive', tint: 0x4b5235 }],
     loot: { pair: 'QuiltedJacket_Black', at: [0, 8, 0, 0, 0], restock: 900, usage: [...SHEDS, 'Village', 'Military'] },
     worth: 4,
@@ -155,7 +155,7 @@ export const WEAR_ITEMS: ItemDef[] = [
   {
     id: 'work_trousers', name: 'Work Trousers', model: 'ground_trousers', tint: 0x4a3626, w: 3, h: 2, weight: 0.8, category: 'clothing', slot: 'legs',
     desc: 'Heavy cotton work trousers. 12 slots in their pockets.', wear: { cargo: [4, 3] },
-    dress: { model: 'work_pants', hides: ['hips', 'thigh', 'aboveKnee', 'shin'] },
+    dress: { model: 'work_pants', cuts: true, hides: ['hips', 'thigh', 'aboveKnee', 'shin'] },
     colours: [{ name: 'Brown' }, { name: 'Black', tint: 0x28282a }, { name: 'Khaki', tint: 0x8f8160 }],
     loot: { pair: 'CanvasPants_Beige', at: [0, 8, 0, 0, 0], restock: 600, usage: SHEDS },
     worth: 2,
@@ -163,7 +163,7 @@ export const WEAR_ITEMS: ItemDef[] = [
   {
     id: 'work_boots', name: 'Work Boots', model: 'combat_boots', tint: 0xa87850, w: 2, h: 2, weight: 1.2, category: 'clothing', slot: 'feet',
     desc: 'Leather lace-up work boots. A seventh off a bad landing.', wear: { fall: 0.85 },
-    dress: { model: 'work_boots', hides: ['foot'] },
+    dress: { model: 'work_boots', cuts: true, hides: ['foot'] },
     colours: [{ name: 'Brown' }, { name: 'Black', tint: 0x262626 }],
     loot: { pair: 'WorkingBoots_Brown', at: [0, 8, 0, 0, 0], restock: 600, usage: SHEDS },
     worth: 2,
@@ -171,7 +171,7 @@ export const WEAR_ITEMS: ItemDef[] = [
   {
     id: 'leather_gloves', name: 'Leather Gloves', model: 'garden_gloves_01', tint: 0x6b4a30, w: 2, h: 1, weight: 0.2, category: 'clothing', slot: 'hands',
     desc: 'Worn leather work gloves. Your punches land a little harder.', wear: { fist: 3 },
-    dress: { model: 'leather_gloves', hides: ['hand'], shrinks: ['forearm'] },
+    dress: { model: 'leather_gloves', cuts: true, hides: ['hand'], shrinks: ['forearm'] },
     colours: [{ name: 'Brown' }, { name: 'Black', tint: 0x242424 }],
     loot: { pair: 'LeatherGloves_Brown', at: [0, 6, 0, 0, 0], restock: 600, usage: SHEDS },
     worth: 2,
@@ -192,7 +192,7 @@ export const WEAR_ITEMS: ItemDef[] = [
   {
     id: 'parka', name: 'Parka', model: 'ground_jacket', tint: 0x4b5235, w: 4, h: 3, weight: 1.9, category: 'clothing', slot: 'top',
     desc: 'A long waxed-cotton parka with a hood. 20 slots in its pockets.', wear: { cargo: [5, 4] },
-    dress: { model: 'parka', hides: ['chest', 'belly', 'hips', 'shoulder', 'upperArm', 'forearm'], shrinks: ['thigh'] },
+    dress: { model: 'parka', cuts: true, hides: ['chest', 'belly', 'hips', 'shoulder', 'upperArm', 'forearm'], shrinks: ['thigh'] },
     colours: [{ name: 'Olive' }, { name: 'Grey', tint: 0x6b6d6b }, { name: 'Winter white', tint: 0xd8dcd8 }, { name: 'Snow', camo: 'snow' }],
     loot: { pair: 'Parka_Green', at: [0, 0, 8, 0, 0], restock: 900, usage: ['Hunting', 'Village'] },
     worth: 6,
@@ -200,7 +200,7 @@ export const WEAR_ITEMS: ItemDef[] = [
   {
     id: 'cargo_pants', name: 'Cargo Trousers', model: 'ground_trousers', tint: 0x3a3b3c, w: 3, h: 3, weight: 0.8, category: 'clothing', slot: 'legs',
     desc: 'Ripstop cargo trousers with big thigh pockets. 16 slots in them.', wear: { cargo: [4, 4] },
-    dress: { model: 'cargo_pants', hides: ['hips', 'thigh', 'aboveKnee', 'shin'] },
+    dress: { model: 'cargo_pants', cuts: true, hides: ['hips', 'thigh', 'aboveKnee', 'shin'] },
     colours: [{ name: 'Charcoal' }, { name: 'Olive', tint: 0x4b5235 }, { name: 'Tan', tint: 0x9c8562 }],
     loot: { pair: 'CargoPants_Grey', at: [0, 0, 10, 0, 0], restock: 900, usage: ['Hunting', 'Industrial'] },
     worth: 4,
@@ -208,7 +208,7 @@ export const WEAR_ITEMS: ItemDef[] = [
   {
     id: 'hiking_boots', name: 'Hiking Boots', model: 'combat_boots', tint: 0x7a6a58, w: 2, h: 2, weight: 1.1, category: 'clothing', slot: 'feet',
     desc: 'Suede hiking boots with a padded ankle. A fifth off a bad landing.', wear: { fall: 0.8 },
-    dress: { model: 'hiking_boots', hides: ['foot'] },
+    dress: { model: 'hiking_boots', cuts: true, hides: ['foot'] },
     colours: [{ name: 'Grey' }, { name: 'Brown', tint: 0x5a3e2a }],
     loot: { pair: 'HikingBootsLow_Grey', at: [0, 0, 10, 0, 0], restock: 900, usage: ['Hunting'] },
     worth: 4,
@@ -217,7 +217,7 @@ export const WEAR_ITEMS: ItemDef[] = [
   {
     id: 'fingerless_gloves', name: 'Fingerless Gloves', model: 'tactical_gloves', tint: 0x5c5c5a, w: 2, h: 1, weight: 0.15, category: 'clothing', slot: 'hands',
     desc: 'Tactical gloves with the fingertips cut off, for the trigger. Your punches land a little harder.', wear: { fist: 3 },
-    dress: { model: 'fingerless', hides: [], shrinks: ['forearm'] },
+    dress: { model: 'fingerless', cuts: true, hides: [], shrinks: ['forearm'] },
     colours: [{ name: 'Black' }, { name: 'Olive', tint: 0x4b5235 }],
     loot: { pair: 'TacticalGloves_Black', at: [0, 0, 8, 0, 0], restock: 900, usage: ARMY },
     worth: 3,
@@ -227,8 +227,8 @@ export const WEAR_ITEMS: ItemDef[] = [
     desc: 'A knitted balaclava over the whole head and neck: only the eyes show.', wear: {},
     // (the old suit's green mask, fitted to each head; and black, the owner, 2026-10-25: "should cover face like our old
     // player model does, we had a green face mask on our old player model ... we should have a green and black variant")
-    dress: { model: 'balaclava', hides: ['scalp', 'face', 'neck', 'hair'], each: true },
-    colours: [{ name: 'Black', tint: 0x2a2b2d }, { name: 'Green' }],
+    dress: { model: 'balaclava', hides: ['scalp', 'hair'], each: true },
+    colours: [{ name: 'Black', tint: 0x2a2b2d }, { name: 'Green', tint: 0x4b5338 }],
     loot: { pair: 'Balaclava3Holes_Black', at: [0, 0, 6, 0, 0], restock: 900, usage: ARMY },
     worth: 3,
   },
@@ -242,7 +242,7 @@ export const WEAR_ITEMS: ItemDef[] = [
   {
     id: 'tactical_jacket', name: 'Tactical Jacket', model: 'ground_jacket', tint: 0x4b5235, w: 3, h: 3, weight: 1.4, category: 'clothing', slot: 'top',
     desc: 'A softshell combat jacket with arm pockets. 25 slots in its pockets.', wear: { cargo: [5, 5] },
-    dress: { model: 'tactical_jacket', hides: ['chest', 'belly', 'shoulder', 'upperArm', 'forearm'], shrinks: ['hips'] },
+    dress: { model: 'tactical_jacket', cuts: true, hides: ['chest', 'belly', 'shoulder', 'upperArm', 'forearm'], shrinks: ['hips'] },
     colours: [{ name: 'Woodland', camo: 'woodland' }, { name: 'Autumn', camo: 'autumn' }, { name: 'Forest', camo: 'forest' }, { name: 'Desert', camo: 'desert' }, { name: 'Black', tint: 0x26282a }],
     loot: { pair: 'TacticalShirt_Olive', at: [0, 0, 0, 3, 0], restock: 1200, usage: ARMY },
     worth: 14,
@@ -250,7 +250,7 @@ export const WEAR_ITEMS: ItemDef[] = [
   {
     id: 'combat_shirt', name: 'Tactical Shirt', model: 'ground_shirt', tint: 0x4b5235, w: 3, h: 2, weight: 0.5, category: 'clothing', slot: 'top',
     desc: 'A combat shirt: thin body, ripstop sleeves with pockets. 12 slots in them.', wear: { cargo: [4, 3] },
-    dress: { model: 'combat_shirt', hides: ['chest', 'belly', 'shoulder', 'upperArm', 'forearm'], shrinks: ['hips'] },
+    dress: { model: 'combat_shirt', cuts: true, hides: ['chest', 'belly', 'shoulder', 'upperArm', 'forearm'], shrinks: ['hips'] },
     colours: [{ name: 'Woodland', camo: 'woodland' }, { name: 'Autumn', camo: 'autumn' }, { name: 'Forest', camo: 'forest' }, { name: 'Desert', camo: 'desert' }, { name: 'Olive', tint: 0x4b5235 }],
     loot: { pair: 'TacticalShirt_Grey', at: [0, 0, 0, 3, 0], restock: 1200, usage: ARMY },
     worth: 8,
@@ -258,7 +258,7 @@ export const WEAR_ITEMS: ItemDef[] = [
   {
     id: 'combat_trousers', name: 'Combat Trousers', model: 'ground_trousers', tint: 0x5b5d3e, w: 3, h: 2, weight: 0.8, category: 'clothing', slot: 'legs',
     desc: 'Army combat trousers in camouflage, knee pads strapped on. 20 slots in their pockets, and the pads take a tenth off a fall.', wear: { cargo: [5, 4], fall: 0.9 },
-    dress: { model: 'field_pants', hides: ['hips', 'thigh', 'aboveKnee', 'shin'] },
+    dress: { model: 'field_pants', cuts: true, hides: ['hips', 'thigh', 'aboveKnee', 'shin'] },
     colours: [{ name: 'Woodland', camo: 'woodland' }, { name: 'Autumn', camo: 'autumn' }, { name: 'Forest', camo: 'forest' }, { name: 'Desert', camo: 'desert' }],
     loot: { pair: 'GorkaPants_PautRev', at: [0, 0, 0, 3, 0], restock: 1200, usage: ARMY },
     worth: 10,
@@ -286,7 +286,7 @@ export const WEAR_ITEMS: ItemDef[] = [
   {
     id: 'mountain_smock', name: 'Mountain Smock', model: 'ground_jacket', tint: 0x9a9c94, w: 3, h: 3, weight: 1.4, category: 'clothing', slot: 'top',
     desc: 'A loose gorka-cut canvas smock with a hood and patched elbows. 30 slots in its pockets: the most of any top.', wear: { cargo: [6, 5] },
-    dress: { model: 'smock', hides: ['chest', 'belly', 'shoulder', 'upperArm', 'forearm'], shrinks: ['hips'] },
+    dress: { model: 'smock', cuts: true, hides: ['chest', 'belly', 'shoulder', 'upperArm', 'forearm'], shrinks: ['hips'] },
     colours: [{ name: 'Snow', camo: 'snow' }, { name: 'Forest', camo: 'forest' }, { name: 'Flat', tint: 0x7d7a62 }],
     loot: { pair: 'GorkaEJacket_Winter', at: [0, 0, 0, 0, 2], restock: 1200, usage: ARMY },
     worth: 12,
@@ -294,7 +294,7 @@ export const WEAR_ITEMS: ItemDef[] = [
   {
     id: 'mountain_trousers', name: 'Mountain Trousers', model: 'ground_trousers', tint: 0x9a9c94, w: 3, h: 2, weight: 0.9, category: 'clothing', slot: 'legs',
     desc: 'Loose gorka-cut canvas trousers with patched knees. 20 slots in their pockets.', wear: { cargo: [5, 4] },
-    dress: { model: 'smock_pants', hides: ['hips', 'thigh', 'aboveKnee', 'shin'] },
+    dress: { model: 'smock_pants', cuts: true, hides: ['hips', 'thigh', 'aboveKnee', 'shin'] },
     colours: [{ name: 'Snow', camo: 'snow' }, { name: 'Forest', camo: 'forest' }, { name: 'Flat', tint: 0x7d7a62 }],
     loot: { pair: 'GorkaPants_Winter', at: [0, 0, 0, 0, 2], restock: 1200, usage: ARMY },
     worth: 10,
@@ -302,7 +302,7 @@ export const WEAR_ITEMS: ItemDef[] = [
   {
     id: 'winter_boots', name: 'Winter Boots', model: 'combat_boots', tint: 0x7a7268, w: 2, h: 2, weight: 1.6, category: 'clothing', slot: 'feet',
     desc: 'Insulated army winter boots with a deep tread. A third off a bad landing.', wear: { fall: 0.67 },
-    dress: { model: 'winter_boots', hides: ['foot'] },
+    dress: { model: 'winter_boots', cuts: true, hides: ['foot'] },
     colours: [{ name: 'Black' }, { name: 'Brown', tint: 0x5a3e2a }],
     loot: { pair: 'MilitaryBoots_Black', at: [0, 0, 0, 0, 2], restock: 1800, usage: ARMY },
     worth: 10,
@@ -320,7 +320,7 @@ export const WEAR_ITEMS: ItemDef[] = [
     // one at a time on the top step, in the fort and the bunker, an hour coming back)
     id: 'ghillie_suit', name: 'Ghillie Suit', model: 'ghillie_hood', scale: 1.35, w: 4, h: 3, weight: 2.5, category: 'clothing', slot: 'top',
     desc: 'A sniper\'s suit of burlap strips, head to ankle, its pockets the deepest of any. A shape in the grass, not a survivor; a pack goes on over it. 35 slots.', wear: { cargo: [7, 5] },
-    dress: { model: 'ghillie_suit', hides: ['chest', 'belly', 'hips', 'shoulder', 'upperArm', 'forearm', 'thigh', 'aboveKnee', 'shin'] },
+    dress: { model: 'ghillie_suit', cuts: true, hides: ['chest', 'belly', 'hips', 'shoulder', 'upperArm', 'forearm', 'thigh', 'aboveKnee', 'shin'] },
     colours: [{ name: 'Woodland' }, { name: 'Mossy', tint: 0x55663a }, { name: 'Desert', tint: 0xb39d70 }, { name: 'Winter', tint: 0xd8dcd6 }],
     loot: { pair: 'GhillieSuit_Woodland', at: [0, 0, 0, 0, 1], restock: 3600, usage: ['Military', 'Bunker'] },
     worth: 20,
@@ -389,25 +389,28 @@ export const WEAR_ITEMS: ItemDef[] = [
     // (armour by weight: the rig in sheds and houses, the soft vest where the police and the army were, the
     // armoured vest in Kamenka and one that got as far as the village, the plate carrier under the gas, the heavy
     // armour only down the bunker)
+    dress: { model: 'chest_rig', cuts: true, hides: [] },
     loot: { pair: 'ChestHolster', at: [0, 0, 20, 0, 0], restock: 600, usage: [...SHEDS, 'Town'] },
     worth: 6,
   },
   {
     id: 'soft_vest', name: 'Stab Vest', model: 'ground_stab_vest', w: 3, h: 3, weight: 2.4, category: 'clothing', slot: 'vest',
     desc: 'A policeman\'s stab vest, olive cloth over soft panels. 15% less damage from every hit to the body, and 9 slots.', wear: { cargo: [3, 3], armor: 0.85 },
-    dress: { model: 'stab_vest', hides: ['chest', 'belly'] },
+    dress: { model: 'stab_vest', cuts: true, hides: ['chest', 'belly'] },
     loot: { pair: 'PoliceVest', at: [0, 0, 16, 0, 0], restock: 900, usage: ARMY, favour: { Police: 3 }, lean: 0.6 },
     worth: 12,
   },
   {
     id: 'armor_vest', name: 'Armoured Vest', model: 'vest_t2', w: 3, h: 3, weight: 3.8, category: 'clothing', slot: 'vest',
     desc: 'An army vest with plates sewn in. 28% less damage from every hit to the body, and 12 slots.', wear: { cargo: [4, 3], armor: 0.72 },
+    dress: { model: 'armor_vest', cuts: true, hides: [] },
     loot: { pair: 'PressVest_LightBlue', at: [0, 0, 0, 4, 0], restock: 1200, usage: ARMY, favour: { Military: 3 }, lean: 2.5 },
     worth: 18,
   },
   {
     id: 'heavy_armor', name: 'Heavy Armour', model: 'heavy_armor', w: 3, h: 3, weight: 8.5, category: 'clothing', slot: 'vest',
     desc: 'Plates front, back and sides, and a collar. Half the damage from every hit to the body. It weighs what it looks as if it weighs, and carries 12 slots.', wear: { cargo: [4, 3], armor: 0.5 },
+    dress: { model: 'heavy_armor', cuts: true, hides: [] },
     loot: { pair: 'PlateCarrierVest', at: [0, 0, 0, 0, 2], lifetime: 7200, restock: 1800 },
     worth: 32,
   },
@@ -415,6 +418,7 @@ export const WEAR_ITEMS: ItemDef[] = [
     // (still `life_vest`, which is what was worn here before: it is a plate carrier now)
     id: 'life_vest', name: 'Plate Carrier', model: 'plate_carrier', w: 3, h: 3, weight: 5.2, category: 'clothing', slot: 'vest',
     desc: 'Hard plates front and back, pouches all round. 20 more slots, and 40% less damage from every hit to the body.', wear: { cargo: [5, 4], armor: 0.6 },
+    dress: { model: 'plate_carrier', cuts: true, hides: [] },
     loot: { pair: 'PlateCarrierVest_Camo', at: [0, 0, 0, 5, 0], restock: 900 },
     worth: 22,
   },
@@ -430,7 +434,7 @@ export const WEAR_ITEMS: ItemDef[] = [
     // (still `rubber_boots`)
     id: 'rubber_boots', name: 'Combat Boots', model: 'combat_boots', w: 2, h: 2, weight: 1.4, category: 'clothing', slot: 'feet',
     desc: 'Laced leather boots with a stiff sole. Cushions a bad landing: a third less fall damage.', wear: { fall: 0.67 },
-    dress: { model: 'combat_boots', hides: ['foot'] },
+    dress: { model: 'combat_boots', cuts: true, hides: ['foot'] },
     colours: [{ name: 'Black' }, { name: 'Tan', tint: 0x9c8562 }],
     loot: { pair: 'Wellies_Green', at: [0, 0, 14, 0, 0], restock: 900, usage: ['Industrial', 'Farm', 'Military', 'Police'], favour: { Industrial: 2 } },
     worth: 3,
