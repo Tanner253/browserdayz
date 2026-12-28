@@ -2272,6 +2272,7 @@ export class HUD {
       this.set('net', e.net, this.netText + (s.ping !== null ? ` · ${s.ping} ms` : ''));
     }
     this.toggle(e.dead, 'show', s.dead);
+    this.toggle(this.root, 'gone', s.dead);
     if (s.dead) this.set('dead', e.dead.querySelector('.dead-sub') as HTMLElement, s.deadText);
     // (at each death in ZONA a break, and where none was shown the death screen's own unit, filled once and kept for
     // every death after; none for VIP: src/ui/adsense.ts)

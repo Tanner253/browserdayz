@@ -56,9 +56,6 @@
 .soc-row a { display: inline-flex; align-items: center; padding: 7px 16px 8px; font: 600 var(--t3) var(--font); letter-spacing: var(--ls1); text-transform: none; text-decoration: none; border: 1px solid var(--line-2); color: var(--ink); background: var(--panel); border-radius: var(--radius); }
 .soc-row a:hover { border-color: currentColor; }
 .soc-row .soc-discord { color: #fff; background: #5865f2; border-color: #5865f2; }
-
-/* the death screen's beds (src/game/building/beds.ts): under Respawn, each bed of the player's, ready or not yet */
-.dead-beds { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0; }
 /* the map to pick where to wake (src/ui/spawn-map.ts): the sheet, and a line for each choice under it */
 .dead-map { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 0; pointer-events: auto; }
 .dead-map canvas { width: min(720px, calc(92vw / var(--ui-zoom, 1))); height: min(330px, calc(38vh / var(--ui-zoom, 1))); border: 1px solid var(--line-2); background: #15170f; cursor: pointer; border-radius: var(--radius); }
@@ -79,3 +76,5 @@
 .dead-report-form textarea { min-height: 70px; resize: vertical; }
 .dead-report-form div { display: flex; gap: 8px; justify-content: flex-end; }
 .dead-report-form button { background: rgba(var(--ink-rgb), 0.12); color: var(--ink); border: 1px solid var(--line-2); border-radius: var(--radius); padding: 5px 14px; font: 600 var(--t3) var(--font); font-variant-numeric: tabular-nums; cursor: pointer; }
+/* (nothing of the living's shows through: the hot bar, the gun and the compass stood under these words) */
+#hud.gone > :is(.hud-hotbar, .hud-weapon, .hud-compass, .hud-bearing, .hud-stamina, .hud-arms, .hud-stance, .hud-side, .hud-minimap, .hud-prompt, .hud-mark, .hud-ride) { visibility: hidden; }

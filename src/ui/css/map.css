@@ -70,7 +70,7 @@
 .hm-zoom button:last-child { font-size: var(--t3); }
 .hud-map .hm-x { font-size: var(--t4); padding: 0.24em 0.8em 0.3em; color: var(--ink); background: none; border-color: transparent; }
 .hud-map .hm-x:hover { color: var(--ink); background: var(--fill-2); }
-.hm-view { position: relative; min-height: 0; overflow: hidden; background: #12140f; }
+.hm-view { position: relative; min-height: 0; overflow: hidden; background: #14171a; }
 .hm-view canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 .hm-view canvas:active { cursor: grabbing; }
 /* The frame round the land (the owner's picture): a title cartouche, a compass, a legend, the square under the

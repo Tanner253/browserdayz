@@ -6,7 +6,7 @@
 .em-over.show { display: flex; }
 /* (never a scroll box itself: the veil's blur is not cut where the survivor stands inside one, and the survivor was
    seen frosted; the dark round it scrolls instead, when the screen is too small for it) */
-.em-sheet { width: min(1500px, 100%); margin: auto; padding: 18px 24px 20px; background: rgba(var(--em-dark)); border: 1px solid var(--line); border-radius: var(--radius); --em-dark: 17, 20, 21, 0.93; }
+.em-sheet { width: min(1500px, 100%); margin: auto; padding: 18px 24px 20px; background: rgba(var(--em-dark)); border: 1px solid var(--line); border-radius: var(--radius); --em-dark: 17, 20, 21, 0.97; }
 .em-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .em-head h2 { margin: 0; font-size: var(--t6); letter-spacing: var(--ls2); text-transform: uppercase; }
 .em-close { width: 36px; height: 36px; font-size: var(--t5); color: var(--ink); background: none; border: 0; border-radius: var(--radius); cursor: pointer; }
