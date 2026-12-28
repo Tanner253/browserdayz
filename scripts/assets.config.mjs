@@ -787,6 +787,8 @@ export const LOCAL_MODELS = {
   // over the fibre, 224 on the objective's glass and 255 everywhere else. Cut at a half, the lid is gone and the red
   // fibre shows as it does through a clear lid; the glass is solid and dark. Drawn solid whole, the lid hid the fibre.
   // Its pictures at 1024 as the heaviest guns' are: 71,000 triangles, where the other sights are 2,000 to 30,000.)
+  // (its panes parted from it first: scripts/acog-glass.mjs)
+  acog_sight: { dir: '../incoming/acog', file: 'acog.glb', rot: [0, Math.PI, 0], scale: 1, tex: 1024, solid: 0.5, tags: ['loot', 'attachment'], changes: 'Turned to look along +x and stood on the ground about its own middle, at the size it came; its one material, which came see-through, is cut out where its colour picture is clear (the lid over its fibre) and drawn solid everywhere else, but for its two panes of glass, which are given a dark glass of their own; textures re-encoded as WebP at no more than 1024 a side; geometry compressed.' },
   // (The M1: its shell, the band round it and the four cartridges tucked into the band; its chin straps and their
   // buckle hang a hand below the rim and are left off, as nothing holds them to a chin. Its brow is toward +z as it
   // comes: turned round. Its biggest picture is 1024.)
@@ -1727,8 +1729,12 @@ export const WEAPON_PACKS = {
     forward: [1, 0, 0],
     up: [0, 1, 0],
     fit: { to: 'sniper50', piece: 'base' },
-    // (its sling left out; its round a piece of its own, what its loose rounds are drawn as)
-    parts: { Object_2: 'base', Object_3: 'base', Object_5: 'mag', Object_8: 'bullet', Object_6: 'scope', Object_7: 'scope', Object_9: 'base', Object_10: 'base', Object_11: 'base', Object_12: 'base', Object_13: 'base' },
+    // (its sling a piece of its own, drawn taut along its left side as it came: it was left out, and the ends of its
+    // threads, which are drawn with the small things, hung in the air under the gun; its round a piece of its own, what
+    // its loose rounds are drawn as)
+    // (the knurl of its long suppressor smoothed; the card of ranges taped to its stock, a white glare, toned to paper)
+    mend: [{ picture: 'M_Barrel_normal', at: [0, 0, 1, 0.512], soft: 26 }, { picture: 'M_Details_baseColor', at: [0.305, 0.3, 0.555, 0.34], dim: 0.62 }],
+    parts: { Object_2: 'base', Object_3: 'base', Object_4: 'sling', Object_5: 'mag', Object_8: 'bullet', Object_6: 'scope', Object_7: 'scope', Object_9: 'base', Object_10: 'base', Object_11: 'base', Object_12: 'base', Object_13: 'base' },
     credit: {
       name: 'VSSK Vykhlop',
       url: 'https://sketchfab.com/Diamonddogkz',
@@ -1841,8 +1847,9 @@ export const WEAPON_PACKS = {
     },
   },
   db12: {
-    dir: 'shotgun_set',
-    file: 'scene.gltf',
+    // (painted by scripts/gun-paint.mjs from the download in models/shotgun_set, which has no pictures of its own)
+    dir: '../incoming/guns/db12',
+    file: 'db12.glb',
     tex: 2048,
     scale: 1,
     forward: [0, 0, 1],
@@ -1865,7 +1872,7 @@ export const WEAPON_PACKS = {
       url: 'https://sketchfab.com/3d-models/shotgun-animation-set-c24e049dccfe4a1d837b1b0ae1461636',
       author: 'Vlasov Daniil',
       line: 'This work is based on "Shotgun animation set" (https://sketchfab.com/3d-models/shotgun-animation-set-c24e049dccfe4a1d837b1b0ae1461636) by Vlasov Daniil (https://sketchfab.com/dan741vlasov) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)',
-      changes: 'held in our own arms (its own arms left out), its gun stood at the size and the turn its joints were bound in, its pieces parted by joint, textures at 2048',
+      changes: 'held in our own arms (its own arms left out), its gun stood at the size and the turn its joints were bound in, its pieces parted by joint, painted with Poly Haven\'s lacquered cherry wood (CC0) and blued steel, textures at 2048',
     },
   },
   sawnoffs: {
@@ -1893,8 +1900,9 @@ export const WEAPON_PACKS = {
     },
   },
   aks74u: {
-    dir: 'aks74u',
-    file: 'scene.gltf',
+    // (its colour painted by scripts/gun-paint.mjs, over the shading and fine shape of the download in models/aks74u)
+    dir: '../incoming/guns/aks74u',
+    file: 'aks74u.glb',
     tex: 2048,
     scale: 1,
     forward: [0, 0, -1],
@@ -1918,7 +1926,7 @@ export const WEAPON_PACKS = {
       url: 'https://sketchfab.com/3d-models/animated-aks-74u-34220aaa62e44b34b7d5ac30701f2b5f',
       author: 'Vlasov Daniil',
       line: 'This work is based on "Animated AKs-74u" (https://sketchfab.com/3d-models/animated-aks-74u-34220aaa62e44b34b7d5ac30701f2b5f) by Vlasov Daniil (https://sketchfab.com/dan741vlasov) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)',
-      changes: 'held in our own arms (its own arms left out), its pieces parted by joint, textures at 2048',
+      changes: 'held in our own arms (its own arms left out), its pieces parted by joint, painted with Poly Haven\'s walnut veneer (CC0) and blued steel, textures at 2048',
     },
   },
   // The 9A-91 (2026-10-20, the owner: "i added a new gun ... collapsable stock for this rifle should be same key [as
@@ -1938,6 +1946,7 @@ export const WEAPON_PACKS = {
     forward: [0, 0, 1],
     up: [0, 1, 0],
     fit: { to: 'ak', piece: 'mag' },
+    mend: [{ picture: 'Stock-silencer_normal', at: [0, 0, 0.324, 0.746], soft: 26 }],
     parts: { 'Bone.003_03': 'butt', 'Bone.001_01': 'stock', 'Bone.005_06': 'silencer', 'Bone.006_08': 'trigger', 'Bone.007_09': 'mag', Bone_00: 'base', 'wTube.087': 'bullet' },
     credit: {
       name: '9A-91 Assault Rifle Gameready Lowpoly',
