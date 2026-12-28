@@ -18,7 +18,11 @@ export type V3 = [number, number, number];
 export interface Pass {
   line: V2[];
   floor: (s: number) => number;
+  /** the caves along it, where they are not the pass's own (the valley's mine: src/sim/valley.ts) */
+  caves?: Cave[];
 }
+/** the caves of a pass */
+const cavesOf = (p: Pass) => p.caves ?? CAVES;
 
 /** The pass the plan is laid for (plan v5: ~(-2030, -470) to ~(-2510, -446)), a gentle bend in it, its floor level. */
 export function passOf(floor: (s: number) => number = () => 0): Pass {
@@ -133,6 +137,8 @@ export interface Cave {
   loot: { at: number; n: number }[];
   /** old timber standing in it, a frame every few metres (a mine's adit) */
   timbered?: boolean;
+  /** ways off it to a chamber at the side, each from one of its nodes: carved with it, in one with it */
+  branches?: { from: number; nodes: Cave['nodes'] }[];
 }
 
 const E = passEdges();
@@ -241,6 +247,8 @@ export interface Gallery {
   /** whether its first or last end is a cave's mouth */
   aMouth: boolean;
   bMouth: boolean;
+  /** metres from the mouth to where a side way leaves its cave, and along it to this gallery (a branch's only) */
+  off?: number;
   /** how much rock there is over its roof: the least, along it and across all its width, under the plan's terraces */
   cover: number;
 }
@@ -253,7 +261,7 @@ export function galleries(p: Pass): Gallery[] {
   if (known) return known;
   const out: Gallery[] = [];
   laidOut.set(p, out);
-  CAVES.forEach((c, ci) => {
+  cavesOf(p).forEach((c, ci) => {
     for (let k = 0; k + 1 < c.nodes.length; k++) {
       const n0 = c.nodes[k], n1 = c.nodes[k + 1];
       // (the rock over it, across all its width and a metre past, from a few metres in from a mouth: what is over a
@@ -266,6 +274,19 @@ export function galleries(p: Pass): Gallery[] {
         for (const across of [-1, 0, 1]) cover = Math.min(cover, passProfile(t + across * side * (w / 2 + 1)) - y - h);
       }
       out.push({ cave: ci, a: passWorld(p, n0.s, n0.t, n0.y), b: passWorld(p, n1.s, n1.t, n1.y), wa: n0.w, wb: n1.w, ha: n0.h, hb: n1.h, aMouth: k === 0 && c.mouths.includes('first'), bMouth: k + 2 === c.nodes.length && c.mouths.includes('last'), cover });
+    }
+    const far = (a: Cave['nodes'][number], b: Cave['nodes'][number]) => Math.hypot(b.s - a.s, b.y - a.y, b.t - a.t);
+    for (const br of c.branches ?? []) {
+      let off = 0;
+      for (let k = 0; k < br.from; k++) off += far(c.nodes[k], c.nodes[k + 1]);
+      [c.nodes[br.from], ...br.nodes].forEach((n0, k, all) => {
+        const n1 = all[k + 1];
+        if (!n1) return;
+        // (from the cave's own node no wider than the way itself: the node's chamber is its own)
+        const w0 = k ? n0.w : Math.min(n0.w, n1.w), h0 = k ? n0.h : Math.min(n0.h, n1.h);
+        out.push({ cave: ci, a: passWorld(p, n0.s, n0.t, n0.y), b: passWorld(p, n1.s, n1.t, n1.y), wa: w0, wb: n1.w, ha: h0, hb: n1.h, aMouth: false, bMouth: false, off, cover: Infinity });
+        off += far(n0, n1);
+      });
     }
   });
   return out;
@@ -357,7 +378,8 @@ export function caveAt(p: Pass, x: number, y: number, z: number, gs = galleries(
 
 /** Metres along a cave's way from its nearest mouth to a point a share `k` along one of its galleries. */
 function distanceIn(p: Pass, g: Gallery, k: number): number {
-  const c = CAVES[g.cave], gs = galleries(p).filter((q) => q.cave === g.cave), i = gs.indexOf(gs.find((q) => q.a[0] === g.a[0] && q.a[2] === g.a[2])!);
+  if (g.off !== undefined) return g.off + k * Math.hypot(g.b[0] - g.a[0], g.b[1] - g.a[1], g.b[2] - g.a[2]);
+  const c = cavesOf(p)[g.cave], gs = galleries(p).filter((q) => q.cave === g.cave && q.off === undefined), i = gs.indexOf(gs.find((q) => q.a[0] === g.a[0] && q.a[2] === g.a[2])!);
   const len = gs.map((q) => Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1], q.b[2] - q.a[2]));
   const here = len.slice(0, i).reduce((a, b) => a + b, 0) + len[i] * k, total = len.reduce((a, b) => a + b, 0);
   return Math.min(c.mouths.includes('first') ? here : Infinity, c.mouths.includes('last') ? total - here : Infinity);
@@ -389,7 +411,7 @@ export const MOUTH_OUT = 2.5;
  */
 export function caveMouths(p: Pass): { cave: number; x: number; z: number; rot: number; hx: number; hz: number; floor: number }[] {
   const out: { cave: number; x: number; z: number; rot: number; hx: number; hz: number; floor: number }[] = [];
-  CAVES.forEach((c, ci) => {
+  cavesOf(p).forEach((c, ci) => {
     for (const which of c.mouths) {
       const n = which === 'first' ? c.nodes[0] : c.nodes[c.nodes.length - 1], m = which === 'first' ? c.nodes[1] : c.nodes[c.nodes.length - 2];
       const a = passWorld(p, n.s, n.t, n.y), b = passWorld(p, m.s, m.t, m.y), ux = b[0] - a[0], uz = b[2] - a[2], len = Math.hypot(ux, uz);

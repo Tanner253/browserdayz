@@ -58,6 +58,12 @@ export const RIVER_LOOK: WaterLook = {
   waves: [[1.6, 0.075, 0.4, 0.5], [0.48, 0.12, 0.3, -0.6], [0.16, 0.13, 0.2, 0.25], [0.055, 0.1, 0.1, -1.1]],
   rough: 0.095, web: [0.36, 0.22, 1.25], foam: 0.35, weed: 0, dim: 0.5, wet: [0.4, 0.6], silt: 0.85,
 };
+/** a pond in a wood: a lake's water brown as tea, stiller (the empty valley's, 2026-12-28) */
+export const PEAT_LOOK: WaterLook = {
+  absorb: [0.62, 0.86, 1.6], scatter: [0.016, 0.021, 0.011],
+  waves: [[2.4, 0.014, 1.3, 0], [0.7, 0.03, 0.95, 0.54], [0.2, 0.034, 0.55, -0.75], [0.07, 0.03, 0.33, 1.19]],
+  rough: 0.065, web: [0.5, 0.1, 1.5], foam: 0.06, weed: 0.1, dim: 0.45, wet: [0.14, 0.55], silt: 0.6,
+};
 export const SWAMP_LOOK: WaterLook = {
   absorb: [1.7, 2.3, 3.8], scatter: [0.036, 0.04, 0.014],
   waves: [[1.9, 0.009, 1.05, 0], [0.52, 0.016, 0.78, 0.54], [0.14, 0.012, 0.47, -0.75], [0.05, 0, 0, 0]],

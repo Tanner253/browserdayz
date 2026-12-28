@@ -55,6 +55,9 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Changes made: Stood upright on its handle about its own middle; textures re-encoded as WebP at the size they came; geometry compressed.
 - This work is based on "Tent_Military" (https://sketchfab.com/3d-models/tent-military-e06d68ead08a4c44bfd5f826ecca4987) by Mehdi Shahsavan (https://sketchfab.com/ahmagh2e) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: Its guy ropes and pegs taken off, and the pole inside its doorway; stood on the ground about its own middle; textures re-encoded as WebP; geometry compressed.
+  Also: The tent burnt out: its cloth cut finer, laid down in folds and darkened (scripts/tents-down.mjs); textures re-encoded as WebP; geometry compressed.
+  Also: The tent fallen: its cloth cut finer, laid down in folds and darkened (scripts/tents-down.mjs); textures re-encoded as WebP; geometry compressed.
+  Also: The tent half down: its cloth cut finer, laid down in folds and darkened (scripts/tents-down.mjs); textures re-encoded as WebP; geometry compressed.
 - This work is based on "Combat helmet K6-3" (https://sketchfab.com/3d-models/combat-helmet-k6-3-94701874d8b949718708b018c8d4f61d) by shamanoff (https://sketchfab.com/shamanoff) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: Scaled to a head and stood on the ground about its own middle; its visor, which came raised, turned down in front of the face about its own hinge and brought up to the eyes, its chin strap set two centimetres further back and the loose end of it laid inside the cheek; its one see-through material kept for the two panes of the visor and made solid for everything else; textures re-encoded as WebP at the size they came; geometry compressed.
 - This work is based on "Vest Armor Holster LowPoly GameReady Pack" (https://sketchfab.com/3d-models/vest-armor-holster-lowpoly-gameready-pack-7c41d35e505c4057abe60f89537408bd) by 00amza (https://sketchfab.com/00amza) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
@@ -431,6 +434,13 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Changes made: Stood on the ground about its own middle and scaled to a heap 42 cm across; textures re-encoded as WebP at 1024; geometry compressed.
 - "12 gauge carton" made for ZONA with Higgsfield (Tripo image-to-3D), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms
   Changes made: Stood on the ground about its own middle and scaled to a carton of twenty-five, 12 cm across; textures re-encoded as WebP at 1024; geometry compressed.
+- "Crashed An-2 biplane" made for ZONA with Higgsfield (Tripo image-to-3D), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Sized to a real An-2 and stood on its belly; simplified within its silhouette; textures re-encoded as WebP at 2048; geometry compressed.
+- "Torn biplane wing" made for ZONA with Higgsfield (Tripo image-to-3D), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Sized to a real An-2 and stood on its belly; simplified within its silhouette; textures re-encoded as WebP at 2048; geometry compressed.
+- "Namaqualand Stones 01" (https://polyhaven.com/a/namaqualand_stones_01) by Poly Haven: CC0
+  Changes made: One stone of the set, made a metre long about its middle; textures re-encoded as WebP; geometry compressed.
+  Also: One stone of the set, worn rounder and made a metre long (scripts/river-stones.mjs); textures re-encoded as WebP; geometry compressed.
 - "Rowing boat" made for ZONA with Higgsfield (Tripo text-to-3D), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms
   Changes made: Stood on its keel about its own middle, 4.0 m long; textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.
 - "Street bench" made for ZONA with Higgsfield (Nano Banana and Tripo H3.1), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms
