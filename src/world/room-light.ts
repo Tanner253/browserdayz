@@ -85,7 +85,8 @@ const REACH = 14;
 let houses: LitHouse[] = [];
 /** The houses there are to be lit. */
 export function lightHouses(all: LitHouse[]) {
-  houses = all;
+  // (a tent, whose cloth lets the day through, and a house that is one model whose windows nobody listed, stay as lit as they were)
+  houses = all.filter((h) => h.windows.length);
 }
 
 /** how far a place is from a house's walls: 0 inside them */
