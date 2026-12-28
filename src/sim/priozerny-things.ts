@@ -5,7 +5,7 @@
 import type { TownGround } from './towns';
 import type { TownThing } from './zavod';
 import { CITY, PAVED, RETAIN } from './priozerny';
-import { PRIOZERNY, STEPS, STREETS, STREET_LINES, off, streetAt, type P2 } from './priozerny-ground';
+import { LAKE, PRIOZERNY, STEPS, STREETS, STREET_LINES, off, streetAt, type P2 } from './priozerny-ground';
 import { CITY_SIZE, isCity } from './priozerny-sizes';
 
 const X = PRIOZERNY.x, Z = PRIOZERNY.z, PI = Math.PI, Q = PI / 2;
@@ -71,6 +71,19 @@ export const BOARDS: ['honour' | 'fallen', number, number, number][] = [['honour
 export const SHADES: P2[] = [[-1149.5, -141.5], [-1155.5, -138.4], [-1161.4, -139.6], [-1167, -135.4]];
 export const CABINS: [number, number, number][] = [[-1146.6, -136.2, 0.4], [-1159.6, -128.4, -0.5]];
 
+/**
+ * The rowing boats: three on the water by the jetties, one drawn up on the sand and heeled over. `keel`: the height of its
+ * lowest point (an empty boat draws a hand and a half: its floor is 20 cm over its keel, so the lake is never seen in
+ * it); `tied`: where on a jetty its painter is made fast. Its bow is the model's own -x.
+ */
+export interface Boat { x: number; z: number; rot: number; keel: number; heel: number; tied?: P2 }
+export const BOATS: Boat[] = [
+  { x: -1161.4, z: -202.0, rot: 1.344, keel: LAKE - 0.15, heel: 0.02, tied: [-1163.1, -199.2] },
+  { x: -1146.2, z: -174.7, rot: 0.18, keel: LAKE - 0.14, heel: -0.03, tied: [-1149.2, -175.3] },
+  { x: -1152.5, z: -213.3, rot: -2.98, keel: LAKE - 0.16, heel: 0.015, tied: [-1149.6, -212.6] },
+  { x: -1160.5, z: -134.4, rot: 1.823, keel: 18.52, heel: 0.3 },
+];
+
 // ------------------------------------------------------------------------------------------------ things
 
 /** a bench against a wall or facing something: it looks toward +z of its turn */
@@ -81,6 +94,7 @@ const kiosk = (x: number, z: number, tx: number, tz: number): TownThing => ({ ki
 function things(): TownThing[] {
   const out: TownThing[] = [], put = (kind: string, x: number, z: number, rot = 0, more: Partial<TownThing> = {}) => { out.push({ kind, x, z, rot, ...more }); };
   const junk = (x: number, z: number, n: number) => { const K = ['trashbag', 'cardboard_box_01', 'trashbag', 'old_tyre', 'wooden_crate_01', 'metal_trash_can', 'trashbag']; for (let k = 0; k < n; k++) put(K[Math.floor(die(x + k, z) * K.length)], x + Math.sin(k * 2.4 + x) * (0.35 + 0.55 * Math.sqrt(k)), z + Math.cos(k * 2.4 + x) * (0.35 + 0.55 * Math.sqrt(k)), die(k, x) * 6.28); };
+  for (const b of BOATS) put('rowing_boat', b.x, b.z, b.rot, { y: b.keel, lean: [b.heel, 0, b.keel] });
   // ---- the square: benches round the fountain, lamps, two kiosks, the last stand of whoever held it
   for (let k = 0; k < 8; k++) { if (k === 5) continue; const a = (k + 0.5) * (PI / 4), x = -1084 + Math.sin(a) * 7.4, z = -218 + Math.cos(a) * 7.4; put('painted_wooden_bench', x, z, look(x, z, -1084, -218) + (k === 2 ? 0.5 : 0)); if (k % 2) put('metal_trash_can', x + Math.cos(a) * 1.9, z - Math.sin(a) * 1.9, a); }
   for (const [x, z] of [[-1098.5, -230], [-1069.5, -230], [-1098.5, -205.5], [-1069.5, -205.5]]) put('street_lamp_01', x, z, 0);

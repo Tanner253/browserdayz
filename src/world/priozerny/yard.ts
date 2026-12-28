@@ -4,7 +4,8 @@
 // carpets, the washing, the board of honour. Where each is: src/sim/priozerny-things.ts.
 
 import * as THREE from 'three';
-import { BOARDS, CABINS, FENCES, LINES, PLAY, RAILS, RUGS, SHADES, type Fence } from '../../sim/priozerny-things';
+import { BOARDS, BOATS, CABINS, FENCES, LINES, PLAY, RAILS, RUGS, SHADES, type Fence } from '../../sim/priozerny-things';
+import { LAKE } from '../../sim/priozerny-ground';
 import type { MatKey } from '../buildings';
 import { mark } from './marks';
 import { type Stock, die, frame, solid, solidSlab, spot } from './mesher';
@@ -138,9 +139,21 @@ function beach(st: Stock, H: Height) {
   }
 }
 
+/** the rowing boats' solid parts (the model is a thing of src/sim/priozerny-things.ts): a floor to stand on and sides to step over, not a block; and the painter each is made fast by */
+function boats(st: Stock) {
+  for (const b of BOATS) {
+    // (as Instance.lean lays the model: turned, then heeled along its length)
+    const m = frame(b.x, b.keel, b.z, b.rot, b.heel);
+    for (const [x0, x1, y0, y1, z0, z1] of [[-1.35, 1.7, 0.02, 0.21, -0.5, 0.5], [-1.2, 1.75, 0.15, 0.66, 0.6, 0.72], [-1.2, 1.75, 0.15, 0.66, -0.72, -0.6], [1.7, 1.85, 0.2, 0.72, -0.5, 0.5], [-1.9, -1.35, 0.2, 0.9, -0.28, 0.28]]) solidSlab(m, x0, x1, y0, y1, z0, z1, 'wood');
+    if (!b.tied) continue;
+    const from = spot(m, -1.86, 0.98, 0), to = { x: b.tied[0], y: LAKE + 0.87, z: b.tied[1] }, rope = st.at('floor_earth', b.x, b.z);
+    for (let k = 0, p: { x: number; y: number; z: number } = from; k < 6; k++) { const u = (k + 1) / 6, q = { x: from.x + (to.x - from.x) * u, y: from.y + (to.y - from.y) * u - 0.22 * Math.sin(u * Math.PI), z: from.z + (to.z - from.z) * u }; rope.pipe(p, q, 0.013, 5); p = q; }
+  }
+}
+
 export function cityYards(st: Stock, H: Height) {
   for (const f of FENCES) fence(st, H, f);
-  beach(st, H);
+  beach(st, H); boats(st);
   for (const [x, z, rot] of PLAY) playground(st, H, x, z, rot);
   for (const [a, b] of LINES) washing(st, H, a, b);
   for (const [x, z, rot] of RUGS) rug(st, H, x, z, rot);

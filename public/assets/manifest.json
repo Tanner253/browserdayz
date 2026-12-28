@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-28T08:06:23.295Z",
+ "generated": "2026-12-28T10:55:25.001Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -2716,7 +2716,7 @@
     "loot",
     "gear"
    ],
-   "bytes": 289320,
+   "bytes": 288848,
    "srcTris": 4242,
    "tris": 4242,
    "min": [
@@ -2738,7 +2738,7 @@
     }
    ],
    "hi": "assets/models/hi/helmet_k63.glb",
-   "hiBytes": 1434108,
+   "hiBytes": 1433640,
    "hiCard": 64
   },
   "vest_t0": {
@@ -15656,6 +15656,37 @@
    ],
    "hi": "assets/models/hi/fire_drum.glb",
    "hiBytes": 1084000,
+   "hiCard": 64
+  },
+  "rowing_boat": {
+   "url": "assets/models/rowing_boat.glb",
+   "tags": [
+    "prop",
+    "yard"
+   ],
+   "bytes": 396012,
+   "srcTris": 9318,
+   "tris": 9318,
+   "min": [
+    -1.9985,
+    0,
+    -0.7793
+   ],
+   "max": [
+    1.9985,
+    1.195,
+    0.7793
+   ],
+   "lods": [
+    {
+     "url": "assets/models/rowing_boat_lod1.glb",
+     "tris": 5000,
+     "far": 2,
+     "of": "396012:1798455325610"
+    }
+   ],
+   "hi": "assets/models/hi/rowing_boat.glb",
+   "hiBytes": 1159420,
    "hiCard": 64
   }
  }

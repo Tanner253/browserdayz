@@ -1249,6 +1249,12 @@ export const LOCAL_MODELS = {
     changes: 'Stood on the ground about its own middle, 6.6 m long as made, simplified to about 20,000 triangles; textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.',
     credit: { name: 'ZIL truck wreck', author: 'ZONA (Higgsfield, Tripo text-to-3D)', url: 'https://higgsfield.ai', line: '"ZIL truck wreck" made for ZONA with Higgsfield (Tripo text-to-3D), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms' },
   },
+  // (Priozerny's boats, 2026-12-28: its bow is the model's own -x)
+  rowing_boat: {
+    dir: '../incoming/higgsfield/boat', file: 'rowing_boat_raw.glb', scale: 2.39, budget: 9000, tex: 2048, tags: ['prop', 'yard'],
+    changes: 'Stood on its keel about its own middle, 4.0 m long; textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.',
+    credit: { name: 'Rowing boat', author: 'ZONA (Higgsfield, Tripo text-to-3D)', url: 'https://higgsfield.ai', line: '"Rowing boat" made for ZONA with Higgsfield (Tripo text-to-3D), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms' },
+  },
   tractor_wreck: {
     dir: '../incoming/higgsfield', file: 'tractor_wreck_sized.glb', scale: 1, budget: 18000, tex: 2048, tags: ['prop', 'vehicle'],
     changes: 'Stood on the ground about its own middle, 4.2 m long as made, simplified to about 18,000 triangles; textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.',

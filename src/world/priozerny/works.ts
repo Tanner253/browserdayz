@@ -54,7 +54,7 @@ export function plantPlan(): Blueprint {
     ...treads(-14.2 - Math.ceil(up / 0.21) * 0.27, 1, 0, up, -Z + 0.05, -Z + 1.25),
     // the crane: two rails down the hall on brackets, the bridge between, its hook
     box('steel', -X, X, 4.55, 4.85, 5.6, 5.85), box('steel', -X, X, 4.55, 4.85, -4.6, -4.35), ...[-18, -12, -6, 0, 6, 12, 18].flatMap((x) => [box('steel', x - 0.12, x + 0.12, 0, 4.55, 5.62, 5.84), box('steel', x - 0.12, x + 0.12, 0, 4.55, -4.58, -4.36)]),
-    box('trim', 5.2, 5.9, 4.85, 5.35, -4.7, 5.95), box('steel', 5.5, 5.56, 2.9, 4.85, 0.6, 0.66, { soft: true }), box('trim', 5.38, 5.68, 2.6, 2.95, 0.45, 0.81),
+    box('roof_iron_red', 5.2, 5.9, 4.85, 5.35, -4.7, 5.95), box('steel', 5.5, 5.56, 2.9, 4.85, 0.6, 0.66, { soft: true }), box('roof_iron_red', 5.38, 5.68, 2.6, 2.95, 0.45, 0.81),
     ...[-14, -7, 0, 7, 14].flatMap((x) => [lamp(H, x, 2), lamp(H, x, -3)]),
   ];
   return {
@@ -74,7 +74,7 @@ export function plantPlan(): Blueprint {
 export function boilerPlan(): Blueprint {
   const X = 5.8, H = 4.4, ext: MatKey = 'brick_rough', g = new Floor();
   g.put('utility_box_01', X - 0.25, 2.2, -Q).put('Barrel_01', 4.6, 3.6).put('metal_jerrycan_green', 3.9, 3.8, 0.6).top('steel_table', -4.4, 3.4, Q, 0.8, 1).put('rack_wide', -5.4, 0.6, Q).floor([-2.4, 2.4], [0.2, 3.0], [4.6, -0.4]);
-  const tank = (x: number): Fitting[] => [box('trim', x - 1.1, x + 1.1, 0.25, 2.3, -3.9, -1.2), box('concrete', x - 1.3, x + 1.3, 0, 0.25, -4.1, -1.0), box('steel', x - 0.35, x + 0.35, 0.7, 1.4, -1.2, -1.1), box('steel', x - 0.18, x + 0.18, 2.3, H - 0.02, -3.2, -2.84), box('steel', x - 1.12, x + 1.12, 1.2, 1.26, -3.92, -1.18, { soft: true })];
+  const tank = (x: number): Fitting[] => [box('brick_red', x - 1.1, x + 1.1, 0.25, 2.3, -3.9, -1.2), box('concrete', x - 1.3, x + 1.3, 0, 0.25, -4.1, -1.0), box('steel', x - 0.35, x + 0.35, 0.7, 1.4, -1.2, -1.1), box('steel', x - 0.18, x + 0.18, 2.3, H - 0.02, -3.2, -2.84), box('steel', x - 1.12, x + 1.12, 1.2, 1.26, -3.92, -1.18, { soft: true })];
   return {
     w: 12, d: 9, h: H, ext, int: 'int_plaster', floor: 'floor_garage', roof: 'concrete', roofType: 'flat', levels: [], wells: [],
     walls: [
