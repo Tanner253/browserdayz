@@ -24,5 +24,10 @@ export function busHall(s: Laid, wall: (x: number, y: number, z: number, turn: n
   s.at(wall(0, 0, -2.4, 0));
   hungBoard(s, -1.55, 2.62, 2.7, 1.69, TIMES, 0.09);
   till(s, -3.7, SIGN.till1, false); till(s, 0.6, SIGN.till2, true);
-  hungBoard(s, -8.6, 2.72, 2.5, 0.47, sign(SIGN.luggage));
+  hungBoard(s, -8.6, 2.76, 2.5, 0.47, sign(SIGN.luggage));
+  // the boards the luggage stood on, their brackets
+  for (const y of [1.3, 1.86]) {
+    s.block(-10.7, -6.7, y, y + 0.036, 0, 0.36, [0, 60, 512, 30], [0, 90, 512, 160]);
+    for (const x of [-10.4, -9.2, -8.0, -6.95]) s.block(x - 0.02, x + 0.02, y - 0.2, y, 0, 0.03, [0, 160, 40, 200], [0, 160, 40, 200], 0.8).block(x - 0.018, x + 0.018, y - 0.035, y, 0.03, 0.3, [0, 160, 40, 40], [0, 160, 200, 40], 0.7);
+  }
 }

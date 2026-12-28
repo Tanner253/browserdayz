@@ -140,7 +140,7 @@ export function marketPlan(): Blueprint {
   // what the sellers left: after everything that keeps a place, whose numbers it does not touch. The awnings, the cloths
   // and the banner are src/world/public-rooms/market.ts
   const pile = (x: number, z: number, n: number, rot: number) => { for (let k = 0; k < n; k++) g.put('plastic_crate_02', x + 0.03 * (roll(k, x) - 0.5), z + 0.03 * (roll(k, z) - 0.5), rot + 0.16 * (roll(k, x + z) - 0.5), k * 0.248); };
-  pile(-12.45, 6.95, 5, 0.05); pile(-11.85, 6.98, 3, -0.1); pile(-12.4, 6.45, 2, 1.5); pile(12.45, 5.3, 6, Q); pile(12.4, 4.7, 2, Q + 0.2); pile(-3.4, -2.1, 4, 0.06); pile(-4.0, -2.12, 2, -0.2); pile(10.2, -2.1, 5, 0); pile(10.8, -2.08, 3, 0.15); pile(-10.7, 2.3, 3, 0.4);
+  pile(-12.45, 6.95, 5, 0.05); pile(-11.85, 6.98, 3, -0.1); pile(-12.4, 6.45, 2, 1.5); pile(12.45, 5.3, 6, Q); pile(12.4, 4.7, 2, Q + 0.2); pile(-3.4, -2.1, 4, 0.06); pile(-4.0, -2.12, 2, -0.2); pile(10.2, -2.1, 5, 0); pile(10.8, -2.08, 3, 0.15); pile(-11.6, 4.5, 3, 0.4);
   g.furniture.push({ id: 'plastic_crate_02', x: 4.3, z: 2.35, rot: 0.7, tip: [Q, 0] }, { id: 'plastic_crate_02', x: -5.6, z: 5.9, rot: 2.1, tip: [0, Q] }, { id: 'painted_wooden_stool', x: 6.3, z: 5.8, rot: 0.4, tip: [Q, 0] }, { id: 'wicker_basket_01', x: 3.4, z: 5.75, rot: 1.2, tip: [Q, 0] });
   for (const { x, z, k } of stalls()) {
     const of = roll(k, 7);
@@ -175,7 +175,8 @@ export function busPlan(): Blueprint {
   along(g, { x0: 3.8, x1: X, z0: -Z, z1: -1.6 }, [['n', 4.2, X - 2, true]], ['crate_big', 'steel_frame_shelves_01', 'cardboard_box_01', 'steel_frame_shelves_01'], 73, 70);
   clear(g, -5.15, -2.5, 0.4, 0.7);
   // the luggage nobody came back for, on the shelves behind the counter and before it; more seats, one of them over
-  for (const [x, a, b, c] of [[-10.2, 1, 0, 1], [-9.15, 1, 1, 0], [-8.1, 0, 1, 1], [-7.05, 1, 0, 0]]) { g.put('Shelf_01', x, -2.25, 0); [a, b, c].forEach((on, k) => { if (on) g.furniture.push({ id: 'vintage_suitcase', x: x + 0.02, z: -2.22, rot: (k + x) % 2 > 0 ? 0 : PI, y: [0.38, 0.95, 1.52][k], scale: 0.6 }); }); }
+  // (their two boards are src/world/public-rooms/station.ts: on the wall, as there is only a man's width between it and the counter)
+  for (const [x, y, turn] of [[-10.1, 1.34, 0], [-8.95, 1.34, PI], [-7.3, 1.34, 0.04], [-9.6, 1.9, PI], [-7.9, 1.9, 0]]) g.furniture.push({ id: 'vintage_suitcase', x, z: -2.21, rot: turn, y, scale: 0.62 });
   g.furniture.push({ id: 'vintage_suitcase', x: -9.3, z: -0.42, rot: 0.08 }, { id: 'vintage_suitcase', x: -7.2, z: 0.35, rot: 2.3, tip: [-Q, 0] }, { id: 'vintage_suitcase', x: -2.6, z: 2.35, rot: 0.3, scale: 0.85 }, { id: 'hospital_bench', x: -9.0, z: 3.3, rot: 2.75, tip: [-Q, 0] }, { id: 'painted_wooden_chair_01', x: 7.4, z: 3.3, rot: 0.9, tip: [Q, 0] });
   g.put('hospital_bench', -2.8, 3.88, PI).put('hospital_bench', -0.6, 3.9, PI).put('trashbag', 3.2, 3.8, 0.4).put('trashbag', 3.25, -2.0, 1.9).put('standing_chalkboard_01', 4.6, 3.4, 0.5).put('coat_stand', 10.3, 3.8, 0.3);
   return {

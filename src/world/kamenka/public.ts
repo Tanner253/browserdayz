@@ -208,9 +208,9 @@ export function navePlan(w: number, d: number): Blueprint {
   // (the benches as whoever slept here left them: two rows stand, two are pushed up against the wall, two lie on their backs)
   const PEW = 'painted_wooden_bench';
   for (const [x, z, r] of [[-0.6, 3.4, -Q], [1.0, 3.4, -Q], [2.6, 3.4, -Q + 0.04], [-0.6, 2.1, -Q - 0.05], [2.6, 2.1, -Q], [-0.7, -3.4, -Q], [1.1, -2.5, -Q + 0.5], [2.9, -4.35, 0.03], [4.4, -4.4, -0.04]] as const) st.put(PEW, x, z, r);
-  st.left(PEW, 1.25, 1.75, -Q + 0.35, { tip: [-Q, 0] }).left(PEW, -0.6, -1.9, -Q - 0.4, { tip: [Q, 0] }).left(PEW, 4.75, 3.2, 0.5, { tip: [-Q, 0] });
+  st.left(PEW, 1.25, 1.75, -Q + 0.35, { tip: [-Q, 0] }).left(PEW, -0.25, -1.9, -Q - 0.4, { tip: [Q, 0] }).left(PEW, 4.75, 3.2, 0.5, { tip: [-Q, 0] });
   st.top('WoodenTable_01', -4.9, 0, Q, 1).put('wooden_candlestick', -4.9, -0.5, 0, 0.55).put('wooden_candlestick', -4.9, 0.5, 0, 0.55).top('painted_wooden_cabinet', -5.6, 3.4, Q, 1).put('painted_wooden_nightstand', -2.35, 1.5, Q).put('wooden_candlestick', -2.35, 1.5, 0, 0.62);
-  st.left('candle_stand', -2.3, -1.35, 0.4).left('candle_stand', -2.25, 3.95, 1.9).left('candle_stand', -1.35, 0.95, 0.7, { tip: [0, Q] });
+  st.left('candle_stand', -2.62, -1.55, 0.4).left('candle_stand', -2.25, 3.95, 1.9).left('candle_stand', -1.35, 0.95, 0.7, { tip: [0, Q] });
   st.floor([-4.6, -3.2], [3.8, 0.2], [0.2, -4.2], [5.2, 4.0]);
   // tie beams under the ceiling, and the chain the lamp hangs on
   for (const x of [-4.7, -1.6, 0.95, 3.5]) st.list.push({ key: 'planks_ext', x0: x - 0.11, x1: x + 0.11, y0: 5.32, y1: 5.59, z0: -hd + 0.2, z1: hd - 0.2, soft: true });

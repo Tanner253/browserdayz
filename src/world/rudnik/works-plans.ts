@@ -86,8 +86,8 @@ export function worksBinsPlan(): Blueprint {
   g.put('Barrel_01', 8.3, -3.0).put('rack_wide', 5.4, -3.3, 0).put('scrap_pile', -4.2, -2.8, 0.2).put('wooden_crate_01', 0.4, -3.2, 0.1).put('Barrel_01', -8.2, -3.1).floor([5.6, 1.4], [0.4, 1.2], [-6.2, -2.2], [-3.8, 1.8]);
   u.put('rack_wide', -8.45, 0.8, Q).put('bb_workbench', -5.4, 3.2, Q).put('steel_locker', 1.4, 3.3, PI).put('steel_locker', 2.3, 3.3, PI).put('crate_big', -7.8, -3.0, 0.1).put('wood_stove', 0.6, -3.2, 0).put('painted_wooden_bench', -2.4, -3.2, 0).bed(-4.6, -2.6, 0).floor([-5.6, 0.4], [1.2, 0.8]);
   // (the hoppers, the cars and the curtain on the floor over the bins are src/world/rudnik/bins-loft.ts)
-  u.put('painted_wooden_table', 5.6, -2.95, 0).put('painted_wooden_chair_01', 5.0, -2.1, PI + 0.3).put('painted_wooden_stool', -3.9, -1.75, 0.4).put('trashbag', -5.9, -3.2, 0.6).put('bunker_pipes', 6.4, 3.42, PI).put('mop_bucket', 4.35, -3.25, 0.5).put('plastic_crate_02', -6.7, -3.25, 0.2).put('plastic_crate_02', -6.68, -3.24, 0.1, 0.248);
-  u.furniture.push({ id: 'painted_wooden_chair_01', x: 6.3, z: -1.75, rot: 1.1, tip: [Q, 0] });
+  u.put('painted_wooden_table', 5.5, 3.0, 0).put('painted_wooden_chair_01', 4.9, 2.05, 0.3).put('painted_wooden_stool', -3.9, -1.75, 0.4).put('trashbag', -5.9, -3.2, 0.6).put('mop_bucket', 4.35, -3.25, 0.5).put('plastic_crate_02', -6.7, -3.25, 0.2).put('plastic_crate_02', -6.68, -3.24, 0.1, 0.248);
+  u.furniture.push({ id: 'painted_wooden_chair_01', x: 6.2, z: 1.75, rot: 1.1, tip: [Q, 0] });
   const S = 'stone_ext' as const, P = 'boards_red' as const, I = 'planks' as const;
   return {
     w: HW * 2, d: HD * 2, h: 3.7, ext: P, int: I, floor: 'floor_concrete', roof: 'roof_sage', roofType: 'gable', dress: { trim: 'trim_white' },
