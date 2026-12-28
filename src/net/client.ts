@@ -1,6 +1,7 @@
 // Client side of the game connection. If no server answers (static hosting with no
 // server configured, or the dev server running on its own) the game plays offline.
 
+import { came } from './came';
 import { ARCADE } from '../core/arcade';
 import { PROTOCOL, type C2S, type S2C } from './protocol';
 import { deviceId, glName } from './device';
@@ -388,6 +389,7 @@ export class Net {
       }, timeout);
       let ws: WebSocket;
       try {
+        came('play');
         ws = new WebSocket(wsUrl());
       } catch {
         done(null);
@@ -419,6 +421,8 @@ export class Net {
         if (m.t === 'welcome') {
           this.online = true;
           this.id = m.you;
+          came('world');
+          setTimeout(() => this.online && came('stay'), 300_000);
           // (one a page: a second match in the Arena is a second connection, not a second clock)
           clearInterval(this.pingT);
           this.pingsOut = [];

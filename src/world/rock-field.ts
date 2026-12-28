@@ -150,6 +150,8 @@ export class RockField {
       const mesh = n as THREE.Mesh;
       if (!mesh.isMesh) return;
       const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
+      // (the shadow is the far copy's, whose sunward side stands a little proud of the near one in places: thrown by its far side)
+      mat.shadowSide = THREE.BackSide;
       if (this.o.tint) mat.color.multiply(new THREE.Color(...this.o.tint));
       const fade = fadePatch(size * this.o.seen, this.o.smallReach);
       if (this.o.heightTex) {

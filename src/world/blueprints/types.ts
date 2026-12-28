@@ -212,6 +212,8 @@ export interface Blueprint {
    */
   whole?: {
     model: string; lift: number; surface: Surface; floors: number[]; doors: { x: number; y: number; z: number; rot: number; w: number; h: number }[];
+    /** the walls between rooms the model has not got, floor by floor over the ground one (that one's are `walls`): how high over it, how tall */
+    rooms?: { y: number; h: number; walls: WallDef[] }[];
     /** rooms that stand off the model's own feet (a house on piles): how high, and each one's plan [x0, x1, z0, z1] (see `seatDrop`) */
     off?: { y: number; rooms: [number, number, number, number][] };
     /** how high over its floor its uppermost room's ceiling is: under it is indoors (else its ground floor's rooms alone) */

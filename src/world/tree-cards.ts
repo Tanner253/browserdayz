@@ -6,7 +6,7 @@ import { TOUCH } from '../core/device';
 import type { MeshPart } from '../core/gltf-utils';
 import type { Atmosphere } from './atmosphere';
 import { Cells, boxInside } from './cells';
-import { SNOW_LIES, SNOW_PAINT, TREE_TINT, snowUniforms } from './foliage';
+import { TREE_SNOW, SNOW_PAINT, TREE_TINT, snowUniforms } from './foliage';
 import { footY } from './lod-set';
 import type { Instance } from './worldgen';
 
@@ -372,7 +372,7 @@ varying vec4 vTint;
 varying vec3 vAspect;
 varying vec3 vFogWorldPos;
 ${TREE_TINT}
-${SNOW_LIES}
+${TREE_SNOW}
 void main() {
   vec4 info = uInfo[int(iVar + 0.5)];
   vec3 base = iPos.xyz;
@@ -382,9 +382,9 @@ void main() {
   float ang = atan(flatDir.x, flatDir.z);
   float frame = mod(ang / 6.2831853 * ${FRAMES}.0 + ${FRAMES}.0, ${FRAMES}.0);
   float fade = smoothstep(uFade.x, uFade.y, length(toCam));
-  vAtlas = vec4(frame, info.z, fade, snowLies(base));
+  vAtlas = vec4(frame, info.z, fade, treeSnow(base));
   // Blue is reconstructed because the atlas stores snow in its place.
-  vTint = vec4(treeTint(base.xz, info.w), mix(0.2, 0.28, info.w));
+  vTint = vec4(treeTint(base.xz, info.w), mix(0.2, 0.31, info.w));
   float toward = max(0.0, -dot(flatDir, uCardSun));
   float side = dot(right, uCardSun) * position.x * 2.0;
   vAspect = vec3(side, dot(flatDir, uCardSun), toward * toward * toward * toward * (1.0 - 0.42 * info.w));
@@ -407,22 +407,30 @@ varying vec4 vAtlas;
 varying vec4 vTint;
 varying vec3 vAspect;
 #include <fog_pars_fragment>
+float vSmall;
 vec4 frameSample(float f) {
   float fi = mod(floor(f), ${FRAMES}.0);
-  vec2 uv = vec2((fi + clamp(vUv.x, 0.004, 0.996)) / ${FRAMES}.0, (uRows - 1.0 - vAtlas.y + vUv.y) / uRows);
+  // (held half a point of the copy it is read from inside its own frame: the foot of the tree above in the sheet hung over
+  // every far crown as a row of dashes)
+  vec2 in2 = min(vec2(0.5 / 256.0, 0.5 / 384.0) * exp2(ceil(vSmall)), vec2(0.12));
+  vec2 at = clamp(vUv, in2, 1.0 - in2);
+  vec2 uv = vec2((fi + at.x) / ${FRAMES}.0, (uRows - 1.0 - vAtlas.y + at.y) / uRows);
   return texture2D(tAtlas, uv);
 }
 void main() {
+  // (which of the picture's lesser copies the card is read from)
+  vSmall = clamp(0.5 * log2(max(dot(dFdx(vUv), dFdx(vUv)) + dot(dFdy(vUv), dFdy(vUv)), 1e-9) * 147456.0), 0.0, 6.0);
   float t = smoothstep(0.25, 0.75, fract(vAtlas.x));
   vec4 c = frameSample(vAtlas.x + step(1.0, t));
   if (t > 0.0 && t < 1.0) c = mix(c, frameSample(vAtlas.x + 1.0), t);
   // (small in the picture's lesser copies a spray of leaves covers half of what it did and a trunk all of it: held to one
   // measure a birchwood far off was its white poles and no leaf. So the measure falls as the card grows small)
-  float small = clamp(0.5 * log2(max(dot(dFdx(vUv), dFdx(vUv)) + dot(dFdy(vUv), dFdy(vUv)), 1e-9) * 147456.0), 0.0, 3.0);
+  float small = min(vSmall, 3.0);
   if (c.a < 0.45 - 0.11 * small) discard;
   if (vAtlas.z < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < 1.0 - vAtlas.z) discard;
 
   // The atlas holds lit red and green, lit snow, and coverage. Clear texels carry no light.
+  c.b -= c.a;
   c.rgb /= max(c.a, 0.25);
   float leaf = smoothstep(-0.18, 0.16, (c.g - c.r) / max(c.g, 0.001));
   float blue = c.g * mix(0.85, vTint.w, leaf);
@@ -435,9 +443,11 @@ void main() {
   tree *= light * (0.88 + 0.17 * side + 0.08 * rim);
   tree += vec3(1.0, 0.85, 0.21) * sun * (c.g * leaf * vAspect.z * (0.09 + 0.28 * rim));
   if (vAtlas.w > 0.0) {
-    float load = c.b * vAtlas.w;
-    vec3 snowLight = mix(vec3(0.80, 0.91, 1.12) * uCardSky, sun, side * smoothstep(0.14, 0.84, c.b));
-    tree = tree * (1.0 - min(0.93, load)) + ${SNOW_PAINT} * snowLight * load;
+    // Below the bias a leaf has fallen. Above it the atlas carries lit frost.
+    if (-c.b * vAtlas.w > 0.46) discard;
+    float load = max(0.0, c.b) * vAtlas.w;
+    vec3 snowLight = mix(vec3(0.78, 0.91, 1.12) * uCardSky, sun / max(uBakeTint, vec3(0.01)), side * smoothstep(0.14, 0.84, c.b));
+    tree = tree * (1.0 - min(0.97, load * 1.38)) + ${SNOW_PAINT} * snowLight * load;
   }
   gl_FragColor = vec4(tree * mix(0.66, 1.0, smoothstep(0.0, 0.22, vUv.y)), 1.0);
   #include <fog_fragment>

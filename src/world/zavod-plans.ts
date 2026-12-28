@@ -96,23 +96,39 @@ export function officePlan(): Blueprint {
   g.put('electric_stove', 8.47, -1.6, -Q).top('lab_counter', 4.5, -5.48, 0, 0.9, 1);
   g.floor([-6.0, 2.0], [-1.2, 2.6], [4.2, 0.6], [-5.0, -3.8]);
   g.put('painted_wooden_cabinet', -4.2, -5.47, 0).put('Shelf_01', -5.6, -5.67, 0).put('painted_wooden_bench', -8.55, -1.5, Q);
+  // (One floor of eighteen metres with four things in it until 2026-12-27.) Behind the guard, where the men changed: their
+  // lockers, benches to sit on; and by the wide door the stores, with the desks where what came and went was written down
+  g.put('steel_locker', -7.6, 0.17, PI).put('steel_locker', -6.5, 0.17, PI).put('steel_locker', -5.4, 0.17, PI).put('painted_wooden_bench', -6.6, -1.9, 0).put('painted_wooden_bench', -5.2, -1.9, 0).put('med_sink', -3.05, -4.2, -Q).put('mop_bucket', -3.2, -3.2, 0);
+  g.put('rack_wide', 4.65, 0.13, 0).put('rack_wide', 6.55, 0.13, 0).put('metal_office_desk', 4.4, 4.2, PI).put('SchoolChair_01', 4.4, 3.25, 0.2).put('metal_office_desk', 7.1, 4.2, PI).put('SchoolChair_01', 7.0, 3.25, -0.1).case('wooden_bookshelf_worn', 0.3, 3.5, Q, []);
+  g.put('painted_wooden_bench', -2.63, 4.4, Q).put('extinguisher_box', -0.36, 3.8, -Q, 1.05).put('painted_wooden_bench', 8.5, -2.7, -Q);
   const u = new Floor();
   // (the bookcase and the lockers between the windows: every bay of these walls has one)
   u.top('metal_office_desk', 5.2, -3.8, 0, 0.79, 2).put('painted_wooden_chair_01', 5.2, -2.8, PI).case('wooden_bookshelf_worn', 8.5, 3.0, -Q, [0.4, 1.0, 1.55]);
   u.top('metal_office_desk', -6.0, 4.6, PI, 0.79).top('metal_office_desk', -3.2, 4.6, PI, 0.79).put('steel_locker', -8.52, -3.0, Q).put('steel_locker', -8.52, 0, Q);
-  u.floor([6.4, 0.2], [-4.6, 1.8], [-6.4, -2.6], [2.0, 4.2]);
+  u.floor([6.4, 0.4], [-4.6, 1.8], [-6.4, -3.1], [2.0, 4.2]);
+  // (and since 2026-12-27 the drawing office's second row, the archive behind it, the table they met at, by the director's door)
+  u.put('metal_office_desk', -6.0, 1.3, PI).put('SchoolChair_01', -6.0, 0.4, 0.1).put('metal_office_desk', -3.2, 1.3, PI).put('SchoolChair_01', -3.2, 0.4, -0.2).put('wooden_bookshelf_worn', -6.2, -1.94, 0);
+  u.shelves(-6.4, -5.55, 0, []).shelves(-6.9, -4.1, 0, []).shelves(-5.6, -4.1, 0, []).put('wooden_bookshelf_worn', -3.0, -4.4, -Q);
+  u.put('painted_wooden_table', 4.8, 3.0, 0).put('painted_wooden_chair_01', 4.2, 2.2, 0).put('painted_wooden_chair_01', 5.4, 2.15, 0.2).put('painted_wooden_chair_01', 4.2, 3.85, PI).put('painted_wooden_chair_01', 5.4, 3.8, PI + 0.2).put('sofa_02', 1.58, -3.4, Q).put('Shelf_01', 8.65, -3.0, -Q);
   u.put('SchoolChair_01', -6.0, 3.7, 0.15).put('SchoolChair_01', -3.2, 3.7, -0.2).put('GreenChair_01', 4.6, -4.95, 0.2).put('GreenChair_01', 5.9, -4.95, -0.2);
   const well = { x0: -2.4, x1: 0.8, land: -0.8, far: -5.3 };
   const levels: Level[] = [{
     h: STOREY_H, int: 'int_painted', floor: 'floor_lino',
     walls: [...facadeWalls(OFFICE, 1, 'brick_red', 'int_painted'), 
       // (the director's wall: beside the stair, then a step to the west, clear of the front window it stood across)
-      inner([1.0, -HD + 0.2], [1.0, -0.3], [], 'int_painted', 'office_wall'), inner([-0.1, -0.2], [1.1, -0.2], [], 'int_painted', 'office_wall'), inner([0, -0.1], [0, HD - 0.2], [door(1.6, 2.6)], 'int_painted', 'office_wall')],
+      inner([1.0, -HD + 0.2], [1.0, -0.3], [], 'int_painted', 'office_wall'), inner([-0.1, -0.2], [1.1, -0.2], [], 'int_painted', 'office_wall'), inner([0, -0.1], [0, HD - 0.2], [door(1.6, 2.6)], 'int_painted', 'office_wall'),
+      inner([1.1, -0.2], [8.8, -0.2], [late(2.6, 3.5)], 'office_wall', 'office_wall'),
+      inner([-8.8, -2.35], [-2.5, -2.35], [late(-4.4, -3.5)], 'int_painted', 'int_painted'), inner([-2.6, -HD + 0.2], [-2.6, -2.45], [], 'int_painted', 'int_painted')],
     furniture: u.furniture, loot: u.loot, usage: ['Town'],
   }];
   return {
     w: W, d: D, h: STOREY_H, ext: 'brick_red', int: 'int_painted', floor: 'floor_lino', roof: 'concrete', roofType: 'flat',
-    walls: [...facadeWalls(OFFICE, 0, 'brick_red', 'int_painted'), inner([-3.0, 0.65], [-3.0, HD - 0.2], [door(1.4, 2.4)], 'int_painted', 'int_painted'), inner([-8.8, 0.55], [-2.9, 0.55], [], 'int_painted', 'int_painted')],
+    walls: [
+      ...facadeWalls(OFFICE, 0, 'brick_red', 'int_painted'),
+      // (the changing room beside the stair, the canteen the other side of it, the stores and the hall to the front)
+      inner([-2.6, -HD + 0.2], [-2.6, 0.45], [late(-0.6, 0.25)], 'int_painted', 'int_painted'), inner([0.92, -HD + 0.2], [0.92, -0.4], [], 'int_painted', 'int_painted'),
+      inner([-0.2, -0.3], [8.8, -0.3], [late(2.4, 3.3)], 'int_painted', 'int_painted'), inner([-0.1, -0.2], [-0.1, HD - 0.2], [late(1.0, 1.9)], 'int_painted', 'int_painted'),
+      inner([-3.0, 0.65], [-3.0, HD - 0.2], [door(1.4, 2.4)], 'int_painted', 'int_painted'), inner([-8.8, 0.55], [-2.9, 0.55], [], 'int_painted', 'int_painted')],
     furniture: g.furniture, loot: g.loot,
     levels, wells: [well],
     // (the stair came up through a bare hole in the roof, and the rain with it: a room over its head, its door onto the roof)

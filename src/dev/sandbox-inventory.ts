@@ -299,7 +299,7 @@ function entries(inv: PlayerInventory): HotbarEntry[] {
   return inv.hot.map((b, i) => {
     const it = b ? inv.hotItem(i) : null, d = it ? ITEMS[it.id] : null;
     const label = !it || !d ? '' : d.weapon ? String(it.loaded ?? 0) : d.mag ? String(it.rounds ?? 0) : d.use?.sips ? `${it.left ?? d.use.sips}/${d.use.sips}` : d.melee || d.slot ? '' : String(inv.count(it.id));
-    return { key: String((i + 1) % 10), id: it?.id ?? b?.id ?? null, label, active: false, dim: !!b && !it };
+    return { key: String((i + 1) % 10), id: it?.id ?? b?.id ?? null, label, active: i === 0, dim: !!b && !it };
   });
 }
 

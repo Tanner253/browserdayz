@@ -171,6 +171,7 @@ export const TERRAIN_AO = /* glsl */ `
   #ifdef GROUND_KINDS
     // A crystal in shadow cannot catch the sun.
     reflectedLight.directDiffuse *= 1.0 + 0.48 * iceGlint;
+    reflectedLight.indirectDiffuse *= 1.0 + snowCover * vec3(-0.32, -0.16, 0.13);
   #endif
   float ambientOcclusion = mix(1.0, tAO, 0.85);
   reflectedLight.indirectDiffuse *= ambientOcclusion;
