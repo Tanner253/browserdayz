@@ -25,6 +25,7 @@ import { WeaponRig, gunInWorld, gunStuff } from './rig';
 import { Breath, aimHandShadow, caseShape, groundGlow, handShadow, shadeEachOther, wander } from './weapon-feel';
 import { GUN_LIGHT, gunLook } from './gun-look';
 import { type Curl, FPArms, type Grips, type HandGrip, mixCurl } from './arms';
+import { type Blow, blowAt, BLOWS, roundHandle, type Stance, stanceQuat } from './tool-swing';
 import type { Look } from './look';
 import { MAX_STAMINA } from '../net/protocol';
 import { BULLET_STEP, GRAVITY, GUNS, QUIETED, SOUND, anywhereIn, coneOf, cooled, crackOf, damageKept, elevationFor, intervalOf, kickOf, scatterOf, shotOf, zeroOf } from '../sim/gunplay';
@@ -267,6 +268,9 @@ interface VmModel {
   wrist?: THREE.Object3D | null;
   /** something held to strike with: how it stands in the picture and how it is swung */
   melee?: MeleeStyle;
+  /** where the right and the left fist are on its handle in one's own hands, in the space of `body`, and their grips (roundHandle) */
+  fists?: [THREE.Vector3, THREE.Vector3];
+  fistGrips?: Grips;
   /** a fishing rod's blank and tip (src/game/rod-in-hand.ts) */
   rod?: RodInHand;
   /** where its left hand lies when it is not on the reel */
@@ -733,6 +737,11 @@ const GRIP_AT: Record<string, [number, number, number]> = { hand_saw: [0, 0.08, 
 /** and those whose striking face leads, not the side of the head furthest off the handle: a claw hammer's claw stands
  * further off than its face, and it was held claw first (the owner, 2026-10-25: "building hammer is backwards in hand") */
 const FACE_LEADS = new Set(['hammer']);
+/** about where the left elbow is, in the eye's space, for a fist to lie round a handle as the forearm comes to it */
+const LEFT_ELBOW: [number, number, number] = [-0.24, -0.36, -0.24];
+/** a fist closed on a tool's real shaft, three centimetres through, at the root of the fingers (the models were thicker, and the fingers stood off these) */
+const FIST_AT: [number, number, number] = [0.027, 0, 0.074];
+const FIST_CURL: [number, number, number, number] = [1.35, 1.4, 1.45, 1.5];
 /**
  * A tool in the fist: where the wrist is from the point of the handle that is held (to its
  * right, up it, toward the eye), how far the fingers close, and where the fist is held from
@@ -740,12 +749,6 @@ const FACE_LEADS = new Set(['hammer']);
  */
 const MELEE = { wrist: [0.03, 0, 0.05] as [number, number, number], curl: [1.1, 1.15, 1.2, 1.2] as [number, number, number, number], hip: [0.2, -0.165, -0.42] as [number, number, number] };
 
-/**
- * How something held to strike with stands in the picture: where the fist on it is (as the
- * eye has it: x to the right, y up, -z ahead, metres), which way its head points, and which
- * way its edge faces.
- */
-type Stance = { p: [number, number, number]; tip: [number, number, number]; edge: [number, number, number] };
 /**
  * A blow is swung with the arm, and the wrist is held firm: the forearm and what is in the
  * fist go round the elbow as one piece, and the elbow is carried by the shoulder. So a blow
@@ -758,14 +761,16 @@ type Stroke = { at: number; pitch: number; yaw: number; by: [number, number, num
 /** how a kind of thing is held, how it is put up to stop a blow, the blows struck with it one after another, where the elbow rests, and whether it takes both hands */
 interface MeleeStyle {
   idle: Stance;
-  /**
-   * Where it is carried when nothing is being done with it, if that is not where it is held
-   * to strike from (a bat lies back on the shoulder). It is brought from there to `idle` as a
-   * blow begins, and laid back there after: the blows themselves are all said from `idle`.
-   */
-  rest?: Stance;
   guard: Stance;
   strokes: Stroke[];
+  /** its blows said by where the fists and the head are (tool-swing.ts), for all but the knives and the rods; `strokes` is then not used */
+  blows?: Blow[];
+  /** how far down the handle from the right hand the left is, metres: a hand's width, or a shaft's length for what is long and heavy */
+  apart?: number;
+  /** in one's own hands the left is the one up the shaft and the right at the foot of it: both are in the picture then, and the head beyond them */
+  ahead?: boolean;
+  /** carried back over the right shoulder, as others see it */
+  over?: boolean;
   elbow: [number, number, number];
   two: boolean;
   /** how far up from its butt the (right) hand closes round it, metres: the middle of the part that is made to be held */
@@ -775,23 +780,6 @@ interface MeleeStyle {
   /** how much bigger it is drawn in one's own hands than it is (the eye's lens shrinks a short blade to nothing) */
   fpScale?: number;
 }
-/**
- * A blow lands 0.35 of the way through it (see actionTick): by then the arm is thrown out in
- * front and the head is coming down through the middle of the picture. Before it, the
- * forearm is drawn up and back over the shoulder (or across the body, for the one that comes
- * back the other way); after it, it is carried on down and out of the picture, and brought home.
- */
-const CUT: Stroke = [
-  { at: 0.2, pitch: 55, yaw: -15, by: [0.02, 0.13, 0.06] },
-  { at: 0.36, pitch: -24, yaw: 22, by: [-0.13, 0.11, -0.2] },
-  { at: 0.55, pitch: -40, yaw: 34, by: [-0.15, 0.07, -0.17] },
-];
-const BACK: Stroke = [
-  // (across the body, not back past the ear: what is in the fist would fill the picture)
-  { at: 0.21, pitch: 10, yaw: 50, by: [-0.05, 0.02, -0.12] },
-  { at: 0.36, pitch: 4, yaw: 0, by: [-0.06, 0.08, -0.22] },
-  { at: 0.55, pitch: 12, yaw: -40, by: [0.02, 0.08, -0.14] },
-];
 // (The hands are drawn through a lens of 48 degrees: at arm's length the picture is 40 cm
 // high. A fist more than 14 cm below the eye's own line is under the bottom of it.)
 const MELEE_STYLE: Record<string, MeleeStyle> = (() => {
@@ -799,7 +787,7 @@ const MELEE_STYLE: Record<string, MeleeStyle> = (() => {
   hatchet: {
     idle: { p: [0.16, -0.125, -0.42], tip: [-0.3, 0.84, -0.45], edge: [-0.25, -0.45, -0.86] },
     guard: { p: [0.1, -0.04, -0.4], tip: [-0.88, 0.46, -0.12], edge: [0.1, -0.1, -1] },
-    strokes: [CUT, BACK],
+    strokes: [], blows: BLOWS.one,
     elbow: [0.33, -0.34, -0.2],
     two: false,
     // (its rubber grip is the lower twelve centimetres, under the collar)
@@ -808,39 +796,33 @@ const MELEE_STYLE: Record<string, MeleeStyle> = (() => {
   machete: {
     idle: { p: [0.16, -0.135, -0.42], tip: [-0.34, 0.8, -0.5], edge: [-0.25, -0.5, -0.83] },
     guard: { p: [0.13, -0.05, -0.4], tip: [-0.93, 0.36, -0.1], edge: [0.1, -0.1, -1] },
-    strokes: [CUT, BACK],
+    strokes: [], blows: BLOWS.one,
     elbow: [0.33, -0.35, -0.2],
     two: false,
     // (a long handle, twenty-eight centimetres of it: held at its middle)
     grip: 0.13,
   },
-  crowbar: {
-    idle: { p: [0.13, -0.15, -0.4], tip: [-0.4, 0.85, -0.34], edge: [-0.3, -0.45, -0.84] },
-    guard: { p: [0.2, -0.07, -0.4], tip: [-0.97, 0.2, -0.1], edge: [0.05, -0.1, -1] },
-    strokes: [CUT, BACK],
-    elbow: [0.34, -0.36, -0.18],
-    two: true,
-    grip: 0.175,
-  },
+  // (up and ahead from the right, all of it in the picture: laid back over the shoulder, as the body carries it, only
+  // the shaft was seen from its own eyes)
   bat: {
-    idle: { p: [0.13, -0.15, -0.4], tip: [-0.42, 0.84, -0.34], edge: [-0.3, -0.45, -0.84] },
-    // (carried, it lies back over the right shoulder: up the right of the picture and out of the top of it)
-    rest: { p: [0.12, -0.13, -0.42], tip: [0.2, 0.86, 0.42], edge: [-0.3, -0.45, -0.84] },
+    idle: { p: [0.13, -0.145, -0.43], tip: [0.12, 0.6, -0.79], edge: [-0.3, -0.6, -0.74] },
     guard: { p: [0.21, -0.07, -0.4], tip: [-0.97, 0.2, -0.1], edge: [0.05, -0.1, -1] },
-    strokes: [CUT, BACK],
+    strokes: [], blows: BLOWS.close, over: true,
     elbow: [0.34, -0.36, -0.18],
     two: true,
     // (the left hand above the knob, the right a hand's width up the tape)
     grip: 0.175,
   },
-  // (as everybody else sees it: in both hands, as the bat, held up the shaft)
-  pitchfork: {
-    idle: { p: [0.13, -0.15, -0.4], tip: [-0.42, 0.84, -0.34], edge: [-0.3, -0.45, -0.84] },
-    guard: { p: [0.21, -0.07, -0.4], tip: [-0.97, 0.2, -0.1], edge: [0.05, -0.1, -1] },
-    strokes: [CUT, BACK],
-    elbow: [0.34, -0.36, -0.18],
+  // What is long and heavy, both hands a good way apart on it: in one's own hands held as a spade is, the right at the
+  // foot of it and the left up the shaft, the head out ahead and to the left where it is seen.
+  shovel: {
+    idle: { p: [0.17, -0.185, -0.4], tip: [-0.42, 0.36, -0.83], edge: [-0.25, -0.9, -0.3] },
+    guard: { p: [0.21, -0.09, -0.42], tip: [-0.97, 0.2, -0.1], edge: [0.05, -0.1, -1] },
+    strokes: [], blows: BLOWS.wide, over: true, ahead: true,
+    elbow: [0.36, -0.36, -0.14],
     two: true,
-    grip: 0.3,
+    grip: 0.46,
+    apart: 0.33,
   },
   knife: {
     idle: { p: [0.15, -0.12, -0.42], tip: [-0.2, 0.62, -0.76], edge: [-0.1, -0.75, -0.65] },
@@ -864,11 +846,9 @@ const MELEE_STYLE: Record<string, MeleeStyle> = (() => {
     grip: 0.075,
   },
   };
-  // The shovel is held and swung as the bat is: in both hands, the left on the grip at its foot and the right a
-  // hand's width up the shaft, carried back over the right shoulder, the same two strokes.
-  styles.shovel = { ...styles.bat, grip: 0.2 };
-  // (the tools of gathering, src/sim/gather.ts: the saw held as the machete is, the long axe and the pickaxe as the
-  // bat, in both hands)
+  styles.crowbar = { ...styles.bat, grip: 0.16, apart: 0.1 };
+  // (the pitchfork is held in one's own hands by its own pack's: this is as others see it)
+  styles.pitchfork = { ...styles.shovel, grip: 0.5, apart: 0.36 };
   // (the saw pointed away, its teeth in and its flat turned partly to the eye: held as the machete was, upright by
   // the eye, its broad blade filled a third of the picture. The owner, 2026-10-25: "this does not look good". Gripped
   // at the middle of its handle, which is the bottom 14 cm of it.)
@@ -879,13 +859,13 @@ const MELEE_STYLE: Record<string, MeleeStyle> = (() => {
   // below the sight, its flat turned partly to the eye: the owner, 2026-10-26, "it looks bad in first and third person")
   styles.hand_saw = { ...styles.hatchet, grip: 0.07, idle: { p: [0.2, -0.15, -0.48], tip: [0.25, 0.95, 0.15], edge: [-0.7, -0.15, -0.7] } };
   styles.hammer = styles.hatchet;
-  styles.felling_axe = { ...styles.bat, grip: 0.22 };
-  styles.pickaxe = { ...styles.bat, grip: 0.22 };
+  styles.felling_axe = { ...styles.shovel, grip: 0.36, apart: 0.27 };
+  styles.pickaxe = { ...styles.shovel, grip: 0.4, apart: 0.29 };
   // (crafting's: the stone hatchet in one hand as the hatchet is; the bone knife as the combat knife, at its bound grip; the
-  // sledgehammer in both hands as the bat)
+  // sledgehammer in both hands as the axe)
   styles.stone_hatchet = styles.hatchet;
   styles.bone_knife = { ...styles.knife, idle: { p: [0.16, -0.13, -0.42], tip: [-0.3, 0.74, -0.6], edge: [-0.2, -0.65, -0.73] }, grip: 0.062 };
-  styles.sledgehammer = { ...styles.bat, grip: 0.22 };
+  styles.sledgehammer = { ...styles.shovel, grip: 0.41, apart: 0.3 };
   // (the fishing rods, src/game/fishing.ts: carried up and ahead in both hands, the right at the reel; a cast is the one
   // stroke of it, drawn back over the shoulder and sent forward to stop high, the line let go as it comes through)
   const CAST: Stroke = [
@@ -943,7 +923,6 @@ const BLADE = {
   /** a thing in its own pack whose guard is not the knife's: the pitchfork's shaft, turned as the knife is, swung across the whole picture */
   own: { pitchfork: { guard: { p: [0, 0.05, 0.03] as [number, number, number], r: [0.04, 0, -0.08] as [number, number, number] } } } as Record<string, { guard: { p: [number, number, number]; r: [number, number, number] } }>,
 };
-const _sx = new THREE.Vector3(), _sy = new THREE.Vector3(), _sz = new THREE.Vector3(), _sm = new THREE.Matrix4();
 const _mp = new THREE.Vector3(), _mv = new THREE.Vector3(), _mel = new THREE.Vector3(), _mel2 = new THREE.Vector3(), _mq = new THREE.Quaternion(), _mq2 = new THREE.Quaternion(), _mq3 = new THREE.Quaternion(), _me = new THREE.Euler();
 const _bh = new THREE.Vector3();
 /** the middle of what is at the top of a thing stood on its head (a karambit's ring): its points in the top fifth */
@@ -983,14 +962,6 @@ function knifeLook(k: number, ring: boolean) {
 /** a stance as a place and a turn: the thing's own up is toward its head, and its edge is on its far side (-z) */
 /** a rod with its line out: low, and toward the float */
 const ROD_OUT: Stance = { p: [0.15, -0.18, -0.44], tip: [0.09, 0.45, -0.89], edge: [-0.15, -0.88, -0.44] };
-function stanceQuat(s: Stance, out: THREE.Quaternion) {
-  _sy.set(...s.tip).normalize();
-  _sz.set(...s.edge);
-  _sz.addScaledVector(_sy, -_sz.dot(_sy)).normalize().negate();
-  _sx.crossVectors(_sy, _sz);
-  return out.setFromRotationMatrix(_sm.makeBasis(_sx, _sy, _sz));
-}
-
 /** What seats the body's hands on a pack's gun (see `grips` in packGun), in the gun's own space: x toward the muzzle, y up. */
 const SEAT = {
   rifle: new THREE.Vector3(0.06, 0.039, 0),
@@ -1714,8 +1685,6 @@ export class Weapons {
   private fistAnchor = new THREE.Object3D();
   private guardT = 0;
   /** how far the fists on something carried at rest (see `rest` in MeleeStyle) have gone to where a blow is struck from, 0..1, and how far it is itself still laid back */
-  private readyT = 0;
-  private cockT = 1;
   private guardHold = 0;
   /** what was asked for while something else was being drawn (undefined: nothing) */
   private wanted: ItemInstance | null | undefined = undefined;
@@ -2127,8 +2096,15 @@ export class Weapons {
           body.add(turn);
         }
       }
-      if (longAxis === 'x' && !at) body.rotation.z = Math.PI / 2;
-      if (longAxis === 'z' && !at) body.rotation.x = -Math.PI / 2;
+      // (one drawn lying is stood up inside `body`, whose own up is the way of the handle whichever way it was drawn: turned
+      // by `body` itself, the grips, which are said in its space, held the pitchfork and the bone knife across the hand)
+      if (longAxis !== 'y' && !at) {
+        const stood = new THREE.Group();
+        if (longAxis === 'x') stood.rotation.z = Math.PI / 2;
+        else stood.rotation.x = -Math.PI / 2;
+        for (const mesh of [...body.children]) stood.add(mesh);
+        body.add(stood);
+      }
       // (held point down: turned end over end about its flat, still standing from the floor up, and hung from the
       // middle of its ring, `spin`, which it is spun round when looked over)
       if (MELEE_STYLE[id]?.flip) {
@@ -2152,7 +2128,7 @@ export class Weapons {
       // Where along it the fist closes (the middle of the part of the handle that is made to
       // be held), and in both hands, where the left closes under the right.
       const held = style.grip;
-      const under = style.two ? held - 0.105 : 0;
+      const under = style.two ? held - (style.apart ?? 0.105) : 0;
       body.position.y = -held;
       // (how it stands, and how it moves, is all in its style: see animateMelee)
       const holder = new THREE.Group();
@@ -2188,15 +2164,16 @@ export class Weapons {
       const inBody = (h: number) => (rod ? new THREE.Vector3(0, h, 0) : body.worldToLocal(handleAt(h)));
       const rightAt = at ? new THREE.Vector3(0, held, 0) : inBody(held), leftAt = inBody(under);
       const flash = mkFlash();
+      const fists = style.blows ? (style.ahead ? [leftAt.clone(), rightAt.clone()] : [rightAt.clone(), leftAt.clone()]) as [THREE.Vector3, THREE.Vector3] : undefined;
       const thing: VmModel = {
-        root, kind: 'melee', flash, body, melee: style, rod,
+        root, kind: 'melee', flash, body, melee: style, rod, fists,
         grips: {
           // (the wrist stands off to the right of the handle and behind it: the palm is what is laid on it)
           // (a fist round the handle: the thumb comes over the fingers, not out along the handle. As production holds it,
           // in both persons, the fingers and the elbows: the owner, 2026-10-25, "the hands and fingers and tool positioning
           // is bad and our prod is better")
           // (a rod is carried up before the chest: hung down as a tool is, two metres of it went into the ground)
-          right: { pos: rightAt.add(new THREE.Vector3(MELEE.wrist[0], MELEE.wrist[1], MELEE.wrist[2])), fingers: new THREE.Vector3(-0.2, -0.3, -1), palm: new THREE.Vector3(-1, 0, 0), curl: MELEE.curl, thumb: 0.9, raise: !!rod, tuck: 0.9, shoulder: !!style.rest, ready: KNIVES.includes(id) },
+          right: { pos: rightAt.add(new THREE.Vector3(MELEE.wrist[0], MELEE.wrist[1], MELEE.wrist[2])), fingers: new THREE.Vector3(-0.2, -0.3, -1), palm: new THREE.Vector3(-1, 0, 0), curl: MELEE.curl, thumb: 0.9, raise: !!rod, tuck: 0.9, shoulder: !!style.over, ready: KNIVES.includes(id) },
           left: style.two ? { pos: leftAt.add(new THREE.Vector3(-MELEE.wrist[0], MELEE.wrist[1], MELEE.wrist[2])), fingers: new THREE.Vector3(0.2, -0.3, -1), palm: new THREE.Vector3(1, 0, 0), curl: MELEE.curl, thumb: 0.9, tuck: 0.9 } : null,
         },
         // high enough that the fist on the handle is in the picture, not only the head
@@ -2971,7 +2948,6 @@ export class Weapons {
         const body = this.worldModel(id);
         if (!body) continue;
         body.position.set(0, 0, 0);
-        body.rotation.set(0, 0, 0);
         body.updateMatrixWorld(true);
         const box = new THREE.Box3().setFromObject(body);
         const lie = new THREE.Group();
@@ -5105,7 +5081,11 @@ export class Weapons {
     let pitch = 0, yaw = 0;
     // (The body's own drawn blow is not what is shown here: seen from its own eyes nearly all
     // of it passes outside the picture. The hands throw one made to be seen from the eye.)
-    if (a && a.name === 'swing') {
+    if (st.blows) {
+      if (a && a.name === 'swing') blowAt(st.blows[(a.data?.stroke ?? 0) % st.blows.length], Math.min(1, a.t / a.dur), pos, quat);
+      // (the shoulder carries the elbow half the way the fist goes)
+      elbow.addScaledVector(_mv.copy(pos).sub(_mel2.set(...st.idle.p)), 0.5);
+    } else if (a && a.name === 'swing') {
       const k = Math.min(1, a.t / a.dur);
       const stroke = st.strokes[(a.data?.stroke ?? 0) % st.strokes.length];
       let i = 0;
@@ -5122,7 +5102,7 @@ export class Weapons {
       elbow.y += mix((s) => s.by[1]);
       elbow.z += mix((s) => s.by[2]);
     }
-    {
+    if (!st.blows) {
       // The forearm as it rests, elbow to fist, and as it is swung: round and up from there.
       // What is in the fist turns exactly as the forearm does.
       const fore = _mv.copy(pos).sub(_mel2.set(...st.elbow));
@@ -5132,22 +5112,6 @@ export class Weapons {
       const swing = turned(round0 + yaw, up0 + pitch, _mq2).multiply(turned(round0, up0, _mq3).invert());
       pos.copy(fore.applyQuaternion(swing)).add(elbow);
       quat.premultiply(swing);
-    }
-    // Carried, it lies where its style rests it. For a blow the fists go at once to where it is
-    // struck from; what is in them stays laid back while the arms are drawn up, and comes over
-    // the top as they start down (the first blow of a run: one that comes back the other way
-    // has it to hand before it is drawn across). It is laid back again as the arms come home.
-    if (st.rest) {
-      const swung = a && a.name === 'swing' ? Math.min(1, a.t / a.dur) : -1;
-      this.readyT += ((swung >= 0 ? 1 : 0) - this.readyT) * (1 - Math.exp(-(swung >= 0 ? 24 : 7) * dt));
-      if (swung < 0) this.cockT += (1 - this.cockT) * (1 - Math.exp(-7 * dt));
-      else if (swung < 0.5) this.cockT = Math.min(this.cockT, 1 - ((a!.data?.stroke ?? 0) % st.strokes.length === 0 ? THREE.MathUtils.smoothstep(swung, 0.1, 0.34) : THREE.MathUtils.smoothstep(swung, 0, 0.12)));
-      else this.cockT = Math.max(this.cockT, THREE.MathUtils.smoothstep(swung, 0.66, 1));
-      if (this.readyT < 0.999) pos.lerp(_mv.set(...st.rest.p), 1 - this.readyT);
-      if (this.cockT > 0.001) quat.slerp(stanceQuat(st.rest, _mq2), this.cockT);
-    } else {
-      this.readyT = 0;
-      this.cockT = 1;
     }
     // on guard it is put across in front, whatever the arm was doing
     if (g > 0.001) {
@@ -5161,7 +5125,7 @@ export class Weapons {
     const sp = this.sprintT * (a ? 0 : 1);
     const kick = this.kick.step(dt);
     const kr = this.kickRot.step(dt);
-    _mv.set(Math.cos(ph) * 0.012 * amp + 0.03 * sp, -Math.abs(Math.sin(ph)) * 0.016 * amp + Math.sin(this.time * 1.6) * 0.002 - 0.09 * sp + kick.y * 0.02 - this.lowerT * 0.4, kick.z * 0.06);
+    _mv.set(Math.cos(ph) * 0.012 * amp + 0.03 * sp, -Math.abs(Math.sin(ph)) * 0.016 * amp + Math.sin(this.time * 1.6) * 0.002 - (st.ahead ? 0.045 : 0.09) * sp + kick.y * 0.02 - this.lowerT * 0.4, kick.z * 0.06);
     // brought up from below, and put away there
     let down = 0;
     if (a && (a.name === 'equip' || a.name === 'unequip')) {
@@ -5199,15 +5163,24 @@ export class Weapons {
       quat.premultiply(_mq2.setFromEuler(_me.set(l.tilt, l.yaw, l.roll, 'YXZ')));
       if (spin) spin.rotation.x = l.spin;
     } else if (spin) spin.rotation.x = 0;
-    m.root.position.copy(pos);
     m.root.quaternion.copy(quat);
+    // (what stands at the middle of the model is the hand further up it: `pos` is the right fist's)
+    if (st.ahead) pos.addScaledVector(_mv.set(0, 1, 0).applyQuaternion(quat), st.apart ?? 0.105);
+    m.root.position.copy(pos);
     if (st.fpScale) m.root.scale.setScalar(st.fpScale);
     m.root.visible = true;
     // The forearm lies from the elbow to the fist: said to the arms in the thing's own space,
     // which is where they are told everything. (The whole arm is drawn: thrown out at the end
     // of a blow, a forearm alone was a sleeve with a hole in the near end.)
-    const grips = m.grips ?? null;
-    if (grips?.right && m.body) {
+    let grips = m.grips ?? null;
+    if (m.fists && m.body && grips?.right) {
+      const g = (m.fistGrips ??= { right: { ...grips.right, pos: new THREE.Vector3(), fingers: new THREE.Vector3(), palm: new THREE.Vector3(), elbow: new THREE.Vector3(), curl: FIST_CURL }, left: grips.left ? { ...grips.left, pos: new THREE.Vector3(), fingers: new THREE.Vector3(), palm: new THREE.Vector3(), curl: FIST_CURL } : null });
+      m.root.updateMatrixWorld(true);
+      const inBody = (v: THREE.Vector3) => m.body!.worldToLocal(v.applyMatrix4(this.vmCamera.matrixWorld));
+      roundHandle(g.right!, m.fists[0], inBody(g.right!.elbow!.copy(elbow)), 1, FIST_AT);
+      if (g.left) roundHandle(g.left, m.fists[1], inBody(_mv.set(...LEFT_ELBOW)), -1, FIST_AT);
+      grips = g;
+    } else if (grips?.right && m.body) {
       m.root.updateMatrixWorld(true);
       grips.right.elbow = m.body.worldToLocal((grips.right.elbow ?? new THREE.Vector3()).copy(elbow).applyMatrix4(this.vmCamera.matrixWorld));
     }

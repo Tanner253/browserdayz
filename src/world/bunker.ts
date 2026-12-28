@@ -240,29 +240,6 @@ function hazardPaint() {
   }, 4242));
 }
 
-/** the cover of a mattress: pale ticking with a blue stripe in it, and what years of use have left on that */
-let tickTex: THREE.CanvasTexture | null = null;
-function tickPaint() {
-  return (tickTex ??= painted(256, 256, (g, rnd) => {
-    g.fillStyle = '#8f8a78';
-    g.fillRect(0, 0, 256, 256);
-    for (let x = 6; x < 256; x += 32) {
-      g.fillStyle = 'rgba(52, 62, 84, 0.75)';
-      g.fillRect(x, 0, 5, 256);
-      g.fillStyle = 'rgba(52, 62, 84, 0.4)';
-      g.fillRect(x + 9, 0, 1.5, 256);
-    }
-    for (let i = 0; i < 14; i++) {
-      const x = rnd() * 256, y = rnd() * 256, r = 18 + rnd() * 46;
-      const gr = g.createRadialGradient(x, y, r * 0.2, x, y, r);
-      gr.addColorStop(0, `rgba(58, 44, 26, ${(0.2 + rnd() * 0.3).toFixed(2)})`);
-      gr.addColorStop(1, 'rgba(58, 44, 26, 0)');
-      g.fillStyle = gr;
-      g.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-  }, 5151));
-}
-
 /** a box whose faces carry the picture at one size whatever the box's own: so many metres to one turn of it */
 function boxGeo(w: number, h: number, d: number, per = 2.6): THREE.BoxGeometry {
   const g = new THREE.BoxGeometry(w, h, d);
@@ -572,7 +549,6 @@ export class BunkerSite {
     const dark = mat(new THREE.MeshStandardMaterial({ color: 0x191a18, roughness: 0.7, metalness: 0.4 }));
     const cloth = mat(new THREE.MeshStandardMaterial({ color: 0x4d4a3a, roughness: 0.97 }));
     const hazard = mat(new THREE.MeshStandardMaterial({ color: 0xb8922a, roughness: 0.6, metalness: 0.3 }));
-    const ticking = mat(new THREE.MeshStandardMaterial({ map: tickPaint(), roughness: 0.96, metalness: 0 }));
     const linePaint = mat(new THREE.MeshStandardMaterial({ color: 0x9c7c24, roughness: 0.8, metalness: 0 }));
     const warnPaint = mat(new THREE.MeshStandardMaterial({ map: hazardPaint(), roughness: 0.8, metalness: 0 }));
     // (paint and blood lie ON the floor and the walls: seen through where there is none, and never in front of what stands on them)
@@ -732,10 +708,6 @@ export class BunkerSite {
         case 'duct': {
           slab(grey, w, h, d, 0, 0, 0);
           for (let z = -d / 2 + 1; z < d / 2; z += 2.4) slab(dark, w + 0.02, h + 0.02, 0.04, 0, -0.01, z);
-          break;
-        }
-        case 'mattress': {
-          slab(ticking, w, h, d, 0, 0, 0);
           break;
         }
         case 'stripe': {

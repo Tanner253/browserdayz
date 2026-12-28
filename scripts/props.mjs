@@ -18,6 +18,7 @@
 //            `{ tall, drop(a, b, c) }`: a triangle is taken out when `drop` says yes to its three corners ([x, y, z] each)
 //   plain  – its glint map is left out (a thing seen small, whose map is mostly of what was cut away): `metal`, `rough` say what it is instead
 //   both   – it is a shell, seen from inside as well as out
+//   tint   – its colour times this, red, green and blue: a repaint that touches no picture
 //   dye    – its colour picture is turned to another colour: `{ hue, saturation, brightness }`, as sharp's `modulate`
 //            takes them (degrees round the wheel, and a multiple of each of the others). One download, two things:
 //            a bag of blood, and the same bag with salt water in it
@@ -458,6 +459,8 @@ export async function processProp(id, cfg, { io, SRC, OUT, FORCE, exists, countT
           t.setExtras({ ...t.getExtras(), dyed: true });
         }
       }
+      // (its paint another colour, and the picture as it came: red, green and blue by as much)
+      if (cfg.tint) m.setBaseColorFactor([...cfg.tint, m.getBaseColorFactor()[3]]);
       // (a model that came as bare colour, lighter than the thing is: its colour darkened by this much)
       if (cfg.shade !== undefined) m.setBaseColorFactor(m.getBaseColorFactor().map((v, k) => (k < 3 ? v * cfg.shade : v)));
       // (a model that came polished as a mirror where it is metal: its metal map toned down by this much, the factor

@@ -23,7 +23,8 @@ import type { Terrain } from '../world/terrain';
 import { Player } from '../game/player';
 import { Effects } from '../game/effects';
 import { Weapons } from '../game/weapons';
-import { Avatar } from '../game/avatar';
+import { Avatar, type Gesture } from '../game/avatar';
+import { inPalm } from '../game/in-fist';
 import { lookFor } from '../game/look';
 import { sortWorn } from '../game/survivors';
 import { ItemModels } from '../game/loot';
@@ -237,10 +238,23 @@ const B = {
     beasts[i]?.traverse((o) => void (!at && /head/i.test(o.name) && (o as THREE.Bone).isBone && (at = o)));
     return at ? (new THREE.Vector3().setFromMatrixPosition((at as THREE.Object3D).matrixWorld).toArray() as [number, number, number]) : null;
   },
-  /** a gun given to the `i`th body, or taken from it (motion.js, which steps the bodies itself and measures them) */
-  arm(i: number, gun: string) {
-    const obj = gun ? weapons.worldModel(gun, []) : null, grips = gun ? weapons.gripsOf(gun, []) : null;
-    bodies[i]?.setHeld(obj, grips, gun ? ITEMS[gun].weapon!.kind : 'rifle');
+  /** a gun or a thing to hit with given to the `i`th body, or taken from it, as the game gives it (Game.makeHeld) */
+  arm(i: number, id: string, mods: string[] = []) {
+    const obj = id ? weapons.worldModel(id, mods) : null, grips = id ? weapons.gripsOf(id, mods) : null, w = ITEMS[id]?.weapon;
+    bodies[i]?.setHeld(obj, grips, !id ? 'rifle' : w ? (w.akimbo ? 'pistol' : w.kind) : 'melee');
+  },
+  /** its hands put to something, with what they use in them, as everybody else is shown it (Game.act, Game.showUsed) */
+  async use(i: number, act: Gesture | null, dur = 1, id = '') {
+    const b = bodies[i];
+    if (!b) return;
+    b.act(act, dur);
+    if (act !== 'eat' && act !== 'drink' && act !== 'bandage') return;
+    const held = id && ITEMS[id] && id !== 'splint' ? inPalm((await weapons.itemModels!.get(id)).group.clone()) : null;
+    b.useThing(held && (act !== 'bandage' || Math.max(held.size.x, held.size.z) < 0.14) ? held : null, id);
+  },
+  /** what it has on its back */
+  sling(i: number, list: [string, string[]][]) {
+    bodies[i]?.setSlung(weapons.slungOf(list));
   },
   /** everybody stood turned `yaw`, walking at `walk` m/s on the spot, `n` sixtieths on */
   pose(yaw: number, walk = 0, n = 60) {

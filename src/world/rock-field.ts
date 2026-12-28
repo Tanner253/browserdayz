@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { assets } from '../core/assets';
 import { physics } from '../core/physics';
-import { ConvexHull } from 'three/examples/jsm/math/ConvexHull.js';
+import { ConvexHull } from 'three/addons/math/ConvexHull.js';
 import { SHADOW_FRUSTA, type Atmosphere } from './atmosphere';
 import { blendPatch, type BlendHole } from './rock-blend';
 import type { ShaderPatch } from './atmosphere';

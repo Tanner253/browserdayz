@@ -822,7 +822,18 @@ export const LOCAL_MODELS = {
       changes: "stood on the ground at a locker's height, textures at 2048",
     },
   },
-  steel_locker: { dir: 'metal_cabinet_split', scale: 1, tex: 2048, plain: true, metal: 0.35, rough: 0.5, hung: { door_l: /^DoorL/, door_r: /^DoorR/ }, tags: ['furniture'], changes: 'Its two doors, which came as one shape, made two, each with its own handle and each a piece of its own hung on the line of its hinges; the right-hand door, which came standing a little open, turned shut; stood on the ground about its own middle, at the size it came; its glint map left out and its surface said to be dull steel; textures re-encoded as WebP at the size they came; geometry compressed.' },
+  // (The beds, 2026-12-27, the owner: "why dont we have custom bed models? ugly furniture". A picture first (gpt_image_2_5),
+  // then Tripo H3.1, in Higgsfield on the owner's account; laid head to -z and made their real size by scripts/beds-fit.mjs.
+  // The two sets of bedding lie on the springs of `old_bed_frame`; which bed stands where: src/world/beds.ts)
+  ...Object.fromEntries([
+    ['bedding_ward', 'Barracks bedding', 'ward_a'], ['bedding_bare', 'Bare mattress and thrown blanket', 'ward_b'],
+    ['bed_wood', 'Wooden bed', 'wood'], ['bed_cot', 'Folding cot', 'cot'],
+  ].map(([id, name, file]) => [id, {
+    dir: '../incoming/higgsfield/beds', file: `${file}_fit.glb`, scale: 1, tex: 2048, tags: ['furniture', 'bed'], metal: 0, dye: { brightness: 0.74, saturation: 0.85 },
+    changes: 'Laid head to the north, made its real size and stood on the ground about its own middle; thinned a little; its colour darkened; textures re-encoded as WebP at 2048; geometry compressed.',
+    credit: { name, author: 'ZONA (Higgsfield, Tripo H3.1 image to 3D)', url: 'https://higgsfield.ai', line: `"${name}" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms` },
+  }])),
+  steel_locker: { dir: 'metal_cabinet_split', scale: 1, tex: 2048, plain: true, metal: 0.35, rough: 0.5, tint: [0.42, 0.47, 0.37], hung: { door_l: /^DoorL/, door_r: /^DoorR/ }, tags: ['furniture'], changes: 'Its two doors, which came as one shape, made two, each with its own handle and each a piece of its own hung on the line of its hinges; the right-hand door, which came standing a little open, turned shut; stood on the ground about its own middle, at the size it came; its glint map left out and its surface said to be dull steel; textures re-encoded as WebP at the size they came; geometry compressed.' },
   // (The canopy, its pillar, the island with its pump, bin and posts, and the cracked pad they stand on: the pad
   // made ten metres long. The plain slab drawn under the pad is left out. The island's material gave its colour
   // picture as its relief map as well: that is left out.)
@@ -2011,7 +2022,7 @@ export const MODELS = {
   painted_wooden_table: { res: '1k', tex: 1024, budget: 600, far: 200, tags: ['furniture'] },
   painted_wooden_chair_01: { res: '1k', tex: 512, budget: 724, far: 200, tags: ['furniture'] },
   SchoolChair_01: { res: '1k', tex: 512, budget: 3000, far: 300, tags: ['furniture'] },
-  Shelf_01: { res: '1k', tex: 1024, budget: 182, far: 100, tags: ['furniture'] },
+  Shelf_01: { res: '1k', tex: 1024, budget: 182, far: 100, tint: [0.6, 0.54, 0.43], tags: ['furniture'] },
   steel_frame_shelves_01: { res: '1k', tex: 1024, budget: 4348, far: 300, tags: ['furniture'] },
   wooden_bookshelf_worn: { res: '1k', tex: 1024, budget: 5000, far: 400, tags: ['furniture'] },
   painted_wooden_cabinet: { res: '1k', tex: 1024, budget: 2227, far: 300, tags: ['furniture'] },
