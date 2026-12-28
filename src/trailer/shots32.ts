@@ -17,7 +17,20 @@ let total = 0, end = 0;
 const cuts: number[] = [];
 export const seconds = () => total;
 export function score(ctx: BaseAudioContext, out: AudioNode) {
-  if (!WAS) scoreMusic31(ctx, out, { hook: BAR31 * 2, end, total, slams: [0, BAR31], cuts });
+  if (WAS) return;
+  scoreMusic31(ctx, out, { hook: BAR31 * 2, end, total, slams: [0, BAR31], cuts });
+  // the line heard: a rush of air each time it goes, from the right ear to the left (scripts/film-slide.mjs has its times)
+  const n = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = n.getChannelData(0);
+  for (let i = 0, k = 32; i < d.length; i++) { k = (k * 1664525 + 1013904223) >>> 0; d[i] = k / 2147483648 - 1; }
+  for (const c of cuts) for (const [a, len, p0, p1] of [[0.45, 0.7, 0.8, 0.05], [1.95, 0.6, 0.05, -0.85]]) {
+    if (c >= end) continue;
+    const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), v = ctx.createGain(), pan = ctx.createStereoPanner(), t = c + a;
+    src.buffer = n; src.loop = true; f.type = 'bandpass'; f.Q.value = 0.9;
+    f.frequency.setValueAtTime(500, t); f.frequency.exponentialRampToValueAtTime(2600, t + len * 0.55); f.frequency.exponentialRampToValueAtTime(700, t + len);
+    v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(0.16, t + len * 0.5); v.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    pan.pan.setValueAtTime(p0, t); pan.pan.linearRampToValueAtTime(p1, t + len);
+    src.connect(f).connect(v).connect(pan).connect(out); src.start(t); src.stop(t + len + 0.05);
+  }
 }
 type P6 = [number, number, number, number, number, number];
 /** eye and what it looks at, at the start and at the end of a move */
@@ -36,14 +49,13 @@ export const MOVES: Move[] = [
   M('THE WOODS', 2, [-288.4, 11.2, -258.5, -292, 9.9, -262], [0.9, 0.1, 1.2]),
   M('THE MOUNTAINS', 2, [479.3, 91.7, -322.5, 440, 93.4, -330], [3, 0.2, 4]),
   M('THE FORT', 2, [538.6, 87.4, -221, 537, 104.8, -371], [6, 1.5, 8]),
-  M('THE TOWNS', 2, [38, -1.2, 58, 24, -1.2, 0], [-1.6, 0.1, 5]),
+  M('THE TOWNS', 2, [44, -0.9, 66, 30, -0.6, 0], [2.5, 0.1, 5]),
   M('THE LAKE', 2, [-1318, 20.3, -122, -1240, 17.5, -215], [5, 0.4, 3]),
-  M('THE COAST', 2, [-3700, -13.6, 420, -3790, -15.5, 380], [4, 0.2, 5]),
   M('THE SWAMP', 2, [-1844.6, 19.6, 515.8, -1855, 19.3, 585], [3, 0.2, 4]),
   M('THE SHANTIES', 2, look(-3544.9, -10.3, 513.7, 1.565, 0.12), [1.5, 0.4, -4]),
   M('THE ROOMS', 2, look(-3460.2, -10.3, 76.7, -1.3406, -0.35), [0.3, 0.05, 0.25]),
-  M('THE JEEP', 2, look(-1702.9, 11.0, 28, -1.6018, -0.42), [1.2, 0.1, 0.4]),
-  M('THE VILLAGES', 2, [-1796.4, 10.4, 48.4, -1850, 14, -30], [3, 0.2, 5]),
+  M('THE JEEP', 2, look(-1704.6, 9.9, 31, -0.785, -0.1), [1.6, 0, 1.4, -0.12]),
+  M('THE VILLAGES', 2, look(-1786, 17, 62, 0.663, -0.1), [3, 0.4, 6]),
   M('THE MEADOWS', 2, [-1120, 10.9, 247.6, -1180, 10.4, 250], [3, 0.2, 4]),
 ];
 const CSS = `
