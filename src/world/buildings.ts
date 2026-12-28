@@ -31,7 +31,8 @@ import { buildBasement, roomVolume, type Kit } from './basement-build';
 import { ballOf, boxGeo, laidOut } from './box-geo';
 import { WallLay } from './wall-lay';
 import { beyond, buildingsBy, clearWaysOut, clearWells } from './ways-out';
-import { cullBatch, letGoOnPhone } from './batch-cull';
+import { cullBatch, letGoOnPhone, wallsFirst } from './batch-cull';
+import { TOUCH } from '../core/device';
 import { wearPiece, type WearFace, type WearHouse } from './wear-data';
 import { layShell } from './shell-lay';
 import { layShanty } from './shanty-lay';
@@ -111,6 +112,8 @@ const KALAT_REACH = 260;
  * tree behind its walls: a fifth of the frame inside the outlying houses, more on a hot GPU.
  */
 const WALLS_FIRST = -20;
+/** walls hide what is behind them this far out (see wallsFirst), metres: further off a house is small, and hides little */
+const WALLS_FIRST_TO = 260;
 
 /** What lies between buildings (yards, fences, the village's things) is drawn and hidden by squares this wide, metres. */
 const SQUARE = 48;
@@ -547,9 +550,15 @@ export class DoorBatch {
     this.handles.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.handles.name = 'door handles';
     scene.add(this.handles);
-    plain.forEach((d, k) => this.handles.setColorAt(k, handleMetal(d.seed)));
+    this.slot = new Int32Array(plain.length).fill(-1);
+    if (plain.length) this.handles.setColorAt(0, handleMetal(0));
+    this.handles.count = 0;
     for (const d of plain) d.hang(this, this.leaves, this.nLeaves++, this.nHandles++);
   }
+
+  /** Which of the handles drawn is each door's (-1: none), and whose each drawn is. Only those shown are sent: all of the map's were, the far ones shrunk to nothing, 576,000 triangles in every frame (2026-12-28). */
+  private slot: Int32Array;
+  private whose: number[] = [];
 
   private static none = new THREE.Matrix4().makeScale(0, 0, 0);
   private static m = new THREE.Matrix4();
@@ -559,8 +568,28 @@ export class DoorBatch {
     d.pivot.updateMatrix();
     leaf.setMatrixAt(at, d.away ? DoorBatch.none : DoorBatch.m.makeScale(d.size![0] - 0.02, d.size![1] - 0.02, 1).premultiply(d.pivot.matrix));
     leaf.instanceMatrix.needsUpdate = true;
-    this.handles.setMatrixAt(handle, d.handleShown && !d.away ? DoorBatch.m.makeTranslation(d.size![0] - HANDLE_IN, 1.0, 0).premultiply(d.pivot.matrix) : DoorBatch.none);
-    this.handles.instanceMatrix.needsUpdate = true;
+    const on = d.handleShown && !d.away, H = this.handles, C = H.instanceColor!;
+    let k = this.slot[handle];
+    if (!on && k < 0) return;
+    if (!on) {
+      // (the last one drawn takes its place)
+      const last = this.whose.pop()!;
+      if (last !== handle) {
+        H.instanceMatrix.copyAt(k, H.instanceMatrix, this.whose.length);
+        C.copyAt(k, C, this.whose.length);
+        this.whose[k] = last;
+        this.slot[last] = k;
+      }
+      this.slot[handle] = -1;
+    } else {
+      if (k < 0) {
+        k = this.slot[handle] = this.whose.push(handle) - 1;
+        H.setColorAt(k, handleMetal(d.seed));
+      }
+      H.setMatrixAt(k, DoorBatch.m.makeTranslation(d.size![0] - HANDLE_IN, 1.0, 0).premultiply(d.pivot.matrix));
+    }
+    H.count = this.whose.length;
+    H.instanceMatrix.needsUpdate = C.needsUpdate = true;
   }
 }
 
@@ -2863,14 +2892,16 @@ export class Buildings {
       }
     }
     for (const c of casters.values()) {
-      const caster = this.batch(c.parts, new THREE.MeshBasicMaterial({ side: c.side, shadowSide: c.shadowSide ?? THREE.DoubleSide }), true);
+      const caster = this.batch(c.parts, wallsFirst(c.side, c.shadowSide ?? THREE.DoubleSide), true);
       if (!caster) continue;
       caster.castShadow = true;
       caster.receiveShadow = false;
-      // (in the shadow maps and not in the view: three asks this of every pass it draws; and in a map only if one of
+      // (in the shadow maps, and in the view before all else, into the depth alone: see wallsFirst. Not on a phone, whose
+      // card throws out what is hidden by itself. three asks this of every pass it draws; and in a map only if one of
       // its parts is, see cullBatch)
+      caster.renderOrder = WALLS_FIRST - 1;
       const parts = caster.intersectsFrustum;
-      caster.intersectsFrustum = function (this: THREE.BatchedMesh, f) { return SHADOW_FRUSTA.has(f) && parts.call(this, f); };
+      caster.intersectsFrustum = function (this: THREE.BatchedMesh, f) { return (!TOUCH || SHADOW_FRUSTA.has(f)) && parts.call(this, f); };
       caster.name = 'buildings shadow';
       group.add(caster);
     }
@@ -2901,7 +2932,9 @@ export class Buildings {
     mesh.matrixAutoUpdate = false;
     // (and culled a part at a time in each drawing, the view and each shadow map, with nothing sent to the card for it:
     // see cullBatch. The one shadow shape (`bare`) is drawn into the shadow maps alone.)
-    cullBatch(mesh, bare);
+    // (In the view the bare shape is laid only where every part of the building is drawn for certain, well within the draw
+    // distance: over a wall left out it would be a hole in the world.)
+    cullBatch(mesh, bare && TOUCH, bare ? (b, eye) => !this.area && Math.hypot(b.center.x - eye.x, b.center.z - eye.z) + b.radius < Math.min(WALLS_FIRST_TO, this.drawDistance - 16) : undefined);
     letGoOnPhone(mesh);
     return mesh;
   }
