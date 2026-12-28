@@ -31,14 +31,16 @@ const at = (t: Thing) => (t.s ?? t.m)!;
 
 /** do two stand in each other, by more than a finger, each a turned box and high as it is? */
 function clip(a: Thing, b: Thing, ax = at(a).r, af = at(a).f, by = 0.03) {
-  const ya = at(a).y ?? 0, yb = at(b).y ?? 0;
+  const p = at(a), q = at(b), dr = q.r - ax, df = q.f - af;
+  // (further apart than the two are long from middle to corner: said first, for it is so of nearly every pair, and there are thousands)
+  const far = (Math.hypot(a.w, a.d) + Math.hypot(b.w, b.d)) / 2;
+  if (dr * dr + df * df > far * far) return false;
+  const ya = p.y ?? 0, yb = q.y ?? 0;
   if (Math.min(ya + a.h, yb + b.h) - Math.max(ya, yb) < 0.05) return false;
-  const axes = (t: Thing) => {
-    const c = Math.cos(at(t).rot), n = Math.sin(at(t).rot);
-    return [{ ur: c, uf: -n, h: t.w / 2 }, { ur: n, uf: c, h: t.d / 2 }];
-  };
-  const A = axes(a), B = axes(b), reach = (list: typeof A, ur: number, uf: number) => list.reduce((s, e) => s + e.h * Math.abs(e.ur * ur + e.uf * uf), 0);
-  return [...A, ...B].every(({ ur, uf }) => Math.abs((at(b).r - ax) * ur + (at(b).f - af) * uf) < reach(A, ur, uf) + reach(B, ur, uf) - by);
+  const ca = Math.cos(p.rot), na = Math.sin(p.rot), cb = Math.cos(q.rot), nb = Math.sin(q.rot);
+  const meet = (ur: number, uf: number) =>
+    Math.abs(dr * ur + df * uf) < a.w / 2 * Math.abs(ca * ur + -na * uf) + a.d / 2 * Math.abs(na * ur + ca * uf) + (b.w / 2 * Math.abs(cb * ur + -nb * uf) + b.d / 2 * Math.abs(nb * ur + cb * uf)) - by;
+  return meet(ca, -na) && meet(na, ca) && meet(cb, -nb) && meet(nb, cb);
 }
 
 /** may this pair stand as they do: a chair drawn up under a table, the rail by what it guards */
@@ -63,7 +65,9 @@ export function unclip(plan: Plan, searched: (s: Stood) => boolean) {
       const c = Math.abs(Math.cos(at(t).rot)), n = Math.abs(Math.sin(at(t).rot)), hr = (t.w * c + t.d * n) / 2, hf = (t.w * n + t.d * c) / 2;
       if (r - hr < q.r0 + 0.18 || r + hr > q.r1 - 0.18 || f - hf < q.f0 + 0.18 || f + hf > q.f1 - 0.18) return false;
       if (q.doors.some(([a, b]) => Math.hypot(a - r, b - f) < 1.3 + Math.max(hr, hf) * 0.6)) return false;
-      return !list.some((o) => o !== t && !riders(list, t).includes(o) && !allowed(t, o) && clip(t, o, r, f));
+      // (what is kept on it is asked once at the most, and only where something is in the way)
+      let on: Thing[] | null = null;
+      return !list.some((o) => o !== t && clip(t, o, r, f) && !allowed(t, o) && !(on ??= riders(list, t)).includes(o));
     };
     for (let i = 0; i < list.length; i++) {
       for (let j = i + 1; j < list.length; j++) {

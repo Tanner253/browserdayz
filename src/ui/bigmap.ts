@@ -22,21 +22,15 @@
 // The small round map in the corner of the screen is another thing (minimap.ts) and is as it was.
 
 import { WAY } from '../sim/sites';
-import '../core/breathe';
 import { bookmark, setBookmark } from './bookmark';
-import './bigmap-names';
 import type { Mark } from './bigmap-names';
 import { TOUCH } from '../core/device';
 import type { GasZone } from '../sim/gas';
 import { TIERS, type Tier } from '../sim/tiers';
-import '../world/outline';
-import '../sim/items';
-import '../world/zona';
-import '../world/worldgen/west-water';
 import { BUILDING_FOOTPRINT, SQUARE_HALF, WORLD_X0, WORLD_X1, WORLD_Z0, WORLD_Z1, type World } from '../world/worldgen';
+import { CONTOUR } from './map-land';
 import type { MenuSpot } from './hud';
 import { vehicleMark } from './minimap';
-import './minimap';
 import type { TraderMark } from './minimap';
 import { RECYCLER_MARK, STALLS, STALL_MARK } from '../sim/camp';
 import { peopleMethods } from './bigmap/people';
@@ -53,8 +47,8 @@ export interface MapLive {
   pings: (Pt & { at: number })[];
 }
 
-/** metres between the lines of the grid, and between contour lines (every fifth is drawn heavier) */
-export const GRID = 100, CONTOUR = 25;
+/** metres between the lines of the grid */
+export const GRID = 100;
 /** written beside the line past which a tag is worth nothing; its arrow is drawn, `ARROW` ems of room for it: the map's letters have
  *  none, and Windows went through its own for one, 40 to 500 ms of a frame (2026-12-27) */
 export const NO_TAGS = 'NO TAGS', ARROW = 0.72;
@@ -74,29 +68,9 @@ export function colName(k: number) {
 }
 /** how near it can be brought: 1 is the whole sheet */
 const NEAREST = 9;
-/** a part of the world printed: its north-west corner, its south-east, and how many pixels to a metre */
-export interface Area { x0: number; z0: number; x1: number; z1: number; S: number }
 /** a part printed: its picture, where its corner is, and its pixels to a metre */
 export interface Sheet { c: HTMLCanvasElement; x0: number; z0: number; S: number }
 export const INK = '#1d1b16';
-/** the land's colours, as the owner's picture has them: deep, before the light and shade are laid over them */
-export const PAPER = {
-  lush: [74, 118, 50], dry: [132, 140, 76], field: [104, 132, 58],
-  sand: [214, 172, 104], dune: [230, 198, 136], red: [168, 80, 48], stone: [124, 112, 94],
-  snow: [234, 237, 240], shallow: [72, 128, 160], deep: [30, 70, 108],
-};
-/** a smooth noise of the world's own, 0 to 1, over squares `cell` metres across: what the country's colour varies by */
-export function vnoise(x: number, z: number, cell: number): number {
-  const fx = x / cell, fz = z / cell, ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz;
-  const at = (a: number, b: number) => {
-    let n = Math.imul(a, 374761393) ^ Math.imul(b, 668265263);
-    n = Math.imul(n ^ (n >>> 13), 1274126177);
-    return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
-  };
-  const sx = tx * tx * (3 - 2 * tx), sz = tz * tz * (3 - 2 * tz);
-  return (at(ix, iz) * (1 - sx) + at(ix + 1, iz) * sx) * (1 - sz) + (at(ix, iz + 1) * (1 - sx) + at(ix + 1, iz + 1) * sx) * sz;
-}
-export const mix = (a: number[], b: number[], t: number) => a.map((v, j) => v + (b[j] - v) * t);
 /** the regions, named large across the land they are (the owner's picture: SAND DUNES, RED CANYON), world metres */
 export const REGIONS: { name: string; x: number; z: number; colour: string }[] = [
   { name: 'THE DESERT', x: -3150, z: -520, colour: '#f3dfb0' },
@@ -106,8 +80,6 @@ export const REGIONS: { name: string; x: number; z: number; colour: string }[] =
 ];
 /** the mark by a place's name, by its kind */
 export const ICON: Partial<Record<MenuSpot['kind'], string>> = { town: '⌂', police: '★', clinic: '✚', shop: '◆', trader: '$', army: '✦', site: '▲', gas: '☣' };
-/** where the peak's snow lies, metres (the ridge's crest, 95 to 128 m, is under it) */
-export const SNOW_ON = 132;
 const TIER_IDS: Tier[] = [1, 2, 3, 4, 5];
 const KEPT = 'zona.map';
 /** a tier's colour on the sheet: its own, but for the first, which is a pale one made for a dark ground */
@@ -696,6 +668,7 @@ export class BigMap {
 
   /** the sheet as it is being printed ahead of the first time it is asked for (see `ahead`) */
   press: Generator<void, Sheet[]> | null = null;
+  sent = false;
 
   // ------------------------------------------------------------------ each frame it is open
 
@@ -721,6 +694,7 @@ export interface BigMap {
   ahead: Methods<typeof sheetMethods>['ahead'];
   print: Methods<typeof sheetMethods>['print'];
   printing: Methods<typeof sheetMethods>['printing'];
+  areas: Methods<typeof sheetMethods>['areas'];
   printed: Methods<typeof sheetMethods>['printed'];
   wide: Methods<typeof sheetMethods>['wide'];
   wordsAhead: Methods<typeof sheetMethods>['wordsAhead'];

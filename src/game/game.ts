@@ -86,6 +86,7 @@ import { QUICK, QUICK_GUNS } from '../core/quick';
 import '../ui/person';
 import { BotCheck } from './botcheck';
 import { Near } from './near';
+import { rush } from '../core/breathe';
 import { Perf } from '../core/perf';
 import { loadGraphics, loadMix, type Graphics } from '../core/settings';
 import { Horde, Infected } from './infected';
@@ -1133,6 +1134,7 @@ export class Game {
       });
     this.open = () => {
         this.isLoaded = true;
+        rush(false);
         performance.mark('the way in is open');
         // (and the inventory's first opening got ready behind the menu: see InventoryUI.warm)
         if (!QUICK) this.invUI?.warm();
