@@ -244,7 +244,7 @@ ${log().slice(-500)}`);
   await live([eli, bo, ann], HOLD * 1000 - carriedFor + 600);
   const line = await cash(log, eli, dans);
   const after = Date.now() - back;
-  assert.ok(!line.includes('not listed for a reward'), `Dan's tag was cashed in for nothing after the restart: ${line}`);
+  assert.ok(!/not (listed for a reward|counted)/.test(line), `Dan's tag was cashed in for nothing after the restart: ${line}`);
   assert.ok(after < HOLD * 1000, `its hold began again: cashed ${after} ms after the restart`);
   checks++;
   console.log(`  ok  Dan's tag, carried through the restart, is cashed in ${(after / 1000).toFixed(1)} s after it (of ${HOLD}) and listed for its reward`);
@@ -268,7 +268,7 @@ ${log().slice(-500)}`);
   eli.carry([gils]);
   await live([eli, ann], HOLD * 1000 + 600);
   const gline = await cash(log, eli, gils);
-  assert.ok(!gline.includes('not listed for a reward'), `Gil's tag was cashed in for nothing: ${gline}`);
+  assert.ok(!/not (listed for a reward|counted)/.test(gline), `Gil's tag was cashed in for nothing: ${gline}`);
   checks++;
   console.log("  ok  Gil's body is laid out again with his tag on it, and the tag, carried its time, is listed for its reward");
   // and the world is written once more with Eli on, his own time served: then the server dies

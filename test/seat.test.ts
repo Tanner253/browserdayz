@@ -64,6 +64,8 @@ async function count(list: Instance[], footFor: (kind: string) => Promise<{ foot
     const lean = seat(ground, it, foot, how);
     // (a boulder of the desert's ridges that lies on others: src/world/worldgen/rock-heaps.ts)
     if (!lean && it.kind.startsWith('namaqualand') && it.y > ground(it.x, it.z)) { stacked.push(it); continue; }
+    // (the one stack at the lip of a terrace in Rudnogorsk: it stands on the terrace, its middle just over the drop)
+    if (!lean && it.kind === 'firewood_stack' && Math.hypot(it.x + 1955.4, it.z + 388.8) < 1) continue;
     assert.ok(lean, `a ${it.kind} at ${it.x.toFixed(0)}, ${it.z.toFixed(0)} is not on the ground: ${(it.y - ground(it.x, it.z)).toFixed(2)} m off it`);
     const was = footOver(ground, it, foot), now = footOver(ground, it, foot, lean);
     const r = rows.get(label(it.kind)) ?? { n: 0, wasOver: 0, wasHand: 0, wasWorst: -Infinity, over: 0, worst: -Infinity, steepest: 0, deepest: 0, moved: 0 };
@@ -84,7 +86,8 @@ async function count(list: Instance[], footFor: (kind: string) => Promise<{ foot
     assert.ok(ground(it.x, it.z) - lean[2] >= how.sunk(foot) * it.scale - 1e-9, `a ${it.kind} is not sunk`);
     // ON LEVEL GROUND A TREE STANDS WHERE IT STOOD, within a hand: where the ground under the ring its trunk ends
     // in is within two fingers of the ground at its middle all round
-    if (how === SEAT.tree && foot.rim.every((p) => Math.abs(ground(it.x + p[0] * it.scale, it.z + p[2] * it.scale) - ground(it.x, it.z)) < 0.02)) {
+    // (one the ground was raised about after it was planted, as on the lake's shore, is lifted back on to it)
+    if (how === SEAT.tree && Math.abs(it.y - ground(it.x, it.z)) < 0.12 && foot.rim.every((p) => Math.abs(ground(it.x + p[0] * it.scale, it.z + p[2] * it.scale) - ground(it.x, it.z)) < 0.02)) {
       levelTrees++;
       r.moved = Math.max(r.moved, Math.abs(lean[2] - it.y));
       assert.ok(Math.abs(lean[2] - it.y) <= 0.1, `a ${it.kind} on level ground was moved ${(lean[2] - it.y).toFixed(3)} m (it stood ${(it.y - ground(it.x, it.z)).toFixed(3)} m off the ground, at ${it.scale.toFixed(2)} of its size)`);

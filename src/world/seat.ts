@@ -151,7 +151,8 @@ export function seatedPoint(p: [number, number, number], rot: number, scale: num
  */
 export function seat(ground: (x: number, z: number) => number, it: Pick<Instance, 'x' | 'y' | 'z' | 'rot' | 'scale'>, foot: Foot, how: Seating): [number, number, number] | undefined {
   const mid = ground(it.x, it.z);
-  if (Math.abs(it.y - mid) > 0.6) return undefined;
+  // (a tree may stand a little deeper: the shore of the lake was raised about one after it was planted)
+  if (it.y - mid > 0.6 || it.y - mid < (how === SEAT.tree ? -1 : -0.6)) return undefined;
   let nose = 0, roll = 0;
   if (how.lies > 0) {
     const c = Math.cos(it.rot), s = Math.sin(it.rot);
