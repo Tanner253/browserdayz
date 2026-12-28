@@ -12,7 +12,7 @@ const CHOPPED = [-0.15, -0.1, -0.95];
 const HEAVED = [0.06, -0.36, -0.42];
 import type { HandGrip } from '../arms';
 import { POSE, type Clip, CLIPS, type Stride, STRIDES, SIT, PRONE, type Stance } from './pose';
-import { CLAW, CLAW_HIT, CUT, FP_BACK, HANG, HOLD_GONE, RAISE, READY, READY_CLAW, SHOULDER, SICK_GAIT, THUMB_SEEN, UP, _X, _Z, _a, _aimQ, _b, _euler, _fwd, _head, _k1, _k2, _k3, _k4, _k5, _k6, _k7, _k8, _kq, _kr, _m1, _q1, _q2, _qa, _qb, _right, _slide, _v1, _v2, _w, settle, strikeAt, strikeShare, wrap, Avatar, type ArmRig, type Eased } from '../avatar';
+import { CUT, FP_BACK, HANG, HOLD_GONE, RAISE, READY, READY_CLAW, SHOULDER, THUMB_SEEN, UP, _X, _Z, _a, _aimQ, _b, _euler, _fwd, _head, _k1, _k2, _k3, _k4, _k5, _k6, _k7, _k8, _kq, _kr, _m1, _q1, _q2, _qa, _qb, _right, _slide, _v1, _v2, _w, settle, strikeAt, strikeShare, wrap, Avatar, type ArmRig, type Eased } from '../avatar';
 
 const _way = new THREE.Vector3();
 
@@ -42,7 +42,7 @@ export const updateMethods = {
     const speed = Math.hypot(velocity.x, velocity.z), gait = this.gait, up = this.downT <= 0 && this.lieT <= 0 && this.seatT < 0.05 && this.groundT < 0.05;
     if (!up) return feet.reset();
     const hold = !this.wasAir && this.danceT < 0.05 && !this.emo && this.stayT < 0.05 && this.deed?.name !== 'vault' && !this.dive && (firstPerson || off < 45 * 45);
-    // (how far over the ground what it is doing has it, by how much of each; the infected are stood on their feet already: see plant)
+    // (how far over the ground what it is doing has it, by how much of each)
     _floor.low = _floor.toes = 0;
     if (gait && this.floors) {
       gait.over(this.floors, _floor);
@@ -69,6 +69,7 @@ export const updateMethods = {
    * @param aiming weapon up at the eye
    */
   update(this: Avatar, dt: number, pos: THREE.Vector3, velocity: THREE.Vector3, facingYaw: number, crouched: boolean, dead: boolean, firstPerson = false, pitch = 0, grounded = true, aiming = false) {
+    if (this.husk) return this.husk.update(dt, pos, velocity, facingYaw, dead);
     const ease = (rate: number) => 1 - Math.exp(-rate * dt);
     const speedNow = Math.hypot(velocity.x, velocity.z);
     this.speed += (speedNow - this.speed) * ease(12);
@@ -186,8 +187,7 @@ export const updateMethods = {
     const air = this.airT * (1 - down) * (1 - land);
     const push = this.jumpT >= 0 ? 1 - THREE.MathUtils.smoothstep(this.jumpT, POSE.jump[1] * 0.4, POSE.jump[1]) : 0;
     const move = this.moveT;
-    const runK = this.sick ? (this.sickK += (THREE.MathUtils.smoothstep(speed, SICK_GAIT.from, SICK_GAIT.to) - this.sickK) * ease(9)) : THREE.MathUtils.clamp((speed - POSE.walkTop) / (POSE.pace.run - POSE.walkTop), 0, 1);
-    if (this.sick) this.sickRun += dt * THREE.MathUtils.clamp(speed / (this.zombieMoves?.paces.run ?? 1), SICK_GAIT.give[0], SICK_GAIT.give[1]);
+    const runK = THREE.MathUtils.clamp((speed - POSE.walkTop) / (POSE.pace.run - POSE.walkTop), 0, 1);
     let hit = 0;
     const hitLen = this.dur[this.hitClip];
     if (this.hitT >= 0) {
@@ -249,15 +249,13 @@ export const updateMethods = {
     // --- and where in each. One stride clock for every stepping clip, so the same foot is
     // down in all of them and a blend of two is still a step.
     const rate: Record<Stride, number> = {
-      walk: THREE.MathUtils.clamp(Math.min(speed, POSE.walkTop) / (this.zombieMoves?.paces.walk ?? POSE.pace.walk), 0.6, 2.1),
+      walk: THREE.MathUtils.clamp(Math.min(speed, POSE.walkTop) / POSE.pace.walk, 0.6, 2.1),
       run: THREE.MathUtils.clamp(speed / POSE.pace.run, 1, 1.2),
       // (to 4.8: the hurried crouch is 3.3 m/s, and at 2.8 the legs crept at 1.9 under a body going nearly twice that)
       crouchWalk: THREE.MathUtils.clamp(speed / POSE.pace.crouchWalk, 0.6, 4.8),
     };
     let cadence = 0, stepping = 0;
     for (const n of STRIDES) {
-      // (the infected's run keeps its own time: see SICK_GAIT)
-      if (this.sick && n === 'run') continue;
       cadence += (w[n] * rate[n]) / this.dur[n];
       stepping += w[n];
     }
@@ -313,7 +311,6 @@ export const updateMethods = {
       else if (n === 'hit' || n === 'hitHead') a.time = Math.min(Math.max(0, this.hitT), this.dur[n] - 1e-3);
       else if (n === 'jumpStart') a.time = Math.min(this.dur[n] - 1e-3, POSE.jump[0] + Math.max(0, this.jumpT));
       else if (n === 'jumpLand') a.time = Math.min(this.dur[n] - 1e-3, POSE.landFrom + Math.max(0, this.landT));
-      else if (n === 'run' && this.sick) a.time = this.sickRun % this.dur[n];
       else if (n === 'walk' || n === 'run' || n === 'crouchWalk') a.time = ((this.phase + POSE.offset[n]) % 1) * this.dur[n];
       else a.time = this.clock % this.dur[n];
     }
@@ -355,7 +352,7 @@ export const updateMethods = {
       }
     }
 
-    // --- a blow with something in the fist, or one of the infected's: the library's drawing of one, laid over all that
+    // --- a blow with something in the fist: the library's drawing of one, laid over all that
     if (this.strikeT >= 0) {
       this.strikeT += dt;
       const u = this.strikeT / this.strikeDur;
@@ -375,17 +372,6 @@ export const updateMethods = {
           for (const b of this.spine) this.turn(b, _right, (HEAVE_BACK * share * THREE.MathUtils.smoothstep(u, 0.2, 0.36)) / this.spine.length);
         }
       } else this.layer('strike', strikeAt(u), strikeShare(u));
-    }
-    if (this.sick && this.sick.claw >= 0 && !dead) {
-      // (it throws its whole body after its arm: the lunge is the clip's own)
-      const u = this.sick.claw / CLAW;
-      this.layer('strike', strikeAt(u, CLAW_HIT), strikeShare(u), 1);
-    }
-    // (and what else one of them is doing: see Avatar.zombieAct)
-    const act = this.zombieAct;
-    if (act && !dead && act.k > 0.002) {
-      this.layer(act.a, act.t, act.k, act.legs);
-      act.a.setEffectiveWeight(0);
     }
     // --- on the motion capture: what is kept up (a ladder, the water, a bedroll), the whole body; and what is done once
     // over it, the legs too while standing (a pick-up, a swing, a throw), the arms alone for a drink
@@ -437,9 +423,8 @@ export const updateMethods = {
       this.root.rotation.set(tip * pr, this.yaw + this.twist + Math.sin(this.crawl) * 0.05 * going, roll * pr);
     }
     if (this.dive) this.root.rotation.x = this.dive;
-    // (its feet held to the ground, and its steps stretched to the pace it goes at, Gait's warp: see feet.ts. The infected's
-    // once the rest of them is posed. Not past 60 m: a foot that slides is not seen there)
-    if (!this.sick) this.stand(dt, pos, velocity, firstPerson, w);
+    // (its feet held to the ground, and its steps stretched to the pace it goes at, Gait's warp: see feet.ts. Not past 60 m: a foot that slides is not seen there)
+    this.stand(dt, pos, velocity, firstPerson, w);
     this.heldPivot.visible = !dead && hold > 0.1;
     // (and what is in the fist is put away as a gun is, while the hands are at something else)
     if (this.inHand) this.inHand.obj.visible = !using;
@@ -842,11 +827,6 @@ export const updateMethods = {
     // --- the arms at their own business: a guard and a punch, hands at work, the wheel's calls (gestures.ts)
     this.gestures(dt, dead, using, ges, mv, pitch);
 
-    if (this.sick && !dead && this.downT <= 0) {
-      this.sicken(dt);
-      this.plant(dt);
-      this.stand(dt, pos, velocity, false, w);
-    }
     // (on a broken leg: how much of a limp the steps are, see Gait)
     this.toward('limpT', this.limping && !dead ? 1 : 0, 5, dt);
     // (a thumb is not seen from across the street, nor on the body the eye is in)

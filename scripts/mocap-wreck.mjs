@@ -248,4 +248,58 @@ export function join(doc, sk, a, b, over) {
   writeClip(doc, A, Q, T, dur);
 }
 
+/**
+ * The body carried on over its feet as unevenly as they go. A gait drawn on the spot has its hips held still, and the foot
+ * that is down goes back under them now fast and now slow; the game carries the body at one pace, and the foot slid by the
+ * difference. The difference is given to the hips: they hang back over a slow foot and lurch on over a quick one, which is
+ * how something falls from step to step. `clear`: and a foot on its way forward is carried at least so high, metres, till it
+ * is let down: shortened, some came in flat along the ground for half a metre. @returns the pace at which the feet that are down stand still, metres a second
+ */
+export function lurched(doc, sk, name, { most = 0.17, clear = 0 } = {}) {
+  const clip = readClip(doc, sk, name), n = clip.frames, dt = clip.dur / n, H = hipSpace(sk), Q = [], T = [], feet = [];
+  for (let f = 0; f <= n; f++) {
+    const q = clip.qAt(f), t = clip.tAt(f), W = sk.pose(q, t);
+    Q.push(q), T.push(t.clone());
+    feet.push(['l', 'r'].map((s) => [posOf(W[sk.index(`ball_${s}`)]), posOf(W[sk.index(`foot_${s}`)])]));
+  }
+  const low = [0, 1].map((k) => [0, 1].map((j) => Math.min(...feet.map((F) => F[k][j].y))));
+  // how fast the ground goes by under it, frame by frame: by each foot, as much as it is down (off its heel, by its ball)
+  const v = [], w = [];
+  for (let f = 0; f < n; f++) {
+    let s = 0, sw = 0;
+    for (const k of [0, 1]) for (const j of [0, 1]) {
+      const a = feet[f][k][j], b = feet[f + 1][k][j], up = Math.max(a.y, b.y) - low[k][j], back = (a.z - b.z) / dt, down = (1 - smooth(up, 0.012, 0.045)) * (back > 0 ? 1 : 0.02);
+      s += back * down;
+      sw += down;
+    }
+    v.push(sw > 0.05 ? s / sw : 0), w.push(Math.min(1, sw));
+  }
+  // (evened over a tenth of a second, round the loop, by what is known of each frame)
+  const even = (r) => v.map((_, f) => { let s = 0, sw = 0; for (let d = -r; d <= r; d++) { const g = (f + d + n) % n, k = Math.exp(-0.5 * (d / (r / 2)) ** 2) * (w[g] + 1e-4); s += v[g] * k; sw += k; } return s / sw; });
+  const by = even(Math.max(2, Math.round(0.07 / dt))), pace = by.reduce((a, b) => a + b, 0) / n;
+  const x = [0];
+  for (let f = 0; f < n; f++) x.push(x[f] + (by[f] - pace) * dt);
+  const mid = x.reduce((a, b) => a + b, 0) / x.length, far = Math.max(...x.map((q) => Math.abs(q - mid))), k = far > most ? most / far : 1;
+  // the whole of it, feet too, goes on: what the game adds at one pace, less this, is the foot standing still
+  for (let f = 0; f <= n; f++) T[f].add(H.into(new THREE.Vector3(0, 0, (x[f] - mid) * k)));
+  if (clear) {
+    const over = [0, 1].map((s) => {
+      const raw = Array.from({ length: n }, (_, f) => {
+        const a = feet[f][s][0], b = feet[f + 1][s][0], on = (b.z - a.z) / dt + by[f];
+        return smooth(on, pace * 0.35, pace * 0.9) * clear;
+      });
+      // (up at once, and let down over the last of its way)
+      return raw.map((_, f) => { let m = 0; for (let d = -1; d <= 1; d++) m += raw[(f + d + n) % n]; return Math.max(0, m / 3 - Math.min(feet[f][s][0].y - low[s][0], feet[f][s][1].y - low[s][1])); });
+    });
+    for (let f = 0; f <= n; f++) {
+      const p = posed(sk, Q[f], T[f]);
+      p.feet.forEach((F, s) => (F.at.y += over[s][f % n]));
+      p.land();
+      Q[f] = p.q;
+    }
+  }
+  writeClip(doc, clip, Q, T, clip.dur);
+  return { pace, far };
+}
+
 export { carriage, arm, SIDE, FWD, UP };

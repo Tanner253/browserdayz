@@ -1079,7 +1079,7 @@ export const onlineMethods = {
       const b = this.horde.lying(c.zed, c.v ?? 0);
       const stash = new Stash(c.uid, b?.pos.x ?? c.x, b?.pos.y ?? c.y, b?.pos.z ?? c.z, b?.yaw ?? c.rot, INFECTED_GRID[0], INFECTED_GRID[1], 'Infected');
       stash.corpse = true;
-      searchedAt(stash, b ? b.variant : c.v ?? 0);
+      searchedAt(stash, b ? b.variant : c.v ?? 0, b?.rest);
       this.corpses.set(c.uid, { stash });
       return;
     }

@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { POSE, DEATHS, type Gesture, type Move, type Hold, type SeatPose, type Clip, CLIPS } from './pose';
 import { CUT, _a, _q1, _q2, _q3, emoteClips, type Avatar } from '../avatar';
 import { MOVES, type Deed, type Stay } from './deeds';
+import type { Killed } from './husk';
 
 export const actsMethods = {
   /**
@@ -69,23 +70,30 @@ export const actsMethods = {
   },
 
   /** A shot or a blow landed: the body jolts (the head snaps back if that is where it landed). */
-  hit(this: Avatar, head = false) {
+  hit(this: Avatar, head = false, x = Math.sin(this.yaw), z = Math.cos(this.yaw), how = 1) {
+    // (one of the infected is knocked the way it was hit: `x, z`, the way what hit it was going)
+    if (this.husk) return this.husk.hit(x, z, how, head);
     this.hitT = 0;
     this.hitClip = head ? 'hitHead' : 'hit';
   },
 
-  /** The infected strike: both arms brought down on whoever is in front of them. */
-  claw(this: Avatar) {
-    if (this.sick) this.sick.claw = 0;
+  /** The infected strike: a blow by its number (src/sim/infected-blows.ts), `late` seconds of it gone; none said, the next of its own. */
+  claw(this: Avatar, blow?: number, late = 0) {
+    if (!this.sick || !this.husk) return;
+    const of = this.husk.blows;
+    this.husk.strike(blow ?? of[this.clawed++ % of.length], late);
+    this.sick.claw = late;
   },
 
   /** Which way it goes down the next time it dies: an index into DEATHS. */
-  setDeath(this: Avatar, variant: number) {
+  setDeath(this: Avatar, variant: number, how?: Killed) {
+    if (this.husk) return this.husk.die(variant, how ?? { going: this.speed > 1.8, hard: false, head: false, roll: Math.random() });
     this.deathClip = DEATHS[((variant % DEATHS.length) + DEATHS.length) % DEATHS.length];
   },
 
   /** A body that was already lying there when we arrived: no fall to watch. */
   layDown(this: Avatar, variant = 0) {
+    if (this.husk) return this.husk.lay(variant);
     this.setDeath(variant);
     this.downT = 1e3;
   },

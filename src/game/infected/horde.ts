@@ -7,7 +7,7 @@ import { audio } from '../../core/audio';
 import { bunkerPlace, BUILDING_FOOTPRINT } from '../../world/worldgen';
 import { type Place, levelY, levelAt, bunkerLocal, BUNKER, inDeep, inBunker, bunkerAt, inWings, bunkerWays } from '../../sim/bunker';
 import type { Buildings } from '../../world/buildings';
-import { HOUSE, roundHouse, Director, infectedHomes, homeSpot, type InfectedInfo, type IState, INFECTED, APART, I_CHASE, roundSpot, infectedDrop, parting } from '../../sim/infected';
+import { HOUSE, roundHouse, Director, infectedHomes, homeSpot, type InfectedInfo, type IState, INFECTED, APART, I_ATTACK, I_CHASE, roundSpot, infectedDrop, parting } from '../../sim/infected';
 import type { HitZone } from '../weapons';
 import { Infected, MAKE_WITHIN, MAKING, type Doorway, type HordeHost, type Person } from '../infected';
 
@@ -150,6 +150,7 @@ export class Horde {
   private director: Director | null = null;
   private dirT = 0;
   private sayT = 0;
+  private quickT = 0;
   private keepT = 0;
   private people = new Map<number, Person>();
   /** the game's clock, milliseconds, as of this frame */
@@ -238,7 +239,7 @@ export class Horde {
     const b = this.all.get(i);
     if (!b) return;
     b.owner = to;
-    b.setMine(to !== null && to === this.host.me().id);
+    b.setMine(to !== null && to === this.host.me().id, to !== null);
   }
 
   /** where the games that move the others say they are */
@@ -254,12 +255,16 @@ export class Horde {
     const b = this.all.get(i);
     if (!b) return;
     const mine = by === this.host.me().id;
-    if (!mine && !dead && b.ready) b.avatar.hit(zone === 'head');
+    // (this player's own were shown, and shoved it back, as they landed: `Infected.damage`)
+    if (!mine && !dead && b.ready) {
+      b.avatar.hit(zone === 'head', dir[0], dir[1], melee ? 1.2 : 1);
+      b.knock(dir[0], dir[1], melee ? 1.2 : 1, zone, this.now);
+    }
     if (!dead) b.stagger(melee ? INFECTED.stopStruck : INFECTED.stopShot);
     if (dead && !b.dead) {
       // away from the blow: onto its back from the front, onto its face from behind
       const along = -Math.sin(b.yaw) * dir[0] - Math.cos(b.yaw) * dir[1];
-      b.die(along > 0.4 ? 1 : along < -0.4 ? 0 : 2);
+      b.die(along > 0.4 ? 1 : along < -0.4 ? 0 : 2, false, { x: dir[0], z: dir[1], head: zone === 'head' });
       if (mine) this.host.killed(zone, b.pos.distanceTo(this.eye));
     }
   }
@@ -355,8 +360,12 @@ export class Horde {
   blocked(i: number, to: number) {
     const b = this.all.get(i);
     if (!b) return;
-    b.stagger(INFECTED.stopBlocked);
-    audio.impact('flesh', b.pos, b.pos.distanceTo(this.eye));
+    // (one this game moves was stopped, and heard, as its arm met the guard: `strike`)
+    if (!b.mine || to !== this.host.me().id) {
+      b.stagger(INFECTED.stopBlocked);
+      b.avatar.husk?.drop();
+      audio.impact('flesh', b.pos, b.pos.distanceTo(this.eye));
+    }
     if (to === this.host.me().id) this.host.guarded(b.pos);
   }
 
@@ -383,18 +392,18 @@ export class Horde {
   }
 
   /** a shot or a blow of this player's landed on one: true if that was the end of it (known at once only when playing alone) */
-  hurt(b: Infected, amount: number, dir: THREE.Vector3): boolean {
+  hurt(b: Infected, amount: number, dir: THREE.Vector3, head = false): boolean {
     if (!this.director) return false;
     const r = this.director.hurt(b.i, amount, this.now);
     if (!r?.dead) return false;
     const along = -Math.sin(b.yaw) * dir.x - Math.cos(b.yaw) * dir.z;
-    b.die(along > 0.4 ? 1 : along < -0.4 ? 0 : 2);
+    b.die(along > 0.4 ? 1 : along < -0.4 ? 0 : 2, false, { x: dir.x, z: dir.z, head });
     const had = infectedDrop();
     if (had) this.host.bodied(b, had[0], had[1]);
     return true;
   }
 
-  /** one this game moves has brought its arms down on somebody */
+  /** a blow of one this game moves has landed on somebody: this instant is the one its hand is on them */
   strike(b: Infected, on: Person) {
     if (this.director) {
       // (alone there is nobody else to hit)
@@ -404,6 +413,8 @@ export class Horde {
       }
       return;
     }
+    // (this game's own player feels it now; what it cost them, or that their guard held, the server says a moment after)
+    if (on.id === this.host.me().id && !this.host.felt(b.pos)) b.stagger(INFECTED.stopBlocked);
     this.host.send({ t: 'iatk', i: b.i, to: on.id });
   }
 
@@ -447,15 +458,19 @@ export class Horde {
         if (o.mine) o.nudge(-p[0], -p[1]);
       }
     }
-    // say where they are: eight times a second what has moved, all of them once a second
+    // Say where they are: eight times a second what has moved, all of them once a second. And a blow the moment it is
+    // begun, and where its thrower is fifteen times a second until it is over: an eighth of a second late is half an arm's way down.
     this.sayT += dt;
+    this.quickT += dt;
     this.keepT += dt;
-    if (this.sayT < 0.125) return;
-    this.sayT = 0;
-    const all = this.keepT > 1;
+    const every = this.sayT >= 0.125, quick = this.quickT >= 0.066;
+    if (every) this.sayT = 0;
+    if (quick) this.quickT = 0;
+    const all = every && this.keepT > 1;
     if (all) this.keepT = 0;
     const rows: [number, ...IState][] = [];
     for (const b of mine) {
+      if (!every && !b.urgent && !(quick && b.mode === I_ATTACK)) continue;
       const r = b.report(all);
       if (r) rows.push(r);
     }

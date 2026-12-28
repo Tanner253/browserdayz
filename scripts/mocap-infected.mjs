@@ -14,7 +14,7 @@ import path from 'node:path';
 import { close, heelFirst, leftOf, readClip, reshape, wayOf } from './mocap-pose.mjs';
 import { ROOT, SRC, loadBody, carry } from './mocap-carry.mjs';
 import { writeMoves } from './mocap-write.mjs';
-import { FWD, SIDE, UP, arm, join, once, wreck } from './mocap-wreck.mjs';
+import { FWD, SIDE, UP, arm, join, lurched, once, wreck } from './mocap-wreck.mjs';
 
 const ZOMBIES = path.join(SRC, '..', '..', 'zombies', 'anim');
 
@@ -29,7 +29,7 @@ const RUNS = {
   // one arm out at them, the other dragged behind it, and lurching off its bad side
   zGrasp: { from: 'Female_Throwing_Stance_Charge', dir: ZOMBIES, square: 0.35, sick: { n: 4, seed: 23, stride: 0.66, hip: 0.06, pitch: 0.02, neck: 1.1, look: -0.12, heavy: [0.075, 0.03], lurch: 0.14, list: -0.1, twist: 0.08, roll: 0.09, loll: -0.2, lift: [0.75, 1], trips: { 2: 0.45 }, L: { hang: 0.8, fwd: 1.25, out: 0.12, bend: 0.25, swing: 0.16, droop: 0.5, jolt: 0.16 }, R: { hang: 0.55, fwd: -0.45, out: 0.4, bend: 0.3, swing: 0.25 } } },
   // the arms hung in front of it like dead weight, the head swung from side to side over them
-  zLope: { from: 'run_fast_8_id536', dir: ZOMBIES, sick: { n: 4, seed: 31, stride: 1.08, hip: 0.12, pitch: 0.22, neck: 1.05, heavy: [0.035, 0.07], lurch: 0.13, list: 0.05, twist: 0.2, roll: 0.08, loll: 0.24, lift: [1, 0.8], trips: { 1: 0.7 }, L: { ...HANG, hang: 0.95, fwd: 0.62, swing: 0.32, bend: 0.12 }, R: { ...HANG, hang: 0.95, fwd: 0.55, swing: 0.38, bend: 0.1, off: 0.12 } } },
+  zLope: { clear: 0.11, from: 'run_fast_8_id536', dir: ZOMBIES, sick: { n: 4, seed: 31, stride: 1.08, hip: 0.12, pitch: 0.22, neck: 1.05, heavy: [0.035, 0.07], lurch: 0.13, list: 0.05, twist: 0.2, roll: 0.08, loll: 0.24, lift: [1, 0.8], trips: { 1: 0.7 }, L: { ...HANG, hang: 0.95, fwd: 0.62, swing: 0.32, bend: 0.12 }, R: { ...HANG, hang: 0.95, fwd: 0.55, swing: 0.38, bend: 0.1, off: 0.12 } } },
   // one leg stiff: thrown forward off the good one, the body pitched over it, an arm across its belly
   zHobble: { from: 'run_fast_10', dir: ZOMBIES, sick: { n: 4, seed: 47, stride: 1.18, hip: 0.1, pitch: 0.36, neck: 0.95, heavy: [0.025, 0.1], lurch: 0.16, list: -0.14, twist: 0.1, roll: 0.14, loll: -0.16, lift: [1.1, 0.45], sway: 0.04, trips: { 2: 0.5 }, L: { ...HANG, fwd: 0.2, out: 0.42, swing: 0.6, bend: 0.5 }, R: { hang: 0.85, fwd: 0.35, out: 0.05, bend: 1.35, across: 0.7, swing: 0.1 } } },
   // the heavy ones: head down, arms held out from the body, each foot stamped
@@ -81,9 +81,9 @@ const DEEDS = {
   // killed at a run from behind, or in the head: headlong, hands out too late, and its face in the ground
   zFallRun: { from: 'sliding_stumble', dir: ZOMBIES, cut: [4.3, 4.98], then: { from: 'Dead', dir: SRC, cut: [2.02, 2.8], over: 0.22 } },
   // struck: in the face, in the belly; shot through a leg at a run: down on its hands, and up off them again
-  zHitHead: { from: 'Face_Punch_Reaction', dir: ZOMBIES, cut: [0.43, 2.3], dur: 0.95 },
-  zHitBody: { from: 'Hit_Reaction_to_Waist', dir: ZOMBIES, cut: [0.2, 1.5], dur: 0.8 },
-  zTrip: { from: 'sliding_stumble', dir: ZOMBIES, cut: [4.3, 5.2], dur: 0.8, then: { from: 'sliding_stumble', dir: ZOMBIES, cut: [6.7, 8.7], dur: 1.15, over: 0.18 } },
+  zHitHead: { from: 'Face_Punch_Reaction', dir: ZOMBIES, spot: true, cut: [0.43, 2.3], dur: 0.95 },
+  zHitBody: { from: 'Hit_Reaction_to_Waist', dir: ZOMBIES, spot: true, cut: [0.2, 1.5], dur: 0.8 },
+  zTrip: { from: 'sliding_stumble', dir: ZOMBIES, spot: true, cut: [4.3, 5.2], dur: 0.8, then: { from: 'sliding_stumble', dir: ZOMBIES, spot: true, cut: [6.7, 8.7], dur: 1.15, over: 0.18 } },
   // tears at what lies on the ground, screams on seeing somebody, holds its head
   zEat: { from: 'Pull_Radish', dir: ZOMBIES, still: true },
   zScream: { from: 'Zombie_Scream', dir: ZOMBIES },
@@ -94,7 +94,7 @@ const DEEDS = {
 /** shambling about: every kind has its own few (src/game/infected-moves.ts says whose is whose) */
 const WALKS = {
   zUnsteady: { from: 'Unsteady_Walk', dir: ZOMBIES },
-  zStumble: { from: 'Stumble_Walk', dir: ZOMBIES, square: 0.5 },
+  zStumble: { reels: true, from: 'Stumble_Walk', dir: ZOMBIES, square: 0.5 },
   zDrag: { from: 'Slow_Orc_Walk', dir: ZOMBIES },
   zMummy: { from: 'Mummy_Stagger', dir: ZOMBIES },
   zMonster: { from: 'Monster_Walk', dir: ZOMBIES },
@@ -140,7 +140,12 @@ for (const [set, gait] of [[WALKS, 'walk'], [RUNS, 'run']]) for (const [name, m]
   // nothing: a sprinter's, by how far the foot goes back under it while it is down)
   let pace = r.hips > 0.3 ? r.hips : r.pace > 0.15 ? r.pace : 6.2;
   if (m.sick) pace *= wreck(doc, sk, name, m.sick);
-  row(name, { way: 'F', gait, pace: +pace.toFixed(3), ...(m.sick ? { strides: m.sick.n } : {}) });
+  // (its hips over its feet as they go, and the pace at which those stand still: what was said of the whole clip was out by up to a third once its steps were made its own)
+  // (one that reels, its feet scuffing back and forth, says nothing by them: it goes as it was captured)
+  const evened = m.reels ? { pace, far: 0 } : lurched(doc, sk, name, { clear: gait === 'run' ? m.clear ?? 0.07 : 0 });
+  console.log(`  ${name}: ${pace.toFixed(2)} m/s as it came, ${evened.pace.toFixed(2)} by its feet; the hips ${(evened.far * 100).toFixed(0)} cm before and behind`);
+  pace = evened.pace;
+  row(name, { way: 'F', gait, pace: +pace.toFixed(3), ...(m.sick ? { strides: m.sick.n, trips: Object.entries(m.sick.trips ?? {}).map(([k, v]) => [+k, v]) } : {}) });
 }
 
 for (const [name, m] of Object.entries(BLOWS)) {
@@ -167,7 +172,7 @@ for (const [name, m] of Object.entries(BLOWS)) {
 for (const [name, m] of Object.entries(DEEDS)) {
   await fetch(m.from, name, m.dir, { still: !!m.still });
   if (m.square !== undefined) reshape(doc, sk, name, { keep: m.square });
-  const cut = (clip, c) => c.cut && once(doc, sk, clip, { from: c.cut[0], to: c.cut[1], dur: c.dur ?? c.cut[1] - c.cut[0], more: c.travel ? (p) => p.shorten(c.travel) : null });
+  const cut = (clip, c) => c.cut && once(doc, sk, clip, { from: c.cut[0], to: c.cut[1], dur: c.dur ?? c.cut[1] - c.cut[0], spot: !!c.spot, more: c.travel ? (p) => p.shorten(c.travel) : null });
   cut(name, m);
   if (m.then) {
     await fetch(m.then.from, name + '_b', m.then.dir, { still: false });
