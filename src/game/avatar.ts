@@ -24,7 +24,8 @@ import { WornTag } from './worn-tag';
 import { Wardrobe } from './survivors';
 import type { InfectedMoves } from './infected-moves';
 import type { InfectedLook } from './infected-look';
-import { DEATHS, POSE, type Clip, type Gesture, type Hold, type Move, type SeatPose } from './avatar/pose';
+import { DEATHS, POSE, type Clip, type Gesture, type Hold, type Move } from './avatar/pose';
+import { type SeatPose, seatedMethods } from './avatar/seated';
 import './avatar/gear';
 import { makeMethods } from './avatar/make';
 import { dressMethods } from './avatar/dress';
@@ -46,8 +47,9 @@ import type { Feet, Floors, Leg } from './avatar/feet';
 import type { Deeds, Deed, Stay } from './avatar/deeds';
 import type { Weight } from './avatar/weight';
 
-export { DEATHS, DEATH_REST, PRONE, SIT, CAR_SIT, POSE } from './avatar/pose';
-export type { Gesture, Move, Hold, SeatPose } from './avatar/pose';
+export { DEATHS, DEATH_REST, PRONE, SIT, POSE } from './avatar/pose';
+export type { Gesture, Move, Hold } from './avatar/pose';
+export type { SeatPose } from './avatar/seated';
 export { GEAR, facepiece, OVER_MASK, placeWorn, WORN, GEAR_SHOWN } from './avatar/gear';
 
 keepBones();
@@ -437,8 +439,11 @@ export class Avatar {
   /** in a seat, and how far into sitting the body has got */
   seated = false;
   seatT = 0;
-  /** how the seat sat in is sat in: as the library drew it on a bench at knee height (the jeep), or a low car's way (see CAR_SIT) */
+  /** the seat sat in, as its vehicle has it (seated.ts); none: the library's sitting on a chair */
   seatHow: SeatPose | null = null;
+  /** how far the hands have come to the wheel, and whether what is on the back is put away for the seat */
+  wheelT = 0;
+  packed = false;
   handsT = 0;
   gearRest = new Map<string, { bone: THREE.Object3D; inv: THREE.Matrix4 }>();
   gearObjs: THREE.Object3D[] = [];
@@ -735,6 +740,10 @@ export interface Avatar {
   setRungs: Methods<typeof climbingMethods>['setRungs'];
   facing: Methods<typeof climbingMethods>['facing'];
   holdRungs: Methods<typeof climbingMethods>['holdRungs'];
+  crown: Methods<typeof seatedMethods>['crown'];
+  sitDown: Methods<typeof seatedMethods>['sitDown'];
+  handsAtWheel: Methods<typeof seatedMethods>['handsAtWheel'];
+  packsAway: Methods<typeof seatedMethods>['packsAway'];
   debugPose: Methods<typeof actsMethods>['debugPose'];
   clipLength: Methods<typeof actsMethods>['clipLength'];
   update: Methods<typeof updateMethods>['update'];
@@ -752,6 +761,6 @@ export interface Avatar {
   setGhost: Methods<typeof makeMethods>['setGhost'];
   dispose: Methods<typeof makeMethods>['dispose'];
 }
-for (const part of [makeMethods, dressMethods, handsMethods, woundsMethods, actsMethods, sickMethods, updateMethods, gesturesMethods, loadingMethods, stowMethods, dyingMethods, climbingMethods, swimmingMethods]) {
+for (const part of [makeMethods, dressMethods, handsMethods, woundsMethods, actsMethods, sickMethods, updateMethods, gesturesMethods, loadingMethods, stowMethods, dyingMethods, climbingMethods, swimmingMethods, seatedMethods]) {
   for (const [name, d] of Object.entries(Object.getOwnPropertyDescriptors(part))) Object.defineProperty(Avatar.prototype, name, { ...d, enumerable: false });
 }
