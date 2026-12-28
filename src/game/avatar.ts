@@ -14,7 +14,7 @@ import 'three/addons/utils/SkeletonUtils.js';
 import '../world/atmosphere';
 import type { Atmosphere } from '../world/atmosphere';
 import './arms';
-import type { Grips, Curl } from './arms';
+import type { Grips, Curl, HandGrip } from './arms';
 import './look';
 import type { LookUniforms } from './look';
 import { assets } from '../core/assets';
@@ -379,6 +379,8 @@ export class Avatar {
   /** a blow with something in the fist: seconds into it (-1 none), and how long it takes */
   strikeT = -1;
   strikeDur = 0.6;
+  /** how many blows it has struck: every other one is another movement */
+  strikeN = 0;
   fpBones: [THREE.Object3D, THREE.Object3D, boolean][] = [];
   yaw = 0;
   /** false until the first update: a body that appears is already facing its way, not turning to it */
@@ -503,7 +505,7 @@ export class Avatar {
   /** what is to be in the hands once what is in them now has been lowered */
   nextHeld: { obj: THREE.Object3D | null; grips: Grips | null; kind: 'rifle' | 'pistol' | 'auto' | 'melee' } | null = null;
   /** a one-handed weapon in the right fist */
-  inHand: { obj: THREE.Object3D; curl: Curl; shoulder: boolean; raise: boolean; ready?: boolean; head?: THREE.Vector3; /** a karambit's ring, spun round when it is looked over */ spin?: THREE.Object3D | null } | null = null;
+  inHand: { obj: THREE.Object3D; curl: Curl; shoulder: boolean; /** where the other hand is on it, for a blow in both */ two: HandGrip | null; raise: boolean; ready?: boolean; head?: THREE.Vector3; /** a karambit's ring, spun round when it is looked over */ spin?: THREE.Object3D | null } | null = null;
   /** what is being used, in the right fist while the hands are at it (a tin, a bottle, a dressing: see useThing) */
   used: { fist: THREE.Object3D; id: string; size: THREE.Vector3; curl: Curl } | null = null;
   /** how far what is in the fist has been laid back on the shoulder (see `shoulder` in HandGrip), 0..1 */

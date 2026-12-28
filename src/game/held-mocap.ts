@@ -73,3 +73,17 @@ export function jabAt(side: 1 | -1, u: number): { out: number; wind: number } {
 export function slashAt(u: number) {
   return u < 0.35 ? THREE.MathUtils.lerp(0.22, 0.53, u / 0.35) : THREE.MathUtils.lerp(0.53, 0.82, (u - 0.35) / 0.65);
 }
+/** the same of the axe's chop (over the head in the one hand; it lands 1.9 s into it), for every other blow of a hatchet, a hammer, a machete */
+export function chopAt(u: number) {
+  return u < 0.35 ? THREE.MathUtils.lerp(1.25, 1.9, u / 0.35) : THREE.MathUtils.lerp(1.9, 2.25, (u - 0.35) / 0.65);
+}
+/**
+ * and of the heavy hammer's swing, both hands over the head and down in front, for what takes two hands: a bat, a spade,
+ * an axe. It lands at 1.55: the capture goes on down to the ground at his feet, and is held there with the back
+ * straightened (HEAVE_BACK), so that what it lands on is a man or a trunk before him
+ */
+export function heaveAt(u: number) {
+  return u < 0.35 ? THREE.MathUtils.lerp(0.95, 1.55, u / 0.35) : THREE.MathUtils.lerp(1.55, 1.64, Math.sqrt((u - 0.35) / 0.65));
+}
+/** how far the back is brought up out of that bow, radians */
+export const HEAVE_BACK = 0.6;
