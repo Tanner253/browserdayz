@@ -483,7 +483,6 @@ export class Game {
   /** this life's hits on each player, as the server took them (`hitok`): said on the death screen of what you did to whoever killed you */
   hitsOn = new Map<number, { amount: number; hits: number; head: number }>();
   deathSent = false;
-  warned = { hunger: false, thirst: false };
   heldKey = '';
   /** what this player has from the store (src/game/my-perks.ts) */
   perks = new MyPerks();
