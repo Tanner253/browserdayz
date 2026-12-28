@@ -46,6 +46,7 @@ import { insides, roomLook, type RoomFace, type RoomLook } from './house/insides
 import { CHURCH, greatRooms } from './house/great-rooms';
 import { flues } from './house/flues';
 import { litter } from './house/litter';
+import { homeThings } from './homes';
 import { Rooms } from './house/rooms';
 import type { LitHouse } from './room-light';
 import { HANDLE_IN, handleMetal, handles, leafLine, leafLook, leafOf } from './door-look';
@@ -83,6 +84,8 @@ export interface LootPoint {
   keeps?: string;
   /** the furniture surface this point sits on: world-space centre, yaw and usable half extents */
   surf?: { x: number; z: number; rot: number; hx: number; hz: number; /** free height above the surface */ clear: number };
+  /** the part of that surface left to it where a home's own things stand on the rest (the page's: src/world/homes/) */
+  spare?: LootPoint['surf'];
   /** in a piece of furniture, by its id: what the economy puts here is in it, not drawn (src/sim/storage.ts) */
   inside?: string;
 }
@@ -318,6 +321,8 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   floor_garage: { tex: 'garage_floor', tile: 3, surface: 'concrete' },
   // (what lies on them: one picture of its own, see `material` and src/world/house/litter.ts)
   floor_litter: { tex: 'garage_floor', tile: 1, surface: 'plaster' },
+  // (and what hangs and lies in the homes: src/world/homes/, one picture of its own as well)
+  home_things: { tex: 'garage_floor', tile: 1, surface: 'wood' },
 };
 /**
  * What a building is faced and roofed with is one of several, chosen by its own number (and by no dice that
@@ -2539,6 +2544,13 @@ export class Buildings {
       }
     }
 
+    // (and what people left on their tables and walls, now that it is known where on them things are found)
+    if (ours) {
+      const left: HousePart[] = [], holes = [...(bp.wells ?? []).map((q) => ({ x0: q.x0, x1: q.x1, z0: Math.min(q.land, q.far), z1: Math.max(q.land, q.far) })), ...(bp.stairs ? [{ x0: bp.stairs.x0, x1: bp.stairs.x1, z0: Math.min(bp.stairs.top, bp.stairs.foot), z1: Math.max(bp.stairs.top, bp.stairs.foot) }] : [])];
+      homeThings({ job: { ...job, part: (p) => { left.push(p); } }, faces, floors, storeys, holes, points: this.lootPoints.slice(firstPoint), inverse: BI, put: (kind, x, y, z, rot, scale, far) => { at.set(x, y, z).applyMatrix4(B); hungThings.push({ kind, x: at.x, y: at.y, z: at.z, rot: rot + plot.rot, scale, far }); } });
+      if (left.length) this.parts.house(B, left);
+    }
+
     // where a weapon is always to be found: on the floor first (anything fits there)
     if (plot.arms) {
       const mine = this.lootPoints.slice(firstPoint);
@@ -3229,6 +3241,10 @@ export class Buildings {
     if (m) return m;
     if (key === 'glass') {
       m = new THREE.MeshStandardMaterial({ color: 0x1d2622, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.32, depthWrite: false, envMapIntensity: 1.6 });
+    } else if (key === 'home_things') {
+      // (drawn over the litter wherever a rug lies on it)
+      const map = assets.texture('assets/tex/homes_diff.webp', { srgb: true, whenDrawn: true }), mine = (m = new THREE.MeshStandardMaterial({ map, roughness: 0.88, metalness: 0, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+      m.onBeforeRender = () => { assets.want(map); delete (mine as { onBeforeRender?: unknown }).onBeforeRender; };
     } else if (key === 'floor_litter') {
       m = new THREE.MeshStandardMaterial({ color: 0xe8dcc6, map: assets.texture('assets/tex/litter.webp', { srgb: true, repeat: true, whenDrawn: true }), roughness: 0.95, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
       const mine = m as THREE.MeshStandardMaterial;

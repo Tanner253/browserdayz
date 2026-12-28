@@ -1322,6 +1322,47 @@ export const LOCAL_MODELS = {
     changes: 'Stood on the floor about its own middle, 1.25 m long; simplified; textures re-encoded as WebP at 1024 (they came at 2048); geometry compressed.',
     credit: { name: 'Truck engine on a stand', author: 'ZONA (Higgsfield, Tripo H3.1 image to 3D)', url: 'https://higgsfield.ai', line: '"Truck engine on a stand" made for ZONA with Higgsfield (Nano Banana and Tripo H3.1), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms' },
   },
+  // (the small things of the homes: scripts/home-things.mjs cuts them out of one model, 2026-12-28)
+  enamel_kettle: {
+    dir: '../incoming/higgsfield/homes', file: 'enamel_kettle.glb', scale: 1, budget: 2600, tex: 512, tags: ['prop'],
+    changes: 'Cut out of one model of six things and stood about its own middle, 27 cm high; simplified; textures re-encoded as WebP at 512; geometry compressed.',
+    credit: { name: 'Enamel kettle', author: 'ZONA (Higgsfield, Tripo H3.1 image to 3D)', url: 'https://higgsfield.ai', line: '"Enamel kettle" made for ZONA with Higgsfield (Nano Banana and Tripo H3.1), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms' },
+  },
+  valve_radio: {
+    dir: '../incoming/higgsfield/homes', file: 'valve_radio.glb', scale: 1, budget: 2000, tex: 512, tags: ['prop'],
+    changes: 'Cut out of one model of six things and stood about its own middle, 36 cm long; simplified; textures re-encoded as WebP at 512; geometry compressed.',
+    credit: { name: 'Valve radio', author: 'ZONA (Higgsfield, Tripo H3.1 image to 3D)', url: 'https://higgsfield.ai', line: '"Valve radio" made for ZONA with Higgsfield (Nano Banana and Tripo H3.1), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms' },
+  },
+  milk_jug: {
+    dir: '../incoming/higgsfield/homes', file: 'milk_jug.glb', scale: 1, budget: 1600, tex: 512, tags: ['prop'],
+    changes: 'Cut out of one model of six things and stood about its own middle, 22 cm high; simplified; textures re-encoded as WebP at 512; geometry compressed.',
+    credit: { name: 'Milk jug', author: 'ZONA (Higgsfield, Tripo H3.1 image to 3D)', url: 'https://higgsfield.ai', line: '"Milk jug" made for ZONA with Higgsfield (Nano Banana and Tripo H3.1), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms' },
+  },
+  enamel_mug: {
+    dir: '../incoming/higgsfield/homes', file: 'enamel_mug.glb', scale: 1, budget: 1100, tex: 512, tags: ['prop'],
+    changes: 'Cut out of one model of six things and stood about its own middle, 9 cm high; simplified; textures re-encoded as WebP at 512; geometry compressed.',
+    credit: { name: 'Enamel mug', author: 'ZONA (Higgsfield, Tripo H3.1 image to 3D)', url: 'https://higgsfield.ai', line: '"Enamel mug" made for ZONA with Higgsfield (Nano Banana and Tripo H3.1), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms' },
+  },
+  plate_stack: {
+    dir: '../incoming/higgsfield/homes', file: 'plate_stack.glb', scale: 1, budget: 2200, tex: 512, tags: ['prop'],
+    changes: 'Cut out of one model of six things and stood about its own middle, 24 cm across; simplified; textures re-encoded as WebP at 512; geometry compressed.',
+    credit: { name: 'Stack of plates', author: 'ZONA (Higgsfield, Tripo H3.1 image to 3D)', url: 'https://higgsfield.ai', line: '"Stack of plates" made for ZONA with Higgsfield (Nano Banana and Tripo H3.1), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms' },
+  },
+  ashtray: {
+    dir: '../incoming/higgsfield/homes', file: 'ashtray.glb', scale: 1, budget: 900, tex: 512, tags: ['prop'],
+    changes: 'Cut out of one model of six things and stood about its own middle, 15 cm across; simplified; textures re-encoded as WebP at 512; geometry compressed.',
+    credit: { name: 'Ashtray', author: 'ZONA (Higgsfield, Tripo H3.1 image to 3D)', url: 'https://higgsfield.ai', line: '"Ashtray" made for ZONA with Higgsfield (Nano Banana and Tripo H3.1), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms' },
+  },
+  book_row: {
+    dir: '../incoming/polyhaven-homes', file: 'book_row.glb', scale: 1, budget: 6000, tex: 512, tags: ['prop'],
+    changes: 'Eight volumes of its twenty-four, stood about their own middle; simplified; textures re-encoded as WebP at 512; geometry compressed.',
+    credit: { name: 'Row of books', author: 'John Malcolm', url: 'https://polyhaven.com/a/book_encyclopedia_set_01', line: '"Book Encyclopedia Set 01" (https://polyhaven.com/a/book_encyclopedia_set_01) by John Malcolm (Poly Haven): CC0' },
+  },
+  oil_lamp: {
+    dir: '../incoming/polyhaven-homes', file: 'oil_lamp.glb', scale: 0.72, budget: 2600, tex: 512, tags: ['prop'],
+    changes: 'Its flame and its glass taken out; simplified; textures re-encoded as WebP at 512; geometry compressed.',
+    credit: { name: 'Oil lamp', author: 'Monsta3D', url: 'https://polyhaven.com/a/vintage_oil_lamp', line: '"Vintage Oil Lamp" (https://polyhaven.com/a/vintage_oil_lamp) by Monsta3D (Poly Haven): CC0' },
+  },
   street_bench: {
     dir: '../incoming/higgsfield/bench', file: 'bench.glb', scale: 1.8, rot: [0, -Math.PI / 2, 0], budget: 7000, tex: 1024, metal: 0, dye: { brightness: 0.78, saturation: 0.9 }, tags: ['prop', 'box'],
     changes: 'Stood on the ground about its own middle, 1.8 m long, its back turned to the north; simplified to about 7,000 triangles; textures re-encoded as WebP at 1024 (they came at 4096); geometry compressed.',
@@ -2151,6 +2192,11 @@ export const MODELS = {
   portable_welding_cart: { res: '1k', tex: 1024, budget: 6000, far: 900, tags: ['prop'] },
   overhead_crane: { res: '1k', tex: 1024, budget: 24000, far: 2000, tags: ['prop'] },
   barrel_stove: { res: '1k', tex: 512, budget: 3000, far: 400, tags: ['prop'] },
+  // (and on the tables and shelves of the homes: src/world/homes/, 2026-12-28)
+  pot_enamel_01: { res: '1k', tex: 512, budget: 2200, tags: ['prop'] },
+  jug_01: { res: '1k', tex: 512, budget: 1800, tags: ['prop'] },
+  alarm_clock_01: { res: '1k', tex: 512, budget: 2600, tags: ['prop'] },
+  wooden_cutting_board: { res: '1k', tex: 512, budget: 900, tags: ['prop'] },
   Chandelier_03: { res: '1k', tex: 1024, budget: 9000, far: 1500, tags: ['prop'] },
   industrial_wall_lamp: { res: '1k', tex: 512, budget: 900, far: 90, dead: true, tags: ['prop'] },
   pull_chain_light_socket: { res: '1k', tex: 512, budget: 900, far: 40, tags: ['prop'] },

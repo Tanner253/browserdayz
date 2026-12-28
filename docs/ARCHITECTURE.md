@@ -205,7 +205,7 @@ Each says at its head how it is used and why it is there.
 | `towns.ts` | 130 | `?towns` on a development build: a new town (src/sim/towns.ts) stood on level ground of its own in the north-west corner of today's map, in the game as it is, to be walked and looked at before it has its place in the... |
 | `viewer.ts` | 85 | A look at models as the game will load them, without starting the game: for whoever is fitting a new one. |
 | `walls-views.ts` | 121 | The places the walls are looked at from (src/dev/walls.ts): a building by its id, the eye at (ex, ez) looking at (lx, ly, lz) in the building's own frame, metres, its front +z, heights over its floor; or a place on... |
-| `walls.ts` | 170 | WHAT IS BUILT, BY ITSELF (2026-12-27): the real light, ground, houses, roads, bridges and yard props of the map, and nothing else (no forest, loot, people or game), so that a change to a wall's paint is seen in half... |
+| `walls.ts` | 174 | WHAT IS BUILT, BY ITSELF (2026-12-27): the real light, ground, houses, roads, bridges and yard props of the map, and nothing else (no forest, loot, people or game), so that a change to a wall's paint is seen in half... |
 | `water.ts` | 149 | `?water` on a development build: the water by itself (src/world/water.ts, src/world/ocean.ts), in a small valley with a river, a lake, a swamp and a stretch of shore, under the game's own sky, sun and shadows. |
 | `weigh.ts` | 36 |  |
 | `yard.ts` | 156 | The yard's own page (tools/yard.html): the recycler at work and the traders' outposts, drawn by the game's own renderer, light, lamps and effects on a plot of sloping ground, with nothing else of the game up. |
@@ -939,7 +939,7 @@ Each says at its head how it is used and why it is there.
 | `basement-build.ts` | 194 | What a basement is made of (src/sim/basements.ts says where its rooms, steps and things are): its walls, floors and ceilings, a frame of timber round every way through, its flights, and up in the yard the kerb round... |
 | `batch-cull.ts` | 107 |  |
 | `beds.ts` | 69 | WHICH BED STANDS WHERE, and what lies on it (2026-12-27, the owner: |
-| `beyond.ts` | 181 | THE LAND PAST THE MAP'S EDGE (the owner, 2026-12-27, flying at the south edge of the desert: |
+| `beyond.ts` | 195 | THE LAND PAST THE MAP'S EDGE (the owner, 2026-12-27, flying at the south edge of the desert: |
 | `big-buildings.ts` | 1009 | The two buildings of several floors (2026-10-11): the district hospital in Kamenka and the police headquarters at the edge of the village. |
 
 ## src/world/blueprints/
@@ -959,7 +959,7 @@ Each says at its head how it is used and why it is there.
 |---|---:|---|
 | `box-geo.ts` | 138 |  |
 | `bridge.ts` | 680 | The road bridge as it is built (see src/sim/bridge.ts for what a bridge is, in figures, and src/world/worldgen.ts for where one stands): a reinforced-concrete road bridge of the kind the country it stands in built by... |
-| `buildings.ts` | 3334 | Procedural buildings: walls with door/window cut-outs (two material layers), floors, ceilings, gable / shed / flat roofs, window frames + glass, hinged doors, hand-authored interior layouts with Poly Haven furniture,... |
+| `buildings.ts` | 3350 | Procedural buildings: walls with door/window cut-outs (two material layers), floors, ceilings, gable / shed / flat roofs, window frames + glass, hinged doors, hand-authored interior layouts with Poly Haven furniture,... |
 | `bunker-deep.ts` | 726 | Levels 2 and 3 as they are built and as they move (src/sim/bunker-deep.ts says where everything is). |
 | `bunker-dress.ts` | 405 | What makes a room of the bunker look left and not laid out (the owner, 2026-11-01: |
 | `bunker-life.ts` | 176 | What moves down the bunker with nobody there (the owner, 2026-11-01: |
@@ -1006,7 +1006,7 @@ Each says at its head how it is used and why it is there.
 | `domes.ts` | 62 | Onion domes on drums, with a cross, for the new towns' churches (2026-10-16): what tells a church of these lands from a barn at a kilometre. |
 | `door-look.ts` | 184 | What a door looks like (2026-12-27). |
 | `facade.ts` | 188 | Facades of the downloaded modular kits laid over the game's own buildings (2026-10-16, the new land's towns). |
-| `far-land.ts` | 147 | THE COUNTRY PAST THE DRAW DISTANCE (2026-12-28). |
+| `far-land.ts` | 173 | THE COUNTRY PAST THE DRAW DISTANCE (2026-12-28). |
 | `far-land.worker.ts` | 9 | Lays the picture of the country past the draw distance off the page's own thread (far-land.ts says what it is). |
 | `felling.ts` | 219 | Trees felled and standing again, as they are seen (2026-10-24, base building's first step; the rules are src/sim/gather.ts). |
 | `foliage.ts` | 368 | Shader patches shared by every instanced foliage / prop material: - wind: whole-plant sway (height-weighted) + leaf flutter - LOD dithering: screen-space dissolve between LOD levels (no popping) - translucency:... |
@@ -1022,6 +1022,14 @@ Each says at its head how it is used and why it is there.
 | `ground.ts` | 538 | Read the generated ground without changing it. |
 | `ground.worker.ts` | 33 | The ground reckoned while the page makes the sky and plans the houses (ground-work.ts says what). |
 | `helipad.ts` | 69 | The pads the helicopters stand on (src/sim/heli.ts: on the hospital's roof, and by the fort): a painted circle and an H, as every pad has. |
+
+## src/world/homes/
+
+| file | lines | what it is |
+|---|---:|---|
+| `cells.ts` | 15 | Where each thing lies on the homes' picture (scripts/homes-sheet.mjs lays it; the two are changed together). |
+| `cloth.ts` | 117 | What hangs and lies in a home that no model is: a carpet nailed over a bed, photographs, a calendar, curtains, the icons in the corner, a rug, an oilcloth. |
+| `index.ts` | 220 | The small things people left in their houses (2026-12-28, the owner: |
 
 ## src/world/house/
 
@@ -1101,18 +1109,21 @@ Each says at its head how it is used and why it is there.
 | `stone.ts` | 184 | PRIOZERNY's stone and iron out of doors (2026-12-28): the embankment's quay with its rail, the flights of steps between the city's levels, the walls that hold its banks, the dry fountain and the stele on the square,... |
 | `streets.ts` | 142 | PRIOZERNY underfoot (2026-12-28): the pavements either side of its streets with their kerb stones, and what is paved that is no street: the square's slabs, the yards' old asphalt, the embankment's concrete. |
 | `tower.ts` | 176 | The two nine-storey towers on PRIOZERNY's hill (2026-12-28): one whole, with steel stairs down its end as a second way out; the other's western half down since the shelling, its stair still standing in what is left,... |
-| `works.ts` | 205 | PRIOZERNY at work and on its way (2026-12-28): the machine works under its chimney, its boiler house, the garages under the cliff, the market hall, the bus station, the boat station on the embankment. |
+| `works.ts` | 236 | PRIOZERNY at work and on its way (2026-12-28): the machine works under its chimney, its boiler house, the garages under the cliff, the market hall, the bus station, the boat station on the embankment. |
 | `yard.ts` | 163 | What stands in PRIOZERNY's yards that is no prop (2026-12-28; "between the houses it is lawn: courtyards with playgrounds …; the wooden lane needs fences, gates, woodpiles, vegetable beds, wells"): fences that go... |
 
 ## src/world/public-rooms/
 
 | file | lines | what it is |
 |---|---:|---|
-| `cells.ts` | 18 | Where each thing lies on the public rooms' picture (scripts/public-rooms.mjs lays it; the two are changed together). |
+| `cells.ts` | 20 | Where each thing lies on the public rooms' picture (scripts/public-rooms.mjs lays it; the two are changed together). |
+| `garage.ts` | 42 | The truck garage: its pit boarded over, the board every tool had its painted place on, the rules nobody is left to keep. |
 | `icon-wall.ts` | 92 | The icon wall of a church (2026-12-28; what stood there was "a plank wall with three holes"): painted boards and gilt carving over the boards the plan has, the four icons one stands before beside the way through the... |
-| `index.ts` | 54 | The big rooms of the towns that everybody used and that stood bare (2026-12-28, the owner's word for all of it: |
+| `index.ts` | 62 | The big rooms of the towns that everybody used and that stood bare (2026-12-28, the owner's word for all of it: |
 | `laid.ts` | 97 | What a public room has that no model is: an icon wall, a key rack, a board with a timetable. |
 | `lobby.ts` | 70 | The hotel's lobby: the rack behind the desk with a hole and a key for every room, a runner to the stairs, the board the town read its last orders on, and a window somebody nailed up from the inside. |
+| `market.ts` | 60 | The market hall of Priozerny: a striped awning over every row of counters, cloths on them, the prices of the last day, the sellers' signs on their rods, and the town's welcome come loose from the wall at one end. |
+| `station.ts` | 34 | The waiting room of Priozerny's bus station: the board of departures, every one of them struck off, two ticket windows under it, and the counter where luggage was left and never asked for. |
 
 ## src/world/
 
@@ -1131,11 +1142,12 @@ Each says at its head how it is used and why it is there.
 | file | lines | what it is |
 |---|---:|---|
 | `adit.ts` | 141 | THE ADIT (штольня): a door in the cliff's foot by the river, a tunnel on timber sets under the works, two drifts that were followed off it and given up, and the shaft, with a stair round its walls up into the... |
+| `bins-loft.ts` | 42 | The floor over the ore bins, where the cars were tipped (2026-12-28; it was a bare room of boards over three gates in the ceiling below): a hopper of planks over every gate, the rails the cars came in on, the hoist... |
 | `headframe.ts` | 153 | THE HEADFRAME (копёр) and what is about it on the north rim: thirty metres from the yard to its wheels, so that the mine is known from the far rim, from the road and from the sand beyond the canyon. |
 | `home-plans.ts` | 312 | The houses and public rooms of Rudnogorsk, the mining town on the canyon's two rims (src/sim/rudnogorsk.ts says where each stands). |
 | `incline.ts` | 111 | THE INCLINE (уклон) from the river to the north rim, by which props, sleepers and men went up and down on a rope: a ramp of timber that leaves the cliff's edge by its notch and stands on bents over the foot, with a... |
 | `index.ts` | 115 | RUDNOGORSK'S STONE, TIMBER AND IRON (the kit: timber.ts), put up once when the world is, and drawn as a mesh for each stuff in each part of it. |
-| `machines.ts` | 130 | WHAT THE WORKS WORKED WITH, inside its buildings on the north rim and down the cliff (src/world/rudnik/works-plans.ts): the drum that wound the cages, the jaws and the hopper over them, the tubs the ore settled in,... |
+| `machines.ts` | 132 | WHAT THE WORKS WORKED WITH, inside its buildings on the north rim and down the cliff (src/world/rudnik/works-plans.ts): the drum that wound the cages, the jaws and the hopper over them, the tubs the ore settled in,... |
 | `plans.ts` | 33 | The mining town's buildings by kind (src/world/blueprints/index.ts asks here for every kind it has none of its own for). |
 | `signs.ts` | 80 | THE MINING TOWN'S SIGNS: every board in one picture, painted by hand here as the buildings' own are, so that they are one more mesh and no more. |
 | `street.ts` | 127 | THE STREET, made narrower to the eye than it is wide to a cart: two worn wheel lines down it, old sleepers laid for a kerb either side, a walk of boards before the houses on the north as mining towns have for the... |
@@ -1143,7 +1155,7 @@ Each says at its head how it is used and why it is there.
 | `timber.ts` | 234 | WHAT THE MINING TOWN'S CARPENTERS, SMITHS AND MASONS PUT UP, piece by piece: beams, boards, stairs, handrails, rods, rails, each laid where it is said in the world, drawn and solid at once. |
 | `town-bits.ts` | 144 | WHAT MAKES RUDNOGORSK A PLACE SOMEBODY LIVED IN: the sand the wind has laid against its walls, so that they stand in the ground and not on it; what fire left of two houses; the cart on its plinth in the square; the... |
 | `trestle.ts` | 145 | THE CROSSINGS: the ore railway's trestle from rim to rim, a truss of it over the road and the river; the tipple at its south end, its bin over the road; the plank bridge down by the post. |
-| `works-plans.ts` | 167 | The buildings of the ore works on the canyon's north rim (Rudnik, the mine under Rudnogorsk: src/sim/rudnogorsk.ts says where each stands). |
+| `works-plans.ts` | 180 | The buildings of the ore works on the canyon's north rim (Rudnik, the mine under Rudnogorsk: src/sim/rudnogorsk.ts says where each stands). |
 
 ## src/world/
 
@@ -1212,7 +1224,8 @@ Each says at its head how it is used and why it is there.
 |---|---:|---|
 | `camps.ts` | 85 | THE CAMPS' GROUND (src/sim/camps.ts): the army camp's trenches dug and their spoil thrown up along one side, the level its helicopters' mat lies on, the track worn in past the gate and round the fire. |
 | `coast-starts.ts` | 47 | Where anybody starts: on the beach of the far west coast (the owner, 2026-10-18: |
-| `generate.ts` | 2779 | generateWorld: the whole map made from its seed, stage by stage (see the index below). |
+| `crags.ts` | 56 | The bare tops of the eastern mountain broken into ridges and gullies (2026-12-28). |
+| `generate.ts` | 2793 | generateWorld: the whole map made from its seed, stage by stage (see the index below). |
 | `ground.ts` | 233 | Questions of the ground's net: the height and slope at a point, the ground as it is drawn over the fort's cuts, a curve through points, and the evening and softening of a field. |
 | `kamenka.ts` | 133 | KAMENKA BUILT AGAIN (2026-12-28), on the ground and among the lists the old town left. |
 | `layout.ts` | 485 | The map's lines and areas: the mountain's and the loop road's lines, snow by height, the outlying places, where the play is, the hospital's grounds and the village's streets, the kinds of building and their footprints. |
