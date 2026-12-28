@@ -72,6 +72,8 @@ export class Husk {
   readonly eyes = new THREE.Vector3();
   look = 0;
   private lookK = 0;
+  /** when it was last checked by a hit, its body's clock */
+  private checked = -9;
   private gaze = new THREE.Vector2();
   /** how near whoever it is after is to its hands: 0 out of reach, 1 upon them */
   private near = 0;
@@ -150,14 +152,21 @@ export class Husk {
 
   /**
    * Struck: `x, z` the way what struck it was going, in the world, `how` hard (1 a rifle's round). Standing, it is seen
-   * in the whole of it; at a run or in a blow, in its chest and head only.
+   * in the whole of it; at a run its legs carry it on; in a blow only its chest and head give.
    */
   hit(x: number, z: number, how: number, head: boolean) {
     const s = Math.sin(this.a.yaw), c = Math.cos(this.a.yaw), ahead = -x * s - z * c, right = x * c - z * s;
-    this.jolt(ahead * how, right * how, (right || 0.5) * how * (head ? 1.4 : 0.7), head);
-    if (this.fall || (this.act && this.act.blow >= 0) || this.act?.name === 'zTrip' || this.a.speed > 1.4) return;
-    if (head && ahead < 0.2) this.perform('zHitHead', { rate: 1.15, legs: 'go', over: OVER.hit, leave: 0.35 });
-    else if (!head && ahead < 0.35) this.perform('zHitBody', { rate: 1.1, legs: 'go', over: OVER.hit, leave: 0.35 });
+    this.jolt(ahead * how, right * how, (right || (Math.random() < 0.5 ? -0.5 : 0.5)) * how * (head ? 1.4 : 0.7), head);
+    // (its head goes with it: held on its prey throughout, it took a round in the face without a sign)
+    this.lookK *= head ? 0.1 : 0.45;
+    if (this.fall || (this.act && this.act.blow >= 0) || this.act?.name === 'zTrip') return;
+    const going = this.a.speed > 1.4;
+    // (its legs run on under it; and out of a burst, one round in a few checks it: it is not held off by every one)
+    if (going && this.a.clock - this.checked < 0.8) return;
+    this.checked = this.a.clock;
+    const o = { from: 0.06, to: going ? 0.42 : undefined, rate: going ? 1.35 : 1.15, legs: going ? 0 : ('go' as const), over: OVER.hit, leave: 0.35 };
+    if (head && ahead < 0.2) this.perform('zHitHead', o);
+    else if (!head && ahead < 0.35) this.perform('zHitBody', o);
   }
 
   /** a start: it has heard something, or knows somebody is there */

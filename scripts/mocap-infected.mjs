@@ -81,8 +81,8 @@ const DEEDS = {
   // killed at a run from behind, or in the head: headlong, hands out too late, and its face in the ground
   zFallRun: { from: 'sliding_stumble', dir: ZOMBIES, headlong: true, cut: [4.3, 4.98], then: { from: 'Dead', dir: SRC, cut: [2.02, 2.8], over: 0.22 } },
   // struck: in the face, in the belly; shot through a leg at a run: down on its hands, and up off them again
-  zHitHead: { from: 'Face_Punch_Reaction', dir: ZOMBIES, spot: true, cut: [0.43, 2.3], dur: 0.95 },
-  zHitBody: { from: 'Hit_Reaction_to_Waist', dir: ZOMBIES, spot: true, cut: [0.2, 1.5], dur: 0.8 },
+  zHitHead: { from: 'Face_Punch_Reaction', dir: ZOMBIES, spot: true, cut: [0.43, 2.3], dur: 0.95, loose: 'head' },
+  zHitBody: { from: 'Hit_Reaction_to_Waist', dir: ZOMBIES, spot: true, cut: [0.2, 1.5], dur: 0.8, loose: 'body' },
   zTrip: { from: 'sliding_stumble', dir: ZOMBIES, spot: true, headlong: true, cut: [4.3, 5.2], dur: 0.8, then: { from: 'sliding_stumble', dir: ZOMBIES, spot: true, cut: [6.7, 8.7], dur: 1.15, over: 0.18 } },
   // tears at what lies on the ground, screams on seeing somebody, holds its head
   zEat: { from: 'Pull_Radish', dir: ZOMBIES, still: true },
@@ -185,7 +185,13 @@ for (const [name, m] of Object.entries(DEEDS)) {
     arm(p, 'l', { hang: 0.95 * g, fwd: 1.25, out: 0.18, bend: 0.25, droop: -0.4 });
     arm(p, 'r', { hang: 0.95 * g, fwd: 1.0, out: 0.24, bend: 0.4, droop: -0.4 });
   };
-  const cut = (clip, c) => c.cut && once(doc, sk, clip, { from: c.cut[0], to: c.cut[1], lands: c.lands ?? null, windup: c.windup, dur: c.dur ?? c.cut[1] - c.cut[0], spot: !!c.spot, more: c.travel ? (p) => p.shorten(c.travel) : c.headlong ? headlong : null });
+  // (both men struck were boxers, and came back to their guard: a dead man's arms are flung by the blow and hang after it)
+  const loose = (of) => (p, s) => {
+    const f = THREE.MathUtils.smoothstep(s, 0.02, 0.16) * (1 - THREE.MathUtils.smoothstep(s, 0.22, 0.6)), h = of === 'head';
+    arm(p, 'l', { hang: 0.94, fwd: 0.2 + (h ? 0.75 : 0.5) * f, out: 0.22 + 0.3 * f, bend: 0.3 + (h ? 0.35 : 0.9) * f, droop: 0.45 });
+    arm(p, 'r', { hang: 0.94, fwd: 0.12 + (h ? 0.4 : 0.7) * f, out: 0.2 + 0.45 * f, bend: 0.4 + (h ? 0.5 : 0.7) * f, droop: 0.5 });
+  };
+  const cut = (clip, c) => c.cut && once(doc, sk, clip, { from: c.cut[0], to: c.cut[1], lands: c.lands ?? null, windup: c.windup, dur: c.dur ?? c.cut[1] - c.cut[0], spot: !!c.spot, more: c.travel ? (p) => p.shorten(c.travel) : c.headlong ? headlong : c.loose ? loose(c.loose) : null });
   cut(name, m);
   if (m.then) {
     await fetch(m.then.from, name + '_b', m.then.dir, { still: false });
