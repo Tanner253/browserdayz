@@ -40,6 +40,8 @@ import { handMove, jabAt, lengthOf, slashAt } from './held-mocap';
 import { atEyes, atMouth, glasses, toMouth } from './held-mouth';
 import { drawn as drawnOff, KITS, kitScale, openKit, shutKit, Strip, workKit, type Kit } from './held-kit';
 import { showLoading } from './load-show';
+import { ClipLoad, clipHeard } from './clip-load';
+import { ShellLoad, shellHeard } from './shell-load';
 import { Carry } from './carry';
 import { handsOnRungs, type Climb } from './rungs';
 import { FP_HOLDS } from './fp-hold';
@@ -318,6 +320,10 @@ interface VmModel {
   /** where the hand that works the bolt goes from where its pack puts it, while it is on the bolt (the gun's own space), and how far it is on it this frame */
   boltHand?: THREE.Vector3;
   boltOn?: number;
+  /** its rounds going in from their clip, and the hand that puts them there (./clip-load.ts) */
+  clip?: ClipLoad;
+  /** a shotgun's shells, one at a time (./shell-load.ts) */
+  shells?: ShellLoad;
   flash: MuzzleFlash;
   /** attachment meshes, shown when the item has the mod */
   scope?: THREE.Object3D;
@@ -2012,11 +2018,16 @@ export class Weapons {
     job('flare_gun', ['mpa'], ['smg_fp', 'flare_gun'], () => inSmg('flare_gun', 'flare_gun', 0.3));
     // And the shotgun, in the rifle's hands: every piece of it rides on the rifle's body (nothing
     // on it moves by itself), in place of the rifle and everything on the rifle.
-    job('benelli', ['mosin'], ['sniper_fp', 'benelli_m3'], async () => this.models.set('benelli', await this.packGun({
-      pack: 'sniper', item: 'benelli', gun: 'benelli_m3', kind: 'rifle', hands: true, hip: HELD.sniper, flashSize: 0.34, flash: mkFlash(), nudge: NUDGE.benelli,
+    job('benelli', ['mosin'], ['sniper_fp', 'benelli_m3', 'shell_12'], async () => {
+      const gun = await this.packGun({
+        pack: 'sniper', item: 'benelli', gun: 'benelli_m3', kind: 'rifle', hands: true, hip: HELD.sniper, flashSize: 0.34, flash: mkFlash(), nudge: NUDGE.benelli,
       strip: ['base', 'scope', 'glass', 'boltrear', 'bolt', 'cheekrest', 'trigger', 'clip', 'bullet', 'silencer'],
       ride: { base: 'base', sight: 'base', silencer: 'base', forend: 'base' },
-    })));
+      });
+      const shell = (await extractPartsSlowly(await assets.model('shell_12')))[0], on = gun.pieces?.get('base');
+      if (shell && on && gun.rig?.ours) gun.shells = new ShellLoad(gun.rig.ours, on, new THREE.Mesh(shell.geometry, plainMaterial(shell.material)));
+      this.models.set('benelli', gun);
+    });
     // The Mosin 91/30 (2026-10-19), in the same hands: its bolt on the rifle's, worked by the rifle's own hand, and its
     // round on the body, seen only as it goes in.
     // (its handle is shorter than the rifle's and lower when it is lifted: the hand that works it is brought down onto it)
@@ -2027,6 +2038,8 @@ export class Weapons {
         ride: { base: 'base', scope: 'base', trigger: 'trigger', bolt: 'bolt', wrap: 'base', bullet: 'base' },
       });
       mosin.boltHand = BOLT_HAND.mosin9130;
+      const round = mosin.round, on = mosin.pieces?.get('base');
+      if (round && on && mosin.rig?.ours) mosin.clip = new ClipLoad(mosin.rig.ours, on, round);
       mosin.rig!.reseat('R', 'base', {});
       this.models.set('mosin9130', mosin);
     });
@@ -3935,7 +3948,7 @@ export class Weapons {
       // brought back up.
       const n = Math.min(need, have);
       this.onAct('reload', 0.55 + n * 0.48 + 0.5);
-      for (let k = 0; k < n; k++) audio.shellIn(0.55 + k * 0.48);
+      for (let k = 0; k < n; k++) audio.shellIn(shellHeard(k));
       this.start('reload', 0.55 + n * 0.48 + 0.5, () => {
         this.boltReady = true;
         this.dry.delete(item);
@@ -3944,12 +3957,12 @@ export class Weapons {
     }
     if (m.rig && m.boltFed && fed) {
       // The Mosin, from its clip through the open bolt, as the old rifle was loaded: the bolt drawn back, the clip's rounds
-      // pushed down a round at a time, and the bolt run home (0.55 s, 0.48 s a round, 0.5 s: the slow reload the owner
+      // pushed down under the thumb (./clip-load.ts), and the bolt run home (0.55 s, 0.48 s a round, 0.5 s: the slow reload the owner
       // asked back, 2026-10-19). The clip that was in it goes back in a pocket with what is left in it, as a magazine does.
       const n = Math.max(1, free ? capacityOf(item) - 1 : next?.rounds ?? 1);
       const dur = 0.55 + n * 0.48 + 0.5;
       audio.magOut(0.15, true);
-      for (let k = 0; k < n; k++) audio.shellIn(0.6 + k * 0.48);
+      for (const at of clipHeard(dur, n)) audio.shellIn(at);
       audio.magIn(dur - 0.35, true);
       this.onAct('reload', dur);
       this.start('magswap', dur, () => {
@@ -5030,18 +5043,12 @@ export class Weapons {
         m.mag.visible = true;
       }
     }
-    // (the Mosin loaded through its open bolt as the old rifle was: rolled up to the eye, and each round seen going down
-    // into the action, from over it to its own place in the magazine)
+    // (the Mosin loaded through its open bolt as the old rifle was: rolled up to the eye; its rounds: ./clip-load.ts)
     if (a?.name === 'magswap' && a.data?.bolt) {
       // (the old rifle's roll was half a radian: held so, this pack's hand on the lifted bolt filled the picture)
       const tilt = THREE.MathUtils.smoothstep(a.t, 0, 0.35) * (1 - THREE.MathUtils.smoothstep(a.t, a.dur - 0.35, a.dur));
       rot.z += tilt * 0.12;
       pos.y += 0.01 * tilt;
-      if (m.round) {
-        const local = (a.t - 0.55) % 0.48;
-        m.round.visible = a.t > 0.55 && a.t < a.dur - 0.5 && local < 0.3;
-        m.round.position.y = 0.11 - (local / 0.3) * 0.08;
-      }
     }
 
     // pistol slide: snaps back on fire, stays locked when empty
@@ -5157,6 +5164,7 @@ export class Weapons {
         const part = t < 0.55 ? 0.45 * (t / 0.55) : t > end ? THREE.MathUtils.lerp(0.55, 1, (t - end) / 0.5) : 0.45 + 0.1 * (0.5 - 0.5 * Math.cos((((t - 0.55) / 0.48) % 1) * Math.PI * 2));
         rig.pose('bolt', part);
         m.boltOn = onBolt(part);
+        m.clip?.pose(t, a.dur, a.data.bolt);
       }
       else if (a.name === 'reload' && rig.has('reload')) {
         // Shell by shell, with a movement drawn for changing a magazine: its first third turns
@@ -5165,6 +5173,7 @@ export class Weapons {
         const t = a.t, end = a.dur - 0.5;
         const part = t < 0.55 ? 0.36 * (t / 0.55) : t > end ? THREE.MathUtils.lerp(0.62, 1, (t - end) / 0.5) : 0.36 + 0.26 * (0.5 - 0.5 * Math.cos((((t - 0.55) / 0.48) % 1) * Math.PI * 2));
         rig.pose('reload', part);
+        m.shells?.pose(t, a.dur);
       }
       else if (a.name === 'magswap') {
         // (begun part way in when there was no magazine to take out: see `reload`)
@@ -5261,6 +5270,8 @@ export class Weapons {
     // (the hand on a bolt that is not the pack's own: wherever it is, by how far it is on the bolt)
     if (m.boltHand && m.rig && m.boltOn) m.rig.reseat('R', 'base', { move: _bh.copy(m.boltHand).multiplyScalar(m.boltOn), letGo: [9, 10] });
     m.boltOn = 0;
+    if (m.clip && !this.action?.data?.bolt) m.clip.pose();
+    if (m.shells && this.action?.name !== 'reload') m.shells.pose();
     // (the trigger is pulled in the moment before the flash is seen gone, and let out over a tenth of a second)
     m.rig?.follow(1 - THREE.MathUtils.smoothstep(m.shotT ?? 9, 0.04, 0.16));
   }

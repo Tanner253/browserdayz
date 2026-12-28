@@ -33,6 +33,8 @@ interface Arm {
   side: Side;
   plan: HandPlan;
   hold?: Held;
+  /** taken somewhere of our own for part of a movement (see `lead`): how much of it, and how far off that hold */
+  led?: { to: Held; w: number; off: THREE.Vector3 };
 }
 /** a hold of its own on this gun (./fp-hold.ts) */
 interface Held {
@@ -249,10 +251,28 @@ export class HandsOn {
   hold(side: HoldSide, on: THREE.Object3D, h: FpHold | null) {
     const a = this.arms.find((x) => x.side === side);
     if (!a) return;
-    a.hold = h ? {
+    a.hold = h ? this.held(a, on, h) : undefined;
+  }
+
+  private held(a: Arm, on: THREE.Object3D, h: FpHold): Held {
+    return {
       on, at: new THREE.Vector3(...h.at), turn: holdTurn(a.plan, h), joints: holdPose(a.plan, h),
       theirs: on.worldToLocal(at(a.theirs.hand, new THREE.Vector3())),
-    } : undefined;
+    };
+  }
+
+  /** A hold that is not the gun's own but part of a movement the pack does not draw (./clip-load.ts): said once, and then every frame how far the hand is in it. */
+  lead(side: HoldSide, on: THREE.Object3D, h: FpHold) {
+    const a = this.arms.find((x) => x.side === side);
+    if (a) a.led = { to: this.held(a, on, h), w: 0, off: new THREE.Vector3() };
+  }
+
+  /** @param off how far off that hold it is, in the space of what it holds */
+  led(side: HoldSide, w: number, off?: THREE.Vector3) {
+    const l = this.arms.find((x) => x.side === side)?.led;
+    if (!l) return;
+    l.w = w;
+    if (off) l.off.copy(off);
   }
 
   /** a hand of ours as it is laid out, for whoever works out a hold (src/dev/fp-close.ts) */
@@ -263,9 +283,16 @@ export class HandsOn {
   /** The hold of its own a hand has here, by how far the pack's hand is still where it rests on the gun. */
   private onHold(a: Arm, h: Held, qH: THREE.Quaternion) {
     h.on.updateWorldMatrix(true, false);
-    const w = 1 - THREE.MathUtils.smoothstep(at(a.theirs.hand, _p).applyMatrix4(_m.copy(h.on.matrixWorld).invert()).distanceTo(h.theirs), LET_GO[0], LET_GO[1]);
+    this.lay(a, h, 1 - THREE.MathUtils.smoothstep(at(a.theirs.hand, _p).applyMatrix4(_m.copy(h.on.matrixWorld).invert()).distanceTo(h.theirs), LET_GO[0], LET_GO[1]), qH);
+  }
+
+  /** our hand put in a hold, `w` of the way from how it stands */
+  private lay(a: Arm, h: Held, w: number, qH: THREE.Quaternion, off?: THREE.Vector3) {
     if (w < 0.001) return;
-    const to = _d.copy(h.at).applyMatrix4(h.on.matrixWorld).lerp(at(a.hand, _w), 1 - w);
+    h.on.updateWorldMatrix(true, false);
+    const to = _d.copy(h.at);
+    if (off) to.add(off);
+    to.applyMatrix4(h.on.matrixWorld).lerp(at(a.hand, _w), 1 - w);
     qH.slerp(turnOf(h.on, _q2).multiply(h.turn), w);
     setTurn(a.hand, qH);
     setAt(a.hand, to);
@@ -301,6 +328,7 @@ export class HandsOn {
       // the fingers, joint after joint from the knuckle out
       for (const f of a.fingers) setTurn(f.ours, turnOf(f.theirs, _q).multiply(f.off));
       if (a.hold) this.onHold(a, a.hold, qH);
+      if (a.led?.w) this.lay(a, a.led.to, a.led.w, qH, a.led.off);
       // the arm: our shoulder where it rests, brought forward only as far as an arm too short to reach needs
       a.upper.position.copy(a.shoulder);
       a.upper.updateWorldMatrix(false, false);
