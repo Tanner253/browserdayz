@@ -103,7 +103,7 @@ export function wading(depth: number): number {
 /** Whether water this deep is over a walker's depth. */
 export const tooDeep = (depth: number) => depth > WADE.deep;
 
-/** Swimming: metres, seconds, metres a second, and breath out of the hundred there is. */
+/** Swimming: metres, seconds, metres a second, and breath, of the three hundred there is (MAX_STAMINA). */
 export const SWIM = {
   /** how far below the surface the feet of a floating body hang: its eyes a hand over the water */
   hang: 1.44,
@@ -120,10 +120,17 @@ export const SWIM = {
   drowns: 9,
   /** pulled out by the arms onto what stands no more than this over the water, and the breath it takes */
   reach: 1.05,
-  pull: 12,
+  pull: 25,
   /** breath a second: a stroke, a quick one; back again lying still; and for every kilo past `light`, moving or not */
-  cost: 1.1, quick: 8, rest: 5, light: 12, kilo: 0.16,
+  cost: 2.2, quick: 14, rest: 9, light: 12, kilo: 0.36,
 };
+
+/**
+ * A car in the water, by how high it stands up its wheels (m): it drags from `feels`; at `stalls` for `takes` seconds
+ * the engine drinks it and dies, and starts again `dries` seconds after it is out. As in DayZ, a ford is crossed and a
+ * river is not.
+ */
+export const FORD = { feels: 0.12, drag: 1.7, stalls: 0.88, takes: 1.1, dries: 7 };
 
 /** The breath a second of swimming takes with this much carried; less than nothing where it comes back. */
 export function strokeCost(kg: number, going: boolean, fast: boolean): number {

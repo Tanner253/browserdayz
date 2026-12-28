@@ -294,6 +294,7 @@ export class Garage {
     this.jeeps.set(v.i, j);
     this.extra.set(j, { lamps: made.lamps, lit: false, smoke: { owed: 0 }, dust: { owed: 0 }, voice: null, rotor: null, rpm: 0, hitAt: new Map(), crashAt: 0, dryAt: 0 });
     j.onCrash = (hard) => this.crashed(j, hard);
+    j.onDrowned = () => this.ride?.jeep === j && this.h.note('The engine has drowned: too deep. Get out before the water does', 'warn');
     if (v.hp <= 0) this.char(j);
     this.seats(v.i, v.seats, v.sim);
   }

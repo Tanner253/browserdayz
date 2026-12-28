@@ -37,6 +37,14 @@ export class WaterPlay {
   constructor(private g: Game, private waters: Waters | null, private ground: (x: number, z: number) => number) {
     g.water = this;
     g.player.swim.onChange = (on) => this.swims(on);
+    // (rings and a few drops only: a splash's spray, that near the eyes, was a wall of grey squares)
+    g.player.swim.onStroke = (x, y, z, hard) => {
+      const sx = Math.cos(g.player.yaw) * 0.34, sz = -Math.sin(g.player.yaw) * 0.34;
+      for (const s of [-1, 1]) {
+        this.ripples.stir(x + sx * s, z + sz * s, 0.15, 0.03 + 0.04 * hard);
+        for (let i = 0; i < 3 + 5 * hard; i++) g.effects?.droplet(this.at.set(x + sx * s + (Math.random() - 0.5) * 0.3, y + 0.04 + Math.random() * 0.16 * hard, z + sz * s + (Math.random() - 0.5) * 0.3).clone());
+      }
+    };
     g.player.swim.onUnder = (under) => {
       if (under && !this.veil) document.querySelector('#hud')?.before((this.veil = Object.assign(document.createElement('div'), { className: 'under-water' })));
       this.veil?.classList.toggle('on', under);

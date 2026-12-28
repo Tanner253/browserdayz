@@ -572,6 +572,7 @@ export class Player {
     if (this.climb && !this.seated) return void this.climbStep(h, input);
     if (this.seated) {
       // carried: the legs get their breath back, and that is all they do
+      this.swim.carried(h);
       this.sprinting = this.scurrying = false;
       this.staminaDelay = Math.max(0, this.staminaDelay - h);
       if (this.staminaDelay <= 0) v.stamina = Math.min(MAX_STAMINA, v.stamina + 14 * h);

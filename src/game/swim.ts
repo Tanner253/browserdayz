@@ -30,6 +30,8 @@ export class Swimming {
   /** begun or ended; gone under for want of breath, or up again */
   onChange: (on: boolean) => void = () => {};
   onUnder: (under: boolean) => void = () => {};
+  /** the hands have come down on the water, there */
+  onStroke: (x: number, y: number, z: number, hard: number) => void = () => {};
 
   constructor(private p: Player) {}
 
@@ -96,9 +98,15 @@ export class Swimming {
     const was = this.stroke - h * (going ? (fast ? 0.95 : 0.62) : 0.4);
     if (Math.floor(was) !== Math.floor(this.stroke)) {
       audio.footstep('water', going ? (fast ? 3.4 : 2) : 0.8, undefined, p.weightKg);
-      if (going) p.onWade(p.pos.x - Math.sin(p.yaw) * 0.5, w.surface, p.pos.z - Math.cos(p.yaw) * 0.5, fast ? 0.9 : 0.45);
+      if (going) this.onStroke(p.pos.x - Math.sin(p.yaw) * 0.95, w.surface, p.pos.z - Math.cos(p.yaw) * 0.95, fast ? 1 : 0.5);
     }
     return true;
+  }
+
+  /** In a seat: nothing is swum, and a car on the bed of a lake drowns whoever stays in it. */
+  carried(h: number) {
+    const p = this.p, w = p.water(p.pos.x, p.pos.z);
+    this.breathe(h, !!w && p.pos.y + 1.15 < w.surface);
   }
 
   /** the breath held while the head is under, and then what the water does */

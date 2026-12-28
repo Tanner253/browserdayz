@@ -27,6 +27,7 @@ import { giveWaves, Ocean } from './world/ocean';
 import { depthBeyond } from './world/beyond';
 import { Waterways } from './world/water';
 import { WaterPlay } from './game/water-play';
+import { Jeep } from './game/vehicle';
 import { Fishing } from './game/fishing';
 import { behind } from './world/water-behind';
 import { waterAt } from './sim/water';
@@ -420,6 +421,7 @@ async function boot() {
     game.beside.push((dt, eye, camera) => zona() && waters.update(dt, eye, camera));
     const W = world.water!;
     game.player.water = (x, z) => waterAt(W, x, z, ground);
+    Jeep.water = game.player.water;
     game.player.onWade = (x, y, z, depth) => play.foot(x, y, z, depth);
   }
   await game.init(stage);
