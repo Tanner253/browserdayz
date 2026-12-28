@@ -1,6 +1,7 @@
 // The places the walls are looked at from (src/dev/walls.ts): a building by its id, the eye at (ex, ez) looking at
 // (lx, ly, lz) in the building's own frame, metres, its front +z, heights over its floor; or a place on the map.
-import { heightAt, type World } from '../world/worldgen';
+import { physics } from '../core/physics';
+import { BUILDING_FOOTPRINT, heightAt, type World } from '../world/worldgen';
 
 type Of = { b: string; e: [number, number]; l: [number, number, number]; eye?: number };
 type On = { at: [number, number]; to: [number, number]; up: number; eye?: number };
@@ -47,4 +48,35 @@ export function seatAt(world: World, v: WallView) {
     return { x, z, y: v.eye === undefined ? undefined : b.floorY + v.eye, lx, ly: b.floorY + v.l[1], lz };
   }
   return { x: v.at[0], z: v.at[1], y: v.eye, lx: v.to[0], ly: heightAt(world.heights, v.to[0], v.to[1]) + v.up, lz: v.to[1] };
+}
+
+/**
+ * Inside any building, with nobody to pick the spot: `in.house_two_67` (or `in.house_two`, the first of them), or `in.house_two_67.2` for the next room. The eye
+ * stands where it has half a metre clear all round and looks the way it sees furthest: each next one at least 3.5 m on.
+ */
+export function insideOf(world: World, name: string) {
+  const [, id, n] = name.split('.'), b = world.buildings.find((p) => p.id === id) ?? world.buildings.find((p) => p.type === id), room = +(n ?? 1);
+  if (!b) throw new Error(`no building ${id}`);
+  const c = Math.cos(b.rot), s = Math.sin(b.rot), y = b.floorY + 1.6, far = 7;
+  const see = (x: number, z: number, a: number, up = 0) => physics.raycast({ x, y: y + up, z }, { x: Math.sin(a), y: 0, z: Math.cos(a) }, far)?.toi ?? far;
+  const [wide, deep] = BUILDING_FOOTPRINT[b.type];
+  const seats: { x: number; z: number; a: number; score: number }[] = [];
+  for (let u = -wide / 2 + 0.7; u < wide / 2 - 0.6; u += 0.45) {
+    for (let v = -deep / 2 + 0.7; v < deep / 2 - 0.6; v += 0.45) {
+      const x = b.x + u * c + v * s, z = b.z - u * s + v * c;
+      const round = Array.from({ length: 24 }, (_, i) => Math.min(see(x, z, (i * Math.PI) / 12), see(x, z, (i * Math.PI) / 12, -0.7) + 1.2));
+      if (Math.min(...round) < 0.5) continue;
+      for (let i = 0; i < 24; i++) {
+        let score = 0;
+        for (let k = -3; k <= 3; k++) score += Math.min(round[(i + k + 24) % 24], 5.5);
+        seats.push({ x, z, a: (i * Math.PI) / 12, score });
+      }
+    }
+  }
+  seats.sort((p, q) => q.score - p.score);
+  const taken: typeof seats = [];
+  for (const p of seats) if (taken.length < room && taken.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > 3.5)) taken.push(p);
+  const p = taken[Math.min(room, taken.length) - 1];
+  if (!p) throw new Error(`nowhere to stand in ${id}`);
+  return { x: p.x, z: p.z, y, lx: p.x + Math.sin(p.a) * 4, ly: y - 0.35, lz: p.z + Math.cos(p.a) * 4 };
 }

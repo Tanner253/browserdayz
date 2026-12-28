@@ -35,5 +35,9 @@ for (const [paint, P] of parts.paints) {
   shapes += P.shapes.length; tris += t; verts += v; placed += P.placed.length;
   console.log(paint.padEnd(16), 'shapes', P.shapes.length, 'placed', P.placed.length, 'triangles', t);
 }
+// (by how far off they are drawn: a shape counts at the furthest it is asked for)
+const reach = new Map<number, number>();
+for (const P of parts.paints.values()) P.shapes.forEach((g, i) => { const far = Math.max(...P.placed.filter((s) => s.shape === i).map((s) => s.far)); reach.set(far, (reach.get(far) ?? 0) + (g.getAttribute('position').count * 24 + g.index!.count * 4) / 1e6); });
+console.log([...reach].sort((a, c) => a[0] - c[0]).map(([d, mb]) => `${d} m: ${mb.toFixed(1)} MB`).join(', '));
 console.log({ shapes, placed, tris, verts, MB: +((verts * 24 + tris * 12) / 1e6).toFixed(1), near, hung: hungThings.length, planMs: Math.round(performance.now() - t0) });
 process.exit(0);
