@@ -1224,7 +1224,7 @@ export class Buildings {
             this.collider(1.13, 0.9, 0.03, L.clone().multiply(new THREE.Matrix4().makeTranslation(1.19, 1.0, 0)), 'metal');
           }
           box(G, 'steel', -2.55, 2.55, 3.1, 3.22, -0.06, 0.06, false);
-          this.signs.push({ m: G.clone().multiply(new THREE.Matrix4().makeTranslation(0, 3.22 + 0.49, 0)), text: 'ГОРБОЛЬНИЦА', sub: 'KAMENKA TOWN HOSPITAL', board: '#e4e0d4', ink: '#8c1f1f', size: 1.5 });
+          this.signs.push({ m: G.clone().multiply(new THREE.Matrix4().makeTranslation(0, 3.22 + 0.51, 0)), text: 'ГОРБОЛЬНИЦА', sub: 'KAMENKA TOWN HOSPITAL', board: '#e4e0d4', ink: '#8c1f1f', size: 1.5 });
         }
 
         // ---- lamps: on the drive, round its bend, along the far edge of it before the front, at its end, and on
@@ -2406,9 +2406,9 @@ export class Buildings {
     if (plot.type === 'police') {
       this.signs.push({ m: B.clone().multiply(new THREE.Matrix4().makeTranslation(0, 2.55, hd + proudest)), text: 'ПОЛИЦИЯ', sub: 'POLICE' });
     }
-    // (over their doors: a clinic's board is white with a red cross's red on it, a shop's is green)
-    if (plot.type === 'clinic') this.signs.push({ m: B.clone().multiply(new THREE.Matrix4().makeTranslation(1.9, 2.5, hd + proudest)), text: 'МЕДПУНКТ', sub: 'CLINIC', board: '#e4e0d4', ink: '#8c1f1f' });
-    if (plot.type === 'store') this.signs.push({ m: B.clone().multiply(new THREE.Matrix4().makeTranslation(0, 2.64, hd + proudest)), text: 'МАГАЗИН', sub: 'SHOP', board: '#2f4a33', ink: '#e8ebf0' });
+    // (a clinic's board is white with a red cross's red on it, beside its porch; a shop's is green, over its door)
+    if (plot.type === 'clinic') this.signs.push({ m: B.clone().multiply(new THREE.Matrix4().makeTranslation(-0.5, 2.1, hd + proudest + 0.05)), text: 'МЕДПУНКТ', sub: 'CLINIC', board: '#e4e0d4', ink: '#8c1f1f' });
+    if (plot.type === 'store') this.signs.push({ m: B.clone().multiply(new THREE.Matrix4().makeTranslation(0, 2.64, hd + 0.13)), text: 'МАГАЗИН', sub: 'SHOP', board: '#2f4a33', ink: '#e8ebf0' });
 
     // roofs
     if (bp.whole) {

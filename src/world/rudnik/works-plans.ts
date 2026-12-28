@@ -29,7 +29,7 @@ export function worksWindingPlan(): Blueprint {
     walls: round(ext, I, { front: [win(-4.6, -2.6, 1.2, 4.2), { a: -0.9, b: 0.9, bottom: 3.2, top: 4.6, kind: 'gap' }, door(2.4, 3.6, 2.5)], back: [win(-4.4, -2.9, 1.6, 4.2), door(-1.0, 0.2, 2.4), win(2.6, 4.4, 1.6, 4.2)], left: [win(-1.0, 1.0, 1.4, 4.2)], right: [win(-1.0, 1.0, 1.4, 4.2)] }),
     furniture: g.furniture, loot: g.loot,
     fittings: [{ level: 0, list: frame(HW, HD, 5.6, [-3.6, 3.6]).filter((f) => f.soft) }],
-    sign: { x: 0, y: 2.6, text: 'РУДНИК', sub: 'ШАХТА № 1', size: 1.6 },
+    sign: { x: 0, y: 2.6, text: 'РУДНИК', sub: 'ШАХТА № 1', out: 0.03, size: 1.6 },
     usage: ['Industrial'],
   };
 }
@@ -126,7 +126,7 @@ export function worksGaragePlan(): Blueprint {
     ],
     furniture: g.furniture, loot: g.loot,
     fittings: [{ level: 0, list: [...hoist, ...flue] }],
-    sign: { x: -0.5, y: 3.68, text: 'АВТОБАЗА № 4', sub: 'РЕМОНТ  МАСЛО  ШИНЫ', size: 1.7 },
+    sign: { x: -0.5, y: 3.71, text: 'АВТОБАЗА № 4', sub: 'РЕМОНТ  МАСЛО  ШИНЫ', out: 0.27, size: 1.2 },
     usage: ['Industrial', 'Farm'],
   };
 }
@@ -148,7 +148,7 @@ export function worksOfficePlan(): Blueprint {
     ],
     furniture: g.furniture, loot: g.loot,
     fittings: [{ level: 0, list: [{ key: 'planks', x0: -2.6, x1: -1.8, y0: 0.94, y1: 1.0, z0: 0.62, z1: 2.18, soft: true }] }],
-    sign: { x: -0.9, y: 2.6, text: 'КОНТОРА', sub: 'ЛАМПОВАЯ', size: 1.3 },
+    sign: { x: 1, y: 2.25, text: 'КОНТОРА', sub: 'ЛАМПОВАЯ', size: 1.1 },
     usage: ['Military', 'Industrial'],
   };
 }
@@ -161,7 +161,7 @@ export function powderStorePlan(): Blueprint {
     w: HW * 2, d: HD * 2, h: 2.4, ext: 'stone_ext', int: 'wall_concrete', floor: 'floor_concrete', roof: 'roof_iron', roofType: 'gable', dress: { trim: 'trim' },
     walls: round('stone_ext', 'wall_concrete', { front: [door(-0.5, 0.5)], back: [{ a: -0.3, b: 0.3, bottom: 1.9, top: 2.1, kind: 'gap' }] }),
     furniture: g.furniture, loot: g.loot,
-    sign: { x: 0, y: 2.24, text: 'ВЗРЫВЧАТКА', sub: 'НЕ КУРИТЬ', board: '#a83224', ink: '#efe6d2', size: 0.9 },
+    sign: { x: 1.7, y: 1.79, text: 'ВЗРЫВЧАТКА', sub: 'НЕ КУРИТЬ', board: '#a83224', ink: '#efe6d2', size: 0.9 },
     usage: ['Military'],
   };
 }

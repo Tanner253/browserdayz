@@ -763,7 +763,7 @@ export function policeHqPlan(): Blueprint {
       { level: 1, list: lit(3.0, [[-9.8, 3.6], [-4, 3.6], [1.6, 3.6], [9.8, 3.6], [-12, -0.25], [-6, -0.25], [0, -0.25], [6, -0.25], [12, -0.25], [-8, -3.8], [-3.2, -3.8], [3.2, -3.8], [8, -3.8]]) },
     ],
     // (on the edge of the slab over its doors)
-    sign: { x: 0, y: 3.14, out: 1.54, text: 'ПОЛИЦИЯ', sub: 'POLICE' },
+    sign: { x: 0, y: 3.18, out: 1.54, text: 'ПОЛИЦИЯ', sub: 'POLICE' },
     dress: {
       plinth: { h: 0.7, key: 'plinth' }, bands: 'trim_white', trim: 'trim_white',
       piers: { front: [-1.6, 1.6], back: [-14.78, -11.2, -4.8, 4.8, 11.2, 14.78], left: [-6.28, 1.65], right: [-6.28, 1.65], w: 0.4, key: 'trim_white' },

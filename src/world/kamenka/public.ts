@@ -102,7 +102,7 @@ export function hallPlan(w: number, d: number): Blueprint {
     w, d, h: H0, ext, int: 'office_wall', floor: 'floor_terrazzo', roof: 'roof_green_paint', roofType: 'gable', walls: g.walls, furniture: g.f.furniture, loot: g.f.loot,
     levels: [levelOf(u, H1, 'floor_wood', ARMY)], wells: [well], fittings: [{ level: 0, list: [...g.list, ...c] }, { level: 1, list: [...u.list, ...rail, ...over] }],
     dress: { plinth: { h: 0.7, key: 'plinth' }, trim: 'trim_white', bands: 'trim_white', piers: { front: [-10.2, -7.7, -5.15, 5.15, 7.7, 10.2], back: [-10.2, -5.15, 5.15, 10.2], w: 0.5, key: 'trim_white' }, dado: { office_wall: 'office_dado' } },
-    sign: { x: 0, y: H0 + 0.2 + H1 + 0.55, text: 'ГОРСОВЕТ', sub: 'TOWN HALL', board: '#5a1f1c', ink: '#e8dcc0', out: 0.1, size: 1.5 }, usage: ARMY,
+    sign: { x: 0, y: H0 + 0.2 + H1 + 0.65, text: 'ГОРСОВЕТ', sub: 'TOWN HALL', board: '#5a1f1c', ink: '#e8dcc0', out: 0.1, size: 1.5 }, usage: ARMY,
   };
 }
 
@@ -152,7 +152,7 @@ export function hotelPlan(w: number, d: number): Blueprint {
     w, d, h: H, ext, int: 'int_plaster', floor: 'floor_terrazzo', roof: 'roof_iron_red', roofType: 'gable', walls: floors[0].walls, furniture: floors[0].f.furniture, loot: floors[0].f.loot,
     levels: [levelOf(floors[1], H, 'floor_wood'), levelOf(floors[2], H, 'floor_wood', ARMY)], wells: [well], fittings: floors.map((q, level) => ({ level, list: q.list })),
     dress: { plinth: { h: 0.6, key: 'plinth' }, trim: 'kam_dust', bands: 'kam_dust', piers: { front: [-9.75, -5.88, 5.88, 9.75], w: 0.42, key: 'kam_dust' } },
-    sign: { x: -4.9, y: 5.75, text: 'ГОСТИНИЦА «ГОРНЯК»', sub: 'HOTEL «THE MINER»', board: '#20303a', ink: '#e6dcc4', out: 0.08, size: 1.5 }, usage: ['Town'],
+    sign: { x: -4.6, y: 5.75, text: 'ГОСТИНИЦА «ГОРНЯК»', sub: 'HOTEL «THE MINER»', board: '#20303a', ink: '#e6dcc4', out: 0.08, size: 1.5 }, usage: ['Town'],
   };
 }
 
