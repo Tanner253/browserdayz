@@ -50,6 +50,52 @@ export function boxGeo(x0: number, x1: number, y0: number, y1: number, z0: numbe
   return g;
 }
 
+type Numbers = THREE.TypedArray;
+/** the same bytes read as whole words of four: a copy need not know what they stand for, and one loop does for every sort */
+const words = (a: Numbers) => new Uint32Array(a.buffer, a.byteOffset, a.byteLength >> 2);
+/** each corner's words (`W` of them) put down in the order its triangles name them, from `o` on; where it left off */
+function spread(into: Uint32Array, o: number, src: Uint32Array, ix: Uint16Array | Uint32Array, W: number) {
+  const n = ix.length;
+  if (W === 1) for (let i = 0; i < n; i++) into[o++] = src[ix[i]];
+  else if (W === 2)
+    for (let i = 0; i < n; i++, o += 2) {
+      const k = ix[i] * 2;
+      into[o] = src[k];
+      into[o + 1] = src[k + 1];
+    }
+  else if (W === 3)
+    for (let i = 0; i < n; i++, o += 3) {
+      const k = ix[i] * 3;
+      into[o] = src[k];
+      into[o + 1] = src[k + 1];
+      into[o + 2] = src[k + 2];
+    }
+  else for (let i = 0; i < n; i++) for (let c = 0, k = ix[i] * W; c < W; c++) into[o++] = src[k + c];
+  return o;
+}
+
+/** `computeBoundingSphere` for a shape whose points are plain numbers: the same sums in the same order, without a call for each number */
+export function ballOf(g: THREE.BufferGeometry) {
+  const p = g.getAttribute('position').array, n = p.length;
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+  for (let i = 0; i < n; i += 3) {
+    const x = p[i], y = p[i + 1], z = p[i + 2];
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+    if (z < z0) z0 = z;
+    if (z > z1) z1 = z;
+  }
+  const cx = (x0 + x1) * 0.5, cy = (y0 + y1) * 0.5, cz = (z0 + z1) * 0.5;
+  let far = 0;
+  for (let i = 0; i < n; i += 3) {
+    const x = cx - p[i], y = cy - p[i + 1], z = cz - p[i + 2], d = x * x + y * y + z * z;
+    if (d > far) far = d;
+  }
+  return (g.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy, cz), Math.sqrt(far)));
+}
+
 /**
  * Pieces laid one after another as one shape with every triangle's corners its own: what `toNonIndexed` for each and
  * `mergeGeometries` of them all give, written once and not three times over. Null where there is nothing, or the pieces
@@ -64,6 +110,8 @@ export function laidOut(pieces: THREE.BufferGeometry[], bare = false): THREE.Buf
   for (const name of names) {
     const first = pieces[0].getAttribute(name) as THREE.BufferAttribute, S = first.itemSize;
     const into = new (first.array.constructor as new (n: number) => Float32Array<ArrayBuffer>)(n * S);
+    // (in whole words where each corner's numbers make some: all of a wall's do)
+    const W = (S * into.BYTES_PER_ELEMENT) / 4, wide = W % 1 ? null : words(into);
     let o = 0;
     for (const p of pieces) {
       const a = p.getAttribute(name) as THREE.BufferAttribute | undefined;
@@ -75,7 +123,8 @@ export function laidOut(pieces: THREE.BufferGeometry[], bare = false): THREE.Buf
       if (!ix) {
         into.set(src, o);
         o += src.length;
-      } else for (let i = 0; i < ix.length; i++) {
+      } else if (wide && src.byteOffset % 4 === 0) o = (spread(wide, (o / S) * W, words(src), ix as Uint16Array, W) / W) * S;
+      else for (let i = 0; i < ix.length; i++) {
         const k = ix[i] * S;
         for (let c = 0; c < S; c++) into[o++] = src[k + c];
       }

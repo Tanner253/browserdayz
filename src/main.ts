@@ -256,7 +256,7 @@ async function boot() {
   restHidden(r.scene);
   // (`?nogas` on a development build leaves it out of the shaders, to measure what it costs)
   atmo.gases = import.meta.env.DEV && new URLSearchParams(location.search).has('nogas') ? [] : gasClouds(world);
-  await atmo.init(skyAsked);
+  await atmo.init(skyAsked, true);
   if (atmo.gasPass) r.overWorld(atmo.gasPass);
   if (!QUICK) r.askPasses();
   stage('ground');
@@ -362,6 +362,8 @@ async function boot() {
     if (hit) q.y = hit.point.y;
   }
   stage('forest');
+  // (the far trees' pictures, made next, are the first thing lit by the sky)
+  atmo.lightUp();
   await terrain.laid;
   // (what the weather on everything built goes by: how high the ground is, and what it is made of)
   if (terrain.ground) setLand(terrain.heightTex, terrain.ground.top);

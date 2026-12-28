@@ -989,22 +989,24 @@ export class Game {
     // (built behind the menu, begun once the world is up and the menu shown (`buildBehind`, from src/main.ts), and
     // what wants them is done when they are: `loaded`)
     const behind = new Promise<void>((go) => (this.buildBehind = go));
-    // (On a computer begun while the menu's first picture waits for its last shader, and not waited for: Deploy waits for
-    // them, as it does for the furniture. The menu shows nothing of them, and they were up to seventeen seconds of a
-    // start. The owner, 2026-12-27: "the initial load in time is still taking forever". A phone has them before its menu.)
+    // (On a computer the rifle is built among the rest of the start, a second of work: begun behind the menu, where such
+    // work has an eighth of a frame, it took thirteen, and whoever pressed Deploy at once waited for it. Its shaders and
+    // the whole range are asked for behind the menu, which shows nothing of them: they were up to seventeen seconds of a
+    // start. The owner, 2026-12-27: "the initial load in time is still taking forever". A phone has them all before its menu.)
     // (`?quick`: a world to look at, src/core/quick.ts)
     // (And only the rifle of the bot check's range is, 2026-12-27: whoever comes in comes in with bare hands, and the
     // rest are built behind the menu and the game, a little at a time, or at once when one is seen or taken up:
     // Weapons.need.)
-    const guns = QUICK ? (QUICK_GUNS ? this.weapons.needAll() : Promise.resolve()) : behind.then(() => (performance.mark('guns begun'), this.weapons.need(['ar15']))).then(() => void performance.mark('guns built'));
+    const guns = QUICK ? (QUICK_GUNS ? this.weapons.needAll() : Promise.resolve()) : (TOUCH ? behind : Promise.resolve()).then(() => (performance.mark('guns begun'), this.weapons.need(['ar15']))).then(() => void performance.mark('guns built'));
     // (a gun that fails is told of where `loaded` waits for them, below: not as a promise nobody has asked after yet)
     guns.catch(() => {});
     this.weapons.onBuilt = async (id) => {
-      this.weapons.precompile(id, (scene, camera) => r.precompile(scene, camera));
       if (this.weapons.equippedItem?.id === id) {
         this.heldKey = '';
         this.syncGear();
       }
+      if (!QUICK) await behind;
+      this.weapons.precompile(id, (scene, camera) => r.precompile(scene, camera));
       // (Their shaders, not their pictures: every gun with every part that could be fitted to it, 1.2 GB of pictures,
       // went on the card in the game's first minute and stayed there, for guns nobody might ever be seen holding. A gun
       // in somebody's hands is readied in full as it is shown: RemotePlayer.readyHeld. 2026-10-21, the owner: "my vram

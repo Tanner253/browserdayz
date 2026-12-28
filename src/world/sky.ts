@@ -92,7 +92,7 @@ const paint = (shared: Sheet, uniforms: Record<string, THREE.IUniform>, body: st
   new THREE.ShaderMaterial({ uniforms: { ...shared, ...uniforms }, vertexShader: vertex, fragmentShader: `varying vec3 vWay;\n#include <common>\n${LOOK}\nvoid main() { ${body} }`, blending: THREE.NoBlending, depthWrite: false, fog: false, toneMapped: false, ...more });
 
 /** the sky laid flat, its shader and those that make a light of it asked for: see `askSky` */
-export interface AskedSky { shared: Sheet; flat: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>; light: THREE.WebGLRenderTarget; pmrem: THREE.PMREMGenerator }
+export interface AskedSky { shared: Sheet; flat: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>; light: THREE.WebGLRenderTarget; pmrem: THREE.PMREMGenerator; /** where the light is to be, if room could be made for it ahead */ room: THREE.WebGLRenderTarget | null }
 
 /**
  * The shaders the world's light is made with, asked for as soon as there is a renderer and drawn with a second or two
@@ -113,16 +113,16 @@ export function askSky(renderer: THREE.WebGLRenderer): AskedSky {
   // (three's own maker of light keeps the shader it blurs with until it is given a picture, and has no way to ask for it:
   // given the picture's size here, it makes the room and the shader it would then)
   const pmrem = new THREE.PMREMGenerator(renderer), own = pmrem as unknown as { _setSize?(n: number): void; _allocateTargets?(): THREE.WebGLRenderTarget; _compileMaterial?(m: THREE.Material): void; _ggxMaterial?: THREE.Material | null };
+  let room: THREE.WebGLRenderTarget | null = null;
   if (own._setSize && own._allocateTargets && own._compileMaterial) {
     own._setSize(FLAT[0] / 4);
-    const to = own._allocateTargets();
-    renderer.setRenderTarget(to);
+    room = own._allocateTargets();
+    renderer.setRenderTarget(room);
     pmrem.compileEquirectangularShader();
     if (own._ggxMaterial) own._compileMaterial(own._ggxMaterial);
-    to.dispose();
   }
   renderer.setRenderTarget(was);
-  return { shared, flat, light, pmrem };
+  return { shared, flat, light, pmrem, room };
 }
 
 /** @param air the colour of the air by day over the gain the sky is drawn with, and of the air on the sun's side as a share of it */
