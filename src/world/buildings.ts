@@ -43,6 +43,7 @@ import { cityDress } from './priozerny/dress';
 import { hang, hungThings } from './house/hung';
 import { insides, roomLook, type RoomFace, type RoomLook } from './house/insides';
 import { CHURCH, greatRooms } from './house/great-rooms';
+import { litter } from './house/litter';
 import { Rooms } from './house/rooms';
 import type { LitHouse } from './room-light';
 import { HANDLE_IN, handleMetal, handles, leafLine, leafLook, leafOf } from './door-look';
@@ -188,7 +189,7 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   floor_wood: { tex: 'wood_floor_worn', tile: 2.2, surface: 'wood' },
   floor_lino: { tex: 'old_linoleum_flooring_01', tile: 1.6, color: 0xd6e2ee, gain: 0.95, surface: 'wood' },
   // (a public building's: grey terrazzo; a shop's and a police post's: red quarry tile. Every floor that was not of boards was the one lino)
-  floor_terrazzo: { tex: 'terrazzo_tiles', tile: 2.4, color: 0xc6dcea, gain: 0.95, surface: 'wood' },
+  floor_terrazzo: { tex: 'terrazzo_tiles', tile: 2.4, color: 0xcfdfcb, gain: 0.82, surface: 'wood' },
   floor_quarry: { tex: 'dirty_tiles', tile: 2, color: 0xf0fbff, gain: 1.9, surface: 'wood' },
   // (the town house's own: src/world/shell-lay.ts)
   shell_floor: { tex: 'wood_floor_worn', tile: 2.2, surface: 'wood' },
@@ -313,6 +314,8 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   slab: { tex: 'concrete_panels', tile: 2.5, color: 0xb9b6ad, gain: 2.2, surface: 'concrete' },
   paving: { tex: 'concrete_tiles_02', tile: 1.6, gain: 1.75, surface: 'concrete' },
   floor_garage: { tex: 'garage_floor', tile: 3, surface: 'concrete' },
+  // (what lies on them: one picture of its own, see `material` and src/world/house/litter.ts)
+  floor_litter: { tex: 'garage_floor', tile: 1, surface: 'plaster' },
 };
 /**
  * What a building is faced and roofed with is one of several, chosen by its own number (and by no dice that
@@ -2338,6 +2341,7 @@ export class Buildings {
       const fine = homely || !!bp.dress || (ours && /^(clinic|store|police|guardpost|barracks|works_office|flats|zavod_flats)$/.test(plot.type));
       insides(job, faces, fine ? FR : 'trim', !fine ? null : wooden ? FR : 'ceiling', floors.filter((q) => !bp.deck || q.y < roofY - 0.1), homely && wooden);
       greatRooms(job, faces, floors, (bp.wells ?? []).map((q) => [q.x0, q.x1]));
+      litter(job, faces, [...(bp.wells ?? []).map((q) => ({ x0: q.x0, x1: q.x1, z0: Math.min(q.land, q.far), z1: Math.max(q.land, q.far) })), ...(bp.stairs ? [{ x0: bp.stairs.x0, x1: bp.stairs.x1, z0: Math.min(bp.stairs.top, bp.stairs.foot), z1: Math.max(bp.stairs.top, bp.stairs.foot) }] : [])], wooden, !fine);
       const beams = homely && wooden ? Math.max(2, Math.round((w - 0.4) / 1.25)) : 0;
       hang(job, sides, bp.levels ? [] : floors.map((q) => ({ y: q.y, h: q.h, list: q.rooms.list, beams })), (kind, x, y, z, rot, scale, far) => {
         at.set(x, y, z).applyMatrix4(B);
@@ -3209,6 +3213,13 @@ export class Buildings {
     if (m) return m;
     if (key === 'glass') {
       m = new THREE.MeshStandardMaterial({ color: 0x1d2622, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.32, depthWrite: false, envMapIntensity: 1.6 });
+    } else if (key === 'floor_litter') {
+      m = new THREE.MeshStandardMaterial({ map: assets.texture('assets/tex/litter.webp', { srgb: true, repeat: true, whenDrawn: true }), roughness: 0.95, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const mine = m as THREE.MeshStandardMaterial;
+      m.onBeforeRender = () => {
+        assets.want(mine.map);
+        delete (mine as { onBeforeRender?: unknown }).onBeforeRender;
+      };
     } else {
       const def = MATS[key];
       // (its pictures when it is first drawn with, or once the menu is up, but for what the menu shows, which comes down
