@@ -24,6 +24,8 @@ const BRICKS: [number, number, number, number][] = [[128, 60, 241, 90], [260, 15
 /** the types whose walls are logs, whatever they are painted from far off */
 const LOGS = /^(cabin|izba|izba_two|izba_wet|smokehouse)$/;
 const T = 0.2;
+/** walls of plaster, whose openings are lined with it */
+const LIMED = /^(plaster_|hosp_|ochre_)/;
 
 /** is it built of logs? (the rest of the wooden ones are boarded) */
 export const isLogs = (type: string, ext: MatKey, seed: number) => /^(planks|boards_)/.test(ext) && LOGS.test(type) && (type === 'cabin' || Math.abs(seed) % 3 !== 0);
@@ -441,6 +443,7 @@ function windowDress(job: HouseJob, f: Face, c: Cut, boards: boolean, brick: boo
     });
     return;
   }
+  if (LIMED.test(job.ext) && !blind) lining(job, S, w, h, size, 0.004, -0.112);
   // a sill that sheds the rain: concrete under a brick wall's, folded iron on a plastered one
   const iron = !brick, sp: MatKey = iron ? 'cold_steel' : 'concrete', st = job.tile(sp), horn = 0.07;
   job.part({
@@ -463,6 +466,21 @@ function windowDress(job: HouseJob, f: Face, c: Cut, boards: boolean, brick: boo
   if (job.dressed) return;
   if (brick) lintel(job, S, w, h);
   else if (Math.abs(job.seed) % 5 < 3) surround(job, S, w, h, size, roll);
+}
+
+/** The sides and head of an opening in a plastered wall, from its frame out to the wall's face: floated smooth and painted, as the band round it is. The wall's own cut edge showed there, a hand's breadth of roughcast that read as static on a screen (2026-12-27). */
+function lining(job: HouseJob, S: THREE.Matrix4, w: number, h: number, size: string, foot: number, back: number) {
+  const key: MatKey = 'trim_white', tile = job.tile(key);
+  job.part({
+    paint: key, shape: `lining|${size}|${back}`, at: S, far: 80,
+    make: () => {
+      const s = new Shape(), x = w / 2 - 0.004, y = h - 0.004, z = 0.0015, u = (z - back) / tile;
+      s.quad([-x, foot, z], [-x, foot, back], [-x, y, back], [-x, y, z], [u, 0], [0, 0], [0, y / tile], [u, y / tile]);
+      s.quad([x, foot, back], [x, foot, z], [x, y, z], [x, y, back], [0, 0.3], [u, 0.3], [u, 0.3 + y / tile], [0, 0.3 + y / tile]);
+      s.quad([-x, y, back], [x, y, back], [x, y, z], [-x, y, z], [0, 0.6], [(2 * x) / tile, 0.6], [(2 * x) / tile, 0.6 + u], [0, 0.6 + u]);
+      return s.made();
+    },
+  });
 }
 
 /** bricks on end over an opening */
@@ -534,6 +552,7 @@ function doorDress(job: HouseJob, f: Face, c: Cut, boards: boolean, brick: boole
       },
     });
   } else if (!job.dressed) {
+    if (LIMED.test(job.ext)) lining(job, S, w, h, size, 0.02, -0.074);
     if (brick) lintel(job, S, w, h);
     else if (Math.abs(job.seed) % 5 < 3) surround(job, S, w, h, size, () => 0, true);
   }
