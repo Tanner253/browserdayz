@@ -35,6 +35,15 @@ export const updateMethods = {
     this[what] += (lead - this[what]) * k;
   },
 
+  /** what its starting, stopping, turning and landing do to it (see weight.ts), so much of it */
+  weigh(this: Avatar, dt: number, velocity: THREE.Vector3, k: number) {
+    const W = this.weight!;
+    if (k < 0.01) return W.reset();
+    W.step(dt, velocity, this.yaw, this.moveT);
+    settle(this.root);
+    W.lay(this.joints.pelvis!, this.spine, this.neck, this.yaw, k, (b, axis, by) => this.turn(b, axis, by));
+  },
+
   /** the feet held to the ground (see feet.ts), while standing on it is what the body is doing */
   stand(this: Avatar, dt: number, pos: THREE.Vector3, velocity: THREE.Vector3, firstPerson: boolean, w: Record<Clip, number>) {
     const feet = this.feet, pelvis = this.joints.pelvis, off = pos.distanceToSquared(Avatar.eye);
@@ -163,6 +172,7 @@ export const updateMethods = {
       this.landT = 0;
       // a hop barely bends the knees; a drop from a roof folds the body right down
       this.landK = THREE.MathUtils.clamp(-this.fallV / 10, 0.28, 1);
+      this.weight?.landed(this.landK);
     }
     this.fallV = inAir ? Math.min(this.fallV, velocity.y) : 0;
     // leaving the ground upward is a jump: it gets the push-off. Walking off an edge does not.
@@ -439,6 +449,7 @@ export const updateMethods = {
     if (this.dive) this.root.rotation.x = this.dive;
     // (its feet held to the ground, and its steps stretched to the pace it goes at, Gait's warp: see feet.ts. The infected's
     // once the rest of them is posed. Not past 60 m: a foot that slides is not seen there)
+    if (this.weight && this.joints.pelvis) this.weigh(dt, velocity, firstPerson || this.downT > 0 || pos.distanceToSquared(Avatar.eye) > 45 * 45 ? 0 : (1 - lying) * (1 - st) * (1 - this.danceT) * (1 - this.stayT) * (1 - 0.45 * this.crouchT));
     if (!this.sick) this.stand(dt, pos, velocity, firstPerson, w);
     this.heldPivot.visible = !dead && hold > 0.1;
     // (and what is in the fist is put away as a gun is, while the hands are at something else)

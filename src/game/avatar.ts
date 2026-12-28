@@ -38,6 +38,7 @@ import { gesturesMethods } from './avatar/gestures';
 import type { Gait } from './avatar/gait';
 import type { Feet, Floors, Leg } from './avatar/feet';
 import type { Deeds, Deed, Stay } from './avatar/deeds';
+import type { Weight } from './avatar/weight';
 
 export { DEATHS, DEATH_REST, PRONE, SIT, CAR_SIT, POSE } from './avatar/pose';
 export type { Gesture, Move, Hold, SeatPose } from './avatar/pose';
@@ -538,6 +539,8 @@ export class Avatar {
   legs: Leg[] = [];
   /** its feet held to the ground, and how far off it its movements have them (src/game/avatar/feet.ts) */
   feet?: Feet;
+  /** what a start, a stop, a turn and a landing do to it (weight.ts) */
+  weight?: Weight;
   floors?: Floors;
   /** the rest of a survivor's motion capture (src/game/avatar/deeds.ts); a performance done once (seconds into it), and one kept up */
   deeds?: Deeds;
@@ -668,6 +671,7 @@ export interface Avatar {
   load: Methods<typeof makeMethods>['load'];
   make: Methods<typeof makeMethods>['make'];
   veil: Methods<typeof makeMethods>['veil'];
+  weigh: Methods<typeof updateMethods>['weigh'];
   stand: Methods<typeof updateMethods>['stand'];
   toward: Methods<typeof updateMethods>['toward'];
   setLook: Methods<typeof makeMethods>['setLook'];

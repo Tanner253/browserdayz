@@ -14,6 +14,7 @@ import { CLIPS } from './pose';
 import { Feet, Floors } from './feet';
 import { Gait, moveClips } from './gait';
 import { Deeds, MOCAP, MOVES } from './deeds';
+import { Weight } from './weight';
 import { AVATAR_LAYER, BODY_REACH, BODY_SCALE, CLEAN, FP_BODY_LAYER, FP_HIDDEN, LAID, SOLE_UNDER, WOUND_BONES, _m1, _q1, _v1, _v2, _v3, shareSkeleton, unread, Avatar, type ArmRig } from '../avatar';
 
 /** (the wounds those paints show: none; see CLEAN) */
@@ -230,6 +231,7 @@ export const makeMethods = {
     }
     // (not for a body whose feet or whose skin were not found)
     this.feet = this.legs.length === 2 && this.legs.every((l) => l.heel && l.pad) ? new Feet() : undefined;
+    this.weight = this.feet && !this.sick ? new Weight() : undefined;
     this.floors = new Floors(this.root, this.legs);
     if (this.skin) shareSkeleton(model, this.skin);
     this.collarL = bone('clavicle_l');
