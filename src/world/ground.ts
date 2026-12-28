@@ -428,9 +428,15 @@ export function layGround(world: World, paint = true): Ground {
         w[K.grit] += sandBed * gravel;
         w[K.dune] = sandBed * (1 - gravel);
       }
-      // A wood thins into grass between the crowns. Keep the road shoulders and yards intact.
-      if (west < 1 && f > 0 && wood < 0.21) {
-        const gap = (1 - cover) * (1 - woodland) * smooth(-0.5, 0.43, m2 + 0.4 * m1);
+      const lowland = west === 0 && r < 0.1 && toSnow(i) < SNOW.from - 12;
+      // A few birches on a gentle bank shed under their own crowns. The wide census
+      // of neighbours only closes the gaps in a continuous stand.
+      const openBank = west === 0 && wood < 0.42 && r < 0.44 && high < 1
+        ? (1 - smooth(0.04, 0.52, cover)) * (1 - smooth(0.14, 0.42, wood)) *
+          (1 - smooth(0.32, 0.62, slope + m2 * 0.07)) * (1 - smooth(0.03, 0.44, r)) * (1 - high)
+        : 0;
+      if (west < 1 && f > 0 && (wood < 0.21 || openBank > 0)) {
+        const gap = Math.max(openBank * 0.92, (1 - cover) * (1 - woodland) * smooth(-0.5, 0.43, m2 + 0.4 * m1));
         const fringe = gap * (w[K.edge] + w[K.needle] + w[K.leaf]);
         w[K.edge] *= 1 - gap;
         w[K.needle] *= 1 - gap;
@@ -440,7 +446,7 @@ export function layGround(world: World, paint = true): Ground {
       // Needles survive between trees on a bank, even on the dry side of the ridge.
       // Keep the old sound, road shoulder, rock faces and western sand.
       if (west === 0 && woodland > 0 && slope > 0.06) {
-        const shed = woodland * smooth(0.06, 0.31, slope) * (1 - shoulder) * (1 - bare);
+        const shed = woodland * (1 - openBank) * smooth(0.06, 0.31, slope) * (1 - shoulder) * (1 - bare);
         const litter = shed * (w[K.lush] + w[K.turf] + w[K.dry] + w[K.edge]);
         for (let k = K.lush; k <= K.edge; k++) w[k] *= 1 - shed;
         const stone = smooth(0.24, 0.69, slope + m2 * 0.15) * 0.7;
@@ -450,7 +456,6 @@ export function layGround(world: World, paint = true): Ground {
         w[K.needle] += litter * (1 - stone - moss) * pineShare;
         w[K.leaf] += litter * (1 - stone - moss) * (1 - pineShare);
       }
-      const lowland = west === 0 && r < 0.1 && toSnow(i) < SNOW.from - 12;
       if (lowland && (woodland > 0 || root > 0) && v < 0.42) {
         // The nearest crown decides whose litter lands here. Only the bottoms of runnels stay bare.
         const bed = w[K.needle] + w[K.leaf] + w[K.moss] + w[K.earth];
@@ -471,7 +476,7 @@ export function layGround(world: World, paint = true): Ground {
         // so the fine grain can pick out stems and clumps within a two-metre cell.
         const moisture = wet * 0.58 + pool * 0.35 + shade * 0.18 - high * 0.25 + 0.29 * m2 - 0.13 * knoll;
         const green = (lowland ? 0.61 : 0.8) * smooth(0.025, 0.5, moisture);
-        const straw = lowland ? 0.21 + 0.61 * smooth(-0.30, 0.35, -moisture) : 0.13 + 0.66 * smooth(-0.04, 0.45, -moisture);
+        const straw = lowland ? 0.21 + 0.42 * smooth(-0.30, 0.35, -moisture) : 0.13 + 0.66 * smooth(-0.04, 0.45, -moisture);
         const moss = lowland ? Math.max(0.78 * root, smooth(0.14, 0.55, wood + shade * 0.31) * green) : smooth(0.14, 0.55, wood + shade * 0.31 + 0.4 * pool) * green;
         const seed = sod * (1 - wear);
         w[K.trodden] += sod * wear;
