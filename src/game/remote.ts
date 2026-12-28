@@ -485,12 +485,14 @@ export class RemotePlayer implements Damageable {
 
   /** they are working the bolt, reloading, eating, dressing a wound: seen, and heard if close */
   /** @param searched hands opened at what holds things (see Game's `searched`): a crate's lid or a cupboard ('hard'), a body or a pack ('soft') */
-  act(a: Act, dur: number, listener: THREE.Vector3, searched: 'hard' | 'soft' | null = null) {
+  /** @param silent nothing of it is heard (a pair of glasses put up) */
+  act(a: Act, dur: number, listener: THREE.Vector3, searched: 'hard' | 'soft' | null = null, silent = false) {
     if (!this.ready || !this.alive) return;
     if (a === 'stop') return this.avatar.act(null);
     if (a === 'take') return this.avatar.pickUp(dur);
     // (rounds going into a magazine and a box being torn open are hands at work in front of the body, as opening anything is)
     this.avatar.act(a === 'load' || a === 'unbox' ? 'open' : a, dur);
+    if (silent) return;
     if (searched) {
       if (this.pos.distanceToSquared(listener) < SEARCHED.heard * SEARCHED.heard) audio.rummage(this.pos, searched === 'hard');
       return;

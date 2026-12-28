@@ -6,6 +6,7 @@
 // someone's hands by everyone near, flame and light; at night it's the biggest tell there is").
 
 import * as THREE from 'three';
+import { glasses } from './held-mouth';
 import type { Grips } from './arms';
 import { HELD_FIT } from './held-size';
 
@@ -78,7 +79,11 @@ export function inFist(model: THREE.Object3D, id: string): Held | null {
  */
 /** how far behind the middle of a thing in the palm the wrist is, along the fingers, metres */
 export const PALM_BACK = 0.05;
-export function inPalm(model: THREE.Object3D): (Held & { size: THREE.Vector3 }) | null {
+/** and behind the middle of a pair of glasses: at their eyepieces, so that the barrels are seen past the hands */
+export const LOOK_BACK = 0.085;
+/** @param look a pair of glasses: level, its barrels ahead and its eyepieces to the one holding it */
+export function inPalm(model: THREE.Object3D, look = false): (Held & { size: THREE.Vector3 }) | null {
+  if (look) model = glasses(model).obj;
   model.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(model);
   if (box.isEmpty()) return null;
@@ -89,15 +94,16 @@ export function inPalm(model: THREE.Object3D): (Held & { size: THREE.Vector3 }) 
   turned.add(stood);
   obj.add(turned);
   // (a thing that lies long as it comes, an injector, stood up on its length)
-  if (Math.max(size.x, size.z) > size.y * 1.6) {
+  if (look) turned.rotation.y = Math.PI;
+  else if (Math.max(size.x, size.z) > size.y * 1.6) {
     if (size.x >= size.z) (stood.rotation.z = Math.PI / 2), size.set(size.y, size.x, size.z);
     else (stood.rotation.x = Math.PI / 2), size.set(size.x, size.z, size.y);
   }
-  if (size.x > size.z * 1.15) (turned.rotation.y = Math.PI / 2), size.set(size.z, size.y, size.x);
+  if (!look && size.x > size.z * 1.15) (turned.rotation.y = Math.PI / 2), size.set(size.z, size.y, size.x);
   // (too thick to close round, a jug: the hand open on its side)
   const thick = size.x, curl = THREE.MathUtils.clamp(1.2 - (thick - 0.03) * 9, 0.45, 1.3);
   // (the fingers square across its top's way, so the poses that turn it (gestures.ts `palmed`) turn the hand by it)
-  const right = { pos: new THREE.Vector3(0.012 + thick / 2, 0, PALM_BACK), fingers: new THREE.Vector3(0, 0, -1), palm: new THREE.Vector3(-1, 0, 0), curl: [curl, curl + 0.04, curl + 0.08, curl + 0.1] as [number, number, number, number], thumb: 0.9, tuck: thick > 0.095 ? 0.2 : 0.8 };
+  const right = { pos: new THREE.Vector3(0.012 + thick / 2, 0, look ? LOOK_BACK : PALM_BACK), fingers: new THREE.Vector3(0, 0, -1), palm: new THREE.Vector3(-1, 0, 0), curl: [curl, curl + 0.04, curl + 0.08, curl + 0.1] as [number, number, number, number], thumb: 0.9, tuck: thick > 0.095 ? 0.2 : 0.8 };
   return { obj, grips: { right, left: null }, kind: 'melee', size };
 }
 

@@ -6,8 +6,9 @@ import * as THREE from 'three';
 import { POSE, type Gesture, type Move } from './pose';
 import { CUT, UP, _aimQ, _fwd, _head, _right, _v2, settle, type Avatar, type ArmRig } from '../avatar';
 import { jabAt } from '../held-mocap';
+import { atMouth } from '../held-mouth';
 import { MOCAP_HANDS } from '../mocap-switch';
-import { PALM_BACK } from '../in-fist';
+import { LOOK_BACK, PALM_BACK } from '../in-fist';
 import { ITEMS, isBag } from '../../sim/items';
 
 /**
@@ -15,7 +16,7 @@ import { ITEMS, isBag } from '../../sim/items';
  * a bag held up over the shoulder; the left wrist with its forearm held out for a shot or a drip, and how far out
  * from that forearm's middle its skin is.
  */
-const USE = { rest: [0.3, -0.42, 0.1], lips: [0.1, -0.03, 0], bag: [0.22, 0.1, 0.24], arm: [0.3, -0.27, 0.12], skin: 0.04 };
+const USE = { rest: [0.3, -0.42, 0.1], lips: [0.1, -0.03, 0], sip: 0.035, eyes: [0.1, 0.07], bag: [0.22, 0.1, 0.24], arm: [0.3, -0.27, 0.12], skin: 0.04 };
 
 /** how much of a movement of the hands is left, if it was broken off: 1 until then */
 const left = (m: { t: number; stop?: number } | null) => (m?.stop === undefined ? 1 : 1 - THREE.MathUtils.smoothstep(m.t, m.stop - CUT, m.stop));
@@ -105,16 +106,21 @@ export const gesturesMethods = {
         if (sip) {
           // (on the motion capture: the arms and the chest of somebody drinking, a sip after a sip: see src/game/mocap-switch.ts)
           this.layer(sip, ges.t % sip.getClip().duration, wgt, 0);
+        } else if (thing && ITEMS[thing.id]?.look) {
+          // a pair of glasses held to the eyes in both hands
+          const c = at(0.34, -0.28, 0.05).lerp(at(USE.eyes[0] + thing.size.z / 2, USE.eyes[1], 0), THREE.MathUtils.smoothstep(ges.t, 0.02, 0.32));
+          palmed(c.clone(), UP.clone(), fwd.clone());
+          this.reach(L, near(c.addScaledVector(_right, -(0.012 + thing.size.x / 2)).addScaledVector(fwd, -LOOK_BACK), L), fwd.clone(), _right.clone(), thing.curl, aimQ, wgt);
         } else if (thing && (ges.kind === 'eat' || ges.kind === 'drink')) {
-          // Up from the chest to the lips and back, once a bite or a gulp: a tin tipped to them, a bottle tipped up at
-          // them, its top at the lips either way.
-          const drink = ges.kind === 'drink', period = drink ? 1.6 : 1.1;
-          const cyc = 0.5 - 0.5 * Math.cos((Math.max(0, ges.t - 0.3) / period) * Math.PI * 2);
-          const m = THREE.MathUtils.smoothstep(cyc, 0, drink ? 0.6 : 0.8);
-          const u = dirOf(0.15, 1, 0).lerp(drink ? dirOf(-0.85, -0.3, -0.1) : dirOf(-0.75, 0.65, -0.1), m).normalize();
-          const lips = at(USE.lips[0], USE.lips[1], USE.lips[2]);
-          const c = at(USE.rest[0], USE.rest[1], USE.rest[2]).lerp(lips.addScaledVector(u, -thing.size.y / 2), m);
-          palmed(c, u, dirOf(1, 0.2 * m, -0.3));
+          // Up from the chest to the lips when their own hands have it there (held-mouth.ts): a bottle or a tin tipped up
+          // at them, the hand under it and its fingers over the top; what is bitten into, in a hand turned to the face.
+          const { near: m, tip, tug } = atMouth(ges.kind, thing.id, ges.t, ges.dur), sip = tip !== null;
+          const u = dirOf(0.15, 1, 0).lerp(sip ? dirOf(-Math.cos(tip), -Math.sin(tip), -0.1) : dirOf(-0.3, 1, 0.2 * tug), m).normalize();
+          const lips = at(USE.lips[0] + 0.012 * tug, USE.lips[1] - 0.012 * tug + (sip ? USE.sip : 0), USE.lips[2]);
+          const c = at(USE.rest[0], USE.rest[1], USE.rest[2]).lerp(sip ? lips.addScaledVector(u, -thing.size.y / 2) : lips.addScaledVector(fwd, Math.min(thing.size.x, thing.size.z) * 0.45), m);
+          palmed(c, u, dirOf(1, 0, -0.3).lerp(sip ? dirOf(0.1, 0.9, -0.4) : dirOf(0.25, 0.25, -1), m));
+          // (and the head goes to it: down to a bite, back as the last of it is drunk)
+          for (const b of this.neck) this.turn(b, _right, ((sip ? 0.5 * Math.max(0, tip) : -0.16) * m * wgt) / this.neck.length);
         } else if (thing && ges.kind === 'bandage' && isBag(thing.id)) {
           // a bag held up over the shoulder to run into the left forearm held out
           forearm();

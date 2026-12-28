@@ -36,14 +36,15 @@ import { roundsSpent } from '../sim/powers';
 import { finishOn, wearFinish } from './finish';
 import { KNIVES } from '../../api/_lib/shop-items';
 import { HELD_FIT } from './held-size';
-import { handMove, jabAt, lengthOf, mouthAt, slashAt } from './held-mocap';
+import { handMove, jabAt, lengthOf, slashAt } from './held-mocap';
+import { atEyes, atMouth, glasses, toMouth } from './held-mouth';
 import { MOCAP_HANDS } from './mocap-switch';
 import { CHARGES } from '../sim/build/charges';
 export type HitZone = 'head' | 'torso' | 'legs' | 'arms';
 /** damage multiplier per hit zone: bullets / melee */
 const ZONE_MULT: Record<HitZone, [number, number]> = { head: [3.2, 1.6], torso: [1, 1], legs: [0.6, 0.7], arms: [0.6, 0.7] };
 // ('live': a grenade with its pin out, in the one fist that is about to throw it: see LIVE; 'arm': a charge's keys pressed: see ARM)
-export type UseKind = 'eat' | 'drink' | 'bandage' | 'inject' | 'smoke' | 'open' | 'swipe' | 'load' | 'unload' | 'unbox' | 'live' | 'drip' | 'arm';
+export type UseKind = 'eat' | 'drink' | 'bandage' | 'inject' | 'smoke' | 'open' | 'swipe' | 'load' | 'unload' | 'unbox' | 'live' | 'drip' | 'arm' | 'look';
 const FIST = { damage: 14, range: 1.35, rate: 0.4, stamina: 5 };
 
 export type FireMode = 'semi' | 'auto';
@@ -507,9 +508,6 @@ const SMOKE = {
 export const HOLD = {
   rest: [0.09, -0.1, -0.46],
   restBy: [-0.25, -0.12, -0.45],
-  mouth: [0.025, -0.075, -0.28],
-  mouthBy: [-0.1, -0.3],
-  tilt: { eat: 0.45, drink: 1.0 },
   /** something worked on with both hands (a box of rounds, a grenade's cord) */
   work: [0, -0.11, -0.46],
   workBy: [-0.2, -0.4],
@@ -4009,7 +4007,7 @@ export class Weapons {
       let h = this.heldCache.get(id);
       if (!h) {
         const root = new THREE.Group();
-        const obj = tpl.group.clone();
+        const bare = ITEMS[id].look ? glasses(tpl.group.clone()) : null, obj = bare?.obj ?? tpl.group.clone();
         obj.traverse((o) => {
           const mesh = o as THREE.Mesh;
           if (mesh.isMesh) {
@@ -4018,7 +4016,7 @@ export class Weapons {
             mesh.castShadow = false;
           }
         });
-        const size = tpl.size.clone();
+        const size = bare?.size ?? tpl.size.clone();
         // (a building material at a tin's size: src/game/held-size.ts)
         const big = HELD_FIT[id] ? HELD_FIT[id] / Math.max(size.x, size.y, size.z) : (IN_HAND[id] ?? 1);
         if (big !== 1) {
@@ -4078,13 +4076,14 @@ export class Weapons {
             size.set(size.z, size.y, size.x);
           }
           // long side points away from the camera so the hand wraps the narrow side
-          else if (size.x > size.z * 1.15) {
+          else if (size.x > size.z * 1.15 && !bare) {
             obj.rotation.y = Math.PI / 2;
             size.set(size.z, size.y, size.x);
           }
           // (a bag of blood or salt water lies in the palm with its label the right way up to the one holding it, and
           // the building plan's clipboard with its sketch so, its clip away from them)
-          if (isBag(id) || id === 'building_plan') obj.rotation.y += Math.PI;
+          // (and a pair of glasses its eyepieces to them: its front lenses were)
+          if (isBag(id) || id === 'building_plan' || ITEMS[id].look) obj.rotation.y += Math.PI;
           obj.position.y = -size.y / 2;
           root.add(obj);
         }
@@ -4099,6 +4098,14 @@ export class Weapons {
       h.root.visible = false;
       this.vmRoot.add(h.root);
     });
+  }
+
+  /** the glasses let down again from the eyes to where they are held */
+  fromEyes() {
+    const h = this.held;
+    if (!h || h.ending || !ITEMS[h.id]?.look) return;
+    h.from = { pos: atEyes(h.size), quat: new THREE.Quaternion() };
+    h.fromT = 0;
   }
 
   endUse() {
@@ -5408,7 +5415,7 @@ export class Weapons {
     const rolled = (h.kind === 'bandage' && Math.max(h.size.x, h.size.z) < 0.1) || h.kind === 'drip';
     /** a grenade on a handle in the hand, its cord not yet pulled: held as a thing to hit with is (see LIVE.stick.rest) */
     const stickRest = h.wait && h.kind !== 'live' && h.size.z > 0.2 && !!ITEMS[h.id]?.throw;
-    const two = !h.wait && (h.kind === 'bandage' || h.kind === 'inject' || h.kind === 'open' || h.kind === 'load' || h.kind === 'unbox' || h.kind === 'drip' || (h.kind !== 'smoke' && Math.min(h.size.x, h.size.z) > 0.16));
+    const two = !h.wait && (h.kind === 'bandage' || h.kind === 'look' || h.kind === 'inject' || h.kind === 'open' || h.kind === 'load' || h.kind === 'unbox' || h.kind === 'drip' || (h.kind !== 'smoke' && Math.min(h.size.x, h.size.z) > 0.16));
     /** a magazine being filled: how far the right hand is from where it takes a round (0) to the magazine's mouth (1), how far the round is pressed in, and slid back */
     let fill: { reach: number; press: number; slide: number; has: boolean } | null = null;
     /** a box being torn open: how far its flap is being pulled, and how far it is tipped over to pour */
@@ -5422,14 +5429,15 @@ export class Weapons {
       pos.set(T.at[0] + Math.sin(h.age * 1.3) * 0.002, T.at[1] + Math.sin(h.age * 1.9) * 0.003, T.at[2]);
       rot.set(T.turn[0], T.turn[1], T.turn[2]);
     } else if (h.kind === 'eat' || h.kind === 'drink') {
-      // up to the mouth and back, once per bite / gulp (or at the moments the body everybody sees is drinking, on the
-      // motion capture: see src/game/mocap-switch.ts)
-      const period = h.kind === 'eat' ? 0.95 : 1.25;
-      const cyc = 0.5 - 0.5 * Math.cos((Math.max(0, t - 0.3) / period) * Math.PI * 2);
-      const len = lengthOf('drink'), m = MOCAP_HANDS ? mouthAt((t % len) / len) : h.kind === 'drink' ? Math.pow(cyc, 0.6) : cyc;
-      pos.lerp(new THREE.Vector3(H.mouth[0], H.mouth[1] + sy * H.mouthBy[0], H.mouth[2] + sy * H.mouthBy[1]), m * 0.92);
-      rot.x = (h.kind === 'drink' ? H.tilt.drink : H.tilt.eat) * m;
-      rot.z = -0.15 * m;
+      // to the mouth, once for a drink and once a bite (see held-mouth.ts)
+      if (!h.wait) {
+        const q = new THREE.Quaternion();
+        toMouth(atMouth(h.kind, h.id, t, h.dur), h.size, pos, q);
+        rot.setFromQuaternion(q);
+      }
+    } else if (h.kind === 'look') {
+      // (up to the eyes, in both hands; what is seen through them is the game's: see Game.glass)
+      if (!h.wait) pos.lerp(atEyes(h.size), THREE.MathUtils.smoothstep(t, 0, h.dur));
     } else if (h.kind === 'swipe') {
       // A card: held out to the reader beside the door, pushed home into its slot, held there a
       // moment while the reader makes up its mind, and let go of.
@@ -5609,7 +5617,8 @@ export class Weapons {
       if (k >= 1) h.from = undefined;
     }
     h.root.visible = true;
-    const half = Math.min(h.size.x, h.size.z) / 2;
+    // (a pair of glasses is held by its two sides, however short it is)
+    const half = (h.kind === 'look' ? h.size.x : Math.min(h.size.x, h.size.z)) / 2;
     const reach = Math.min(1, half / 0.06);
     const curl = THREE.MathUtils.lerp(1.25, 0.75, reach);
     const grip = (side: 1 | -1): HandGrip => ({
