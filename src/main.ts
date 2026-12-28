@@ -34,6 +34,8 @@ import { Fishing } from './game/fishing';
 import { behind } from './world/water-behind';
 import { waterAt } from './sim/water';
 import { caveMouths } from './sim/pass';
+import { MINE_MOUTH } from './sim/valley';
+import { Valley } from './world/valley';
 import { STATION_MOUTHS } from './sim/train-line';
 import { boltMouth } from './sim/bunker-wings';
 import { MINE_MOUTHS, onMineLine } from './sim/mine';
@@ -316,8 +318,11 @@ async function boot() {
   // (the mouths opened in the ground once the caves are built and solid: opened first, a body at a mouth, or one come
   // back to a cave, had no floor until the rock models had loaded)
   await caves.build({ carved: world.caves, heightTex: terrain.heightTex });
+  const valley = new Valley(r.scene, atmo, ground, world.hillCaves, world.water, ready);
+  valley.rocks.camera = valley.stones.camera = r.camera;
+  zonaOnly.push(valley.group, valley.rocks.group, valley.stones.group);
   const place = bunkerPlace(world);
-  terrain.openWells(world.basements ?? [], [...caveMouths(passPlan), ...STATION_MOUTHS, ...MINE_MOUTHS, ...RUDNIK_MOUTHS, ...(place ? [boltMouth(place)] : [])]);
+  terrain.openWells(world.basements ?? [], [...caveMouths(passPlan), ...STATION_MOUTHS, ...MINE_MOUTHS, ...RUDNIK_MOUTHS, ...MINE_MOUTH, ...(place ? [boltMouth(place)] : [])]);
   const opened = physics.holes;
   physics.holes = (x, z) => !!opened?.(x, z) || onMineLine(x, z);
   // (and its walls' rock got ready as the outcrops' is: each of its lists empty until the eye comes near, none was in
@@ -419,7 +424,8 @@ async function boot() {
   const dug = physics.dugOut;
   physics.dugOut = (x, y, z) => !!dug?.(x, y, z) || inAdit(x, y, z, 0.6);
   game.beside.push((_dt, eye, camera) => zona() && strewn.update(eye, camera));
-  game.darkBeside.push((x, y, z) => caves.dark(x, y, z));
+  game.beside.push((dt, eye) => zona() && valley.update(dt, eye));
+  game.darkBeside.push((x, y, z) => Math.max(caves.dark(x, y, z), valley.dark(x, y, z)));
   // (what touches the water: its rings, splashes, what floats on it. A phone keeps no picture of the world behind it)
   behind.on = !TOUCH;
   const play = new WaterPlay(game, world.water ?? null, ground), fishing = new Fishing(game, world.water, ground);

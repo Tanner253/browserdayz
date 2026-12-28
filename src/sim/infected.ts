@@ -15,6 +15,7 @@
 // the director believes a blow only when the two are standing together.
 
 import { MINE, mineSpots } from './mine';
+import { ADIT as SHTOLNYA, SHTOLNYA_SPOTS, VALLEY_HOMES } from './valley';
 import { ADIT, aditSpots } from './rudnik-works';
 import { BUILDING_FOOTPRINT, bunkerPlace, onWorld, heightAt, type World } from '../world/worldgen';
 
@@ -462,6 +463,9 @@ export function infectedHomes(world: World): Home[] {
   // (and the fort's, last: about its ruined village, and in the dark under its terrace)
   for (const h of fort) homes.push(h);
   // (and the levels under the first: asleep in their rooms, and more of them the deeper it goes)
+  // (and the empty valley's: src/sim/valley.ts)
+  for (const q of world.pois) if (VALLEY_HOMES[q.name]) homes.push({ x: q.x, z: q.z, r: VALLEY_HOMES[q.name][1], n: VALLEY_HOMES[q.name][0] });
+  if (world.towns) homes.push({ x: SHTOLNYA.x, z: 460, r: 60, n: SHTOLNYA_SPOTS.length, inside: SHTOLNYA_SPOTS, still: true });
   if (world.towns) homes.push({ x: MINE.hall.x, z: MINE.z, r: 120, n: mineSpots().length, inside: mineSpots(), still: true });
   if (world.towns) homes.push({ x: ADIT.x, z: -528, r: 30, n: aditSpots().length, inside: aditSpots(), still: true });
   if (bunker) for (const [level, n] of [[2, 14], [3, 15]] as const) homes.push({ x: bunker.x, z: bunker.z, r: 30, n, inside: bunkerSpots(world, true, level), bunker: true, still: true, back: BUNKER_BACK[level] });

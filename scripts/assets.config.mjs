@@ -1365,6 +1365,25 @@ export const LOCAL_MODELS = {
       credit: { name, author: 'ZONA (Higgsfield text-to-3D)', url: 'https://higgsfield.ai', line: `"${name}" made for ZONA with Higgsfield (text-to-3D), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms` },
     }]),
   ),
+  // (the empty valley's crop duster, 2026-12-28: no such wreck was to be had, so it was made from pictures of one, whole and with a
+  // wing torn off, and the wing by itself. The belly is on the ground, the nose along +z)
+  ...Object.fromEntries([['an2_wreck', 'Crashed An-2 biplane', 22000], ['an2_wing', 'Torn biplane wing', 7000]].map(([id, name, budget]) => [id, {
+    dir: '../incoming/higgsfield/valley', file: `${id}_sized.glb`, scale: 1, budget, tex: 2048, tags: ['prop', 'vehicle'],
+    changes: 'Sized to a real An-2 and stood on its belly; simplified within its silhouette; textures re-encoded as WebP at 2048; geometry compressed.',
+    credit: { name, author: 'ZONA (Higgsfield, Tripo image-to-3D)', url: 'https://higgsfield.ai', line: `"${name}" made for ZONA with Higgsfield (Tripo image-to-3D), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms` },
+  }])),
+  // (the brook's stones, 2026-12-28: Poly Haven's scanned pebbles a metre long, scripts/river-stones.mjs)
+  ...Object.fromEntries(['a', 'b', 'c', 'e'].map((k) => [`river_stone_${k}`, {
+    dir: '../incoming/made/stones', file: `river_stone_${k}.glb`, scale: 1, budget: 900, tex: 512, tags: ['prop', 'nature'],
+    changes: 'One stone of the set, worn rounder and made a metre long (scripts/river-stones.mjs); textures re-encoded as WebP; geometry compressed.',
+    credit: { name: 'Namaqualand Stones 01', author: 'Poly Haven', url: 'https://polyhaven.com/a/namaqualand_stones_01', line: '"Namaqualand Stones 01" (https://polyhaven.com/a/namaqualand_stones_01) by Poly Haven: CC0' },
+  }])),
+  // (the army's tent let down, for the camps laid out by their ground, 2026-12-28: made of its own model by scripts/tents-down.mjs)
+  ...Object.fromEntries([['tent_down', 'half down', 12000], ['tent_flat', 'fallen', 12000], ['tent_burnt', 'burnt out', 11000]].map(([id, how, budget]) => [id, {
+    dir: '../incoming/made/tents', file: `${id}.glb`, scale: 1, budget, tex: 2048, both: true, tags: ['prop'],
+    changes: `The tent ${how}: its cloth cut finer, laid down in folds and darkened (scripts/tents-down.mjs); textures re-encoded as WebP; geometry compressed.`,
+    credit: { name: 'Tent_Military', author: 'Mehdi Shahsavan', url: 'https://sketchfab.com/3d-models/tent-military-e06d68ead08a4c44bfd5f826ecca4987', line: 'This work is based on "Tent_Military" (https://sketchfab.com/3d-models/tent-military-e06d68ead08a4c44bfd5f826ecca4987) by Mehdi Shahsavan (https://sketchfab.com/ahmagh2e) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)' },
+  }])),
 };
 
 /**

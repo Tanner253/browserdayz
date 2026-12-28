@@ -112,6 +112,11 @@ const NEW_PLACES: [number, number, number, number][] = [
   [-2110, -640, -1860, -180],
   // Kamenka, built again where it stood
   [520, 275, 680, 450],
+  // the empty valley: its brook from the fall down to the mere and the mine beside it; the cabin, the chapel, the fire tower
+  [-985, 345, -600, 480],
+  [-750, 316, -720, 340],
+  [-816, 268, -786, 294],
+  [-708, 503, -680, 531],
 ];
 
 /**
