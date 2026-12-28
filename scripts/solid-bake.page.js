@@ -12,7 +12,7 @@ const BUILT = (__game.world ?? __game.s.world).buildings, PRINT = wallsPrint(BUI
 for (const f of RockField.made) f.solidAll();
 // (and what the game sets out behind the menu, and makes solid only when somebody is near: src/core/solid-later.ts)
 await __game.s.veg.rest;
-physics.later.about(0, 0, Infinity);
+physics.later.all();
 if (physics.later.left) throw new Error(`${physics.later.left} solid things are not made`);
 const R = physics.R, T = R.ShapeType;
 const SURFACES = ['grass', 'dirt', 'gravel', 'rock', 'wood', 'metal', 'concrete', 'asphalt', 'flesh', 'foliage', 'glass', 'plaster', 'cloth'];

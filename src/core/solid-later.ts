@@ -70,6 +70,11 @@ export class SolidLater {
     }
   }
 
+  /** every one of them, wherever it is (the server's walls are written out of them: scripts/solid-bake.page.js) */
+  all() {
+    for (const list of this.cells.values()) while (list.length) this.take(list, list.length - 1);
+  }
+
   /** all that stands about a place, made now: somebody is to stand there */
   about(x: number, z: number, within = UNDERFOOT) {
     const far = within + this.widest;
