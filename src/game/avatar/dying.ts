@@ -110,7 +110,7 @@ export const dyingMethods = {
       settle(this.armR.hand);
       _m.multiplyMatrices(this.armR.hand.matrixWorld, L.rel).decompose(_p, _q, _s);
       if (dt > 0) {
-        L.v.copy(_p).sub(L.p).divideScalar(dt).clampLength(0, D.fast);
+        L.v.copy(_p).sub(L.p).divideScalar(dt).clampLength(0, D.fast + this.speed);
         _r.copy(L.q).invert().premultiply(_q);
         if (_r.w < 0) _r.set(-_r.x, -_r.y, -_r.z, -_r.w);
         L.w.set(_r.x, _r.y, _r.z).multiplyScalar(2 / dt).clampLength(0, D.turning);

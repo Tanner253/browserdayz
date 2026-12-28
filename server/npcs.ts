@@ -47,6 +47,8 @@ import { walled, zoneAt } from './solid';
 import { ROUTES, floorsAt, indoors, openAir, route, standAt, stepTo, straight, walkOn, type Spot } from './npc-walk';
 import { SIGHT, clear, eyeOf, noticeIn, sightOn, wrap, yawTo } from './npc-sight';
 import { STYLE, atOdds, feud, rollStyle, type Style } from './npc-mind';
+import { runsDown } from './run-down';
+import { LEGS, stride, turned, type Legs } from '../src/sim/legs';
 import type { Vec3 } from '../src/sim/grenades';
 
 /** how many there are (NPCS=0 for none), and the numbers they go by */
@@ -107,7 +109,7 @@ const REACH: Record<string, number> = { m9: 35, colt: 35, mpa: 50, aks74u: 70, a
 const reachOf = (n: Npc) => (REACH[n.w] ?? 60) * (n.style === 'marksman' ? 1.3 : 1);
 
 type State = 'roam' | 'alert' | 'fight' | 'hunt';
-interface Npc {
+interface Npc extends Legs {
   id: number;
   /** which of NPC.zones it lives in, and the one it keeps with (0: alone; the one that came second follows the first) */
   zone: number;
@@ -138,6 +140,9 @@ interface Npc {
   progD: number;
   progAt: number;
   pace: number;
+  /** it has taken a step this tick (one that has not pulls up: see `eased`), and how far up or down it is seen to look */
+  went: boolean;
+  looks: number;
   waitUntil: number;
   vx: number;
   vz: number;
@@ -257,7 +262,7 @@ function spawn(now: number, zone: number, by?: Npc): Npc | null {
   const n: Npc = {
     id: nextId++, zone, mate: by?.id ?? 0, name: 'Bandit', pose: [at.x, ground.height(at.x, at.z), at.z, rnd(-Math.PI, Math.PI), 0, F_GROUND],
     w: kit.w, m: mag ? [mag] : [], g: kit.g.filter((id) => ITEMS[id]), bd: Math.floor(rnd(0, 4)), vo: Math.floor(rnd(0, 4)), burst: [Math.max(1, Math.round(kit.burst[0] * ways.burst)), Math.max(1, Math.round(kit.burst[1] * ways.burst))],
-    hp: NPC.hp, alive: true, diedAt: 0, home: at, state: 'roam', to: null, way: [], wayFor: null, wayAt: 0, tries: 0, fails: 0, progD: Infinity, progAt: 0, pace: NPC.walk, waitUntil: now + rnd(500, 4000), vx: 0, vz: 0,
+    hp: NPC.hp, alive: true, diedAt: 0, home: at, state: 'roam', to: null, way: [], wayFor: null, wayAt: 0, tries: 0, fails: 0, progD: Infinity, progAt: 0, pace: NPC.walk, v: 0, bear: 0, spin: 0, went: false, looks: 0, waitUntil: now + rnd(500, 4000), vx: 0, vz: 0,
     foe: 0, last: [0, 0, 0], lastV: [0, 0], sawAt: 0, aware: new Map(), wary: NaN, gaze: NaN, gazeAt: 0, flanked: false, seek: 0, seekAt: 0, cover: null, peek: null, act: 'open', until: 0, left: 0, nextShot: 0, mag: cap, coverAt: 0, pushAt: 0, hitAt: 0, ax: 2, ay: 0.5, kick: 0, skill: rnd(0.6, 1.05) * ways.aim, style, nerve: Math.random(), goRound: false, broke: false, pin: false,
     cap, rounds: cap * Math.round(rnd(2, 4)), dry: false, bandages: Math.round(rnd(1, 3)), healAt: 0, pack: [makeItem('beans')], plan: 'walk', lie: false, lootUid: '', lootAt: 0,
   };
@@ -271,6 +276,11 @@ const infoOf = (n: Npc): PlayerInfo => ({ id: n.id, name: n.name, pose: n.pose, 
 /** every one, as a game that has just come is told of the players already there (server/players.ts) */
 export const npcInfos = (): PlayerInfo[] => [...npcs.values()].map(infoOf);
 
+/** when they last moved, by this server's clock, ms: said in their rows, as a player's game says when its own word was true. They move ten
+ * times a second and are told of fifteen: every third row was the one before it over again, taken for news, and a
+ * runner was seen stopped dead for a tick and off again (2026-12-28) */
+let movedAt = 0;
+
 /** each one's row of 'ps', beside the players' (server/index.ts) */
 export function npcRows() {
   const r2 = (v: number) => Math.round(v * 100) / 100, r3 = (v: number) => Math.round(v * 1000) / 1000;
@@ -278,7 +288,7 @@ export function npcRows() {
     const p = n.pose;
     return {
       id: n.id, x: p[0], z: p[2], hidden: false,
-      json: JSON.stringify([n.id, r2(p[0]), r2(p[1]), r2(p[2]), r3(p[3]), r3(p[4]), p[5], n.alive ? n.w : null, n.m, null]),
+      json: JSON.stringify([n.id, r2(p[0]), r2(p[1]), r2(p[2]), r3(p[3]), r3(n.looks), p[5], n.alive ? n.w : null, n.m, movedAt]),
       body: { id: n.id, x: p[0], y: p[1], z: p[2], low: (p[5] & F_CROUCH ? 1 : 0) as 0 | 1 | 2, vx: n.vx, vz: n.vz },
     };
   });
@@ -338,9 +348,12 @@ function step(n: Npc, dt: number): boolean {
     n.progAt = now;
   }
   const stuck = now - n.progAt > (n.way.length ? 4000 : 2500);
-  const goal = n.way[0] ?? n.to, want = Math.atan2(goal.x - at.x, goal.z - at.z), far = Math.min(Math.hypot(goal.x - at.x, goal.z - at.z), n.pace * dt);
-  if (!stuck && (!climb || n.way.length)) for (const turn of n.way.length ? [0, 0.5, -0.5] : [0, 0.6, -0.6, 1.2, -1.2]) {
-    const a = want + turn, s = stepTo(at, at.x + Math.sin(a) * far, at.z + Math.cos(a) * far, false);
+  const goal = n.way[0] ?? n.to, want = Math.atan2(goal.x - at.x, goal.z - at.z), off = Math.hypot(goal.x - at.x, goal.z - at.z);
+  stride(n, want, n.pace, n.way.length > 1 ? Infinity : off, off < 0.9, dt);
+  const far = Math.min(off, n.v * dt);
+  // (the way its legs have come round to; straight there, if that is into something; then aside)
+  if (!stuck && (!climb || n.way.length)) for (const a of [n.bear, ...(n.way.length ? [0, 0.5, -0.5] : [0, 0.6, -0.6, 1.2, -1.2]).map((t) => want + t)]) {
+    const s = stepTo(at, at.x + Math.sin(a) * far, at.z + Math.cos(a) * far, false);
     // (and room for a body half a metre on: it does not walk its face into a wall)
     if (!s || (far < 0.55 && Math.hypot(goal.x - at.x, goal.z - at.z) > 0.6 && !stepTo(at, at.x + Math.sin(a) * 0.55, at.z + Math.cos(a) * 0.55))) continue;
     n.pose[0] = s.x;
@@ -348,6 +361,8 @@ function step(n: Npc, dt: number): boolean {
     n.pose[2] = s.z;
     n.vx = (Math.sin(a) * far) / dt;
     n.vz = (Math.cos(a) * far) / dt;
+    n.bear = a;
+    n.went = true;
     return true;
   }
   n.vx = n.vz = 0;
@@ -371,8 +386,18 @@ function step(n: Npc, dt: number): boolean {
 }
 
 const face = (n: Npc, yaw: number, dt: number, rate = 7) => {
-  const d = wrap(yaw - n.pose[3]);
-  n.pose[3] = wrap(n.pose[3] + Math.max(-rate * dt, Math.min(rate * dt, d)));
+  n.pose[3] = turned(n, n.pose[3], yaw, rate, dt);
+};
+/** the tick's last word on each: one that has taken no step pulls up over a stride, and its sights come up or down in time */
+const eased = (n: Npc, dt: number) => {
+  if (!n.went && n.v > 0) {
+    n.v = Math.max(0, n.v - LEGS.down * dt);
+    const s = n.v > 0.2 ? stepTo(spotOf(n), n.pose[0] + Math.sin(n.bear) * n.v * dt, n.pose[2] + Math.cos(n.bear) * n.v * dt) : null;
+    if (s) (n.pose[0] = s.x), (n.pose[1] = s.y), (n.pose[2] = s.z);
+    else n.v = 0;
+  }
+  n.went = false;
+  n.looks += (n.pose[4] - n.looks) * (1 - Math.exp(-9 * dt));
 };
 const flagsOf = (n: Npc, moving: boolean, aim: boolean, crouch: boolean) => F_GROUND | (aim ? F_AIM : 0) | (crouch ? F_CROUCH : 0) | (moving && n.pace > 5 ? F_SPRINT : 0);
 
@@ -764,7 +789,8 @@ function fight(n: Npc, now: number, dt: number) {
         n.until = now + rnd(1800, 3800);
         const side = toFoe + (Math.random() < 0.5 ? 1 : -1) * Math.PI / 2 + (dist > near * 1.5 || dist > reach ? 0.9 : st.far && dist < st.far ? -0.9 : 0), far = rnd(3, 6);
         n.to = { x: n.pose[0] - Math.sin(side) * far, z: n.pose[2] - Math.cos(side) * far };
-        n.pace = NPC.jog;
+        // (backing off, as a player's legs do it)
+        n.pace = NPC.jog * (Math.cos(side - toFoe) < -0.2 ? 0.75 : 1);
         n.act = Math.random() < 0.5 ? 'open' : 'hide';
       }
     } else face(n, toFoe, dt);
@@ -1086,7 +1112,7 @@ export function npcsTick(now: number, dt: number) {
       if (n.plan === 'lie' && got) {
         // (down by the road, its sights along it, for a good while)
         n.lie = true;
-        n.pose[3] = roadYaw(n);
+        n.gaze = roadYaw(n);
         n.waitUntil = now + rnd(40000, 120000);
         if (SAY) log(`[npc ${n.id}] lying up ${Math.round(ground.road(n.pose[0], n.pose[2]))} m off a road`);
       } else if (n.plan === 'loot' && got) {
@@ -1105,9 +1131,11 @@ export function npcsTick(now: number, dt: number) {
       n.lootAt = 0;
       pickUp(n);
     }
-    if (!moving && !n.lie && !isNaN(n.gaze)) face(n, n.gaze, dt, 2);
+    if (!moving && !isNaN(n.gaze)) face(n, n.gaze, dt, 2);
     n.pose[5] = n.lie ? F_GROUND | F_PRONE : flagsOf(n, moving, false, !moving && n.lootAt > 0);
   }
+  for (const n of npcs.values()) if (n.alive) eased(n, dt);
+  movedAt = Math.round(performance.now());
 }
 
 /** the way out of where it stands that it can see furthest along: a window, a doorway, a street; NaN where there is none */
@@ -1202,10 +1230,13 @@ function down(n: Npc, now: number, fx: number, fz: number, by: Pick<KillInfo, 'b
     else if (m.nerve > 0.65) m.pushAt = now;
   }
   n.diedAt = now;
-  n.vx = n.vz = 0;
+  // (killed at a run, it goes on down: src/sim/run-down.ts)
+  const on = runsDown(n.pose, n.vx, n.vz);
+  n.vx = n.vz = n.v = 0;
   n.pose[5] = F_GROUND | F_DEAD;
   const len = Math.max(0.001, Math.hypot(n.pose[0] - fx, n.pose[2] - fz));
-  const way = fellWay(n.pose[3], [(n.pose[0] - fx) / len, (n.pose[2] - fz) / len]);
+  const way = on ? 1 : fellWay(n.pose[3], [(n.pose[0] - fx) / len, (n.pose[2] - fz) / len]);
+  const lies = on ?? { x: n.pose[0], y: n.pose[1], z: n.pose[2], rot: n.pose[3] };
   const uid = `nbody_${n.id}`, box = new Container(uid, 'Body', BODY_GRID[0], BODY_GRID[1], [], true);
   const gun = stockGun(makeItem(n.w), 0);
   if (ITEMS[n.w]?.weapon?.mag) gun.mag = ITEMS[n.w].weapon!.mag!;
@@ -1215,7 +1246,7 @@ function down(n: Npc, now: number, fx: number, fz: number, by: Pick<KillInfo, 'b
   const had = [gun, ...(ammo && ITEMS[ammo] && n.rounds > 0 ? [makeItem(ammo, Math.min(n.rounds, ITEMS[ammo].stack ?? n.rounds))] : []), ...Array.from({ length: Math.min(3, n.bandages) }, () => makeItem('bandage')), ...n.pack];
   for (const it of had) box.add(it);
   const r2 = (v: number) => Math.round(v * 100) / 100;
-  const body = { cid: uid, kind: 'corpse' as const, w: BODY_GRID[0], h: BODY_GRID[1], items: box.serialize().items, x: r2(n.pose[0]), y: r2(n.pose[1]), z: r2(n.pose[2]), rot: Math.round(n.pose[3] * 1000) / 1000, emptiedAt: -1, name: n.name, expires: economy.time + NPC.lies, v: way, bd: n.bd };
+  const body = { cid: uid, kind: 'corpse' as const, w: BODY_GRID[0], h: BODY_GRID[1], items: box.serialize().items, x: r2(lies.x), y: r2(lies.y), z: r2(lies.z), rot: Math.round(lies.rot * 1000) / 1000, emptiedAt: -1, name: n.name, expires: economy.time + NPC.lies, v: way, bd: n.bd };
   for (const it of body.items) issue(it);
   boxes.set(uid, body as never);
   const k: KillInfo = { id: n.id, name: n.name, ...by, v: way };

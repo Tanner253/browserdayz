@@ -23,6 +23,7 @@ import { broadcast, cleanItem, clients, drop, send, type Client } from './player
 import { scoreOf, sendBoard } from './queue';
 import { bodyInfo, fellWay, zedBody } from './bodies';
 import { bases } from './build';
+import { runsDown, type Lies } from './run-down';
 import type { Body } from '../src/sim/infected';
 
 // ------------------------------------------------------------------ gameplay
@@ -336,16 +337,17 @@ export function leftAlone(v: Veh, now: number): boolean {
  * all inventories"). The grid is BODY_GRID, which holds all a person can have on at once: it was 8x10, and pocket
  * loot and taken tags that found no room were thrown on the ground round the body.
  */
-function makeCorpse(c: Client, v: number, ride?: Box['ride']): CorpseInfo | null {
+/** @param on where one killed at a run comes to lie, on ahead of there (server/run-down.ts) */
+function makeCorpse(c: Client, v: number, ride?: Box['ride'], on?: Lies | null): CorpseInfo | null {
   const inv = c.inv;
-  const [x, , z, yaw] = c.pose;
+  const [x, z, yaw] = on ? [on.x, on.z, on.rot] : [c.pose[0], c.pose[2], c.pose[3]];
   // (on what is under where they died: dead in the air, off a jump or out of a helicopter, the body falls (see kill).
   // Near anything that could be stood on, a house's upper floor, a roof, a rock, it stays at their height: the server
   // knows the ground and not every floor, and each game lays the body on whatever is under it (Game.addCorpse).
   // It was put on the ground under the building: 2026-10-24, "when i kill someone on the 3rd floor their body falls
   // to the ground rather than staying on the floor of where they were killed at". A floor the server does know, a
   // base's or a bridge's deck, it falls to: server/solid.ts.)
-  const at = c.pose[1], under = world.standAt(x, at, z), known = under > world.coverAt(x, z) + 0.05;
+  const at = on ? on.y : c.pose[1], under = world.standAt(x, at, z), known = under > world.coverAt(x, z) + 0.05;
   const y = !ride && at - under > 1.5 && (known || !world.supportNear(x, z)) ? under : at;
   const uid = `corpse_${c.id}_${Date.now().toString(36)}`;
   const box = new Container(uid, 'Body', BODY_GRID[0], BODY_GRID[1], [], true);
@@ -511,6 +513,15 @@ export function settleRiders() {
   }
 }
 
+/** how fast they were going, m/s, over the last third of a second their game told of while they were alive */
+function lately(c: Client): [number, number] {
+  const tr = (c.trail ?? []).filter((q) => !(q.p[5] & F_DEAD)), b = tr[tr.length - 1], a = b && tr.find((q) => b.t - q.t < 350);
+  if (!a || !b || b.t - a.t < 60 || Date.now() - b.t > 1000) return [0, 0];
+  const s = (b.t - a.t) / 1000, vx = (b.p[0] - a.p[0]) / s, vz = (b.p[2] - a.p[2]) / s;
+  // (set down somewhere else, or driven: not run)
+  return Math.hypot(vx, vz) > 9 ? [0, 0] : [vx, vz];
+}
+
 export function kill(c: Client, cause: string, v = 0) {
   // (dead aboard, or in the tunnel: the body goes on to the next platform)
   if (c.a || inTunnel(c.pose[0], c.pose[1], c.pose[2])) {
@@ -537,6 +548,9 @@ export function kill(c: Client, cause: string, v = 0) {
   // fall on the ground")
   const rode = seatOf(c);
   const ride = rode && rode.v.k === HELI.kind && !rode.v.goneAt ? { i: rode.v.i, seat: rode.seat } : undefined;
+  // (killed at a run, it goes on down: src/sim/run-down.ts)
+  const on = rode ? null : runsDown(c.pose, ...lately(c));
+  if (on) v = 1;
   leaveSeat(c);
   const now = Date.now();
   const by = c.lastHitBy && now - c.lastHitBy.at < 15000 ? c.lastHitBy : null;
@@ -545,7 +559,7 @@ export function kill(c: Client, cause: string, v = 0) {
   // (and as it went, for a report of it: server/reports.ts)
   const them = by ? clients.get(by.id) : undefined;
   c.lastDeath = { at: now, cause, by: by ? { name: by.name, key: them ? keyHash(them.key) : '', fp: them?.fp ?? '', flags: them?.check.flags ?? 0, at: them ? [them.pose[0], them.pose[1], them.pose[2]] : [0, 0, 0] } : null, w: k.w, zone: k.zone, dist: k.dist, at3: [c.pose[0], c.pose[1], c.pose[2]] };
-  const corpse = makeCorpse(c, v, ride);
+  const corpse = makeCorpse(c, v, ride, on);
   for (const k of [...tagSeen.keys()]) if (k.startsWith(seenOf(c.key))) tagSeen.delete(k);
   c.inv = null;
   c.vitals = null;

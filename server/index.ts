@@ -1402,7 +1402,13 @@ setInterval(() => {
 setInterval(() => animalsTick(Date.now()), 200).unref();
 // (the server's own armed survivors, ten times a second: server/npcs.ts)
 startNpcs(animalGroundNow());
-setInterval(() => npcsTick(Date.now(), 0.1), 100).unref();
+// (by the time there has really been since the last: their rows say when they moved, and a pace is distance over that)
+let npcsAt = Date.now();
+setInterval(() => {
+  const now = Date.now(), dt = Math.max(0.02, Math.min(0.25, (now - npcsAt) / 1000));
+  npcsAt = now;
+  npcsTick(now, dt);
+}, 100).unref();
 
 void loadKept();
 

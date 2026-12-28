@@ -408,6 +408,8 @@ export class Avatar {
   hitClip: 'hit' | 'hitHead' = 'hit';
   /** which way it goes down (index into DEATHS) */
   deathClip: (typeof DEATHS)[number] = 'death';
+  /** it goes down on its face with a run still in it (see going-down.ts) */
+  runsDown = false;
   /** seconds since the feet left the ground in a jump (-1 = not jumping: a drop has no take-off) */
   jumpT = -1;
   /** (`stop`: when it is to be over, if it was broken off: the hands are given a moment to come away) */

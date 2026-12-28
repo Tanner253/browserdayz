@@ -14,6 +14,7 @@ import { ITEMS } from '../sim/items';
 import type { Finish } from './finish';
 import { Avatar, type SeatPose } from './avatar';
 import { readyHold } from './avatar/grasp';
+import { GoingDown } from './avatar/going-down';
 import { lookFor } from './look';
 import type { Damageable, HitZone } from './weapons';
 import type { Grips } from './arms';
@@ -133,6 +134,8 @@ export class RemotePlayer implements Damageable {
   private blocker!: RAPIER.Collider;
   private snaps: Snap[] = [];
   /** the train's wagon, for whoever is aboard it: where a spot in it is in the world. A pose is a fifth of a second old by the time it is drawn, thirty metres back at its speed. */
+  /** dust off the ground under a foot that comes down there, or a body (Effects.footDust) */
+  static dust: ((at: THREE.Vector3, vx: number, vz: number, much?: number) => void) | null = null;
   static wagon: ((l: THREE.Vector3, out: THREE.Vector3) => void) | null = null;
   private wagonAt: THREE.Vector3 | null = null;
   private wagonTo = new THREE.Vector3();
@@ -144,6 +147,8 @@ export class RemotePlayer implements Damageable {
   private fall = 0;
   /** dead in the air: where the falling body is, how fast it falls, and what it will lie on (see setAlive) */
   private drop: { y: number; v: number; floor: number } | null = null;
+  /** killed at a run: going down with it (avatar/going-down.ts) */
+  private going: GoingDown | null = null;
   private grounded = true;
   private aiming = false;
   private flinch = 0;
@@ -344,6 +349,16 @@ export class RemotePlayer implements Damageable {
     if (this.ready && this.alive && now - this.aliveAt > 1500) this.setAlive(false);
   }
 
+  /**
+   * Killed, and this is where the server says their body lies: if they were running and it is on ahead of them, they go
+   * down to it with the run still in them. Said before or as they are told dead (the word on where they are may come first).
+   */
+  goesDown(lies: { x: number; y: number; z: number; rot: number; v?: number }) {
+    if (!this.ready || this.away || this.sat || this.lying || this.crouched || this.fall > 0.5 || lies.v !== 1 || !this.avatar.deeds) return;
+    this.going = GoingDown.of(this.pos, this.speed, lies, Avatar.ground);
+    this.avatar.runsDown = !!this.going;
+  }
+
   /** out of sight at once, dead: their body is drawn elsewhere (sat in a helicopter: see riders.ts) */
   vanish() {
     this.fall = 4;
@@ -361,6 +376,7 @@ export class RemotePlayer implements Damageable {
     // server lays the body to be searched. It died hanging where it was: the owner, 2026-10-19, "they die in mid air".
     // Through what was driven or flown, down to what stands still.)
     this.drop = null;
+    if (alive) (this.going = null), (this.avatar.runsDown = false);
     if (!alive) {
       let from = this.pos.y + 0.5, under = physics.raycast({ x: this.pos.x, y: from, z: this.pos.z }, { x: 0, y: -1, z: 0 }, 300, SOLID_GROUPS);
       for (let k = 0; k < 8 && under && Array.isArray((under.tag?.owner as { seats?: unknown } | undefined)?.seats); k++) {
@@ -569,7 +585,15 @@ export class RemotePlayer implements Damageable {
     this.heard.copy(listener);
     // --- between the two poses either side of the moment being shown: a little in the past, by their clock
     const t = this.line.at(now, dt);
-    const span = between(this.snaps, t);
+    const span = this.going ? null : between(this.snaps, t);
+    if (this.going) {
+      this.yaw = this.going.step(dt, this.pos, this.vel, this.yaw);
+      this.pitch *= Math.exp(-8 * dt);
+      this.aiming = false;
+      // (its knees into the ground, and then the rest of it)
+      if (this.going.passed(0.3, dt)) RemotePlayer.dust?.(this.pos, this.vel.x, this.vel.z, 1.6);
+      if (this.going.passed(0.5, dt)) RemotePlayer.dust?.(this.pos, this.vel.x, this.vel.z, 2.4);
+    }
     if (span) {
       const { a, b, k } = span;
       const prev = this.pos.clone();
@@ -723,6 +747,7 @@ export class RemotePlayer implements Damageable {
     // --- footsteps you can hear coming
     if (this.alive && this.avatar.footfall) {
       const speed = Math.hypot(this.vel.x, this.vel.z);
+      if (this.grounded && !this.crouched) RemotePlayer.dust?.(this.pos, this.vel.x, this.vel.z);
       if (speed > 0.6 && this.pos.distanceTo(listener) < 45) {
         const hit = physics.raycast({ x: this.pos.x, y: this.pos.y + 0.4, z: this.pos.z }, { x: 0, y: -1, z: 0 }, 1, SOLID_GROUPS);
         audio.footstep((hit?.tag?.surface ?? 'grass') as Surface, speed * (this.crouched ? 0.4 : 1), this.pos);

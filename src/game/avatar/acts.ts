@@ -94,6 +94,7 @@ export const actsMethods = {
   /** Which way it goes down the next time it dies: an index into DEATHS. */
   setDeath(this: Avatar, variant: number, how?: Killed) {
     if (this.husk) return this.husk.die(variant, how ?? { going: this.speed > 1.8, hard: false, head: false, roll: Math.random() });
+    this.runsDown = false;
     this.deathClip = DEATHS[((variant % DEATHS.length) + DEATHS.length) % DEATHS.length];
   },
 

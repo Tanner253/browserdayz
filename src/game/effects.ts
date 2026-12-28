@@ -623,6 +623,7 @@ export interface Effects {
   wrecked: Methods<typeof smokeMethods>['wrecked'];
   campfire: Methods<typeof smokeMethods>['campfire'];
   dust: Methods<typeof smokeMethods>['dust'];
+  footDust: Methods<typeof smokeMethods>['footDust'];
   signal: Methods<typeof smokeMethods>['signal'];
   smokeScreen: Methods<typeof smokeMethods>['smokeScreen'];
   flareTrail: Methods<typeof smokeMethods>['flareTrail'];

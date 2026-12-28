@@ -11,6 +11,9 @@
 //     walk / jog / sprint / run (the hurried crouch) or a pace (v2.5, m/s), a way (F B L R FL FR BL BR), turn (on the
 //     spot), up / down (the aim pitched), noise (the way gone jittered 8 degrees, as another player's is), lag (the way gone following the facing a beat late, as another player's does turning), limp, prod (production's steps: the body's own clips), swing (a blow with what is in the fist, the moments drawn across it),
 //     back-ak (that thing slung on the back; twice, two of them crossed), saw / arm / eat / drink / bandage (the hands at that work, as the game's act shows it to everybody)
+//     shot (killed as the first moment is drawn, with whatever pace it has: avatar/going-down.ts), legs (its pace and its
+//     turns those of the server's survivors, src/sim/legs.ts: sets off as the first moment is drawn, turns a right angle
+//     0.8 s on, stands from 1.6 s and turns about on the spot from 2.2 s)
 //   &frames=12&fps=15&settle=1.2    moments drawn (after so many seconds of going), how many a second
 //   &across=4                       moments to a row of blocks (a picture is drawn no more than 8192 a side)
 //   &cols=4&view=q                  bodies across a block; the camera (q, side, front, back, top), framed on each body
@@ -26,6 +29,9 @@ import { Weapons } from '../game/weapons';
 import { CLOTHES, ITEMS, magFits } from '../sim/items';
 import { sortWorn } from '../game/survivors';
 import { CRAWL, CROUCH_RUN, HANDS_FREE, AIM_SLOW, STANDS_OVER } from '../game/player';
+import { GoingDown } from '../game/avatar/going-down';
+import { LEGS, stride, turned } from '../sim/legs';
+import { goesOn } from '../sim/run-down';
 import type { Atmosphere } from '../world/atmosphere';
 
 interface Stage {
@@ -187,12 +193,31 @@ export async function stageBodies(o: Stage) {
     // own or the body's, and the body seen as what is worn leaves it)
     const bare = q.get('bare');
     if (bare === 'body' || bare === 'worn') a.root.traverse((m) => void ((m as THREE.SkinnedMesh).isSkinnedMesh && /^survivor_/.test(((m as THREE.Mesh).material as THREE.Material).name) === (bare === 'body') && (m.visible = false)));
-    return { a, s, pos: new THREE.Vector3((i % 8) * 12, STANDS_OVER, Math.floor(i / 8) * 12), face: 0, goes: 0, side: 0 };
+    return { a, s, pos: new THREE.Vector3((i % 8) * 12, STANDS_OVER, Math.floor(i / 8) * 12), face: 0, goes: 0, side: 0, down: null as GoingDown | null, legs: null as { v: number; bear: number; spin: number; t: number; yaw0: number } | null };
   }));
   const vel = new THREE.Vector3();
+  let shown = false;
   const step = (dt: number) => {
     for (const b of bodies) {
       const { a, s } = b;
+      const words = s.words.split('.');
+      if (b.down) {
+        b.face = b.down.step(dt, b.pos, vel, b.face);
+        a.update(dt, b.pos, vel, b.face, false, true, false, 0, true, false);
+        continue;
+      }
+      if (words.includes('legs')) {
+        const L = (b.legs ??= { v: 0, bear: b.face + Math.PI, spin: 0, t: 0, yaw0: b.face });
+        L.t = shown ? L.t + dt : 0;
+        const on = L.t > 0 && L.t < 1.6, to = L.yaw0 + (L.t > 0.8 ? Math.PI / 2 : 0) + (L.t > 2.2 ? Math.PI : 0);
+        if (on) stride(L, to + Math.PI, s.speed, Infinity, false, dt);
+        else L.v = Math.max(0, L.v - LEGS.down * dt);
+        b.face = turned(L, b.face, on ? L.bear - Math.PI : to, on ? 10 : 3.5, dt);
+        vel.set(Math.sin(L.bear) * L.v, 0, Math.cos(L.bear) * L.v);
+        b.pos.addScaledVector(vel, dt);
+        a.update(dt, b.pos, vel, b.face, false, false, false, 0, true, s.aim);
+        continue;
+      }
       if (s.turn) b.face += dt * 1.6;
       const jit = s.noise ? (Math.random() - 0.5) * THREE.MathUtils.degToRad(16) : 0;
       b.goes += (b.face - b.goes) * (s.lag ? 1 - Math.exp(-2.5 * dt) : 1);
@@ -211,6 +236,14 @@ export async function stageBodies(o: Stage) {
   // (the hands' work begun before the going, so it is under way in the first moment drawn)
   for (const b of bodies) if (b.s.act) b.a.act(b.s.act, 30);
   sub(settle);
+  shown = true;
+  // (killed at the pace it has: the body laid as far on as the server lays it, and the tenth of a second further that it had got to there)
+  for (const b of bodies) if (b.s.words.split('.').includes('shot')) {
+    const x = -Math.sin(b.face), z = -Math.cos(b.face), on = b.s.speed > 0 ? goesOn(b.s.speed) + b.s.speed * 0.12 : 0;
+    b.a.setDeath(1);
+    b.down = GoingDown.of(b.pos, b.s.speed, { x: b.pos.x + x * on, y: b.pos.y, z: b.pos.z + z * on, rot: b.face });
+    b.a.runsDown = !!b.down;
+  }
   // (a blow begun as the first moment is drawn: the moments are across it)
   for (const b of bodies) if (b.s.swing) b.a.swing();
   const camera = new THREE.PerspectiveCamera(30, cw / ch, 0.05, 200);

@@ -10,9 +10,13 @@ import { readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { heelFirst, leftOf, reshape, trim, wayOf, facing, readClip, goes, stoop, flat, relax, plant, close } from './mocap-pose.mjs';
 import { even } from './mocap-even.mjs';
+import { SIDE, arm, join, once } from './mocap-wreck.mjs';
 import { ROOT, SRC, io, loadBody, carry as carryOnto } from './mocap-carry.mjs';
 export { meshyBone } from './mocap-carry.mjs';
 import { writeMoves } from './mocap-write.mjs';
+
+/** the infected's harvest: one fall of theirs is a survivor's too */
+const ZOMBIES = path.join(SRC, '..', '..', 'zombies', 'anim');
 
 /**
  * The movements kept, by the game's name. `from` the library's; `way` which way a step goes (F B L R and the corners:
@@ -73,6 +77,10 @@ export const MOVES = {
   deathB: { from: 'Shot_and_Fall_Backward', cut: [1.3, 3.53] },
   deathF: { from: 'Shot_and_Fall_Forward' },
   deathS: { from: 'Fall_Dead_from_Abdominal_Injury' },
+  // shot at a run (the owner, 2026-12-28, of a video of men shot running: "how clean the body movement animations are"):
+  // the leg that comes down gives, both knees go into the ground with the chest over them, and it ends on its face as
+  // deathF does, on the same last frame, so the body to be searched is the one that lies there
+  deathRun: { from: 'sliding_stumble', dir: ZOMBIES, fold: [4.3, 4.9], then: { from: 'Shot_and_Fall_Forward', cut: [1.5, 2.2], over: 0.2 } },
   // a shot taken, in the body and in the head
   hitBody: { from: 'Hit_Reaction', cut: [0, 1.0] },
   hitHead: { from: 'Gunshot_Reaction', cut: [0, 0.9] },
@@ -124,6 +132,22 @@ if (!cands) {
     // (left and right the same step, whatever goes straight ahead or back on two good legs)
     if ((m.way === 'F' || m.way === 'B') && !m.arms && !/^(aim|limp)/.test(name)) said.reach = even(doc, sk, name);
     if (m.cut) trim(doc, sk, name, m.cut[0], m.cut[1]);
+    if (m.fold) {
+      // (the man captured slid on his knees for show, his back straight and his arms flung out: the chest goes over them,
+      // and the arms are where a gun was, and drop)
+      once(doc, sk, name, {
+        from: m.fold[0], to: m.fold[1], dur: m.fold[1] - m.fold[0],
+        more: (p, s) => {
+          const k = 1 - THREE.MathUtils.smoothstep(s, 0.2, 0.55), g = 1 - THREE.MathUtils.smoothstep(s, 0.42, 0.6);
+          for (const [b, a] of [['spine_01', 0.26], ['spine_02', 0.24], ['spine_03', 0.16], ['neck_01', -0.12]]) p.turn(b, SIDE, a * k);
+          arm(p, 'l', { hang: 0.9 * g, fwd: 0.75, out: 0.12, bend: 1.0, droop: 0.2 });
+          arm(p, 'r', { hang: 0.9 * g, fwd: 0.45, out: 0.16, bend: 1.1, droop: 0.2 });
+        },
+      });
+      await carry(m.then.from, name + '_b', { still: false });
+      trim(doc, sk, name + '_b', m.then.cut[0], m.then.cut[1]);
+      join(doc, sk, name, name + '_b', m.then.over);
+    }
     if (m.arms) {
       const anim = doc.getRoot().listAnimations().find((a) => a.getName() === name);
       for (const c of anim.listChannels()) {

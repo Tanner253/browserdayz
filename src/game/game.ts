@@ -564,6 +564,7 @@ export class Game {
     });
     this.player.carry = (next) => this.down.carry(next);
     this.director.ride = this.down.trainCar.ride;
+    RemotePlayer.dust = (at, vx, vz, much) => this.effects.footDust(at, vx, vz, much);
     RemotePlayer.wagon = (l, out) => void this.down.trainCar.world(l, out);
     this.player.moverUp = this.down.trainCar.deck;
     this.darkBeside.push(this.down.dark);

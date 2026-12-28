@@ -455,6 +455,7 @@ export const onlineMethods = {
         this.hud.note(`You killed ${k.name}${zone}${k.dist > 3 ? ` · ${k.dist} m` : ''}`, 'good');
       }
       if (!me) this.remotes.get(k.id)?.avatar.setDeath(k.v ?? 0);
+      if (!me && m.corpse && !m.corpse.ride) this.remotes.get(k.id)?.goesDown(m.corpse);
       // (and what you did to them this life, as the server took it, before their armour: the owner, 2026-10-19, "when you
       // die you should be able to see damage done to the player who killed you works for when 2players kill eachother")
       const hits = k.by !== null && k.by !== net.id ? this.hitsOn.get(k.by) : undefined;

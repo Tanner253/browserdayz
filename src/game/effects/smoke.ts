@@ -6,6 +6,12 @@ import * as THREE from 'three';
 import type { Surface } from '../../core/physics';
 import type { Fire } from '../flames';
 import { CAR, COLUMN, SURF_DUST, WIND, _UP_OF, type Effects } from '../effects';
+import { weatherUniforms } from '../../world/weather-paint';
+
+/** what a running foot throws up, by the ground's name (Effects.groundKind): how much of it, and its colour (strikes.ts); on anything else, nothing */
+const UNDERFOOT: Record<string, [number, number]> = { sand: [1, 0xc6b69a], dirt: [0.55, 0x887a64], gravel: [0.4, 0xa99a82] };
+/** how near the eye it is drawn, metres; under what pace there is none, m/s; and how wet the ground is when it stops */
+const FOOT = { near: 40, from: 2.4, wet: 0.35 };
 
 export const smokeMethods = {
   /**
@@ -133,6 +139,27 @@ export const smokeMethods = {
         alpha: surface === 'asphalt' ? 0.16 : 0.3,
         gravity: -0.2,
         drag: 1.6,
+      });
+    }
+  },
+
+  /**
+   * A running foot down on sand or dirt: a puff kicked up behind it, gone in under a second, the wind having the last of
+   * it (the owner, 2026-12-28, of a demo's runners in the desert). `much` more than a foot: a body going down.
+   */
+  footDust(this: Effects, at: THREE.Vector3, vx: number, vz: number, much = 1) {
+    const speed = Math.hypot(vx, vz);
+    if ((speed < FOOT.from && much <= 1) || at.distanceToSquared(this.eye) > FOOT.near * FOOT.near || weatherUniforms.uWeather.value.z > FOOT.wet) return;
+    const [k, colour] = UNDERFOOT[this.groundKind(at.x, at.z) ?? ''] ?? [0, 0];
+    if (!k || !this.onGround(at) || this.onWater(at) !== null) return;
+    const n = Math.round((k > 0.9 ? 2 : 1) * much), hard = k * Math.min(1, 0.45 + speed / 9), wide = 0.1 * much;
+    for (let i = 0; i < n; i++) {
+      this.spawn({
+        p: new THREE.Vector3(at.x + (Math.random() - 0.5) * wide * 2, at.y + 0.05, at.z + (Math.random() - 0.5) * wide * 2),
+        // (thrown back off the toe, and carried on a little by the leg that comes after it)
+        v: new THREE.Vector3(vx * (Math.random() * 0.3 - 0.12) + (Math.random() - 0.5) * 0.7, 0.35 + Math.random() * 0.5, vz * (Math.random() * 0.3 - 0.12) + (Math.random() - 0.5) * 0.7),
+        max: 0.55 + Math.random() * 0.45, size: 0.09, grow: 0.42 + 0.3 * hard, color: new THREE.Color(colour).multiplyScalar(0.92 + Math.random() * 0.16),
+        alpha: 0.42 * hard, gravity: 0.35, drag: 2.6, drawn: 'dust', wind: 0.35,
       });
     }
   },

@@ -182,6 +182,7 @@ export const updateMethods = {
     // (killed lying down, a body is down already: it does not stand up to fall)
     if (dead && this.downT === 0 && this.proneT > 0.5) {
       this.deathClip = 'deathFront';
+      this.runsDown = false;
       this.downT = this.dur.deathFront;
     }
     if (dead) this.downT = Math.min(this.dur[this.deathClip] - 1e-3, this.downT + dt * POSE.deathRate);
@@ -358,7 +359,7 @@ export const updateMethods = {
     const deeds = this.deeds;
     if (deeds) {
       deeds.mute();
-      const fall = MOCAP[this.deathClip];
+      const fall = this.runsDown ? 'deathRun' : MOCAP[this.deathClip];
       if (w[this.deathClip] > 0) deeds.set(fall, w[this.deathClip], this.downT);
       // (and stands on it: see MOVES.idle)
       if (w.idle > 0) deeds.set('idle', w.idle, this.clock % MOVES.idle.dur);
