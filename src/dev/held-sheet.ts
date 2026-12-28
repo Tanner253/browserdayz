@@ -245,7 +245,7 @@ async function moves(id: string, put: Put) {
   b.key('Mouse2', false);
   await b.wait(300);
   over();
-  it.loaded = Math.min(2, loaded - 1);
+  it.loaded = d.weapon!.capacity === 2 ? 1 : Math.min(2, loaded - 1);
   await through('load', () => tap('KeyR'));
   it.loaded = 0;
   await through('load, dry', () => tap('KeyR'));

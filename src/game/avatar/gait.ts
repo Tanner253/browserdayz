@@ -235,7 +235,9 @@ export class Gait {
       len /= w;
       // the difference shared out between the steps' length and their number (to the root of it each, within what a
       // stride stretches to), so that a body twice the captured pace takes steps half as long again and as many more
-      this.warp = THREE.MathUtils.clamp(Math.sqrt(Math.max(0.05, speed) / pace), 0.8, 1.42);
+      // (going sideways, the hips turned, a leg does not reach as far: there it is steps, short and quick, not lunges)
+      const side = THREE.MathUtils.smoothstep(Math.abs(this.twist), 0.5, 1.2);
+      this.warp = THREE.MathUtils.clamp(Math.pow(Math.max(0.05, speed) / pace, 0.5 - 0.4 * side), 0.8, 1.42 - 0.3 * side);
       const on = (dt * speed) / (len * this.warp);
       this.phase = (this.phase + (leap ? Math.max(0, Math.min(on, Math.ceil((this.phase - WIDE) * 2 - 0.01) / 2 + WIDE - this.phase)) : on)) % 1;
     } else this.warp = 1;
