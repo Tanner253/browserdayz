@@ -11,6 +11,7 @@ import { assets } from '../src/core/assets';
 import { crateId } from '../src/net/protocol';
 import { isSearchable, storageId } from '../src/sim/storage';
 import { callSite, pickDropSite } from '../src/sim/drops';
+import { Houses } from './replan';
 import { barrelSpots } from '../src/sim/barrels';
 import { salvageSpots } from '../src/sim/craft/salvage';
 import { wreckLayer, wreckSpots } from '../src/sim/craft/wrecks';
@@ -118,8 +119,10 @@ export function buildWorldData(root: string) {
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { models?: Record<string, unknown> };
   (assets as { manifest: unknown }).manifest = manifest;
   const world = generateWorld();
-  const buildings = new Buildings(world, null as never);
+  const buildings = new Buildings(world, null as never), houses = new Houses(world.buildings);
+  buildings.solid = houses.note;
   buildings.plan();
+  houses.furnish(world.props, (manifest.models ?? {}) as Parameters<Houses['furnish']>[1]);
   // (and Kalat's places for things, after every other one, so that nothing is renumbered: as the game adds them, main.ts)
   const kalat = world.kalat ? ruinsPlan(world.kalat) : [];
   for (const { piece, place } of kalat) if (piece !== 'keep') buildings.lootPoints.push(...ruinLoot(piece, place, (x, z) => heightAt(world.heights, x, z)));
@@ -148,6 +151,8 @@ export function buildWorldData(root: string) {
     /** the towns, camps and other named places, each as far round as it reaches (nothing is buried in one) */
     places: world.pois.map((q) => ({ x: q.x, z: q.z, radius: q.radius, name: q.name })),
     crates,
+    /** what stands inside the houses, for what was kept in one that has been redrawn since (server/replan.ts) */
+    houses,
     /** where the bunker stands (null: the world has none) */
     bunker: bunkerPlace(world),
     /** the middle of the bunker's door, which a keycard is held up to (null: the world has no bunker) */

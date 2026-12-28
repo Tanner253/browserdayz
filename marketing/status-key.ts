@@ -1,21 +1,19 @@
 // The key to the symbols a survivor's state is read from, as a card for the changelog (2026-10-13: "i dont think we
 // should have the status effect key in the tab menu it will clutter the users screen. we can add it to the
 // changelog"). Every symbol on it is drawn by the game's own code (src/ui/status-view.ts) from a state made up here,
-// in the game's own colours (the block at the end of src/ui/hud.css), so the card cannot show a look the game has
+// in the game's own colours (src/ui/css/status.css), so the card cannot show a look the game has
 // not. The words beside them are the rules in src/ui/status.ts: if a figure there changes, change it here.
 //
 //   npx esbuild marketing/status-key.ts --bundle --format=iife --loader:.css=text --outfile=marketing/status-key.js
 //   node scripts/card.mjs status-key          -> marketing/zona-status-key.png and .jpg
-import css from '../src/ui/hud.css';
+import css from '../src/ui/css/status.css';
 import type { Body } from '../src/ui/status';
 import { StatusView } from '../src/ui/status-view';
+import tokens from '../src/ui/tokens.css';
 
 {
-  const from = css.indexOf("/* ------------------------------------------------------------ the survivor's state");
-  if (from < 0) throw new Error('the looks of the status symbols are not in hud.css where they were');
-  const to = css.indexOf('/* ------------------------------------------------------------', from + 10);
   const style = document.createElement('style');
-  style.textContent = css.slice(from, to < 0 ? undefined : to);
+  style.textContent = tokens + css;
   // (before the card's own rules, which are to win where the two speak of the same thing)
   document.head.prepend(style);
 }

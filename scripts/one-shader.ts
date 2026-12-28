@@ -26,6 +26,12 @@ const CHANGES: [string, string][] = [
     '\tfunction gatherCasters( object, camera, type, into ) {\n\n\t\tif ( object.visible === false ) return;\n\n\t\tif ( ( object.castShadow || ( object.receiveShadow && type === VSMShadowMap ) ) && ( object.isMesh || object.isLine || object.isPoints ) && object.layers.test( camera.layers ) ) into.push( object );\n\n\t\tconst children = object.children;\n\n\t\tfor ( let i = 0, l = children.length; i < l; i ++ ) gatherCasters( children[ i ], camera, type, into );\n\n\t}\n\n\tfunction renderObject( object, camera, shadowCamera, light, type ) {\n\n\t\t{\n',
   ],
   ['\t\tconst children = object.children;\n\n\t\tfor ( let i = 0, l = children.length; i < l; i ++ ) {\n\n\t\t\trenderObject( children[ i ], camera, shadowCamera, light, type );\n\n\t\t}\n', ''],
+  // Every list of a shape's numbers is asked, every frame it is drawn, whether it has changed since it was sent: looked up
+  // in a table each time, some four thousand a frame in the village. What was last sent is kept on the list itself, and
+  // the table's own self with it, so that lists sent to another picture, or before the card was lost, are not believed.
+  ['\tfunction update( attribute, bufferType ) {\n\n', '\tfunction update( attribute, bufferType ) {\n\n\t\tif ( attribute._sentTo === buffers && attribute._sentAt === attribute.version ) return;\n\n'],
+  ['\t\t\tupdateBuffer( data.buffer, attribute, bufferType );\n\n\t\t\tdata.version = attribute.version;\n\n\t\t}\n', '\t\t\tupdateBuffer( data.buffer, attribute, bufferType );\n\n\t\t\tdata.version = attribute.version;\n\n\t\t}\n\n\t\tattribute._sentTo = buffers;\n\t\tattribute._sentAt = attribute.version;\n'],
+  ['\t\t\tgl.deleteBuffer( data.buffer );\n\n\t\t\tbuffers.delete( attribute );\n', '\t\t\tgl.deleteBuffer( data.buffer );\n\n\t\t\tbuffers.delete( attribute );\n\n\t\t\tattribute._sentTo = undefined;\n'],
 ];
 
 /**
@@ -35,7 +41,7 @@ const CHANGES: [string, string][] = [
  */
 export function oneShaderBothSides(): Plugin {
   return {
-    name: 'three-as-the-game-needs-it-3',
+    name: 'three-as-the-game-needs-it-4',
     enforce: 'pre',
     transform(code, id) {
       if (!THREE_FILE.test(id)) return null;

@@ -1,0 +1,22 @@
+/* A lock's panel. (Part of ../hud.css, which says their order.) */
+
+/* a lock's panel (src/ui/keypad.ts): what it is, who it lets in, its keypad, what may be done with it */
+.keypad { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; background: rgba(var(--dark-rgb), 0.66); font-family: var(--font); color: var(--ink); }
+.keypad.on { display: flex; }
+.kp-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 11px; min-width: 260px; padding: 18px 24px 16px; background: var(--panel-solid); border: 1px solid var(--line); box-shadow: var(--lift); zoom: max(1, var(--ui-zoom, 1)); border-radius: var(--radius); }
+.kp-card > b { font-size: var(--t6); letter-spacing: var(--ls2); text-transform: uppercase; }
+.kp-card > span { font-size: var(--t4); color: var(--ink-dim); }
+.kp-card > small { font-family: var(--font); font-size: var(--t2); letter-spacing: var(--ls1); text-transform: none; color: var(--ink-faint); }
+.kp-x { position: absolute; top: 6px; right: 8px; font-size: var(--t5); background: none; border: 0; color: var(--ink-dim); cursor: pointer; }
+.kp-for { font-family: var(--font); font-size: var(--t3); letter-spacing: var(--ls2); text-transform: uppercase; color: var(--accent); font-weight: 600; }
+.kp-cells i, .kp-keys button, .kp-acts button { border-radius: var(--radius); }
+.kp-cells { display: flex; gap: 8px; }
+.kp-cells i { display: flex; align-items: center; justify-content: center; width: 34px; height: 42px; font-style: normal; font-size: var(--t6); background: rgba(var(--ink-rgb), 0.05); border: 1px solid var(--line); }
+.kp-cells i.set { border-color: var(--accent); color: var(--accent); }
+.kp-keys { display: grid; grid-template-columns: repeat(3, 56px); gap: 6px; }
+.kp-keys button, .kp-acts button { height: 44px; font: inherit; font-size: var(--t5); color: var(--ink); background: var(--fill); border: 1px solid var(--line); cursor: pointer; }
+.kp-keys button:hover, .kp-acts button:hover { background: rgba(var(--accent-rgb), 0.18); border-color: var(--accent); }
+/* (the button a controller is on) */
+.kp-keys button.kp-focus, .kp-acts button.kp-focus { background: rgba(var(--accent-rgb), 0.28); border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 1px; }
+.kp-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 320px; }
+.kp-acts button { height: 36px; padding: 0 14px; font-size: var(--t4); letter-spacing: var(--ls1); }

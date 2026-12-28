@@ -8,16 +8,30 @@ import { at, type HouseJob } from './parts';
 import { Shape } from './shape';
 
 /** One face of a wall as a room sees it: x along it to the right, y up from that floor, z = 0 its surface, z into the room. */
-export interface RoomFace { G: THREE.Matrix4; L: number; h: number; cuts: { x0: number; x1: number; y0: number; y1: number; kind: string }[]; dado: boolean }
+export interface RoomFace { G: THREE.Matrix4; L: number; h: number; cuts: { x0: number; x1: number; y0: number; y1: number; kind: string }[]; /** where along it a line is painted over the oil paint: from, to */ dado: [number, number][] }
 
-/** what a room of a home may be done in: paper, oil paint come away in plates, distemper, or the bare plaster */
-const PAPERED: MatKey[] = ['paper_ochre', 'paper_green', 'paint_rose', 'paint_green', 'int_painted', 'paper_bare', 'paper_blue', 'int_plaster'];
-const WOODEN: MatKey[] = ['planks', 'paper_ochre', 'paint_green', 'planks', 'paper_green', 'paper_bare', 'int_plaster'];
+/** what a room is done in: its walls, and the oil paint or the tiles up to a shoulder where it has them */
+export interface RoomLook { wall: MatKey; foot?: MatKey }
+const PAPERS: MatKey[] = ['paper_ochre', 'paper_green', 'paper_blue', 'paper_bare', 'paper_ochre', 'paint_rose', 'paper_green'];
+const KITCHENS: RoomLook[] = [{ wall: 'office_wall', foot: 'office_dado' }, { wall: 'int_painted', foot: 'ward_dado' }, { wall: 'ward_wall', foot: 'ward_dado' }, { wall: 'int_painted', foot: 'cell_paint' }];
 const n = (v: number) => v.toFixed(2);
-export const roomPaint = (wooden: boolean, dice: number): MatKey => {
-  const list = wooden ? WOODEN : PAPERED;
-  return list[Math.floor(dice * 0.9999 * list.length)];
-};
+/**
+ * A room done as what it was for, and that is read off what stands in it (2026-12-27: every room was the same plaster
+ * half fallen): paper where people slept and sat, oil paint to the shoulder under a line where they cooked, worked, lay
+ * sick or came up the stairs, tiles where they washed, and plain dirty plaster, whole, in the rest.
+ * @param things what stands in the room, by its model's name @param dice three throws, 0 to 1
+ */
+export function roomLook(things: string[], homely: boolean, wooden: boolean, dice: [number, number, number]): RoomLook {
+  const has = (what: RegExp) => things.some((t) => what.test(t)), of = <V>(list: V[], d: number) => list[Math.floor(d * 0.9999 * list.length)];
+  const beds = things.filter((t) => t === 'old_bed_frame').length, stove = has(/electric_stove|wood_stove/);
+  if (!stove && has(/^(med_sink|mop_bucket)$/)) return wooden ? { wall: 'planks' } : { wall: 'tile_wall', foot: 'tile_dado' };
+  if (stove && !beds) return wooden && dice[0] < 0.6 ? { wall: 'planks' } : of(KITCHENS, dice[1]);
+  if (!homely && (beds > 2 || has(/metal_office_desk|SchoolChair|steel_locker|extinguisher/))) return of(KITCHENS, dice[1]);
+  if (beds || has(/sofa|Television|GreenChair|bookshelf|heater|nightstand/)) return { wall: wooden && dice[0] < 0.55 ? 'planks' : of(PAPERS, dice[1]) };
+  // (a stairway, a passage: painted, as every such one was)
+  if (!homely && !things.length) return of(KITCHENS, dice[1]);
+  return { wall: wooden && dice[0] < 0.7 ? 'planks' : 'int_whole' };
+}
 
 export function insides(job: HouseJob, faces: RoomFace[], wood: MatKey, cove: MatKey | null, storeys: { y: number; h: number }[], beams: boolean) {
   const tile = job.tile(wood);
@@ -86,15 +100,18 @@ export function insides(job: HouseJob, faces: RoomFace[], wood: MatKey, cove: Ma
       });
     }
     // the line painted over the dado: never quite as clean as the wall
-    if (f.dado) {
+    if (f.dado.length) {
       job.part({
-        paint: 'steel', shape: `line|${sig}`, at: f.G, far: 45,
+        paint: 'steel', shape: `line|${sig}|${f.dado.map((q) => q.map(n).join()).join(';')}`, at: f.G, far: 45,
         make: () => {
-          const s = new Shape();
-          let x = 0;
-          for (const c of [...f.cuts.filter((q) => q.y0 < 1.46 && q.y1 > 1.44).sort((a, b) => a.x0 - b.x0), { x0: f.L + 0.09, x1: f.L + 0.09 }]) {
-            if (c.x0 - 0.09 - x > 0.03) s.box(x, c.x0 - 0.09, 1.438, 1.462, 0, 0.005, 1.2, { not: 'zxX' });
-            x = c.x1 + 0.09;
+          const s = new Shape(), cuts = f.cuts.filter((q) => q.y0 < 1.46 && q.y1 > 1.44).sort((a, b) => a.x0 - b.x0);
+          for (const [from, to] of f.dado) {
+            let x = from;
+            for (const c of [...cuts, { x0: to + 0.09, x1: to + 0.09 }]) {
+              const end = Math.min(c.x0 - 0.09, to);
+              if (end - x > 0.03) s.box(x, end, 1.438, 1.462, 0, 0.005, 1.2, { not: 'zxX' });
+              x = Math.max(x, c.x1 + 0.09);
+            }
           }
           return s.made();
         },

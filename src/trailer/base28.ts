@@ -64,7 +64,10 @@ export class Base28 {
     B.draw.put(res.base, res.piece);
     B.synced(res.base);
   }
+  /** set while the house is written down piece by piece and not laid (see `steps`) */
+  private written: (() => void)[] | null = null;
   private lay1(k: string, x: number, y: number, z: number, t?: Tier, turn = 0) {
+    if (this.written) return void this.written.push(() => this.lay1(k, x, y, z, t, turn));
     const b = this.base!, s = spots(b, k, turn).find((q) => Math.abs(q.x - x) < 0.05 && Math.abs(q.y - y) < 0.05 && Math.abs(q.z - z) < 0.05);
     if (!s) return void this.say(`no place for ${k} at ${x},${y},${z}`);
     return this.put(k, s.x, s.y, s.z, s.r, t);
@@ -139,6 +142,13 @@ export class Base28 {
     this.torch(CELL * 1.55, 1.6, CELL * 2.5 + 0.12);
     this.torch(CELL * 0.5, 1.6, CELL * 2.5 - 0.12);
     this.torch(CELL * 2.5, 1.6, CELL * 1.5 - 0.12);
+  }
+  /** the whole of it as a list, a piece to each: for whoever has frames to keep (the menu; in one go it is a second and more) */
+  steps(): (() => void)[] {
+    const all: (() => void)[] = (this.written = []);
+    for (const b of this.batches()) b();
+    this.written = null;
+    return [...all, () => this.fit()];
   }
   whole() {
     for (const b of this.batches()) b();

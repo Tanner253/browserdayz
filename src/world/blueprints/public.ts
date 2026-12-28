@@ -1,17 +1,18 @@
 // What everybody came to: the shop, the clinic, the police post.
-import { door, win, type Blueprint, type MatKey } from './types';
+import { door, grille, late, win, type Blueprint, type MatKey } from './types';
 
 export function policePlan(): Blueprint {
-  // lobby with the duty desk, a holding cell on the left, the armoury behind a door on the right
+  // lobby with the duty desk and a back door behind it, a holding cell on the left that the desk looks into through
+  // bars, the armoury behind a door on the right
   return {
     w: 14, d: 9, h: 3.0, ext: 'brick_ext', int: 'int_painted', floor: 'floor_lino', roof: 'concrete', roofType: 'flat',
     walls: [
-      { side: 'front', ext: 'brick_ext', int: 'int_painted', openings: [win(-6.0, -4.6), door(-0.6, 0.6), win(4.4, 5.8, 1.5, 2.1)] },
-      { side: 'back', ext: 'brick_ext', int: 'int_painted', openings: [win(-1.4, -0.2, 1.5, 2.1), win(4.4, 5.6, 1.5, 2.1)] },
-      { side: 'left', ext: 'brick_ext', int: 'int_painted', openings: [win(-0.6, 0.6, 1.5, 2.1)] },
+      { side: 'front', ext: 'brick_ext', int: 'int_painted', openings: [win(-6.0, -4.6), door(-0.6, 0.6), { ...win(4.4, 5.8, 1.5, 2.1), bars: true }] },
+      { side: 'back', ext: 'brick_ext', int: 'int_painted', openings: [late(0.1, 1.0), win(-1.4, -0.2, 1.5, 2.1), { ...win(4.4, 5.6, 1.5, 2.1), boards: true }] },
+      { side: 'left', ext: 'brick_ext', int: 'int_painted', openings: [{ ...win(-0.6, 0.6, 1.5, 2.1), bars: true }] },
       { side: 'right', ext: 'brick_ext', int: 'int_painted', openings: [] },
       { side: 'inner', from: [3.0, -4.3], to: [3.0, 4.3], ext: 'int_plaster', int: 'int_plaster', openings: [door(-1.9, -0.9)] },
-      { side: 'inner', from: [-3.2, -4.3], to: [-3.2, 4.3], ext: 'int_plaster', int: 'int_plaster', openings: [door(1.2, 2.2)] },
+      { side: 'inner', from: [-3.2, -4.3], to: [-3.2, 4.3], ext: 'int_plaster', int: 'int_plaster', openings: [door(1.2, 2.2), grille(-2.4, 0.4)] },
     ],
     furniture: [
       // lobby
@@ -49,13 +50,13 @@ export function policePlan(): Blueprint {
 export function clinicPlan(): Blueprint {
   // A feldsher's post. The waiting room and its desk inside the door; a ward of three beds
   // through the door on the left; the dispensary, which is where what a wound wants is
-  // kept, behind the desk on the right.
+  // kept, behind the desk on the right. (A door out of the ward since 2026-12-27, wide enough for a stretcher.)
   return {
     w: 11, d: 7.5, h: 2.9, ext: 'plaster_ext', int: 'int_painted', floor: 'floor_lino', roof: 'roof_iron', roofType: 'gable',
     walls: [
       { side: 'front', ext: 'plaster_ext', int: 'int_painted', openings: [win(-4.5, -3.3), door(1.4, 2.4), win(3.6, 4.8)] },
       { side: 'back', ext: 'plaster_ext', int: 'int_painted', openings: [win(-4.2, -3.2, 1.45, 2.1), win(-0.9, 0.1)] },
-      { side: 'left', ext: 'plaster_ext', int: 'int_painted', openings: [win(-0.6, 0.6)] },
+      { side: 'left', ext: 'plaster_ext', int: 'int_painted', openings: [late(-0.95, 0.15)] },
       { side: 'right', ext: 'plaster_ext', int: 'int_painted', openings: [win(0.9, 2.1)] },
       { side: 'inner', from: [-1.2, -3.55], to: [-1.2, 3.55], ext: 'int_plaster', int: 'int_painted', openings: [door(0.4, 1.4)] },
       { side: 'inner', from: [1.6, -3.55], to: [1.6, -0.8], ext: 'int_plaster', int: 'int_painted', openings: [] },
@@ -69,6 +70,8 @@ export function clinicPlan(): Blueprint {
       { id: 'painted_wooden_cabinet', x: -3.7, z: -3.2, rot: 0 },
       { id: 'Shelf_01', x: -2.2, z: 3.41, rot: Math.PI },
       { id: 'painted_wooden_chair_01', x: -3.5, z: 0.2, rot: 1.3 },
+      { id: 'med_sink', x: -1.66, z: 2.3, rot: -Math.PI / 2 },
+      { id: 'painted_wooden_nightstand', x: -4.8, z: 0.42, rot: 0 },
       // waiting room
       { id: 'metal_office_desk', x: 3.9, z: 1.4, rot: 0 },
       { id: 'SchoolChair_01', x: 3.9, z: 0.4, rot: 0 },
@@ -89,7 +92,7 @@ export function clinicPlan(): Blueprint {
       [5.03, 0.14, -2.2], [5.03, 0.74, -2.2], [5.03, 1.34, -2.2],
       [3.2, 0.02, -2.0], [-3.4, 0.02, 1.2], [0.3, 0.02, 1.8], [0.2, 0.02, -1.8],
     ],
-    usage: ['Medic'],
+    usage: ['Medic'], threw: 12,
   };
 }
 

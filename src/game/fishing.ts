@@ -201,6 +201,8 @@ export class Fishing {
       this.float = new THREE.Group();
       const into = this.float;
       void assets.model('fishing_float').then((m) => {
+        // (lit as the world is, shadows and all; and not so, it once gave a thing that is no number, and the glow took it over the whole picture)
+        this.g.s.atmo.registerObject(m);
         into.add(m.clone());
         for (const s of this.seen.values()) if (!s.float.children.length) s.float.add(m.clone());
       }, () => {});

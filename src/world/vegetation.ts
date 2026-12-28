@@ -9,6 +9,7 @@ import { isSearchable } from '../sim/storage';
 import { spotKey } from './bunker';
 import { assets, type TreeEntry } from '../core/assets';
 import { physics, type Surface, GLASS_GROUPS } from '../core/physics';
+import { netMet, type Net } from '../core/solid-later';
 import { boundsOf, extractParts, groundParts, joinByPaint, type MeshPart } from '../core/gltf-utils';
 import { antiFirefly, type Atmosphere } from './atmosphere';
 import { hungThings } from './house/hung';
@@ -303,7 +304,7 @@ export class Vegetation {
       const set = new LodSet(instances, { cullRadius: Math.max(e.radius, e.height) * 0.8, shadowRadius: 34 }, k);
       // full-detail model up close, the simpler one beyond; a tree is then handed over to its
       // baked card (a bush has none, and is simply gone past 110 m)
-      const base: [number, number] = isBush ? [28, 36] : [35, 45];
+      const base: [number, number] = isBush ? [30, 35] : [37, 43];
       const out: [number, number] = isBush ? [95, 110] : [115, 130];
       const mid = isBush ? out : HANDOVER;
       setLodFade(m0.barkLod, null, base);
@@ -441,22 +442,29 @@ export class Vegetation {
             const posAttr = src.getAttribute('position');
             const idxAttr = src.getIndex();
             const far = src.boundingSphere ?? (src.computeBoundingSphere(), src.boundingSphere!), reach = far.center.length() + far.radius;
+            // (its points and triangles, read out of the model once for all its copies, when the first is wanted)
+            let net: Net | null = null;
+            const netOf = () => {
+              if (net) return net;
+              const at = new Float64Array(posAttr.count * 3), index = idxAttr ? new Uint32Array(idxAttr.array) : new Uint32Array(posAttr.count).map((_, i) => i);
+              for (let v = 0; v < posAttr.count; v++) {
+                at[v * 3] = posAttr.getX(v);
+                at[v * 3 + 1] = posAttr.getY(v);
+                at[v * 3 + 2] = posAttr.getZ(v);
+              }
+              return (net = { at, index });
+            };
             for (const it of instances) {
               if (it.scale * size.y < 0.35) continue;
               // (made solid when somebody is near or a shot passes: src/core/solid-later.ts)
               const y = footY(it);
               physics.later.add({ x: it.x, y, z: it.z }, reach * it.scale, () => {
-                const verts = new Float32Array(posAttr.count * 3);
-                for (let v = 0; v < posAttr.count; v++) {
-                  verts[v * 3] = posAttr.getX(v) * it.scale;
-                  verts[v * 3 + 1] = posAttr.getY(v) * it.scale;
-                  verts[v * 3 + 2] = posAttr.getZ(v) * it.scale;
-                }
-                const indices = idxAttr ? new Uint32Array(idxAttr.array) : new Uint32Array(posAttr.count).map((_, i) => i);
+                const { at, index } = netOf(), verts = new Float32Array(at.length);
+                for (let v = 0; v < verts.length; v++) verts[v] = at[v] * it.scale;
                 // (a boulder a pickaxe breaks stone off is told by its number: src/sim/gather.ts)
                 const no = rockOf(it) ? rockNo.get(it) : undefined;
-                return physics.addStaticQuat(physics.R.ColliderDesc.trimesh(verts, indices), 'rock', { x: it.x, y, z: it.z }, turnOf(it), no === undefined ? undefined : new RockRef(no));
-              });
+                return physics.addStaticQuat(physics.R.ColliderDesc.trimesh(verts, index as Uint32Array), 'rock', { x: it.x, y, z: it.z }, turnOf(it), no === undefined ? undefined : new RockRef(no));
+              }, (from, dir, len) => netMet(netOf(), { x: it.x, y, z: it.z }, turnOf(it), it.scale, from, dir, len));
             }
           } else if (SOLID[id]) {
             const [surface, shrink] = SOLID[id];

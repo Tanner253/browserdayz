@@ -178,7 +178,7 @@ export class LoadingScreen {
     f = Math.max(this.shown, this.stageAt, Math.min(1, f));
     if (f === this.shown) return;
     this.shown = f;
-    this.fill.style.width = `${f * 100}%`;
+    this.fill.style.transform = `scaleX(${f.toFixed(3)})`;
   }
 
   private say(line: string) {

@@ -16,10 +16,9 @@
 // the floor a thing stands on.
 
 import type { Blueprint, Deck, Fitting, Furn, Level, MatKey, Opening, WallDef } from './buildings';
+import { door, gap, grille, late, win } from './blueprints/types';
 
-export const win = (a: number, b: number, bottom = 0.9, top = 2.05): Opening => ({ a, b, bottom, top, kind: 'window' });
-export const door = (a: number, b: number, top = 2.1): Opening => ({ a, b, bottom: 0, top, kind: 'door' });
-export const gap = (a: number, b: number, top = 2.1): Opening => ({ a, b, bottom: 0, top, kind: 'gap' });
+export { door, gap, win };
 
 export const PI = Math.PI, Q = PI / 2;
 type P3 = [number, number, number];
@@ -144,8 +143,8 @@ export function hospitalPlan(): Blueprint {
   // (The covered body is a sheet over a form, hanging to the floor all round: a trolley with somebody on it under a
   // sheet, and its own height. Stood ON a table it was a blue tent in the air over the table, and let down onto one
   // its skirts went through the table's top. It stands on the floor by the door, as a trolley is left.)
-  g.put('body_lockers', -7.98, -4.65, Q).put('autopsy_table', -4.4, -5.0, Q).put('autopsy_table', -1.8, -5.0, Q).put('autopsy_table', 0.8, -5.0, Q).put('surgical_lamp', -4.4, -5.0, 0, 2.5);
-  g.top('lab_counter', 1.7, -7.46, 0, 0.9).put('autopsy_scales', 2.4, -7.46, 0, 0.89).put('instrument_tray', 1.2, -7.46, 0.2, 0.9).put('med_sink', 2.73, -3.0, -Q).top('surgical_trolley', -5.6, -2.9, 0.2, 0.9).put('med_cabinet', -6.4, -7.5, 0).put('covered_body', -4.0, -2.3, 0);
+  g.put('body_lockers', -7.98, -4.6, Q).put('autopsy_table', -4.4, -5.0, Q).put('autopsy_table', -1.8, -5.0, Q).put('autopsy_table', 0.8, -5.0, Q).put('surgical_lamp', -4.4, -5.0, 0, 2.5);
+  g.top('lab_counter', 1.7, -7.46, 0, 0.9).put('autopsy_scales', 2.4, -7.46, 0, 0.89).put('instrument_tray', 1.2, -7.46, 0.2, 0.9).put('med_sink', 2.73, -3.0, -Q).top('surgical_trolley', -5.6, -2.9, 0.2, 0.9).put('med_cabinet', -6.4, -7.5, 0).put('covered_body', -3.75, -2.3, 0);
   g.floor([-0.6, -2.6], [1.6, -2.8]);
   // the boiler room, and the door for the coal
   g.put('bunker_machine', 8.55, -4.3, -Q).put('bunker_pipes', 3.46, -4.6, Q).put('utility_box_01', 4.0, -7.5, 0).put('utility_box_01', 3.56, -2.4, Q).put('wooden_crate_01', 4.7, -5.9, 0.4);
@@ -172,7 +171,7 @@ export function hospitalPlan(): Blueprint {
     { side: 'front', ext: 'hosp_ext', int: 'ward_wall', covered: [[-6.4, 6.4]], openings: [...bays([0, 1, 2, 3, 4, 5], { boards: [4] }), jdoor(-1.3, -0.05, 2.3), jdoor(0.05, 1.3, 2.3), ...bays([8, 9, 10, 11, 12, 13], { boards: [9, 10, 12] })] },
     // (bars on the records room; the morgue's two middle windows boarded; the boiler has the chimney where its window would be, and its door)
     // (the wing stands against it from -16 to -3.2: the way into the wing's passage, and the door from the morgue to its cold room)
-    { side: 'back', ext: 'hosp_ext', int: 'int_painted', covered: [[-16, -3.2]], openings: [stairWin(false, 1.9), ...bays([1]), jdoor(-11.75, -10.65), jdoor(-5.3, -4.3), ...bays([6, 7], { boards: [6] }), door(7.45, 8.55), ...bays([10, 11, 12], { bars: [10, 11, 12] }), stairWin(true, 1.9)] },
+    { side: 'back', ext: 'hosp_ext', int: 'int_painted', covered: [[-16, -3.2]], openings: [stairWin(false, 1.9), ...bays([1]), jdoor(-11.75, -10.65), jdoor(-5.3, -4.3), ...bays([6, 7], { boards: [6] }), door(7.45, 8.55), ...bays([10, 11, 12], { bars: [10, 12], boards: [11] }), stairWin(true, 1.9)] },
     { side: 'left', ext: 'hosp_ext', int: 'int_painted', openings: [door(-0.55, 0.55, 2.2), win(3.6, 5.0)] },
     { side: 'right', ext: 'hosp_ext', int: 'int_painted', openings: [door(-0.55, 0.55, 2.2), win(3.6, 5.0)] },
     // the corridor's front wall, in two (the hall between them is open to it), and its back wall
@@ -227,7 +226,7 @@ export function hospitalPlan(): Blueprint {
   const ward: WallDef[] = [
     // (two doors onto the roof of the block before the doors, which is a balcony at this height)
     { side: 'front', ext: 'hosp_ext', int: 'ward_wall', openings: [...bays([0, 1, 2, 3, 4], { boards: [3] }), door(-5.3, -4.3), ...bays([6, 7]), door(4.3, 5.3), ...bays([9, 10, 11, 12, 13], { boards: [11] })] },
-    { side: 'back', ext: 'hosp_ext', int: 'ward_wall', covered: [[-16, -3.2]], openings: [stairWin(false), ...bays([1]), jdoor(-11.75, -10.65), ...bays([6, 7, 9, 10, 11, 12], { boards: [10] }), stairWin(true)] },
+    { side: 'back', ext: 'hosp_ext', int: 'ward_wall', covered: [[-16, -3.2]], openings: [stairWin(false), ...bays([1]), jdoor(-11.75, -10.65), ...bays([6, 7, 9, 10, 11, 12], { boards: [7, 10] }), stairWin(true)] },
     // (at each end of the building a door onto the stairs outside)
     { side: 'left', ext: 'hosp_ext', int: 'ward_wall', openings: [door(-0.55, 0.55), win(3.6, 5.0)] },
     { side: 'right', ext: 'hosp_ext', int: 'int_painted', openings: [door(-0.55, 0.55), win(3.6, 5.0)] },
@@ -254,7 +253,7 @@ export function hospitalPlan(): Blueprint {
   s.put('autopsy_table', -18.0, 4.8, 0).put('surgical_lamp', -18.0, 4.8, 0.2, 2.3).put('ventilator', -19.7, 4.2, Q).top('surgical_trolley', -16.4, 5.7, 0.2, 0.9).put('instrument_tray', -16.4, 5.7, 0.4, 0.9).top('surgical_trolley', -17.2, 3.3, -0.3, 0.9);
   // (The cabinet: 0.4 m nearer the passage than the one that stands under it on the ground floor. What is searched is
   // told by where it stands over the ground and not by how high (`crateId`), and the two were one box to the server.)
-  s.put('medical_light', -19.6, 6.4, 0.8).put('xray_viewer', -18.1, 7.67, PI, 1.2).put('med_cabinet', -13.2, 2.5, -Q).put('computer_cart', -21.9, 2.4, Q).put('ceiling_arm', -15.2, 6.3, 0.6, 0.45).floor([-20.6, 3.0], [-15.0, 2.6]);
+  s.put('medical_light', -19.6, 6.4, 0.8).put('xray_viewer', -19.2, 7.67, PI, 1.2).put('med_cabinet', -13.2, 2.5, -Q).put('computer_cart', -21.9, 2.4, Q).put('ceiling_arm', -15.2, 6.3, 0.6, 0.45).floor([-20.6, 3.0], [-15.0, 2.6]);
   // the scrub room between them
   s.put('med_sink', -12.0, 7.44, PI).put('med_sink', -10.6, 7.44, PI).shelves(-10.0, 2.9, -Q, [0, 1]).put('folded_blanket', -10.0, 2.9, -Q, 1.17).put('folded_blanket', -10.0, 3.1, -Q, 1.67).put('mop_bucket', -12.2, 3.3, 1.0).floor([-11.2, 5.8]);
   // the small theatre: whoever was on the table is on it still
@@ -270,7 +269,7 @@ export function hospitalPlan(): Blueprint {
   s.top('painted_wooden_table', 20.7, 2.9, 0, 0.98, 2).top('painted_wooden_cabinet', 21.9, 7.47, PI, 1.2).put('Television_01', 21.9, 7.45, PI - 0.2, 1.18).put('weapons_case', 15.0, 7.35, 0.1).put('water_cooler', 22.5, 5.8, -Q).floor([16.0, 6.6], [21.4, 5.2]);
   // (back) the laboratory
   s.put('lab_table', -17.0, -4.8, 0).top('steel_table', -13.6, -4.8, 0, 0.8, 2).top('lab_counter', -18.4, -7.46, 0, 0.9, 2).top('lab_counter', -13.8, -7.46, 0, 0.9, 2).put('med_sink', -19.24, -2.7, Q);
-  s.shelves(-10.0, -3.2, -Q).shelves(-10.0, -4.4, -Q, [0, 1, 2, 3]).shelves(-10.0, -5.6, -Q).put('computer_cart', -15.4, -7.2, 0).put('medical_light', -19.0, -6.2, 1.2).floor([-15.2, -2.6], [-11.6, -6.4]);
+  s.shelves(-10.0, -3.2, -Q).shelves(-10.0, -4.4, -Q, [0, 1, 2, 3]).shelves(-10.0, -5.6, -Q).put('computer_cart', -15.4, -7.2, 0).put('medical_light', -18.9, -6.2, 1.2).floor([-15.2, -2.6], [-11.6, -6.4]);
   // the blood store
   s.shelves(-9.2, -3.3, Q).shelves(-9.2, -4.5, Q, [1, 2]).shelves(-9.2, -5.7, Q).shelves(-6.8, -3.6, -Q, [0, 1, 2, 3]).shelves(-6.8, -4.8, -Q).put('med_cabinet', -6.77, -6.3, -Q).floor([-8.0, -4.2]);
   // the archive: cases round the walls and two rows down the middle
@@ -570,7 +569,6 @@ export function hospitalLobbyPlan(): Blueprint {
 
 // ------------------------------------------------------------------------------------------------ the police headquarters
 
-const grille = (a: number, b: number, bottom = 0.2, top = 2.2): Opening => ({ a, b, bottom, top, kind: 'grille' });
 
 /**
  * The police headquarters, at the foot of the street south of the village's road: three blocks round a yard the
@@ -607,10 +605,10 @@ export function policeHqPlan(): Blueprint {
   g.top('hospital_bench', -4.39, 4.2, Q, 0.46).top('hospital_bench', -3.2, 5.99, PI, 0.46).put('hospital_bench', 3.2, 5.99, PI).put('extinguisher_box', -4.54, 1.6, Q, 1.05).put('water_cooler', 4.5, 5.6, -Q);
   g.floor([-1.4, 4.6], [2.6, 3.6]);
   // the charge room
-  g.top('metal_office_desk', -8.1, 3.3, PI, 0.81, 2).put('SchoolChair_01', -8.1, 2.45, 0).put('painted_wooden_chair_01', -8.0, 4.4, PI).top('metal_office_desk', -12.9, 4.7, Q, 0.81).put('SchoolChair_01', -12.05, 4.7, -Q).top('hospital_bench', -14.46, 2.4, Q, 0.46);
-  g.shelves(-5.17, 2.3, -Q).top('painted_wooden_cabinet', -12.8, 5.97, PI, 1.2).case('Shelf_01', -6.9, 6.15, PI, [0.66, 1.22]).floor([-10.6, 2.0], [-6.2, 4.4]);
+  g.top('metal_office_desk', -8.1, 3.3, PI, 0.81, 2).put('SchoolChair_01', -8.1, 2.45, 0).put('painted_wooden_chair_01', -8.0, 4.4, PI).top('metal_office_desk', -12.9, 4.67, Q, 0.81).put('SchoolChair_01', -12.05, 4.7, -Q).top('hospital_bench', -14.46, 2.4, Q, 0.46);
+  g.shelves(-5.17, 2.3, -Q).top('painted_wooden_cabinet', -12.8, 5.99, PI, 1.2).case('Shelf_01', -6.9, 6.15, PI, [0.66, 1.22]).floor([-10.6, 2.0], [-6.2, 4.4]);
   // the duty room: a counter under the hatch
-  g.top('lab_counter', 5.23, 3.4, Q, 0.9).top('metal_office_desk', 8.4, 2.7, PI, 0.81, 2).put('SchoolChair_01', 8.4, 1.85, 0).top('metal_office_desk', 13.0, 4.6, -Q, 0.81, 2).put('SchoolChair_01', 12.15, 4.6, Q);
+  g.top('lab_counter', 5.23, 3.4, Q, 0.9).top('metal_office_desk', 8.4, 2.7, PI, 0.81, 2).put('SchoolChair_01', 9.05, 1.85, 0.2).top('metal_office_desk', 13.0, 4.6, -Q, 0.81, 2).put('SchoolChair_01', 12.15, 4.6, Q);
   g.case('wooden_bookshelf_worn', 14.48, 1.9, -Q, [0.67, 1.28]).top('painted_wooden_cabinet', 6.8, 5.97, PI, 1.2).put('Television_01', 6.4, 5.95, PI + 0.2, 1.18).put('weapons_case', 10.95, 5.75, 0.1).floor([6.6, 4.4], [10.6, 2.2]);
   // where they were asked questions: a table, a chair one side of it and two the other
   g.top('painted_wooden_table', -8.0, -4.1, 0, 0.98).put('painted_wooden_chair_01', -8.0, -5.1, 0).put('painted_wooden_chair_01', -8.6, -3.1, PI).put('painted_wooden_chair_01', -7.4, -3.1, PI).case('Shelf_01', -10.95, -3.4, Q, [0.66, 1.22]).floor([-5.8, -2.4], [-10.2, -5.6]);
@@ -659,7 +657,7 @@ export function policeHqPlan(): Blueprint {
   u.top('painted_wooden_table', 1.6, 3.6, 0, 0.98, 2).put('painted_wooden_chair_01', 0.9, 2.6, 0).put('painted_wooden_chair_01', 2.3, 2.6, 0.1).put('painted_wooden_chair_01', 0.9, 4.6, PI).put('painted_wooden_chair_01', 2.4, 4.6, PI - 0.2).case('Shelf_01', -1.35, 2.4, Q, [0.66, 1.22]).floor([3.8, 1.6]);
   // the chief: his door onto the garage's roof
   u.top('metal_office_desk', 9.6, 3.3, 0, 0.81, 2).put('SchoolChair_01', 9.6, 4.2, PI).put('painted_wooden_chair_01', 9.1, 2.1, 0.2).put('painted_wooden_chair_01', 10.3, 2.0, -0.3);
-  u.case('wooden_bookshelf_worn', 14.48, 1.9, -Q, [0.67, 1.28]).case('wooden_bookshelf_worn', 14.48, 5.3, -Q, [0.39, 0.96]).top('painted_wooden_cabinet', 11.2, 5.97, PI, 1.2).put('weapons_case', 5.6, 5.7, Q).put('water_cooler', 5.2, 1.2, Q).floor([6.6, 4.8], [12.6, 3.6]);
+  u.case('wooden_bookshelf_worn', 14.48, 1.9, -Q, [0.67, 1.28]).case('wooden_bookshelf_worn', 14.48, 5.3, -Q, [0.39, 0.96]).top('painted_wooden_cabinet', 11.2, 5.97, PI, 1.2).put('weapons_case', 5.6, 5.685, Q).put('water_cooler', 5.2, 1.2, Q).floor([6.6, 4.8], [12.6, 3.6]);
   // the armoury: what the hatch was for. Racks down both walls, cases under the slits
   u.shelves(-10.83, -5.6, Q, [0, 1, 2, 3]).shelves(-10.83, -4.4, Q).shelves(-10.83, -3.2, Q, [0, 1, 2, 3]).shelves(-5.17, -5.6, -Q).shelves(-5.17, -4.4, -Q, [0, 1, 2, 3]);
   u.put('weapons_case', -9.2, -5.98, 0).put('weapons_case', -6.8, -5.98, 0.05).put('weapons_case', -7.8, -3.9, 0.3).top('lab_counter', -8.0, -1.72, 0, 0.9, 2).floor([-9.2, -4.8], [-7.2, -4.9], [-6.0, -2.6]);
@@ -678,7 +676,7 @@ export function policeHqPlan(): Blueprint {
   const above: WallDef[] = [
     // (west of the yard the men's quarters stand against it; east of it, over the garage's roof, the chief's door and windows)
     { side: 'front', ext: 'ochre_ext', int: 'office_wall', covered: [[-PW, -4.8]], openings: [jdoor(-10.15, -9.05), ...wins([3, 4, 5, 6]), door(9.05, 10.15), ...wins([8], { boards: [8] })] },
-    { side: 'back', ext: 'ochre_ext', int: 'int_painted', openings: [stairWin(0), slit(1), slit(2), ...wins([3, 4, 5, 6, 7], { boards: [6] }), stairWin(8)] },
+    { side: 'back', ext: 'ochre_ext', int: 'int_painted', openings: [stairWin(0), slit(1), slit(2), ...wins([3, 4, 5, 6, 7], { boards: [3, 5] }), stairWin(8)] },
     // (the doors onto the stairs outside)
     { side: 'left', ext: 'ochre_ext', int: 'office_wall', openings: [endDoor(), endWin()] },
     { side: 'right', ext: 'ochre_ext', int: 'office_wall', openings: [endDoor(), endWin({ boards: true })] },
@@ -799,7 +797,7 @@ export function policeCellsPlan(): Blueprint {
   // booking: a counter, and what was taken off them
   g.top('lab_counter', 3.2, -0.42, PI, 0.9, 2).shelves(3.3, -2.63, 0, [0, 1]).put('cardboard_box_01', 4.5, -2.5, 0.3).floor([3.2, -1.6]);
   // the visitors' room: a table between two chairs
-  g.top('WoodenTable_01', 3.2, 1.5, 0, 0.57).put('painted_wooden_chair_01', 3.2, 0.7, 0).put('painted_wooden_chair_01', 3.2, 2.3, PI).floor([4.4, 0.6]);
+  g.top('WoodenTable_01', 3.88, 1.5, 0, 0.57).put('painted_wooden_chair_01', 3.7, 0.75, 0).put('painted_wooden_chair_01', 4.1, 2.25, PI).floor([2.2, 0.6]);
   // a store
   g.shelves(3.2, 3.37, 0).put('cardboard_box_01', 4.4, 5.3, 0.8).put('cardboard_box_01', 2.0, 5.2, 0.2).floor([2.4, 4.0]);
   g.put('extinguisher_box', 1.04, 3.0, -Q, 1.05).floor([0, -3.0], [0.2, 2.0], [-0.2, 4.8]);
@@ -808,10 +806,10 @@ export function policeCellsPlan(): Blueprint {
     { side: 'front', ext: 'ochre_ext', int: 'int_painted', openings: [door(-0.55, 0.55), { ...win(2.5, 3.8, 0.9, 2.2), bars: true }] },
     { side: 'left', ext: 'ochre_ext', int: 'cell_wall', openings: [slit(-4.5), slit(-1.5), slit(1.5), slit(4.5)] },
     // (the yard's side: the guard's door, and bars on every window)
-    { side: 'right', ext: 'ochre_ext', int: 'int_painted', openings: [door(-5.05, -3.95), side(-1.5, { bars: true }), side(1.5, { bars: true }), side(4.5, { boards: true })] },
+    { side: 'right', ext: 'ochre_ext', int: 'int_painted', openings: [door(-4.7, -3.6), side(-1.5, { bars: true }), side(1.5, { bars: true }), side(4.5, { boards: true })] },
     // the passage: bars and a door to each cell on the one side, a door to each room on the other
     inner([-1.3, z0], [-1.3, z1], [door(-5.7, -4.8), grille(-4.6, -3.3), door(-2.7, -1.8), grille(-1.6, -0.3), door(0.3, 1.2), grille(1.4, 2.7), door(3.3, 4.2), grille(4.4, 5.5)], 'cell_wall', 'int_painted'),
-    inner([1.3, z0], [1.3, z1], [door(-5.3, -4.3), door(-2.0, -1.0), door(1.0, 2.0), door(4.0, 5.0)], 'int_painted', 'office_wall'),
+    inner([1.3, z0], [1.3, z1], [door(-4.7, -3.7), door(-2.0, -1.0), door(1.0, 2.0), door(4.0, 5.0)], 'int_painted', 'office_wall'),
     inner([x0, -3], [-1.4, -3], [], 'cell_wall', 'cell_wall'),
     inner([x0, 0], [-1.4, 0], [], 'cell_wall', 'cell_wall'),
     inner([x0, 3], [-1.4, 3], [], 'cell_wall', 'cell_wall'),
@@ -886,7 +884,7 @@ export function policeGaragePlan(): Blueprint {
   const g = new Floor();
   // a car that was never mended, and what it was to be mended with
   g.put('covered_car', -2.75, 1.7, 0.04).top('lab_counter', 4.59, 0.4, -Q, 0.9, 2).top('lab_counter', 4.59, -1.7, -Q, 0.9).shelves(4.63, -4.3, -Q, [0, 1, 2, 3]).shelves(4.63, 3.0, -Q, [0, 2]);
-  g.put('barrel_03', -4.4, -5.2, 0).put('barrel_03', -3.65, -5.45, 1).put('crate_big', 2.9, -5.25, 0.2).put('old_tyre', 1.5, -5.4, 0.5, 0.08).put('old_tyre', 1.55, -5.35, 1.4, 0.24).put('old_tyre', 3.9, 4.9, 0.3, 0.08).put('utility_box_01', -4.62, -2.2, Q);
+  g.put('barrel_03', -4.4, -5.2, 0).put('barrel_03', -3.65, -5.45, 1).put('crate_big', 2.9, -5.25, 0.2).put('old_tyre', 1.5, -5.4, 0.5, 0.08).put('old_tyre', 1.55, -5.35, 1.4, 0.24).put('old_tyre', 4.5, 5.4, 0.3, 0.08).put('utility_box_01', -4.62, -2.2, Q);
   g.floor([0.4, -3.4], [2.4, 1.0], [-0.4, 4.4], [3.2, -2.6]);
   const r = new Floor();
   r.put('concrete_road_barrier', -4.35, 3.4, Q).put('concrete_road_barrier', -4.35, 1.6, Q).put('concrete_road_barrier', -1.0, 5.25, 0).top('WoodenTable_01', 1.6, -3.2, 0.1, 0.57, 2).put('painted_wooden_chair_01', 1.0, -2.4, 2.9).put('painted_wooden_chair_01', 2.4, -4.0, 0.2).put('wooden_military_crate', -3.6, 4.6, 0.4);
@@ -945,16 +943,24 @@ export function flatsPlan(ext: MatKey, roof: MatKey, floor: MatKey): Blueprint {
   // the flat on the left: the room you come into, with a bed in it
   g.bed(-5.75, 2.0, 0).case('wooden_bookshelf_worn', -3.4, 0.42, 0, [0.67, 1.28]).top('WoodenTable_01', -3.9, 3.45, 0, 0.57, 2).put('painted_wooden_chair_01', -3.6, 2.8, 0).floor([-2.4, 1.6]);
   // its kitchen
-  g.top('electric_stove', -5.9, -3.77, 0, 0.88).top('painted_wooden_cabinet', -2.5, -3.79, 0, 1.2).top('WoodenTable_01', -4.3, -1.7, 0, 0.57).put('painted_wooden_chair_01', -4.0, -1.05, PI).put('painted_wooden_chair_01', -4.7, -2.35, 0.2).case('Shelf_01', -6.17, -0.75, Q, [0.94, 1.51]).floor([-2.6, -1.4]);
+  g.top('electric_stove', -5.9, -3.77, 0, 0.88).top('painted_wooden_cabinet', -2.5, -3.79, 0, 1.2).top('WoodenTable_01', -4.22, -3.74, 0, 0.57).put('painted_wooden_chair_01', -4.6, -3.05, PI).put('painted_wooden_chair_01', -3.8, -2.95, PI + 0.3).case('Shelf_01', -6.17, -0.75, Q, [0.94, 1.51]).floor([-2.6, -1.4]);
   // the flat on the right
   g.bed(5.75, 2.0, 0).top('painted_wooden_cabinet', 3.4, 0.44, 0, 1.2).put('Television_01', 3.4, 0.46, 0.15, 1.18).put('painted_wooden_chair_01', 3.3, 2.2, PI + 0.3).case('Shelf_01', 1.85, 3.0, Q, [0.66, 1.22]).floor([2.6, 3.0]);
-  g.top('electric_stove', 5.9, -3.77, 0, 0.88).top('WoodenTable_01', 4.1, -1.9, Q, 0.57, 2).put('painted_wooden_chair_01', 3.4, -1.9, Q).put('painted_wooden_chair_01', 4.8, -2.1, -Q).case('wooden_bookshelf_worn', 1.99, -2.3, Q, [0.67, 1.28]).case('Shelf_01', 6.17, -0.75, -Q, [0.94]).floor([2.6, -0.9]);
+  g.top('electric_stove', 5.9, -3.77, 0, 0.88).top('WoodenTable_01', 4.5, -1.95, Q, 0.57, 2).put('painted_wooden_chair_01', 3.8, -1.95, Q).put('painted_wooden_chair_01', 5.2, -2.15, -Q).case('wooden_bookshelf_worn', 1.99, -2.64, Q, [0.67, 1.28]).case('Shelf_01', 6.17, -0.75, -Q, [0.94]).floor([2.6, -0.9]);
   // the hall
   g.floor([0.6, 3.2], [0.8, -3.2]);
+  // (a wash room to each flat, off its kitchen, against the hall's wall where the pipes run up; until 2026-12-27 there was
+  // nowhere in the house to wash, and the hall had a front door and no back one)
+  g.put('med_sink', -2.05, -0.6, -Q).put('mop_bucket', -2.76, -0.45, 0).put('med_sink', 2.05, -0.6, Q).put('mop_bucket', 2.76, -0.45, 0);
+  const wash = (s: -1 | 1): WallDef[] => [
+    inner(s < 0 ? [-3.3, -1.7] : [3.3, -0.1], s < 0 ? [-3.3, -0.1] : [3.3, -1.7], [], 'int_painted', 'tile_wall'),
+    s < 0 ? inner([-1.7, -1.8], [-3.4, -1.8], [late(-2.75, -2.0)], 'int_painted', 'tile_wall') : inner([3.4, -1.8], [1.7, -1.8], [late(2.4, 3.15)], 'int_painted', 'tile_wall'),
+  ];
 
   const below: WallDef[] = [
     { side: 'front', ext, int: 'int_painted', openings: [front[0], front[1], door(-0.5, 0.5), front[2], front[3]] },
-    { side: 'back', ext, int: 'int_painted', openings: [back[0], back[1], back[3], back[4]] },
+    // (boarded, the one the cupboard was pushed before; and so above)
+    { side: 'back', ext, int: 'int_painted', openings: [back[0], { ...back[1], boards: true }, late(0.35, 1.25), back[3], back[4]] },
     { side: 'left', ext, int: 'int_painted', openings: ends },
     { side: 'right', ext, int: 'int_painted', openings: ends },
     // the hall's walls: the left flat's door is before the foot of the stair, which goes up that wall
@@ -963,6 +969,7 @@ export function flatsPlan(ext: MatKey, roof: MatKey, floor: MatKey): Blueprint {
     // each flat's two rooms
     inner([x0, 0], [HL - 0.1, 0], [door(-5.5, -4.6)], 'int_painted', 'int_painted'),
     inner([HR + 0.1, 0], [x1, 0], [door(4.6, 5.5)], 'int_painted', 'int_painted'),
+    ...wash(-1), ...wash(1),
   ];
 
   // ---------------------------------------------------------------- above
@@ -972,12 +979,12 @@ export function flatsPlan(ext: MatKey, roof: MatKey, floor: MatKey): Blueprint {
   u.top('metal_office_desk', -3.9, 3.6, PI, 0.81, 2).put('SchoolChair_01', -3.9, 2.75, 0).case('wooden_bookshelf_worn', -1.99, 1.4, -Q, [0.67, 1.28]).bed(-5.75, 2.1, 0, false).floor([-3.2, 1.2]);
   // (right)
   u.bed(5.75, 2.0, 0).top('WoodenTable_01', 3.6, 3.5, 0, 0.57).put('painted_wooden_chair_01', 3.3, 2.85, 0.1).case('wooden_bookshelf_worn', 3.15, 0.42, 0, [0.67, 1.28]).floor([2.6, 2.0]);
-  u.bed(5.75, -2.5, 0, false).top('painted_wooden_cabinet', 2.4, -3.79, 0, 1.2).top('electric_stove', 4.7, -3.77, 0, 0.88).case('Shelf_01', 6.17, -0.7, -Q, [0.94, 1.51]).floor([3.4, -1.6]);
+  u.bed(5.75, -2.5, 0, false).top('painted_wooden_cabinet', 2.4, -3.79, 0, 1.2).top('electric_stove', 4.7, -3.77, 0, 0.88).case('Shelf_01', 6.17, -0.7, -Q, [0.94, 1.51]).floor([3.8, -1.6]).put('med_sink', 2.05, -0.6, Q);
   u.floor([0.6, 0.4], [0.2, -3.3]);
 
   const above: WallDef[] = [
     { side: 'front', ext, int: 'int_painted', openings: [front[0], front[1], w2(-0.55), front[2], front[3]] },
-    { side: 'back', ext, int: 'int_painted', openings: back },
+    { side: 'back', ext, int: 'int_painted', openings: back.map((o, i) => (i === 3 ? { ...o, boards: true } : o)) },
     { side: 'left', ext, int: 'int_painted', openings: ends },
     { side: 'right', ext, int: 'int_painted', openings: ends },
     // (the left flat's door is past the head of the stair, at the back of the landing)
@@ -985,6 +992,7 @@ export function flatsPlan(ext: MatKey, roof: MatKey, floor: MatKey): Blueprint {
     inner([HR, z0], [HR, z1], [door(0.4, 1.3)], 'int_plaster', 'int_painted'),
     inner([x0, 0], [HL - 0.1, 0], [door(-4.4, -3.5)], 'int_painted', 'int_painted'),
     inner([HR + 0.1, 0], [x1, 0], [door(4.6, 5.5)], 'int_painted', 'int_painted'),
+    ...wash(1),
   ];
 
   return {

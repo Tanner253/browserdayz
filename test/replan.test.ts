@@ -1,0 +1,84 @@
+// What was kept in a house redrawn since (server/replan.ts), against the live release's own houses: test/old-plans.json has
+// the 428 places for things that moved on 2026-12-27, the ten searched things, and spots somebody could have stood at in
+// each of the nine kinds, taken from its plans (main, a10fbe27). No server is started and nothing is asked of any.
+//   npx tsx test/replan.test.ts
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { walk } from '../scripts/plan-check/checks';
+import { gather, type House } from '../scripts/plan-check/gather';
+import { buildWorldData } from '../server/world';
+import { Economy, type WorldLoot } from '../src/sim/economy';
+import { makeItem } from '../src/sim/items';
+import { heirs } from '../src/sim/storage';
+
+const ok = (what: string, fn: () => void) => { fn(); console.log(`  ok  ${what}`); };
+const old = JSON.parse(fs.readFileSync('test/old-plans.json', 'utf8')) as { points: [number, number, number, number][]; searched: [string, string, number, number, number][]; bodies: Record<string, [number, number, number][]> };
+const world = buildWorldData(process.cwd()), since = world.houses.since(undefined, world.groundAt);
+
+ok('a save with no prints is known to be from before the nine houses were redrawn, and one written now of none', () => {
+  for (const kind of Object.keys(old.bodies)) assert.ok(since.redrawn.has(kind), `${kind} is not known to have been redrawn`);
+  const now = world.houses.since(world.houses.prints(), world.groundAt);
+  assert.equal(now.redrawn.size, 0);
+  for (const at of Object.values(old.bodies).flat()) assert.equal(now.body(...at), null);
+});
+
+ok('what lay at a place for things is at the place now, every one of the 428, and no other is touched', () => {
+  const economy = new Economy(world.lootPoints, { spawn() {}, despawn() {} } as never);
+  const lay = (point: number, x: number, y: number, z: number): WorldLoot => { const item = makeItem('nails', 1); return { uid: item.uid, item, x, y, z, rot: 0, point, spawnedAt: 0 }; };
+  const moved = old.points.map(([i, x, y, z]) => lay(i, x + 0.07, y, z - 0.07)), was = new Set(old.points.map((p) => p[0]));
+  const still = world.lootPoints.flatMap((p, i) => (was.has(i) || i % 9 ? [] : [lay(i, p.x + 0.07, p.y, p.z - 0.07)]));
+  economy.restore([...moved, ...still]);
+  for (const l of moved) {
+    const p = world.lootPoints[l.point];
+    // (a place that moved by less than a thing is laid off its place is left: it lies there as it would have been laid)
+    assert.ok(Math.hypot(l.x - p.x, l.z - p.z) < 0.12 && Math.abs(l.y - p.y) < 0.011, `place ${l.point} (${p.building}) has its thing ${Math.hypot(l.x - p.x, l.z - p.z).toFixed(2)} m off`);
+  }
+  for (const l of still) assert.equal(l.x, world.lootPoints[l.point].x + 0.07);
+});
+
+ok('the ten searched things that moved keep what was in them, and nothing else is given to anybody', () => {
+  // (the save knew every id there is now but the new ones': those of its kind nearest to where each stood)
+  const now = world.crates.map((c) => c.cid), moved = old.searched.map((s) => s[0]);
+  const fresh = new Set(old.searched.map(([, kind, x, , z]) => world.crates.filter((c) => c.kind === kind.split('@')[0]).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0].cid));
+  const to = heirs([...now.filter((id) => !fresh.has(id)), ...moved], now);
+  assert.deepEqual([...to.keys()].sort(), [...moved].sort());
+  assert.equal(new Set(to.values()).size, moved.length);
+  for (const [id, , x, , z] of old.searched) {
+    const c = world.crates.find((q) => q.cid === to.get(id))!;
+    assert.ok(Math.hypot(c.x - x, c.z - z) < 1.3, `${id} went to one ${Math.hypot(c.x - x, c.z - z).toFixed(1)} m off`);
+  }
+  assert.equal(heirs(now, now).size, 0);
+});
+
+// (each new spot is looked at by the plans' own checker, which walks a body in from outside: scripts/plan-check)
+const { houses } = gather(), walked = new Map<House, ReturnType<typeof walk>>();
+const inside = (h: House, x: number, y: number, z: number) => {
+  const c = Math.cos(h.plot.rot), s = Math.sin(h.plot.rot), dx = x - h.plot.x, dz = z - h.plot.z;
+  return { x: dx * c - dz * s, y: y - h.plot.floorY, z: dx * s + dz * c };
+};
+const houseOf = (kind: string, x: number, y: number, z: number) => houses.find((h) => { const p = inside(h, x, y, z); return h.plot.type === kind && Math.abs(p.x) < h.bp.w / 2 && Math.abs(p.z) < h.bp.d / 2 && p.y > -0.5 && p.y < h.H; });
+
+let stayed = 0, went = 0, far = 0;
+ok('nobody is in a wall: each is where they were, or on a floor of the same house that is walked to from its door', () => {
+  for (const [kind, list] of Object.entries(old.bodies)) for (const at of list) {
+    const to = since.body(...at);
+    if (!to) { stayed++; continue; }
+    went++;
+    far = Math.max(far, Math.hypot(to[0] - at[0], to[2] - at[2]));
+    const h = houseOf(kind, ...at)!, p = inside(h, ...to);
+    assert.equal(houseOf(kind, ...to), h, `${kind}: set down in another house, or out of doors`);
+    assert.ok(Math.abs(to[1] - at[1]) < 0.3, `${kind}: from ${at[1].toFixed(1)} to ${to[1].toFixed(1)}, another floor`);
+    const w = walked.get(h) ?? walked.set(h, walk(h)).get(h)!, storey = w.floors.findIndex((_, k) => Math.abs(p.y - (k ? h.bp.h + 0.2 : 0)) < 0.1);
+    const cell = Math.floor((p.z - w.z0) / 0.1) * w.nx + Math.floor((p.x - w.x0) / 0.1);
+    assert.equal(w.floors[storey]?.[cell], 2, `${kind}: ${p.x.toFixed(2)}, ${p.z.toFixed(2)} on floor ${storey} is not walked to`);
+    assert.equal(since.body(...to), null, `${kind}: where they were set down is not clear either`);
+  }
+});
+
+ok('what was dropped there is kept: left where it lies well, or laid on the floor of the same house', () => {
+  for (const [kind, list] of Object.entries(old.bodies)) for (const [x, y, z] of list) {
+    const to = since.thing(x, y, z);
+    if (to) assert.equal(houseOf(kind, ...to), houseOf(kind, x, y, z), `${kind}: laid out of its house`);
+  }
+});
+console.log(`replan: of ${stayed + went} who could stand there before, ${stayed} stay as they were and ${went} are moved, the furthest ${far.toFixed(1)} m`);

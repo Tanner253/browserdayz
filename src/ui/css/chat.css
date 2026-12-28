@@ -1,0 +1,107 @@
+/* The chat, bottom left. (Part of ../hud.css, which says their order.) */
+
+/* chat: one log for every channel, bottom left; lines fade unless you are typing */
+.hud-chat {
+  position: absolute;
+  left: 14px;
+  bottom: 78px;
+  width: 392px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.chat-log {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 178px;
+  overflow: hidden;
+  justify-content: flex-end;
+}
+.hud-chat.open .chat-log { max-height: 300px; overflow-y: auto; justify-content: flex-start; background: var(--panel); padding: 4px 0; pointer-events: auto; border-radius: var(--radius) var(--radius) 0 0; }
+.chat-line {
+  flex: none;
+  padding: 1px 8px;
+  font-size: var(--t3);
+  line-height: 1.25;
+  color: var(--ink);
+  text-shadow: var(--shade);
+  overflow-wrap: anywhere;
+  animation: chatfade 16s linear forwards;
+  font-weight: 500;
+}
+.hud-chat.open .chat-line { animation: none; opacity: 1; }
+/* a line put into the reader's language: the mark, and with the chat open a click shows what was typed */
+.chat-tr { display: inline-block; width: 11px; height: 11px; margin: 0 4px 0 -2px; vertical-align: -1px; background: currentColor; opacity: 0.55; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 4h8L8 2l1-1 4 3.500-4 3.500-1-1 2-2H2zm12 8H6l2 2-1 1-4-3.500L7 8l1 1-2 2h8z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 4h8L8 2l1-1 4 3.500-4 3.500-1-1 2-2H2zm12 8H6l2 2-1 1-4-3.500L7 8l1 1-2 2h8z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.hud-chat.open .chat-line[data-orig] { cursor: pointer; }
+.chat-line.as-typed .chat-tr { opacity: 1; color: var(--accent); }
+@keyframes chatfade { 0%, 82% { opacity: 1; } 100% { opacity: 0; } }
+.chat-line i { font-style: normal; font-family: var(--font); font-size: var(--t1); letter-spacing: var(--ls1); text-transform: uppercase; margin-right: 6px; }
+.chat-line b { font-weight: 600; margin-right: 6px; }
+.chat-line b::after { content: ':'; }
+.chat-line[data-ch='global'] i, .chat-line[data-ch='global'] b { color: #7fb4ee; }
+.chat-line[data-ch='near'] i, .chat-line[data-ch='near'] b { color: #e9d98a; }
+.chat-line[data-ch='near'] span { color: #f3ecd0; }
+.chat-line[data-ch='system'] { color: rgba(var(--ink-rgb), 0.8); font-style: italic; font-size: var(--t2); }
+/* the Elite's crown by a name, and its word with the pointer on it (src/ui/elite-crown.ts) */
+.chat-elite { display: inline-block; width: 15px; height: 15px; margin-right: 5px; vertical-align: -2px; color: var(--accent); filter: drop-shadow(0 0 3px rgba(var(--accent-rgb), 0.55)) drop-shadow(0 1px 1px #000); cursor: help; }
+.chat-elite svg { display: block; width: 100%; height: 100%; }
+.chat-tip { position: fixed; z-index: 60; display: none; max-width: 250px; transform: translateY(-100%); padding: 7px 10px; background: var(--panel-2); border: 1px solid var(--line-2); color: var(--ink); font-size: var(--t2); line-height: 1.35; pointer-events: none; box-shadow: var(--lift); border-radius: var(--radius); }
+.chat-tip.show { display: block; }
+.chat-tip b { display: block; margin-bottom: 2px; color: var(--accent); font-family: var(--font); font-size: var(--t2); letter-spacing: var(--ls3); text-transform: uppercase; }
+.chat-entry { display: none; align-items: center; gap: 8px; padding: 6px 10px; background: var(--panel-2); border-left: 0; pointer-events: auto; border-radius: 0 0 var(--radius) var(--radius); }
+.hud-chat.open .chat-entry { display: flex; }
+.chat-ch { font-family: var(--font); font-size: var(--t2); letter-spacing: var(--ls2); text-transform: uppercase; white-space: nowrap; }
+.chat-ch[data-ch='global'] { color: #7fb4ee; }
+.chat-ch[data-ch='near'] { color: #e9d98a; }
+.chat-ch[data-ch='party'] { color: #7fd38a; }
+.chat-line[data-ch='party'] i, .chat-line[data-ch='party'] b { color: #7fd38a; }
+.chat-line[data-ch='party'] span { color: #e2f5e4; }
+.chat-ch[data-ch='staff'] { color: #c8a8ff; }
+.chat-line[data-ch='staff'] i, .chat-line[data-ch='staff'] b { color: #c8a8ff; }
+.chat-line[data-ch='staff'] span { color: #ece2ff; }
+.chat-input { flex: 1; min-width: 0; font-family: var(--font); font-size: var(--t3); color: var(--ink); background: transparent; border: 0; outline: none; }
+.chat-hint { display: none; padding-left: 10px; font-size: var(--t2); color: var(--ink-dim); text-shadow: var(--shade); }
+.chat-hint b { font-family: var(--font); font-size: var(--t2); font-weight: 500; color: var(--ink); }
+.chat-hint-orders { display: none; }
+.hud-chat.staff .chat-hint-orders { display: inline; }
+/* who said it has a role: written before the channel. A mod's is one steady colour; an admin's, and an admin's
+   word is the whole rainbow going by (their name and what they say are as anybody's) */
+.chat-line em { font-style: normal; font-family: var(--font); font-size: var(--t1); font-weight: 700; letter-spacing: var(--ls2); margin-right: 6px; }
+.chat-line[data-role='mod'] em { color: var(--ok); }
+/* the store's: a VIP's tag in purple (before a role's own colour rules, which it is not), and a coffee's cup after the name */
+.chat-line em.vip { color: #b57bff !important; animation: none !important; background: none !important; -webkit-text-fill-color: #b57bff !important; }
+.chat-line i.cup { display: inline-block; width: 12px; height: 12px; margin: 0 4px 0 -2px; color: #c8a27a; vertical-align: -1px; }
+.chat-line i.cup svg { width: 100%; height: 100%; display: block; }
+.lb-row em.vip-tag { font-style: normal; font: 700 var(--t1) var(--font); font-variant-numeric: tabular-nums; letter-spacing: var(--ls2); color: #b57bff; margin-right: 5px; }
+.chat-line[data-role='admin'] em:not(.plain) {
+  color: transparent;
+  background: linear-gradient(90deg, #ff3b3b, #ff9f2e, #ffe82e, #46f25a, #2ed8ff, #5b78ff, #d24dff, #ff3b3b) 0 0 / 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: adminband 3.5s linear infinite;
+  /* (the line's own shadow is drawn over a background, and this colour is one: a shadow of the finished letters instead) */
+  text-shadow: none;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.9));
+}
+.chat-line[data-role='admin'] em { font-size: var(--t1); }
+@keyframes adminband { to { background-position: 200% 0; } }
+@media (prefers-reduced-motion: reduce) { .chat-line[data-role='admin'] em { animation: none; } }
+/* an order being typed (a role is needed): what could be meant, above the box */
+.chat-orders { display: none; flex-direction: column; padding: 4px 0; background: var(--panel-2); border-left: 0; pointer-events: auto; }
+.hud-chat.open .chat-orders.show { display: flex; }
+.co-head { padding: 2px 8px 4px; font-family: var(--font); font-size: var(--t2); color: var(--ink-faint); }
+.co-head u { color: var(--ink); text-decoration-color: #c8a8ff; text-underline-offset: 3px; }
+.co-row { display: flex; align-items: baseline; gap: 10px; padding: 2px 8px; cursor: pointer; }
+.co-row b { font-family: var(--font); font-size: var(--t2); font-weight: 500; color: var(--ink-dim); white-space: nowrap; }
+.co-row span { min-width: 0; font-size: var(--t1); color: var(--ink-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.co-row.on { background: rgba(200, 168, 255, 0.17); }
+.co-row.on b { color: #fff; }
+.co-row.on span { color: var(--ink-dim); }
+.co-keys { padding: 4px 8px 0; font-size: var(--t1); color: var(--ink-faint); }
+.hud-chat.open .chat-hint { display: block; }
+
+/* a line said to one player alone by an admin or a mod */
+.chat-line[data-ch='pm'] { color: var(--accent); }
+.chat-line[data-ch='pm'] b { color: var(--accent); }
+.chat-line.over { opacity: 0.62; font-style: italic; }

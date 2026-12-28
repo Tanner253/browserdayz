@@ -3,7 +3,8 @@ import { KIND_AT, KIND_NAMES, PASTURE_SATURATION, SNOW_GROUND } from './ground';
 import { BELT, FORT_SNOW, RUTS, SNOW_LIFT } from './snow';
 import { SNOW } from './worldgen';
 
-const TUSSOCK_RELIEF = 0.85;
+const TUSSOCK_RELIEF = 0.16;
+const LITTER_OPENNESS = 0.77;
 
 // Shift adjoining copies of a scan to avoid rows of identical stones (groundTap).
 export const GROUND_PARS = /* glsl */ `
@@ -11,6 +12,11 @@ precision highp sampler2DArray;
 // (the kinds of ground; and the pictures held, which are those and the moss on the bank's slabs after them)
 #define GROUND_KINDS ${KIND_NAMES.length}
 #define GROUND_LAYERS ${KIND_NAMES.length + 1}
+#define GROUND_DRY ${KIND_AT.dry}
+#define GROUND_EDGE ${KIND_AT.edge}
+#define GROUND_NEEDLE ${KIND_AT.needle}
+#define GROUND_LEAF ${KIND_AT.leaf}
+#define GROUND_MOSS ${KIND_AT.moss}
 #define GROUND_TRODDEN ${KIND_AT.trodden}
 #define GROUND_STONY ${KIND_AT.stony}
 #define GROUND_CRAG ${KIND_AT.crag}
@@ -84,6 +90,9 @@ vec4 snowPic(int k, vec2 uv) {
 #define GROUND_PATCH ${(1 / 60).toFixed(5)}
 
 vec2 tRot(vec2 uv, float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c) * uv; }
+const vec2 airFlow = vec2(0.91, -0.41);
+const vec2 acrossFlow = vec2(-airFlow.y, airFlow.x);
+vec2 laidGrass(vec2 p) { return vec2(dot(p, airFlow), dot(p, acrossFlow)) * vec2(0.67, 1.32); }
 
 ${canyonBedsGlsl('tMacro')}
 
@@ -148,6 +157,11 @@ void groundKind(int i, vec3 P, vec3 dx, vec3 dy, vec3 N, vec3 side, float nearKe
     else if (p == 1) { uv = vec2(P.z, -P.y); gx = vec2(dx.z, -dx.y); gy = vec2(dy.z, -dy.y); T = vec3(0.0, 0.0, 1.0); B = vec3(0.0, 1.0, 0.0); }
     else { uv = vec2(P.x, -P.y); gx = vec2(dx.x, -dx.y); gy = vec2(dy.x, -dy.y); T = vec3(1.0, 0.0, 0.0); B = vec3(0.0, 1.0, 0.0); }
     if (p != 0) uv.y -= bow;
+    if (i == GROUND_DRY) {
+      // Lay both the stalks and their relief downwind.
+      uv = laidGrass(uv); gx = laidGrass(gx); gy = laidGrass(gy);
+      T.xz = airFlow; B.xz = -acrossFlow;
+    }
     vec4 c = vec4(uMean[i], uFlat[i].y);
     vec3 r = vec3(0.5, 0.5, uFlat[i].x);
     if (nearKeep > 0.0) {
@@ -157,13 +171,13 @@ void groundKind(int i, vec3 P, vec3 dx, vec3 dy, vec3 N, vec3 side, float nearKe
       c = mix(c, nc, nearKeep);
       r = mix(r, nr, nearKeep);
     }
-    // The tuft field supplies the middle scale in pasture. Keep the larger scan
-    // on distant hills once the little clumps have fallen below a pixel.
-    if (i <= ${KIND_AT.edge}) {
+    // Windrows and drifts carry the middle distance. One broad copy beyond them.
+    if (i <= GROUND_TRODDEN) {
       if (nearKeep < 1.0) {
         float scale = lay.x * lay.y;
-        vec2 coord = tRot(uv, 0.9) * scale;
-        vec4 distant = textureGrad(tColour, vec3(coord, float(i)), tRot(gx, 0.9) * scale, tRot(gy, 0.9) * scale);
+        float turn = i == GROUND_DRY ? 0.0 : 0.9;
+        vec2 coord = tRot(uv, turn) * scale;
+        vec4 distant = textureGrad(tColour, vec3(coord, float(i)), tRot(gx, turn) * scale, tRot(gy, turn) * scale);
         c = mix(c, distant, 0.68 * (1.0 - nearKeep));
       }
     } else if (farBlend > 0.0) {
@@ -177,6 +191,8 @@ void groundKind(int i, vec3 P, vec3 dx, vec3 dy, vec3 N, vec3 side, float nearKe
       c = mix(c, fc, farShare);
     }
     vec2 n = r.xy * 2.0 - 1.0;
+    // Both forest scans carry a tilt even across a flat patch.
+    if (i == GROUND_EDGE || i == GROUND_NEEDLE) n -= 0.09 * nearKeep;
     if (i == GROUND_CRAG) {
       // The slabs of a bank, and the moss grown on them. Their relief is given more than its due, so that a ledge
       // catches the light as a ledge. Moss: in the joints (where the slabs' own picture is low), on what faces up
@@ -210,8 +226,6 @@ vec2 splatUv = (vTerrainPos.xz - uWorld.xy) / uWorld.zw;
 splatUv = splatUv * (uWorldRes - 1.0) / uWorldRes + 0.5 / uWorldRes;
 vec4 macro = texture2D(tMacro, vTerrainPos.xz / 190.0);
 vec4 macro2 = texture2D(tMacro, vTerrainPos.xz / 37.0);
-vec2 airFlow = vec2(0.91, -0.41);
-vec2 acrossFlow = vec2(-airFlow.y, airFlow.x);
 vec2 windUV = vec2(dot(vTerrainPos.xz, airFlow), dot(vTerrainPos.xz, acrossFlow));
 // Long shelves of sand bend around the same low ground as the smaller streamers.
 vec4 macro3 = texture2D(tMacro, windUV * vec2(0.00105, 0.0036) + 0.31 + (macro.rg - 0.5) * 0.045);
@@ -269,12 +283,18 @@ float tuft = dot(windField.rgb - 0.5, vec3(0.58, 0.36, 0.56));
 float tussock = tuft + dot(macro2.rgb - 0.5, vec3(0.4, 0.58, 0.34));
 if (pasture > 0.0) {
   // Fine dry stalks cross the drainage contours, with litter showing through in the gaps.
-  float shift = clamp(tussock * 1.45 + 0.55 * (macro.g - 0.5), -0.62, 0.62);
+  float shift = clamp(tussock * 1.65 + 0.4 * (macro.g - 0.5), -0.72, 0.72);
   kindW[0] *= 1.0 - shift;
   kindW[1] *= 1.0 - 0.55 * abs(shift);
   kindW[2] *= 1.0 + 1.45 * shift;
   kindW[3] *= 1.0 - shift * fringe;
-  kindW[GROUND_TRODDEN] *= 1.0 + 0.7 * shift * meadow;
+}
+if (woods > 0.0) {
+  // Loose leaves bank up across the wind. Moss follows the damp, sheltered side.
+  float driftLeaf = clamp(1.8 * tuft + 0.75 * (macro2.g - 0.5), -0.63, 0.63);
+  kindW[GROUND_NEEDLE] *= 1.0 - 0.75 * driftLeaf;
+  kindW[GROUND_LEAF] *= 1.0 + driftLeaf;
+  kindW[GROUND_MOSS] *= clamp(1.0 + 1.8 * (macro2.r - 0.5) + windField.b - 0.5, 0.28, 1.85);
 }
 // Sand collects in the lee. Exposed gravel follows long broken swaths across the wind.
 float drift = (windField.r - 0.5) * 0.67 + (macro.g - 0.5) * 0.24 + (macro2.b - 0.5) * 0.18;
@@ -341,6 +361,12 @@ for (int s = 0; s < 3; s++) {
   int id = pick[s];
   groundKind(id, vTerrainPos, dP3x, dP3y, gN, side, nearKeep, farBlend, farShare, vec2(groundDeal, faceDeal), cols[s], leans[s], roughs[s]);
   float high = cols[s].a;
+  if (id >= GROUND_EDGE && id <= GROUND_MOSS) {
+    // Needles average 0.45 open, leaves 0.83. Let their local detail decide what sits on top.
+    float relief = high - uFlat[id].y;
+    high = clamp(0.75 + 1.75 * relief, 0.0, 1.0);
+    cols[s].a = clamp(${LITTER_OPENNESS.toFixed(2)} + 1.24 * relief, 0.0, 1.0);
+  }
   // Raw occlusion averages 0.97 on the cliff and 0.47 on grit. Compare relief about each mean.
   if (id == GROUND_CANYON || id == GROUND_GRIT || id == GROUND_DUNE || id == GROUND_CRACKED) {
     high = 0.56 + 1.65 * (high - uFlat[id].y);
@@ -379,37 +405,41 @@ for (int s = 0; s < 3; s++) {
 }
 // The map holds broad changes in drainage. Break them up with the grain of the surface.
 float contact = 4.0 * bedrock * (1.0 - bedrock);
-float damp = clamp(bankFoot * 0.84 + wD.b + woods * canopy * 0.34 + wA.r * 0.23 + 0.66 * contact + 0.22 * apron * (1.0 - bedrock), 0.0, 1.0);
+float damp = clamp(bankFoot * 0.84 + wD.b + woods * canopy * 0.14 + wA.r * 0.23 + 0.66 * contact + 0.22 * apron * (1.0 - bedrock), 0.0, 1.0);
 if (pasture > 0.0) {
   float luma = dot(tAlb.rgb, vec3(0.25, 0.65, 0.1));
   vec3 hay = mix(vec3(luma), tAlb.rgb, ${PASTURE_SATURATION.toFixed(3)});
   float crown = smoothstep(-0.23, 0.35, tussock + 0.44 * (macro.r - 0.5) + 0.34 * (wA.b - wA.r) - bankFoot * 0.44);
-  hay *= mix(vec3(0.81, 0.87, 0.85), vec3(1.12, 1.06, 1.02), crown);
-  float standing = smoothstep(22.0, 52.0, camDist) * (1.0 - smoothstep(115.0, 240.0, camDist));
-  #ifdef ATMO_SUN_DIR
-    if (standing > 0.0) {
-      vec2 sun = normalize(ATMO_SUN_DIR.xz);
-      vec2 stepSun = vec2(dot(sun, airFlow), dot(sun, acrossFlow)) * vec2(0.009, 0.052) * 0.34;
-      vec3 nextTuft = textureGrad(tMacro, flowUV + stepSun, flowX, flowY).rgb;
-      float relief = dot(windField.rgb - nextTuft, vec3(0.58, 0.36, 0.56));
-      float seed = smoothstep(0.08, 0.35, tuft) * crown;
-      float shade = clamp(0.85 * relief + 0.33 * tuft + 0.17 * seed, -0.39, 0.44);
-      hay *= 1.0 + ${TUSSOCK_RELIEF.toFixed(3)} * standing * shade;
-    }
-  #endif
+  hay *= mix(vec3(0.78, 0.87, 0.68), vec3(1.19, 1.10, 0.96), crown);
+  // Bend the normal of the mat so the same clumps catch the sun as the blades thin out.
+  gLean.xz += acrossFlow * ((windField.b - windField.g) * ${TUSSOCK_RELIEF.toFixed(3)} * pasture);
   tAlb.rgb = mix(tAlb.rgb, hay, pasture);
 }
-float moss = smoothstep(0.48, 0.79, macro2.g + 0.42 * bankFoot - 0.25 * tussock);
-tAlb.rgb *= mix(vec3(1.0), vec3(0.84, 1.04, 0.91), moss * woods * (1.0 - 0.6 * canopy));
+if (woods > 0.0) {
+  // Crown-sized falls of rusty needles, straw tips on the high side of each small drift.
+  float tips = smoothstep(-0.29, 0.36, macro2.r - 0.5 + 0.64 * tuft + 0.72 * (tAlb.a - 0.75));
+  vec3 litter = mix(vec3(0.81, 0.71, 0.72), vec3(1.23, 1.30, 1.12), tips);
+  tAlb.rgb *= mix(vec3(1.0), litter, woods);
+  gLean.xz += (macro2.gb - 0.5) * (0.22 * woods);
+}
+if (wC.r > 0.0) {
+  // A grey packed centre, with grit around the edges of stains left by standing water.
+  float pool = smoothstep(0.59, 0.81, macro2.r + 0.28 * bankFoot + 0.35 * (macro2.b - 0.5) + 0.34 * (0.77 - tAlb.a));
+  float pressed = wC.r * (1.0 - 0.42 * wC.g);
+  float value = dot(tAlb.rgb, vec3(0.26, 0.64, 0.10));
+  tAlb.rgb = mix(tAlb.rgb, value * vec3(1.17, 1.02, 0.8), 0.68 * pressed);
+  tAlb.rgb *= 1.0 + pressed * (0.10 + 0.28 * drift - 0.32 * pool);
+  damp = min(1.0, damp + pressed * pool * 0.65);
+  gLean *= 1.0 - 0.35 * pressed;
+}
 // Grey chips on a bank, warm gravel on level yards. Canyon scree has its own layer.
 float bankStone = wC.g * smoothstep(0.015, 0.12, 1.0 - gN.y) * (1.0 - desert);
 tAlb.rgb *= mix(vec3(1.0), vec3(0.73, 0.92, 1.25), bankStone);
 tAlb.rgb *= 1.0 + 0.34 * (macro3.r - 0.5) + 0.26 * (macro.g - 0.5) + 0.16 * (macro2.b - 0.5);
-tAlb.rgb *= 1.0 + kindW[GROUND_TRODDEN] * (0.12 + 0.34 * drift);
 float wash = sediment * clamp(0.42 + 0.53 * bankFoot + 0.39 * wE.g + drift, 0.0, 1.0);
 tAlb.rgb *= mix(vec3(1.0), vec3(0.99, 0.73, 0.61), wash * (1.0 - bedrock));
 tAlb.rgb *= 1.0 - 0.27 * damp + desert * (0.08 - 0.22 * drift);
-gLean *= 1.08 + 0.26 * woods + 0.19 * desert;
+gLean *= 1.08 + 0.48 * woods + 0.19 * desert;
 if (flats > 0.0) {
   // Ochre collects below the pale rims. Keep the beach and the canyon faces out of this wash.
   float hollow = smoothstep(-0.29, 0.36, basin + 0.32 * drift);
@@ -429,7 +459,7 @@ if (flats > 0.0) {
     tAlb.rgb *= 1.0 + lean * 0.32;
   }
 }
-if (closeGrain > 0.0 && gN.y > 0.65) {
+if (closeGrain > 0.0 && gN.y > 0.65 && (desert > 0.0 || wC.r + wC.g > 0.12)) {
   // The yard needs sharper stone edges than sand. Reuse the same detail sample.
   float yard = wC.r + wC.g;
   vec2 detailUV = tRot(vTerrainPos.xz, 0.67) * 1.64;

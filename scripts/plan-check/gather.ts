@@ -115,6 +115,8 @@ export function gather(): { world: World; houses: House[]; b: Buildings; decks: 
     };
     const n = { loot: b.lootPoints.length, rack: any.racked.length, props: world.props.length, doors: b.doorSpecs.length, added: any.addedDoors.length, fl: b.flights.length };
     b.pieces!.length = 0;
+    // (a hatch in the floor is shut until somebody opens it, and walked over)
+    if (plot.trap) cur.solids.push(aabb([plot.trap.x - plot.trap.half, -0.1, plot.trap.z - plot.trap.half], [plot.trap.x + plot.trap.half, 0, plot.trap.z + plot.trap.half], 'the hatch'));
     lay(plot);
     const at = (x: number, y: number, z: number) => P.set(x, y, z).applyMatrix4(inv).toArray() as V3;
     const sig = `${plot.type}|${JSON.stringify(bp)}`, first = !shaped.has(sig);
