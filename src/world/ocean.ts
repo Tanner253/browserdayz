@@ -99,7 +99,7 @@ export const OCEAN = {
   fine: [[170, 128], [460, 40], [Infinity, 1]] as [number, number][],
 };
 
-let waves: { tex: THREE.DataTexture; slope: number } | null = null;
+let waves: { tex: THREE.DataTexture; slope: number; rise: number } | null = null;
 /** The picture every water's waves are drawn from: made once (some 25 ms), the sea, lakes and rivers all reading it. */
 export function sharedWaves(anisotropy = 8) {
   if (waves) return waves;
@@ -111,7 +111,7 @@ export function sharedWaves(anisotropy = 8) {
   tex.anisotropy = anisotropy;
   tex.colorSpace = THREE.NoColorSpace;
   tex.needsUpdate = true;
-  return (waves = { tex, slope: w.slope });
+  return (waves = { tex, slope: w.slope, rise: w.rise });
 }
 
 /**
@@ -196,7 +196,7 @@ export class Ocean {
       fogColor: { value: fog ? fog.color : new THREE.Color() },
       fogDensity: atmo.seconds,
     };
-    const sea: Record<string, string> = moves ? { WATER_SEA: '' } : {};
+    const sea: Record<string, string> = moves ? { WATER_SEA: '', SWELL_RISE: (w.rise * 0.0093).toFixed(5) } : {};
     const made = (solid: boolean) =>
       new THREE.ShaderMaterial({
         uniforms,
@@ -256,7 +256,7 @@ export class Ocean {
 
   /** The sky's light, once the atmosphere has made it (it is made in Atmosphere.init: the sea made before it waits for it). */
   private useSky() {
-    skyOf(this.atmo, this.material, this.solid);
+    skyOf(this.atmo, this.material, this.solid, this.wet);
   }
 
   /**
@@ -310,15 +310,25 @@ const VERTEX = /* glsl */ `
     uniform sampler2D uDepth;
     uniform vec4 uDepthMap;
     uniform float uTime;
+    // how high its surface is lifted here, how high up the sand the last sheet ran, how lately, and if it is running up
+    varying vec4 vRun;
     ${SEA_GLSL}
   #endif
   void main() {
     vec4 w = modelMatrix * vec4( position, 1.0 );
     #ifdef WATER_SEA
+      vRun = vec4( 0.0 );
       float off = distance( w.xz, cameraPosition.xz );
       if ( off < ${FLAT[1].toFixed(1)} ) {
-        vec4 here = textureLod( uDepth, ( w.xz - uDepthMap.xy ) * uDepthMap.zw, 0.0 );
-        w.y += seaMoves( w.xz, here, uTime ).x * ( 1.0 - smoothstep( ${FLAT[0].toFixed(1)}, ${FLAT[1].toFixed(1)}, off ) );
+        vec2 p = w.xz;
+        vec4 here = textureLod( uDepth, ( p - uDepthMap.xy ) * uDepthMap.zw, 0.0 );
+        vec2 turn = surfTurn( p, here.g, uTime );
+        vRun = surfRun( p, turn.y );
+        // (as wide as two of its squares, or its crest goes up and down as it passes from one to the next)
+        vRun.x = vRun.x * exp( -here.g * 0.11 ) * min( length( here.ba ), 1.0 ) + surfAt( p, here, turn.x, 0.0, 0.22 ).x
+          + ( textureLod( uWaves, swellAt( p, uTime ), 0.0 ).b - 0.5 ) * swellOf( here.g );
+        vRun.x *= 1.0 - smoothstep( ${FLAT[0].toFixed(1)}, ${FLAT[1].toFixed(1)}, off );
+        w.y += vRun.x;
       }
     #endif
     vSea = w.xyz;
@@ -334,6 +344,7 @@ const FRAGMENT = /* glsl */ `
   ${WATER_PARS}
   ${ROOMS_GLSL}
   #ifdef WATER_SEA
+    varying vec4 vRun;
     ${SEA_GLSL}
   #endif
 
@@ -381,27 +392,31 @@ const FRAGMENT = /* glsl */ `
     float foam = 0.0, weed = 0.0;
     // (two sizes of the net drifting apart: one alone was a honeycomb)
     #ifdef WATER_SEA
-      vec3 m = seaMoves( p, here, uTime ), ahead = seaMoves( p + here.ba * 0.7, texture2D( uDepth, ( p + here.ba * 0.7 - uDepthMap.xy ) * uDepthMap.zw ), uTime );
-      float flat1 = 1.0 - smoothstep( ${FLAT[0].toFixed(1)}, ${FLAT[1].toFixed(1)}, dist );
-      slope += here.ba * ( ahead.x - m.x ) / 0.7 * mix( 0.6, 1.0, flat1 );
-      lift = m.z * smoothstep( 0.1, 0.9, m.y ) * 0.5 + big * 0.05;
-      // where a breaker has gone over: white on its lip, churn left behind it that thins as it is drawn out, broken into
-      // a net, and gaps along its length; and the wash at the water's very edge
-      float net = texture2D( uWaves, p * 0.21 + vec2( uTime * 0.03, 0.0 ) ).a * 0.6 + texture2D( uWaves, p * 0.057 - vec2( 0.0, uTime * 0.013 ) ).a * 0.4;
-      float phase = fract( surfTurn( p, here, uTime ) );
-      float behindIt = fract( phase - 0.22 );
-      float broken = smoothstep( ${(SURF.breaks * 1.15).toFixed(1)}, ${(SURF.breaks * 0.6).toFixed(1)}, fromShore ) * smoothstep( 0.0, 0.18, depth ) * smoothstep( 0.45, 1.0, m.z / max( 0.45 + 0.55 * smoothstep( ${SURF.breaks.toFixed(1)}, 14.0, fromShore ), 0.1 ) + 0.25 );
-      float lip = smoothstep( 0.86, 0.985, m.y ), churn = exp( -behindIt * 4.2 );
-      float cover = broken * max( lip, churn * 0.62 );
-      float edge = ( 1.0 - smoothstep( 0.02, 0.16, depth + m.x ) ) * smoothstep( -0.5, -0.05, depth + 0.35 );
-      cover = max( cover, edge * 0.24 );
-      cover = max( cover, smoothstep( 0.86, 0.97, big * crest ) * 0.4 * smoothstep( 60.0, 120.0, fromShore ) );
-      // (never a whole sheet of white: holes in it everywhere, and ragged where a crest gives out)
-      cover *= 0.8;
-      foam = smoothstep( 1.0 - cover, 1.3 - cover, net + 0.06 ) * sqrt( cover ) * mix( 0.7, 0.95, lip * broken );
-      foam *= 1.0 - 0.35 * smoothstep( 200.0, 900.0, dist );
+      vec2 turn = surfTurn( p, fromShore, uTime );
+      float blur = fwidth( turn.x );
+      vec4 surf = surfAt( p, here, turn.x, blur, 0.0 );
+      vec2 swell = ( texture2D( uWaves, swellAt( p, uTime ) ).rg * 2.0 - 1.0 ) * swellOf( fromShore ) * SWELL_RISE;
+      float shelter = min( length( here.ba ), 1.0 ), past = surf.z;
+      slope += here.ba * surf.y + swell * mix( 0.6, 1.0, 1.0 - smoothstep( ${FLAT[0].toFixed(1)}, ${FLAT[1].toFixed(1)}, dist ) );
+      lift = max( surf.x, 0.0 ) * 1.6 + big * 0.05;
       // (what the ground gives as its depth is the still sea's: here it is as the wave stands)
-      depth += m.x;
+      float stood = depth;
+      depth += vRun.x;
+      // Where a breaker goes over: a thin white lip, and behind it what it left, drawn out into lace and gone before the
+      // next; where it does not, nothing. And the sheet's own front as it runs up, with a little left on it.
+      float breaks = smoothstep( ${SURF.breaks.toFixed(1)}, ${(SURF.breaks * 0.55).toFixed(1)}, fromShore ) * shelter * smoothstep( 0.4, 0.8, surf.w ) * smoothstep( 0.02, 0.2, stood );
+      // (a net with holes in it, three sizes drifting apart, thicker in some places: a share \`cover\` of it is white)
+      float a1 = texture2D( uWaves, p * 0.43 + vec2( uTime * 0.02, 0.0 ) ).a, a2 = texture2D( uWaves, p * 0.151 - vec2( 0.0, uTime * 0.009 ) ).a, a3 = texture2D( uWaves, p * 1.53 + slope * 0.1 ).a;
+      float net = a1 * 0.36 + a2 * 0.24 + a3 * 0.4 + ( texture2D( uWaves, p * 0.027 ).b - 0.5 ) * 0.5;
+      float thin = sqrt( 0.0007 + blur * blur * 0.35 ), at = past + 0.02 + ( a2 - 0.6 ) * 0.05, lip = exp( -at * at / ( thin * thin ) ) * 0.026 / thin * ( 0.7 + 0.4 * a1 );
+      float left = max( past, 0.0 ), lace = ( 0.3 * exp( -left * 10.0 ) + 0.4 * exp( -left * 2.6 ) ) * smoothstep( -0.05, 0.05, past );
+      float cover = breaks * max( min( lip, 0.95 ), lace );
+      float front = ( 1.0 - smoothstep( 0.012, 0.07, depth ) ) * shelter * step( stood, 0.12 );
+      cover = max( cover, front * ( 0.24 + 0.36 * vRun.w ) );
+      cover = max( cover, smoothstep( 0.86, 0.97, big * crest ) * 0.3 * smoothstep( 60.0, 120.0, fromShore ) );
+      float bare = 1.04 - 0.76 * cover;
+      foam = smoothstep( bare - 0.14, bare + 0.24, net ) * smoothstep( 0.0, 0.08, cover ) * ( 0.66 + 0.3 * a3 );
+      foam *= 1.0 - 0.35 * smoothstep( 200.0, 900.0, dist );
     #else
       float net = texture2D( uWaves, p * 0.37 + vec2( uTime * 0.006, 0.0 ) ).a;
       // (a few dirty bubbles caught against reeds and walls, nothing like a line)

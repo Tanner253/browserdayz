@@ -412,8 +412,9 @@ vec3 transformed;
   float stem = seed;
   // (the outer blades of a clump are its shortest, and lie out over its neighbours' feet)
   float tall = (0.19 + 0.2 * vigour * vigour + 0.08 * r2) * mix(0.62, 1.32, lush) * (1.0 - 0.32 * outer * outer);
-  // (and never so high that somebody lying in it is hidden)
-  float hgt = min(mix(tall, 0.32 + 0.16 * vigour, seed) * mix(0.6, 1.0, smoothstep(0.05, 0.5, density)) * (1.0 - 0.25 * wood) * lie.r * 2.0, 0.42 + 0.06 * r2);
+  // (and never so high that somebody lying in it is hidden: by a wall, where they would lie and where it stands thickest, 30 cm)
+  float cap = mix(0.42, 0.26, smoothstep(1.02, 1.3, lie.r * 2.0 - 0.3 * lie.g)) + 0.05 * r2;
+  float hgt = min(mix(tall, 0.32 + 0.16 * vigour, seed) * mix(0.6, 1.0, smoothstep(0.05, 0.5, density)) * (1.0 - 0.25 * wood) * lie.r * 2.0, cap);
   float wid = (0.0068 + 0.0046 * vigour) * (0.8 + 0.4 * r1) * max(1.0, 2.3 - 2.6 * uDensity);
   if (marsh) {
     stem = cattail;
@@ -475,7 +476,8 @@ vec3 transformed;
   vec3 soil = floorAt.rgb * 0.5 * (1.0 + 0.26 * (macro.g - 0.5) + 0.16 * (fine.b - 0.5)) * mix(vec3(0.92, 0.96, 0.88), vec3(1.1, 1.05, 0.98), dry);
   float cured = smoothstep(0.34, 0.92, 0.46 * dry + 0.34 * lot + 0.2 * fine.g + 0.12 * (0.5 - lush) - 0.34 * lie.g);
   vec3 bladeCol = soil * mix(vec3(0.84, 1.06, 0.72), vec3(1.2, 1.12, 0.94), cured) * (0.86 + 0.28 * r2);
-  bladeCol *= mix(vec3(1.0), vec3(0.82, 1.03, 0.7), lie.g);
+  // (sedge, by water: a greyer, darker green than the meadow's, the more so the nearer it stands. Only greener, it was lime in the sun)
+  bladeCol *= mix(vec3(1.0), vec3(0.55, 0.74, 0.62), lie.g);
   bladeCol = mix(bladeCol, soil * vec3(1.45, 1.24, 0.98), dead);
   bladeCol = mix(bladeCol, vec3(0.27, 0.224, 0.132), head);
   if (marsh) {

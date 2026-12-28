@@ -76,7 +76,7 @@ export function blendPatch(heightTex: THREE.Texture, flat: Flat = 'grit', holes:
     patch: (shader) => {
       Object.assign(shader.uniforms, u, hole);
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', `#include <common>\nvarying vec3 vBlendPos;\n${holesGlsl(n, 'vertex')}`)
+        .replace('#include <common>', `#include <common>\nvarying vec3 vBlendPos; varying float vBedTilt;\n${holesGlsl(n, 'vertex')}`)
         .replace(
           '#include <begin_vertex>',
           /* glsl */ `#include <begin_vertex>
@@ -86,6 +86,12 @@ export function blendPatch(heightTex: THREE.Texture, flat: Flat = 'grit', holes:
               bp = instanceMatrix * bp;
             #endif
             vBlendPos = ( modelMatrix * bp ).xyz;
+            vBedTilt = 0.0;
+            #ifdef USE_INSTANCING
+              vec3 axis = normalize(mat3(modelMatrix) * instanceMatrix[1].xyz);
+              vec3 arm = vBlendPos - (modelMatrix * instanceMatrix[3]).xyz;
+              vBedTilt = dot(arm, axis - vec3(0.0, 1.0, 0.0));
+            #endif
             ${n ? 'blendHoleAt( vBlendPos.xz );' : ''}
           }`,
         );
@@ -95,8 +101,10 @@ export function blendPatch(heightTex: THREE.Texture, flat: Flat = 'grit', holes:
           '#include <map_fragment>',
           /* glsl */ `#include <map_fragment>
           // the ground under the point, which way it faces, and how far over it the point is (its edge broken)
-          float bGround = blendSurface( vBlendPos.xz );
-          vec3 bN = normalize( vec3( blendSurface( vBlendPos.xz - vec2( 1.0, 0.0 ) ) - blendSurface( vBlendPos.xz + vec2( 1.0, 0.0 ) ), 2.0, blendSurface( vBlendPos.xz - vec2( 0.0, 1.0 ) ) - blendSurface( vBlendPos.xz + vec2( 0.0, 1.0 ) ) ) );
+          float bGround;
+          vec4 bSides = blendHeights(vBlendPos.xz, bGround);
+          bGround = blendFloor(bGround);
+          vec3 bN = normalize(vec3(blendFloor(bSides.x) - blendFloor(bSides.y), ${CELL.toFixed(1)}, blendFloor(bSides.z) - blendFloor(bSides.w)));
           vec3 bFold = texture2D( tCanyonMacro, desertFold(vBlendPos) ).rgb;
           vec3 bChip = texture2D( tCanyonMacro, desertChip(vBlendPos) ).rgb - 0.5;
           float bBreak = dot(vec3(bFold.g - 0.5, bChip.rb), vec3(0.8, 0.76, 0.44)) * uBlendSize.w;
@@ -104,32 +112,76 @@ export function blendPatch(heightTex: THREE.Texture, flat: Flat = 'grit', holes:
           // (on level ground what lies on a rock is what the wind left there: thick where the rock lies back, a hand high
           // against a steep side. A metre of it up a boulder's upright face was a pale skirt)
           vec3 bRock = inverseTransformDirection( normalize( vNormal ), viewMatrix );
-          float bLies = max( bStone, mix( 0.24, 1.0, smoothstep( 0.3, 0.85, bRock.y ) ) );
+          float bLies = max( bStone, mix( 0.12, 0.92, smoothstep( 0.3, 0.85, bRock.y + bChip.r * 0.23 ) ) );
           float bGap = vBlendPos.y - bGround + bBreak * bLies;
           float bK = ( 1.0 - smoothstep( 0.0, uBlendSize.z * bLies, bGap ) ) * smoothstep( -4.5, -3.5, bGap );
           // (in its beds, read as the terrain reads the canyon on a face: src/world/canyon-beds.ts)
           float bBow;
-          vec3 bBeds = canyonBeds( vBlendPos, bBow );
+          // The stone has tipped since it broke off. Return to the cliff's level at the buried edge.
+          vec3 bP = vBlendPos;
+          bP.y += (vBedTilt + 0.26 * bFold.g + 0.08 * bChip.b - 0.13) * (1.0 - bK);
+          vec3 bBeds = canyonBeds( bP, bBow );
           vec2 bUv = canyonFaceUv( vBlendPos, bN, bBow ) / uBlendSize.x;
-          vec3 bFace = canyonFace( tBlendFace, bUv, dFdx( bUv ), dFdy( bUv ), ${KINDS.canyon.far.toFixed(3)}, vBlendPos ) * uBlendFaceTint * bBeds;
-          // (folded up the rock's side as paper is, never let down on it from above: that drew it out in streaks)
-          vec3 bLevel = texture2D( tBlendLevel, ( vBlendPos.xz + bRock.xz * max( vBlendPos.y - bGround, 0.0 ) ) / uBlendSize.y ).rgb * uBlendLevelTint;
+          vec2 bSandUv = ( vBlendPos.xz + bRock.xz * max( vBlendPos.y - bGround, 0.0 ) ) / uBlendSize.y;
+          vec2 bUx = dFdx(bUv), bUy = dFdy(bUv), bSx = dFdx(bSandUv), bSy = dFdy(bSandUv);
           float bSun = 0.0;
           #ifdef ATMO_SUN_DIR
-            bSun = max(0.0, dot(bN, ATMO_SUN_DIR)) * uDaylight;
+            bSun = max(0.0, dot(mix(bRock, bN, bK), ATMO_SUN_DIR)) * uDaylight;
           #endif
-          bFace = canyonFinish(bFace, bSun, smoothstep(0.44, 0.82, bN.y));
-          vec3 bFoot = mix(bLevel, bFace, bStone) * (1.0 - 0.72 * bStone * (1.0 - bStone));
-          diffuseColor.rgb = mix( diffuseColor.rgb, groundKnee(bFoot), bK );`,
+          ${STONE_GRAIN}
+          if (bK > 0.0) {
+            vec3 bFace = vec3(0.0), bLevel = vec3(0.0);
+            if (bStone > 0.0) {
+              bFace = canyonFace(tBlendFace, bUv, bUx, bUy, ${KINDS.canyon.far.toFixed(3)}, vBlendPos) * uBlendFaceTint * bBeds;
+              bFace = canyonFinish(bFace, bSun, smoothstep(0.44, 0.82, bN.y));
+            }
+            if (bStone < 1.0) bLevel = textureGrad(tBlendLevel, bSandUv, bSx, bSy).rgb * uBlendLevelTint;
+            vec3 bFoot = mix(bLevel, bFace, bStone) * (1.0 - 0.72 * bStone * (1.0 - bStone));
+            bFoot *= 1.0 - 0.32 * (1.0 - bLies) * (1.0 - bStone);
+            diffuseColor.rgb = mix(diffuseColor.rgb, groundKnee(bFoot), bK);
+          }`,
         )
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( roughnessFactor, 0.95, bK );')
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+          roughnessFactor = mix(clamp(roughnessFactor + 0.19 * bCrack + 0.11 * bDust - 0.065 * bWear, 0.38, 1.0), 0.95, bK);`)
         .replace(
           '#include <normal_fragment_maps>',
-          '#include <normal_fragment_maps>\nnormal = normalize( mix( normal, normalize( ( viewMatrix * vec4( bN, 0.0 ) ).xyz ), bK * 0.85 ) );',
+          `#include <normal_fragment_maps>
+          normal = normalize(mix(normal - mat3(viewMatrix) * bSlope, mat3(viewMatrix) * bN, bK * 0.85));`,
         );
     },
   };
 }
+
+// The scan supplies the stone's colour. Only the relief of cliff_side crosses the UV seams.
+const STONE_GRAIN = /* glsl */ `
+  vec3 bx = dFdx(vBlendPos), by = dFdy(vBlendPos);
+  float bend = (dot(dFdx(bRock), bx) + dot(dFdy(bRock), by)) / max(1e-9, dot(bx,bx) + dot(by,by));
+  float bWear = smoothstep(0.5, 3.2, bend) * (0.65 + 0.55 * bChip.r);
+  float bRange = 1.0 - smoothstep(31.0, 40.0, length(vViewPosition));
+  vec3 pFine = vec3(vBlendPos.x, -vBlendPos.y - vBedTilt - 0.22 * bBow, vBlendPos.z) / 1.28;
+  vec3 dxFine = dFdx(pFine), dyFine = dFdy(pFine);
+  float bGrain = 0.0;
+  if (bRange > 0.0) {
+    vec3 w = bRock * bRock;
+    w = max(w * w - 0.015, 0.0);
+    w /= dot(w, vec3(1.0));
+    vec3 scan = vec3(0.0);
+    if (w.x > 0.0) scan += w.x * textureGrad(tBlendFace, pFine.zy, dxFine.zy, dyFine.zy).rgb;
+    if (w.y > 0.0) scan += w.y * textureGrad(tBlendFace, pFine.xz, dxFine.xz, dyFine.xz).rgb;
+    if (w.z > 0.0) scan += w.z * textureGrad(tBlendFace, pFine.xy, dxFine.xy, dyFine.xy).rgb;
+    // Centre on the photograph's linear mean, including its dark joints.
+    bGrain = clamp(dot(scan, vec3(0.27,0.63,0.10)) / 0.119 - 1.0, -0.87, 1.42) * bRange;
+  }
+  // Convert screen differences to a surface slope in metres. Limit it at silhouettes.
+  vec3 rx = cross(by, bRock), ry = cross(bRock, bx);
+  float det = dot(bx, rx);
+  vec3 bSlope = 0.008 * (rx * dFdx(bGrain) + ry * dFdy(bGrain));
+  bSlope *= sign(det) * inversesqrt(max(1e-20, det * det + 5.0 * dot(bSlope, bSlope)));
+  float bCrack = smoothstep(0.24, 0.66, -bGrain);
+  float bDust = smoothstep(0.36, 0.95, bRock.y + 0.30 * bChip.g + 0.27 * smoothstep(0.2, 2.0, -bend) - 0.12 * bGrain);
+  vec3 bColour = canyonFinish(diffuseColor.rgb * mix(vec3(1.0), bBeds, 0.68), bSun, bDust);
+  diffuseColor.rgb = bColour * (1.0 + 0.49 * bGrain + 0.18 * bWear - 0.13 * bCrack);
+`;
 
 /**
  * The ground's pictures held down as the terrain holds them (src/world/terrain.ts: a scan's pale stones over 0.34 of
@@ -152,7 +204,7 @@ const holesGlsl = (n: number, stage: 'vertex' | 'fragment') =>
   !n
     ? stage === 'vertex'
       ? ''
-      : 'float blendSurface( vec2 p ) { return blendGround( p ); }'
+      : 'float blendFloor(float h) { return h; }'
     : stage === 'vertex'
       ? /* glsl */ `
   uniform vec4 uBlendHoleA[${n}];
@@ -168,8 +220,7 @@ const holesGlsl = (n: number, stage: 'vertex' | 'fragment') =>
   }`
       : /* glsl */ `
   varying vec2 vBlendHole;
-  float blendSurface( vec2 p ) {
-    float h = blendGround( p );
+  float blendFloor(float h) {
     // (the floor carried with how much of a corner is in a hole, and so read back whole between corners)
     return vBlendHole.x > 0.5 ? min( h, vBlendHole.y / vBlendHole.x ) : h;
   }`;
@@ -201,17 +252,29 @@ const BLEND_GLSL = /* glsl */ `
   uniform vec4 uBlendSize;
   uniform vec3 uBlendFaceTint, uBlendLevelTint;
   varying vec3 vBlendPos;
+  varying float vBedTilt;
   float blendH( ivec2 c ) {
     c = clamp( c, ivec2( 0 ), ivec2( uWorldRes ) - 1 );
     return texelFetch( tBlendH, c, 0 ).r;
   }
-  // (the same triangles as the ground's mesh and its collider: src/world/grass.ts terrainH)
-  float blendGround( vec2 p ) {
+  float blendPlane(vec4 h, vec2 f) {
+    return h.x + dot(h.yz - h.xx, f) + max(0.0, f.x + f.y - 1.0) * (h.x + h.w - h.y - h.z);
+  }
+  // The four half-cell offsets straddle at most one extra row and one extra column.
+  // Share the eight heights while preserving the terrain's exact diagonal.
+  vec4 blendHeights(vec2 p, out float centre) {
     vec2 g = ( p - uWorld.xy ) / ${CELL.toFixed(4)};
     vec2 i = floor( g ), f = g - i;
     ivec2 c = ivec2( i );
-    float h00 = blendH( c ), h10 = blendH( c + ivec2( 1, 0 ) ), h01 = blendH( c + ivec2( 0, 1 ) ), h11 = blendH( c + ivec2( 1, 1 ) );
-    if ( f.x + f.y <= 1.0 ) return h00 + ( h10 - h00 ) * f.x + ( h01 - h00 ) * f.y;
-    return h11 + ( h01 - h11 ) * ( 1.0 - f.x ) + ( h10 - h11 ) * ( 1.0 - f.y );
+    vec4 h = vec4(blendH(c), blendH(c + ivec2(1,0)), blendH(c + ivec2(0,1)), blendH(c + 1));
+    centre = blendPlane(h, f);
+    ivec2 e = ivec2(step(vec2(0.5), f)) * 3 - 1;
+    vec2 x = vec2(blendH(c + ivec2(e.x,0)), blendH(c + ivec2(e.x,1)));
+    vec2 z = vec2(blendH(c + ivec2(0,e.y)), blendH(c + ivec2(1,e.y)));
+    vec2 dx = vec2(fract(f.x + 0.5), f.y), dz = vec2(f.x, fract(f.y + 0.5));
+    return vec4(blendPlane(f.x < 0.5 ? vec4(x.x,h.x,x.y,h.z) : h, dx),
+                blendPlane(f.x < 0.5 ? h : vec4(h.y,x.x,h.w,x.y), dx),
+                blendPlane(f.y < 0.5 ? vec4(z,h.xy) : h, dz),
+                blendPlane(f.y < 0.5 ? h : vec4(h.zw,z), dz));
   }
 `;

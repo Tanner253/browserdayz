@@ -44,8 +44,8 @@ import { makeWires } from './world/wires';
 import { outcropPieces } from './world/outcrops';
 import { passPlan } from './world/worldgen';
 import { loadWorld, loadWorldAndGround, mapFrom } from './world/load-world';
-import { Atmosphere, SHADOW_FRUSTA } from './world/atmosphere';
-import { installTiny } from './core/tiny';
+import { Atmosphere, SHADOW_FRUSTA, castsInto } from './world/atmosphere';
+import { installTiny, restHidden } from './core/tiny';
 import { layBait } from './net/bait';
 import { OLD_PAINT, Terrain } from './world/terrain';
 import { setLand } from './world/wear-data';
@@ -54,6 +54,7 @@ import { Grass } from './world/grass';
 import { swardMap } from './world/sward';
 import { Undergrowth } from './world/undergrowth';
 import { Buildings } from './world/buildings';
+import { lightHouses } from './world/room-light';
 import { buildRoad } from './world/road';
 import { Game } from './game/game';
 import { initRotatePrompt } from './ui/rotate';
@@ -245,7 +246,8 @@ async function boot() {
 
   stage('sky');
   const atmo = new Atmosphere(r.renderer, r.scene, r.camera);
-  installTiny(r.scene, r.renderer, (f) => SHADOW_FRUSTA.has(f));
+  installTiny(r.scene, r.renderer, (f) => SHADOW_FRUSTA.has(f), castsInto);
+  restHidden(r.scene);
   // (`?nogas` on a development build leaves it out of the shaders, to measure what it costs)
   atmo.gases = import.meta.env.DEV && new URLSearchParams(location.search).has('nogas') ? [] : gasClouds(world);
   await atmo.init();
@@ -259,10 +261,12 @@ async function boot() {
   // one alone, every other long made, 2026-12-27: asked for now, while nothing but the ground and the sky is in the world.
   // The walls' and the woods' after it as they are raised: asked for by the first picture, seven of the walls' held the
   // menu back 17 s)
-  const asked = () => {
-    if (!QUICK) void r.compileSoftly([], true, Infinity).catch((e) => console.error('shaders asked for early', e));
+  // (and waited for to be asked, not to be made: left to go on by itself, the ground's was asked for when the houses stood,
+  // nine seconds on, as the page did not stop for breath before)
+  const asked = async () => {
+    if (!QUICK) await r.compileSoftly([], true, Infinity).catch((e) => console.error('shaders asked for early', e));
   };
-  asked();
+  await asked();
   stage('buildings');
   const buildings = new Buildings(world, atmo);
   buildings.plan();
@@ -272,7 +276,8 @@ async function boot() {
   // (?nobatch: the walls drawn as before 2026-10-16, to compare the two)
   buildings.multiDraw = r.renderer.extensions.has('WEBGL_multi_draw') && !new URLSearchParams(location.search).has('nobatch');
   buildings.build(r.scene);
-  asked();
+  lightHouses(buildings.lit);
+  await asked();
   ruins?.stand(world, atmo, r, terrain, buildings);
   void towns?.stand(atmo, r, buildings);
   // THE WEST (plan v5): the towns' walls, domes, facades and piers (src/world/towns.ts); Kalat's ruins
@@ -360,7 +365,7 @@ async function boot() {
   const wires = makeWires(world);
   if (wires) r.scene.add(wires);
   void strewn.build(r.scene).then(() => r.ready(strewn.group)).catch((e) => console.error('strewn', e));
-  asked();
+  await asked();
 
   stage('game');
   const game = new Game({ r, world, atmo, terrain, veg, grass, buildings, strewn });
