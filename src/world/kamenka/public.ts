@@ -198,12 +198,21 @@ export function policePlan(w: number, d: number): Blueprint {
 /** The church: a nave of white walls and tall windows, benches for the old, the screen before its east end's opposite, candles. The way in is through its belfry. */
 export function navePlan(w: number, d: number): Blueprint {
   const hd = d / 2, ext: MatKey = 'lime_brick', st = new Storey(w, d), tall = (x: number) => win(x - 0.45, x + 0.45, 1.8, 4.6);
-  st.outer('front', ext, [tall(-4.4), tall(-1.6), tall(1.4), tall(4.2)]).outer('back', ext, [tall(-4.4), tall(-1.6), tall(1.4), tall(4.2)]).outer('left', ext, [win(-0.5, 0.5, 2.2, 4.4)]).outer('right', ext, [{ ...door(-2.15, -0.65, 2.6), join: true }]);
+  const lime: MatKey = 'kam_cream';
+  st.outer('front', ext, [tall(-4.4), tall(-1.6), tall(1.4), tall(4.2)], lime).outer('back', ext, [tall(-4.4), tall(-1.6), tall(1.4), tall(4.2)], lime).outer('left', ext, [win(-0.5, 0.5, 2.2, 4.4)], lime).outer('right', ext, [{ ...door(-2.15, -0.65, 2.6), join: true }], lime);
   st.along(-3.2, -hd + 0.2, hd - 0.2, [gap(-0.7, 0.7, 2.5), gap(-3.3, -2.4, 2.1), gap(2.4, 3.3, 2.1)], 'planks', 'planks');
-  for (const x of [-0.6, 1.0, 2.6]) for (const z of [-3.4, -2.1, 2.1, 3.4]) st.put('painted_wooden_bench', x, z, -Q);
-  st.top('WoodenTable_01', -4.9, 0, Q, 1).put('wooden_candlestick', -4.9, -0.5, 0, 0.55).put('wooden_candlestick', -4.9, 0.5, 0, 0.55).top('painted_wooden_cabinet', -5.6, 3.4, Q, 1).put('painted_wooden_nightstand', -2.7, 1.5, Q).put('wooden_candlestick', -2.7, 1.5, 0, 0.62);
+  // (the benches as whoever slept here left them: two rows stand, two are pushed up against the wall, two lie on their backs)
+  const PEW = 'painted_wooden_bench';
+  for (const [x, z, r] of [[-0.6, 3.4, -Q], [1.0, 3.4, -Q], [2.6, 3.4, -Q + 0.04], [-0.6, 2.1, -Q - 0.05], [2.6, 2.1, -Q], [-0.7, -3.4, -Q], [1.1, -2.5, -Q + 0.5], [2.9, -4.35, 0.03], [4.4, -4.4, -0.04]] as const) st.put(PEW, x, z, r);
+  st.left(PEW, 1.25, 1.75, -Q + 0.35, { tip: [-Q, 0] }).left(PEW, -0.6, -1.9, -Q - 0.4, { tip: [Q, 0] }).left(PEW, 4.75, 3.2, 0.5, { tip: [-Q, 0] });
+  st.top('WoodenTable_01', -4.9, 0, Q, 1).put('wooden_candlestick', -4.9, -0.5, 0, 0.55).put('wooden_candlestick', -4.9, 0.5, 0, 0.55).top('painted_wooden_cabinet', -5.6, 3.4, Q, 1).put('painted_wooden_nightstand', -2.35, 1.5, Q).put('wooden_candlestick', -2.35, 1.5, 0, 0.62);
+  st.left('candle_stand', -2.3, -1.35, 0.4).left('candle_stand', -2.25, 3.95, 1.9).left('candle_stand', -1.35, 0.95, 0.7, { tip: [0, Q] });
   st.floor([-4.6, -3.2], [3.8, 0.2], [0.2, -4.2], [5.2, 4.0]);
-  return { w, d, h: 5.6, ext, int: 'int_plaster', floor: 'floor_wood', roof: 'roof_green_paint', roofType: 'gable', walls: st.walls, furniture: st.f.furniture, loot: st.f.loot, fittings: [], dress: { plinth: { h: 0.6, key: 'plinth' }, bands: 'trim_white', trim: 'trim_white', piers: { front: [-6, -3, 0, 2.8, 5.9], back: [-6, -3, 0, 2.8, 5.9], w: 0.4, key: 'trim_white' } }, usage: ['Town'] };
+  // tie beams under the ceiling, and the chain the lamp hangs on
+  for (const x of [-4.7, -1.6, 0.95, 3.5]) st.list.push({ key: 'planks_ext', x0: x - 0.11, x1: x + 0.11, y0: 5.32, y1: 5.59, z0: -hd + 0.2, z1: hd - 0.2, soft: true });
+  st.list.push({ key: 'steel', x0: 0.94, x1: 0.96, y0: 4.4, y1: 5.33, z0: -0.01, z1: 0.01, soft: true });
+  st.left('Chandelier_03', 0.95, 0, 0.3, { y: 2.95, scale: 1.45 });
+  return { w, d, h: 5.6, ext, int: lime, floor: 'floor_wood', roof: 'roof_green_paint', roofType: 'gable', walls: st.walls, furniture: st.f.furniture, loot: st.f.loot, fittings: [{ level: 0, list: st.list }], dress: { plinth: { h: 0.6, key: 'plinth' }, dado: { kam_cream: 'kam_blue' }, bands: 'trim_white', trim: 'trim_white', piers: { front: [-6, -3, 0, 2.8, 5.9], back: [-6, -3, 0, 2.8, 5.9], w: 0.4, key: 'trim_white' } }, usage: ['Town'] };
 }
 export function belfryPlan(w: number): Blueprint {
   const hw = w / 2, z0 = -hw + 0.2, H = 2.9, ext: MatKey = 'lime_brick', well = { x0: -hw + 0.2, x1: -hw + 2.9, land: z0 + 3.7, far: z0, upTo: 4 }, levels: Level[] = [], slit = win(-0.35, 0.35, 0.95, 2.1);

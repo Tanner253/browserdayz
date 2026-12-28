@@ -85,6 +85,8 @@ export interface Furn {
   rot: number;
   scale?: number;
   y?: number;
+  /** knocked over: turned nose down and over to its side (radians) after it is turned about, and laid on the floor as it then lies */
+  tip?: [number, number];
   /** a rack (see RACKS): the boards of it that a thing is kept on, counted from the lowest (0) */
   on?: number[];
 }

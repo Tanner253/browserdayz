@@ -74,6 +74,7 @@ import { hangSign } from './ui/loading-sign';
 import { gasClouds } from './sim/gas';
 import { buildWorks } from './world/works';
 import { buildKamenka } from './world/kamenka/town';
+import { buildPublicRooms } from './world/public-rooms';
 import { buildCity } from './world/priozerny/city';
 import { buildWells } from './world/wells';
 import { wellSpots } from './sim/wells';
@@ -361,6 +362,7 @@ async function boot() {
   buildRoad(world, atmo, road, (o) => r.ready(o));
   buildWorks(world, atmo, works);
   buildKamenka(world, atmo, works, buildings);
+  buildPublicRooms(world, atmo, works, buildings);
   buildCity(world, atmo, works, buildings);
   buildWells(wells, atmo, wellsGroup);
   zonaOnly.push(road, works);

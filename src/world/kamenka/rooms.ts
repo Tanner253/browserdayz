@@ -39,9 +39,13 @@ export class Storey {
   /** what stands on it and lies on it; its rooms are furnished only now, when every wall, door and window of it is known */
   get f(): Floor {
     for (const room of this.waiting.splice(0)) room();
+    this.fl.furniture.push(...this.late.splice(0));
     return this.fl;
   }
   private waiting: (() => void)[] = [];
+  /** what was dragged in, dropped and knocked over since: after everything that is furnished, whose places it does not touch */
+  private late: Furn[] = [];
+  left(id: string, x: number, z: number, rot = 0, more: Partial<Furn> = {}): this { this.late.push({ id, x, z, rot, ...more }); return this; }
   list: Fitting[] = [];
   /** the ways through and the stairs, kept clear; and what stands already */
   private clear: Box[] = [];
