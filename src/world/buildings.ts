@@ -878,8 +878,8 @@ export class Buildings {
     if (this.world.towns) for (const p of mineProps()) this.world.props.push({ ...p, scale: 1, far: 46 });
     // (and what lies in them, after everything else's places)
     if (this.world.towns) for (const q of minePlaces()) this.deepLoot.push({ x: q.x, y: q.y + 0.02, z: q.z, usage: ['Industrial', 'Military'], building: 'mine', floor: true, tier: 3 });
-    // (and in the adit of the mine on the canyon: src/sim/rudnik-works.ts. Of that mine's share)
-    if (this.world.towns) for (const [x, y, z] of aditPlaces()) this.deepLoot.push({ x, y: y + 0.02, z, usage: ['Industrial', 'Military'], building: 'rudnik', floor: true, tier: 3 });
+    // (and in the adit of the mine on the canyon: src/sim/rudnik-works.ts. Of that mine's share, and told as a house of it that is none)
+    if (this.world.towns) for (const [x, y, z] of aditPlaces()) this.deepLoot.push({ x, y: y + 0.02, z, usage: ['Industrial', 'Military'], building: 'rudnik_99', floor: true, tier: 3 });
     // And the places on the boards of the racks (RACKS): after every other place on the map, the bunker's too, so
     // that not one of those is renumbered. Each is of the kind its building is, and on the step of the map that
     // building stands on, as that building's other places are.

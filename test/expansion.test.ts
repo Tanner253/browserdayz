@@ -3,6 +3,7 @@
 // `npx tsx test/expansion.test.ts`.
 
 import { MINE, mineSpots } from '../src/sim/mine';
+import { ADIT, aditSpots } from '../src/sim/rudnik-works';
 import assert from 'node:assert/strict';
 import * as WG from '../src/world/worldgen';
 const { ARMY_CAMP, CELL, KAMENKA, LOOP, MOUNTAIN, OUTLYING, PASS, PLAY_FIRST, TOWN, TRADE_AT, catmullRom, kamenkaQ, loopFence, loopLine, worldWithoutMountain, EXPANSION: E, PLAY_AREAS, PLAY_RADIUS, generateWorld, heightAt, inPlay, playOutline, seenGround, slopeAt, BUILDING_FOOTPRINT } = WG;
@@ -336,14 +337,14 @@ ok('the infected keep to it too, and nowhere else has fewer for it', () => {
   const forts = castleHomes(world.castle!).reduce((a, h) => a + h.n, 0);
   // (and the west's, its own as the fort's are, 2026-10-19: about its places and in the pass's caves)
   const west = world.pois.reduce((a, q) => a + (WEST_HOMES[q.name]?.[0] ?? 0), 0) + IN_CAVES;
-  // (and the way down's, its own too, 2026-10-31: asleep on Levels 2 and 3, in Level 1's wings and in the Old Mine)
-  const deep = 14 + 15 + 16 + mineSpots().length;
+  // (and the way down's, its own too, 2026-10-31: asleep on Levels 2 and 3, in Level 1's wings and in the Old Mine; and in the adit under Rudnik)
+  const deep = 14 + 15 + 16 + mineSpots().length + aditSpots().length;
   assert.equal(homes.reduce((s, h) => s + h.n, 0), INFECTED.max + forts + west + deep);
   // (the valley held thirty-three before there was a works, or a bunker with its own shut in it)
   // (the bunker's: the fort on the mountain has a dark of its own under its terrace, counted further down)
   const atFort = (h: { x: number; z: number }) => Math.hypot(h.x - MOUNTAIN.castle.x, h.z - MOUNTAIN.castle.z) < 160;
   // (nor the pass's caves', the west's own: one round home over all their places, IN_CAVES strong)
-  const below = homes.filter((h) => h.inside && !atFort(h) && !(h.n === IN_CAVES && h.r === 400) && h.x !== MINE.hall.x);
+  const below = homes.filter((h) => h.inside && !atFort(h) && !(h.n === IN_CAVES && h.r === 400) && h.x !== MINE.hall.x && h.x !== ADIT.x);
   // (two homes there since 2026-10-19, the ones that rush the door and the still ones all through it: each with a place
   // inside for every one of it)
   assert.ok(below.length >= 1 && below.every((h) => Math.hypot(h.x - below[0].x, h.z - below[0].z) < 40 && h.inside!.length >= h.n) && below.reduce((a, h) => a + h.n, 0) >= 4, 'none in the bunker, or nowhere for them to stand');
