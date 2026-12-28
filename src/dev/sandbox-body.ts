@@ -187,7 +187,7 @@ export async function stageBodies(o: Stage) {
   // (gone on a while first, so what is shown is the going and not the start of it, at most a sixtieth at a step)
   const sub = (t: number) => { for (let k = Math.ceil(t * 60); k > 0; k--) step(t / Math.ceil(t * 60)); };
   // (and gone on from outside, so that a probe can follow a whole stride: window.stage.step(seconds))
-  (window as unknown as { stage: { step?: (t: number) => void } }).stage.step = sub;
+  Object.assign((window as unknown as { stage: object }).stage, { step: sub, bodies });
   // (the hands' work begun before the going, so it is under way in the first moment drawn)
   for (const b of bodies) if (b.s.act) b.a.act(b.s.act, 30);
   sub(settle);
