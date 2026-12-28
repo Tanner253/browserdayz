@@ -61,6 +61,9 @@ The owner: "keep building polishing optimizing and making zona better", "everyth
 - A first visit at 50 Mbit to the menu: 22.9, 23.2, 23.2 s; live 44.2, 42.8, 43.6 (`progress/up/loader/pair.mjs`).
 - 85 s of play on a new player's settings: 84 and 83 frames a second, longest freeze 79 and 54 ms; live 73 and 73, 450 and 462 ms (`bash progress/up/cool-ab.sh`). `play.mjs` plays at full unless `PLAY_GFX` says otherwise.
 
+- The card alone at 2560×1440, a still picture, a new player's settings against the same with grass, edges smoothed a little and three quarters of the pixels sharpened up (`mid` in `progress/up/views.js`): meadow 7.6 and 7.7 ms, village 10.2 and 10, woods 10.4 and 10.4, street 11.2 and 10.5. Whether new players start on it is the owner's to say.
+- The built copy on the local server (8080): menu, Deploy and a walk in the desert, no page errors (`node progress/up/join-built.mjs`; `window.__game` is a trap in a built page, so it goes by the page's buttons).
+
 **Before it is released**
 1. The owner has played it.
 2. Walls baked again (`node scripts/solid-bake.mjs`, dev page up) if anything solid has moved since 2026-12-27 19:01: 40 seconds. Start the dev page afresh first if code was saved while it ran (it hands out a second copy of a saved file; the bake says so).
