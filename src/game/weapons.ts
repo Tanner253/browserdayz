@@ -1358,18 +1358,16 @@ const VOICE: Record<string, Voice> = {
   deagle: { rate: 1, gain: 0.33, rec: 'shot_deagle' },
   benelli: { rate: 0.9, gain: 1.5, rec: 'shot_shotgun' },
   // (each its own recording: a 7.62x39 and a 5.56, single shots)
-  // (and quieted, a rifle's cough: every can but the 9A-91's was heard as the .22 the pistols' is a recording of)
-  ak: { rate: 1, gain: 1.15, rec: 'shot_ak', quiet: 'shot_vssk', quietGain: 0.32, quietRate: 1.02 },
-  ar15: { rate: 1, gain: 1, rec: 'shot_ar', quiet: 'shot_vssk', quietGain: 0.3, quietRate: 1.14 },
-  mosin: { rate: 1, gain: 1, quiet: 'shot_vssk', quietGain: 0.36, quietRate: 0.94 },
+  ak: { rate: 1, gain: 1.15, rec: 'shot_ak' },
+  ar15: { rate: 1, gain: 1, rec: 'shot_ar' },
   // (a 9 mm out of a longer barrel: the pistol's recording, a little sharper)
   mpa: { rate: 1.06, gain: 1.05, rec: 'shot_pistol' },
   // (a .45: the pistol's recording, lower and a little louder)
   colt: { rate: 0.9, gain: 1.2 },
   // (a flare goes with a pop and no crack)
   flare_gun: { rate: 1.45, gain: 0.6 },
-  // (the weapons pass's, each its own: see scripts/sounds.mjs for what each is a recording of)
-  aks74u: { rate: 1, gain: 1.4, rec: 'shot_aks', quiet: 'shot_vssk', quietGain: 0.33, quietRate: 1.06 },
+  // (the weapons pass's, each its own: see scripts/sounds.mjs for what each is a recording of. The AKS is quieted as the 9A-91 is, a little sharper)
+  aks74u: { rate: 1, gain: 1.4, rec: 'shot_aks', quiet: 'shot_vssk', quietGain: 0.3, quietRate: 1.06 },
   // (the 9A-91: the AKS's recording a little deeper; with its can on, the VSSK's quieted one. Its rounds are the AK's,
   // faster than sound: they crack as they pass)
   a91: { rate: 0.92, gain: 1.3, rec: 'shot_aks', quiet: 'shot_vssk', quietGain: 0.3 },
