@@ -152,7 +152,8 @@ const ok = (what: string) => {
 try {
   // ---- a body is left after two seconds in the world here, and a game that says nothing goes after three
   const A = 8161;
-  const a = await server(A, { FRESH_S: '2', NEVER_SPOKE_S: '3', MAX_PLAYERS: '2', HELLOS_A_MINUTE: '6' });
+  // (one to an address, said here: a server lets in any number since 2026-11-06, the owner's word for a gaming café)
+  const a = await server(A, { FRESH_S: '2', NEVER_SPOKE_S: '3', MAX_PLAYERS: '2', HELLOS_A_MINUTE: '6', PER_ADDRESS: '1' });
 
   // a connection that never says where it stands: put out, and no body
   {
