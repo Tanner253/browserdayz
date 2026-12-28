@@ -237,6 +237,11 @@ const B = {
     beasts[i]?.traverse((o) => void (!at && /head/i.test(o.name) && (o as THREE.Bone).isBone && (at = o)));
     return at ? (new THREE.Vector3().setFromMatrixPosition((at as THREE.Object3D).matrixWorld).toArray() as [number, number, number]) : null;
   },
+  /** a gun given to the `i`th body, or taken from it (motion.js, which steps the bodies itself and measures them) */
+  arm(i: number, gun: string) {
+    const obj = gun ? weapons.worldModel(gun, []) : null, grips = gun ? weapons.gripsOf(gun, []) : null;
+    bodies[i]?.setHeld(obj, grips, gun ? ITEMS[gun].weapon!.kind : 'rifle');
+  },
   /** everybody stood turned `yaw`, walking at `walk` m/s on the spot, `n` sixtieths on */
   pose(yaw: number, walk = 0, n = 60) {
     for (const b of bodies) (b as unknown as { pose?: (y: number, w: number, n: number) => void }).pose?.(yaw, walk, n);

@@ -11,6 +11,7 @@ import { bleed } from '../infected-look';
 import { restBones } from '../../core/bones';
 import { WornTag } from '../worn-tag';
 import { CLIPS } from './pose';
+import { Feet, Floors } from './feet';
 import { Gait, moveClips } from './gait';
 import { Deeds, MOCAP, MOVES } from './deeds';
 import { AVATAR_LAYER, BODY_REACH, BODY_SCALE, CLEAN, FP_BODY_LAYER, FP_HIDDEN, LAID, SOLE_UNDER, WOUND_BONES, _m1, _q1, _v1, _v2, _v3, shareSkeleton, unread, Avatar, type ArmRig } from '../avatar';
@@ -178,7 +179,7 @@ export const makeMethods = {
     // on it, and how high its ankle is over its sole. Not as its skeleton rests: these bodies wear a skeleton
     // that was brought to them, which rests as the game's own body stands and not as they do, and a foot laid
     // as the skeleton rests stood on its toes. What a body was made as is in what its shape is bound by.
-    if (file !== 'survivor') {
+    {
       model.updateMatrixWorld(true);
       const skinned: THREE.SkinnedMesh[] = [];
       model.traverse((o) => {
@@ -192,7 +193,8 @@ export const makeMethods = {
         if (!foot || !ball || !sk || fi < 0 || bi < 0) continue;
         const toFoot = sk.boneInverses[fi];
         const made = new THREE.Quaternion(), toes = new THREE.Quaternion();
-        _m1.copy(toFoot).invert().decompose(_v1, made, _v2);
+        const per = _m1.copy(toFoot).invert().getMaxScaleOnAxis();
+        _m1.decompose(_v1, made, _v2);
         _m1.copy(sk.boneInverses[bi]).invert().decompose(_v1, toes, _v2);
         // (how far under the ankle the sole is: the lowest of everything that hangs on the foot and its toes.
         // The same for every body made from one file: measured once.)
@@ -216,9 +218,19 @@ export const makeMethods = {
           }
           SOLE_UNDER.set(key, low);
         }
-        this.soles.push({ foot, ball, high: low * foot.getWorldScale(_v1).y, made, toe: made.clone().invert().multiply(toes) });
+        // (and the points it stands on, under its heel and under its ball, in the foot's own space: see feet.ts)
+        const leg = this.legs.find((l) => l.foot === foot);
+        if (leg) {
+          const f = _v1.setFromMatrixPosition(_m1.copy(toFoot).invert()).clone(), b = _v2.setFromMatrixPosition(_m1.copy(sk.boneInverses[bi]).invert()).clone(), sole = f.y - low * per;
+          leg.pad = new THREE.Vector3(b.x, sole, b.z).applyMatrix4(toFoot);
+          leg.heel = new THREE.Vector3(f.x + (f.x - b.x) * 0.3, sole, f.z + (f.z - b.z) * 0.3).applyMatrix4(toFoot);
+        }
+        if (file !== 'survivor') this.soles.push({ foot, ball, high: low * foot.getWorldScale(_v1).y, down: 1, made, toe: made.clone().invert().multiply(toes) });
       }
     }
+    // (not for a body whose feet or whose skin were not found)
+    this.feet = this.legs.length === 2 && this.legs.every((l) => l.heel && l.pad) ? new Feet() : undefined;
+    this.floors = new Floors(this.root, this.legs);
     if (this.skin) shareSkeleton(model, this.skin);
     this.collarL = bone('clavicle_l');
     this.collarR = bone('clavicle_r');

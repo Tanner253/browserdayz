@@ -15,3 +15,4 @@ Round of 2026-12-27, second:
 - The far copies of the infected as `giveFar` left them (two thirds of their triangles painted across the gaps of the picture) by `scripts/far-paint.mjs`.
 - `src/game/effects.ts` whole by `src/game/effects/` (smoke, stains, the bits' shading) and `src/game/tracers.ts`; the old path gives out the same names.
 - 2026-12-27 (third round): the flannel's three-view figure (`assets-src/incoming/higgsfield/survivors/wear_flannel.glb`) is used by nothing now, the two-view one is; `bridge`, `rag` and `flap` in `scripts/wear.mjs` are options no piece asks for any more.
+- 2026-12-27 (fourth round, movement): `stretch` of `src/game/avatar/gait.ts` by `src/game/avatar/feet.ts` (the feet held to the ground, the steps stretched, the soles laid flat). `plant` of `scripts/mocap-pose.mjs` still lays the walks' feet in the file; what it leaves is done in the game now.
