@@ -137,6 +137,8 @@ async function others(id: string, put: Put, act: string) {
   const b = B(), d = ITEMS[id], T = b.THREE;
   await b.people([{ wear: ['tshirt', 'jeans', 'trainers'], body: 0 }]);
   const a = b.bodies[0] as unknown as Any, at = new T.Vector3(0, 0, -5), v = new T.Vector3();
+  // (the later movements, the two-handed blow among them, are fetched the first time one is wanted)
+  for (let i = 0; i < 40 && a.deeds && !a.deeds.get('hammer'); i++) await b.wait(250);
   const on = (n: number, speed = 0, aim = false) => {
     v.set(0, 0, speed);
     for (let i = 0; i < n; i++) a.update(1 / 60, at, v, Math.PI, false, false, false, 0, true, aim);
