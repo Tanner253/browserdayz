@@ -5,9 +5,12 @@
  * Run: npx tsx test/priozerny.test.ts
  */
 import assert from 'node:assert/strict';
+import { RNG } from '../src/core/noise';
 import { CITY, RETAIN } from '../src/sim/priozerny';
 import { PRIOZERNY, STEPS, type P2 } from '../src/sim/priozerny-ground';
 import { cityThings } from '../src/sim/priozerny-things';
+import { isCity } from '../src/sim/priozerny-sizes';
+import { blueprint } from '../src/world/blueprints';
 import { BUILDING_FOOTPRINT } from '../src/world/worldgen';
 
 let n = 0;
@@ -29,6 +32,20 @@ ok('every flight of steps out of doors has two metres open before its foot and b
     }
   }
   assert.equal(bad.length, 0, bad.slice(0, 4).join('; '));
+});
+
+ok('what stands on a floor a building carries out past its walls stands on that floor, not in it', () => {
+  const bad: string[] = [];
+  CITY.forEach((b, n) => {
+    if (!isCity(b.type)) return;
+    const bp = blueprint(b.type, new RNG(n)), c = Math.cos(b.rot), s = Math.sin(b.rot), floors = (bp.fittings ?? []).filter((f) => f.level === 0).flatMap((f) => f.list).filter((q) => !q.soft && q.y1 > -1 && q.y1 < 0.1 && q.x1 - q.x0 > 1.2 && q.z1 - q.z0 > 1.2);
+    for (const t of things) {
+      const dx = t.x - b.x, dz = t.z - b.z, x = dx * c - dz * s, z = dx * s + dz * c;
+      const on = floors.filter((q) => q.x0 < x && q.x1 > x && q.z0 < z && q.z1 > z).sort((p, q) => q.y1 - p.y1)[0];
+      if (on && Math.abs((t.y ?? -99) - b.floor - on.y1) > 0.03) bad.push(`${t.kind} by the ${b.type} at ${t.x.toFixed(1)},${t.z.toFixed(1)}`);
+    }
+  });
+  assert.equal(bad.length, 0, bad.join('; '));
 });
 
 console.log(`priozerny: ${n} passed`);

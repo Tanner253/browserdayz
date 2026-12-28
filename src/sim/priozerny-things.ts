@@ -127,7 +127,15 @@ function things(): TownThing[] {
   });
   junk(-1075.7, -96, 4); junk(-1075.4, -108.6, 5);
   // ---- the bus station: benches, bags dropped by whoever was waiting, a van across its way in
-  { const b = at(-1025.5, -98); out.push(kiosk(-1016.2, -90.8, -1016.2, -70)); for (const o of [-7.5, -4.6, 3.4]) put('hospital_bench', ...by(b, o, 5.3), CITY[b].rot); for (const o of [-6, 1.8, 4, 6.6]) put('vintage_suitcase', ...by(b, o, 6.6), o); put('pirozhok_wreck', -1034, -86.6, 0.25); put('metal_trash_can', ...by(b, 10, 5.4), CITY[b].rot); }
+  // (what is under its canopy stands on the stands' floor, a foot over the ground: it was put on the ground under that. The
+  // owner, 2026-12-28: "clipping through ground suitcases". None before a door, and the kiosk out on the forecourt)
+  {
+    const b = at(-1025.5, -98), floor = { y: CITY[b].floor - 0.045 };
+    out.push(kiosk(-1024, -86.4, -1024, -70)); put('pirozhok_wreck', -1034, -86.6, 0.25);
+    for (const o of [-7.4, -2.8, 3.7]) put('hospital_bench', ...by(b, o, 5.3), CITY[b].rot, floor);
+    for (const [o, d, r] of [[-5.9, 6.5, -6], [-1.2, 5.6, 1.8], [2.2, 6.7, 4], [5.4, 5.5, 6.6]]) put('vintage_suitcase', ...by(b, o, d), r, floor);
+    put('metal_trash_can', ...by(b, 7.4, 4.95), CITY[b].rot, floor);
+  }
   // ---- the clinic: the tent that was put up when its beds were full, and who was laid out behind it
   put('tent_military', -954.6, -99.5, Q); put('covered_car', -969, -88.4, 0.2); for (let k = 0; k < 7; k++) put('covered_body', -951.6 - (k % 4) * 1.5, -109.6 - (k >> 2) * 2.2, Q + (die(k, 1) - 0.5) * 0.2); put('sandbag_wall', -971.6, -91.6, 0); put('sandbag_wall', -982.6, -91.8, 0.1); put('barrel_03', -948.8, -96, 0);
   // ---- the lower yards and the works
