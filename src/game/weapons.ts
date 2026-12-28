@@ -38,7 +38,7 @@ import { KNIVES } from '../../api/_lib/shop-items';
 import { HELD_FIT } from './held-size';
 import { handMove, jabAt, lengthOf, slashAt } from './held-mocap';
 import { atEyes, atMouth, glasses, toMouth } from './held-mouth';
-import { drawn as drawnOff, KITS, openKit, shutKit, Strip, workKit, type Kit } from './held-kit';
+import { drawn as drawnOff, KITS, kitScale, openKit, shutKit, Strip, workKit, type Kit } from './held-kit';
 import { showLoading } from './load-show';
 import { Carry } from './carry';
 import { handsOnRungs, type Climb } from './rungs';
@@ -463,7 +463,8 @@ const SMG_STAND = {
   aim: { p: [0.035, 0.06, -0.37] as [number, number, number], r: [0, 0, 0] as [number, number, number] },
 };
 const SMG_CARRY = {
-  pistol: { p: [0.2, -0.06, -0.2] as [number, number, number], r: [1.25, 0, 0] as [number, number, number], free: true },
+  // (muzzle up in front of the chest: at the ear it was a film's policeman)
+  pistol: { p: [0.14, -0.24, -0.31] as [number, number, number], r: [0.6, 0.2, 0] as [number, number, number], free: true },
   smg: { p: [0.2, -0.2, -0.22] as [number, number, number], r: [1.2, 0, 0] as [number, number, number], free: true },
 };
 /** a stroke of the spade when something is being buried or dug up, seconds */
@@ -1026,7 +1027,7 @@ const FORE: Record<string, number | { post: [number, number] }> = {
   // (the double barrel: on its forearm past the breech; 0.215 had the hand under the action, off the gun, the owner,
   // 2026-10-18: "for the db shotgun the left hand is not on the gun")
   // (the owner: "the 40mm gun has a vertical grip for us to use, like the ar15")
-  m32: { post: [0.368, -0.078] }, mp7a1: { post: [0.16, 0] },
+  m32: { post: [0.368, -0.078] }, mp7a1: 0.2,
 };
 /**
  * The gun hand of the weapons pass's guns, seen from outside: its wrist where the AK's is from the middle of the
@@ -1035,7 +1036,7 @@ const FORE: Record<string, number | { post: [number, number] }> = {
  * pack's own right hand, which on the M32, the Barrett and the MP7 was 5 to 8 cm ahead of the trigger.
  */
 const TRIGGER_WRIST = new THREE.Vector3(-0.095, -0.005, 0.028);
-const BY_TRIGGER: Record<string, true | [number, number]> = { a91: true, mosin9130: true, barrett: true, m32: true, mp7a1: true, aks74u: true, sniper50: true, scorpion: true, vssk: [0.05, 0], db12: [0.03, -0.005] };
+const BY_TRIGGER: Record<string, true | [number, number]> = { benelli: [-0.303, -0.002], ar15: [-0.223, 0.012], mosin: true, a91: true, mosin9130: true, barrett: true, m32: true, mp7a1: true, aks74u: true, sniper50: true, scorpion: true, vssk: [0.05, 0], db12: [0.138, 0.012] };
 /**
  * A pair as everybody else sees it held: the gun twice, side by side this far apart (the gun's own metres, as far as
  * its pack's two hands are), each in its own fist, held out in front as two cans would be (the owner, 2026-10-17:
@@ -2888,7 +2889,7 @@ export class Weapons {
       if (low < Infinity) foreAt = new THREE.Vector3(x, low, mouth.z);
     } else if (fore) [foreAt, foreOn] = [new THREE.Vector3(...fore.post, mouth.z), 'post'];
     const byTrigger = long ? BY_TRIGGER[o.item] : undefined;
-    let triggerAt: THREE.Vector3 | null = Array.isArray(byTrigger) ? new THREE.Vector3(...byTrigger, mouth.z) : null;
+    let triggerAt: THREE.Vector3 | null = Array.isArray(byTrigger) ? new THREE.Vector3(byTrigger[0] - seen.x, byTrigger[1], mouth.z) : null; // (measured on the gun as it is held, `seen` and all)
     if (byTrigger === true) {
       const t = new THREE.Box3();
       for (const p of alone) if (p.name.replace(/_\d+$/, '') === 'trigger') t.union(p.geometry.boundingBox!);
@@ -2926,7 +2927,7 @@ export class Weapons {
       // behind its trigger. The first finger is kept nearly straight: it lies in the guard.
       grips: long
         ? {
-            right: { pos: (triggerAt ? triggerAt.clone().add(TRIGGER_WRIST) : new THREE.Vector3(...holds.right).add(SEAT.rifle)).add(seen), fingers: new THREE.Vector3(0.75, -0.55, -0.3), palm: new THREE.Vector3(0.15, -0.1, -1), curl: [0.25, 1.2, 1.25, 1.3], thumb: 0.5 },
+            right: { pos: (triggerAt ? triggerAt.clone().add(TRIGGER_WRIST) : new THREE.Vector3(...holds.right).add(SEAT.rifle)).add(seen), fingers: new THREE.Vector3(0.75, -0.55, -0.3), palm: new THREE.Vector3(0.15, -0.1, -1), curl: [0.25, 1.2, 1.25, 1.3], thumb: 0.5, trigger: triggerAt?.clone().add(seen) },
             left: foreAt ? foreHold(foreAt.clone().add(seen), foreOn === 'post') : { pos: new THREE.Vector3(...holds.left).add(SEAT.fore).add(seen), fingers: new THREE.Vector3(0.35, 0.1, 0.93), palm: new THREE.Vector3(0, 1, 0.1), curl: [1.0, 1.05, 1.1, 1.15], thumb: 0.4 },
             foregrip: FOREGRIP_POST[o.item] ? foreHold(new THREE.Vector3(...FOREGRIP_POST[o.item], mouth.z).add(seen), true) : undefined,
             work: WORK_ON[o.item],
@@ -4088,7 +4089,7 @@ export class Weapons {
         });
         const size = bare?.size ?? tpl.size.clone();
         // (a building material at a tin's size: src/game/held-size.ts)
-        const big = HELD_FIT[id] ? HELD_FIT[id] / Math.max(size.x, size.y, size.z) : (KITS[id]?.size ?? IN_HAND[id] ?? 1);
+        const big = HELD_FIT[id] ? HELD_FIT[id] / Math.max(size.x, size.y, size.z) : (KITS[id] ? kitScale(id) : IN_HAND[id] ?? 1);
         if (big !== 1) {
           obj.scale.multiplyScalar(big);
           size.multiplyScalar(big);

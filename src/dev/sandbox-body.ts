@@ -17,8 +17,8 @@
 //   &mods=rifle_wrap,pu_scope       attachments fitted to every gun held, where they fit; &bare=1 the gun alone, no body
 
 import * as THREE from 'three';
-import { Avatar, GEAR, GEAR_SHOWN, facepiece } from '../game/avatar';
-import type { Gesture } from '../game/avatar/pose';
+import { Avatar, GEAR, GEAR_SHOWN, GUN_ELBOW, facepiece } from '../game/avatar';
+import { POSE, type Gesture } from '../game/avatar/pose';
 import { ItemModels } from '../game/loot';
 import { inUse } from '../game/in-fist';
 import { lookFor } from '../game/look';
@@ -98,6 +98,13 @@ export async function stageBodies(o: Stage) {
   const frames = Math.max(1, Math.floor(+(q.get('frames') ?? 1))), fps = +(q.get('fps') ?? 15), settle = +(q.get('settle') ?? 1.2);
   const view = q.get('view') ?? 'q';
   const atmo = atmosphereOf(scene, sun);
+  // (&pose=hold.butt.aim.1:0.03,elbow.aimR.x:0.4: any of the pose's figures tried without a change to the code)
+  for (const [at, to] of (q.get('pose') ?? '').split(',').filter(Boolean).map((p) => p.split(':'))) {
+    const way = at.split('.'), last = way.pop()!;
+    const on = way.reduce((x, k) => (k === 'elbow' ? GUN_ELBOW : (x as Record<string, unknown>)[k]) as object, POSE as object) as Record<string, number>;
+    if (typeof on?.[last] !== 'number') throw new Error('no such figure of the pose: ' + at);
+    on[last] = +to;
+  }
   Avatar.ground = () => 0;
   // (the guns as the game makes them for somebody's hands: its own loader, every gun)
   const guns = specs.some((s) => s.held || s.words.includes('back-'));
@@ -187,7 +194,7 @@ export async function stageBodies(o: Stage) {
   // (gone on a while first, so what is shown is the going and not the start of it, at most a sixtieth at a step)
   const sub = (t: number) => { for (let k = Math.ceil(t * 60); k > 0; k--) step(t / Math.ceil(t * 60)); };
   // (and gone on from outside, so that a probe can follow a whole stride: window.stage.step(seconds))
-  (window as unknown as { stage: { step?: (t: number) => void } }).stage.step = sub;
+  Object.assign((window as unknown as { stage: object }).stage, { step: sub, bodies });
   // (the hands' work begun before the going, so it is under way in the first moment drawn)
   for (const b of bodies) if (b.s.act) b.a.act(b.s.act, 30);
   sub(settle);
@@ -214,7 +221,7 @@ export async function stageBodies(o: Stage) {
     for (const [i, b] of bodies.entries()) {
       const cell = cellOf(f, i);
       // framed on the body as it goes: the grid under it shows a foot that slides
-      // (&near=height,distance[,left,ahead]: closer, on a hand or a face; the last two move the point looked at, metres)
+      // (&near=height,distance[,left,ahead[,over]]: closer, on a hand or a face; left and ahead move the point looked at, over is how far above it the camera stands, 0 for level; metres)
       const near = q.get('near')?.split(',').map(Number);
       const low = near?.[0] ?? (b.s.prone ? 0.35 : b.s.crouch ? 0.65 : 0.95), d = near?.[1] ?? (b.s.prone ? 4.2 : 4.6);
       ahead.set(-Math.sin(b.face), 0, -Math.cos(b.face));
@@ -224,7 +231,7 @@ export async function stageBodies(o: Stage) {
       // (&on=hand_r: on that bone, wherever it is: a hand on a grip)
       const bone = q.get('on') ? b.a.root.getObjectByName(q.get('on')!) : null;
       if (bone) bone.getWorldPosition(at);
-      camera.position.copy(at).addScaledVector(dir.normalize(), d).setY(at.y + (view === 'top' ? 6 : bone ? 0.1 : 0.35));
+      camera.position.copy(at).addScaledVector(dir.normalize(), d).setY(at.y + (view === 'top' ? 6 : near?.[4] ?? (bone ? 0.1 : 0.35)));
       camera.lookAt(at);
       sun.position.copy(b.pos).add(new THREE.Vector3(6, 9, 4));
       sun.target.position.copy(b.pos);

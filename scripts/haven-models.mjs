@@ -129,6 +129,9 @@ for (const id of ids) {
     // (`dead`: a lamp that has had no current for years: what made it shine is taken out)
     if (cfg.dead) for (const m of doc.getRoot().listMaterials()) m.setEmissiveFactor([0, 0, 0]).setEmissiveTexture(null).setExtension('KHR_materials_emissive_strength', null);
     await doc.transform(dedup(), prune(), weld());
+    // (`dye`: its colour picture made another colour, or lighter, as scripts/props.mjs does)
+    if (cfg.dye) for (const t of new Set(doc.getRoot().listMaterials().map((m) => m.getBaseColorTexture()).filter(Boolean)))
+      t.setImage(new Uint8Array(await sharp(Buffer.from(t.getImage())).modulate(cfg.dye).png().toBuffer())).setMimeType('image/png');
     if (mask) {
       const alpha = await sharp(mask).greyscale().raw().toBuffer({ resolveWithObject: true });
       for (const m of doc.getRoot().listMaterials()) {
@@ -156,7 +159,7 @@ for (const id of ids) {
 
   // (the same stamp the whole run writes, so that it and this agree on whether a model is made as its settings say)
   const dest = path.join(OUT, 'models', `${id}.glb`), lodPath = path.join(OUT, 'models', `${id}_lod1.glb`), metaPath = path.join(dir, '_meta.json');
-  const stamp = JSON.stringify({ tex: cfg.tex, budget: cfg.budget ?? null, far: cfg.far ?? null, isles: undefined, v: 2, ...(cfg.cutout ? { cutout: true } : {}), ...(cfg.dead ? { dead: true } : {}) });
+  const stamp = JSON.stringify({ tex: cfg.tex, budget: cfg.budget ?? null, far: cfg.far ?? null, isles: undefined, v: 2, ...(cfg.cutout ? { cutout: true } : {}), ...(cfg.dead ? { dead: true } : {}), ...(cfg.dye ? { dye: cfg.dye } : {}) });
   let meta;
   if (!FORCE && (await exists(dest)) && (await exists(metaPath)) && (!cfg.far || (await exists(lodPath)))) {
     meta = JSON.parse(await fs.readFile(metaPath, 'utf8'));

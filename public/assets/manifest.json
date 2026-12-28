@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-28T07:37:56.423Z",
+ "generated": "2026-12-28T08:06:23.295Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -1322,7 +1322,7 @@
    "tags": [
     "prop"
    ],
-   "bytes": 160912,
+   "bytes": 175448,
    "srcTris": 4482,
    "tris": 3000,
    "min": [
@@ -2311,20 +2311,27 @@
     "loot",
     "ammo"
    ],
-   "bytes": 23580,
-   "srcTris": 124,
-   "tris": 12,
+   "bytes": 162296,
+   "srcTris": 2786,
+   "tris": 2786,
    "min": [
-    -0.055,
+    -0.0594,
     0,
-    -0.0547
+    -0.06
    ],
    "max": [
-    0.055,
-    0.0806,
-    0.0547
+    0.0594,
+    0.0641,
+    0.06
    ],
-   "lods": []
+   "lods": [
+    {
+     "url": "assets/models/ammo_box_12_lod1.glb",
+     "tris": 1598,
+     "far": 2,
+     "of": "162296:1798445182279"
+    }
+   ]
   },
   "ammo_box_762": {
    "url": "assets/models/ammo_box_762.glb",
@@ -5351,7 +5358,7 @@
    "tags": [
     "loot"
    ],
-   "bytes": 229844,
+   "bytes": 214724,
    "srcTris": 11512,
    "tris": 930,
    "min": [
@@ -12537,27 +12544,34 @@
    "tags": [
     "loot"
    ],
-   "bytes": 24484,
-   "srcTris": 560,
-   "tris": 560,
+   "bytes": 361536,
+   "srcTris": 8986,
+   "tris": 8986,
    "min": [
-    -0.21,
+    -0.2086,
     0,
-    -0.1843
+    -0.21
    ],
    "max": [
-    0.21,
-    0.2003,
-    0.1843
+    0.2086,
+    0.1086,
+    0.21
    ],
-   "lods": []
+   "lods": [
+    {
+     "url": "assets/models/bone_pile_lod1.glb",
+     "tris": 2042,
+     "far": 2,
+     "of": "361536:1798444904272"
+    }
+   ]
   },
   "fur_pelt": {
    "url": "assets/models/fur_pelt.glb",
    "tags": [
     "loot"
    ],
-   "bytes": 5932152,
+   "bytes": 5951312,
    "srcTris": 548660,
    "tris": 548660,
    "min": [
@@ -12575,11 +12589,11 @@
      "url": "assets/models/fur_pelt_lod1.glb",
      "tris": 7300,
      "far": 2,
-     "of": "6345500:1792820389991"
+     "of": "6401740:1798445180386"
     }
    ],
    "hi": "assets/models/hi/fur_pelt.glb",
-   "hiBytes": 6345500,
+   "hiBytes": 6401740,
    "hiCard": 64
   },
   "animal_wolf": {
@@ -14314,7 +14328,7 @@
    "tags": [
     "loot"
    ],
-   "bytes": 124632,
+   "bytes": 165084,
    "srcTris": 9087,
    "tris": 9087,
    "min": [
@@ -14327,7 +14341,14 @@
     0.3381,
     0.2577
    ],
-   "lods": []
+   "lods": [
+    {
+     "url": "assets/models/ground_stab_vest_lod1.glb",
+     "tris": 1884,
+     "far": 2,
+     "of": "165084:1798444907183"
+    }
+   ]
   },
   "bear_trap": {
    "url": "assets/models/bear_trap.glb",

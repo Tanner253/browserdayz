@@ -13,7 +13,8 @@ export const TOY_ITEMS: ItemDef[] = [
     worth: 12, sells: 2,
   },
   {
-    id: 'flare_gun', name: 'Flare Gun', model: 'flare_gun', w: 3, h: 2, weight: 0.9, category: 'weapon', slot: 'holster',
+    // (`tint`: its orange, under a noon sun, was washed to the pink of a toy)
+    id: 'flare_gun', name: 'Flare Gun', model: 'flare_gun', tint: 0xc08a54, w: 3, h: 2, weight: 0.9, category: 'weapon', slot: 'holster',
     desc: 'A red plastic signal pistol, one round at a time. Fired up, its flare hangs over the ground for half a minute and lights it red, and everybody for kilometres sees where it is.',
     weapon: { kind: 'pistol', ammo: 'ammo_flare', capacity: 1, ergo: 75, action: 'self', launches: 'ammo_flare' }, iconYaw: 0,
     loot: { pair: 'Flaregun', at: [0, 1, 3, 0, 0], restock: 900, usage: ['Military', 'Police', 'Village'], loaded: [0, 1] },

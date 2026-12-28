@@ -180,6 +180,12 @@ export interface ArmRig {
   /** from its root out; the last is only the tip */
   thumb: THREE.Bone[];
   pole: THREE.Vector3;
+  /** the line the elbow folds about, as the upper arm and the forearm have it, and the hand as it stands at rest (see `reach`) */
+  hinge: [THREE.Vector3, THREE.Vector3];
+  handRest: THREE.Quaternion;
+  /** where the thumb is told to be this frame, and which way it bows (see HandGrip.pad) */
+  pad?: THREE.Vector3 | null;
+  bow?: THREE.Vector3 | null;
 }
 
 export const _a = new THREE.Vector3();
@@ -251,7 +257,7 @@ export const emoteClips = () => (emoteLib ??= assets.loadGLTF('assets/characters
 // `ST` in src/dev/stance.ts: the first measure was against the bare body, and a plate carrier is 3 cm thicker.)
 export const GUN_ELBOW = {
   r: new THREE.Vector3(1.2, -0.75, -0.1), l: new THREE.Vector3(-1.3, -0.85, 0.05),
-  stockR: new THREE.Vector3(0.9, -0.5, -0.3), stockL: new THREE.Vector3(-0.5, -0.85, 0.05),
+  stockR: new THREE.Vector3(0.45, -0.9, -0.1), stockL: new THREE.Vector3(-0.45, -0.85, 0.05),
   // (aimed: the firing elbow down and close, the other under the gun)
   aimR: new THREE.Vector3(0.55, -0.8, -0.2), aimL: new THREE.Vector3(-0.35, -0.9, 0.05),
   // (a pistol, held at the belt or out at the eye: the elbows down along the ribs and only a little out. Pointed out
@@ -260,7 +266,7 @@ export const GUN_ELBOW = {
   pistolR: new THREE.Vector3(1.2, -1, -0.05), pistolL: new THREE.Vector3(-1.2, -1, 0.05),
 };
 
-export const _k6 = new THREE.Vector3(), _k7 = new THREE.Vector3(), _k8 = new THREE.Vector3();
+export const _k6 = new THREE.Vector3(), _k7 = new THREE.Vector3(), _k8 = new THREE.Vector3(), _k9 = new THREE.Vector3();
 
 export const _k1 = new THREE.Vector3(), _k2 = new THREE.Vector3(), _k3 = new THREE.Vector3(), _k4 = new THREE.Vector3(), _k5 = new THREE.Vector3();
 
@@ -307,7 +313,11 @@ export function buttOf(obj: THREE.Object3D): Butt | null {
   // (its sights: the top of it between a hand and three hands in front of the butt, where the eye is brought to it)
   let top = at.y;
   for (const p of pts) for (let i = 0; i < p.length; i += 3) if (p[i] > back + 0.12 && p[i] < back + 0.5 && p[i + 1] > top) top = p[i + 1];
-  const butt = { at, half: (box.max.y - box.min.y) / 2, rise: top - at.y };
+  // (and never nearer the comb than an eye is over the cheek that lies on it: along a stock as tall as its sights, a .50's,
+  // the face was in the stock, the owner, 2026-12-28)
+  let comb = at.y;
+  for (const p of pts) for (let i = 0; i < p.length; i += 3) if (p[i] > back + 0.06 && p[i] < back + 0.2 && Math.abs(p[i + 2]) < 0.05 && p[i + 1] > comb) comb = p[i + 1];
+  const butt = { at, half: (box.max.y - box.min.y) / 2, rise: Math.max(top, comb + 0.045) - at.y };
   BUTTS.set(key, butt);
   return butt;
 }

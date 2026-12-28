@@ -290,7 +290,7 @@ export const LOCAL_MODELS = {
   },
   // The boxes ammunition is found in (2026-10-10): one to a calibre, each a hand's length, every triangle and every
   // picture as it came. The 9 mm box came with two loose rounds lying beside it: a box is a box, and they are left
-  // out. Three are out of one download of nine small boxes drawn for an old console, which is their look: 256
+  // out. Two are out of one download of nine small boxes drawn for an old console, which is their look: 256
   // pixels is the size they were made.
   ammo_box_9mm: {
     dir: 'ammo_box_9mm',
@@ -323,13 +323,11 @@ export const LOCAL_MODELS = {
     tags: ['loot', 'ammo'],
     changes: 'Scaled to a hand\'s length and stood on the ground about its own middle; textures re-encoded as WebP at the size they came; geometry compressed.',
   },
+  // (one of the nine for an old console, print you could count the squares of, until 2026-12-27)
   ammo_box_12: {
-    dir: 'ammo_boxes_psx',
-    only: /^12Cal/,
-    size: 0.11,
-    tex: 256,
-    tags: ['loot', 'ammo'],
-    changes: 'Only its 12 gauge box is used here: scaled to metres and stood on the ground about its own middle; its texture re-encoded as WebP at the size it came; geometry compressed.',
+    dir: '../incoming/higgsfield/items', file: 'box12.glb', size: 0.12, tex: 1024, tags: ['loot', 'ammo'], dye: { brightness: 0.82 },
+    changes: 'Stood on the ground about its own middle and scaled to a carton of twenty-five, 12 cm across; textures re-encoded as WebP at 1024; geometry compressed.',
+    credit: { name: '12 gauge carton', author: 'ZONA (Higgsfield, Tripo image-to-3D)', url: 'https://higgsfield.ai', line: '"12 gauge carton" made for ZONA with Higgsfield (Tripo image-to-3D), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms' },
   },
   ammo_box_762: {
     dir: 'ammo_boxes_psx',
@@ -680,7 +678,7 @@ export const LOCAL_MODELS = {
   blood_bag: { dir: 'iv_supplies', only: /^Blood_Bag_flat/, size: 0.24, tex: 1024, tags: ['loot'], changes: 'Only the bag of blood lying flat is used, scaled to metres and stood on the ground; textures re-encoded as WebP; geometry compressed.' },
   // (The pack's own bag of saline is clear plastic, drawn see-through: lying in a pocket or on a shelf it was a
   // shadow. The saline here is the bag of blood with its colour turned from red to the pale blue of salt water.)
-  saline_bag: { dir: 'iv_supplies', only: /^Blood_Bag_flat/, size: 0.24, tex: 1024, dye: { hue: 205, saturation: 0.4, brightness: 2.3 }, tags: ['loot'], changes: 'Only the bag lying flat is used, scaled to metres and stood on the ground, and its colour turned from red to pale blue; textures re-encoded as WebP; geometry compressed.' },
+  saline_bag: { dir: 'iv_supplies', only: /^Blood_Bag_flat/, size: 0.24, tex: 1024, dye: { hue: 205, saturation: 0.14, lightness: 58 }, tags: ['loot'], changes: 'Only the bag lying flat is used, scaled to metres and stood on the ground, and its colour turned from red to pale blue; textures re-encoded as WebP; geometry compressed.' },
   syringe: {
     dir: 'syringe',
     only: /Syringe/,
@@ -788,9 +786,14 @@ export const LOCAL_MODELS = {
   // What a body gives (2026-10-23, the animals): the downloads the owner fetched, at the size the game wants them.
   meat_steak: { dir: 'meat_rib_kimmen', size: 0.24, tex: 2048, tags: ['loot', 'food'], changes: 'Stood on the ground about its own middle and scaled to a rib steak 24 cm long; textures re-encoded as WebP at 2048 a side (they came at 4096); geometry compressed.' },
   animal_fat: { dir: 'raw_meat_4_plaggy', size: 0.13, tex: 2048, dye: { hue: 12, saturation: 0.3, brightness: 1.45 }, tags: ['loot'], changes: 'Stood on the ground about its own middle and scaled to a piece 13 cm long; its colour turned paler, to fat; textures re-encoded as WebP at 2048 a side (they came at 4096); geometry compressed.' },
-  bone_pile: { dir: 'bone_pile_3dsauce', size: 0.42, tex: 1024, tags: ['loot'], changes: 'Stood on the ground about its own middle and scaled to a heap 42 cm across; textures re-encoded as WebP at the size they came; geometry compressed.' },
+  // (real bones in place of a cartoon's skulls: the owner, 2026-12-27, "clean or replace items that dont look liek they fit in our game well")
+  bone_pile: {
+    dir: '../incoming/higgsfield/items', file: 'bones.glb', size: 0.42, tex: 1024, tags: ['loot'],
+    changes: 'Stood on the ground about its own middle and scaled to a heap 42 cm across; textures re-encoded as WebP at 1024; geometry compressed.',
+    credit: { name: 'Bones', author: 'ZONA (Higgsfield, Tripo image-to-3D)', url: 'https://higgsfield.ai', line: '"Bones" made for ZONA with Higgsfield (Tripo image-to-3D), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms' },
+  },
   // (548,000 triangles as it came, drawn whole near and as a light copy further off: never brought down itself)
-  fur_pelt: { dir: 'bear_skin_rug_jepson', size: 2.2, tex: 2048, tags: ['loot'], changes: 'Stood on the ground about its own middle and scaled to a pelt 2.2 m long; a copy of about 7,300 triangles made for seeing it from further off (scripts/lods.mjs), the whole one kept for near; textures re-encoded as WebP at the size they came; geometry compressed.' },
+  fur_pelt: { dir: 'bear_skin_rug_jepson', size: 2.2, tex: 2048, tags: ['loot'], dye: { saturation: 0.25, brightness: 3.4 }, changes: 'Stood on the ground about its own middle and scaled to a pelt 2.2 m long; a copy of about 7,300 triangles made for seeing it from further off (scripts/lods.mjs), the whole one kept for near; textures re-encoded as WebP at the size they came; geometry compressed.' },
   pill_box: { dir: 'food_collection', only: /SM_Pills_Box_01/, size: 0.09, tex: 512, tags: ['loot'], changes: 'Only its box of pills is used here: stood on the ground about its own middle and scaled to nine centimetres tall; textures re-encoded as WebP at no more than 512 a side (one picture for the whole pack, of which the box is a corner); geometry compressed.' },
   aid_pouch: { dir: 'tactical_first_aid_kit', rot: [0.1013, -0.0337, -0.0034], size: 0.2, tex: 2048, tags: ['loot'], changes: 'Stood straight on the ground about its own middle and scaled to a pouch twenty centimetres tall; textures re-encoded as WebP at the size they came; geometry compressed.' },
   // (The ACOG: life size, 14.3 cm. Its objective is toward -x as it comes, the end its fibre lies along: turned
@@ -990,9 +993,9 @@ export const LOCAL_MODELS = {
       },
     ]),
   ),
-  // (the stab vest lying down: its worn piece let go of the body and laid flat, scripts/unskin.mjs and lay-flat.mjs)
+  // (the stab vest lying down: its worn piece let go of the body and laid flat, scripts/unskin.mjs and lay-flat.mjs, and given back the way its points face, normals.mjs)
   ground_stab_vest: {
-    dir: '../incoming/higgsfield/survivors/gear', file: 'ground_stab_vest_flat.glb', size: 0.6, tex: 1024, tags: ['loot'],
+    dir: '../incoming/higgsfield/survivors/gear', file: 'ground_stab_vest_lit.glb', size: 0.6, tex: 1024, tags: ['loot'],
     changes: 'Its worn piece let go of the body and laid flat; scaled to 60 cm at its longest and stood on the ground about its own middle; textures re-encoded as WebP at 1024; geometry compressed.',
     credit: { name: 'Stab vest', author: 'ZONA (Higgsfield, Meshy)', url: 'https://higgsfield.ai', line: '"Stab vest" made for ZONA with Higgsfield (gpt_image_2_5 and Meshy multi-image-to-3D, front and back views), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms' },
   },
@@ -1993,6 +1996,9 @@ export const WEAPON_PACKS = {
 export const MODELS = {
   // weapons (viewmodels get 2k textures)
   ammo_box: { res: '1k', tex: 1024, budget: 2500, tags: ['loot'] },
+  // (its black was lifted sixfold by the light, src/core/model-light.ts, and the smears of colour that packing leaves in
+  // near-black were lifted with it: it is made as light here instead, before it is packed)
+  trashbag: { res: '1k', tex: 512, budget: 3000, far: 300, tags: ['prop'], dye: { saturation: 0.1, brightness: 2.3 } },
 
   // loot
   russian_food_cans_01: { res: '1k', tex: 1024, tags: ['loot'] },
@@ -2048,7 +2054,6 @@ export const MODELS = {
   power_box_01: { res: '1k', tex: 512, budget: 1200, far: 90, tags: ['prop'] },
   industrial_wall_lamp: { res: '1k', tex: 512, budget: 900, far: 90, dead: true, tags: ['prop'] },
   pull_chain_light_socket: { res: '1k', tex: 512, budget: 900, far: 40, tags: ['prop'] },
-  trashbag: { res: '1k', tex: 512, budget: 3000, far: 300, tags: ['prop'] },
   stone_fire_pit: { res: '1k', tex: 1024, budget: 3887, far: 500, tags: ['prop'] },
   wooden_ladder: { res: '1k', tex: 512, budget: 4000, far: 300, tags: ['prop'] },
   street_lamp_01: { res: '1k', tex: 1024, budget: 4000, far: 400, tags: ['prop'] },

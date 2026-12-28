@@ -29,7 +29,10 @@ type Step = [Way, string, string?];
  */
 const GAITS = {
   walk: [['F', 'walkF'], ['B', 'walkB']],
-  aim: [['F', 'aimF'], ['B', 'aimB']],
+  // (behind a gun: the walk itself, held still above. It was an archer's until 2026-12-28, one foot always the leading
+  // one, as somebody goes side on behind a bow; the owner: "the walking with gun in hand looks like hes limping, this is
+  // what our limp animation should look like when we have a broken leg")
+  aim: [['F', 'walkF'], ['B', 'walkB']],
   jog: [['F', 'jogF'], ['BL', 'jogBL'], ['BR', 'jogBR']],
   // (empty handed, the crouch and the walk's arms, hung from a chest stooped as the crouch's is (scripts/mocap.mjs
   // walkLow): the cautious crouch holds both arms out wide at the chest, which squared to the front stood out to the
@@ -38,7 +41,8 @@ const GAITS = {
   crouchGun: [['F', 'crouchF'], ['B', 'crouchB']],
   sprint: [['F', 'sprint']],
   sprintGun: [['F', 'sprintGun']],
-  limp: [['F', 'limpF'], ['B', 'limpB']],
+  // (and so it is: the archer's legs, all of them now, under the walk's own body. The limp captured threw an arm out wide)
+  limp: [['F', 'aimF.legs', 'walkF.upper'], ['B', 'limpB']],
 } satisfies Record<string, Step[]>;
 type GaitName = keyof typeof GAITS;
 /** the gaits drawn only ahead (and back): they are turned at the hips to go to a side, by as much as this at most

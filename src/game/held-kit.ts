@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ITEMS } from '../sim/items';
 import type { Grips, HandGrip } from './arms';
 import { pieces } from './pieces';
 
@@ -9,11 +10,13 @@ import { pieces } from './pieces';
  * used, and it is shut again; a roll gives off its cloth as it is drawn.
  */
 
-/** what is worked from in both hands: how big it is drawn there (the box is half a metre long on its shelf), and what is taken out of it */
+/** what is worked from in both hands: how big it is drawn there, of its model (whose box is half a metre long), and what is taken out of it */
 export const KITS: Record<string, { size: number; things: string[]; lid?: boolean }> = {
   firstaid: { size: 0.6, things: ['bandage', 'saline', 'splint'], lid: true },
   aid_pouch: { size: 1, things: ['bandage', 'saline'] },
 };
+/** `size` for a thing that comes at its size on the ground (`scale` in its item), so that it is not made smaller twice */
+export const kitScale = (id: string) => KITS[id].size / (ITEMS[id].scale ?? 1);
 /** the box's lid in its model's own metres: where its hinge is, how deep it is, and what lies wholly above `over` is it */
 const LID = { hinge: new THREE.Vector3(0, 0.07, -0.166), deep: 0.332, over: 0.062, open: 1.95 };
 /** where each thing lies in the box, of its width, height and depth, and how big it is there */
@@ -82,8 +85,8 @@ export function shutKit(kit: Kit) {
 
 /** a kit as others see it worked from: open, on the left hand laid flat, its latches to the one who holds it */
 export function kitInHand(id: string, model: THREE.Object3D, things: [string, THREE.Object3D][]): { obj: THREE.Object3D; size: THREE.Vector3; grips: Grips; left: true } {
-  const obj = new THREE.Group(), size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3()).multiplyScalar(KITS[id].size);
-  model.scale.multiplyScalar(KITS[id].size);
+  const obj = new THREE.Group(), size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3()).multiplyScalar(kitScale(id));
+  model.scale.multiplyScalar(kitScale(id));
   model.position.y = -size.y / 2;
   obj.add(model);
   const kit = openKit(id, obj, model, size, things);

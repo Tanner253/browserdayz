@@ -69,6 +69,7 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Changes made: Only the syringe is used, taken off its skeleton as it is held at rest and scaled to metres: the arms that came with it and its animation are left out. Textures re-encoded as WebP; geometry compressed.
 - This work is based on "IV Supplies" (https://sketchfab.com/3d-models/iv-supplies-577ee63d736a44cca98497ed60f8a3c1) by Ethan Cragun (https://sketchfab.com/EDIIIC) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: Only the bag of blood lying flat and the bag of saline are used, each scaled to metres and laid on the ground; textures re-encoded as WebP; geometry compressed.
+  Also: Only the bag lying flat is used, scaled to metres and stood on the ground, and its colour turned from red to pale blue; textures re-encoded as WebP; geometry compressed.
 - This work is based on "VR ready hospital props" (https://sketchfab.com/3d-models/vr-ready-hospital-props-e3423f6c753041f0a95da030e674aa28) by Grish_Avetisyan (https://sketchfab.com/Grish_Avetisyan) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: Only these of its shapes are used here, brought to the size of a room three metres high and stood on the ground; textures re-encoded as WebP; geometry compressed.
 - This work is based on "Morgue Room" (https://sketchfab.com/3d-models/morgue-room-480e1d39395547389da4ac299883e711) by Levi Moresi (https://sketchfab.com/LeviJM) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
@@ -144,8 +145,6 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Changes made: Stood on the ground about its own middle and scaled to a rib steak 24 cm long; textures re-encoded as WebP at 2048 a side (they came at 4096); geometry compressed.
 - This work is based on "CC0 - Raw Meat 4" (https://sketchfab.com/3d-models/cc0-raw-meat-4-f49758b8fde1451fa401edb8b86cd6f1) by plaggy (https://sketchfab.com/plaggy) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: Stood on the ground about its own middle and scaled to a piece 13 cm long; its colour turned paler, to fat; textures re-encoded as WebP at 2048 a side (they came at 4096); geometry compressed.
-- This work is based on "Low Poly Bone Pile (Downloadable)" (https://sketchfab.com/3d-models/low-poly-bone-pile-downloadable-5ec580b41a934cea86d4297980d1378f) by 3dsauce (https://sketchfab.com/3dsauce) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-  Changes made: Stood on the ground about its own middle and scaled to a heap 42 cm across; textures re-encoded as WebP at the size they came; geometry compressed.
 - This work is based on "Bear Skin Rug" (https://sketchfab.com/3d-models/bear-skin-rug-3936fd147e5843809dc2a42ee37412a6) by Jepson Chen (https://sketchfab.com/Jepson) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: Stood on the ground about its own middle and scaled to a pelt 2.2 m long; a copy of about 7,300 triangles made for seeing it from further off (scripts/lods.mjs), the whole one kept for near; textures re-encoded as WebP at the size they came; geometry compressed.
 - This work is based on "wolf animated" (https://sketchfab.com/3d-models/wolf-animated-79bd16a8c36a45c78ccd13b84b7ca99c) by victory_mirosya (https://sketchfab.com/victory_mirosya) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
@@ -425,6 +424,10 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Changes made: Sized to 2.4 m the longest way, stood on the ground about its own middle; the light painted into its upward faces taken down; textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.
 - "Fire drum" made for ZONA with Higgsfield (Tripo from a picture made for it), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms
   Changes made: Sized to 0.88 m the longest way, stood on the ground about its own middle; the light painted into its upward faces taken down; textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.
+- "Bones" made for ZONA with Higgsfield (Tripo image-to-3D), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Stood on the ground about its own middle and scaled to a heap 42 cm across; textures re-encoded as WebP at 1024; geometry compressed.
+- "12 gauge carton" made for ZONA with Higgsfield (Tripo image-to-3D), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Stood on the ground about its own middle and scaled to a carton of twenty-five, 12 cm across; textures re-encoded as WebP at 1024; geometry compressed.
 - "Uaz-469" (https://skfb.ly/6x8RE) by Yo.Ri is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
   Changes made: Scaled to metres and turned to face the way the game drives; each wheel re-centred on its own middle; textures re-encoded as WebP; geometry compressed. The two halves of the body brought together at the middle, where they lay through one another; the canvas top painted afresh, its left half on a piece of the picture of its own (scripts/jeep-canvas.mjs).
 - This work is based on "Crouch To Prone" (https://sketchfab.com/3d-models/crouch-to-prone-2f89619f6b994a61a7fa68be73085913) by TarkovMarck (https://sketchfab.com/Marck_TK) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

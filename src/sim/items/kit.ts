@@ -165,7 +165,7 @@ export const KIT_ITEMS: ItemDef[] = [
     loot: { pair: 'BloodBagIV', at: [0, 0, 29, 2, 3], restock: 600, usage: ['Hospital', 'Medic', 'Military'], favour: { Hospital: 12, Medic: 4 }, lean: 2.5 },
     worth: 16,
   },
-  { id: 'firstaid', name: 'First Aid Kit', model: 'medical_box', w: 3, h: 2, weight: 0.9, category: 'medical', desc: 'Dressings, antiseptic, a splint and a small bag of saline with its line. Treats wounds properly, sets a broken leg, and gives back 500 ml of blood over a minute.', use: { verb: 'Treat wounds', time: 6, stopBleed: true, health: 45, splint: true, blood: 500, over: 60, sound: 'bandage' },
+  { id: 'firstaid', name: 'First Aid Kit', model: 'medical_box', scale: 0.55, w: 3, h: 2, weight: 0.9, category: 'medical', desc: 'Dressings, antiseptic, a splint and a small bag of saline with its line. Treats wounds properly, sets a broken leg, and gives back 500 ml of blood over a minute.', use: { verb: 'Treat wounds', time: 6, stopBleed: true, health: 45, splint: true, blood: 500, over: 60, sound: 'bandage' },
     loot: { pair: 'FirstAidKit', at: [0, 1, 72, 2, 2], restock: 600, usage: ['Hospital', 'Medic', 'Military', 'Police'], favour: { Hospital: 14, Medic: 3 }, lean: 2 },
     worth: 12, sells: 2,
   },
