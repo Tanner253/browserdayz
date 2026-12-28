@@ -232,7 +232,9 @@ let oil: THREE.MeshStandardMaterial | null = null;
 function oilOf(register: (m: THREE.Material) => void) {
   if (oil) return oil;
   const W = 384, H = 288, c = document.createElement('canvas'), g = (c.width = W, c.height = H, c.getContext('2d')!), px = g.createImageData(W, H);
-  const hash = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+  // (chances out of a table, not worked out each time: two million sines were a 50 ms freeze the first time one came near)
+  const dice = new Float32Array(4096).map((_, i) => { const s = Math.sin(i * 127.1 + 1) * 43758.5453; return s - Math.floor(s); });
+  const hash = (x: number, y: number) => dice[(Math.imul(Math.floor(x * 7), 73) + Math.imul(Math.floor(y * 7), 1009)) & 4095];
   const noise = (x: number, y: number) => {
     const i = Math.floor(x), j = Math.floor(y), f = x - i, k = y - j, u = f * f * (3 - 2 * f), v = k * k * (3 - 2 * k);
     return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v;

@@ -107,7 +107,7 @@ export const GEAR: Record<string, Worn> = {
   // (the ushanka's front, its fur turned up over the brow, is toward +x as it came: turned a quarter, not a half; it
   // sat with its ear flaps over the brow and the nape, the owner, 2026-10-25: "the russian hat is not rotated properly")
   ushanka: { bone: 'Head', p: [0.001, 1.578, 0.014], r: [0, Math.PI / 2, 0], s: [0.77, 0.77, 0.77] },
-  beret: { bone: 'Head', p: [0, 1.632, 0.018], r: [0.12, Math.PI, 0], s: [0.84, 0.82, 0.9] },
+  beret: { bone: 'Head', p: [0.011, 1.613, 0.016], r: [0.1, Math.PI, 0], s: [0.9, 0.84, 0.98] },
   // (the ghillie hood, a bell of strips 50 cm tall from its hem: it faced back and stood 17 cm over the crown with its
   // hem at the mouth, the owner, 2026-10-25: "the ghillie hood is backwards and doesnt fit on the body properly"; now
   // its front forward, its hem on the shoulders and its top 3 cm over the skull; the scalp hidden under it, see BARE in src/game/survivors.ts)
