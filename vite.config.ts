@@ -194,7 +194,9 @@ export default defineConfig({
           })();
         });
         // (and what is not here says so: the page itself came back for it, read as an answer, and a hundred false errors a run hid the true ones)
-        server.middlewares.use('/api', (_req, res) => {
+        // (but for the game's own code kept there, api/_lib/shop-items.ts: refused, the page never started)
+        server.middlewares.use('/api', (req, res, next) => {
+          if (/\.ts(\?|$)/.test(req.url ?? '')) return next();
           res.statusCode = 404;
           res.setHeader('content-type', 'application/json');
           res.end('{}');
