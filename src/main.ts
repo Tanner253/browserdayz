@@ -23,7 +23,7 @@ import { SEA_LEVEL, WORLD_X0, WORLD_Z0, WORLD_Z1, heightAt } from './world/world
 import { Towns } from './world/towns';
 import { Ruins } from './world/ruins';
 import { ruinLoot, ruinsPlan } from './sim/ruins';
-import { Ocean } from './world/ocean';
+import { giveWaves, Ocean } from './world/ocean';
 import { depthBeyond } from './world/beyond';
 import { Waterways } from './world/water';
 import { WaterPlay } from './game/water-play';
@@ -44,6 +44,7 @@ import { Strewn } from './world/strewn';
 import { makeWires } from './world/wires';
 import { outcropPieces } from './world/outcrops';
 import { passPlan } from './world/worldgen';
+import type { GroundMore } from './world/ground-work';
 import { loadWorld, loadWorldAndGround, mapFrom } from './world/load-world';
 import { Atmosphere, SHADOW_FRUSTA, castsInto } from './world/atmosphere';
 import { menuEye } from './game/menu-eye';
@@ -263,6 +264,12 @@ async function boot() {
   const terrain = new Terrain(world, atmo);
   // (its shape, kinds and pictures come in behind: waited for before the forest)
   terrain.begin(r.scene, maps.ground);
+  // (and what the same worker has made besides, where it is in by the time it is wanted)
+  let more: GroundMore | undefined;
+  void maps.ground?.then((w) => {
+    performance.mark('the ground is reckoned');
+    if ((more = w?.more)) giveWaves(more.waves);
+  });
   // (the ground's shader takes the card's workers eight seconds and more by itself, and the first picture waited for that
   // one alone, every other long made, 2026-12-27: asked for now, while nothing but the ground and the sky is in the world.
   // The walls' and the woods' after it as they are raised: asked for by the first picture, seven of the walls' held the
@@ -318,7 +325,7 @@ async function boot() {
   void caves.dressed.then(() => caves.field && ready(caves.field.group));
   if (caves.field) caves.field.camera = r.camera;
   // (the canyon country's outcrops, read off its ground: src/world/outcrops.ts)
-  const outcrops = new RockField(r.scene, atmo, outcropPieces(world, passPlan), { name: 'outcrops', near: 40, solid: 50, heightTex: terrain.heightTex, flat: 'grit', tint: CANYON_ROCK_TINT });
+  const outcrops = new RockField(r.scene, atmo, more?.outcrops ?? outcropPieces(world, passPlan), { name: 'outcrops', near: 40, solid: 50, heightTex: terrain.heightTex, flat: 'grit', tint: CANYON_ROCK_TINT });
   outcrops.camera = r.camera;
   void outcrops.build().then(() => ready(outcrops.group));
   buildings.lootPoints.push(...caveLootPoints());
@@ -373,7 +380,7 @@ async function boot() {
   const grass = new Grass(terrain, atmo, world.surface, world.reeds, swardMap(world, terrain, buildings.fences));
   grass.build(r.scene);
   // (stones, bushes and sticks over the ground: src/world/strewn.ts)
-  const strewn = new Strewn(atmo, terrain, world);
+  const strewn = new Strewn(atmo, terrain, world, more?.strewn);
   const wires = makeWires(world);
   if (wires) r.scene.add(wires);
   void strewn.build(r.scene).then(() => r.ready(strewn.group)).catch((e) => console.error('strewn', e));

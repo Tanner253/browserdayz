@@ -3,7 +3,9 @@
 // loading screen; the map's own worker does it now as soon as it has handed the map over (world.worker.ts), while the
 // page makes the sky and plans the houses. Whoever has no such worker (a phone, a page of its own) calls it where it was.
 import { DataUtils } from 'three';
+import type { RockPiece } from '../sim/pass';
 import { layGround, type Ground } from './ground';
+import type { Waves } from './ocean-waves';
 import { packSnowShelter, snowNet, snowPicture, snowThinsGrass, tellSnow, type SnowPicture } from './snow';
 import { CELL, SQUARE_HALF, WORLD_NX, WORLD_NZ, WORLD_X0, WORLD_Z0, bunkerPlace, idx, seenGround, type World } from './worldgen';
 
@@ -20,6 +22,19 @@ export interface GroundWork {
   grass: Uint8Array;
   ground: Ground;
   snow: SnowPicture | null;
+  more?: GroundMore;
+}
+/**
+ * What else is reckoned from the map alone and wanted later in the start, made by the same worker while the page plans the
+ * houses: a second and more of the page's own time (2026-12-27). Whoever has none of it makes it where it is wanted.
+ */
+export interface GroundMore {
+  /** what lies strewn, and where (strewn-map.ts) */
+  strewn: Uint8Array<ArrayBuffer>;
+  /** the canyon country's rocks (outcrops.ts) */
+  outcrops: RockPiece[];
+  /** the picture the water's waves are drawn from (ocean-waves.ts) */
+  waves: Waves;
 }
 
 /** quads along one side of a ground tile */

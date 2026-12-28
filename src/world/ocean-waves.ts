@@ -49,6 +49,7 @@ export function wavesOf(n: number, seed: number): Wave[] {
   return out;
 }
 
+export type Waves = ReturnType<typeof waveMap>;
 /**
  * The picture the waves are drawn from, `res` points a side, repeating: in its first two places the surface's two
  * slopes (across x, across z) as 128 +- 127 of the steepest anywhere in it (`slope`, the slope that stands for), in
