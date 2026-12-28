@@ -22,6 +22,7 @@ import { Towns } from '../world/towns';
 import { setLand, wearUniforms } from '../world/wear-data';
 import { buildWells } from '../world/wells';
 import { buildWorks } from '../world/works';
+import { SEAT, footOf, groundLine, seat, seatKind, type Foot } from '../world/seat';
 import { heightAt, WORLD_NX, WORLD_NZ, type Instance, type World } from '../world/worldgen';
 import { insideOf, seatAt, wallView } from './walls-views';
 import { ruinsPlan } from '../sim/ruins';
@@ -85,7 +86,7 @@ async function main() {
   // the props in reach of the eye, each kind from its own model at its nearest detail
   const stood = new THREE.Group(), beds = dressBeds(world, world.props), seen = beds.props.filter((p) => !beds.bare.has(p));
   r.scene.add(stood);
-  const paints = new Map<string, { geometry: THREE.BufferGeometry; material: THREE.Material }[]>();
+  const paints = new Map<string, { geometry: THREE.BufferGeometry; material: THREE.Material }[]>(), feet = new Map<string, Foot>();
   const props = async (x: number, z: number, reach: number) => {
     stood.clear();
     const kinds = new Map<string, Instance[]>();
@@ -98,16 +99,23 @@ async function main() {
           const parts = extractParts(model, child === null ? undefined : (n) => n === child);
           if (kind === CONTAINER.blue) for (const p of parts) paintBlue(p.geometry);
           groundParts(parts);
+          // (seated in the ground as the game seats it: see Vegetation)
+          const how = seatKind(id);
+          if (how) feet.set(kind, footOf(parts.flatMap((p) => Array.from(p.geometry.getAttribute('position').array)), 0));
           paints.set(kind, joinByPaint(parts).map((p) => {
             const m = (p.material as THREE.MeshStandardMaterial).clone();
-            atmo.register(m, foliagePatch({ wear: id }).patch, 'prop');
+            atmo.register(m, foliagePatch(how ? { snow: 'solid', foot: [groundLine(feet.get(kind)!, SEAT[how]), SEAT[how].drift] } : { wear: id }).patch, how ? 'rock' : 'prop');
             return { geometry: p.geometry, material: m };
           }));
         }
-        const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
+        const M = new THREE.Matrix4(), Q = new THREE.Quaternion();
         for (const p of paints.get(kind)!) {
           const im = new THREE.InstancedMesh(p.geometry, p.material, list.length);
-          list.forEach((it, i) => im.setMatrixAt(i, M.compose(new THREE.Vector3(it.x, it.y, it.z), Q.setFromAxisAngle(UP, it.rot), new THREE.Vector3().setScalar(it.scale))));
+          list.forEach((it, i) => {
+            const foot = feet.get(kind), lean = foot && seat((x, z) => heightAt(only ? world.heights : world.surface, x, z), it, foot, SEAT[seatKind(id)!]);
+            Q.setFromEuler(new THREE.Euler(lean?.[0] ?? 0, it.rot, lean?.[1] ?? 0, 'YXZ'));
+            im.setMatrixAt(i, M.compose(new THREE.Vector3(it.x, lean?.[2] ?? it.y, it.z), Q, new THREE.Vector3().setScalar(it.scale)));
+          });
           im.castShadow = im.receiveShadow = true;
           im.frustumCulled = false;
           stood.add(im);

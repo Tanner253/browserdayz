@@ -37,7 +37,7 @@ import { CASTLE, CASTLE_SCALE, HOUSES, LOOSE, body, castleAt, castleGround, cast
 // thing (the top of a desk, how far along it the wireless stands, how far before it the chair) is said
 // `body(metres)`. What is the place's stays the place's: the mast, a net from wall to poles, a cable's run.
 /** the kinds of thing made by hand that are a body's: each is made about its own spot at the size it is said, whatever the fort's scale */
-export const BODILY: ReadonlySet<string> = new Set(['generator', 'scope', 'table', 'set', 'map', 'bedroll', 'grave', 'pot', 'tins', 'logs', 'board']);
+export const BODILY: ReadonlySet<string> = new Set(['generator', 'scope', 'table', 'set', 'map', 'bedroll', 'grave', 'pot', 'tins', 'board']);
 
 export const POST = {
   name: 'Orlinoye',
@@ -106,8 +106,6 @@ export type Made = Piece & (
   | { t: 'whip'; at: V3; h: number }
   /** tins of ammunition, so many, stacked two to a layer */
   | { t: 'tins'; at: V3; yaw: number; n: number }
-  /** split firewood stacked against a wall: so many across, so many high */
-  | { t: 'logs'; at: V3; yaw: number; wide: number; high: number }
   /** a board on a wall with a map and papers pinned to it: its middle, the way it faces (its own z), its width and height */
   | { t: 'board'; at: V3; yaw: number; w: number; h: number }
 );
@@ -222,7 +220,8 @@ function lay(loose: Loose[]): Plan {
     put('mess', 'wood_stove', s.x, s.z, F1, 0);
     solids.push({ c: [s.x, F1 + sb[1], s.z], h: sb, yaw: 0, surface: 'metal', name: 'stove', room: 'mess' });
     made.push({ t: 'cable', room: 'mess', name: 'flue', pts: [[s.x, F1 + b(1.3), s.z - b(0.05)], [s.x, F1 + 2.25, s.z - b(0.05)], [s.x, F1 + 2.33, R.z0 - 0.1]], r: b(0.065) });
-    made.push({ t: 'logs', room: 'mess', name: 'firewood', at: [-2.55, F1, R.z0 + b(0.26)], yaw: 0, wide: 2, high: 5 });
+    // (its wood beside it, ends out: three armfuls, one on another)
+    for (const [k, turn, out] of [[0, 0.04, 0.27], [1, -0.09, 0.25], [2, 0.12, 0.28]]) put('mess', 'firewood', -2.55, R.z0 + b(out), F1 + b(k * 0.215), Math.PI / 2 + turn);
     made.push({ t: 'bulb', room: 'mess', name: 'bulb', at: [1.05, F1 + 1.9, -0.4], drop: 0.45 });
     lights.push({ at: [1.05, F1 + 1.9, -0.4], kind: 'bulb', room: 'mess' });
     // mess tins and mugs left on the fort's long table (whose middle is at 0.3, -0.4, and whose top is 0.8 over the floor)

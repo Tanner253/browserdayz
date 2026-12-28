@@ -90,6 +90,8 @@ const seen = inSight;
 
 /** metres within which what somebody's hands are doing is heard: rounds into a magazine, a box torn open (eating and the like, three less) */
 export const HANDS_HEARD = 11;
+/** how much longer the hands are kept at a magazine than one round takes, s: the word of the next comes before they go down */
+export const LOAD_ON = 0.35;
 /** somebody going through what holds things: how long their hands are at it, and within how many metres it is heard
  * (the owner, 2026-10-17: "opening an inventory to loot it should make noise to nearby players") */
 export const SEARCHED = { hands: 1.4, heard: 18 };
@@ -491,7 +493,7 @@ export class RemotePlayer implements Damageable {
     if (a === 'stop') return this.avatar.act(null);
     if (a === 'take') return this.avatar.pickUp(dur);
     // (rounds going into a magazine and a box being torn open are hands at work in front of the body, as opening anything is)
-    this.avatar.act(a === 'load' || a === 'unbox' ? 'open' : a, dur);
+    this.avatar.act(a === 'load' || a === 'unbox' ? 'open' : a, a === 'load' ? dur + LOAD_ON : dur);
     if (silent) return;
     if (searched) {
       if (this.pos.distanceToSquared(listener) < SEARCHED.heard * SEARCHED.heard) audio.rummage(this.pos, searched === 'hard');

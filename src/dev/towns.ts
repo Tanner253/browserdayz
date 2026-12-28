@@ -91,7 +91,7 @@ export function lay(world: World) {
   for (const t of townThings(town)) {
     const [x, z] = townPoint(town, t.x, t.z);
     // (what grows in a garden is drawn only from near, a stack of logs from no farther than a street's length)
-    const near = t.kind === 'pumpkin' || t.kind === 'cabbage' ? { far: 40 } : t.kind === 'log_pile' ? { far: 150 } : {};
+    const near = t.kind === 'pumpkin' || t.kind === 'cabbage' ? { far: 40 } : t.kind === 'timber_stack' || t.kind === 'firewood_stack' ? { far: 150 } : {};
     world.props.push({ kind: t.kind, x, y: padY + moundAt(town, t.x, t.z) + (t.up ?? 0), z, rot: town.rot + t.rot, scale: 1, ...near });
   }
   (world.slabs ??= []).push(...placedSlabs(town));

@@ -352,7 +352,7 @@ if (bb) {
   sun.shadow.camera.updateProjectionMatrix();
 
   // ---- the cameras: each framed on everything staged, the same way every time
-  const camera = new THREE.PerspectiveCamera(30, cw / ch, 0.05, 500);
+  const camera = new THREE.PerspectiveCamera(30, cw / ch, 0.05, 500), gone = new THREE.Vector3();
   const frame = (view: string) => {
     const dir = {
       side: new THREE.Vector3(0, 0.18, 1), front: new THREE.Vector3(1, 0.18, 0), back: new THREE.Vector3(-1, 0.18, 0),
@@ -363,7 +363,8 @@ if (bb) {
     const d = (fit * 0.62) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) + Math.max(span.x, span.z) * 0.5;
     const near = q.get('near')?.split(',').map(Number);
     // (or, of two, at that height over the middle of what is shown, from that far: a body in a strip, wherever its clip puts it)
-    const at = near?.length === 4 ? new THREE.Vector3(near[0], near[1], near[2]) : near?.length === 2 ? new THREE.Vector3(mid.x, near[0], mid.z) : mid;
+    const at = near?.length === 4 ? new THREE.Vector3(near[0], near[1], near[2]) : near?.length === 2 ? new THREE.Vector3(mid.x, near[0], mid.z) : mid.clone();
+    at.add(gone);
     camera.position.copy(at).addScaledVector(dir, near?.length === 4 ? near[3] : near?.length === 2 ? near[1] : d);
     camera.lookAt(at);
   };
@@ -375,6 +376,8 @@ if (bb) {
     if (strip > 0 && mixer && action) mixer.setTime(action.getClip().duration * (i / strip));
     if (strip > 0) for (const a of played) if (a !== action) a.getMixer().setTime(a.getClip().duration * (i / strip));
     if (strip > 0) for (const s of infected) s.at(secs * (i / strip));
+    // (going over the ground, &travel=1, they are gone along with)
+    if (q.get('travel') === '1' && infected.length) gone.copy(infected[0].root.position).sub(infected[0].pos).setY(0);
     thing.updateMatrixWorld(true);
     frame(view);
     const vx = (i % cols) * cw, vy = (rows - 1 - Math.floor(i / cols)) * ch;

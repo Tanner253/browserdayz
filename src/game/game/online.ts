@@ -20,7 +20,7 @@ import { type Avatar, GEAR_SHOWN, facepiece, DEATH_REST } from '../avatar';
 import { MOCAP_REST } from '../avatar/deeds';
 import { lookFor } from '../look';
 import { inUse } from '../in-fist';
-import { RemotePlayer, CorpseBody } from '../remote';
+import { LOAD_ON, RemotePlayer, CorpseBody } from '../remote';
 import { Stash } from '../loot';
 import { JEEP } from '../../sim/vehicles';
 import { Jeep } from '../vehicle';
@@ -952,7 +952,7 @@ export const onlineMethods = {
   act(this: Game, a: Act, d = 1, w?: string) {
     if (a === 'take') this.avatar.pickUp(d);
     else if (a === 'stop') this.avatar.act(null);
-    else this.avatar.act(a === 'load' || a === 'unbox' ? 'open' : a, d);
+    else this.avatar.act(a === 'load' || a === 'unbox' ? 'open' : a, a === 'load' ? d + LOAD_ON : d);
     this.showUsed(this.avatar, a, w);
     this.net.send({ t: 'act', a, d, ...(w ? { w } : {}) });
   },
@@ -983,13 +983,16 @@ export const onlineMethods = {
    * A first aid kit is held open on the left hand, and worked from with the right.
    */
   showUsed(this: Game, body: Avatar, a: Act, w?: string) {
-    if (a !== 'eat' && a !== 'drink' && a !== 'bandage') return;
+    const work = a === 'load' || a === 'unbox' || a === 'open';
+    if (!work && a !== 'eat' && a !== 'drink' && a !== 'bandage') return;
+    // (round after round into the one magazine)
+    if (work && w && body.used?.id === w) return;
     // (the glasses kept at the eyes: they are in the hands already)
     if (w && ITEMS[w]?.look && body.used?.id === w) return;
     const models = this.weapons.itemModels;
     if (!w || !ITEMS[w] || !models) return body.useThing(null);
-    void inUse(w, a, (n) => models.get(n)).then((held) => {
-      if (body.gesture?.kind === a) body.useThing(held, w);
+    void inUse(w, work ? 'work' : a, (n) => models.get(n)).then((held) => {
+      if (body.gesture?.kind === (work ? 'open' : a)) body.useThing(held, w);
     }).catch(() => {});
   },
 
@@ -1099,7 +1102,7 @@ export const onlineMethods = {
       const b = this.horde.lying(c.zed, c.v ?? 0);
       const stash = new Stash(c.uid, b?.pos.x ?? c.x, b?.pos.y ?? c.y, b?.pos.z ?? c.z, b?.yaw ?? c.rot, INFECTED_GRID[0], INFECTED_GRID[1], 'Infected');
       stash.corpse = true;
-      searchedAt(stash, b ? b.variant : c.v ?? 0);
+      searchedAt(stash, b ? b.variant : c.v ?? 0, b?.rest);
       this.corpses.set(c.uid, { stash });
       return;
     }

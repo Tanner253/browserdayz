@@ -44,7 +44,8 @@ export const itemsMethods = {
     // (what everybody else sees of an injection is the hands at work on a wound, as with a dressing; and what is eaten,
     // drunk or put on a wound in them, but a smoke's packet)
     const shown = kind === 'eat' || kind === 'drink' || kind === 'bandage' || kind === 'inject' || kind === 'drip';
-    this.act(seen ?? (kind === 'inject' ? 'bandage' : kind === 'smoke' ? 'eat' : kind === 'swipe' || kind === 'live' ? 'open' : kind === 'unload' ? 'load' : kind === 'drip' ? 'bandage' : kind === 'look' ? 'drink' : kind), dur, (shown || kind === 'look') && !seen ? itemId : undefined);
+    const worked = kind === 'load' || kind === 'unload' || kind === 'unbox' || kind === 'swipe' || (kind === 'open' && itemId !== 'cigarettes');
+    this.act(seen ?? (kind === 'inject' ? 'bandage' : kind === 'smoke' ? 'eat' : kind === 'swipe' || kind === 'live' ? 'open' : kind === 'unload' ? 'load' : kind === 'drip' ? 'bandage' : kind === 'look' ? 'drink' : kind), dur, worked || ((shown || kind === 'look') && !seen) ? itemId : undefined);
     // (a smoke is one sound from the lighter to the last breath of it, made once)
     if (sound === 'smoke') audio.ui('smoke');
   },
