@@ -34,6 +34,7 @@ import { isLogs, outsideWalls } from './house/walls';
 import { hang, hungThings } from './house/hung';
 import { insides, roomLook, type RoomFace, type RoomLook } from './house/insides';
 import { Rooms } from './house/rooms';
+import type { LitHouse } from './room-light';
 import { canopy, glazing, shutters, openSashes } from './house/openings';
 import { roofing } from './house/roofs';
 import { weatherGlass, weatherShell, weatherWall } from './weathering';
@@ -631,7 +632,7 @@ export class Door {
       this.body,
     );
     // (a door of boards lets a round through: 2026-10-12, "wooden doors should be wall bangable". A leaf of steel does not.)
-    physics.tag(this.collider, { surface: leaf?.surface ?? 'wood', owner: this, thin: !leaf });
+    physics.tag(this.collider, { surface: leaf?.surface ?? 'wood', owner: this, thin: !leaf, wall: !leaf });
   }
 
   /** shut, still, and nobody standing where the leaf is: then it is a wall. Otherwise bodies pass. */
@@ -741,6 +742,8 @@ export class Buildings {
   doors: Door[] = [];
   /** interior volumes (world space OBB as center, half extents, rotation) for indoor lighting */
   interiors: { x: number; z: number; hw: number; hd: number; rot: number; y0: number; y1: number }[] = [];
+  /** each house and the windows its rooms are lit by (src/world/room-light.ts) */
+  lit: LitHouse[] = [];
   /** every piece laid, by paint, and whose it is: its building's number in world.buildings, or -1 (see `owner`) */
   private parts = new HouseParts();
   private geoms = new Map<MatKey, { g: THREE.BufferGeometry; owner: number }[]>();
@@ -1472,7 +1475,9 @@ export class Buildings {
     if (!physics.world) return void (this.owner >= 0 && this.solid?.(this.owner, hx, hy, hz, m)); // planning only (server): no collision world
     const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
     m.decompose(p, q, s);
-    physics.addStaticQuat(physics.R.ColliderDesc.cuboid(hx, hy, hz), surface, p, q, undefined, groups);
+    const c = physics.addStaticQuat(physics.R.ColliderDesc.cuboid(hx, hy, hz), surface, p, q, undefined, groups);
+    // (a pace wide and a pace high at the least: a wall or a floor, and no rail, post or step)
+    if (groups === undefined && Math.max(hx, hz) > 0.5 && Math.max(hy, Math.min(hx, hz)) > 0.5) physics.tagOf(c)!.wall = true;
   }
 
   /**
@@ -1570,6 +1575,8 @@ export class Buildings {
     /** how high the walls stand in all: one floor, two with the floor between them, or however many there are */
     const H = bp.levels ? bp.levels.reduce((sum, l) => sum + SLAB + l.h, h) : bp.upper ? h + SLAB + bp.upper.h : h;
     this.interiors.push({ x: plot.x, z: plot.z, hw: hw - T, hd: hd - T, rot: plot.rot, y0: plot.floorY - 0.2, y1: plot.floorY + (bp.whole?.top ?? H) });
+    const lit: LitHouse = { x: plot.x, y: plot.floorY, z: plot.z, rot: plot.rot, hw: hw - T + 0.03, hd: hd - T + 0.03, y0: -0.2, y1: bp.whole?.top ?? H, windows: [] };
+    this.lit.push(lit);
     this.house = { inv: B.clone().invert(), hw: hw - T + 0.02, hd: hd - T + 0.02, h: H, tone: ((plot.seed * 0.6180339887) % 1 + 1) % 1 };
 
     // (its outside is ours to dress, src/world/house: not a model's; and only where it is drawn, not on the server)
@@ -1692,6 +1699,16 @@ export class Buildings {
           const side = wd.side, storey = holes.reduce((n, q) => (q.bottom < y0 ? Math.max(n, q.storey + 1) : n), 0);
           for (const o of wd.openings) if (o.kind !== 'window' || !blind) holes.push({ side, a: Math.min(o.a, o.b), b: Math.max(o.a, o.b), bottom: y0 + o.bottom, top: y0 + o.top, kind: o.join ? 'join' : o.kind, storey });
           for (const [p, q] of wd.covered ?? []) holes.push({ side, a: Math.min(p, q), b: Math.max(p, q), bottom: y0, top: y0 + h, kind: 'join', storey });
+        }
+        if (wd.side !== 'inner') for (const o of ops) {
+          // (what day comes in at it: a boarded window lets in slits, a door what goes round and under it)
+          const open = o.join || o.kind === 'grille' ? 0 : o.kind === 'door' ? 0.16 : o.boards ? 0.25 : 1, m = (o.a + o.b) / 2;
+          if (!open) continue;
+          const ix = dir.y, iz = -dir.x, px = a.x + dir.x * m, pz = a.y + dir.y * m, room = rooms?.list[rooms.at(px + ix * (T / 2 + 0.35), pz + iz * (T / 2 + 0.35))];
+          lit.windows.push({
+            x: px, y: y0 + (o.bottom + o.top) / 2, z: pz, way: Math.abs(ix) > 0.5 ? (ix > 0 ? 0 : 1) : iz > 0 ? 2 : 3, area: (o.b - o.a) * (o.top - o.bottom) * open,
+            x0: room ? room.x0 : -hw, z0: room ? room.z0 : -hd, x1: room ? room.x0 + room.w : hw, z1: room ? room.z0 + room.d : hd, y0, y1: y0 + under,
+          });
         }
         const cov = (wd.covered ?? []).map(([p, q]): [number, number] => [Math.min(axisCoord(p), axisCoord(q)), Math.max(axisCoord(p), axisCoord(q))]);
         const hidden = (at: number) => cov.some(([p, q]) => at > p && at < q);
@@ -2901,9 +2918,12 @@ export class Buildings {
       slab.clearGroups();
       slab.addGroup(0, 30, 0);
       slab.addGroup(30, 6, 1);
-      const board = new THREE.Mesh(slab, [this.material('trim'), mat]);
+      // (its edge in a copy of the trim's paint: the houses' own is drawn as a batch, and one paint on both kinds had
+      // three look its shader up anew at every change from one to the other, some of them every frame)
+      const board = new THREE.Mesh(slab, [this.material('trim', ' boards'), mat]);
       board.applyMatrix4(sg.m);
       board.castShadow = board.receiveShadow = true;
+      board.name = `sign: ${sg.text}`;
       scene.add(board);
       // (drawn or not with the buildings, by the draw distance and by the ground a game is played on: see `only`)
       this.far.push({ show: (on) => (board.visible = on), shown: true, x: board.position.x, z: board.position.z, r: 2 * (sg.size ?? 1), cover: false });

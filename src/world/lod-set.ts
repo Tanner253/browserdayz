@@ -1,7 +1,7 @@
 // One kind of thing (a tree, a rock, a prop) drawn as instanced copies at several details, each told by how far it is.
 
 import * as THREE from 'three';
-import { SHADOW_FRUSTA } from './atmosphere';
+import { SHADOW_FRUSTA, anyCasts } from './atmosphere';
 import { Cells } from './cells';
 import type { Instance } from './worldgen';
 
@@ -65,6 +65,7 @@ export class LodSet {
   matrices: Float32Array;
   pos: Float32Array;
   scale: Float32Array;
+  private biggest = 0;
   n: number;
 
   // scratch space for sorting the visible instances nearest-first
@@ -101,6 +102,7 @@ export class LodSet {
       _m.toArray(this.matrices, i * 16);
       this.pos.set([it.x, it.y, it.z], i * 3);
       this.scale[i] = it.scale;
+      this.biggest = Math.max(this.biggest, it.scale);
     });
     this.cells = this.allCells = new Cells(this.pos, this.n, 48, this.scale);
   }
@@ -143,8 +145,10 @@ export class LodSet {
     const meshes = parts.map((p) => {
       const im = new THREE.InstancedMesh(p.geometry, p.material, Math.max(1, this.n));
       im.count = 0;
-      im.frustumCulled = false;
+      im.frustumCulled = castShadow;
       im.castShadow = castShadow;
+      // (what the view holds is picked one by one in `update`; a shadow map is drawn the set only where one of its shadows can be seen)
+      if (castShadow) im.intersectsFrustum = (f) => !SHADOW_FRUSTA.has(f) || anyCasts(f, im.instanceMatrix.array, im.count, this.opts.cullRadius * this.biggest);
       if (shadowOnly) {
         // in the shadow maps and not in the view: three asks this of every pass it draws
         im.frustumCulled = true;

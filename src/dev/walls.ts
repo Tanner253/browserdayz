@@ -10,6 +10,7 @@ import { Renderer } from '../core/renderer';
 import { extractParts, groundParts, joinByPaint } from '../core/gltf-utils';
 import { Atmosphere } from '../world/atmosphere';
 import { Buildings, CONTAINER, paintBlue } from '../world/buildings';
+import { lightHouses } from '../world/room-light';
 import { foliagePatch } from '../world/foliage';
 import { loadWorld } from '../world/load-world';
 import { buildRoad } from '../world/road';
@@ -45,6 +46,7 @@ async function main() {
   terrain.openWells(world.basements ?? []);
   buildings.multiDraw = r.renderer.extensions.has('WEBGL_multi_draw');
   buildings.build(r.scene);
+  lightHouses(buildings.lit);
   buildRoad(world, atmo, r.scene);
   buildWorks(world, atmo, r.scene);
   void buildWells;
