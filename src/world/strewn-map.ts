@@ -3,6 +3,7 @@
 import { RNG, clamp, smoothstep } from '../core/noise';
 import { KIND_AT } from './ground';
 import { snowAt } from './snow';
+import { TRADER_SPOTS, YARD_WORN } from '../sim/camp-place';
 import { BUILDING_FOOTPRINT } from './worldgen/layout';
 import { CELL, SEA_LEVEL, WORLD_NX as NX, WORLD_NZ as NZ, WORLD_X0 as X0, WORLD_Z0 as Z0, type World } from './worldgen';
 
@@ -50,6 +51,7 @@ export function densities(world: World, W: Uint8Array[]): Uint8Array<ArrayBuffer
     for (let k = 0; k < n; k++) none(ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n, rd.width / 2 + 0.5, 1.6);
   }
   for (const rv of world.water?.rivers ?? []) for (const [x, z, , wide] of rv.pts) none(x, z, wide / 2);
+  for (const q of TRADER_SPOTS) none(q.yard[0], q.yard[1], YARD_WORN[0] + 2, 3);
   for (const b of world.buildings) {
     const [bw, bd] = BUILDING_FOOTPRINT[b.type] ?? [8, 8], hw = bw / 2 + 0.7, hd = bd / 2 + 0.7, c = Math.cos(b.rot), s = Math.sin(b.rot), r = Math.hypot(hw, hd) + CELL;
     for (let iz = Math.floor((b.z - r - Z0) / CELL); iz <= (b.z + r - Z0) / CELL; iz++) for (let ix = Math.floor((b.x - r - X0) / CELL); ix <= (b.x + r - X0) / CELL; ix++) {

@@ -3,6 +3,7 @@
 // Avatar.prototype as the file loads. Nothing in them was changed but `this: Avatar` said as the first parameter.)
 
 import * as THREE from 'three';
+import { ITEMS } from '../../sim/items';
 import { POSE, DEATHS, type Gesture, type Move, type Hold, type SeatPose, type Clip, CLIPS } from './pose';
 import { CUT, _a, _q1, _q2, _q3, emoteClips, type Avatar } from '../avatar';
 import { MOVES, type Deed, type Stay } from './deeds';
@@ -69,11 +70,14 @@ export const actsMethods = {
     }
   },
 
-  /** A shot or a blow landed: the body jolts (the head snaps back if that is where it landed). */
-  hit(this: Avatar, head = false, x = Math.sin(this.yaw), z = Math.cos(this.yaw), how = 1) {
-    // (one of the infected is knocked the way it was hit: `x, z`, the way what hit it was going)
-    if (this.husk) return this.husk.hit(x, z, how, head);
+  /**
+   * A shot or a blow landed: the body jolts (the head snaps back if that is where it landed), and is thrown the way it was
+   * going, `along`. (`how` hard, for one of the infected: theirs is all their own, see husk.ts.)
+   */
+  hit(this: Avatar, head = false, along?: { x: number; z: number }, how = 1) {
+    if (this.husk) return this.husk.hit(along?.x ?? Math.sin(this.yaw), along?.z ?? Math.cos(this.yaw), how, head);
     this.hitT = 0;
+    if (along) this.weight?.knock(along.x, along.z, head ? 0.7 : 1);
     this.hitClip = head ? 'hitHead' : 'hit';
   },
 
@@ -100,6 +104,8 @@ export const actsMethods = {
 
   /** The hands start on something: working the bolt, a reload, eating, dressing a wound. null stops it. */
   act(this: Avatar, kind: Gesture | null, dur = 1) {
+    // (the glasses kept at the eyes: said again before the last word of it runs out, they are not raised again)
+    if (kind === 'drink' && this.gesture?.kind === kind && this.gesture.stop === undefined && this.used && ITEMS[this.used.id]?.look) return void (this.gesture.dur = this.gesture.t + dur);
     // (broken off, the hands are not put back where they were in one frame: see `stop`)
     if (kind) this.gesture = { kind, t: 0, dur };
     else if (this.gesture && this.gesture.stop === undefined) this.gesture.stop = this.gesture.t + CUT;

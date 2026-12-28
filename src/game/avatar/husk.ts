@@ -506,7 +506,7 @@ export class Husk {
     if (feet && off < 3600) {
       settle(a.root);
       feet.step(a.legs, pelvis, {
-        dt, pos, speed: v, yaw: a.yaw, over: 0, toes: 0, backX: 0, backZ: 0, hold: !down && this.act?.name !== 'zEat' && off < 45 * 45,
+        dt, pos, speed: v, yaw: a.yaw, over: 0, toes: 0, ease: 0, backX: 0, backZ: 0, hold: !down && this.act?.name !== 'zEat' && off < 45 * 45,
         way: v > 0.05 ? _way.set(velocity.x, 0, velocity.z).normalize() : _way.set(0, 0, 0),
         warp: v > 0.3 ? 1 + (this.warp - 1) * (1 - this.legs) : 1,
         ground: G && Math.abs(G(pos.x, pos.z) - pos.y) < 0.15 ? G : null,

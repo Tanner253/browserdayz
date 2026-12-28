@@ -114,8 +114,8 @@ export async function stageInfected(q: URLSearchParams): Promise<StagedInfected[
       else if (act === 'pain') husk.perform('zPain', { from: 0.3, to: 2.6, legs: 0.4, over: 0.35 });
       else if (act === 'trip') husk.perform('zTrip', { over: 0.14, leave: 0.4 });
       else if (act === 'start') husk.start();
-      else if (act === 'hit' || act === 'hithead') body.hit(act === 'hithead', -ahead.x, -ahead.z);
-      else if (act === 'hitside') body.hit(false, -ahead.z, ahead.x);
+      else if (act === 'hit' || act === 'hithead') body.hit(act === 'hithead', { x: -ahead.x, z: -ahead.z });
+      else if (act === 'hitside') body.hit(false, { x: -ahead.z, z: ahead.x });
       else if (/^fall/.test(act ?? '')) {
         dead = true;
         body.setDeath(+act!.slice(4), { going: speed > 1.7, hard: q.get('hard') === '1', head: q.get('head') === '1', roll: 0 });

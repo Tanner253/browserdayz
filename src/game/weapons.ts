@@ -22,7 +22,7 @@ import { MuzzleFlash, muzzleArt } from './muzzle';
 import type { Crowns } from './crowns';
 import type { Trace } from './tracers';
 import { WeaponRig, gunInWorld, gunStuff } from './rig';
-import { Breath, aimHandShadow, caseShape, groundGlow, handShadow, shadeEachOther, wander } from './weapon-feel';
+import { Breath, aimHandShadow, caseLooks, caseShape, type CaseKind, groundGlow, handShadow, shadeEachOther, wander } from './weapon-feel';
 import { GUN_LIGHT, gunLook } from './gun-look';
 import { type Curl, FPArms, type Grips, type HandGrip, mixCurl } from './arms';
 import { type Blow, blowAt, BLOWS, roundHandle, type Stance, stanceQuat } from './tool-swing';
@@ -36,14 +36,18 @@ import { roundsSpent } from '../sim/powers';
 import { finishOn, wearFinish } from './finish';
 import { KNIVES } from '../../api/_lib/shop-items';
 import { HELD_FIT } from './held-size';
-import { handMove, jabAt, lengthOf, mouthAt, slashAt } from './held-mocap';
+import { handMove, jabAt, lengthOf, slashAt } from './held-mocap';
+import { atEyes, atMouth, glasses, toMouth } from './held-mouth';
+import { drawn as drawnOff, KITS, openKit, shutKit, Strip, workKit, type Kit } from './held-kit';
+import { showLoading } from './load-show';
+import { Carry } from './carry';
 import { MOCAP_HANDS } from './mocap-switch';
 import { CHARGES } from '../sim/build/charges';
 export type HitZone = 'head' | 'torso' | 'legs' | 'arms';
 /** damage multiplier per hit zone: bullets / melee */
 const ZONE_MULT: Record<HitZone, [number, number]> = { head: [3.2, 1.6], torso: [1, 1], legs: [0.6, 0.7], arms: [0.6, 0.7] };
 // ('live': a grenade with its pin out, in the one fist that is about to throw it: see LIVE; 'arm': a charge's keys pressed: see ARM)
-export type UseKind = 'eat' | 'drink' | 'bandage' | 'inject' | 'smoke' | 'open' | 'swipe' | 'load' | 'unload' | 'unbox' | 'live' | 'drip' | 'arm';
+export type UseKind = 'eat' | 'drink' | 'bandage' | 'inject' | 'smoke' | 'open' | 'swipe' | 'load' | 'unload' | 'unbox' | 'live' | 'drip' | 'arm' | 'look';
 const FIST = { damage: 14, range: 1.35, rate: 0.4, stamina: 5 };
 
 export type FireMode = 'semi' | 'auto';
@@ -357,6 +361,8 @@ interface VmModel {
   world?: THREE.Object3D;
   /** a gun riding in another pack's hands: the pack's own spent case is not its case, and the game throws one */
   brass?: boolean;
+  /** where a spent case leaves it, on the piece it leaves by */
+  port?: { on: THREE.Object3D; at: THREE.Vector3 };
   /** seconds since it last fired, and which of the pack's movements that shot is */
   shotT?: number;
   shotClip?: string;
@@ -366,8 +372,14 @@ interface VmModel {
   hammer?: { piece: THREE.Object3D; at: THREE.Vector3; down: number };
   /** arms of the pack's that are put elsewhere than they were drawn (see WeaponRig.reseat): the joint the gun's body follows, and for each arm where its hand goes on this gun and where its shoulder goes */
   reseat?: { body: string; L?: Reseat; R?: Reseat };
+  /** the tops of its arms let down as it comes up to the eye (AIMED_SHOULDERS) */
+  shoulders?: { body: string; elbow: number; L?: THREE.Vector3; R?: THREE.Vector3 };
   /** the pack's own walk and run are played under it as it is carried (and the game's own swing of a carried gun is not) */
   gait?: boolean;
+  /** what the hands were doing when it was last posed, how long since that changed, and how long it is come to over (see poseRig) */
+  posedFor?: Action | null;
+  joinT?: number;
+  joinDur?: number;
   /** what is fast to the gun whatever the hands are doing short of a reload (see WeaponRig.mix): the joint its body follows, and the joints of its magazine and the hand on its grip */
   fast?: { body: string; to: string[] };
 }
@@ -429,6 +441,15 @@ const IN_SMG: Record<string, { /** how big it is drawn in these hands, of its ow
  * shape in the bottom corner of the picture (the user's, 2026-10-11: "the shoulder of the left arm is showing").
  */
 const SMG_SHOULDERS = { L: new THREE.Vector3(0.02, -0.13, 0.07), R: new THREE.Vector3(0.02, -0.05, 0.03) };
+/**
+ * And of the other two packs', as a gun of theirs comes up to the eye (none of it at the hip): the AK's left shoulder stood
+ * in the corner of the picture there, and the old rifle's gun arm lay flat across a quarter of it, the elbow as high as the
+ * sights. The elbow is let down, as it is under a rifle that is shouldered.
+ */
+const AIMED_SHOULDERS = {
+  ak: { body: 'PBody_058', elbow: 0, L: new THREE.Vector3(0.02, -0.14, 0.08) },
+  sniper: { body: 'base', elbow: 1, R: new THREE.Vector3(-0.02, -0.12, 0.04) },
+};
 /**
  * How those guns are carried at a run by whoever is seen with one, as the pack's own run has them in the hands of
  * whoever holds one: muzzle up beside the gun shoulder, in the one hand, the other swinging free (see `carry` on
@@ -507,9 +528,6 @@ const SMOKE = {
 export const HOLD = {
   rest: [0.09, -0.1, -0.46],
   restBy: [-0.25, -0.12, -0.45],
-  mouth: [0.025, -0.075, -0.28],
-  mouthBy: [-0.1, -0.3],
-  tilt: { eat: 0.45, drink: 1.0 },
   /** something worked on with both hands (a box of rounds, a grenade's cord) */
   work: [0, -0.11, -0.46],
   workBy: [-0.2, -0.4],
@@ -545,7 +563,7 @@ export const HOLD = {
  */
 const SWUNG = { by: new THREE.Vector3(0.35, 0.3, 0.25), turn: 0.55 };
 /** the empty hand through a throw (see Weapons.throwOut): over which part of the captured throw, how long, how much of its way and its turn */
-const THROWN_OUT = { from: 0.06, to: 0.4, time: 0.5, by: new THREE.Vector3(0.3, 0.25, 0.3), turn: 0.4 };
+const THROWN_OUT = { from: 0.06, to: 0.32, time: 0.5, by: new THREE.Vector3(0.3, 0.25, 0.32), turn: 0.4, open: [0.16, 0.2, 0.26, 0.34] as [number, number, number, number] };
 const _swungP = new THREE.Vector3(), _swungQ = new THREE.Quaternion(), _swungI = new THREE.Quaternion(), _swungE = new THREE.Euler();
 
 export const LIVE = {
@@ -938,7 +956,8 @@ const BLADE = {
   breath: 0.7,
   every: 3.6,
   guard: { p: [-0.03, 0.09, 0.04] as [number, number, number], r: [0.05, 0.12, -0.4] as [number, number, number] },
-  run: { p: [0.03, -0.09, 0.02] as [number, number, number], r: [-0.35, 0.25, 0.3] as [number, number, number] },
+  // (it was let down until only the back of a wrist was in the picture)
+  run: { p: [0.02, -0.02, 0.02] as [number, number, number], r: [-0.12, 0.2, 0.22] as [number, number, number] },
   /** a thing in its own pack whose guard is not the knife's: the pitchfork's shaft, turned as the knife is, swung across the whole picture */
   own: { pitchfork: { guard: { p: [0, 0.05, 0.03] as [number, number, number], r: [0.04, 0, -0.08] as [number, number, number] } } } as Record<string, { guard: { p: [number, number, number]; r: [number, number, number] } }>,
 };
@@ -1160,6 +1179,8 @@ const WORK_ON: Record<string, Grips['work']> = {
   benelli: { feed: new THREE.Vector3(-0.262, -0.088, -0.04), tube: true },
   // (the Mosin: its bolt handle, and the top of its action, where its rounds are pushed in one at a time)
   mosin9130: { bolt: new THREE.Vector3(-0.29, 0.03, 0.035), feed: new THREE.Vector3(-0.25, 0.065, 0), tube: true },
+  // (the six-shot launcher: the back of its cylinder, from the left)
+  m32: { feed: new THREE.Vector3(0.0, -0.02, -0.075), tube: true },
 };
 /** how far under the ears of the shotgun's front sight the top of its post is (the eye is put level with the post) */
 const IRON_DROP = 0.004;
@@ -1367,6 +1388,22 @@ const HANDLED: Record<string, 'ak' | 'ar' | 'uzi'> = { ak: 'ak', a91: 'ak', ar15
  * was turned down out of the picture: whoever ran had nothing in their hands but a foresight in the corner.)
  */
 const RUN_CARRY = { at: new THREE.Vector3(0.02, -0.02, 0.02), turn: [0.08, 0.7, 0.3] };
+/**
+ * Where a pack has a run of its own, what is put right on it: how much of it is taken, where the hands are carried on top
+ * of it, and how much of the arms' own throw is laid over it. (A pistol and the MPA stood bolt upright in the middle of the
+ * picture, as still as a candle; the MP7 and the shotgun sank out of it at every stride, and nothing was seen in the hands.)
+ */
+type RunOwn = { part: number; at: [number, number, number]; turn: [number, number, number]; sway: number };
+const RUN_PISTOL: RunOwn = { part: 0.5, at: [0.03, -0.03, 0.02], turn: [0.02, 0.22, 0.2], sway: 0.9 };
+const RUN_OWN: Record<string, RunOwn> = {
+  m9: RUN_PISTOL, colt: RUN_PISTOL, deagle: RUN_PISTOL, flare_gun: RUN_PISTOL,
+  mpa: { part: 0.5, at: [0.03, -0.02, 0.02], turn: [0, 0.3, 0.22], sway: 0.9 },
+  mp7a1: { part: 0.8, at: [0, 0.055, 0], turn: [0, 0, 0], sway: 0 },
+  // (its own drawn run throws it end over end at each stride: it is carried as the other long guns are, see RUN_CARRY)
+  db12: { part: 0, at: [0.02, -0.02, 0.02], turn: [0.08, 0.7, 0.3], sway: 1 },
+};
+/** how much of a pack's drawing of its gun put away can be seen, where the rest is under the picture */
+const HOLSTER_SEEN: Record<string, number> = { mp7a1: 0.45, scorpion: 0.76 };
 const NO_CASE = new Set(['flare_gun', 'm32', 'db12', 'dual_sawnoff']);
 
 /** The lit mark of a holographic sight: its own light, whatever the hour, drawn over whatever is behind the glass. */
@@ -1546,6 +1583,8 @@ export class Weapons {
   private sway = new Spring(120, 14);
   /** what the hands do of themselves, standing still */
   private resting = new Breath();
+  /** what a tool or a knife does in the hand as it is walked with (the guns have theirs in `animate`) */
+  private carry = new Carry();
   private aimRecoil = new Spring(90, 13);
   /** how the aim comes back from a shot: a spring this near to dead-beat, which a push of v gets `RECOIL.peak` v / w out of before it turns (w its own rate) */
   private static RECOIL = { damp: 0.68, peak: 0.466 };
@@ -1553,6 +1592,8 @@ export class Weapons {
   private rise = new THREE.Vector2();
   private adsT = 0;
   private sprintT = 0;
+  /** how far the gun is brought up to be loaded (see load-show.ts), 0..1 */
+  private loadUp = 0;
   /** the trees of the world, for their shade on the hands (game.ts gives them) */
   crowns: Crowns | null = null;
   private readonly leaves = { sun: 1, sky: 1 };
@@ -1741,8 +1782,8 @@ export class Weapons {
    */
   /** how many times the hands have been asked to take something up or to stop: a model that comes late looks at this */
   private useAsked = 0;
-  private held: { root: THREE.Group; id: string; kind: UseKind; t: number; age: number; dur: number; size: THREE.Vector3; ending: number; wait?: boolean; from?: { pos: THREE.Vector3; quat: THREE.Quaternion }; /** seconds since it changed between being held and being worked on (it is carried over from where it was) */ fromT?: number; /** how many times over it has been worked on without being put down (a magazine: rounds) */ turns?: number; /** a round for the fingers, while a magazine is filled */ round?: THREE.Object3D; coal?: THREE.Mesh; puffs?: number; wispT?: number; /** seconds since it was thrown: the empty hand goes on through the throw, and what is to follow */ thrown?: number; then?: () => void; /** the middle of its top end, in its own frame (`heldTip`) */ top?: THREE.Vector3 } | null = null;
-  private heldCache = new Map<string, { root: THREE.Group; size: THREE.Vector3; round?: THREE.Object3D }>();
+  private held: { root: THREE.Group; id: string; kind: UseKind; t: number; age: number; dur: number; size: THREE.Vector3; ending: number; wait?: boolean; from?: { pos: THREE.Vector3; quat: THREE.Quaternion }; /** seconds since it changed between being held and being worked on (it is carried over from where it was) */ fromT?: number; /** how many times over it has been worked on without being put down (a magazine: rounds) */ turns?: number; /** a round for the fingers, while a magazine is filled */ round?: THREE.Object3D; kit?: Kit; strip?: Strip; coal?: THREE.Mesh; puffs?: number; wispT?: number; /** seconds since it was thrown: the empty hand goes on through the throw, and what is to follow */ thrown?: number; then?: () => void; /** the middle of its top end, in its own frame (`heldTip`) */ top?: THREE.Vector3 } | null = null;
+  private heldCache = new Map<string, { root: THREE.Group; size: THREE.Vector3; round?: THREE.Object3D; kit?: Kit; strip?: Strip }>();
   private smoke: ReturnType<typeof cigarette> | null = null;
   private lowerT = 0;
   /** the hands are busy with something that is not a weapon (a wave, a dance): it is let down out of the way */
@@ -2823,7 +2864,9 @@ export class Weapons {
     const ads = long && !lit ? new THREE.Vector3(-through.x, -through.y, -sight.max.z - (lensRig ? 0.1 : ownScope ? 0.09 : hung.size ? 0.2 : 0.075)) : lit ? new THREE.Vector3(-lit.x, -lit.y, o.hip.z + (long ? 0.02 : 0.07) + (DOT_NEAR[o.item] ?? 0)) : irons!;
     const fc = frame.getCenter(new THREE.Vector3());
     const tip = post ? squared(post as THREE.Vector3) : null;
-    const mouthAt = long && hung.has('base') ? frontOf(hung.get('base')!) : null;
+    // (where its barrels are a piece of their own, that piece: the double barrel's flame came out at its fore-end)
+    const barrelOf = (h: Map<string, THREE.Object3D>) => h.get('barrels') ?? h.get('front') ?? h.get('base');
+    const mouthAt = long && hung.has('base') ? frontOf(barrelOf(hung)!) : null;
     if (suppressor) shown.push([suppressor, 'suppressor_9']);
     // the forward hand's place for whoever is seen holding it (see FORE): the fore-end's underside is looked for
     // straight up from under the gun, through every piece always on it (not the magazine, nor what comes with an attachment)
@@ -2871,7 +2914,7 @@ export class Weapons {
       aimRot: o.square ? aimRot : undefined,
       aimRotOptic: lensRig && o.square ? opticRot : undefined,
       // (a rifle's: the mouth of the barrel itself. Three fifths of the way up its body is under the barrel.)
-      muzzle: (long ? (hung.has('base') ? frontOf(hung.get('base')!) : rig.front('base')) : null) ?? new THREE.Vector3(fc.x, long ? THREE.MathUtils.lerp(frame.min.y, frame.max.y, 0.62) : c.y, frame.min.z),
+      muzzle: (long ? mouthAt ?? rig.front('base') : null) ?? new THREE.Vector3(fc.x, long ? THREE.MathUtils.lerp(frame.min.y, frame.max.y, 0.62) : c.y, frame.min.z),
       // For whoever is seen holding it. The hands start where the pack's own hands are, and are
       // then moved by what it took, looking close, to seat the body's hands on it: they are
       // bigger than the pack's and their wrists are further from their palms, so set down wrist
@@ -2889,24 +2932,37 @@ export class Weapons {
             left: { pos: PISTOL_HOLD.left.clone().add(SEAT_ON[o.item] ?? NO_SEAT).add(new THREE.Vector3(0, 0, APART_ON[o.item]?.[1] ?? 0)), fingers: new THREE.Vector3(0.85, -0.2, 0.35), palm: new THREE.Vector3(0, 0.4, 1), curl: PISTOL_HOLD.curl.left, thumb: 1.2 },
           },
     };
+    // (how long its reload takes, as startReload has it: whoever sees it loaded knows by that which of the two it is)
+    if (m.grips && rig.has('reload')) m.grips.takes = [rig.seconds('reload') * (o.kind === 'pistol' ? 0.92 : 1), o.kind !== 'rifle' && rig.has('reloadEmpty') ? rig.seconds('reloadEmpty') * (o.kind === 'pistol' ? 0.92 : 1) : 0];
     // (a pair: each fist round its own gun's grip, the left the right's mirror; see AKIMBO_GAP)
     if (ITEMS[o.item].weapon?.akimbo && m.grips?.right) {
       const r = m.grips.right, half = AKIMBO_GAP / 2;
       m.grips = {
+        pair: true,
         right: { ...r, pos: r.pos.clone().setZ(r.pos.z + half) },
         left: { ...r, pos: r.pos.clone().setZ(2 * mouth.z - r.pos.z - half), fingers: r.fingers.clone().setZ(-r.fingers.z), palm: r.palm.clone().setZ(-r.palm.z) },
         // (out in front, pointing ahead, not a pistol's low ready with the muzzle at the ground: at the waist, and at the chest aimed)
         stand: { ready: { p: [0.03, -0.3, -0.42], r: [-0.15, 0, 0] }, aim: { p: [0.03, -0.08, -0.42], r: [0, 0, 0] } },
       };
     }
+    // where a spent case leaves it: at its bolt or its slide, or on a gun with neither to itself, an arm's length down the barrel
+    {
+      const on = hung.get('bolt') ?? hung.get('slide') ?? (o.gun ? null : rig.node('bolt'));
+      const at = on ? new THREE.Box3().setFromObject(on).getCenter(new THREE.Vector3()) : null;
+      m.port = at && Number.isFinite(at.x) ? { on: on!, at: on!.worldToLocal(at) } : { on: body, at: new THREE.Vector3(m.muzzle.x + 0.02, m.muzzle.y, m.muzzle.z + 0.7) };
+    }
     // (the flash rides on the gun, so it goes where the barrel goes in the kick)
     o.flash.root.position.copy(m.muzzle);
     body.add(o.flash.root);
+    if (hung.has('barrels')) {
+      body.updateMatrixWorld(true);
+      hung.get('barrels')!.attach(o.flash.root);
+    }
     if (o.twin) {
       rig.rest();
       rig.root.updateMatrixWorld(true);
       const tb = twinHung.get('base');
-      const at = (tb ? frontOf(tb) : null) ?? m.muzzle.clone();
+      const at = (tb ? frontOf(barrelOf(twinHung)!) : null) ?? m.muzzle.clone();
       o.twin.flash.root.position.copy(at);
       body.add(o.twin.flash.root);
       m.twin = { flash: o.twin.flash, muzzle: at, roots: o.twin.roots, shotT: { L: 9, R: 9 } };
@@ -2918,6 +2974,7 @@ export class Weapons {
         gun.attach(flash.root);
       }
     }
+    if (o.pack in AIMED_SHOULDERS) m.shoulders = AIMED_SHOULDERS[o.pack as keyof typeof AIMED_SHOULDERS];
     return m;
   }
 
@@ -3347,6 +3404,7 @@ export class Weapons {
   }
 
   update(dt: number, input: Input, camera: THREE.PerspectiveCamera, enabled: boolean) {
+    this.eyes = camera;
     if (this.wanted !== undefined && !this.action) {
       const next = this.wanted;
       this.wanted = undefined;
@@ -3717,21 +3775,29 @@ export class Weapons {
       this.fireCooldown += interval;
       this.slideKick = 1;
       // (a pack throws its own case)
-      if (!m.rig || m.brass) this.eject(m, kind === 'rifle');
+      // (and one broken open to be emptied throws none: the launcher and the double barrel threw a rifle's brass)
       if (!NO_CASE.has(item.id)) {
+        if (!m.rig || m.brass) this.eject(m, kind === 'rifle');
         audio.shellDrop();
-        this.dropCase(camera, !/^ammo_(9mm|45|50)$/.test(ITEMS[item.id]?.weapon?.ammo ?? ''));
+        this.dropCase(camera);
       }
       if ((item.loaded ?? 0) === 0) this.dry.add(item);
     }
   }
 
   private slideKick = 0;
+  /** the world's camera, as this frame has it */
+  private eyes!: THREE.PerspectiveCamera;
+  /** what the gun in hand throws out */
+  private caseOf(): CaseKind {
+    const ammo = ITEMS[this.currentItem?.id ?? '']?.weapon?.ammo ?? '';
+    return /^ammo_12/.test(ammo) && ammo !== 'ammo_127x55' ? 'hull' : /^ammo_(9mm|45|50)$/.test(ammo) ? 'short' : 'long';
+  }
   /** the case of one's own shot, on the ground beside one a moment later (see Cases): out of the action, up and to the right */
-  private dropCase(camera: THREE.Camera, long: boolean) {
+  private dropCase(camera: THREE.Camera) {
     const q = camera.quaternion, up = new THREE.Vector3(0, 1, 0), right = new THREE.Vector3(1, 0, 0).applyQuaternion(q), ahead = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
     const at = new THREE.Vector3().copy(camera.position).addScaledVector(right, 0.2).addScaledVector(ahead, 0.35).addScaledVector(up, -0.15);
-    this.fx.cases.throw(at, right.multiplyScalar(1.3 + Math.random() * 0.9).addScaledVector(up, 1.2 + Math.random() * 0.7).addScaledVector(ahead, Math.random() * 0.5 - 0.15), long, 0.22);
+    this.fx.cases.throw(at, right.multiplyScalar(1.3 + Math.random() * 0.9).addScaledVector(up, 1.2 + Math.random() * 0.7).addScaledVector(ahead, Math.random() * 0.5 - 0.15), this.caseOf(), 0.22);
   }
   /**
    * How a bare fist is made and how the two are held up (the left's mirrored): which way the
@@ -3755,12 +3821,12 @@ export class Weapons {
 
   // spent cases: thrown out of the action to the right, seen for the half second it takes them to leave the picture
   private brass: { mesh: THREE.Mesh; v: THREE.Vector3; spin: THREE.Vector3; life: number }[] = [];
-  private brassGeo: Record<'short' | 'long', THREE.BufferGeometry> | null = null;
-  private brassMat: THREE.MeshStandardMaterial | null = null;
+  private brassGeo: Record<CaseKind, THREE.BufferGeometry> | null = null;
+  private brassMat: THREE.MeshStandardMaterial[] | null = null;
 
   private eject(m: VmModel, long: boolean) {
-    this.brassGeo ??= { short: caseShape(false), long: caseShape(true) };
-    this.brassMat ??= gunLook(new THREE.MeshStandardMaterial({ color: 0xb8923e, metalness: 0.95, roughness: 0.3 }), 'gun');
+    this.brassGeo ??= { short: caseShape('short'), long: caseShape('long'), hull: caseShape('hull') };
+    this.brassMat ??= caseLooks((o) => gunLook(new THREE.MeshStandardMaterial(o), 'gun'), { color: 0xb8923e, metalness: 0.95, roughness: 0.3 });
     let b = this.brass.find((x) => x.life <= 0);
     if (!b) {
       if (this.brass.length >= 8) return;
@@ -3768,9 +3834,10 @@ export class Weapons {
       b.mesh.castShadow = false;
       this.brass.push(b);
     }
-    b.mesh.geometry = long ? this.brassGeo.long : this.brassGeo.short;
+    b.mesh.geometry = this.brassGeo[this.caseOf()];
     // the port is on top of the action, a hand's width behind the weapon's middle
     b.mesh.position.copy(m.root.position).add(_toCam.set(0.012 + 0.02 * this.adsT, (long ? 0.062 : 0.068) - 0.02 * this.adsT, (long ? 0.2 : 0.05) - (long ? 0.3 : 0.12) * this.adsT).applyEuler(m.root.rotation));
+    if (m.port) this.vmRoot.worldToLocal(m.port.on.localToWorld(b.mesh.position.copy(m.port.at)));
     b.mesh.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
     // up and out to the right, slow enough to be seen leaving
     // (down the sights the port is under the eye: one went up past it as big as a barrel, across the target)
@@ -4006,7 +4073,7 @@ export class Weapons {
       let h = this.heldCache.get(id);
       if (!h) {
         const root = new THREE.Group();
-        const obj = tpl.group.clone();
+        const bare = ITEMS[id].look ? glasses(tpl.group.clone()) : null, obj = bare?.obj ?? tpl.group.clone();
         obj.traverse((o) => {
           const mesh = o as THREE.Mesh;
           if (mesh.isMesh) {
@@ -4015,9 +4082,9 @@ export class Weapons {
             mesh.castShadow = false;
           }
         });
-        const size = tpl.size.clone();
+        const size = bare?.size ?? tpl.size.clone();
         // (a building material at a tin's size: src/game/held-size.ts)
-        const big = HELD_FIT[id] ? HELD_FIT[id] / Math.max(size.x, size.y, size.z) : (IN_HAND[id] ?? 1);
+        const big = HELD_FIT[id] ? HELD_FIT[id] / Math.max(size.x, size.y, size.z) : (KITS[id]?.size ?? IN_HAND[id] ?? 1);
         if (big !== 1) {
           obj.scale.multiplyScalar(big);
           size.multiplyScalar(big);
@@ -4075,27 +4142,52 @@ export class Weapons {
             size.set(size.z, size.y, size.x);
           }
           // long side points away from the camera so the hand wraps the narrow side
-          else if (size.x > size.z * 1.15) {
+          else if (size.x > size.z * 1.15 && !bare && !KITS[id]) {
             obj.rotation.y = Math.PI / 2;
             size.set(size.z, size.y, size.x);
           }
           // (a bag of blood or salt water lies in the palm with its label the right way up to the one holding it, and
           // the building plan's clipboard with its sketch so, its clip away from them)
-          if (isBag(id) || id === 'building_plan') obj.rotation.y += Math.PI;
+          // (and a pair of glasses its eyepieces to them: its front lenses were)
+          if (isBag(id) || id === 'building_plan' || ITEMS[id].look) obj.rotation.y += Math.PI;
           obj.position.y = -size.y / 2;
           root.add(obj);
         }
         h = { root, size, round };
+        if (KITS[id]) {
+          const all: [string, THREE.Object3D][] = [];
+          for (const n of KITS[id].things) {
+            const thing = (await this.itemModels!.get(n)).group.clone();
+            thing.traverse((o) => {
+              const m = o as THREE.Mesh;
+              if (m.isMesh) m.material = gunLook(plainMaterial(m.material as THREE.Material), 'thing');
+            });
+            all.push([n, thing]);
+          }
+          h.kit = openKit(id, root, obj, size, all);
+        } else if (ITEMS[id].use?.sound === 'bandage' && Math.max(size.x, size.z) < 0.1) {
+          let roll: THREE.Mesh | null = null;
+          obj.traverse((o) => void ((o as THREE.Mesh).isMesh && (roll ??= o as THREE.Mesh)));
+          if (roll) root.add((h.strip = new Strip(roll, size.x / 2, size.y)).mesh);
+        }
         this.heldCache.set(id, h);
       }
       // (the work was over before its model came: a card that took six seconds stayed in the hand for good)
       if (asked !== this.useAsked) return;
       if (this.held) this.vmRoot.remove(this.held.root);
-      this.held = { root: h.root, id, kind, t: 0, age: 0, dur, size: h.size, ending: 0, wait, round: h.round };
+      this.held = { root: h.root, id, kind, t: 0, age: 0, dur, size: h.size, ending: 0, wait, round: h.round, kit: h.kit, strip: h.strip };
       // (not seen until it has been put where it goes: it is made at the eye itself)
       h.root.visible = false;
       this.vmRoot.add(h.root);
     });
+  }
+
+  /** the glasses let down again from the eyes to where they are held */
+  fromEyes() {
+    const h = this.held;
+    if (!h || h.ending || !ITEMS[h.id]?.look) return;
+    h.from = { pos: atEyes(h.size), quat: new THREE.Quaternion() };
+    h.fromT = 0;
   }
 
   endUse() {
@@ -4109,7 +4201,7 @@ export class Weapons {
    */
   throwOut(then?: () => void): boolean {
     const h = this.held;
-    if (!MOCAP_HANDS || !h || h.ending || h.thrown !== undefined) return false;
+    if (!h || h.ending || h.thrown !== undefined) return false;
     h.thrown = 0;
     h.then = then;
     for (const c of h.root.children) c.visible = false;
@@ -4683,6 +4775,14 @@ export class Weapons {
     }
     if (m.melee) {
       this.lag.set(0, 0);
+      const heft = THREE.MathUtils.clamp((ITEMS[this.currentItem?.id ?? '']?.weight ?? 1) / 2.2, 0.2, 1.2), turn = dt > 1e-4 ? 0.000015 / dt : 0;
+      this.sway.k = THREE.MathUtils.lerp(150, 85, heft / 1.2);
+      this.sway.d = THREE.MathUtils.lerp(16, 12, heft / 1.2);
+      const act = this.action?.name;
+      this.carry.step(dt, p, {
+        turn: this.sway.step(Math.min(dt, 0.05), new THREE.Vector3(input.mouseDX * turn, input.mouseDY * turn, 0).clampScalar(-0.06, 0.06)), heft,
+        run: act ? 0 : this.sprintT, free: this.sawing ? 0 : act === 'swing' || act === 'check' ? 0.25 : 1 - 0.4 * this.guardT, rest: this.resting,
+      });
       // (the knife has hands and movements of its own)
       if (m.rig) this.animateBlade(dt, m);
       else this.animateMelee(dt, m, m.melee);
@@ -4729,14 +4829,22 @@ export class Weapons {
     rot.z += this.resting.rot.z * rest;
     // sprint pose
     // (a pack with a run of its own drawn carries the gun as that has it)
-    const sp = m.gait ? 0 : this.sprintT;
+    const sp = m.gait ? 0 : this.sprintT, own = m.gait ? RUN_OWN[this.currentItem?.id ?? ''] : undefined;
+    if (own) {
+      pos.x += own.at[0] * this.sprintT;
+      pos.y += own.at[1] * this.sprintT;
+      pos.z += own.at[2] * this.sprintT;
+      rot.x += own.turn[0] * this.sprintT;
+      rot.y += own.turn[1] * this.sprintT;
+      rot.z += own.turn[2] * this.sprintT;
+    }
     pos.addScaledVector(RUN_CARRY.at, sp);
     rot.x += RUN_CARRY.turn[0] * sp;
     rot.y += RUN_CARRY.turn[1] * sp;
     rot.z += RUN_CARRY.turn[2] * sp;
     // (and it is thrown from side to side with the arms at every stride, down as each foot lands and turning as it goes:
     // it was carried up there as still as if it were nailed to the eye)
-    const run = sp * amp;
+    const run = own ? (own.sway * this.sprintT * amp) / 0.35 : sp * amp;
     pos.x += Math.cos(ph) * 0.02 * step * run;
     pos.y += (Math.sin(ph * 2 - 0.5) * 0.013 - 0.006) * step * run;
     pos.z += Math.sin(ph * 2 + 0.6) * 0.008 * run;
@@ -4777,6 +4885,8 @@ export class Weapons {
       rot.y += how.first[1] * first + how.second[1] * second + I.magTurn[1] * mag + I.chamberTurn[1] * chamber;
       rot.z += how.first[2] * first + how.second[2] * second + I.magTurn[2] * mag + I.chamberTurn[2] * chamber;
     }
+    this.loadUp = 0;
+    if (m.rig && (a?.name === 'magswap' || a?.name === 'reload')) this.loadUp = showLoading(this.currentItem?.id ?? '', a.t, a.dur, m.muzzle, pos, rot);
     // (a stock folding or opening: the gun off the shoulder and rolled over while it swings, back once it is locked)
     if (a?.name === 'fold') {
       const w = THREE.MathUtils.smoothstep(a.t, 0, FOLD.lead) * (1 - THREE.MathUtils.smoothstep(a.t, FOLD.lead + FOLD.swing, a.dur));
@@ -4945,7 +5055,10 @@ export class Weapons {
     }
 
     // recoil
-    pos.z += kick.z * 0.06;
+    // (back toward the eye, but at the sights no further than a cheek gives: a launcher's sight came at the eye until it was
+    // twice the size. Along the line of sight, so where it points is as it was)
+    const back = kick.z * 0.06, give = 0.026;
+    pos.z += THREE.MathUtils.lerp(back, give * Math.tanh(back / give), ads);
     pos.y += kick.y * 0.02;
     rot.x += kr.x * 0.012;
     rot.z += kr.z * 0.01;
@@ -4974,18 +5087,44 @@ export class Weapons {
     return rig.has('holster') ? rig.seconds('holster') * 1.15 : rig.has('draw') ? rig.seconds('draw') : 0.5;
   }
 
-  /** A pack's gun: which of its movements it is in this frame, and how far through. */
+  /**
+   * A pack's gun stood in this frame's movement, and come to from wherever it was when what the hands do changed: a run
+   * broken off for a reload, a reload's last frame and the hold after it (a pair was broken open in the one and shut in the
+   * next), a look over cut short by the trigger. Coming up is from under the picture, and joins nothing.
+   */
   private poseRig(m: VmModel, dt: number) {
+    const rig = m.rig!, a = this.action;
+    if (m.posedFor !== a) {
+      m.joinT = a?.name === 'equip' || (a && m.posedFor === undefined) ? 9 : 0;
+      m.joinDur = a ? 0.16 : 0.26;
+      if (!m.joinT) rig.keep();
+      m.posedFor = a;
+    }
+    rig.uneased();
+    this.poseAct(m, dt);
+    if ((m.joinT = (m.joinT ?? 9) + dt) < (m.joinDur ?? 0)) rig.ease(THREE.MathUtils.smootherstep(m.joinT, 0, m.joinDur!));
+  }
+
+  /** Which of its movements it is in this frame, and how far through. */
+  private poseAct(m: VmModel, dt: number) {
     const rig = m.rig!;
     const a = this.action;
     m.shotT = (m.shotT ?? 9) + dt;
     if (a) {
       const k = Math.min(1, a.t / a.dur);
-      if (a.name === 'equip') rig.has('holster') ? rig.pose('holster', 1 - k) : rig.has('draw') ? rig.pose('draw', k) : rig.rest();
-      else if (a.name === 'unequip') rig.has('holster') ? rig.pose('holster', k) : rig.has('draw') ? rig.pose('draw', 1 - k) : rig.rest();
+      // (as far as it goes in the picture, over all of the time it is given: the MP7's hands were away for two thirds of it)
+      const seen = HOLSTER_SEEN[this.currentItem?.id ?? ''] ?? 1;
+      if (a.name === 'equip') rig.has('holster') ? rig.pose('holster', seen * (1 - k)) : rig.has('draw') ? rig.pose('draw', k) : rig.rest();
+      else if (a.name === 'unequip') rig.has('holster') ? rig.pose('holster', seen * k) : rig.has('draw') ? rig.pose('draw', 1 - k) : rig.rest();
       else if (a.name === 'bolt') {
         rig.pose('bolt', k);
         m.boltOn = onBolt(k);
+        // (what was fired is thrown out as the bolt comes back: it was heard to fall, and nothing was seen)
+        if (k > 0.4 && a.data && !a.data.out) {
+          a.data.out = 1;
+          this.eject(m, true);
+          this.dropCase(this.eyes);
+        }
       } else if (a.name === 'magswap' && a.data?.bolt) {
         // Round by round through the open bolt, as the old rifle was loaded: the bolt drawn back (the pack's bolt
         // movement has it right back at 0.42 of the way and holds it there to 0.6), the hand easing on it as each
@@ -5028,7 +5167,11 @@ export class Weapons {
     }
     const shot = m.shotClip ?? 'fire';
     const len = rig.seconds(shot);
-    if (m.shotT < len) rig.pose(shot, m.shotT / len);
+    if (m.shotT < len) {
+      rig.pose(shot, m.shotT / len);
+      // (the launcher is played on the .50's kick, drawn for a rifle: at the eye less than half of it)
+      if (this.adsT > 0 && this.currentItem?.id === 'm32') rig.mix(shot, 0, 0.6 * this.adsT);
+    }
     // run dry, a pistol stays as its last shot left it: slide back
     else if (m.kind === 'pistol' && this.chamberEmpty && rig.has('fireLast')) rig.pose('fireLast', 1);
     // Standing with it: a slow breath. A pack's own drawing of this is a straight line out and a
@@ -5040,10 +5183,12 @@ export class Weapons {
     // Carried: the pack's own walk under it, and its own run when the legs run (each drawn by itself, a stride to
     // a turn of it: they are mixed over whatever it stands in, by how much the legs are doing of each).
     if (m.gait && m.shotT >= len) {
+      // (back into the stride after a shot, not in one frame)
+      const back = THREE.MathUtils.smoothstep(m.shotT, len, len + 0.25);
       const p = this.player, stride = (((p.bobPhase / (Math.PI * 2)) % 1) + 1) % 1;
       const going = p.movingSmooth * (p.grounded ? 1 : 0);
-      rig.mix('walk', stride, going * (1 - this.sprintT) * (1 - this.adsT * 0.85), m.fast);
-      rig.mix('run', stride, this.sprintT, m.fast);
+      rig.mix('walk', stride, going * (1 - this.sprintT) * (1 - this.adsT * 0.85) * back, m.fast);
+      rig.mix('run', stride, back * this.sprintT * (RUN_OWN[this.currentItem?.id ?? '']?.part ?? 1), m.fast);
     }
     // (a pair: each hand and its gun fire by themselves, over the other standing as it was)
     if (m.twin) {
@@ -5081,6 +5226,13 @@ export class Weapons {
     if (r && m.rig) {
       if (r.L) m.rig.reseat('L', r.body, r.L);
       if (r.R) m.rig.reseat('R', r.body, r.R);
+    }
+    // (a shoulder let down as the gun comes up to the eye, or is brought up to be loaded: said every frame, none of it too,
+    // as a joint that no movement moves stays where it was last put)
+    const s = m.shoulders;
+    if (s && m.rig) {
+      if (s.L) m.rig.reseat('L', s.body, { shoulder: _bh.copy(s.L).multiplyScalar(Math.max(this.adsT, this.loadUp)) });
+      if (s.R) m.rig.reseat('R', s.body, { shoulder: _bh.copy(s.R).multiplyScalar(this.adsT), elbow: s.elbow * this.adsT });
     }
     // (the hand on a bolt that is not the pack's own: wherever it is, by how far it is on the bolt)
     if (m.boltHand && m.rig && m.boltOn) m.rig.reseat('R', 'base', { move: _bh.copy(m.boltHand).multiplyScalar(m.boltOn), letGo: [9, 10] });
@@ -5159,8 +5311,10 @@ export class Weapons {
       down = a.name === 'equip' ? Math.pow(1 - k, 3) : k * k;
       _mv.y -= down * 0.4;
     }
+    _mv.add(this.carry.pos);
     pos.add(_mv);
     elbow.add(_mv);
+    quat.premultiply(_mq2.setFromEuler(this.carry.rot));
     // (what the arms have just taken: a blow landed, or one stopped)
     quat.premultiply(_mq2.setFromEuler(_me.set(-0.35 * sp + Math.cos(ph) * 0.02 * amp + kr.x * 0.012 - down * 0.9, 0.25 * sp, 0.3 * sp + Math.cos(ph) * 0.025 * amp + kr.z * 0.01, 'XYZ')));
     // (a saw at a log: tipped down at it, and drawn to and fro along its blade)
@@ -5281,15 +5435,17 @@ export class Weapons {
     const kr = this.kickRot.step(dt);
     const G = (this.currentItem && BLADE.own[this.currentItem.id]?.guard) || BLADE.guard, R = BLADE.run;
     m.root.position.set(
-      m.hip.x + Math.cos(ph) * 0.012 * amp + R.p[0] * sp + G.p[0] * g - p.strafe * 0.006,
+      m.hip.x + Math.cos(ph) * 0.012 * amp + R.p[0] * sp + G.p[0] * g,
       m.hip.y - Math.abs(Math.sin(ph)) * 0.016 * amp + R.p[1] * sp + G.p[1] * g + kick.y * 0.02 - this.lowerT * 0.4,
       m.hip.z + R.p[2] * sp + G.p[2] * g + kick.z * 0.06,
     );
     m.root.rotation.set(
       R.r[0] * sp + G.r[0] * g + Math.cos(ph) * 0.02 * amp + kr.x * 0.012 - this.lowerT * 0.7,
       R.r[1] * sp + G.r[1] * g,
-      R.r[2] * sp + G.r[2] * g + Math.cos(ph) * 0.025 * amp + kr.z * 0.01 - p.strafe * 0.03,
+      R.r[2] * sp + G.r[2] * g + Math.cos(ph) * 0.025 * amp + kr.z * 0.01,
     );
+    m.root.position.add(this.carry.pos);
+    m.root.quaternion.premultiply(_mq2.setFromEuler(this.carry.rot));
     // looked over (knifeLook): the hands, knife and all, turned about the wrist (about the pack's own origin, a hand's
     // length behind it, the arm swept across the picture)
     if (a?.name === 'check') {
@@ -5405,7 +5561,7 @@ export class Weapons {
     const rolled = (h.kind === 'bandage' && Math.max(h.size.x, h.size.z) < 0.1) || h.kind === 'drip';
     /** a grenade on a handle in the hand, its cord not yet pulled: held as a thing to hit with is (see LIVE.stick.rest) */
     const stickRest = h.wait && h.kind !== 'live' && h.size.z > 0.2 && !!ITEMS[h.id]?.throw;
-    const two = !h.wait && (h.kind === 'bandage' || h.kind === 'inject' || h.kind === 'open' || h.kind === 'load' || h.kind === 'unbox' || h.kind === 'drip' || (h.kind !== 'smoke' && Math.min(h.size.x, h.size.z) > 0.16));
+    const two = !h.wait && (h.kind === 'bandage' || h.kind === 'look' || h.kind === 'inject' || h.kind === 'open' || h.kind === 'load' || h.kind === 'unbox' || h.kind === 'drip' || (h.kind !== 'smoke' && Math.min(h.size.x, h.size.z) > 0.16));
     /** a magazine being filled: how far the right hand is from where it takes a round (0) to the magazine's mouth (1), how far the round is pressed in, and slid back */
     let fill: { reach: number; press: number; slide: number; has: boolean } | null = null;
     /** a box being torn open: how far its flap is being pulled, and how far it is tipped over to pour */
@@ -5419,14 +5575,15 @@ export class Weapons {
       pos.set(T.at[0] + Math.sin(h.age * 1.3) * 0.002, T.at[1] + Math.sin(h.age * 1.9) * 0.003, T.at[2]);
       rot.set(T.turn[0], T.turn[1], T.turn[2]);
     } else if (h.kind === 'eat' || h.kind === 'drink') {
-      // up to the mouth and back, once per bite / gulp (or at the moments the body everybody sees is drinking, on the
-      // motion capture: see src/game/mocap-switch.ts)
-      const period = h.kind === 'eat' ? 0.95 : 1.25;
-      const cyc = 0.5 - 0.5 * Math.cos((Math.max(0, t - 0.3) / period) * Math.PI * 2);
-      const len = lengthOf('drink'), m = MOCAP_HANDS ? mouthAt((t % len) / len) : h.kind === 'drink' ? Math.pow(cyc, 0.6) : cyc;
-      pos.lerp(new THREE.Vector3(H.mouth[0], H.mouth[1] + sy * H.mouthBy[0], H.mouth[2] + sy * H.mouthBy[1]), m * 0.92);
-      rot.x = (h.kind === 'drink' ? H.tilt.drink : H.tilt.eat) * m;
-      rot.z = -0.15 * m;
+      // to the mouth, once for a drink and once a bite (see held-mouth.ts)
+      if (!h.wait) {
+        const q = new THREE.Quaternion();
+        toMouth(atMouth(h.kind, h.id, t, h.dur), h.size, pos, q);
+        rot.setFromQuaternion(q);
+      }
+    } else if (h.kind === 'look') {
+      // (up to the eyes, in both hands; what is seen through them is the game's: see Game.glass)
+      if (!h.wait) pos.lerp(atEyes(h.size), THREE.MathUtils.smoothstep(t, 0, h.dur));
     } else if (h.kind === 'swipe') {
       // A card: held out to the reader beside the door, pushed home into its slot, held there a
       // moment while the reader makes up its mind, and let go of.
@@ -5582,13 +5739,13 @@ export class Weapons {
       pos.set(L.at[0] + Math.sin(t * 37) * s, L.at[1] + Math.sin(t * 29 + 1) * s, L.at[2] + Math.sin(t * 23 + 2) * s * 0.5);
       rot.set(L.turn[0], L.turn[1], L.turn[2] + Math.sin(t * 31) * s * 6);
       // Thrown: the empty fist on from where it let go, forward and over and down, by a share of the captured throw's
-      // way (see THROWN_OUT), and let down out of the picture as it ends.
+      // way (see THROWN_OUT), the arm falling on across the body as it does after a thing thrown hard.
       if (h.thrown !== undefined) {
-        const k = Math.min(1, h.thrown / THROWN_OUT.time), u = THREE.MathUtils.lerp(THROWN_OUT.from, THROWN_OUT.to, Math.sqrt(k));
+        const k = Math.min(1, h.thrown / THROWN_OUT.time), u = THREE.MathUtils.lerp(THROWN_OUT.from, THROWN_OUT.to, Math.sqrt(k)), on = THREE.MathUtils.smoothstep(k, 0.2, 1);
         handMove('throw', 'r', u, THROWN_OUT.from, _swungP, _swungQ);
-        pos.set(L.at[0], L.at[1] - THREE.MathUtils.smoothstep(k, 0.5, 1) * 0.35, L.at[2]).add(_swungP.multiply(THROWN_OUT.by));
+        pos.set(L.at[0] - 0.2 * on, L.at[1] - 0.42 * on * on, L.at[2] + 0.08 * on).add(_swungP.multiply(THROWN_OUT.by));
         _swungE.setFromQuaternion(_swungQ.slerp(_swungI, 1 - THROWN_OUT.turn), 'XYZ');
-        rot.set(L.turn[0] + _swungE.x, L.turn[1] + _swungE.y, L.turn[2] + _swungE.z);
+        rot.set(L.turn[0] + _swungE.x - 0.5 * on, L.turn[1] + _swungE.y + 0.35 * on, L.turn[2] + _swungE.z);
       }
     } else {
       pos.set(H.work[0], H.work[1] + sy * H.workBy[0] + Math.sin(t * 9) * 0.004, H.work[2] + sy * H.workBy[1]);
@@ -5606,7 +5763,8 @@ export class Weapons {
       if (k >= 1) h.from = undefined;
     }
     h.root.visible = true;
-    const half = Math.min(h.size.x, h.size.z) / 2;
+    // (a pair of glasses is held by its two sides, however short it is)
+    const half = (h.kind === 'look' ? h.size.x : Math.min(h.size.x, h.size.z)) / 2;
     const reach = Math.min(1, half / 0.06);
     const curl = THREE.MathUtils.lerp(1.25, 0.75, reach);
     const grip = (side: 1 | -1): HandGrip => ({
@@ -5656,21 +5814,32 @@ export class Weapons {
         tuck: 0.55 * offered.clench,
       };
     }
+    if (h.wait) h.strip?.set(null);
     if (rolled && !h.wait) {
       // on to the roll and away, once every second and a half: the fingertips come down on its near edge and draw
       // a length off it, then away low on the right to where it is wound on
-      const k = (t % 1.5) / 1.5;
-      const on = THREE.MathUtils.smoothstep(k, 0.02, 0.24) * (1 - THREE.MathUtils.smoothstep(k, 0.5, 0.74));
+      const D = drawnOff(t, h.dur), on = D.on;
       const inv = h.root.quaternion.clone().invert();
       const away = new THREE.Vector3(0.2, -0.4, -0.3).sub(h.root.position).applyQuaternion(inv);
       // (The fingers come to it from the right, level, and the hand is that far behind their tips: beside the roll
       // and not over it. Brought down on it from above, the sleeve lay across the roll and hid it.)
       const fingers = new THREE.Vector3(-0.93, -0.24, -0.28).applyQuaternion(inv).normalize();
       const tips = new THREE.Vector3(h.size.x / 2 - 0.004 + Math.sin(t * 9) * 0.003 * on, h.size.y / 2 + 0.004, 0.006);
+      const wound = new THREE.Vector3(0.3, -0.38, -0.36).sub(h.root.position).applyQuaternion(inv);
       right = { pos: away.lerp(tips.addScaledVector(fingers, -ROLL.reach), on), fingers, palm: new THREE.Vector3(-0.1, -0.8, 0.6).applyQuaternion(inv).normalize(), curl: [0.4 + on * 0.25, 0.55 + on * 0.25, 0.95, 1.05], thumb: 0.9, tuck: 0.25 };
+      if (h.strip) {
+        // (what is drawn off runs to the hand the first time, and from then on to the wound it is being wound on)
+        const end = D.off || (D.first && D.k < 0.4) ? null : D.first ? right.pos.clone().addScaledVector(fingers, ROLL.reach - 0.012) : wound;
+        h.strip.set(end, h.root.position.clone().negate().applyQuaternion(inv), 0.012 + 0.02 * on);
+        h.root.children[0].rotation.y = -D.turned * 5;
+      }
       // (the left is under it, its palm up: the roll lies in the hollow of it, the fingers a little closed beyond)
       const bag = h.kind === 'drip';
       left = { pos: new THREE.Vector3(-0.012, -(h.size.y / 2 + ROLL.under + (bag ? ROLL.bag.lift : 0)), ROLL.back), fingers: new THREE.Vector3(0.14, 0.1, -0.98).normalize(), palm: new THREE.Vector3(0.05, 1, 0.05).normalize(), curl: bag ? ROLL.bag.curl : [0.42, 0.46, 0.5, 0.55], thumb: 0.45, spread: 0.2 };
+    } else if (h.kit) {
+      // (carried shut, on the left hand, as it is worked from)
+      if (h.wait) shutKit(h.kit);
+      ({ right, left } = workKit(h.kit, h.root, h.size, h.wait ? 0 : t, h.dur || 6));
     } else if (h.kind === 'bandage' && !rolled) {
       // in and out of the kit, once every second and a half: over it with the fingers down, then away low on the right
       const k = (t % 1.5) / 1.5;
@@ -5763,6 +5932,8 @@ export class Weapons {
       const palm = new THREE.Vector3().crossVectors(up, fingers);
       right = { pos: up.clone().multiplyScalar(S.grip).addScaledVector(fingers, -S.fist[0]).addScaledVector(palm, -S.fist[1]), fingers, palm, curl: S.curl, thumb: S.thumb, tuck: S.tuck };
     }
+    // (it lets go with an open hand)
+    if (h.thrown !== undefined) right = { ...right, curl: THROWN_OUT.open, thumb: 0.1, tuck: undefined };
     this.arms.update(h.root, { right, left }, this.vmCamera.quaternion, true);
   }
 }

@@ -320,7 +320,7 @@ export class Infected implements Damageable {
     // (45 is a rifle's round in the body)
     const how = THREE.MathUtils.clamp(amount / 45, 0.35, 1.8);
     this.hard = { how, at: this.horde.clock };
-    this.avatar.hit(zone === 'head', dir.x, dir.z, how);
+    this.avatar.hit(zone === 'head', dir, how);
     this.knock(dir.x, dir.z, how, zone, this.horde.clock);
     audio.infected('hurt', this.pos, this.pos.distanceTo(this.horde.eye), this.i);
     // whoever hit it has its attention, wherever they did it from

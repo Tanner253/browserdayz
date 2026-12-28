@@ -256,7 +256,7 @@ export class Horde {
     const mine = by === this.host.me().id;
     // (this player's own were shown, and shoved it back, as they landed: `Infected.damage`)
     if (!mine && !dead && b.ready) {
-      b.avatar.hit(zone === 'head', dir[0], dir[1], melee ? 1.2 : 1);
+      b.avatar.hit(zone === 'head', { x: dir[0], z: dir[1] }, melee ? 1.2 : 1);
       b.knock(dir[0], dir[1], melee ? 1.2 : 1, zone, this.now);
     }
     if (!dead) b.stagger(melee ? INFECTED.stopStruck : INFECTED.stopShot);
