@@ -259,12 +259,25 @@ const WALL = /* glsl */ `
       float over = max(0.0, -worldN.y);
       c *= mix(vec3(1.0), vec3(0.96, 0.90, 0.78), over * old);
       if (over > 0.7 && porous > 0.9) {
-        // (what came through the roof: tea-brown within, a dark tide line where each wetting stopped, and paint let go of there)
-        float leak = stain.r + 0.10 * (stain.b - 0.5) + 0.05 * (fleck - 0.5);
-        float pool = smoothstep(0.59, 0.63, leak), tide = pool * (1.0 - smoothstep(0.625, 0.685, leak)), again = smoothstep(0.69, 0.71, leak) * (1.0 - smoothstep(0.71, 0.76, leak));
-        c *= 1.0 - vec3(0.08, 0.15, 0.27) * pool * (0.55 + 0.45 * age) - vec3(0.12, 0.16, 0.19) * max(tide, 0.8 * again);
-        float flake = pool * smoothstep(0.60, 0.66, fleck + 0.10 * pit);
-        c = mix(c, vec3(0.155, 0.135, 0.108), 0.62 * flake);
+        // Old limewash: a fine crack here and there, a little of it let go; and in one room of five or so what came
+        // through the roof, a round stain or two no wider than an arm, a darker line where it stopped. (Every ceiling
+        // had long brown lakes from wall to wall: they were the first thing seen in every house. 2026-12-27.)
+        vec2 atM = plane + seed * vec2(37.0, 91.0), hx = gx / 2.75, hy = gy / 2.75;
+        vec3 wide = textureGrad(tWearNoise, atM * 0.17, hx * 0.17, hy * 0.17).rgb, small = textureGrad(tWearNoise, atM * 0.9 + 0.3, hx * 0.9, hy * 0.9).rgb;
+        float line = abs(wide.b + 0.16 * (small.g - 0.5) - 0.5), thin = 0.0035 + 0.9 * fwidth(wide.b);
+        float crack = (1.0 - smoothstep(0.4 * thin, thin, line)) * smoothstep(0.50, 0.60, wide.r) * (0.0035 / thin);
+        c *= 1.0 - 0.46 * crack;
+        float flake = smoothstep(0.685, 0.70, small.r + 0.10 * (fleck - 0.5)) * smoothstep(0.42, 0.58, wide.g);
+        c = mix(c, c * vec3(0.72, 0.69, 0.64), 0.75 * flake);
+        c *= 0.95 + 0.10 * wide.g;
+        vec2 cell = atM / 4.3, no = floor(cell);
+        float lot = wearDie(no.x + 3.0, no.y + 11.0);
+        if (lot < 0.21) {
+          vec2 heart = 0.26 + 0.48 * vec2(wearDie(no.x, no.y + 5.0), wearDie(no.y, no.x + 9.0));
+          float far = length(cell - no - heart) * 4.3 / (0.24 + 1.7 * lot) + 0.55 * (small.b - 0.5) + 0.30 * (wide.r - 0.5);
+          float pool = 1.0 - smoothstep(0.93, 1.0, far), tide = pool * smoothstep(0.72, 0.94, far), again = smoothstep(0.50, 0.58, far) * (1.0 - smoothstep(0.58, 0.63, far));
+          c *= 1.0 - vec3(0.07, 0.13, 0.22) * pool * (0.6 + 0.4 * age) - vec3(0.09, 0.13, 0.16) * max(tide, 0.6 * again);
+        }
       }
       c = mix(c, vec3(0.24, 0.20, 0.15), ledge * (0.06 + 0.11 * fleck));
     }

@@ -33,8 +33,10 @@ import { dice } from './house/shape';
 import { isLogs, outsideWalls } from './house/walls';
 import { hang, hungThings } from './house/hung';
 import { insides, roomLook, type RoomFace, type RoomLook } from './house/insides';
+import { CHURCH, greatRooms } from './house/great-rooms';
 import { Rooms } from './house/rooms';
 import type { LitHouse } from './room-light';
+import { HANDLE_IN, handleMetal, handles, leafLine, leafLook, leafOf } from './door-look';
 import { canopy, glazing, shutters, openSashes } from './house/openings';
 import { roofing } from './house/roofs';
 import { weatherGlass, weatherShell, weatherWall } from './weathering';
@@ -462,34 +464,6 @@ function containerLeaf(blue: boolean) {
 
 // ------------------------------------------------------------------ doors
 
-/**
- * A door leaf's picture laid as a box of its own size had it, though every leaf is one box a metre each way stretched
- * by its line of the list (DoorBatch): each face's two directions taken by as much as the leaf is stretched along
- * them, its depth never stretched.
- */
-const leafUv: ShaderPatch = (s) => {
-  s.vertexShader = s.vertexShader.replace(
-    '#include <uv_vertex>',
-    `#ifdef USE_INSTANCING
-  vec2 leafK = vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz));
-  vec2 leafUv = uv * (abs(normal.y) > 0.5 ? vec2(leafK.x, 1.0) : abs(normal.x) > 0.5 ? vec2(1.0, leafK.y) : leafK);
-  #undef MAP_UV
-  #define MAP_UV leafUv
-  #undef NORMALMAP_UV
-  #define NORMALMAP_UV leafUv
-  #undef ROUGHNESSMAP_UV
-  #define ROUGHNESSMAP_UV leafUv
-  #undef METALNESSMAP_UV
-  #define METALNESSMAP_UV leafUv
-  #undef AOMAP_UV
-  #define AOMAP_UV leafUv
-#endif
-#include <uv_vertex>`,
-  );
-};
-
-/** a door's two handles as one shape: one on each face of the leaf */
-const HANDLES = mergeGeometries([new THREE.BoxGeometry(0.12, 0.03, 0.05).translate(0, 0, 0.05), new THREE.BoxGeometry(0.12, 0.03, 0.05).translate(0, 0, -0.05)], false)!;
 /** how far off a door's handle is still drawn, metres: it is a finger's length of steel */
 const HANDLE_SEEN = 45;
 
@@ -499,7 +473,7 @@ const HANDLE_SEEN = 45;
  * door leaves, and they were drawn again in each of the sun's shadow maps. The same boxes in the same places with the
  * same paint; a leaf is moved by writing where it is into its line of the one list.
  * (One list for every size from 2026-10-19: a box a metre each way, stretched to each leaf by its line, its picture
- * laid as before by `leafUv`. A list for each size was some forty lists drawn in every pass, wherever their doors
+ * laid as before by `leafLook`, src/world/door-look.ts. A list for each size was some forty lists drawn in every pass, wherever their doors
  * were: 280 of the 1060 draws of a frame over the map in a helicopter.)
  */
 export class DoorBatch {
@@ -520,12 +494,16 @@ export class DoorBatch {
     mesh.name = 'doors';
     scene.add(mesh);
     this.leaves = mesh;
-    this.handles = new THREE.InstancedMesh(HANDLES, handleMat, Math.max(1, plain.length));
+    const looks = new Float32Array(Math.max(1, plain.length) * 4);
+    plain.forEach((d, k) => leafLine(d.look, d.seed, looks, k * 4));
+    mesh.geometry.setAttribute('aLeaf', new THREE.InstancedBufferAttribute(looks, 4));
+    this.handles = new THREE.InstancedMesh(handles(), handleMat, Math.max(1, plain.length));
     this.handles.frustumCulled = false;
     this.handles.matrixAutoUpdate = false;
     this.handles.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.handles.name = 'door handles';
     scene.add(this.handles);
+    plain.forEach((d, k) => this.handles.setColorAt(k, handleMetal(d.seed)));
     for (const d of plain) d.hang(this, this.leaves, this.nLeaves++, this.nHandles++);
   }
 
@@ -537,7 +515,7 @@ export class DoorBatch {
     d.pivot.updateMatrix();
     leaf.setMatrixAt(at, d.away ? DoorBatch.none : DoorBatch.m.makeScale(d.size![0] - 0.02, d.size![1] - 0.02, 1).premultiply(d.pivot.matrix));
     leaf.instanceMatrix.needsUpdate = true;
-    this.handles.setMatrixAt(handle, d.handleShown && !d.away ? DoorBatch.m.makeTranslation(d.size![0] - 0.12, 1.0, 0).premultiply(d.pivot.matrix) : DoorBatch.none);
+    this.handles.setMatrixAt(handle, d.handleShown && !d.away ? DoorBatch.m.makeTranslation(d.size![0] - HANDLE_IN, 1.0, 0).premultiply(d.pivot.matrix) : DoorBatch.none);
     this.handles.instanceMatrix.needsUpdate = true;
   }
 }
@@ -546,6 +524,9 @@ export class Door {
   pivot = new THREE.Group();
   /** how wide and high its leaf is, if it is a door of the game's own making (a leaf out of a model is whatever it is) */
   size: [number, number] | null = null;
+  /** which leaf it is, and a number of its own from 0 to 1 for its paint (src/world/door-look.ts) */
+  look = 0;
+  seed = 0;
   /** whether its handles are near enough to be drawn (see HANDLE_SEEN) */
   handleShown = true;
   /** outside the ground a game is played on (Buildings.only): not drawn */
@@ -1576,7 +1557,7 @@ export class Buildings {
     /** how high the walls stand in all: one floor, two with the floor between them, or however many there are */
     const H = bp.levels ? bp.levels.reduce((sum, l) => sum + SLAB + l.h, h) : bp.upper ? h + SLAB + bp.upper.h : h;
     this.interiors.push({ x: plot.x, z: plot.z, hw: hw - T, hd: hd - T, rot: plot.rot, y0: plot.floorY - 0.2, y1: plot.floorY + (bp.whole?.top ?? H) });
-    const lit: LitHouse = { x: plot.x, y: plot.floorY, z: plot.z, rot: plot.rot, hw: hw - T + 0.03, hd: hd - T + 0.03, y0: -0.2, y1: bp.whole?.top ?? H, windows: [] };
+    const lit: LitHouse = { x: plot.x, y: plot.floorY, z: plot.z, rot: plot.rot, hw: hw - T + 0.03, hd: hd - T + 0.03, y0: -0.2, y1: (bp.whole?.top ?? H) + 0.06, windows: [] };
     this.lit.push(lit);
     this.house = { inv: B.clone().invert(), hw: hw - T + 0.02, hd: hd - T + 0.02, h: H, tone: ((plot.seed * 0.6180339887) % 1 + 1) % 1 };
 
@@ -1605,7 +1586,7 @@ export class Buildings {
       if (bp.whole.sashes && physics.world) this.parts.house(B, openSashes(bp.whole.sashes, this.tile('frame_white'), plot.seed));
       bp.whole.doors.forEach((dr, k) => {
         const hinge = B.clone().multiply(new THREE.Matrix4().makeTranslation(dr.x, dr.y, dr.z)).multiply(new THREE.Matrix4().makeRotationY(dr.rot));
-        this.doorSpecs.push({ m: hinge, w: dr.w, h: dr.h, id: `${plot.id}_door${k}`, open: rng.chance(0.4), swing: rng.chance(0.5) ? 1 : -1 });
+        this.doorSpecs.push({ m: hinge, w: dr.w, h: dr.h, id: `${plot.id}_door${k}`, open: rng.chance(0.4), swing: rng.chance(0.5) ? 1 : -1, look: leafOf(plot.type, homely, false, false) });
       });
     } else {
       /** a slab of it, round the well through it where it has one */
@@ -1621,6 +1602,11 @@ export class Buildings {
       // (where it has no wall of its own, its floor runs on to the middle of the wall that is there)
       round(bp.floor, joined.has('left') ? -hw - T * 0.5 : -hw + T * 0.5, joined.has('right') ? hw + T * 0.5 : hw - T * 0.5, -0.12, 0, joined.has('back') ? -hd - T * 0.5 : -hd + T * 0.5, joined.has('front') ? hd + T * 0.5 : hd - T * 0.5);
     }
+    /** a church's: boards to look at, and what it was to a shot */
+    const boarded: typeof addBox = (key, x0, x1, y0, y1, z0, z1, frame) => {
+      addBox('planks_brown', x0, x1, y0, y1, z0, z1, frame, false);
+      this.collider((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2, frame.clone().multiply(new THREE.Matrix4().makeTranslation((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)), surf(key));
+    };
     // (The ceiling under a pitched roof: it stops a body. It was a picture of a ceiling and nothing else, and a jump in
     // a room went up through it into the roof: "ceilings in our buildings need collision so when you jump your camera
     // doesnt clip through the ceiling ... on all buildings and the ceilings of all floors", 2026-10-11.)
@@ -1630,7 +1616,8 @@ export class Buildings {
     // (boards in a house of boards, else whitewash: no ceiling has bricks showing through its plaster)
     const lined = bp.upper?.int ?? bp.int;
     const overhead: MatKey = !ours ? lined : /^(planks|boards_)/.test(bp.ext) ? 'planks' : homely || /brick|paper|plaster/.test(lined) ? 'ceiling' : lined;
-    if (bp.roofType !== 'flat' && !bp.whole && !bp.levels) addBox(overhead, joined.has('left') ? -hw - 0.01 : -hw + T, joined.has('right') ? hw + 0.01 : hw - T, H, H + 0.08, joined.has('back') ? -hd - 0.01 : -hd + T, joined.has('front') ? hd + 0.01 : hd - T, B);
+    const churchy = ours && CHURCH.test(plot.type);
+    if (bp.roofType !== 'flat' && !bp.whole && !bp.levels) (churchy ? boarded : addBox)(overhead, joined.has('left') ? -hw - 0.01 : -hw + T, joined.has('right') ? hw + 0.01 : hw - T, H, H + 0.08, joined.has('back') ? -hd - 0.01 : -hd + T, joined.has('front') ? hd + 0.01 : hd - T, B);
 
     // walls: of one floor, whose foot is at y0 and which is h high
     // (the openings of a plan redrawn since the map's dice were cast throw dice of their own: see Blueprint.threw)
@@ -1928,7 +1915,7 @@ export class Buildings {
             const hinge = F.clone().multiply(new THREE.Matrix4().makeTranslation(o.a + fw, 0, 0));
             // (a door added since throws dice of its own, so that whatever is thrown for after it falls as it always did)
             const own = o.added ? new RNG(plot.seed ^ Math.round(o.a * 100 + y0 * 977)) : throws;
-            const leaf = { ...(plot.type === 'blockhouse' ? { leaf: PLATED } : {}), m: hinge, w: o.b - o.a - fw * 2, h: o.top - fw, id: `${plot.id}_door${this.doorSpecs.length}`, open: wd.still ? false : own.chance(0.35), swing: wd.still ? 1 : own.chance(0.5) ? 1 : -1 };
+            const leaf = { ...(plot.type === 'blockhouse' ? { leaf: PLATED } : {}), m: hinge, w: o.b - o.a - fw * 2, h: o.top - fw, id: `${plot.id}_door${this.doorSpecs.length}`, open: wd.still ? false : own.chance(0.35), swing: wd.still ? 1 : own.chance(0.5) ? 1 : -1, look: leafOf(plot.type, homely, /^(planks|boards_)/.test(bp.ext), wd.side === 'inner') };
             // (a door the plan was given since: it goes after every other on the map, so that none is renumbered)
             if (o.added) this.addedDoors.push({ ...leaf, id: `${plot.id}_door` });
             else this.doorSpecs.push(leaf);
@@ -1967,7 +1954,7 @@ export class Buildings {
        * top is one stuff and its underside, which is the ceiling of the rooms below, another: two layers, one on
        * the other, and no face of either in a face of anything else.
        */
-      const CEIL = 0.045;
+      const CEIL = 0.045, lid: MatKey = plot.type === 'works_hall' ? 'wall_concrete' : 'ceiling';
       const slab = (topKey: MatKey, y0: number, y1: number, holes: Well[]) => {
         const xs = [...new Set([x0i, x1i, ...holes.flatMap((wl) => [wl.x0, wl.x1])])].sort((p, q) => p - q);
         const zs = [...new Set([z0i, z1i, ...holes.flatMap((wl) => [lo(wl), hi(wl)])])].sort((p, q) => p - q);
@@ -1979,7 +1966,7 @@ export class Buildings {
             if (solid && from < 0) from = i;
             if (solid || from < 0) continue;
             this.push(topKey, boxGeo(xs[from], xs[i], y0 + CEIL, y1, zs[j], zs[j + 1], this.tile(topKey), B));
-            this.push('ceiling', boxGeo(xs[from], xs[i], y0, y0 + CEIL, zs[j], zs[j + 1], this.tile('ceiling'), B));
+            this.push(lid, boxGeo(xs[from], xs[i], y0, y0 + CEIL, zs[j], zs[j + 1], this.tile(lid), B));
             this.collider((xs[i] - xs[from]) / 2, (y1 - y0) / 2, (zs[j + 1] - zs[j]) / 2, B.clone().multiply(new THREE.Matrix4().makeTranslation((xs[from] + xs[i]) / 2, (y0 + y1) / 2, (zs[j] + zs[j + 1]) / 2)), surf(topKey));
             from = -1;
           }
@@ -2276,6 +2263,7 @@ export class Buildings {
       // (indoors: a home and a public building have mouldings, a barn and a shed bare walls)
       const fine = homely || !!bp.dress || (ours && /^(clinic|store|police|guardpost|barracks|works_office|flats|zavod_flats)$/.test(plot.type));
       insides(job, faces, fine ? FR : 'trim', !fine ? null : wooden ? FR : 'ceiling', floors.filter((q) => !bp.deck || q.y < roofY - 0.1), homely && wooden);
+      greatRooms(job, faces, floors, (bp.wells ?? []).map((q) => [q.x0, q.x1]));
       const beams = homely && wooden ? Math.max(2, Math.round((w - 0.4) / 1.25)) : 0;
       hang(job, sides, bp.levels ? [] : floors.map((q) => ({ y: q.y, h: q.h, list: q.rooms.list, beams })), (kind, x, y, z, rot, scale, far) => {
         at.set(x, y, z).applyMatrix4(B);
@@ -2344,7 +2332,7 @@ export class Buildings {
     } else if (!bp.levels) {
       addBox(bp.roof, -hw - 0.25, hw + 0.25, H, H + 0.22, -hd - 0.25, hd + 0.25, B);
       // (the rooms under it had the roof's own mouldy concrete over them: whitewashed, and no lower to a head by more than a finger's nail)
-      if (ours && !/planks|concrete/.test(overhead)) addBox('ceiling', -hw + T, hw - T, H - 0.008, H + 0.01, -hd + T, hd - T, B, false);
+      if (ours && !/planks|concrete/.test(overhead)) addBox('ceiling', -hw + T, hw - T, H - 0.02, H + 0.01, -hd + T, hd - T, B, false);
     }
 
     // furniture: indoors, so it only has to be drawn from close by (through a window or the door).
@@ -2702,7 +2690,7 @@ export class Buildings {
   }
 
   /** (`leaf`: it is a container's leaf, of the orange one (0) or the blue (1), and not a door of boards) */
-  doorSpecs: { m: THREE.Matrix4; w: number; h: number; id: string; open: boolean; swing: number; leaf?: number }[] = [];
+  doorSpecs: { m: THREE.Matrix4; w: number; h: number; id: string; open: boolean; swing: number; leaf?: number; look?: number }[] = [];
   /** the doors plans were given since the map's were numbered: hung after every other (see Opening.added) */
   private addedDoors: Buildings['doorSpecs'] = [];
   /** sign boards to hang (police station): world matrix of the board's centre, facing +z */
@@ -2936,8 +2924,8 @@ export class Buildings {
       this.far.push({ show: (on) => (board.visible = on), shown: true, x: board.position.x, z: board.position.z, r: 2 * (sg.size ?? 1), cover: false });
     }
 
-    const doorMat = this.material('planks', ' doors', { patch: leafUv, key: 'leaf' }) as THREE.MeshStandardMaterial;
-    const handleMat = new THREE.MeshStandardMaterial({ color: 0x3a3a38, metalness: 0.9, roughness: 0.45 });
+    const doorMat = this.material('planks', ' doors', { patch: leafLook, key: 'leaf' }) as THREE.MeshStandardMaterial;
+    const handleMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.85, roughness: 0.42 });
     this.atmo.register(handleMat);
     // (a container's leaves: painted as the shell is, once that has come; not drawn from further off than the shell)
     const leaves: THREE.Mesh[] = [];
@@ -2970,6 +2958,9 @@ export class Buildings {
     };
     for (const s of this.doorSpecs) {
       const d = new Door(s.m, s.w, s.h, doorMat, handleMat, s.id, s.leaf === undefined ? undefined : { mesh: s.leaf === PLATED ? plated(s.w, s.h) : hang(s.leaf), surface: 'metal' });
+      d.look = s.look ?? 0;
+      // (of where it stands, not of the dice the world is thrown with)
+      d.seed = Math.abs(Math.sin(s.m.elements[12] * 12.9898 + s.m.elements[14] * 78.233 + s.m.elements[13] * 3.7) * 43758.5453) % 1;
       if (s.open) d.setOpen(true, s.swing);
       // (a hinge that holds nothing is kept out of the world: see the Door's constructor)
       if (d.pivot.children.length) scene.add(d.pivot);
