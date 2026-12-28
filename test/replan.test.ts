@@ -4,8 +4,10 @@
 //   npx tsx test/replan.test.ts
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { walk } from '../scripts/plan-check/checks';
 import { gather, type House } from '../scripts/plan-check/gather';
+import { readWalls, roundHit } from '../server/walls';
 import { buildWorldData } from '../server/world';
 import { Economy, type WorldLoot } from '../src/sim/economy';
 import { makeItem } from '../src/sim/items';
@@ -13,11 +15,11 @@ import { heirs } from '../src/sim/storage';
 
 const ok = (what: string, fn: () => void) => { fn(); console.log(`  ok  ${what}`); };
 const old = JSON.parse(fs.readFileSync('test/old-plans.json', 'utf8')) as { points: [number, number, number, number][]; searched: [string, string, number, number, number][]; bodies: Record<string, [number, number, number][]> };
-const world = buildWorldData(process.cwd()), since = world.houses.since(undefined, world.groundAt);
+const world = buildWorldData(process.cwd()), since = world.kept.since({});
 
 ok('a save with no prints is known to be from before the nine houses were redrawn, and one written now of none', () => {
   for (const kind of Object.keys(old.bodies)) assert.ok(since.redrawn.has(kind), `${kind} is not known to have been redrawn`);
-  const now = world.houses.since(world.houses.prints(), world.groundAt);
+  const now = world.kept.since(world.kept.written());
   assert.equal(now.redrawn.size, 0);
   for (const at of Object.values(old.bodies).flat()) assert.equal(now.body(...at), null);
 });
@@ -81,4 +83,43 @@ ok('what was dropped there is kept: left where it lies well, or laid on the floo
     if (to) assert.equal(houseOf(kind, ...to), houseOf(kind, x, y, z), `${kind}: laid out of its house`);
   }
 });
+// ---- rock come up on open ground since (the desert's heaps, src/world/worldgen/rock-heaps.ts). Judged by the rocks' own
+// triangles as the game lays them, out of the server's baked walls, and asked as if every boulder of the desert were new
+assert.equal(await readWalls(gunzipSync(fs.readFileSync('server/solids.bin.gz')), null), '');
+const inRock = (x: number, z: number, r = 0) => {
+  const y = world.groundAt(x, z);
+  return [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([dx, dz]) => roundHit([x + dx, y + 4, z + dz], [x + dx, y + 0.3, z + dz]) !== null);
+};
+const allNew = world.kept.since({ plans: world.kept.written().plans, rocks: 0 });
+const steep = (x: number, z: number) => Math.hypot(world.groundAt(x + 1, z) - world.groundAt(x - 1, z), world.groundAt(x, z + 1) - world.groundAt(x, z - 1)) / 2;
+// (those with nothing else solid close round them: a cliff's foot is not a boulder's)
+const boulders = world.rocks.filter((r) => r.kind.startsWith('namaqualand') && steep(r.x, r.z) < 0.7 && Array.from({ length: 24 }, (_, k) => k * 0.262).every((a) => [1.9, 2.5, 3.2].every((d) => !inRock(r.x + Math.cos(a) * d * r.scale, r.z + Math.sin(a) * d * r.scale)))).slice(0, 200);
+ok('whoever stood where a boulder is now is set down beside it; whoever was clear of it stays where they were', () => {
+  let inside = 0, missed = 0, clear = 0, needless = 0, furthest = 0, still = 0;
+  for (const r of boulders) for (let k = 0; k < 24; k++) {
+    const a = k * 2.4, d = Math.sqrt(k / 24) * 3.2 * r.scale, x = r.x + Math.cos(a) * d, z = r.z + Math.sin(a) * d, y = world.groundAt(x, z), to = allNew.body(x, y, z);
+    if (inRock(x, z)) { inside++; if (!to) missed++; } else if (!inRock(x, z, 0.3)) { clear++; if (to) needless++; }
+    if (!to) continue;
+    const off = Math.hypot(to[0] - x, to[2] - z);
+    furthest = Math.max(furthest, off);
+    if (inRock(to[0], to[2], 0.25)) still++;
+    assert.equal(to[1], world.groundAt(to[0], to[2]));
+    assert.equal(allNew.body(...to), null, 'where they were set down is not clear either');
+  }
+  console.log(`      ${boulders.length} boulders: ${inside} places in one, ${missed} missed; ${clear} clear of all, ${needless} moved all the same; the furthest set ${furthest.toFixed(1)} m off, ${still} into another`);
+  // (the needless are a hand's breadth from one: a step to the side)
+  assert.ok(inside > 300 && missed <= inside * 0.02 && needless <= clear * 0.08 && still === 0 && furthest < 12);
+});
+ok('a stash, a body or a bag in one is laid beside it, to be got at; none is dropped, and with no rock new nothing moves', () => {
+  const none = world.kept.since(world.kept.written());
+  assert.equal(none.risen, 0);
+  for (const r of boulders) {
+    const y = world.groundAt(r.x, r.z), to = allNew.thing(r.x, y, r.z);
+    assert.ok(to && !inRock(to[0], to[2], 0.25), `what lay under the boulder at ${r.x.toFixed(0)}, ${r.z.toFixed(0)} is under it still`);
+    assert.equal(none.thing(r.x, y, r.z), null);
+    assert.equal(none.body(r.x, y, r.z), null);
+  }
+});
+// (a save from before rocks were counted is the live release's, whose 1222 are the first of those there are)
+ok('of a save with no count, only what was added after the live release\'s rocks is new', () => assert.equal(since.risen, world.rocks.length - 1222));
 console.log(`replan: of ${stayed + went} who could stand there before, ${stayed} stay as they were and ${went} are moved, the furthest ${far.toFixed(1)} m`);

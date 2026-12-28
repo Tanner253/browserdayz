@@ -5,12 +5,14 @@
 // something is moved, once, as it is read back (keep.ts): to the nearest free floor of that same house, or before its
 // door if it has none. Whoever's spot is still free stays exactly where they were, and nothing is ever dropped.
 // Which houses were redrawn is told by their plans' prints (src/world/plans-print.ts), written with what is kept.
+// And rock come up on open ground since (the desert's heaps, src/world/worldgen/rock-heaps.ts): told by how many rocks
+// the map had, as new ones are only ever added after the last. Whoever and whatever is inside one is set beside it.
 import * as THREE from 'three';
 import { RNG } from '../src/core/noise';
 import { blueprint } from '../src/world/blueprints';
 import { SLAB, T } from '../src/world/blueprints/types';
 import { plansPrint } from '../src/world/plans-print';
-import type { BuildingPlot, Instance } from '../src/world/worldgen';
+import { BUILDING_FOOTPRINT, type BuildingPlot, type Instance } from '../src/world/worldgen';
 
 type V3 = [number, number, number];
 /** a box turned any way: its middle, its three axes, its half sizes */
@@ -72,8 +74,9 @@ export class Houses {
     for (const p of props) {
       const h = this.at(p.x, p.y + 0.3, p.z), m = h && models[p.kind.split(/[#@]/)[0]];
       if (!h || !m) continue;
-      const k = p.scale ?? 1, c = Math.cos(p.rot), s = Math.sin(p.rot), mid = [0, 1, 2].map((i) => ((m.min[i] + m.max[i]) / 2) * k);
-      h.things.push({ c: [p.x + mid[0] * c + mid[2] * s, p.y + mid[1], p.z - mid[0] * s + mid[2] * c], ax: [[c, 0, -s], [0, 1, 0], [s, 0, c]], h: [0, 1, 2].map((i) => ((m.max[i] - m.min[i]) / 2) * k) as V3 });
+      const k = p.scale ?? 1, c = Math.cos(p.rot), s = Math.sin(p.rot), tall = (m.max[1] - m.min[1]) * k;
+      // (a model is stood by the middle of its box, on its lowest point: groundParts, src/core/gltf-utils.ts)
+      h.things.push({ c: [p.x, p.y + tall / 2, p.z], ax: [[c, 0, -s], [0, 1, 0], [s, 0, c]], h: [0, 1, 2].map((i) => ((m.max[i] - m.min[i]) / 2) * k) as V3 });
     }
   }
 
@@ -170,3 +173,91 @@ export class Houses {
   prints = () => (this.printed ??= plansPrint(this.buildings));
   private printed?: Record<string, string>;
 }
+
+/** what a save says of the map it was written on */
+export interface MapThen { plans?: Record<string, string>; rocks?: number }
+/** how many rocks the last release before they were counted had (main, 2026-12-15) */
+const ROCKS_BEFORE = 1222;
+/** how much of a boulder's height times the slope its outline is taken wider by (of 395 places in one, 3 are missed; with none, 14) */
+const LEAN = 0.2;
+
+/** a boulder's outline where it comes out of the ground, at its own size: node scripts/rock-feet.mjs <id ...>. One not here is taken as round as its box. */
+const FEET: Record<string, [number, number][]> = {
+  boulder_01: [[-0.64, -0.02], [-0.53, -0.31], [-0.05, -0.75], [0.04, -0.77], [0.36, -0.63], [0.58, 0.37], [0.52, 0.8], [0.44, 0.87], [0.26, 0.9], [-0.22, 0.74], [-0.61, 0.12]],
+  namaqualand_boulder_02: [[-1.26, -0.11], [-1.17, -0.28], [-0.72, -0.59], [0.73, -0.5], [1.14, -0.36], [1.16, -0.3], [0.87, 0.55], [-0.77, 0.6], [-1.04, 0.32]],
+  namaqualand_boulder_03: [[-1.16, 0.11], [-0.58, -1.07], [-0.15, -1.52], [-0.05, -1.53], [0.35, -1.25], [1.12, -0.29], [1.18, -0.11], [1.18, 0.13], [0.37, 1.21], [0.09, 1.34], [-0.29, 1.29], [-0.89, 0.73], [-1.19, 0.33]],
+  namaqualand_boulder_04: [[-1.17, -0.54], [-1.07, -0.69], [-0.19, -1.03], [0.26, -1.12], [0.49, -1.01], [1.07, -0.28], [1.23, 0.06], [1.25, 0.36], [1.08, 0.7], [0.72, 0.92], [-0.01, 1.24], [-0.12, 1.24], [-0.45, 0.96], [-0.66, 0.69], [-1.11, -0.1]],
+  namaqualand_boulder_05: [[-0.6, -0.12], [-0.5, -0.22], [-0.13, -0.35], [0.15, -0.37], [0.49, -0.24], [0.65, -0.13], [0.68, 0.03], [0.5, 0.23], [0.34, 0.3], [-0.33, 0.37], [-0.53, 0.32], [-0.68, 0.15]],
+};
+/** how far a point is outside an outline, less than 0 inside it */
+const outside = (f: [number, number][], x: number, z: number) => f.reduce((most, [ax, az], i) => {
+  const [bx, bz] = f[(i + 1) % f.length], ex = bx - ax, ez = bz - az;
+  return Math.max(most, ((x - ax) * ez - (z - az) * ex) / Math.hypot(ex, ez));
+}, -Infinity);
+
+/** The map's rocks, for who and what was kept where one stands now. */
+export class Rocks {
+  private made: { x: number; z: number; r: number; top: number; stops: boolean; at(x: number, z: number, pad: number): boolean }[];
+
+  /** @param stands what else on open ground nobody is to be set down in: trunks, and things stood about */
+  constructor(rocks: readonly Instance[], models: Models, private stands: readonly Instance[][], private buildings: readonly BuildingPlot[], private groundAt: (x: number, z: number) => number) {
+    this.made = rocks.map((p) => {
+      const feet = FEET[p.kind], m = models[p.kind.split(/[#@]/)[0]] ?? { min: [-1, 0, -1], max: [1, 1, 1] }, k = p.scale ?? 1, c = Math.cos(p.rot), s = Math.sin(p.rot);
+      const hx = ((m.max[0] - m.min[0]) / 2) * k, hz = ((m.max[2] - m.min[2]) / 2) * k, tall = (m.max[1] - m.min[1]) * k;
+      // (on a slope it is laid over and comes out of the ground lower down, src/world/seat.ts: taken for as much wider)
+      const lean = Math.min(0.85, Math.hypot(groundAt(p.x + 1, p.z) - groundAt(p.x - 1, p.z), groundAt(p.x, p.z + 1) - groundAt(p.x, p.z - 1)) / 2) * tall * LEAN;
+      return {
+        x: p.x, z: p.z, r: Math.hypot(hx, hz) + lean, top: p.y + tall + lean,
+        // (one lower than this stops nobody: src/world/vegetation.ts)
+        stops: tall >= 0.35,
+        at: (x, z, pad) => {
+          const dx = x - p.x, dz = z - p.z, lx = dx * c - dz * s, lz = dx * s + dz * c;
+          return feet ? outside(feet, lx / k, lz / k) * k < pad + lean : Math.hypot(lx / (hx + pad + lean), lz / (hz + pad + lean)) < 1;
+        },
+      };
+    });
+  }
+
+  /** the nearest ground beside it that a body can stand on, clear of every rock, trunk, wall and thing; null: none within twenty metres */
+  private beside(x: number, z: number): V3 | null {
+    const groundAt = this.groundAt, by = (list: readonly { x: number; z: number }[], far: number) => list.filter((q) => Math.abs(q.x - x) < far && Math.abs(q.z - z) < far);
+    const rocks = by(this.made, 40) as Rocks['made'], things = this.stands.flatMap((l) => by(l, 23)), walls = by(this.buildings, 60) as BuildingPlot[];
+    for (let r = 0.25; r <= 20; r += 0.25) for (let k = 0, n = Math.ceil(r * 12); k < n; k++) {
+      const a = (k / n) * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, y = groundAt(px, pz);
+      if (rocks.some((q) => q.at(px, pz, 0.5)) || things.some((q) => Math.hypot(q.x - px, q.z - pz) < 1.2)) continue;
+      if (walls.some((b) => Math.hypot(b.x - px, b.z - pz) < Math.hypot(...BUILDING_FOOTPRINT[b.type]) / 2 + 1)) continue;
+      if ([[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]].some(([dx, dz]) => Math.abs(groundAt(px + dx, pz + dz) - y) > 0.45)) continue;
+      return [px, y, pz];
+    }
+    return null;
+  }
+
+  /** What is kept where a rock has come up since the map had `was` of them. */
+  since(was: number | undefined) {
+    const risen = this.made.slice(was ?? ROCKS_BEFORE), here = (x: number, y: number, z: number, pad: number) => risen.some((q) => (q.stops || !pad) && y < q.top - 0.05 && Math.abs(q.x - x) < q.r + 1 && Math.abs(q.z - z) < q.r + 1 && q.at(x, z, pad));
+    return {
+      risen: risen.length,
+      body: (x: number, y: number, z: number): V3 | null => (here(x, y, z, FITS.wall) ? this.beside(x, z) : null),
+      thing: (x: number, y: number, z: number): V3 | null => (here(x, y, z, 0) ? this.beside(x, z) : null),
+    };
+  }
+
+  /** is there a rock come up since within so far of a place? (a base stands where it stands: only said, server/keep.ts) */
+  near = (was: number | undefined, x: number, z: number, pad: number) => this.made.slice(was ?? ROCKS_BEFORE).some((q) => q.stops && q.at(x, z, pad));
+  count = () => this.made.length;
+}
+
+/** The two together, as whoever reads a save asks: what the map is written down as, and what has changed since. */
+export const keptMap = (houses: Houses, rocks: Rocks, groundAt: (x: number, z: number) => number) => ({
+  written: (): Required<MapThen> => ({ plans: houses.prints(), rocks: rocks.count() }),
+  since(was: MapThen) {
+    const h = houses.since(was.plans, groundAt), r = rocks.since(was.rocks);
+    return {
+      redrawn: h.redrawn,
+      risen: r.risen,
+      body: (x: number, y: number, z: number) => h.body(x, y, z) ?? r.body(x, y, z),
+      thing: (x: number, y: number, z: number) => h.thing(x, y, z) ?? r.thing(x, y, z),
+      rockIn: (x: number, z: number, pad = 0) => rocks.near(was.rocks, x, z, pad),
+    };
+  },
+});

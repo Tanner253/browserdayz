@@ -4,6 +4,7 @@
 // and, for the map, from both maps made and held side by side (the live one's prints are kept: the first run of a
 // release takes a minute, the next a few seconds). It changes nothing, asks nothing of the live site or server, and
 // exits 1 while something is a MUST. LOOK is for a person to judge.
+import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -52,7 +53,8 @@ await keepWorld();
 const tsx = path.join(ROOT, 'node_modules', 'tsx', 'dist', 'cli.mjs'), kept = path.join(ROOT, 'node_modules', '.cache', 'zona-worlds');
 const print = (dir, env = process.env) => JSON.parse(/^PRINT (.*)$/m.exec(execFileSync(process.execPath, [tsx, 'scripts/ship-check.world.ts'], { cwd: dir, encoding: 'utf8', env, maxBuffer: 1 << 26 }))[1]);
 function livePrint() {
-  const at = path.join(kept, `live-${git('rev-parse', live)}.json`);
+  // (named after what is asked of it as well: a question more, and it is asked again)
+  const asked = createHash('sha1').update(fs.readFileSync(path.join(ROOT, 'scripts', 'ship-check.world.ts'))).digest('hex').slice(0, 6), at = path.join(kept, `live-${git('rev-parse', live)}-${asked}.json`);
   if (fs.existsSync(at)) return JSON.parse(fs.readFileSync(at, 'utf8'));
   // (the live tree's sources unpacked beside this one's node_modules, as stash-guard.ts does, and taken away after)
   const dir = path.join(ROOT, '.stash-base-ship');
@@ -88,11 +90,14 @@ function moved(k) {
   return n ? `${n} of ${a.length} moved, up to ${far.toFixed(1)} m (${Object.entries(by).sort((x, y) => y[1] - x[1]).slice(0, 9).map(([t, c]) => `${t} ${c}`).join(', ')})` : '';
 }
 const loot = moved('loot'), searched = moved('searched'), ground = other('ground');
-const what = [loot && `places for loot: ${loot}`, searched && `things searched: ${searched}`, ground && 'the ground', other('buildings') && 'where buildings stand', other('things') && 'rocks, props, walls or towns'].filter(Boolean);
+/** the lists that are kept by number, or stood by where the rocks are: what changed in each, and whether a number now means another thing */
+const lists = Object.entries(old?.lists ?? {}).map(([k, a]) => ({ k, a: a.length, b: now.lists[k].length, n: a.filter((v, i) => v !== now.lists[k][i]).length })).filter((l) => l.n || l.a !== l.b);
+const what = [loot && `places for loot: ${loot}`, searched && `things searched: ${searched}`, ground && 'the ground', other('buildings') && 'where buildings stand', other('things') && 'rocks, props, walls or towns', ...lists.map((l) => `${l.k}: ${l.n ? `${l.n} of ${l.a} are others` : `the ${l.a} there were as they were`}${l.b > l.a ? `, ${l.b - l.a} more` : l.b < l.a ? `, ${l.a - l.b} gone` : ''}`)].filter(Boolean);
 say(what.length ? 'LOOK' : 'ok', what.length ? `the map is another. ${what.join('; ')}. npx tsx scripts/stash-guard.ts <stashes.json> says whether a player's stash is touched` : 'the map is the live one');
 // (a house redrawn inside, its buildings and the ground where they were, needs neither number: what was kept in it is laid
-// at the new places and clear of the new walls by itself, server/replan.ts. Places counted otherwise do, and the ground)
-const count = old && (old.loot.length !== now.loot.length || old.searched.length !== now.searched.length || old.loot.some((p, i) => p[0] !== now.loot[i][0])), again = ground || other('buildings') || count;
+// at the new places and clear of the new walls by itself, server/replan.ts, and what is searched is known by where it stands,
+// so more of it renumbers nothing. Places for loot counted otherwise do need them, and so does the ground)
+const count = old && (old.loot.length !== now.loot.length || old.loot.some((p, i) => p[0] !== now.loot[i][0])), again = ground || other('buildings') || count;
 // (raising it alone sets everybody down afresh at the map's edge: the owner asked on 2026-10-19 for no such resets)
 raised('WORLD_REV', 'server/index.ts', again && 'MUST', 'raised, the world\'s loot is laid again. Give the old number its line in REMADE (server/keep.ts), only where somebody kept could now stand in a wall: with no line everybody is set down afresh. The owner is told either way');
 raised('LOOT_REV', 'src/game/game.ts', again && 'MUST', 'a game kept in a browser has its loot by place too');

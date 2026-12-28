@@ -3,6 +3,8 @@
 
 import * as THREE from 'three';
 import { basementDark, frameToWorld, type Basement } from '../sim/basements';
+import { SHADOW_FRUSTA } from '../world/atmosphere';
+import { cullSpots } from '../world/batch-cull';
 import type { Lamps } from './lamps';
 
 /** a bulb's light: warm, and weaker than the bunker's caged lamps */
@@ -35,8 +37,10 @@ export class Cellars {
     });
     shade.material.side = THREE.DoubleSide;
     this.meshes = [flex, shade, bulb];
+    // (every cellar's on the map is one thing to draw: only with one of them near, and in the view)
+    const spots = this.bulbs.map((p) => new THREE.Sphere(p, 0.4));
     for (const mesh of [shade, flex, bulb]) {
-      mesh.frustumCulled = false;
+      cullSpots(mesh, spots, NEAR * 2, SHADOW_FRUSTA);
       mesh.name = 'cellar-bulbs';
       scene.add(mesh);
     }

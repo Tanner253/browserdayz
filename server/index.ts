@@ -387,6 +387,7 @@ function loadWorld() {
     doors: [number, boolean, number][];
     bases?: import('../src/sim/build/bases').KeptBase[];
     plans?: Record<string, string>;
+    rocks?: number;
   } | null = null;
   try {
     if (existsSync(SAVE_FILE)) saved = JSON.parse(readFileSync(SAVE_FILE, 'utf8'));
@@ -398,8 +399,8 @@ function loadWorld() {
   if (saved && saved.rev === WORLD_REV) {
     economy.time = saved.economy.time;
     economy.lastRestock = saved.economy.lastRestock;
-    // (what lay in a house redrawn since is laid clear of its walls, and a crate moved in one keeps what is in it: server/replan.ts)
-    const since = world.houses.since(saved.plans, world.groundAt), heir = heirs(saved.boxes.map((b) => b.cid), boxes.keys());
+    // (what lay where a wall or a rock stands now is laid clear of it, and a crate moved in one keeps what is in it: server/replan.ts)
+    const since = world.kept.since(saved), heir = heirs(saved.boxes.map((b) => b.cid), boxes.keys());
     for (const l of [...saved.economy.loot.filter((l) => l.point < 0), ...saved.boxes.filter((b) => b.kind === 'corpse')]) [l.x, l.y, l.z] = since.thing(l.x, l.y, l.z) ?? [l.x, l.y, l.z];
     for (const b of saved.boxes) b.cid = heir.get(b.cid) ?? b.cid;
     economy.restore(saved.economy.loot);
@@ -447,7 +448,7 @@ function saveWorld() {
       boxes: [...boxes.values()].filter((b) => b.kind !== 'drop' && b.kind !== 'claim' && b.kind !== 'bbox' && !(b.kind === 'corpse' && (b.ride || b.zed !== undefined))),
       doors: [...doors].map(([i, [open, swing]]) => [i, open, swing]),
       bases: keepBases(),
-      plans: world.houses.prints(),
+      ...world.kept.written(),
     };
     writeFileSync(SAVE_FILE, JSON.stringify(data));
   } catch (e) {

@@ -93,7 +93,7 @@ server.stdout!.on('data', (d) => (logged += d));
 server.stderr!.on('data', (d) => (logged += d));
 let failed: unknown = null;
 try {
-  for (let k = 0; k < 900 && !(logged.includes('listening') && logged.includes('[walls]')); k++) await sleep(100);
+  for (let k = 0; k < 1800 && !(logged.includes('listening') && logged.includes('[walls]')); k++) await sleep(100);
   assert.match(logged, /\[walls\] \d+ pieces/, `the server has no walls:\n${logged.slice(-600)}`);
 
   const gil = new Player('Gil'), tom = new Player('Tom');

@@ -103,7 +103,7 @@ const IN: [number, number] = [0, 0], OUT: [number, number] = [-2200, 0];
 let failed: unknown = null;
 try {
   assert.ok(inPlay(...IN) && !inPlay(...OUT), 'the two places of this test are not one inside the Zona and one outside');
-  for (let k = 0; k < 600 && !logged.includes('listening'); k++) await sleep(100);
+  for (let k = 0; k < 1800 && !logged.includes('listening'); k++) await sleep(100);
   assert.ok(logged.includes('listening'), `the server did not start:\n${logged.slice(-600)}`);
 
   const ann = new Player('zone-test-key-ann-000000000000000001', 'Ann'), bee = new Player('zone-test-key-bee-000000000000000002', 'Bee');

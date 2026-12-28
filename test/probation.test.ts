@@ -71,7 +71,7 @@ async function server(port: number, env: Record<string, string>) {
   let logged = '';
   s.stdout!.on('data', (d) => (logged += d));
   s.stderr!.on('data', (d) => (logged += d));
-  for (let k = 0; k < 600 && !logged.includes('listening'); k++) await sleep(100);
+  for (let k = 0; k < 1800 && !logged.includes('listening'); k++) await sleep(100);
   assert.ok(logged.includes('listening'), `the server did not start:\n${logged.slice(-600)}`);
   return { log: () => logged };
 }

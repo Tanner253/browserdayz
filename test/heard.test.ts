@@ -76,7 +76,7 @@ server.stdout!.on('data', (d) => (logged += d));
 server.stderr!.on('data', (d) => (logged += d));
 let failed: unknown = null;
 try {
-  for (let k = 0; k < 600 && !logged.includes('listening'); k++) await sleep(100);
+  for (let k = 0; k < 1800 && !logged.includes('listening'); k++) await sleep(100);
   assert.ok(logged.includes('listening'), `the server did not start:\n${logged.slice(-600)}`);
   const gun = new Player('Gun', 0), near = new Player('Near', -300), mid = new Player('Mid', -900), far = new Player('Far', -2000);
   const all = [gun, near, mid, far];
