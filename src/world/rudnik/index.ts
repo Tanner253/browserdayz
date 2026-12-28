@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { assets } from '../../core/assets';
 import { isRudnik } from '../../sim/rudnogorsk';
 import { TOWNS } from '../../sim/towns';
-import type { Atmosphere } from '../atmosphere';
+import { SHADOW_FRUSTA, type Atmosphere } from '../atmosphere';
+import { shadowOnce } from '../batch-cull';
 import { blendPatch } from '../rock-blend';
 import type { Terrain } from '../terrain';
 import { weathered } from '../weathered';
@@ -51,6 +52,8 @@ export class RudnikWorks {
   private small: { mesh: THREE.Mesh; box: THREE.Box3; near: number }[] = [];
   /** what stands in for the adit while it is not drawn: the dark in its door and in the shaft's top */
   private shut: THREE.Mesh[] = [];
+  /** the shadow of one of its meshes, shown and hidden with it */
+  private shade: (mesh: THREE.Mesh, on: boolean) => void = () => {};
   /** how dark it is under ground there (Game.darkBeside) */
   readonly dark = aditDark;
 
@@ -89,6 +92,7 @@ export class RudnikWorks {
       mats.set(stuff, m);
       return m;
     };
+    const all: THREE.Mesh[] = [];
     for (const [key, s] of k.shapes) {
       if (!s.triangles) continue;
       const [part, stuff, fine] = key.split('|'), g = s.made();
@@ -100,15 +104,18 @@ export class RudnikWorks {
       mesh.receiveShadow = true;
       mesh.matrixAutoUpdate = false;
       group.add(mesh);
+      all.push(mesh);
       if (part === 'dark') this.shut.push(mesh);
       else if (fine === '1' || part === 'adit') this.small.push({ mesh, box: g.boundingBox!, near: part === 'adit' ? NEAR_ADIT : NEAR });
     }
+    this.shade = shadowOnce(all, group, 'rudnik shadows', SHADOW_FRUSTA);
   }
 
   update(eye: THREE.Vector3) {
     for (const { mesh, box, near } of this.small) {
-      mesh.visible = box.distanceToPoint(eye) < near;
-      if (near === NEAR_ADIT) for (const m of this.shut) m.visible = !mesh.visible;
+      const on = box.distanceToPoint(eye) < near;
+      if (on !== mesh.visible) this.shade(mesh, (mesh.visible = on));
+      if (near === NEAR_ADIT) for (const m of this.shut) if (on === m.visible) this.shade(m, (m.visible = !on));
     }
   }
 }
