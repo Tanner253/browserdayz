@@ -94,7 +94,7 @@ export function installHarness(g: Game) {
       const t0 = performance.now(), r = g.s.r;
       for (let still = 0; still < 5 && performance.now() - t0 < most; ) {
         await T.run(100);
-        still = r.seen && assets.quiet ? still + 1 : 0;
+        still = r.seen && assets.quiet && !assets.full.left ? still + 1 : 0;
       }
       return Math.round(performance.now() - t0);
     },

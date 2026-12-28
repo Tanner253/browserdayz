@@ -1547,7 +1547,7 @@
    "tags": [
     "furniture"
    ],
-   "bytes": 498068,
+   "bytes": 498104,
    "srcTris": 182,
    "tris": 182,
    "min": [
@@ -4568,7 +4568,7 @@
    "tags": [
     "furniture"
    ],
-   "bytes": 465688,
+   "bytes": 465800,
    "srcTris": 484,
    "tris": 484,
    "min": [
@@ -4583,7 +4583,7 @@
    ],
    "lods": [],
    "hi": "assets/models/hi/steel_locker.glb",
-   "hiBytes": 3912168,
+   "hiBytes": 3912280,
    "hiCard": 192
   },
   "fuel_station": {
@@ -15229,6 +15229,130 @@
    ],
    "hi": "assets/models/hi/sledgehammer_wood.glb",
    "hiBytes": 1176160,
+   "hiCard": 64
+  },
+  "bedding_ward": {
+   "url": "assets/models/bedding_ward.glb",
+   "tags": [
+    "furniture",
+    "bed"
+   ],
+   "bytes": 245620,
+   "srcTris": 5600,
+   "tris": 5600,
+   "min": [
+    -0.425,
+    0,
+    -0.935
+   ],
+   "max": [
+    0.425,
+    0.1548,
+    0.935
+   ],
+   "lods": [
+    {
+     "url": "assets/models/bedding_ward_lod1.glb",
+     "tris": 1330,
+     "far": 2,
+     "of": "245620:1798435243124"
+    }
+   ],
+   "hi": "assets/models/hi/bedding_ward.glb",
+   "hiBytes": 686604,
+   "hiCard": 64
+  },
+  "bedding_bare": {
+   "url": "assets/models/bedding_bare.glb",
+   "tags": [
+    "furniture",
+    "bed"
+   ],
+   "bytes": 294956,
+   "srcTris": 5600,
+   "tris": 5600,
+   "min": [
+    -0.425,
+    0,
+    -0.935
+   ],
+   "max": [
+    0.425,
+    0.1861,
+    0.935
+   ],
+   "lods": [
+    {
+     "url": "assets/models/bedding_bare_lod1.glb",
+     "tris": 1318,
+     "far": 2,
+     "of": "294956:1798435243392"
+    }
+   ],
+   "hi": "assets/models/hi/bedding_bare.glb",
+   "hiBytes": 889860,
+   "hiCard": 64
+  },
+  "bed_wood": {
+   "url": "assets/models/bed_wood.glb",
+   "tags": [
+    "furniture",
+    "bed"
+   ],
+   "bytes": 293060,
+   "srcTris": 6498,
+   "tris": 6498,
+   "min": [
+    -0.46,
+    0,
+    -0.9999
+   ],
+   "max": [
+    0.46,
+    0.9612,
+    0.9999
+   ],
+   "lods": [
+    {
+     "url": "assets/models/bed_wood_lod1.glb",
+     "tris": 1536,
+     "far": 2,
+     "of": "293060:1798435243628"
+    }
+   ],
+   "hi": "assets/models/hi/bed_wood.glb",
+   "hiBytes": 789352,
+   "hiCard": 64
+  },
+  "bed_cot": {
+   "url": "assets/models/bed_cot.glb",
+   "tags": [
+    "furniture",
+    "bed"
+   ],
+   "bytes": 231720,
+   "srcTris": 6500,
+   "tris": 6500,
+   "min": [
+    -0.43,
+    0,
+    -0.99
+   ],
+   "max": [
+    0.43,
+    0.6592,
+    0.99
+   ],
+   "lods": [
+    {
+     "url": "assets/models/bed_cot_lod1.glb",
+     "tris": 1684,
+     "far": 2,
+     "of": "231720:1798435243849"
+    }
+   ],
+   "hi": "assets/models/hi/bed_cot.glb",
+   "hiBytes": 704864,
    "hiCard": 64
   },
   "acog_sight": {

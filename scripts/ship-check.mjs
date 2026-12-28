@@ -114,6 +114,10 @@ else say(since.length ? 'LOOK' : 'ok', since.length ? `the server's walls were b
 try { execFileSync(process.execPath, [tsx, 'test/lean.test.ts'], { cwd: ROOT, stdio: 'pipe' }); say('ok', 'the lean copies are of the models as they are'); }
 catch (e) { say('MUST', /copies made from older files[^\n]{0,200}/.exec(String(e.stderr))?.[0] ?? 'the lean copies are behind: node scripts/lean.mjs'); }
 
+// ---- the small copies a start comes with
+try { execFileSync(process.execPath, [tsx, 'test/first-pictures.test.ts'], { cwd: ROOT, stdio: 'pipe' }); say('ok', 'the small copies are of the walls\' and the ground\'s pictures as they are'); }
+catch (e) { say('MUST', /small copies behind their pictures[^\n]{0,200}/.exec(String(e.stderr))?.[0] ?? 'the small copies are behind: node scripts/first-pictures.mjs'); }
+
 // ---- what players are told
 const fresh = (f, how, words) => say(changed.includes(f) ? 'ok' : how, `${words}${changed.includes(f) ? '' : ` (${f} is the live one's)`}`);
 if (server.length) fresh('server/restart-note.json', 'MUST', 'the note players read as the server restarts');

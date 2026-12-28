@@ -151,8 +151,8 @@ const UNDER_GAS: Partial<Record<BuildingPlot['type'], { furniture: Furn[]; floor
   // inside the other, 2026-10-19. As many places, in the same order, so that none after them is renumbered.)
   barracks: { furniture: [{ id: 'rack_small', x: 3.17, z: 2.42, rot: -Math.PI / 2, on: [0, 1, 2, 3] }], floor: [[-4.6, 0.3], [-1.2, -0.3], [1.9, 0.9], [4.6, -0.2]] },
 };
-/** how high a bed's springs are over its feet, and how thick the mattress on them is: what is kept on a bed lies on that */
-const BED = { springs: 0.49, mattress: 0.1 };
+/** how high what is kept on a bed lies over its feet: on its bedding (src/world/beds.ts) */
+const BED_TOP = 0.59;
 /** how far under its rim the lid of a water barrel is */
 const BARREL_LID = 0.032;
 /** furniture whose loot sits on the very top of the model (height taken from the model, not hand-typed) */
@@ -186,7 +186,6 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   wall_concrete: { tex: 'concrete_floor_worn_001', tile: 3, color: 0xfff1dc, gain: 2.3, surface: 'concrete' },
   trim: { tex: 'weathered_planks', tile: 1.2, color: 0x9a8f7c, gain: 3, surface: 'wood' },
   // (what lies on a bed's springs: old ticking, the colour of it and no more)
-  mattress: { tex: 'painted_plaster_wall', tile: 0.9, color: 0xaaa48d, gain: 1.8, surface: 'cloth' },
   // (For the buildings of several floors, 2026-10-11. No new pictures: the ones there are, painted.)
   // a ceiling: whitewash gone grey
   ceiling: { tex: 'painted_plaster_wall', tile: 3.2, color: 0xcfcbbd, surface: 'plaster' },
@@ -2342,21 +2341,13 @@ export class Buildings {
     const indoorFar = plot.type === 'barn' || plot.type === 'garage' ? 95 : 46;
     const inst = (id: string, lx: number, lz: number, rot: number, scale = 1, y = 0) => {
       const p = new THREE.Vector3(lx, y, lz).applyMatrix4(B);
-      // (A bed's frame is drawn as far off as its mattress is seen: the mattress is part of the building and is
-      // there at any distance, and from the far end of a ward the frames were gone from under them. 2026-10-12:
-      // "some of the props in the hospital are floating like the hospital bed tops".)
+      // (a bed is seen from the far end of a ward: "some of the props in the hospital are floating like the hospital bed
+      // tops", 2026-10-12, when its frame went out before its mattress did)
       this.world.props.push({ kind: id, x: p.x, y: p.y, z: p.z, rot: rot + plot.rot, scale, far: id === 'old_bed_frame' ? Math.max(indoorFar, 110) : indoorFar });
     };
     // what stands on a floor (whose own level is y0), and where things are found on it
     const stock = (furniture: Furn[], loot: [number, number, number][], y0: number, usage: Usage[] = bp.usage) => {
       for (const f of furniture) inst(f.id, f.x, f.z, f.rot, f.scale ?? 1, (f.y ?? 0) + y0);
-      // A bed is a frame with a few wires across it and nothing on them: whatever was kept on one hung in the air
-      // over the springs (59 places on the map). Each has a mattress, and what is kept on it lies on that.
-      for (const f of furniture) {
-        if (f.id !== 'old_bed_frame') continue;
-        const M = new THREE.Matrix4().makeRotationY(f.rot).setPosition(f.x, (f.y ?? 0) + y0, f.z).premultiply(B);
-        this.push('mattress', boxGeo(-0.38, 0.38, BED.springs, BED.springs + BED.mattress, -0.9, 0.9, this.tile('mattress'), M));
-      }
       // A rack: a place (or two, side by side) on each of its boards that is said to hold a thing, on the clear
       // part of the board. Kept by: they are let into the list after every other place on the map. (None at the
       // trading post, where nothing is left lying: see `his`.)
@@ -2420,7 +2411,7 @@ export class Buildings {
           // (heights are from the floor the thing stands on: upstairs furniture said where it lay from the ground floor, and what was on it hung in the room below)
           const up = f.y ?? 0, lh = ly - up;
           const sy = levels ? levels.reduce((best, l) => (Math.abs(l - lh) < Math.abs(best - lh) ? l : best)) + 0.003 : lh;
-          const p = new THREE.Vector3(f.x + ox * c + oz * s, (f.id === 'old_bed_frame' ? BED.springs + BED.mattress + 0.003 : TOP_SURFACE.has(f.id) ? b.top + 0.003 : sy) + up + y0, f.z - ox * s + oz * c).applyMatrix4(B);
+          const p = new THREE.Vector3(f.x + ox * c + oz * s, (f.id === 'old_bed_frame' ? BED_TOP + 0.003 : TOP_SURFACE.has(f.id) ? b.top + 0.003 : sy) + up + y0, f.z - ox * s + oz * c).applyMatrix4(B);
           this.lootPoints.push({
             x: p.x, y: p.y, z: p.z, usage, building: plot.id, floor: false,
             surf: { x: p.x, z: p.z, rot: f.rot + plot.rot, hx: along ? seg : HX, hz: along ? HZ : seg, clear: SHELF_CLEARANCE[f.id] ?? 10 },

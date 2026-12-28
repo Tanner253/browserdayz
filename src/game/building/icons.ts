@@ -3,7 +3,7 @@
 // corner, shaded by a sun, as the plan's card drew them; and a mark for each thing the hammer does.
 
 import * as THREE from 'three';
-import { ConvexHull } from 'three/examples/jsm/math/ConvexHull.js';
+import { ConvexHull } from 'three/addons/math/ConvexHull.js';
 import { shutOf, type Solid } from '../../sim/build/solids';
 import { FOUND, PIECES } from '../../sim/build/pieces';
 

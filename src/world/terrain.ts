@@ -5,6 +5,7 @@ import { TOUCH } from '../core/device';
 import { physics } from '../core/physics';
 import { SHADOW_FRUSTA, castsAnywhere, groundUnder, type Atmosphere } from './atmosphere';
 import { GROUND_NORMAL, GROUND_PARS, GROUND_SAMPLE } from './ground-paint';
+import { buildGround } from './ground-pictures';
 import { Beyond } from './beyond';
 import { MAX_WELLS, TERRAIN_AO, TERRAIN_NORMAL, TERRAIN_PARS, TERRAIN_SAMPLE, WELL_CUT, WELL_PARS } from './terrain-paint';
 import { macroTexture } from './macro';
@@ -41,143 +42,6 @@ function desertTex(world: World): THREE.DataTexture {
   tex.magFilter = tex.minFilter = THREE.LinearFilter;
   tex.needsUpdate = true;
   return tex;
-}
-
-function arrayOf(data: Uint8Array, res: number, layers: number, srgb: boolean): THREE.DataArrayTexture {
-  const tex = new THREE.DataArrayTexture(data, res, res, layers);
-  tex.format = THREE.RGBAFormat;
-  tex.type = THREE.UnsignedByteType;
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.magFilter = THREE.LinearFilter;
-  tex.generateMipmaps = true;
-  tex.anisotropy = assets.maxAnisotropy;
-  tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-  // (not said to be ready: whoever fills it says so when it is full, see `lay`)
-  // (the copy this side of the card is let go once the card has it: a smaller heap is a cheaper one to tidy)
-  tex.onUpdate = () => {
-    (tex.image as { data: Uint8Array | null }).data = null;
-  };
-  return tex;
-}
-
-/**
- * One layer of an array sent to the card by itself, the rest of the array left as it is there. (The renderer sends a
- * layer by taking that layer's part out of the whole array's data. The whole is not kept this side of the card, so
- * it is handed the one layer whichever part it asks for: one layer at a time, the next when this one has gone.)
- */
-function sendLayer(tex: THREE.DataArrayTexture, layer: number, data: Uint8Array): Promise<void> {
-  return new Promise((sent) => {
-    (tex.image as unknown as { data: unknown }).data = { BYTES_PER_ELEMENT: 1, subarray: () => data };
-    tex.addLayerUpdate(layer);
-    tex.onUpdate = () => {
-      (tex.image as { data: Uint8Array | null }).data = null;
-      sent();
-    };
-    tex.needsUpdate = true;
-  });
-}
-
-/** the size the soft kinds' relief is held at (a `quiet` kind of src/world/ground.ts) */
-const QUIET_RES = 512;
-/** `?relief=full` on a development build: every kind's relief at full size, to photograph the half-size ones against */
-const FULL_RELIEF = !!import.meta.env?.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).get('relief') === 'full';
-
-/**
- * The ground's pictures as the paint holds them.
- *   colour  every kind's colour, and in the fourth place how proud of the ground each point stands (the shade map:
- *           bright on what is open to the sky, dark in the cracks), which is what layers and copies are joined by
- *   relief  the two slopes of its normal, and its roughness: in two arrays, the kinds whose relief is soft and fine
- *           at half the size (a quarter of the memory, and not seen: grass, needles, moss)
- * So a look at a layer is two fetches where the paint as it was made three, which is what pays for looking at each
- * layer twice (see groundTap).
- *
- * Before the game is up only the colour and the shade maps are fetched: the ground is drawn at once, its relief
- * flat. `sharpen` fetches the normal maps and sends them a layer at a time; it is called when the first frame has
- * been drawn (nine megabytes fewer to wait for before play).
- *
- * And of each layer what a tap is told so as not to be made: its mean colour (as light, not as the file's numbers),
- * its mean roughness and its mean height. Far off a picture is its mean; and two copies half and half are flatter
- * than either, which is put right about the mean.
- */
-function buildGround(kinds: Kind[], sets: { diff: string; nor: string; arm: string }[]) {
-  const S = ARRAY_RES, px = S * S, n = kinds.length;
-  const canvasOf = (res: number) => {
-    const c = document.createElement('canvas');
-    c.width = c.height = res;
-    return c.getContext('2d', { willReadFrequently: true })!;
-  };
-  const big = canvasOf(S), small = canvasOf(QUIET_RES);
-  const draw = (img: ImageBitmap, ctx: CanvasRenderingContext2D) => {
-    const res = ctx.canvas.width;
-    ctx.clearRect(0, 0, res, res);
-    ctx.drawImage(img, 0, 0, res, res);
-    return ctx.getImageData(0, 0, res, res).data;
-  };
-  const asLight = new Float32Array(256);
-  for (let v = 0; v < 256; v++) asLight[v] = v / 255 <= 0.04045 ? v / 255 / 12.92 : Math.pow((v / 255 + 0.055) / 1.055, 2.4);
-  // (each kind's place in the array its relief is in)
-  const quiet = kinds.map((k) => !!k.quiet && !FULL_RELIEF);
-  let loudN = 0, quietN = 0;
-  const place = kinds.map((_, l) => (quiet[l] ? quietN++ : loudN++));
-  const colour = new Uint8Array(px * 4 * n), loud = new Uint8Array(px * 4 * Math.max(1, loudN)), soft = new Uint8Array(QUIET_RES * QUIET_RES * 4 * Math.max(1, quietN));
-  const mean = kinds.map(() => new THREE.Vector3()), flat = kinds.map(() => new THREE.Vector2());
-  /** each kind's roughness, kept until its normal map has come to be laid beside it */
-  const roughs: Uint8Array[] = [];
-  const lay = async () => {
-    // (the files are asked for together and unpacked one layer at a time: one canvas is all that is held)
-    const files = sets.map((s) => [assets.image(s.diff), assets.image(s.arm)]);
-    for (const f of files) for (const p of f) p.catch(() => undefined);
-    for (let l = 0; l < n; l++) {
-      const o = l * px * 4;
-      const diffImg = await files[l][0], armImg = await files[l][1];
-      const diff = draw(diffImg, big);
-      colour.set(diff, o);
-      const arm = draw(armImg, big);
-      let r = 0, g = 0, b = 0, rough = 0, high = 0;
-      for (let i = 0; i < px * 4; i += 4) {
-        colour[o + i + 3] = arm[i];
-        r += asLight[diff[i]];
-        g += asLight[diff[i + 1]];
-        b += asLight[diff[i + 2]];
-        rough += arm[i + 1];
-        high += arm[i];
-      }
-      mean[l].set(r / px, g / px, b / px);
-      flat[l].set(rough / px / 255, high / px / 255);
-      // its relief, flat for now: its roughness is in the shade map's second place
-      const res = quiet[l] ? QUIET_RES : S, into = quiet[l] ? soft : loud, at = place[l] * res * res * 4;
-      const own = quiet[l] ? draw(armImg, small) : arm, kept = new Uint8Array(res * res);
-      for (let i = 0, k = 0; k < res * res; i += 4, k++) {
-        into[at + i] = into[at + i + 1] = 128;
-        into[at + i + 2] = kept[k] = own[i + 1];
-        into[at + i + 3] = 255;
-      }
-      roughs.push(kept);
-      diffImg.close();
-      armImg.close();
-    }
-    for (const x of [colourTex, loudTex, softTex]) x.needsUpdate = true;
-  };
-  const colourTex = arrayOf(colour, S, n, true), loudTex = arrayOf(loud, S, Math.max(1, loudN), false), softTex = arrayOf(soft, QUIET_RES, Math.max(1, quietN), false);
-  const sharpen = async () => {
-    const nors = sets.map((s) => assets.image(s.nor));
-    for (const p of nors) p.catch(() => undefined);
-    for (let l = 0; l < n; l++) {
-      const img = await nors[l];
-      const res = quiet[l] ? QUIET_RES : S, nor = draw(img, quiet[l] ? small : big), layer = new Uint8Array(res * res * 4), kept = roughs[l];
-      img.close();
-      for (let i = 0, k = 0; k < res * res; i += 4, k++) {
-        layer[i] = nor[i];
-        layer[i + 1] = nor[i + 1];
-        layer[i + 2] = kept[k];
-        layer[i + 3] = 255;
-      }
-      await sendLayer(quiet[l] ? softTex : loudTex, place[l], layer);
-    }
-    roughs.length = 0;
-  };
-  return { colour: colourTex, loud: loudTex, soft: softTex, mean, flat, quiet, place, laid: lay(), sharpen };
 }
 
 /**
@@ -466,16 +330,13 @@ export class Terrain {
         uMean: { value: made.mean },
         uFlat: { value: made.flat },
       };
-      // What is not waited for before play. The relief of the ground's pictures: sent for when the first frame has
-      // been drawn, and laid in a layer at a time. And snow's own picture: sent for when the eye first comes within
+      // What is not waited for before play. The ground's pictures at their full size: sent for when the menu is up
+      // (src/world/ground-pictures.ts). And snow's own picture: sent for when the eye first comes within
       // 140 m of ground high enough for snow to lie on (most who play never climb to it), or of ground it lies on
       // by place: the fort's and its track's, which is reckoned as high as that.
-      let begun = false, snowAsked = false;
+      assets.later(() => void made.sharpen().then(() => (this.relief = 'sharp'), (e) => console.warn('the ground left with its small pictures', e)));
+      let snowAsked = false;
       this.later = (tile, camera) => {
-        if (!begun) {
-          begun = true;
-          setTimeout(() => void made.sharpen().then(() => (this.relief = 'sharp'), (e) => console.warn('ground relief', e)), 1200);
-        }
         const box = tile.boundingBox;
         if (snowAsked || !box || (tile.userData.snowTop ?? box.max.y) < SNOW.from - 12 || box.distanceToPoint(camera.position) > 140) return;
         snowAsked = true;

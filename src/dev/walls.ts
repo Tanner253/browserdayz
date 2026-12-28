@@ -26,6 +26,7 @@ import { heightAt, WORLD_NX, WORLD_NZ, type Instance, type World } from '../worl
 import { insideOf, seatAt, wallView } from './walls-views';
 import { ruinsPlan } from '../sim/ruins';
 import { Ruins } from '../world/ruins';
+import { dressBeds } from '../world/beds';
 
 const q = new URLSearchParams(location.search), W = +(q.get('w') ?? 1600), H = +(q.get('h') ?? 900);
 
@@ -82,13 +83,13 @@ async function main() {
   await towns?.build();
   const ruins = world.kalat ? new Ruins(atmo, r.scene, ruinsPlan(world.kalat), async () => {}, (x, z) => heightAt(world.heights, x, z)) : null;
   // the props in reach of the eye, each kind from its own model at its nearest detail
-  const stood = new THREE.Group();
+  const stood = new THREE.Group(), beds = dressBeds(world, world.props), seen = beds.props.filter((p) => !beds.bare.has(p));
   r.scene.add(stood);
   const paints = new Map<string, { geometry: THREE.BufferGeometry; material: THREE.Material }[]>();
   const props = async (x: number, z: number, reach: number) => {
     stood.clear();
     const kinds = new Map<string, Instance[]>();
-    for (const p of world.props) if (Math.hypot(p.x - x, p.z - z) < reach) kinds.set(p.kind, [...(kinds.get(p.kind) ?? []), p]);
+    for (const p of seen) if (Math.hypot(p.x - x, p.z - z) < reach) kinds.set(p.kind, [...(kinds.get(p.kind) ?? []), p]);
     for (const [kind, list] of kinds) {
       const id = kind.split(/[@#]/)[0];
       try {

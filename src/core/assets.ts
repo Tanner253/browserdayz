@@ -6,6 +6,7 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { LEAN, TOUCH } from './device';
 import { smaller } from './small';
 import { STRIP_OVER, Strips } from './strips';
+import { FullLater, become } from './full-later';
 import { breathe } from './breathe';
 import { drawnNear, nearModels } from './near-models';
 import { modelLight } from './model-light';
@@ -141,9 +142,6 @@ THREE.Material.prototype.clone = function (this: THREE.Material) {
   return c as never;
 };
 
-/** what the card tells one picture from another by: two textures of one source alike in all of these are one picture there */
-const KEYED = ['wrapS', 'wrapT', 'magFilter', 'minFilter', 'anisotropy', 'internalFormat', 'format', 'type', 'generateMipmaps', 'premultiplyAlpha', 'flipY', 'unpackAlignment', 'colorSpace'] as const;
-
 /**
  * A sharp picture thrown away. Whatever is painted with it still, by a way `clone` above does not see (a material
  * made from another's pictures by hand), is not left with nothing: from here on it IS the world's own picture under
@@ -151,16 +149,8 @@ const KEYED = ['wrapS', 'wrapT', 'magFilter', 'minFilter', 'anisotropy', 'intern
  */
 function retire(t: THREE.Texture) {
   const lo = stoodFor.get(t);
-  t.dispose();
-  if (!lo || lo === t) return;
-  const to = t as unknown as Record<string, unknown>, from = lo as unknown as Record<string, unknown>;
-  // (one that was sent in strips is a picture the card was asked to make room for: asked again, it would be empty)
-  to.isFramebufferTexture = false;
-  // (`thin` waits on it to close its picture, which is now the world's)
-  t.onUpdate = null as never;
-  t.source = lo.source;
-  for (const k of KEYED) to[k] = from[k];
-  t.version++;
+  if (!lo || lo === t) t.dispose();
+  else become(t, lo);
 }
 
 /**
@@ -484,8 +474,40 @@ export class Assets {
     const jobs = this.putOff ?? [];
     this.putOff = null;
     for (const job of jobs) job();
+    // (and what is still small, in full: behind all of that in the line, by its own asking)
+    this.full.begin();
     // (what was sent for ahead and never wanted)
     setTimeout(() => this.early.clear(), 30_000);
+  }
+
+  /**
+   * The game's own page starts with small copies of the walls' and the ground's pictures, and has them in full behind the
+   * menu (src/main.ts says so; the tools' pages have them in full from the first). Only where pictures are unpacked ahead.
+   */
+  set smallFirst(on: boolean) {
+    // (`?full`: in full from the first, to compare)
+    this.first = on && UNPACK_AHEAD && !this.allSharp && !this.whole && !new URLSearchParams(location.search).has('full');
+  }
+  get smallFirst() {
+    return this.first;
+  }
+  private first = false;
+  /** what is still small, and what brings it in full */
+  readonly full = new FullLater((rel) => this.file(rel), () => this.strips);
+
+  /** the small copy of a picture, where a start comes with it and there is one of the picture as it is now (scripts/first-pictures.mjs) */
+  firstOf(rel: string) {
+    const v = this.versions[rel], small = `assets/first/${rel.slice('assets/'.length).replace(/\.\w+$/, '')}.${v}.webp`;
+    return this.first && v && this.versions[small] ? small : rel;
+  }
+
+  /** a file's bytes, asked for behind whatever else is wanted, and no loading screen told of it */
+  file(rel: string): Promise<ArrayBuffer> {
+    return this.again(async () => {
+      const res = await fetch(this.url(rel), { priority: 'low' });
+      if (!res.ok) throw new Error(`${res.status} for ${rel}`);
+      return res.arrayBuffer();
+    });
   }
 
   /** nothing asked for is still on its way */
@@ -678,7 +700,7 @@ export class Assets {
     const files: [rel: string, url: string][] = [], went = new Map<string, (data: ArrayBuffer | null) => void>();
     for (const rel of (await import('./first-files.json')).default) {
       // ('!': as it was made, none of the copies a computer has of the rest: see `keepPictures`)
-      const at = rel[0] === '!' ? rel.slice(1) : this.leanOf(rel);
+      const at = rel[0] === '!' ? rel.slice(1) : this.firstOf(this.leanOf(rel));
       // (the start got to it first: sent for again, a third of the list came down twice in a browser with little room to keep it)
       if (!this.versions[at] || this.asked.has(at)) continue;
       files.push([at, new URL(this.url(at), location.href).href]);
@@ -1072,16 +1094,19 @@ export class Assets {
     let resolve!: () => void;
     const loaded = new Promise<void>((r) => (resolve = r));
     const made = (t = new THREE.Texture());
+    // (what is sent for first, and in place of what)
+    const from = this.firstOf(rel);
     const again = (go: number) => void (go < TRIES - 1 ? setTimeout(() => ask(go + 1), 700 * (go + 1)) : resolve());
     const ask = (go: number): unknown =>
       UNPACK_AHEAD
-        ? this.taken(rel)
-            .then((had) => (had ? new Blob([had], { type: `image/${rel.split('.').pop()}` }) : fetch(this.url(rel)).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))))
+        ? this.taken(from)
+            .then((had) => (had ? new Blob([had], { type: `image/${from.split('.').pop()}` }) : fetch(this.url(from)).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))))
             // (turned over here if whoever asked for it has not said it is to go on as it lies: see src/game/look.ts)
             .then((file) => createImageBitmap(file, { ...(made.flipY ? { imageOrientation: 'flipY' as const } : {}), premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))
             .then(
               (picture) => {
                 made.image = picture;
+                if (from !== rel) this.full.add(made, rel, made.flipY);
                 made.flipY = false;
                 // (the page's copy goes when the card has it: nothing puts one of these on a second time)
                 thin(made, 0);
