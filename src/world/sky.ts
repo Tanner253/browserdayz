@@ -59,8 +59,11 @@ vec3 skyAt(vec3 d) {
     // gave a dark line round every table-top, the colour running out before the cover did)
     float whole = far.a;
     far = textureLod(tRange, vec2(u, 1.0 - up + 2.5 / 256.0), 0.0);
+    // (it stands in its own haze: from a hill or the air its foot was a ruled line all the way round, 2026-12-28)
+    float foot = smoothstep(0.0, 0.34, up);
+    foot *= foot;
     // (a clearer day than it was baked for: thinner air, and so much more of the rock's own light through it)
-    c = mix(c, far.rgb * far.rgb * 1.5 + mix(haze, c, 0.35) * far.a * 0.76, min(1.04 * whole / max(far.a, 0.02), 1.0) * smoothstep(0.02, 0.08, far.a) * smoothstep(0.0, 0.03, up));
+    c = mix(c, far.rgb * far.rgb * 1.5 + mix(haze, c, 0.35) * far.a * 0.76, min(1.04 * whole / max(far.a, 0.02), 1.0) * smoothstep(0.02, 0.08, far.a) * foot);
   }
   // the sun: its disc, and the glare of the air about it
   float away = acos(clamp(mu, -1.0, 1.0));

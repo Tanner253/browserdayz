@@ -143,7 +143,7 @@ export const POSE = {
      * of the upper arm and of the forearm inside the vest. The user's, 2026-10-13: "the arm clips into the body",
      * "in real life the stock would be against the shoulder".)
      */
-    butt: { ready: [-0.07, -0.02, -0.1], aim: [-0.15, -0.005, -0.06], prone: [-0.02, 0.1, -0.07] } as Record<'ready' | 'aim' | 'prone', [number, number, number]>,
+    butt: { ready: [-0.07, -0.02, -0.1], aim: [-0.15, 0.042, -0.06], prone: [-0.02, 0.1, -0.07] } as Record<'ready' | 'aim' | 'prone', [number, number, number]>,
     /**
      * A long gun with no stock (the submachine gun) is held the same way, by where the butt of a stock this long
      * would be, metres: both hands on it in front of the firing shoulder. (It was held out on the middle line of
@@ -170,6 +170,8 @@ export const POSE = {
      *            eye level with the gun's sights, `drop` at the most. The gun is not carried up to an upright head: it
      *            stays at the height the shoulder holds it at, its comb about level with the chin of somebody
      *            standing straight, and the head comes down and over to it;
+     *   level:   how much of the neck's bend the head turns back, so that the face looks down the sights and not at the
+     *            ground (the owner, 2026-12-28: "when aiming head looks a little too low": it was 26 to 33 degrees down);
      *   shrug:   the firing shoulder hunched up to the butt, radians;
      *   body:    how much of that tilt is the upper chest's, the rest the neck's and the head's: it is the body that
      *            leans into the gun, not a head bent over on a stiff neck (the user's, 2026-10-13: "the head is not
@@ -179,7 +181,7 @@ export const POSE = {
      *            cheek that is behind a steel plate: it goes under the plate's lower edge and the sights stand in
      *            front of the plate, as high as that lets them (see `faceGear`).
      */
-    cheek: { eye: [0.032, 1.64, -0.075] as [number, number, number], jaw: 0.045, plate: 0.1, beside: 0.025, tilt: 0.2, body: 0.5, nod: 0.05, crane: 0.02, bend: 0.9, level: 0.6, shrug: 0.32, lean: 0.12, visored: 0.4 },
+    cheek: { eye: [0.029, 1.66, -0.09] as [number, number, number], jaw: 0.045, plate: 0.1, beside: 0.025, tilt: 0.34, body: 0.65, nod: -0.05, crane: 0.02, bend: 1.2, level: 0.97, shrug: 0.32, lean: 0.09, visored: 0.4 },
     /** aimed, the chest is turned this far off the aim (less than at the ready: the right shoulder comes round to the gun), the left shoulder comes this far forward, and the right this far */
     bladeAim: 0.55,
     // (Half what they were, 0.75 and 0.6, 2026-11-11: 43 and 34 degrees of collarbone is past what a shoulder blade
