@@ -16,7 +16,7 @@ const CLOSE = { R: [-0.5, 0.08, 0.2], L: [0.5, -0.02, 0.24] } as const;
 /** what each gun is loaded from, how full, and what is fitted to it */
 const LOAD: Record<string, [string | null, number, string[]?]> = {
   ak: ['mag_ak', 31], ar15: ['mag_ar', 31, ['red_dot', 'foregrip']], a91: ['mag_a91', 21], aks74u: ['mag_ak', 31], mpa: ['mag_mpa', 31], scorpion: ['mag_scorpion', 31],
-  mp7a1: ['mag_mp7', 31], m9: ['mag_m9', 16], colt: ['mag_colt', 8], deagle: ['mag_deagle', 8], mosin: ['mag_sniper', 5], mosin9130: [null, 5], sniper50: ['mag_sniper50', 5],
+  mp7a1: ['mag_mp7', 31], m9: ['mag_m9', 16], colt: ['mag_colt', 8], deagle: ['mag_deagle', 8], mosin: ['mag_sniper', 5], mosin9130: ['clip_mosin', 5], sniper50: ['mag_sniper50', 5],
   barrett: ['mag_barrett', 10], vssk: ['mag_vssk', 5], benelli: [null, 6], db12: [null, 14], m32: [null, 6], flare_gun: [null, 1], dual_smg: ['mag_dual_smg', 60],
   dual_mac10: ['mag_dual_mac10', 60], dual_sawnoff: [null, 4],
 };

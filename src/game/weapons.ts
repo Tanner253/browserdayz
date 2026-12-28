@@ -39,6 +39,7 @@ import { HELD_FIT } from './held-size';
 import { handMove, jabAt, lengthOf, slashAt } from './held-mocap';
 import { atEyes, atMouth, glasses, toMouth } from './held-mouth';
 import { drawn as drawnOff, KITS, openKit, shutKit, Strip, workKit, type Kit } from './held-kit';
+import { showLoading } from './load-show';
 import { MOCAP_HANDS } from './mocap-switch';
 import { CHARGES } from '../sim/build/charges';
 export type HitZone = 'head' | 'torso' | 'legs' | 'arms';
@@ -368,8 +369,14 @@ interface VmModel {
   hammer?: { piece: THREE.Object3D; at: THREE.Vector3; down: number };
   /** arms of the pack's that are put elsewhere than they were drawn (see WeaponRig.reseat): the joint the gun's body follows, and for each arm where its hand goes on this gun and where its shoulder goes */
   reseat?: { body: string; L?: Reseat; R?: Reseat };
+  /** the tops of its arms let down as it comes up to the eye (AIMED_SHOULDERS) */
+  shoulders?: { body: string; elbow: number; L?: THREE.Vector3; R?: THREE.Vector3 };
   /** the pack's own walk and run are played under it as it is carried (and the game's own swing of a carried gun is not) */
   gait?: boolean;
+  /** what the hands were doing when it was last posed, how long since that changed, and how long it is come to over (see poseRig) */
+  posedFor?: Action | null;
+  joinT?: number;
+  joinDur?: number;
   /** what is fast to the gun whatever the hands are doing short of a reload (see WeaponRig.mix): the joint its body follows, and the joints of its magazine and the hand on its grip */
   fast?: { body: string; to: string[] };
 }
@@ -431,6 +438,15 @@ const IN_SMG: Record<string, { /** how big it is drawn in these hands, of its ow
  * shape in the bottom corner of the picture (the user's, 2026-10-11: "the shoulder of the left arm is showing").
  */
 const SMG_SHOULDERS = { L: new THREE.Vector3(0.02, -0.13, 0.07), R: new THREE.Vector3(0.02, -0.05, 0.03) };
+/**
+ * And of the other two packs', as a gun of theirs comes up to the eye (none of it at the hip): the AK's left shoulder stood
+ * in the corner of the picture there, and the old rifle's gun arm lay flat across a quarter of it, the elbow as high as the
+ * sights. The elbow is let down, as it is under a rifle that is shouldered.
+ */
+const AIMED_SHOULDERS = {
+  ak: { body: 'PBody_058', elbow: 0, L: new THREE.Vector3(0.02, -0.14, 0.08) },
+  sniper: { body: 'base', elbow: 1, R: new THREE.Vector3(-0.02, -0.12, 0.04) },
+};
 /**
  * How those guns are carried at a run by whoever is seen with one, as the pack's own run has them in the hands of
  * whoever holds one: muzzle up beside the gun shoulder, in the one hand, the other swinging free (see `carry` on
@@ -1368,6 +1384,20 @@ const HANDLED: Record<string, 'ak' | 'ar' | 'uzi'> = { ak: 'ak', a91: 'ak', ar15
  * was turned down out of the picture: whoever ran had nothing in their hands but a foresight in the corner.)
  */
 const RUN_CARRY = { at: new THREE.Vector3(0.02, -0.02, 0.02), turn: [0.08, 0.7, 0.3] };
+/**
+ * Where a pack has a run of its own, what is put right on it: how much of it is taken, where the hands are carried on top
+ * of it, and how much of the arms' own throw is laid over it. (A pistol and the MPA stood bolt upright in the middle of the
+ * picture, as still as a candle; the MP7 and the shotgun sank out of it at every stride, and nothing was seen in the hands.)
+ */
+type RunOwn = { part: number; at: [number, number, number]; turn: [number, number, number]; sway: number };
+const RUN_PISTOL: RunOwn = { part: 0.5, at: [0.03, -0.03, 0.02], turn: [0.02, 0.22, 0.2], sway: 0.9 };
+const RUN_OWN: Record<string, RunOwn> = {
+  m9: RUN_PISTOL, colt: RUN_PISTOL, deagle: RUN_PISTOL, flare_gun: RUN_PISTOL,
+  mpa: { part: 0.5, at: [0.03, -0.02, 0.02], turn: [0, 0.3, 0.22], sway: 0.9 },
+  mp7a1: { part: 0.8, at: [0, 0.055, 0], turn: [0, 0, 0], sway: 0 },
+  // (its own drawn run throws it end over end at each stride: it is carried as the other long guns are, see RUN_CARRY)
+  db12: { part: 0, at: [0.02, -0.02, 0.02], turn: [0.08, 0.7, 0.3], sway: 1 },
+};
 const NO_CASE = new Set(['flare_gun', 'm32', 'db12', 'dual_sawnoff']);
 
 /** The lit mark of a holographic sight: its own light, whatever the hour, drawn over whatever is behind the glass. */
@@ -1554,6 +1584,8 @@ export class Weapons {
   private rise = new THREE.Vector2();
   private adsT = 0;
   private sprintT = 0;
+  /** how far the gun is brought up to be loaded (see load-show.ts), 0..1 */
+  private loadUp = 0;
   /** the trees of the world, for their shade on the hands (game.ts gives them) */
   crowns: Crowns | null = null;
   private readonly leaves = { sun: 1, sky: 1 };
@@ -2922,6 +2954,7 @@ export class Weapons {
         gun.attach(flash.root);
       }
     }
+    if (o.pack in AIMED_SHOULDERS) m.shoulders = AIMED_SHOULDERS[o.pack as keyof typeof AIMED_SHOULDERS];
     return m;
   }
 
@@ -4758,14 +4791,22 @@ export class Weapons {
     rot.z += this.resting.rot.z * rest;
     // sprint pose
     // (a pack with a run of its own drawn carries the gun as that has it)
-    const sp = m.gait ? 0 : this.sprintT;
+    const sp = m.gait ? 0 : this.sprintT, own = m.gait ? RUN_OWN[this.currentItem?.id ?? ''] : undefined;
+    if (own) {
+      pos.x += own.at[0] * this.sprintT;
+      pos.y += own.at[1] * this.sprintT;
+      pos.z += own.at[2] * this.sprintT;
+      rot.x += own.turn[0] * this.sprintT;
+      rot.y += own.turn[1] * this.sprintT;
+      rot.z += own.turn[2] * this.sprintT;
+    }
     pos.addScaledVector(RUN_CARRY.at, sp);
     rot.x += RUN_CARRY.turn[0] * sp;
     rot.y += RUN_CARRY.turn[1] * sp;
     rot.z += RUN_CARRY.turn[2] * sp;
     // (and it is thrown from side to side with the arms at every stride, down as each foot lands and turning as it goes:
     // it was carried up there as still as if it were nailed to the eye)
-    const run = sp * amp;
+    const run = own ? (own.sway * this.sprintT * amp) / 0.35 : sp * amp;
     pos.x += Math.cos(ph) * 0.02 * step * run;
     pos.y += (Math.sin(ph * 2 - 0.5) * 0.013 - 0.006) * step * run;
     pos.z += Math.sin(ph * 2 + 0.6) * 0.008 * run;
@@ -4806,6 +4847,8 @@ export class Weapons {
       rot.y += how.first[1] * first + how.second[1] * second + I.magTurn[1] * mag + I.chamberTurn[1] * chamber;
       rot.z += how.first[2] * first + how.second[2] * second + I.magTurn[2] * mag + I.chamberTurn[2] * chamber;
     }
+    this.loadUp = 0;
+    if (m.rig && (a?.name === 'magswap' || a?.name === 'reload')) this.loadUp = showLoading(this.currentItem?.id ?? '', a.t, a.dur, m.muzzle, pos, rot);
     // (a stock folding or opening: the gun off the shoulder and rolled over while it swings, back once it is locked)
     if (a?.name === 'fold') {
       const w = THREE.MathUtils.smoothstep(a.t, 0, FOLD.lead) * (1 - THREE.MathUtils.smoothstep(a.t, FOLD.lead + FOLD.swing, a.dur));
@@ -5003,8 +5046,26 @@ export class Weapons {
     return rig.has('holster') ? rig.seconds('holster') * 1.15 : rig.has('draw') ? rig.seconds('draw') : 0.5;
   }
 
-  /** A pack's gun: which of its movements it is in this frame, and how far through. */
+  /**
+   * A pack's gun stood in this frame's movement, and come to from wherever it was when what the hands do changed: a run
+   * broken off for a reload, a reload's last frame and the hold after it (a pair was broken open in the one and shut in the
+   * next), a look over cut short by the trigger. Coming up is from under the picture, and joins nothing.
+   */
   private poseRig(m: VmModel, dt: number) {
+    const rig = m.rig!, a = this.action;
+    if (m.posedFor !== a) {
+      m.joinT = a?.name === 'equip' || (a && m.posedFor === undefined) ? 9 : 0;
+      m.joinDur = a ? 0.16 : 0.26;
+      if (!m.joinT) rig.keep();
+      m.posedFor = a;
+    }
+    rig.uneased();
+    this.poseAct(m, dt);
+    if ((m.joinT = (m.joinT ?? 9) + dt) < (m.joinDur ?? 0)) rig.ease(THREE.MathUtils.smootherstep(m.joinT, 0, m.joinDur!));
+  }
+
+  /** Which of its movements it is in this frame, and how far through. */
+  private poseAct(m: VmModel, dt: number) {
     const rig = m.rig!;
     const a = this.action;
     m.shotT = (m.shotT ?? 9) + dt;
@@ -5069,10 +5130,12 @@ export class Weapons {
     // Carried: the pack's own walk under it, and its own run when the legs run (each drawn by itself, a stride to
     // a turn of it: they are mixed over whatever it stands in, by how much the legs are doing of each).
     if (m.gait && m.shotT >= len) {
+      // (back into the stride after a shot, not in one frame)
+      const back = THREE.MathUtils.smoothstep(m.shotT, len, len + 0.25);
       const p = this.player, stride = (((p.bobPhase / (Math.PI * 2)) % 1) + 1) % 1;
       const going = p.movingSmooth * (p.grounded ? 1 : 0);
-      rig.mix('walk', stride, going * (1 - this.sprintT) * (1 - this.adsT * 0.85), m.fast);
-      rig.mix('run', stride, this.sprintT, m.fast);
+      rig.mix('walk', stride, going * (1 - this.sprintT) * (1 - this.adsT * 0.85) * back, m.fast);
+      rig.mix('run', stride, back * this.sprintT * (RUN_OWN[this.currentItem?.id ?? '']?.part ?? 1), m.fast);
     }
     // (a pair: each hand and its gun fire by themselves, over the other standing as it was)
     if (m.twin) {
@@ -5110,6 +5173,13 @@ export class Weapons {
     if (r && m.rig) {
       if (r.L) m.rig.reseat('L', r.body, r.L);
       if (r.R) m.rig.reseat('R', r.body, r.R);
+    }
+    // (a shoulder let down as the gun comes up to the eye, or is brought up to be loaded: said every frame, none of it too,
+    // as a joint that no movement moves stays where it was last put)
+    const s = m.shoulders;
+    if (s && m.rig) {
+      if (s.L) m.rig.reseat('L', s.body, { shoulder: _bh.copy(s.L).multiplyScalar(Math.max(this.adsT, this.loadUp)) });
+      if (s.R) m.rig.reseat('R', s.body, { shoulder: _bh.copy(s.R).multiplyScalar(this.adsT), elbow: s.elbow * this.adsT });
     }
     // (the hand on a bolt that is not the pack's own: wherever it is, by how far it is on the bolt)
     if (m.boltHand && m.rig && m.boltOn) m.rig.reseat('R', 'base', { move: _bh.copy(m.boltHand).multiplyScalar(m.boltOn), letGo: [9, 10] });
