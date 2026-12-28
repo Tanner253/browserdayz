@@ -42,6 +42,7 @@ import { CANYON_ROCK_TINT } from './world/ground';
 import { came } from './net/came';
 import { Strewn } from './world/strewn';
 import { makeWires } from './world/wires';
+import { giveMarks } from './game/marks';
 import { outcropPieces } from './world/outcrops';
 import { passPlan } from './world/worldgen';
 import type { GroundMore } from './world/ground-work';
@@ -204,7 +205,7 @@ async function boot() {
   // page makes it a stage at a time, as it did.
   // (and the ground reckoned from it on another, while the page goes on: a phone, whose memory is short, does without)
   let came1 = () => {};
-  const changed = import.meta.env.DEV && /[?&](ruins|towns)\b/.test(location.search), mapCame = new Promise<void>((go) => (came1 = go)), maps = OLD_PAINT || changed ? { world: loadWorld(undefined, came1), ground: null } : loadWorldAndGround(came1, giveWaves), worldReady = maps.world;
+  const changed = import.meta.env.DEV && /[?&](ruins|towns)\b/.test(location.search), mapCame = new Promise<void>((go) => (came1 = go)), maps = OLD_PAINT || changed ? { world: loadWorld(undefined, came1), ground: null } : loadWorldAndGround(came1, (a) => (giveWaves(a.waves), giveMarks(a.marks))), worldReady = maps.world;
   // (the lists of files and the physics asked for before the page is busy making the renderer)
   const listed = Promise.all([physics.init(), assets.init()]);
   rush(true);

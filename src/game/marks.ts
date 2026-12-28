@@ -1,6 +1,8 @@
 // The marks a round leaves, by what it hit: worked out as a surface with a depth, and its colour and its slopes both
 // taken from that, so that a hole has a lit side and a shaded one as everything round it has (they were flat discs drawn
-// with a brush, and on a sunlit wall read as stickers, 2026-12-27). Made once, at the start, a few thousandths of a second each.
+// with a brush, and on a sunlit wall read as stickers, 2026-12-27). Made once, at the start: by the
+// ground's worker while it waits for the map, a third of a second the page has for something else; by the page itself
+// where there is no such worker (`giveMarks`).
 
 import * as THREE from 'three';
 
@@ -78,7 +80,7 @@ const AT: Record<HoleKind, (x: number, y: number) => Point> = {
 const STEEP: Record<HoleKind, number> = { masonry: 5.5, wood: 4, metal: 5, soil: 6, sand: 7 };
 
 /** a field of heights as slopes: the picture three reads as a normal map */
-function slopes(h: Float32Array, size: number, k: number) {
+function slopes(h: Float32Array, size: number, k: number): Uint8Array<ArrayBuffer> {
   const nor = new Uint8Array(size * size * 4);
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const i = y * size + x, dx = (h[y * size + Math.min(size - 1, x + 1)] - h[y * size + Math.max(0, x - 1)]) * k, dy = (h[Math.min(size - 1, y + 1) * size + x] - h[Math.max(0, y - 1) * size + x]) * k, l = 1 / Math.hypot(dx, dy, 1);
@@ -89,7 +91,15 @@ function slopes(h: Float32Array, size: number, k: number) {
   }
   return nor;
 }
-function asTexture(data: Uint8Array, size: number, srgb: boolean) {
+/** a mark's picture as plain numbers: its colour, and which way it slopes */
+export interface Pixels { col: Uint8Array<ArrayBuffer>; nor: Uint8Array<ArrayBuffer> }
+export interface Marks { holes: Record<HoleKind, Pixels>; blood: Pixels }
+let dealt: Marks | null = null;
+/** the marks' pictures, made elsewhere */
+export const giveMarks = (m: Marks) => void (dealt = m);
+export const makeMarks = (): Marks => ({ holes: Object.fromEntries((Object.keys(AT) as HoleKind[]).map((k) => [k, holePixels(k)])) as Record<HoleKind, Pixels>, blood: bloodPixels() });
+
+function asTexture(data: Uint8Array<ArrayBuffer>, size: number, srgb: boolean) {
   const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   t.minFilter = THREE.LinearMipmapLinearFilter;
@@ -106,8 +116,13 @@ function asTexture(data: Uint8Array, size: number, srgb: boolean) {
  * together; from the depth come the edge (sharp, drawn in by the grain of what it lies on), the colour (black-red where
  * it is deep, red and thin at the rim) and the swelling of it that catches the light.
  */
+const SHEET = 512;
 export function bloodArt(): { map: THREE.Texture; normalMap: THREE.Texture } {
-  const size = 512, cell = 256, d = new Float32Array(size * size), col = new Uint8Array(size * size * 4), h = new Float32Array(size * size), R = Math.random;
+  const { col, nor } = dealt?.blood ?? bloodPixels();
+  return { map: asTexture(col, SHEET, true), normalMap: asTexture(nor, SHEET, false) };
+}
+function bloodPixels(): Pixels {
+  const size = SHEET, cell = 256, d = new Float32Array(size * size), col = new Uint8Array(size * size * 4), h = new Float32Array(size * size), R = Math.random;
   // (a drop: where in its quarter, 0 to 1, how big, and drawn out how far along which way)
   const drop = (q: number, u: number, v: number, r: number, long = 1, a = 0) => {
     const ox = (q % 2) * cell, oy = (q > 1 ? 0 : 1) * cell, cx = u * cell, cy = v * cell, R0 = r * cell * 1.7, reach = Math.ceil(R0 * long), ca = Math.cos(a), sa = Math.sin(a);
@@ -138,10 +153,14 @@ export function bloodArt(): { map: THREE.Texture; normalMap: THREE.Texture } {
     col[i * 4] = Math.round(66 * k); col[i * 4 + 1] = Math.round(4.5 * k); col[i * 4 + 2] = Math.round(3.5 * k);
     col[i * 4 + 3] = Math.round(255 * step(0.28, 0.32, v) * mix(0.9, 0.985, deep));
   }
-  return { map: asTexture(col, size, true), normalMap: asTexture(slopes(h, size, 1.1), size, false) };
+  return { col, nor: slopes(h, size, 1.1) };
 }
 
 export function holeArt(kind: HoleKind): { map: THREE.Texture; normalMap: THREE.Texture } {
+  const { col, nor } = dealt?.holes[kind] ?? holePixels(kind);
+  return { map: asTexture(col, S, true), normalMap: asTexture(nor, S, false) };
+}
+function holePixels(kind: HoleKind): Pixels {
   const at = AT[kind], h = new Float32Array(S * S), col = new Uint8Array(S * S * 4);
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const i = y * S + x, u = (x / (S - 1)) * 2 - 1, v = (y / (S - 1)) * 2 - 1, p = at(u, v), edge = 1 - step(0.86, 1, Math.max(Math.abs(u), Math.abs(v)));
@@ -149,5 +168,5 @@ export function holeArt(kind: HoleKind): { map: THREE.Texture; normalMap: THREE.
     for (let c = 0; c < 3; c++) col[i * 4 + c] = Math.round(255 * Math.min(1, Math.max(0, p.c[c])));
     col[i * 4 + 3] = Math.round(255 * Math.min(1, Math.max(0, p.a * edge)));
   }
-  return { map: asTexture(col, S, true), normalMap: asTexture(slopes(h, S, (STEEP[kind] * S) / 144), S, false) };
+  return { col, nor: slopes(h, S, (STEEP[kind] * S) / 144) };
 }
