@@ -5,8 +5,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { takeLock } from './card-lock.mjs';
+import { keepWorld } from './kept-world.mjs';
+import { ROOT } from './reads.mjs';
 
-export const ROOT = path.resolve(import.meta.dirname, '..');
+export { ROOT };
 export const LOGS = path.join(os.tmpdir(), 'zona-tests');
 const TIMES = path.join(ROOT, 'node_modules', '.cache', 'zona-tests.json');
 
@@ -24,12 +26,15 @@ export async function ready(label) {
   await takeLock(path.join(os.tmpdir(), 'zona-tests.lock'), ROOT, label);
   fs.rmSync(LOGS, { recursive: true, force: true });
   fs.mkdirSync(LOGS, { recursive: true });
+  await keepWorld();
 }
 
 const tsx = path.join(ROOT, 'node_modules', 'tsx', 'dist', 'cli.mjs');
+// (the servers they start read no baked walls: 713,000 triangles are 5 to 17 s of the processor and 143 MB each, and no
+// test asks a server about them. The walls' own, walls, walls-hit and stubborn, read them in their own process)
 export const run = (f, tag = '') => new Promise((done) => {
   const t0 = Date.now(), log = fs.createWriteStream(path.join(LOGS, f.replace('.test.ts', '') + tag + '.log'));
-  const p = spawn(process.execPath, [tsx, path.join('test', f)], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+  const p = spawn(process.execPath, [tsx, path.join('test', f)], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], env: { WALLS: 'off', ...process.env } });
   let tail = '';
   const keep = (d) => { log.write(d); tail = (tail + d).slice(-1500); };
   p.stdout.on('data', keep);

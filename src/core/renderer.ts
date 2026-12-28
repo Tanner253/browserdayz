@@ -591,8 +591,9 @@ export class Renderer {
    * not in it). All in one, it was two to four seconds of a page that answered nothing.
    * @param fine one of each kind of thing at a time, not a whole branch of the scene: behind the menu, where a
    *   branch was a quarter to three quarters of a second of a menu that stood still
+   * @param hold no more than this many asked for and not yet made at once
    */
-  async compileSoftly(extra: THREE.Object3D[] = [], fine = false) {
+  async compileSoftly(extra: THREE.Object3D[] = [], fine = false, hold = 12) {
     const tops = [...this.scene.children, ...extra];
     const only = (o: THREE.Object3D) => ({ traverse: (f: (x: THREE.Object3D) => void) => f(o), traverseVisible: (f: (x: THREE.Object3D) => void) => f(o) }) as unknown as THREE.Object3D;
     let parts = tops;
@@ -620,7 +621,7 @@ export class Renderer {
       }
       // (behind the menu, no more are asked for at once than the card's workers have in hand: what comes into sight
       // meanwhile has not all of them to wait for)
-      if (asked.size >= 12) {
+      if (asked.size >= hold) {
         await made(asked, 30_000);
         asked.clear();
       }

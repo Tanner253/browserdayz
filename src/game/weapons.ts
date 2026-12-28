@@ -19,6 +19,8 @@ import type { Atmosphere } from '../world/atmosphere';
 import type { Player } from './player';
 import type { Effects } from './effects';
 import { MuzzleFlash, muzzleArt } from './muzzle';
+import type { Crowns } from './crowns';
+import type { Trace } from './tracers';
 import { WeaponRig, gunInWorld, gunStuff } from './rig';
 import { Breath, aimHandShadow, caseShape, groundGlow, handShadow, shadeEachOther, wander } from './weapon-feel';
 import { GUN_LIGHT, gunLook } from './gun-look';
@@ -191,6 +193,8 @@ interface Bullet {
   v0: number;
   life: number;
   travelled: number;
+  /** it is one of those that are seen going (src/game/tracers.ts) */
+  trace?: Trace | null;
   weapon: string;
   /** someone else's bullet: flies and lands for show, the shooter's own game decides what it hit */
   ghost?: boolean;
@@ -1558,6 +1562,9 @@ export class Weapons {
   private rise = new THREE.Vector2();
   private adsT = 0;
   private sprintT = 0;
+  /** the trees of the world, for their shade on the hands (game.ts gives them) */
+  crowns: Crowns | null = null;
+  private readonly leaves = { sun: 1, sky: 1 };
   /** seconds for which a trigger pulled on the run is remembered: the shot goes when the gun has come up */
   private wantShot = 0;
   private airT = 0;
@@ -2186,7 +2193,8 @@ export class Weapons {
           // (a fist round the handle: the thumb comes over the fingers, not out along the handle. As production holds it,
           // in both persons, the fingers and the elbows: the owner, 2026-10-25, "the hands and fingers and tool positioning
           // is bad and our prod is better")
-          right: { pos: rightAt.add(new THREE.Vector3(MELEE.wrist[0], MELEE.wrist[1], MELEE.wrist[2])), fingers: new THREE.Vector3(-0.2, -0.3, -1), palm: new THREE.Vector3(-1, 0, 0), curl: MELEE.curl, thumb: 0.9, tuck: 0.9, shoulder: !!style.rest, ready: KNIVES.includes(id) },
+          // (a rod is carried up before the chest: hung down as a tool is, two metres of it went into the ground)
+          right: { pos: rightAt.add(new THREE.Vector3(MELEE.wrist[0], MELEE.wrist[1], MELEE.wrist[2])), fingers: new THREE.Vector3(-0.2, -0.3, -1), palm: new THREE.Vector3(-1, 0, 0), curl: MELEE.curl, thumb: 0.9, raise: !!rod, tuck: 0.9, shoulder: !!style.rest, ready: KNIVES.includes(id) },
           left: style.two ? { pos: leftAt.add(new THREE.Vector3(-MELEE.wrist[0], MELEE.wrist[1], MELEE.wrist[2])), fingers: new THREE.Vector3(0.2, -0.3, -1), palm: new THREE.Vector3(1, 0, 0), curl: MELEE.curl, thumb: 0.9, tuck: 0.9 } : null,
         },
         // high enough that the fist on the handle is in the picture, not only the head
@@ -3632,10 +3640,16 @@ export class Weapons {
     // (a launcher fires a grenade, not a bullet: it is flown and goes off where it strikes, see game.ts `onLaunch`)
     if (def.weapon.launches) this.onLaunch(camera.position.clone(), dir.clone(), def.weapon.launches);
     else this.onShot({ origin: camera.position.clone(), dir: dir.clone(), weapon: item.id, suppressed });
+    // (the light and the smoke of it are in the world: they come from where the barrel's end is seen to be)
+    const flash = side === 'L' && m.twin ? m.twin.flash : m.flash;
+    const muzzleWorld = flash.root.parent
+      ? this.toWorld(this.vmCamera.worldToLocal(flash.root.getWorldPosition(new THREE.Vector3())), camera)
+      : camera.position.clone().add(new THREE.Vector3(0.12, -0.1, -0.9).applyQuaternion(camera.quaternion));
+    const trace = this.fx.tracers.next(this, item.id, suppressed, muzzleWorld.clone().sub(camera.position), true);
     // (a shell's pellets go out round the line of the shot, each its own way)
     for (let k = 0; k < (def.weapon.launches ? 0 : b.pellets); k++) {
       const d = b.cone ? strewn(dir, b.cone) : dir.clone();
-      this.bullets.push({ pos: camera.position.clone(), vel: d.multiplyScalar(v0), drag: b.drag, damage: b.damage * (suppressed ? 0.9 : 1), v0, life: 4, travelled: 0, weapon: item.id, quiet: suppressed });
+      this.bullets.push({ pos: camera.position.clone(), vel: d.multiplyScalar(v0), drag: b.drag, damage: b.damage * (suppressed ? 0.9 : 1), v0, life: 4, travelled: 0, weapon: item.id, quiet: suppressed, trace });
     }
 
     // The kick. What the shot does to the aim is the gun's own (and whoever is holding it: a knee, the ground,
@@ -3664,11 +3678,6 @@ export class Weapons {
     this.kickRot.v.x += (big ? 9 : kind === 'auto' ? 5.5 : 7) * own;
     this.kickRot.v.z += (Math.random() - 0.5) * (big ? 3 : 2) * own;
     this.kickRot.v.y += (Math.random() - 0.5) * (big ? 6 : 4) * own;
-    // (the light and the smoke of it are in the world: they come from where the barrel's end is seen to be)
-    const flash = side === 'L' && m.twin ? m.twin.flash : m.flash;
-    const muzzleWorld = flash.root.parent
-      ? this.toWorld(this.vmCamera.worldToLocal(flash.root.getWorldPosition(new THREE.Vector3())), camera)
-      : camera.position.clone().add(new THREE.Vector3(0.12, -0.1, -0.9).applyQuaternion(camera.quaternion));
     if (!suppressed) {
       flash.fire(FLAME[kind]);
     }
@@ -4343,9 +4352,10 @@ export class Weapons {
     // crack past this ear, or land where it can be seen, is flown as before; the shot is heard and its flash seen.)
     const cam = this.mainCam?.position;
     const far = !!cam && origin.distanceTo(cam) > SHOT_SEEN && _toCam.copy(origin).addScaledVector(out, Math.max(0, _bDir.copy(cam).sub(origin).dot(out))).distanceTo(cam) > SHOT_NEAR;
+    const trace = this.fx.tracers.next((shooter as object | undefined) ?? this.fx, weaponId, suppressed, from && from.pos.distanceTo(origin) < 2.5 ? from.pos.clone().sub(origin) : new THREE.Vector3(0, -0.1, 0), false);
     if (!far || (globalThis as { __noShotCull?: boolean }).__noShotCull) for (let k = 0; k < b.pellets; k++) {
       const d = b.cone ? strewn(out, b.cone) : out.clone();
-      this.bullets.push({ pos: origin.clone().addScaledVector(out, 0.35), vel: d.multiplyScalar(v0), drag: b.drag, damage: 0, v0, life: 4, travelled: 0.35, weapon: weaponId, ghost: true, from: shooter });
+      this.bullets.push({ pos: origin.clone().addScaledVector(out, 0.35), vel: d.multiplyScalar(v0), drag: b.drag, damage: 0, v0, life: 4, travelled: 0.35, weapon: weaponId, ghost: true, from: shooter, trace });
     }
     const d = this.mainCam ? origin.distanceTo(this.mainCam.position) : 0;
     // The flash is at the end of their barrel. (It was put three fifths of a metre out from
@@ -4477,6 +4487,7 @@ export class Weapons {
       const b = this.bullets[i];
       let remaining = dt;
       let dead = false;
+      const flown = b.travelled;
       while (remaining > 0 && !dead) {
         const h = Math.min(remaining, BULLET_STEP);
         remaining -= h;
@@ -4530,6 +4541,7 @@ export class Weapons {
           const n = new THREE.Vector3(hit.normal.x, hit.normal.y, hit.normal.z);
           const target = this.resolveTarget(hit.tag?.owner);
           const dist = b.travelled + hit.toi;
+          if (b.trace) this.fx.tracers.seen(b.trace, pt, b.vel, dist, dist - flown, this.mainCam?.position ?? b.pos);
           if (target || hit.tag?.surface === 'flesh') {
             if (target && !b.ghost) {
               const zone = hit.tag?.zone ?? 'torso';
@@ -4592,6 +4604,7 @@ export class Weapons {
         b.pos.add(step);
         b.travelled += len;
       }
+      if (b.trace && !dead) this.fx.tracers.seen(b.trace, b.pos, b.vel, b.travelled, b.travelled - flown, this.mainCam?.position ?? b.pos);
       b.life -= dt;
       if (dead || b.life <= 0 || b.pos.y < -200) this.bullets.splice(i, 1);
     }
@@ -4608,12 +4621,15 @@ export class Weapons {
     const eye = camera.position;
     const sunBlocked = physics.raycast(eye, this.atmo.sunDir, 120, SHOT_GROUPS, p.collider) !== null;
     const roof = physics.raycast(eye, { x: 0, y: 1, z: 0 }, 30, SHOT_GROUPS, p.collider) !== null;
-    this.sunVis += ((sunBlocked ? 0.06 : 1) - this.sunVis) * (1 - Math.exp(-8 * dt));
-    this.skyVis += ((roof ? 0.35 : 1) - this.skyVis) * (1 - Math.exp(-4 * dt));
+    const leaves = this.crowns?.through(eye, this.atmo.sunDir, this.leaves) ?? this.leaves;
+    this.sunVis += ((sunBlocked ? 0.06 : 0.06 + 0.94 * leaves.sun) - this.sunVis) * (1 - Math.exp(-8 * dt));
+    this.skyVis += ((roof ? 0.35 : leaves.sky) - this.skyVis) * (1 - Math.exp(-4 * dt));
     // (the hands and the gun are lit by the hour's light as the world is, and by what is over the eye)
     this.sunLight.intensity = this.atmo.sunNow * this.sunVis;
     this.sunLight.color.copy(this.atmo.sunTint);
     aimHandShadow(this.sunLight, this.atmo.sunDir, camera.quaternion);
+    // (indoors and at night there is no sun on them to be shaded from, and nothing is drawn for it)
+    this.sunLight.shadow.autoUpdate = this.sunLight.intensity > 0.25;
     this.resting.step(dt, 0.5 * Math.min(1, this.breath.winded));
     this.vmScene.environmentIntensity = this.atmo.skyNow * this.skyVis;
     // (and what the shading of a gun is told of the place: the sun, how open the sky is, what comes up off the ground)

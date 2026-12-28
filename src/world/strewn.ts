@@ -33,23 +33,34 @@ interface Layer {
   side: number;
   many: number;
   pick: Pick;
-  /** the bands it is drawn in: to how many metres, and which copy of each scan (9: its photograph) */
-  bands: [to: number, lod: number][];
+  /** the bands it is drawn in: to how many metres, which copy of each scan (9: its photograph), and by how many squares a side at once */
+  bands: [to: number, lod: number, tiles: number][];
   look: 'stone' | 'plant';
   /** how far it is sunk, as a share of its height */
   sink: number;
   /** stones lie as the ground does; a plant stands up */
   tilt: number;
   shade?: number;
+  /** how high a thing must be to be drawn all the way out, metres: a smaller one ends sooner, by its height */
+  high?: number;
 }
 
 const LAYERS: Layer[] = [
-  { name: 'pebbles', of: [['pebble', 1, 0.5, 1.25]], side: 8, many: 40, pick: [1, 0, 0, 0], bands: [[8, 0], [34, 1]], look: 'stone', sink: 0.12, tilt: 1 },
+  { name: 'pebbles', of: [['pebble', 1, 0.5, 1.25]], side: 4, many: 10, pick: [1, 0, 0, 0], bands: [[8, 0, 1], [34, 1, 2]], look: 'stone', sink: 0.12, tilt: 1 },
   // (a scan of a rock is 15 to 30 cm across: from a fist to a thing a man steps over, many small to one large)
-  { name: 'rocks', of: [['rock', 1, 0.45, 2.6]], side: 16, many: 84, pick: [0, 1, 0, 0], bands: [[10, 0], [48, 1], [150, 2]], look: 'stone', sink: 0.24, tilt: 0.8, shade: 26 },
-  { name: 'bushes', of: [['bush', 0.42, 0.75, 1.35], ['tuft', 0.5, 0.7, 1.35], ['stick', 0.08, 0.7, 1.3]], side: 32, many: 150, pick: [0, 0, 1, 0], bands: [[16, 0], [52, 1], [300, 9]], look: 'plant', sink: 0.02, tilt: 0.15, shade: 30 },
-  { name: 'litter', of: [['stick', 1, 0.5, 1.1]], side: 16, many: 20, pick: [0, 0, 0, 1], bands: [[12, 0], [34, 1]], look: 'plant', sink: 0.1, tilt: 1 },
+  { name: 'rocks', of: [['rock', 1, 0.45, 2.6]], side: 8, many: 21, pick: [0, 1, 0, 0], bands: [[10, 0, 1], [48, 1, 2], [150, 2, 4]], look: 'stone', sink: 0.24, tilt: 0.8, shade: 26, high: 0.3 },
+  { name: 'bushes', of: [['bush', 0.42, 0.85, 1.95], ['tuft', 0.5, 0.75, 1.6], ['stick', 0.08, 0.7, 1.3]], side: 16, many: 38, pick: [0, 0, 1, 0], bands: [[16, 0, 1], [52, 1, 1], [300, 9, 4]], look: 'plant', sink: 0.02, tilt: 0.15, shade: 30 },
+  { name: 'litter', of: [['stick', 1, 0.5, 1.1]], side: 8, many: 5, pick: [0, 0, 0, 1], bands: [[12, 0, 1], [34, 1, 2]], look: 'plant', sink: 0.1, tilt: 1 },
 ];
+/**
+ * A square's things in shares, the ones that lie nearly everywhere first: each share is a shape of its own, drawn only in
+ * the squares with so much on them. (Dealt whole, every square drew all it could ever hold, most of it folded to nothing:
+ * nearly four of the five million triangles of a desert's frame, and half a million in a meadow that had three stones.)
+ */
+const SHARES = [0, 0.12, 0.3, 0.6, 1];
+
+/** to how many metres a thing so high is drawn */
+const reachOf = (l: Layer, high: number) => l.bands[l.bands.length - 1][0] * (l.high ? clamp(high / l.high, 0.3, 1) : 1);
 
 /** how much of each lies at every point of the world's net: stones, rocks, bushes, litter; and beside it how red the ground is */
 function densities(world: World, terrain: Terrain): Uint8Array {
@@ -70,8 +81,8 @@ function densities(world: World, terrain: Terrain): Uint8Array {
     const face = w(K.canyon, i) + w(K.rock, i), stony = w(K.grit, i) + w(K.stony, i), flat = 1 - clamp(face * 1.4, 0, 1);
     const lie = 0.25 + 0.95 * smoothstep(0.3, 0.72, d);
     out[i * 4] = 255 * clamp((stony * 0.95 + w(K.cracked, i) * 0.4 + w(K.dune, i) * 0.42 + w(K.trodden, i) * 0.3 + w(K.beach, i) * 0.05 + foot * 0.3) * lie * flat, 0, 1);
-    out[i * 4 + 1] = 255 * clamp((stony * 0.7 + w(K.cracked, i) * 0.14 + w(K.dune, i) * 0.17 + foot * (0.35 + 0.5 * red) + face * 0.12) * lie * (1 - 0.75 * bare), 0, 1);
-    out[i * 4 + 2] = 255 * clamp(red * flat * (1 - 0.5 * w(K.cracked, i)) * (0.1 + 0.7 * smoothstep(0.36, 0.74, e) + 0.35 * foot) * (1 - bare), 0, 1);
+    out[i * 4 + 1] = 255 * clamp((stony * 0.7 + w(K.cracked, i) * 0.14 + w(K.dune, i) * 0.24 + foot * (0.35 + 0.5 * red) + face * 0.12) * lie * (1 - 0.75 * bare), 0, 1);
+    out[i * 4 + 2] = 255 * clamp(red * flat * (1 - 0.5 * w(K.cracked, i)) * (0.16 + 0.8 * smoothstep(0.36, 0.74, e) + 0.35 * foot) * (1 - bare), 0, 1);
     out[i * 4 + 3] = 255 * clamp((w(K.needle, i) + w(K.leaf, i) + w(K.earth, i) * 0.6 + w(K.edge, i) * 0.35 + w(K.moss, i) * 0.4) * (0.3 + 0.8 * d), 0, 1);
   }
   // ---- and none where people have cleared the ground, or built on it
@@ -113,6 +124,7 @@ uniform vec4 uPick;
 uniform vec4 uSquare;
 uniform vec3 uStrewnEye;
 uniform vec4 uBand;
+uniform float uHigh;
 uniform float uTime;
 uniform vec3 uWindDir;
 uniform float uWindStrength;
@@ -126,7 +138,7 @@ float hAt(ivec2 c) { return texelFetch(tStrewnHeight, clamp(c, ivec2(0), ivec2(u
 const place = (photo: boolean) => /* glsl */ `
 vec3 transformed;
 {
-  vec2 org = instanceMatrix[3].xz;
+  vec2 org = instanceMatrix[3].xz + floor(aItem.xy) * uSquare.x;
   float tile = sh(org * 0.37 + uSquare.y);
   vec2 wp = org + fract(aItem.xy + vec2(tile, sh(org * 0.71 - uSquare.y))) * uSquare.x;
   float r1 = sh(wp * 3.17), r2 = sh(wp * 1.73 + 41.0);
@@ -141,7 +153,8 @@ vec3 transformed;
   float dist = distance(vec3(wp.x, base, wp.y), uStrewnEye);
   // (small ones go first with distance, and none goes at once)
   float there = step(aItem.z, dot(map, uPick)) * step(uBand.x, dist) * step(dist, uBand.y);
-  float size = there * (0.72 + 0.56 * r1 * r1) * (1.0 - smoothstep(uBand.z * (0.55 + 0.3 * r2), uBand.z * (0.7 + 0.3 * r2), dist));
+  float upto = uBand.z * (uHigh > 0.0 ? clamp(aItem.w / uHigh, 0.3, 1.0) : 1.0);
+  float size = there * (0.72 + 0.56 * r1 * r1) * (1.0 - smoothstep(upto * (0.55 + 0.3 * r2), upto * (0.7 + 0.3 * r2), dist));
   vec3 up = normalize(mix(vec3(0.0, 1.0, 0.0), normalize(vec3(-grad.x, 1.0, -grad.y)), uSquare.z));
 ${photo ? /* glsl */ `
   // a photograph turned to the eye, of the side it is seen from
@@ -167,9 +180,15 @@ ${photo ? /* glsl */ `
 }
 `;
 
+const counts: number[] = [], sigs: number[] = [];
+/** a share of a layer in one of its bands: drawn by squares of `step` metres */
+interface Band { l: Layer; c: number; from: number; to: number; step: number; least: number; mesh: THREE.InstancedMesh; most: number; seen: number }
+/** a thing in a square, as dealt */
+interface Item { x: number; z: number; there: number; part: Part; size: number }
+
 export class Strewn {
   readonly group = new THREE.Group();
-  private layers: { l: Layer; bands: { from: number; to: number; mesh: THREE.InstancedMesh; most: number }[]; seen: number }[] = [];
+  private bands: Band[] = [];
   private map!: Uint8Array;
   private eye = { value: new THREE.Vector3() };
   private box = new THREE.Box3();
@@ -211,46 +230,59 @@ export class Strewn {
     const pics = { stone: [tex(sc, true), null, tex(sn, false)], plant: [tex(pc, true), tex(pa, false, true), null], card: [tex(cc, true), tex(ca, false, true), null] } as const;
     const reach = TOUCH ? 0.6 : 1;
     for (const l of LAYERS) {
-      const all = l.bands[l.bands.length - 1][0] * reach, bands: (typeof this.layers)[number]['bands'] = [];
+      const all = l.bands[l.bands.length - 1][0] * reach, items = this.deal(l);
       let from = 0;
-      for (const [upTo, lod] of l.bands) {
-        const to = upTo * reach, photo = lod === 9, geo = this.deal(l, lod), look = photo ? 'card' : l.look;
-        const own = { ...uniforms, uPick: { value: new THREE.Vector4(...l.pick) }, uSquare: { value: new THREE.Vector4(l.side, LAYERS.indexOf(l) * 7.3, l.tilt, l.sink) }, uBand: { value: new THREE.Vector4(from, to, all, l.look === 'plant' && !photo ? 0.09 : 0) } };
-        const mat = this.material(look, pics[look], own, photo);
-        const n = Math.ceil((2 * to) / l.side + 2) ** 2, mesh = new THREE.InstancedMesh(geo, mat, n);
-        mesh.name = `strewn ${l.name} ${lod}`;
-        mesh.count = 0;
-        mesh.receiveShadow = true;
-        mesh.frustumCulled = false;
-        mesh.matrixAutoUpdate = false;
-        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-        // (only the near ones throw a shadow, and only into the sharpest of the sun's maps: further off it is a texel or two)
-        if (l.shade && from < l.shade) {
-          mesh.castShadow = true;
-          mesh.customDepthMaterial = this.shade(look, pics[look][1], own);
-          mesh.frustumCulled = true;
-          mesh.intersectsFrustum = (f) => !SHADOW_FRUSTA.has(f) || cascadeOf(f) === 0;
+      for (const [upTo, lod, tiles] of l.bands) {
+        const to = upTo * reach, photo = lod === 9, look = photo ? 'card' : l.look, step = l.side * tiles;
+        const own = { ...uniforms, uPick: { value: new THREE.Vector4(...l.pick) }, uSquare: { value: new THREE.Vector4(l.side, LAYERS.indexOf(l) * 7.3, l.tilt, l.sink) }, uBand: { value: new THREE.Vector4(from, to, all, l.look === 'plant' && !photo ? 0.09 : 0) }, uHigh: { value: l.high ?? 0 } };
+        const mat = this.material(look, pics[look], own, photo), shade = l.shade && from < l.shade ? this.shade(look, pics[look][1], own) : null;
+        const most = Math.ceil((2 * to) / step + 2) ** 2;
+        for (let k = 0; k + 1 < SHARES.length; k++) {
+          const geo = this.shape(l, items.filter((it) => it.there >= SHARES[k] && it.there < SHARES[k + 1]), lod, from / reach, tiles);
+          if (!geo) continue;
+          const mesh = new THREE.InstancedMesh(geo, mat, most);
+          mesh.name = `strewn ${l.name} ${lod}`;
+          mesh.count = 0;
+          mesh.receiveShadow = true;
+          mesh.frustumCulled = false;
+          mesh.matrixAutoUpdate = false;
+          mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+          // (only the near ones throw a shadow, and only into the sharpest of the sun's maps: further off it is a texel or two)
+          if (shade) {
+            mesh.castShadow = true;
+            mesh.customDepthMaterial = shade;
+            mesh.frustumCulled = true;
+            mesh.intersectsFrustum = (f) => !SHADOW_FRUSTA.has(f) || cascadeOf(f) === 0;
+          }
+          this.group.add(mesh);
+          this.bands.push({ l, c: l.pick.indexOf(1), from, to, step, least: SHARES[k], mesh, most, seen: 0 });
         }
-        this.group.add(mesh);
-        bands.push({ from, to, mesh, most: n });
         from = to;
       }
-      this.layers.push({ l, bands, seen: 0 });
     }
     // (the settings may have been given before there was anything to thin)
     this.setDensity(this.thin);
     scene.add(this.group);
   }
 
-  /** one square's worth of a sort, every scan at this copy of it: sorted so that a thinner ground is the first part of it */
-  private deal(l: Layer, lod: number) {
-    const rng = new RNG(977 + LAYERS.indexOf(l) * 131), P: number[] = [], N: number[] = [], U: number[] = [], A: number[] = [], I: number[] = [];
-    for (let k = 0; k < l.many; k++) {
+  /** one square's worth of a sort, the likeliest to be there first */
+  private deal(l: Layer): Item[] {
+    const rng = new RNG(977 + LAYERS.indexOf(l) * 131);
+    return Array.from({ length: l.many }, (_, k) => {
       // (dealt by thirds of the square, so that they neither heap nor leave holes: a low-discrepancy pair)
       const x = (k * 0.7548776662 + rng.next() * 0.09) % 1, z = (k * 0.5698402910 + rng.next() * 0.09) % 1;
       let pick = rng.next(), sort = l.of[0];
       for (const s of l.of) { sort = s; if ((pick -= s[1]) <= 0) break; }
-      const of = this.kit.parts.filter((p) => p.sort === sort[0]), part = of[Math.floor(rng.next() * of.length)], t = rng.next(), size = sort[2] + (sort[3] - sort[2]) * t ** 3, base = P.length / 3, there = (k + 0.5) / l.many;
+      const of = this.kit.parts.filter((p) => p.sort === sort[0]), part = of[Math.floor(rng.next() * of.length)];
+      return { x, z, there: (k + 0.5) / l.many, part, size: sort[2] + (sort[3] - sort[2]) * rng.next() ** 3 };
+    });
+  }
+
+  /** those of them as one shape at this copy of the scans, over so many squares a side (null: there is nothing in it) */
+  private shape(l: Layer, items: Item[], lod: number, from: number, tiles: number) {
+    const P: number[] = [], N: number[] = [], U: number[] = [], A: number[] = [], I: number[] = [];
+    for (let tile = 0; tile < tiles * tiles; tile++) for (const { x, z, there, part, size } of items) {
+      const ax = x + (tile % tiles), az = z + Math.floor(tile / tiles), base = P.length / 3;
       if (lod === 9) {
         const [row, wide, y0] = part.card ?? [0, 0, 0], w = wide * size;
         if (!part.card) continue;
@@ -258,21 +290,24 @@ export class Strewn {
           P.push(a * w, (y0 + b * wide) * size, 0);
           N.push(0, 1, 0);
           U.push(0.012 + (a + 0.5) * 0.976, 0.012 + (1 - b) * 0.976);
-          A.push(x, z, there, row);
+          A.push(ax, az, there, row);
         }
         I.push(base, base + 1, base + 2, base, base + 2, base + 3);
         continue;
       }
+      // (a fist-sized rock at a hundred metres is a pixel: most of the far band's triangles were those)
+      if (l.high && from > reachOf(l, part.h * size)) continue;
       const q = part.lods[Math.min(lod, part.lods.length - 1)], s = (part.r * 1.3 * size) / 32767;
       const p = new Int16Array(this.bin, q.p, q.n * 3), n = new Int8Array(this.bin, q.m, q.n * 3), u = new Uint16Array(this.bin, q.u, q.n * 2), ix = new Uint16Array(this.bin, q.x, q.i);
       for (let i = 0; i < q.n; i++) {
         P.push(p[i * 3] * s, p[i * 3 + 1] * s, p[i * 3 + 2] * s);
         N.push(n[i * 3] / 127, n[i * 3 + 1] / 127, n[i * 3 + 2] / 127);
         U.push(u[i * 2] / 65535, u[i * 2 + 1] / 65535);
-        A.push(x, z, there, part.h * size);
+        A.push(ax, az, there, part.h * size);
       }
       for (const i of ix) I.push(base + i);
     }
+    if (!I.length) return null;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
@@ -310,8 +345,8 @@ export class Strewn {
           // the scans came from one white and pink beach of the Namaqualand: drawn together toward the ground they lie on
           ? `{ float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); vec3 bed = mix(vec3(0.96, 1.0, 1.02), ${red}, vStrewn.w); diffuseColor.rgb = mix(vec3(lum), diffuseColor.rgb, 0.45) * bed * (0.62 + 0.42 * vStrewn.x); }`
           : // (a dry country's: the green of a watered scan drawn toward sage and straw, each plant by its own amount)
-            'float leafy = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); diffuseColor.rgb = mix(diffuseColor.rgb, leafy * mix(vec3(1.18, 1.08, 0.78), vec3(1.5, 1.16, 0.62), vStrewn.x), 0.62) * (1.25 + 0.5 * vStrewn.x);')
-        .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n{ float up = ${photo ? 'vStrewn.y' : 'vStrewn.z'}, dark = mix(${stone ? '0.42' : '0.36'}, 1.0, smoothstep(0.0, ${stone ? '0.45' : '0.8'}, up)); reflectedLight.indirectDiffuse *= dark; reflectedLight.directDiffuse *= mix(0.6, 1.0, dark); }`);
+            'float leafy = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); diffuseColor.rgb = mix(diffuseColor.rgb, leafy * mix(vec3(1.18, 1.08, 0.78), vec3(1.5, 1.16, 0.62), vStrewn.x), 0.62) * (2.1 + 0.8 * vStrewn.x);')
+        .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n{ float up = ${photo ? 'vStrewn.y' : 'vStrewn.z'}, dark = mix(${stone ? '0.42' : '0.5'}, 1.0, smoothstep(0.0, ${stone ? '0.45' : '0.8'}, up)); reflectedLight.indirectDiffuse *= dark; reflectedLight.directDiffuse *= mix(0.6, 1.0, dark); }`);
       if (!stone) shader.fragmentShader = shader.fragmentShader
         .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace(/normal \*= faceDirection;/g, ''))
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n// (light through the leaves)\nreflectedLight.directDiffuse += diffuseColor.rgb * 0.16 * uDaylight * ${photo ? 'vStrewn.y' : 'vStrewn.z'};\nreflectedLight.directSpecular *= 0.3;`);
@@ -361,7 +396,7 @@ export class Strewn {
   /** how thick it lies, for the settings (1: as dealt) */
   setDensity(k: number) {
     this.thin = k;
-    for (const { bands } of this.layers) for (const b of bands) b.mesh.geometry.setDrawRange(0, Math.floor((b.mesh.geometry.index!.count * Math.min(1, k)) / 3) * 3);
+    for (const b of this.bands) b.seen = 0;
   }
 
   show(on: boolean) {
@@ -369,40 +404,53 @@ export class Strewn {
   }
 
   update(eye: THREE.Vector3, camera: THREE.Camera) {
-    if (!this.shown || !this.layers.length) return;
+    if (!this.shown || !this.bands.length) return;
     this.eye.value.copy(eye);
     this.view.setFromProjectionMatrix(this.pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    for (const L of this.layers) {
-      const { side, pick } = L.l, c = pick.indexOf(1), reach = L.bands[L.bands.length - 1].to;
-      let sig = 0;
-      const counts = L.bands.map(() => 0);
-      for (let z = Math.floor((eye.z - reach) / side) * side; z <= eye.z + reach; z += side) for (let x = Math.floor((eye.x - reach) / side) * side; x <= eye.x + reach; x += side) {
-        const dx = Math.max(Math.abs(x + side / 2 - eye.x) - side / 2, 0), dz = Math.max(Math.abs(z + side / 2 - eye.z) - side / 2, 0), near = Math.hypot(dx, dz);
-        if (near > reach || !this.thick(x, z, side, c)) continue;
-        const h = heightAt(this.world.heights, x + side / 2, z + side / 2), far = Math.hypot(Math.abs(x + side / 2 - eye.x) + side / 2, Math.abs(z + side / 2 - eye.z) + side / 2, eye.y - h);
-        this.box.min.set(x - 1, h - side * 1.2, z - 1);
-        this.box.max.set(x + side + 1, h + side * 1.2, z + side + 1);
-        // (what is behind the eye still throws its shadow into the view)
-        if (near > (L.l.shade ?? 0) * 0.5 && !this.view.intersectsBox(this.box)) continue;
-        L.bands.forEach((b, i) => {
-          if (near > b.to || far < b.from || counts[i] >= b.most) return;
-          const a = b.mesh.instanceMatrix.array as Float32Array, o = counts[i]++ * 16;
-          a.fill(0, o, o + 16);
-          a[o] = a[o + 5] = a[o + 10] = a[o + 15] = 1;
-          a[o + 12] = x;
-          a[o + 14] = z;
-          sig = (Math.imul(sig, 31) + Math.imul(x, 73) + Math.imul(z, 19) + i) | 0;
-        });
+    // (a band's shares lie one after another in the list, and are laid by the same walk over its squares)
+    for (let i = 0; i < this.bands.length; ) {
+      let end = i + 1;
+      while (end < this.bands.length && this.bands[end].l === this.bands[i].l && this.bands[end].from === this.bands[i].from) end++;
+      this.lay(i, end, eye);
+      i = end;
+    }
+  }
+
+  private lay(first: number, end: number, eye: THREE.Vector3) {
+    const { l, c, from, to, step, mesh: { castShadow } } = this.bands[first], half = step / 2, bands = this.bands, off = castShadow ? l.shade! * 0.5 : -1;
+    for (let i = first; i < end; i++) counts[i] = sigs[i] = 0;
+    for (let z = Math.floor((eye.z - to) / step) * step; z <= eye.z + to; z += step) for (let x = Math.floor((eye.x - to) / step) * step; x <= eye.x + to; x += step) {
+      const ax = Math.abs(x + half - eye.x), az = Math.abs(z + half - eye.z), near = Math.hypot(Math.max(ax - half, 0), Math.max(az - half, 0));
+      if (near > to) continue;
+      // (the settings' thinning takes the rarer ones first, as a poorer ground does)
+      const thick = this.thick(x, z, step, c) * this.thin;
+      if (thick * l.many < 0.5) continue;
+      const h = heightAt(this.world.heights, x + half, z + half);
+      if (from && Math.hypot(ax + half, az + half, eye.y - h) < from) continue;
+      this.box.min.set(x - 1, h - step * 1.2, z - 1);
+      this.box.max.set(x + step + 1, h + step * 1.2, z + step + 1);
+      // (what is behind the eye still throws its shadow into the view)
+      if (near > off && !this.view.intersectsBox(this.box)) continue;
+      for (let i = first; i < end; i++) {
+        const b = bands[i];
+        if (thick <= b.least || counts[i] >= b.most) break;
+        const a = b.mesh.instanceMatrix.array as Float32Array, o = counts[i]++ * 16;
+        a.fill(0, o, o + 16);
+        a[o] = a[o + 5] = a[o + 10] = a[o + 15] = 1;
+        a[o + 12] = x;
+        a[o + 14] = z;
+        sigs[i] = (Math.imul(sigs[i], 31) + Math.imul(x, 73) + Math.imul(z, 19) + 7) | 0;
       }
-      if (sig === L.seen) continue;
-      L.seen = sig;
-      L.bands.forEach((b, i) => {
-        b.mesh.count = counts[i];
-        b.mesh.visible = counts[i] > 0;
-        b.mesh.instanceMatrix.clearUpdateRanges();
-        b.mesh.instanceMatrix.addUpdateRange(0, counts[i] * 16);
-        b.mesh.instanceMatrix.needsUpdate = true;
-      });
+    }
+    for (let i = first; i < end; i++) {
+      const b = bands[i], m = b.mesh.instanceMatrix;
+      b.mesh.visible = counts[i] > 0;
+      if (sigs[i] === b.seen) continue;
+      b.seen = sigs[i];
+      b.mesh.count = counts[i];
+      m.clearUpdateRanges();
+      m.addUpdateRange(0, counts[i] * 16);
+      m.needsUpdate = true;
     }
   }
 }

@@ -43,6 +43,8 @@ import { solid } from './solid';
 import type { Vec3 } from '../src/sim/grenades';
 import { WALLS, loadWalls, sightClear } from './walls';
 import { wallsPrint } from '../src/sim/walls-print';
+import { plansPrint } from '../src/world/plans-print';
+import { heirs } from '../src/sim/storage';
 import { partyMates } from './party';
 import { perks } from './perks';
 import { tagsWorn } from './worn';
@@ -61,6 +63,7 @@ import { HELI_HOLD_MS, blowJeep, leftAlone, rackChanged, settleRiders, voice } f
 import { handle } from './handle';
 import { enqueue, keyOf, kickIdle, leaveQueue, mustWait, queue, queueToldAt, tellQueue } from './queue';
 import { seen } from './seen';
+import { roster } from './roster';
 import { westDue } from './west-cars';
 import { TAG_PING_MS, nudge, tickDrops } from './drops';
 import { STASH_GUARD } from './stash-guard';
@@ -128,7 +131,7 @@ const t0 = Date.now();
 
 export const world = buildWorldData(ROOT);
 // (the map's own walls, read while the rest starts: until they are in, a round is stopped by the ground and bases alone)
-void loadWalls(path.join(ROOT, 'server/solids.bin.gz'), wallsPrint(world.buildings), log);
+const wallsIn = loadWalls(path.join(ROOT, 'server/solids.bin.gz'), wallsPrint(world.buildings, plansPrint(world.buildings, true)), log);
 
 /** this server's print of its places for things, held against each game's as it comes in (see lootPrint) */
 export const LOOT_PRINT = lootPrint(world.lootPoints);
@@ -382,6 +385,7 @@ function loadWorld() {
     boxes: Box[];
     doors: [number, boolean, number][];
     bases?: import('../src/sim/build/bases').KeptBase[];
+    plans?: Record<string, string>;
   } | null = null;
   try {
     if (existsSync(SAVE_FILE)) saved = JSON.parse(readFileSync(SAVE_FILE, 'utf8'));
@@ -393,6 +397,10 @@ function loadWorld() {
   if (saved && saved.rev === WORLD_REV) {
     economy.time = saved.economy.time;
     economy.lastRestock = saved.economy.lastRestock;
+    // (what lay in a house redrawn since is laid clear of its walls, and a crate moved in one keeps what is in it: server/replan.ts)
+    const since = world.houses.since(saved.plans, world.groundAt), heir = heirs(saved.boxes.map((b) => b.cid), boxes.keys());
+    for (const l of [...saved.economy.loot.filter((l) => l.point < 0), ...saved.boxes.filter((b) => b.kind === 'corpse')]) [l.x, l.y, l.z] = since.thing(l.x, l.y, l.z) ?? [l.x, l.y, l.z];
+    for (const b of saved.boxes) b.cid = heir.get(b.cid) ?? b.cid;
     economy.restore(saved.economy.loot);
     // (a thing since taken out of the game is not put back in a box: nothing saved names an item the game has no more)
     for (const b of saved.boxes) if (Array.isArray(b.items)) b.items = b.items.filter((it: ItemInstance) => !!sanitizeItem(it));
@@ -438,6 +446,7 @@ function saveWorld() {
       boxes: [...boxes.values()].filter((b) => b.kind !== 'drop' && b.kind !== 'claim' && b.kind !== 'bbox' && !(b.kind === 'corpse' && (b.ride || b.zed !== undefined))),
       doors: [...doors].map(([i, [open, swing]]) => [i, open, swing]),
       bases: keepBases(),
+      plans: world.houses.prints(),
     };
     writeFileSync(SAVE_FILE, JSON.stringify(data));
   } catch (e) {
@@ -952,7 +961,7 @@ function serve(req: http.IncomingMessage, res: http.ServerResponse) {
     // readable from a client hosted somewhere else (e.g. Vercel) for the start-screen player count
     res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' });
     // (places: how many different addresses the players come from. One, with several players on, means the host is not passing addresses through.)
-    res.end(JSON.stringify({ ok: true, boot: BOOT, protocol: PROTOCOL, why: RESTART.why, kept: KEPT.how, stashGuard: STASH_GUARD, saved: KEPT.last, players: [...clients.values()].filter((c) => !c.asleep).length, asleep: [...clients.values()].filter((c) => c.asleep).length, max: MAX_PLAYERS, today: seen.today(), queue: queue.length, uptime: Math.round(process.uptime()), checks: CHECKS, flagged, keptOff: BANS.temp.size, loot: economy.loot.size, places: new Set([...clients.values()].map((c) => c.ip)).size, unspoken: [...clients.values()].filter((c) => !c.spoke && !c.asleep).length, turned: TURNED, captcha: CAPTCHA_ON, ...(CAPTCHA_ON ? { captchaKey: CAPTCHA.site, captchaSays: SLIPS } : {}), lootPrint: LOOT_PRINT, lootOdd: LOOT_ODD.games, loop: LOOP, worst: WORST, ping: pings(), walls: WALLS.on ? `${WALLS.pieces} pieces, ${WALLS.mb} MB` : WALLS.why, botcheck: BOTCHECK.on, ...(BOTCHECK.on ? { ranges: RANGES } : {}) }));
+    res.end(JSON.stringify({ ok: true, boot: BOOT, protocol: PROTOCOL, why: RESTART.why, kept: KEPT.how, stashGuard: STASH_GUARD, saved: KEPT.last, players: [...clients.values()].filter((c) => !c.asleep).length, asleep: [...clients.values()].filter((c) => c.asleep).length, max: MAX_PLAYERS, today: seen.today(), week: roster.played(7).players, month: roster.played(30).players, queue: queue.length, uptime: Math.round(process.uptime()), checks: CHECKS, flagged, keptOff: BANS.temp.size, loot: economy.loot.size, places: new Set([...clients.values()].map((c) => c.ip)).size, unspoken: [...clients.values()].filter((c) => !c.spoke && !c.asleep).length, turned: TURNED, captcha: CAPTCHA_ON, ...(CAPTCHA_ON ? { captchaKey: CAPTCHA.site, captchaSays: SLIPS } : {}), lootPrint: LOOT_PRINT, lootOdd: LOOT_ODD.games, loop: LOOP, worst: WORST, ping: pings(), walls: WALLS.on ? `${WALLS.pieces} pieces, ${WALLS.mb} MB` : WALLS.why, botcheck: BOTCHECK.on, ...(BOTCHECK.on ? { ranges: RANGES } : {}) }));
     return;
   }
   // whoever is about to deploy says so here first, and everything kept is written (see `deploying`)
@@ -1347,10 +1356,12 @@ wss.on('connection', (ws, req: http.IncomingMessage) => {
 
 loadWorld();
 
-server.listen(PORT, () => {
+// (Not before the walls are in: reading them stops everything else for seconds, seventeen on a busy machine, and whoever
+// came in the moment the port was open waited through it with nothing answered. 2026-12-27)
+void wallsIn.then(() => server.listen(PORT, () => {
   log(RULES_NOTE);
   log(`listening on :${PORT}${existsSync(DIST) ? '' : ' (no client build found: API only)'}`);
-});
+}));
 
 // (who may give orders here and who is kept off: read from the site, which keeps them between this server's restarts)
 loadAdmin();

@@ -50,6 +50,7 @@ import { Dummy } from './character';
 import { CorpseBody, RemotePlayer } from './remote';
 import { CameraDirector } from './camera';
 import { Effects } from './effects';
+import { Crowns } from './crowns';
 import { Weapons, type HitInfo } from './weapons';
 import { LootManager, Stash, WorldItem, type ItemTemplate } from './loot';
 import { Grenades } from './grenades';
@@ -79,6 +80,7 @@ import { wellSpots, type Well } from '../sim/wells';
 import { Voice } from './voice';
 import { TIERS, tierAround, type Tier } from '../sim/tiers';
 import { hasSlotIcon, iconSig, renderDoll, renderIcons } from '../ui/icons';
+import { keptIcons } from '../ui/icon-pack';
 import { QUICK, QUICK_GUNS } from '../core/quick';
 import '../ui/person';
 import { BotCheck } from './botcheck';
@@ -532,6 +534,8 @@ export class Game {
 
   async init(progress: (label: string) => void) {
     const { r, atmo, buildings, veg, world } = this.s;
+    // (asked for here, where the page is busy and the line is not)
+    const iconsIn = keptIcons();
     await this.avatar.load(atmo, AVATAR_LAYER, true, lookFor(playerName()));
     r.scene.add(this.avatar.root, this.avatar.fpRoot);
     for (const l of atmo.csm.lights) l.shadow.camera.layers.enable(AVATAR_LAYER);
@@ -964,6 +968,7 @@ export class Game {
 
     progress('loading weapons');
     this.weapons = new Weapons(r.vmScene, r.vmCamera, atmo, this.player, this.inv, this.effects);
+    this.weapons.crowns = new Crowns(world.trees, assets.trees);
     // (a finish bought at the store, on the gun in the hands and on the body: src/game/finish.ts)
     finishLighting({ register: (m, patch, key) => atmo.register(m, patch, key), daylight: atmo.daylight });
     this.perks.changed = () => {
@@ -1081,24 +1086,25 @@ export class Game {
     // screen, 21 of its 64 s. The menu's first picture asks for what it wants itself, and the screen waits for that
     // alone (src/main.ts, src/core/shaders.ts); the rest are made behind the menu: `buildRest`.)
     progress('rendering icons');
-    // The pictures of things are kept from the build (public/assets/icons: `npm run icons`), one small file each,
-    // fetched when it is first shown. Any whose thing has changed since it was made is made here, as all were.
-    const keptIcons = (await fetch(assets.url('assets/icons/index.json')).then((res) => (res.ok ? res.json() : {})).catch(() => ({}))) as Record<string, string>;
+    // The pictures of things are kept from the build (public/assets/icons: `npm run icons`), in one file
+    // (src/ui/icon-pack.ts). Any whose thing has changed since it was made is made here, as all were.
+    const kept = await iconsIn;
     const icons: Record<string, string> = {};
     const stale: string[] = [];
     for (const id of Object.keys(ITEMS)) {
       const sig = iconSig(id);
       // (what is worn has two: one for a pocket, one for the place it is worn in. Both are kept or both are made.)
-      if (keptIcons[id] === sig && (!hasSlotIcon(id) || keptIcons[`slot:${id}`] === sig)) {
-        icons[id] = assets.url(`assets/icons/${id}.webp`);
-        if (hasSlotIcon(id)) icons[`slot:${id}`] = assets.url(`assets/icons/slot-${id}.webp`);
+      const own = kept[id], worn = hasSlotIcon(id) ? kept[`slot:${id}`] : undefined;
+      if (own?.sig === sig && (!hasSlotIcon(id) || worn?.sig === sig)) {
+        icons[id] = own.url;
+        if (worn) icons[`slot:${id}`] = worn.url;
       } else {
         stale.push(id);
         // (meanwhile the picture on disk, of the thing as it was, and not an empty cell: the new one waits on its
         // model, and the guns' come down behind the menu. 2026-10-19, after the texture caps left every gun's picture
         // out of date: "lots of missing icons...")
-        if (keptIcons[id]) icons[id] = assets.url(`assets/icons/${id}.webp`);
-        if (hasSlotIcon(id) && keptIcons[`slot:${id}`]) icons[`slot:${id}`] = assets.url(`assets/icons/slot-${id}.webp`);
+        if (own) icons[id] = own.url;
+        if (worn) icons[`slot:${id}`] = worn.url;
       }
     }
     if (stale.length && import.meta.env.DEV) console.info(`${stale.length} item pictures are not kept, or are of what has changed: made here (npm run icons makes them again): ${stale.slice(0, 12).join(', ')}${stale.length > 12 ? '…' : ''}`);
@@ -1117,14 +1123,20 @@ export class Game {
       })
       .catch((e) => console.error('what is built behind the menu', e))
       .then(() => {
+        // (the menu is up from here; the way in is open when everything that stands in the world does: Vegetation.rest)
+        this.readyText = 'Setting out the last of the furniture';
+        return void veg.rest.then(() => this.open());
+      });
+    this.open = () => {
         this.isLoaded = true;
+        performance.mark('the way in is open');
         // (and the inventory's first opening got ready behind the menu: see InventoryUI.warm)
         if (!QUICK) this.invUI?.warm();
         if (this.wantIn) {
           this.wantIn = false;
           void this.join();
         }
-      });
+      };
     // Everything nobody waits for, begun once the menu is up and done a few milliseconds of a frame at a time: the
     // world's shaders, each drawn with once off the picture (see Renderer.drawAhead; not on a phone); the cars'; every
     // other gun; and any picture of a thing that is out of date.
@@ -1132,6 +1144,8 @@ export class Game {
       this.buildRest = async () => {
         if (QUICK) return done();
         try {
+          // (with the shaders of what is set out behind the menu: whoever goes in may be put down beside it)
+          await veg.rest;
           await r.compileSoftly([], true);
           if (!TOUCH) await r.drawWorldAhead(4);
           performance.mark('world got ready');
@@ -1789,6 +1803,8 @@ export class Game {
    */
   loaded!: Promise<void>;
   isLoaded = false;
+  /** everything one could walk into stands: Deploy goes in, or what was pressed before now does */
+  private open: () => void = () => {};
   /** how far what is built behind the menu has got, counted, for whoever presses Deploy before it is done */
   readyText = 'Readying the guns';
   /** told of each count while the loading screen is up (src/main.ts) */

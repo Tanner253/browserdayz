@@ -307,6 +307,12 @@ export async function processProp(id, cfg, { io, SRC, OUT, FORCE, exists, countT
     // (A download whose materials are written the old way, as diffuse and gloss, is put into the way the game
     // reads them: left as it came, it is drawn with no texture at all, the colour of plaster.)
     if (doc.getRoot().listExtensionsUsed().some((e) => e.extensionName === 'KHR_materials_pbrSpecularGlossiness')) await doc.transform(metalRough());
+    // (tangents that come as plain bytes, as Higgsfield's models have them, are packed into nothing at all: the shader made a
+    // thing that is no number of them, and the model was drawn black. Without any it works them out by itself.)
+    for (const mesh of doc.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) {
+      const T = prim.getAttribute('TANGENT');
+      if (T && !(T.getArray() instanceof Float32Array)) prim.setAttribute('TANGENT', null);
+    }
     await doc.transform(weld());
     const root = doc.getRoot(), scene = root.listScenes()[0];
     const srcTris = countTris(doc);

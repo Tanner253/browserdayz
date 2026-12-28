@@ -1,11 +1,14 @@
 // What stands proud of a building's plain walls and roof: the laid tiles, the frames, sills, gutters, pipes and boards
-// (2026-12-27, the owner: "buildings can and should be redone they not look realistic enough"). Houses of one type are
-// the same size, so a part is one shape in the card's memory however many houses wear it, and a line of a list for each
-// place it stands in: a BatchedMesh to a paint, the paint the walls' own, so no shader more. Nothing here stops a body
-// or a shot, and nothing here throws a shade: what does is laid as a plain box by the building itself (`solid`).
+// (2026-12-27, the owner: "buildings can and should be redone they not look realistic enough"). A BatchedMesh to a
+// paint, the paint the walls' own, so no shader more. Houses of one type and paint are alike, so all that is fixed on
+// one (its boards, its casings, its sashes) is one shape for each paint and distance, kept once however many such houses
+// stand; what falls differently on each (a plate of plaster gone, a broken pane) is a small shape of its own. So a house
+// close by is a dozen ranges to draw and not a hundred. Nothing here stops a body or a shot, and nothing here throws a
+// shade: what does is laid as a plain box by the building itself (`solid`).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { MatKey } from '../buildings';
+import { TOUCH } from '../../core/device';
 import { cullBatch } from '../batch-cull';
 
 /** A shape shared by every building that asks for it by the same name. */
@@ -17,26 +20,57 @@ export interface HousePart {
   make: () => THREE.BufferGeometry;
   /** where it stands, in the building's frame (its front +z, its floor y = 0) */
   at: THREE.Matrix4;
-  /** drawn within so many metres of the eye */
+  /** drawn within so many metres of the eye (taken up to the next of SEEN) */
   far: number;
+  /** it falls differently on each house: kept as a shape by itself, not made one with the rest of its house's */
+  own?: true;
 }
+/** the distances a part is drawn within, metres: the few there are, so that a house's parts go together */
+const SEEN = [45, 80, 150, 320];
 
 interface Placed { shape: number; at: THREE.Matrix4; far: number }
 
 export class HouseParts {
   private paints = new Map<MatKey, { shapes: THREE.BufferGeometry[]; of: Map<string, number>; placed: Placed[] }>();
 
-  /** @param B the building's frame in the world */
-  add(B: THREE.Matrix4, p: HousePart) {
-    let paint = this.paints.get(p.paint);
-    if (!paint) this.paints.set(p.paint, (paint = { shapes: [], of: new Map(), placed: [] }));
-    let shape = paint.of.get(p.shape);
-    if (shape === undefined) {
-      const g = p.make();
-      if (!g.getAttribute('position')?.count) return;
-      paint.of.set(p.shape, (shape = paint.shapes.push(packed(g)) - 1));
+  /** Everything one building wears. @param B its frame in the world */
+  house(B: THREE.Matrix4, list: HousePart[]) {
+    const groups = new Map<string, HousePart[]>();
+    for (const p of list) {
+      const far = SEEN.find((d) => d >= p.far) ?? p.far;
+      // (a phone has not the memory for what is seen from inside a room alone: its rooms are as they were)
+      if (TOUCH && far <= SEEN[0]) continue;
+      if (p.own) {
+        this.stand(p.paint, p.shape, p.make, B.clone().multiply(p.at), far);
+        continue;
+      }
+      const k = `${p.paint}|${far}`;
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k)!.push(p);
     }
-    paint.placed.push({ shape, at: B.clone().multiply(p.at), far: p.far });
+    for (const [k, g] of groups) {
+      // (its name is all that is in it and where: two houses with the same are the same)
+      const name = g.map((p) => `${p.shape}@${p.at.elements.map((e) => Math.round(e * 500)).join()}`).join(' ');
+      this.stand(g[0].paint, name, () => mergeGeometries(g.map((p) => packed(this.once(p)).applyMatrix4(p.at)), false)!, B, Number(k.slice(k.lastIndexOf('|') + 1)));
+    }
+  }
+  /** the small shapes, made once each */
+  private made = new Map<string, THREE.BufferGeometry>();
+  private once(p: HousePart) {
+    const k = `${p.paint}|${p.shape}`;
+    if (!this.made.has(k)) this.made.set(k, p.make());
+    return this.made.get(k)!;
+  }
+  private stand(key: MatKey, name: string, make: () => THREE.BufferGeometry, at: THREE.Matrix4, far: number) {
+    let paint = this.paints.get(key);
+    if (!paint) this.paints.set(key, (paint = { shapes: [], of: new Map(), placed: [] }));
+    let shape = paint.of.get(name);
+    if (shape === undefined) {
+      const g = make();
+      if (!g?.getAttribute('position')?.count) return;
+      paint.of.set(name, (shape = paint.shapes.push(packed(g)) - 1));
+    }
+    paint.placed.push({ shape, at, far });
   }
 
   /** The parts put in the world. @param keep told of each: how it is shown and hidden, where it is, how big, and how far it is drawn */
@@ -67,6 +101,7 @@ export class HouseParts {
       for (const g of p.shapes) g.dispose();
     }
     this.paints.clear();
+    this.made.clear();
   }
 
   count = { shapes: 0, placed: 0, triangles: 0 };
@@ -76,7 +111,7 @@ export class HouseParts {
 function packed(g: THREE.BufferGeometry): THREE.BufferGeometry {
   const n = g.getAttribute('position').count, N = g.getAttribute('normal'), out = new THREE.BufferGeometry(), facing = new Int8Array(n * 4);
   for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) facing[i * 4 + k] = Math.round(N.getComponent(i, k) * 127);
-  out.setAttribute('position', g.getAttribute('position'));
+  out.setAttribute('position', g.getAttribute('position').clone());
   out.setAttribute('normal', new THREE.BufferAttribute(facing, 4, true));
   out.setAttribute('uv', g.getAttribute('uv'));
   out.setIndex(g.index ? new THREE.BufferAttribute(new Uint32Array(g.index.array), 1) : new THREE.BufferAttribute(Uint32Array.from({ length: n }, (_, i) => i), 1));
@@ -84,7 +119,7 @@ function packed(g: THREE.BufferGeometry): THREE.BufferGeometry {
 }
 
 /** An opening in one of the outside walls, in the building's frame: `a`..`b` along x (front, back) or z (left, right). */
-export interface Hole { side: 'front' | 'back' | 'left' | 'right'; a: number; b: number; bottom: number; top: number; kind: 'door' | 'window' | 'gap' | 'grille'; storey: number }
+export interface Hole { side: 'front' | 'back' | 'left' | 'right'; a: number; b: number; bottom: number; top: number; kind: 'door' | 'window' | 'gap' | 'grille' | /** another part of the same building stands against it here */ 'join'; storey: number }
 
 /** What the maker of a building's outside is told of it. x runs along the front, z out of it (front +z), y up from the floor. */
 export interface HouseJob {

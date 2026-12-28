@@ -14,9 +14,11 @@ export type MatKey =
   | 'plaster_ext' | 'brick_ext' | 'planks_ext' | 'planks' | 'int_plaster' | 'int_painted'
   | 'floor_wood' | 'floor_lino' | 'floor_concrete' | 'roof_iron' | 'roof_tiles' | 'concrete' | 'trim' | 'mattress' | 'glass'
   | 'ceiling' | 'ward_wall' | 'office_wall' | 'tile_wall' | 'steel' | 'bitumen' | 'cell_wall'
-  | 'hosp_ext' | 'ochre_ext' | 'trim_white' | 'plinth' | 'cold_steel' | 'ward_dado' | 'office_dado' | 'tile_dado' | 'cell_dado' | 'lamp'
+  | 'hosp_ext' | 'ochre_ext' | 'trim_white' | 'limewash' | 'int_whole' | 'cell_paint' | 'plinth' | 'cold_steel' | 'ward_dado' | 'office_dado' | 'tile_dado' | 'cell_dado' | 'lamp'
   | 'brick_red' | 'brick_white' | 'brick_rough' | 'plaster_grey' | 'plaster_yellow' | 'plaster_green' | 'planks_green' | 'planks_blue' | 'planks_brown'
   | 'roof_iron_clean' | 'roof_iron_green' | 'roof_iron_red' | 'roof_slate' | 'slab' | 'paving' | 'floor_garage'
+  | 'paper_ochre' | 'paper_green' | 'paper_blue' | 'paper_bare' | 'paint_rose' | 'paint_green'
+  | 'frame_white' | 'frame_blue' | 'frame_green'
   | 'boards_blue' | 'boards_green' | 'boards_pale' | 'lime_brick' | 'roof_green_paint' | 'church_ochre';
 
 export interface Opening {
@@ -32,6 +34,8 @@ export interface Opening {
   bars?: boolean;
   /** it leads into another part of the same building (see Blueprint.joined), not out of doors: no step before it */
   join?: boolean;
+  /** a door put into the plan after the map's doors were numbered (2026-12-27): it is numbered after every other on the map */
+  added?: boolean;
 }
 
 /**
@@ -198,7 +202,7 @@ export interface Blueprint {
    * `lift`: how far the model's own ground is under the floor. `ridge`, `eave`: how high over the floor the top of
    * its roof is, in the middle and at its edge, and `out`: how far from the middle that edge is.
    */
-  shell?: { model: string; lift: number; ridge: number; eave: number; out: number };
+  shell?: { /** none: its outside is laid as any other building's, in the measures the model had */ model?: string; lift: number; ridge: number; eave: number; out: number };
   /**
    * It is ALL a model's, inside and out: rooms, floors, stairs. Nothing of it is made here but the ground under
    * it, doors hung in its doorways, and its places for things; what stops a body and a shot is the model's own
@@ -210,7 +214,15 @@ export interface Blueprint {
     model: string; lift: number; surface: Surface; floors: number[]; doors: { x: number; y: number; z: number; rot: number; w: number; h: number }[];
     /** rooms that stand off the model's own feet (a house on piles): how high, and each one's plan [x0, x1, z0, z1] (see `seatDrop`) */
     off?: { y: number; rooms: [number, number, number, number][] };
+    /** the holes in its walls where a window was (scripts/model-holes.mjs finds them): which wall, how far out its face is, from and to along it, foot and top over the floor */
+    sashes?: ['front' | 'back' | 'left' | 'right', number, number, number, number, number][];
   };
+  /**
+   * How many throws of the map's dice its windows (one each) and doors (two) took before it was redrawn (2026-12-27).
+   * They now throw dice of their own and that many are passed over, so that its yard, and every place for a thing
+   * numbered after it, is as it was whatever windows and doors the new plan has.
+   */
+  threw?: number;
   walls: WallDef[];
   furniture: Furn[];
   loot: [number, number, number][];
@@ -225,4 +237,8 @@ export const SLAB = 0.2;
 
 export const win = (a: number, b: number, bottom = 0.9, top = 2.05): Opening => ({ a, b, bottom, top, kind: 'window' });
 export const door = (a: number, b: number, top = 2.1): Opening => ({ a, b, bottom: 0, top, kind: 'door' });
+/** bars from a hand over the floor to over a head: seen and shot through, and nobody's way through */
+export const grille = (a: number, b: number, bottom = 0.2, top = 2.2): Opening => ({ a, b, bottom, top, kind: 'grille' });
 export const gap = (a: number, b: number, top = 2.1): Opening => ({ a, b, bottom: 0, top, kind: 'gap' });
+/** a door the plan was given since the map's were numbered (see Opening.added) */
+export const late = (a: number, b: number, top = 2.1): Opening => ({ ...door(a, b, top), added: true });

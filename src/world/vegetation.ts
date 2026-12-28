@@ -9,8 +9,10 @@ import { isSearchable } from '../sim/storage';
 import { spotKey } from './bunker';
 import { assets, type TreeEntry } from '../core/assets';
 import { physics, type Surface, GLASS_GROUPS } from '../core/physics';
+import { netMet, type Net } from '../core/solid-later';
 import { boundsOf, extractParts, groundParts, joinByPaint, type MeshPart } from '../core/gltf-utils';
 import { antiFirefly, type Atmosphere } from './atmosphere';
+import { hungThings } from './house/hung';
 import { foliagePatch, setLodFade, wind } from './foliage';
 import { blendPatch } from './rock-blend';
 import { SEAT, footOf, groundLine, seat, seatKind } from './seat';
@@ -18,7 +20,9 @@ import { heightAt, type Instance, type World } from './worldgen';
 import { LodSet, footY, sets as lodSets, turnOf } from './lod-set';
 import { HANDOVER, Impostors } from './tree-cards';
 import { BARREL } from '../sim/barrels';
-import { HUNG } from '../sim/crates';
+import { CRATE_SPECS, HUNG } from '../sim/crates';
+import { QUICK } from '../core/quick';
+import { breathe } from '../core/breathe';
 import { FIRE } from '../sim/fires';
 import { rockOf } from '../sim/gather';
 import { RockRef, TreeRef } from './felling';
@@ -170,6 +174,9 @@ export class Barrel {
   }
 }
 
+/** how far from the village's middle the menu's view reaches with things in it one could tell apart, metres (they are drawn to 140 of the eye, and its eye goes round the village) */
+const MENU_SEES = 420;
+
 export class Vegetation {
   private sets: LodSet[] = [];
   /** trees and bushes: the range of the full-detail model, which the foliage option scales */
@@ -205,7 +212,7 @@ export class Vegetation {
     const barkT = this.barkTextures(entry.bark);
     const bark = new THREE.MeshStandardMaterial({ ...barkT, roughness: 1, metalness: 0, color: entry.bark === 'birch' ? 0xe8e6e0 : 0xb8aea0 });
     const leafTex = assets.texture(`assets/trees/leaf_${entry.leaf}.webp`, { srgb: true });
-    const leafTint = entry.leaf === 'pine' ? 0x8fa07a : entry.leaf === 'aspen' ? 0xa8b88a : 0x9aab80;
+    const leafTint = entry.leaf === 'pine' ? 0xa4b68a : entry.leaf === 'aspen' ? 0xa8b88a : 0x9aab80;
     const leaves = new THREE.MeshStandardMaterial({
       map: leafTex,
       color: leafTint,
@@ -224,7 +231,7 @@ export class Vegetation {
       crown,
       of: entry.leaf,
       flutter: entry.leaf === 'pine' ? 0.012 : 0.03,
-      translucency: 0.32,
+      translucency: entry.leaf === 'pine' ? 0.6 : 0.42,
       sunDir: this.atmo.sunDir,
       sunColor: this.atmo.sunColor,
     });
@@ -259,6 +266,7 @@ export class Vegetation {
     add(this.world.trees);
     add(this.world.rocks);
     add(this.world.props);
+    add(hungThings);
     // (each tree and rock by its number in the world's lists: the server says which was felled or struck by it)
     const treeNo = new Map(this.world.trees.map((t, i) => [t, i]));
     const rockNo = new Map(this.world.rocks.map((r, i) => [r, i]));
@@ -296,7 +304,7 @@ export class Vegetation {
       const set = new LodSet(instances, { cullRadius: Math.max(e.radius, e.height) * 0.8, shadowRadius: 34 }, k);
       // full-detail model up close, the simpler one beyond; a tree is then handed over to its
       // baked card (a bush has none, and is simply gone past 110 m)
-      const base: [number, number] = isBush ? [32, 40] : [40, 50];
+      const base: [number, number] = isBush ? [30, 35] : [37, 43];
       const out: [number, number] = isBush ? [95, 110] : [115, 130];
       const mid = isBush ? out : HANDOVER;
       setLodFade(m0.barkLod, null, base);
@@ -336,11 +344,11 @@ export class Vegetation {
       if (!groups.has(id)) groups.set(id, []);
       groups.get(id)!.push(k);
     }
-    await Promise.all(
-      [...groups.entries()].map(async ([id, kinds]) => {
+    const stand = async ([id, kinds]: [string, string[]]) => {
         const entry = assets.manifest.models[id];
         const [s0, s1] = await Promise.all([assets.model(id, 0), entry.lods.length ? assets.model(id, 1) : Promise.resolve(null)]);
         for (const kind of kinds) {
+          if (this.begun) await breathe();
           const sub = kind.includes('#') ? Number(kind.split('#')[1]) : -1;
           const variant = kind.includes('@') ? VARIANTS[id]?.[Number(kind.split('@')[1])] : undefined;
           const pick = (scene: THREE.Group, whole = false) => {
@@ -434,22 +442,29 @@ export class Vegetation {
             const posAttr = src.getAttribute('position');
             const idxAttr = src.getIndex();
             const far = src.boundingSphere ?? (src.computeBoundingSphere(), src.boundingSphere!), reach = far.center.length() + far.radius;
+            // (its points and triangles, read out of the model once for all its copies, when the first is wanted)
+            let net: Net | null = null;
+            const netOf = () => {
+              if (net) return net;
+              const at = new Float64Array(posAttr.count * 3), index = idxAttr ? new Uint32Array(idxAttr.array) : new Uint32Array(posAttr.count).map((_, i) => i);
+              for (let v = 0; v < posAttr.count; v++) {
+                at[v * 3] = posAttr.getX(v);
+                at[v * 3 + 1] = posAttr.getY(v);
+                at[v * 3 + 2] = posAttr.getZ(v);
+              }
+              return (net = { at, index });
+            };
             for (const it of instances) {
               if (it.scale * size.y < 0.35) continue;
               // (made solid when somebody is near or a shot passes: src/core/solid-later.ts)
               const y = footY(it);
               physics.later.add({ x: it.x, y, z: it.z }, reach * it.scale, () => {
-                const verts = new Float32Array(posAttr.count * 3);
-                for (let v = 0; v < posAttr.count; v++) {
-                  verts[v * 3] = posAttr.getX(v) * it.scale;
-                  verts[v * 3 + 1] = posAttr.getY(v) * it.scale;
-                  verts[v * 3 + 2] = posAttr.getZ(v) * it.scale;
-                }
-                const indices = idxAttr ? new Uint32Array(idxAttr.array) : new Uint32Array(posAttr.count).map((_, i) => i);
+                const { at, index } = netOf(), verts = new Float32Array(at.length);
+                for (let v = 0; v < verts.length; v++) verts[v] = at[v] * it.scale;
                 // (a boulder a pickaxe breaks stone off is told by its number: src/sim/gather.ts)
                 const no = rockOf(it) ? rockNo.get(it) : undefined;
-                return physics.addStaticQuat(physics.R.ColliderDesc.trimesh(verts, indices), 'rock', { x: it.x, y, z: it.z }, turnOf(it), no === undefined ? undefined : new RockRef(no));
-              });
+                return physics.addStaticQuat(physics.R.ColliderDesc.trimesh(verts, index as Uint32Array), 'rock', { x: it.x, y, z: it.z }, turnOf(it), no === undefined ? undefined : new RockRef(no));
+              }, (from, dir, len) => netMet(netOf(), { x: it.x, y, z: it.z }, turnOf(it), it.scale, from, dir, len));
             }
           } else if (SOLID[id]) {
             const [surface, shrink] = SOLID[id];
@@ -487,7 +502,27 @@ export class Vegetation {
               if (isSearchable(id)) this.crates.push({ kind: id, x: it.x, y: it.y, z: it.z, rot: it.rot, collider: col });
             });
           }
+          if (this.begun) {
+            if (this.area) set.only(this.area);
+            this.shade(set);
+            lodSets.stale = true;
+          }
         }
+    };
+    // What the menu cannot show is sent for when the menu is up, and nobody goes into the world before it stands and stops
+    // a body (Game.isLoaded): what is in rooms, and what is nowhere near the village the menu looks at. Eighty of a hundred
+    // and twenty models, twenty megabytes (2026-12-27). Never a thing the game itself takes hold of as it starts: what is
+    // searched, what has doors hung on it, the drums, the fires.
+    const eye = this.world.pois[0];
+    const inView = (it: Instance) => !(it.far !== undefined && it.far < 50) && it.floor === undefined && Math.hypot(it.x - eye.x, it.z - eye.z) < MENU_SEES;
+    const waits = ([id, kinds]: [string, string[]]) =>
+      !QUICK && !isSearchable(id) && !CRATE_SPECS[id] && !HUNG[id] && id !== FIRE.kind && id !== BARREL.kind && id !== CONTAINER.id && kinds.every((k) => !byKind.get(k)!.some(inView));
+    const all = [...groups.entries()], late = all.filter(waits);
+    await Promise.all(all.filter((g) => !late.includes(g)).map(stand));
+    if (late.length) this.rest = new Promise<void>((done) =>
+      assets.later(() => {
+        this.begun = true;
+        void Promise.all(late.map((g) => stand(g).catch((e) => console.error('standing', g[0], e)))).then(() => done());
       }),
     );
 
@@ -495,6 +530,13 @@ export class Vegetation {
     this.impostors.bake(renderer, this.atmo, bakeKinds);
     this.impostors.build(scene, this.world.trees, bakeKinds.length);
   }
+
+  /** over when everything that stands in the world does (see `build`) */
+  rest: Promise<void> = Promise.resolve();
+  /** the menu is up, and what is still to be stood is stood a little to a frame */
+  private begun = false;
+  private area: ((x: number, z: number) => boolean) | null = null;
+  private seen: ((floor: number) => boolean) | null = null;
 
   private detailK = 1;
   private reachK = 1;
@@ -531,6 +573,7 @@ export class Vegetation {
   /** Graphics option: how far the full-detail trees and bushes reach (1 = as built). */
   /** only what stands where `area` says is drawn (null: everything): a game played on part of the map, src/game/modes.ts */
   only(area: ((x: number, z: number) => boolean) | null) {
+    this.area = area;
     for (const s of this.sets) s.only(area);
     this.impostors.only(area);
   }
@@ -574,14 +617,16 @@ export class Vegetation {
    */
   under(seen: ((floor: number) => boolean) | null) {
     this.outdoors ??= new Set([...this.world.trees, ...this.world.rocks].map((t) => t.kind));
-    for (const s of this.sets) {
-      s.dark = !!seen && this.outdoors.has(s.instances[0]?.kind ?? '');
-      s.floors(seen);
-    }
+    this.seen = seen;
+    for (const s of this.sets) this.shade(s);
     this.impostors.shut(!!seen);
     lodSets.stale = true;
   }
   private outdoors: Set<string> | null = null;
+  private shade(s: LodSet) {
+    s.dark = !!this.seen && !!this.outdoors?.has(s.instances[0]?.kind ?? '');
+    s.floors(this.seen);
+  }
 
   update(dt: number, camera: THREE.Camera) {
     wind.uTime.value += dt;

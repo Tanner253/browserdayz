@@ -5,11 +5,12 @@ import * as THREE from 'three';
 import { RNG } from '../core/noise';
 import type { Atmosphere } from './atmosphere';
 import { thinLight, wind } from './foliage';
+import { KIND_NAMES, KINDS, PASTURE_SATURATION } from './ground';
 import { worldUniforms, type Terrain } from './terrain';
 import { CELL, WORLD_NX, WORLD_NZ, WORLD_X0, WORLD_X1, WORLD_Z0, WORLD_Z1, type Reeds } from './worldgen';
 
 const PATCH = 4;
-const BLADES = 4800;
+const BLADES = 8000;
 interface GrassLevel {
   mesh: THREE.InstancedMesh;
   maxDist: number;
@@ -76,15 +77,12 @@ function bladeGeometry(near = true): THREE.BufferGeometry {
   return g;
 }
 
-/**
- * The mean colour of each kind of ground grass stands on, as light (its picture's, times its tint in KINDS), so that a
- * blade can start in the colour of what it grows from: grass painted by a table of its own stood on the meadow as
- * something laid there, and where it ended was a line.
- */
-const SOIL: [number, number, number][] = [
-  [0.114, 0.169, 0.061], [0.164, 0.182, 0.064], [0.285, 0.221, 0.106], [0.219, 0.211, 0.081],
-  [0.136, 0.103, 0.068], [0.157, 0.1, 0.054], [0.106, 0.128, 0.048], [0.092, 0.066, 0.041],
-];
+// Untinted scan means in linear light. Apply the ground's current tint so the
+// last band of blades doesn't leave a line when the pasture palette changes.
+const SOIL = [
+  [0.314, 0.232, 0.102], [0.156, 0.119, 0.048], [0.418, 0.298, 0.195], [0.286, 0.245, 0.114],
+  [0.34, 0.219, 0.132], [0.172, 0.076, 0.035], [0.284, 0.17, 0.049], [0.103, 0.058, 0.028],
+].map((rgb, k) => rgb.map((v, c) => v * KINDS[KIND_NAMES[k]].tint[c]));
 const SOIL_W = Math.ceil(WORLD_NX / 2), SOIL_H = Math.ceil(WORLD_NZ / 2);
 /** the ground's colour over the whole map, a point to every four metres (twice the light, to fill its eight bits) */
 function soilPicture(terrain: Terrain) {
@@ -133,14 +131,16 @@ export class Grass {
   build(scene: THREE.Scene) {
     const base = bladeGeometry(), one = bladeGeometry(false);
     const lv: [number, number][] = [
-      [9, 1],
-      [19, 0.5],
-      [42, 0.16],
-      [this.radius, 0.045],
+      // (folded blades only at one's feet: past five metres a blade is a sliver, and one triangle draws it)
+      [5, 1],
+      [10, 1],
+      [19, 0.4],
+      [42, 0.08],
+      [this.radius, 0.03],
     ];
     const maxPatches = Math.ceil(((this.radius * 2) / PATCH + 2) ** 2);
     for (const [maxDist, frac] of lv) {
-      const near = this.levels.length < 2, from = near ? base : one;
+      const near = !this.levels.length, from = near ? base : one;
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', from.getAttribute('position'));
       geo.setAttribute('aBlade', from.getAttribute('aBlade'));
@@ -198,7 +198,7 @@ export class Grass {
         shader.fragmentShader = thinLight(shader.fragmentShader)
           .replace('#include <common>', '#include <common>\ncentroid varying vec4 vGrass;\nvarying float vGrassFar;')
           .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
-normal = normalize(normal * (1.0 - 0.85 * vGrassFar) + viewMatrix[1].xyz * (0.18 + vGrassFar));`)
+normal = normalize(normal * (1.0 - 0.85 * vGrassFar) + viewMatrix[1].xyz * (0.62 + vGrassFar));`)
           .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
 vec4 blade = clamp(vGrass, 0.0, 1.0);
 diffuseColor.rgb *= blade.rgb;
@@ -357,7 +357,7 @@ vec3 transformed;
   float density = texture2D(tGrass, uvW).r;
   float wood = 1.0 - smoothstep(0.32, 0.62, density);
   float core = 1.0 - smoothstep(0.004, 0.066, dot(offset, offset));
-  float keep = density * mix(0.62 + 0.85 * core, 3.4 * core * step(0.56, vigour), wood);
+  float keep = mix(smoothstep(0.04, 0.55, density) * (0.74 + 0.5 * core), density * ( 0.3 + 3.1 * core * step(0.5, vigour)), wood);
   float reed = 0.0, cattail = 0.0;
   vec2 ruv = (wp - uReedBox.xy) / max(uReedBox.zw, vec2(0.001));
   if (all(greaterThan(ruv, vec2(0.0))) && all(lessThan(ruv, vec2(1.0)))) {
@@ -383,11 +383,11 @@ vec3 transformed;
   float edge = 1.0 - smoothstep(0.51 * uRadius, uRadius, dist);
   // Each patch changes mesh after its last surplus blade has shrunk away.
   float rank = aTuft.w / max(uDensity, 0.001);
-  float feet = smoothstep(5.0, 9.0, dist), first = smoothstep(12.0, 19.0, dist), last = smoothstep(28.0, 42.0, dist);
+  float feet = smoothstep(6.0, 10.0, dist), first = smoothstep(12.0, 19.0, dist), last = smoothstep(28.0, 42.0, dist);
   float fade = 1.0 - smoothstep(0.0, 1.0, farK * farK * 1.5 + fract(r1 + r2) - 1.0);
-  if (rank > 0.5) fade *= 1.0 - feet;
-  else if (rank > 0.16) fade *= 1.0 - first;
-  else if (rank > 0.045) fade *= 1.0 - last;
+  if (rank > 0.4) fade *= 1.0 - feet;
+  else if (rank > 0.08) fade *= 1.0 - first;
+  else if (rank > 0.03) fade *= 1.0 - last;
   if (fade * edge <= 0.001) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     return;
@@ -397,24 +397,24 @@ vec3 transformed;
   float dry = smoothstep(0.24, 0.83, macro.r);
   float lush = smoothstep(0.27, 0.73, macro.g * 0.66 + fine.g * 0.34);
   // On a dry rise the weaker clumps give out first, leaving islands of exposed turf.
-  if (!marsh && lush + 0.29 * vigour + 0.08 * core < 0.14 + 0.23 * dry) {
+  if (!marsh && lush + 0.29 * vigour + 0.08 * core < 0.05 + 0.13 * dry) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     return;
   }
   float soft = step(0.50, family) * (1.0 - step(0.86, family));
-  float seed = step(0.86, family) * step(0.78, r1) * step(0.60, density);
+  float seed = step(0.80, family) * step(0.90, r1) * step(0.60, density);
   float dead = step(r1, 0.045 + 0.21 * dry + 0.045 * wood);
   float stem = seed;
-  float tall = (0.17 + 0.15 * r1 + 0.045 * soft) * (0.50 + 0.63 * lush) * (0.71 + 0.30 * core + 0.20 * vigour);
-  float hgt = mix(min(0.425, tall), 0.44 + 0.20 * vigour, seed);
+  float tall = (0.12 + 0.14 * r1 + 0.03 * soft) * (0.50 + 0.63 * lush) * (0.71 + 0.30 * core + 0.20 * vigour);
+  float hgt = mix(min(0.425, tall), 0.30 + 0.16 * vigour, seed);
   hgt *= (1.0 - 0.45 * wood) * (1.0 - 0.25 * dead) * smoothstep(0.05, 0.36, density);
-  float wid = mix(0.0065, 0.0125, soft) * (0.84 + 0.33 * r1);
+  float wid = mix(0.0065, 0.011, soft) * (0.84 + 0.33 * r1);
   if (marsh) {
     stem = cattail;
     hgt = (0.85 + 0.8 * r1 + 0.45 * cattail) * (0.65 + 0.35 * reed);
     wid = mix(0.05 + 0.035 * r1, 0.018, stem);
   } else {
-    wid = mix(wid, 0.0045, stem);
+    wid = mix(wid, 0.0036, stem);
   }
   float pressed = 0.0;
   for (int i = 0; i < 4; i++) {
@@ -424,7 +424,7 @@ vec3 transformed;
   }
   hgt *= (1.0 - 0.8 * pressed) * fade * (marsh ? 1.0 - smoothstep(0.72 * uRadius, uRadius, dist) : edge);
   // (never thinner than a pixel, or a far blade is there in one frame and gone in the next)
-  wid = max(wid * (1.0 + 0.5 * feet + 0.65 * first + 0.75 * last), dist * 0.00115) * fade;
+  wid = max(wid * (1.0 + 0.7 * feet + 0.9 * first + 0.75 * last), dist * 0.0016) * fade;
   float t = position.y;
   if (stem > 0.5 && t > 0.0 && t < 1.0) t = t < 0.6 ? 0.72 : 0.86;
   float ang = 6.2831853 * fract(vigour + r2 * 2.31 + r1 * 0.37);
@@ -436,7 +436,9 @@ vec3 transformed;
   float blow = uWindStrength * (0.11 + 0.59 * gust) * (1.0 - 0.63 * wood);
   vec2 lean = vec2(family - 0.5, vigour - 0.5) * 0.56 + offset * 1.13 + dir * (0.15 + wood * 0.38 + dead * 0.27);
   if (marsh) lean = offset * 1.32 + dir * (0.21 + 0.51 * r1);
-  lean = (lean + uWindDir.xz * blow) * (1.0 - 0.81 * stem);
+  lean = (lean + uWindDir.xz * blow) * (1.0 - 0.6 * stem);
+  // (a seeding stalk carries its head over to one side)
+  if (!marsh) lean += dir * (0.42 + 0.3 * r2) * stem;
   vec2 away = wp - uPlayer.xz;
   float pd = length(away);
   float push = (1.0 - smoothstep(0.25, 1.1, pd)) * step(abs(uPlayer.y - baseY), 2.5);
@@ -444,7 +446,7 @@ vec3 transformed;
   float curl = min(dot(lean, lean) * 0.29, 0.74);
   float head = stem * smoothstep(0.72, 0.86, t);
   float taper = mix(1.0 - 0.78 * t, 1.0 - 0.85 * t * t, float(marsh));
-  float width = wid * mix(taper, 1.0 + head * (marsh ? 1.72 : 1.35), stem);
+  float width = wid * mix(taper, 1.0 + head * (marsh ? 1.72 : 0.9), stem);
   vec2 arc = lean * (0.77 * hgt * t * t);
   vec2 xz = wp + arc + width * (side * position.x + dir * position.z);
   gWorld = vec3(xz.x, baseY + hgt * t * (1.0 - curl * t * t), xz.y);
@@ -456,18 +458,22 @@ vec3 transformed;
   vGrassFar = farK;
   vec3 soil = texture2D(tSoil, uvW * vec2(${(WORLD_NX / 2 / SOIL_W).toFixed(6)}, ${(WORLD_NZ / 2 / SOIL_H).toFixed(6)})).rgb * 0.5;
   soil *= 1.0 + 0.26 * (macro.g - 0.5) + 0.16 * (fine.b - 0.5);
-  vec3 meadow = mix(soil, mix(vec3(0.112, 0.19, 0.046), vec3(0.28, 0.246, 0.1), dry), 0.55);
-  vec3 bladeCol = meadow * mix(vec3(1.09, 1.02, 0.87), vec3(0.72, 0.98, 0.92), soft);
+  float cured = smoothstep(0.16, 0.84, 0.45 * dry + 0.35 * fine.g + 0.2 * family + 0.26 * (fine.b - 0.5));
+  vec3 meadow = mix(soil, mix(vec3(0.132, 0.156, 0.066), vec3(0.27, 0.239, 0.146), cured), 0.43);
+  vec3 bladeCol = meadow * mix(vec3(1.06, 1.02, 0.94), vec3(0.88, 0.98, 0.93), soft);
   bladeCol *= (0.75 + 0.41 * vigour + 0.14 * r1) * (0.85 + 0.30 * macro.g);
-  bladeCol = mix(bladeCol, vec3(0.32, 0.215, 0.087), dead);
-  bladeCol = mix(bladeCol, vec3(0.51, 0.39, 0.18), head);
-  bladeCol *= mix(vec3(1.0), vec3(0.72, 0.9, 0.7), wood);
+  bladeCol = mix(bladeCol, vec3(0.267, 0.221, 0.142), dead);
+  bladeCol = mix(bladeCol, vec3(0.27, 0.224, 0.132), head);
+  bladeCol *= mix(vec3(1.0), vec3(0.74, 0.78, 0.72), wood);
   if (marsh) {
     bladeCol = mix(vec3(0.083, 0.162, 0.046), vec3(0.32, 0.264, 0.09), clamp(family * 0.76 + 0.42 * r1, 0.0, 1.0));
     bladeCol = mix(bladeCol, vec3(0.116, 0.049, 0.017), head);
   }
-  bladeCol *= (0.34 + 0.97 * t) * (1.0 + 0.29 * blow * t);
-  if (!marsh) bladeCol = mix(bladeCol, soil, farK);
+  bladeCol *= (0.34 + 1.1 * t) * (1.0 + 0.29 * blow * t);
+  if (!marsh) {
+    bladeCol = mix(bladeCol, soil, 0.8 * farK);
+    bladeCol = mix(vec3(dot(bladeCol, vec3(0.25, 0.65, 0.1))), bladeCol, ${PASTURE_SATURATION.toFixed(3)});
+  }
   vGrass = vec4(bladeCol, (0.23 + 0.77 * t) * (1.0 - 0.65 * farK) * (1.0 - head * cattail));
 }
 `;

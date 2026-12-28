@@ -3,7 +3,7 @@
 
 import { Simplex } from '../core/noise';
 import { snowNet } from './snow';
-import { CELL, SNOW, WORLD_NX as NX, WORLD_NZ as NZ, WORLD_X0 as X0, WORLD_Z0 as Z0, type World } from './worldgen';
+import { BUILDING_FOOTPRINT, CELL, SNOW, WORLD_NX as NX, WORLD_NZ as NZ, WORLD_X0 as X0, WORLD_Z0 as Z0, type World } from './worldgen';
 
 /** what a footstep or a bullet is told the ground is (the four the game has sounds for) */
 export type Sound = 'grass' | 'dirt' | 'rock' | 'gravel';
@@ -31,17 +31,17 @@ export interface Kind {
 /** The kinds, in the order they are held in (four to a picture of weights: see layGround). */
 export const KINDS = {
   // meadow: lush in the hollows and round the gardens, turf over most of it, dry on the knolls and toward the snow
-  lush: { tex: 'leafy_grass', size: 1.85, tint: [0.24, 0.61, 0.53], sound: 'grass', quiet: true },
-  turf: { tex: 'grass_ground', size: 2.15, tint: [0.9, 1.48, 1.38], sound: 'grass', quiet: true },
-  dry: { tex: 'withered_grass', size: 2.0, tint: [0.68, 0.74, 0.54], sound: 'grass', quiet: true },
+  lush: { tex: 'leafy_grass', size: 1.85, tint: [0.43, 0.65, 0.47], sound: 'grass', quiet: true },
+  turf: { tex: 'grass_ground', size: 2.15, tint: [1.12, 1.54, 1.28], sound: 'grass', quiet: true },
+  dry: { tex: 'withered_grass', size: 2.0, tint: [0.61, 0.72, 0.51], sound: 'grass', quiet: true },
   // the thin grass and fallen twigs of a wood's edge and of the gaps in it
-  edge: { tex: 'forrest_ground_01', size: 2.0, tint: [0.51, 0.72, 0.61], sound: 'grass', quiet: true },
+  edge: { tex: 'forrest_ground_01', size: 2.0, tint: [0.6, 0.66, 0.58], sound: 'grass', quiet: true },
   // forest floors: needles under pine, leaves under birch, oak and ash, moss in the damp shade, dark earth in the hollows
   // ('dirt' is what the game takes for being in the forest: its birds and its hush)
-  needle: { tex: 'forrest_ground_03', size: 1.7, tint: [0.4, 0.47, 0.51], sound: 'dirt', quiet: true },
-  leaf: { tex: 'dry_decay_leaves', size: 1.8, tint: [0.91, 1.31, 1.54], sound: 'dirt' },
-  moss: { tex: 'forest_leaves_02', size: 2.4, tint: [0.29, 0.72, 0.91], sound: 'dirt', quiet: true },
-  earth: { tex: 'forest_ground_06', size: 1.9, tint: [0.89, 1.13, 1.45], sound: 'dirt', quiet: true },
+  needle: { tex: 'forrest_ground_03', size: 2.1, tint: [0.52, 0.55, 0.45], sound: 'dirt', quiet: true },
+  leaf: { tex: 'dry_decay_leaves', size: 1.8, tint: [1.17, 1.97, 1.91], sound: 'dirt' },
+  moss: { tex: 'forest_leaves_02', size: 2.4, tint: [0.5, 1.02, 1.14], sound: 'dirt', quiet: true },
+  earth: { tex: 'forest_ground_06', size: 1.9, tint: [1.05, 1.35, 1.58], sound: 'dirt', quiet: true },
   // the trodden earth of a track, a yard, a camp (it answers as gravel did: a yard is not the forest)
   trodden: { tex: 'dry_mud_field_001', size: 2.05, tint: [1.5, 1.46, 1.38], sound: 'gravel', far: 0.185 },
   // stony ground: slopes too steep for turf and not steep enough to be a face, what has come down off a face to lie
@@ -70,6 +70,9 @@ export const KINDS = {
   grit: { tex: 'sandy_gravel_02', size: 2.5, tint: [1.13, 1.56, 2.24], sound: 'gravel', sided: true, far: 0.16 },
 } satisfies Record<string, Kind>;
 
+// Shared by the blades and the pasture visible between them.
+export const PASTURE_SATURATION = 0.82;
+
 // The scans have different white points. Match their linear means so either can arrive first.
 export function paintKind(name: KindName, textures: Record<string, { diff: string; arm: string; nor: string }>): Kind {
   const kind = KINDS[name];
@@ -85,7 +88,7 @@ export function paintKind(name: KindName, textures: Record<string, { diff: strin
  * The scanned rocks of the canyon country (coast-kit's Namaqualand boulders and cliffs, the mountainside, the rock
  * faces that dress the pass): grey as they came, they are washed with the beds' red to stand in them, not on them.
  */
-export const CANYON_ROCK_TINT: [number, number, number] = [1.28, 0.9, 0.64];
+export const CANYON_ROCK_TINT: [number, number, number] = [1.23, 0.91, 0.71];
 
 /**
  * The moss on a bank's slabs: not a kind of ground with a place of its own, but a picture the paint lays over the
@@ -157,11 +160,36 @@ function slow(fn: (x: number, z: number) => number) {
   };
 }
 
-/** The ground of a world, kind by kind. A quarter of a second's reckoning or so, done once when the ground is built. */
+// Two facing walls wear a narrow passage right across. One wall alone keeps a grassy margin.
+function yardWear(world: World, wear: Float32Array) {
+  wear.fill(0);
+  for (const b of world.buildings) {
+    const [width, depth] = BUILDING_FOOTPRINT[b.type];
+    const c = Math.cos(b.rot), s = Math.sin(b.rot), radius = Math.hypot(width, depth) / 2 + 6;
+    const x0 = Math.max(0, Math.ceil((b.x - radius - X0) / CELL)), x1 = Math.min(NX - 1, Math.floor((b.x + radius - X0) / CELL));
+    const z0 = Math.max(0, Math.ceil((b.z - radius - Z0) / CELL)), z1 = Math.min(NZ - 1, Math.floor((b.z + radius - Z0) / CELL));
+    for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) {
+      const dx = X0 + i * CELL - b.x, dz = Z0 + j * CELL - b.z;
+      const x = Math.abs(dx * c - dz * s), z = dx * s + dz * c;
+      const end = Math.max(0, x - width / 2), side = Math.max(0, Math.abs(z) - depth / 2);
+      const wall = Math.sqrt(end * end + side * side);
+      const lane = (0.35 + 0.26 * smooth(0, 1.4, wall)) * (1 - smooth(2.15, 4.6, wall));
+      // The plot gives the front (+Z), not the exact position of the door.
+      const front = z - depth / 2;
+      const door = (1 - smooth(1.3, width * 0.45 + 0.8, x)) * smooth(-1.8, 0, front) * (1 - smooth(3, 5.8, front));
+      wear[j * NX + i] += Math.max(lane, door);
+    }
+  }
+}
+
+/** The ground of a world, kind by kind, done once when the ground is built. */
 export function layGround(world: World, paint = true): Ground {
   // (the world's net: `N` the length of a row, west to east; NZ rows, north to south)
   const N = NX, n = NX * NZ;
   const H = world.heights, S = world.splat, sand = world.sand;
+  const weights = paint ? Array.from({ length: Math.ceil(KIND_NAMES.length / 4) }, () => new Uint8Array(n * 4)) : [];
+  // Borrow the bank channel until drainage is written. A peaked root bed survives the blur of the crowns.
+  const roots = weights[4];
   const cellX = (x: number) => Math.round((x - X0) / CELL), cellZ = (z: number) => Math.round((z - Z0) / CELL);
   // (How high a point is reckoned to stand where the kinds of ground go by the snow line: the grass dries toward
   // it, and the moss of a wood's bank gives out under it. Its own height; and where snow lies by place and not by
@@ -181,9 +209,22 @@ export function layGround(world: World, paint = true): Ground {
     for (let iz = z0; iz <= z1; iz++) for (let ix = x0; ix <= x1; ix++) {
       const dx = X0 + ix * CELL - t.x, dz = Z0 + iz * CELL - t.z, q = 1 - (dx * dx + dz * dz) / (R * R);
       if (q > 0) field[iz * N + ix] += amount * q * q;
+      if (paint && !bush && q > 0.8) {
+        const o = (iz * N + ix) * 4 + 2;
+        roots[o] = Math.max(roots[o], 255 * smooth(0.8, 0.99, q));
+      }
     }
   }
   const pineWood = evened(pine, 3), broadWood = evened(broad, 3);
+  if (paint) for (const t of world.props) {
+    if (t.kind !== 'tree_stump_01') continue;
+    for (let j = Math.max(0, cellZ(t.z) - 1); j <= Math.min(NZ - 1, cellZ(t.z) + 1); j++) {
+      for (let i = Math.max(0, cellX(t.x) - 1); i <= Math.min(N - 1, cellX(t.x) + 1); i++) {
+        const o = (j * N + i) * 4 + 2, dx = X0 + i * CELL - t.x, dz = Z0 + j * CELL - t.z;
+        roots[o] = Math.max(roots[o], 255 * (1 - smooth(0.5, 6.25, dx * dx + dz * dz)));
+      }
+    }
+  }
   // --- how far from the edge of a road's asphalt (under it: less than nothing)
   const road = new Float32Array(n).fill(99);
   const roads: World['roads'] = [world.road, ...world.roads];
@@ -242,7 +283,8 @@ export function layGround(world: World, paint = true): Ground {
   const wide = slow((x, z) => n1.fbm(x * 0.011, z * 0.011, 3));
   const mid = slow((x, z) => n2.noise(x * 0.027, z * 0.027));
   const patch = slow((x, z) => n3.noise(x * 0.021, z * 0.021) * 0.5 + 0.5);
-  const weights = paint ? Array.from({ length: Math.ceil(KIND_NAMES.length / 4) }, () => new Uint8Array(n * 4)) : [];
+  const yards = crags; // Finished with the bank mask once the sediment has been spread.
+  if (paint) yardWear(world, yards);
   const top = new Uint8Array(n), underfoot = paint ? new Uint8Array(n) : top;
   const K = KIND_AT, w = new Float32Array(KIND_NAMES.length);
   for (let iz = 0; iz < NZ; iz++) {
@@ -370,7 +412,9 @@ export function layGround(world: World, paint = true): Ground {
       const west = sand ? sand[i * 4] / 255 : 0;
       const bankFoot = below * (1 - face) * smooth(0.008, 0.22, nearFace[i] + nearCrag[i]);
       const pool = smooth(0.08, 1.65, mean[i] - h) * (1 - smooth(0.12, 0.65, slope));
+      const woodland = smooth(0.025, 0.21, wood);
       const contact = Math.max(bankFoot, pool * 0.72);
+      const root = roots[i * 4 + 2] / 255;
       weights[4][i * 4 + 2] = Math.round(255 * contact);
       weights[4][i * 4 + 3] = Math.round(255 * (west > 0 ? fines[i] : cover));
 
@@ -385,28 +429,70 @@ export function layGround(world: World, paint = true): Ground {
         w[K.dune] = sandBed * (1 - gravel);
       }
       // A wood thins into grass between the crowns. Keep the road shoulders and yards intact.
-      if (west < 1 && f > 0 && wood < 0.36) {
-        const gap = (1 - cover) * (1 - smooth(0.035, 0.36, wood)) * smooth(-0.5, 0.43, m2 + 0.4 * m1);
+      if (west < 1 && f > 0 && wood < 0.21) {
+        const gap = (1 - cover) * (1 - woodland) * smooth(-0.5, 0.43, m2 + 0.4 * m1);
         const fringe = gap * (w[K.edge] + w[K.needle] + w[K.leaf]);
         w[K.edge] *= 1 - gap;
         w[K.needle] *= 1 - gap;
         w[K.leaf] *= 1 - gap;
         w[K.turf] += fringe;
       }
+      // Needles survive between trees on a bank, even on the dry side of the ridge.
+      // Keep the old sound, road shoulder, rock faces and western sand.
+      if (west === 0 && woodland > 0 && slope > 0.06) {
+        const shed = woodland * smooth(0.06, 0.31, slope) * (1 - shoulder) * (1 - bare);
+        const litter = shed * (w[K.lush] + w[K.turf] + w[K.dry] + w[K.edge]);
+        for (let k = K.lush; k <= K.edge; k++) w[k] *= 1 - shed;
+        const stone = smooth(0.24, 0.69, slope + m2 * 0.15) * 0.7;
+        const moss = smooth(0.26, 0.81, m3 + 0.3 * shade + 0.2 * pool) * (1 - stone) * 0.75;
+        w[K.stony] += litter * stone;
+        w[K.moss] += litter * moss;
+        w[K.needle] += litter * (1 - stone - moss) * pineShare;
+        w[K.leaf] += litter * (1 - stone - moss) * (1 - pineShare);
+      }
+      const lowland = west === 0 && r < 0.1 && toSnow(i) < SNOW.from - 12;
+      if (lowland && (woodland > 0 || root > 0) && v < 0.42) {
+        // The nearest crown decides whose litter lands here. Only the bottoms of runnels stay bare.
+        const bed = w[K.needle] + w[K.leaf] + w[K.moss] + w[K.earth];
+        const humus = w[K.earth] * smooth(0.32, 0.88, pool + 0.28 * below);
+        const cushion = Math.max(root * 0.88, smooth(0.36, 0.88, shade * 0.60 + m3 * 0.43 + 0.31 * pool) * 0.74);
+        const moss = Math.min(bed - humus, Math.max(w[K.moss] * 0.75, (bed - humus) * cushion));
+        const pineBed = pineShare + (pines - pineShare) * cover * 0.92;
+        w[K.earth] = humus;
+        w[K.moss] = moss;
+        w[K.needle] = (bed - moss - humus) * pineBed;
+        w[K.leaf] = (bed - moss - humus) * (1 - pineBed);
+      }
       const sod = w[K.lush] + w[K.turf] + w[K.dry];
       if (sod > 0) {
-        const bareSpots = smooth(0.22, 0.49, m3 - 0.5 - m2 * 0.34) * (1 - pool);
-        const wear = Math.max(smooth(0.12, 0.65, v) * 0.55, bareSpots * 0.78 * (1 - bare)) * (1 - shoulder);
-        const moisture = wet + pool * 0.73 + shade * 0.28 - high + 0.38 * m2 - 0.22 * knoll;
-        const green = smooth(0.015, 0.34, moisture);
-        const straw = smooth(0.06, 0.39, -moisture);
-        const moss = smooth(0.14, 0.55, wood + shade * 0.31 + 0.4 * pool) * green;
+        const bareSpots = smooth(0.21, 0.48, m3 - 0.5 - m2 * 0.34) * (1 - pool);
+        const wear = Math.max(smooth(0.06, 0.54, v) * 0.74, bareSpots * (lowland ? 0.58 : 0.74) * (1 - bare)) * (1 - shoulder);
+        // Drainage biases which plants survive. Leave both kinds in the sward,
+        // so the fine grain can pick out stems and clumps within a two-metre cell.
+        const moisture = wet * 0.58 + pool * 0.35 + shade * 0.18 - high * 0.25 + 0.29 * m2 - 0.13 * knoll;
+        const green = (lowland ? 0.61 : 0.8) * smooth(0.025, 0.5, moisture);
+        const straw = lowland ? 0.21 + 0.61 * smooth(-0.30, 0.35, -moisture) : 0.13 + 0.66 * smooth(-0.04, 0.45, -moisture);
+        const moss = lowland ? Math.max(0.78 * root, smooth(0.14, 0.55, wood + shade * 0.31) * green) : smooth(0.14, 0.55, wood + shade * 0.31 + 0.4 * pool) * green;
         const seed = sod * (1 - wear);
         w[K.trodden] += sod * wear;
         w[K.moss] += seed * moss;
-        w[K.lush] = seed * (green - moss);
-        w[K.dry] = seed * straw;
-        w[K.turf] = seed * (1 - green - straw);
+        w[K.lush] = seed * Math.max(0, green - moss);
+        w[K.dry] = seed * Math.min(straw, 1 - Math.max(green, moss));
+        w[K.turf] = seed * Math.max(0, 1 - Math.max(green, moss) - straw);
+      }
+      if (lowland && (yards[i] > 0 || v > 0.32) && ix > 0 && ix < N - 1 && iz > 0 && iz < NZ - 1) {
+        // Carry wear from a mapped track into its margins. Overlapping aprons fill the alley between doors.
+        const near = Math.max(S[(i - 1) * 4 + 3], S[(i + 1) * 4 + 3], S[(i - N) * 4 + 3], S[(i + N) * 4 + 3]) / 255;
+        const traffic = Math.max(smooth(0.26, 0.94, yards[i] + 0.24 * v), smooth(0.44, 0.88, v + 0.27 * near));
+        const compact = traffic * (1 - shoulder * 0.77);
+        const grit = 0.10 + 0.25 * (1 - traffic) + 0.13 * m3;
+        let worn = 0;
+        for (let k = K.lush; k <= K.stony; k++) {
+          worn += w[k] * compact;
+          w[k] *= 1 - compact;
+        }
+        w[K.trodden] += worn * (1 - grit);
+        w[K.stony] += worn * grit;
       }
       const to = 255 / (sum || 1);
       for (let k = 0; k < w.length; k++) {

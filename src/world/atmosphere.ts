@@ -30,6 +30,10 @@ const NIGHT = { sun: 0.1, sky: 0.09, back: 0.06, amb: 0.085 };
 const MOON = new THREE.Color(0.6, 0.72, 1.0);
 const LOW_SUN = new THREE.Color(1.0, 0.56, 0.3);
 const NIGHT_AIR = new THREE.Color(0.018, 0.026, 0.046);
+// Light scattered off nearby sunlit soil reaches even a level surface in shade.
+const SHADE_RETURN = 0.34;
+const SKY_FILL = new THREE.Color(0xb4d5ff).lerp(new THREE.Color(1.38, 1.02, 0.66), SHADE_RETURN);
+const GROUND_BOUNCE = 2.65;
 
 export type ShaderPatch = (shader: THREE.WebGLProgramParametersWithUniforms) => void;
 
@@ -143,7 +147,7 @@ export function ranked<T extends THREE.Material>(m: T): T {
 export class Atmosphere {
   sunDir = new THREE.Vector3(0.4, 0.7, 0.3).normalize();
   sunColor = new THREE.Color(1.16, 0.98, 0.74);
-  private readonly bounce = new THREE.HemisphereLight(0xb4d5ff, 0xffd2a7, 0);
+  private readonly bounce = new THREE.HemisphereLight(SKY_FILL, new THREE.Color(1, 0.92, 0.85).multiplyScalar(GROUND_BOUNCE), 0);
   private skyGain = 1;
   sunIntensity = 3.4;
   fogColor = new THREE.Color(0.62, 0.68, 0.74);
@@ -196,6 +200,10 @@ export class Atmosphere {
   gasPass: GasPass | null = null;
   envMap!: THREE.Texture;
   private dome!: Sky;
+  /** how brightly the sky itself is drawn at this hour: what a water mirrors (it lights the ground by less, `skyNow`) */
+  get skySeen() {
+    return this.hour.back;
+  }
   csm!: CSM;
   /** whether the sun's three shadow maps are drawn afresh: not for an eye shut in under the ground (src/game/underground.ts) */
   sunShadows(on: boolean) {
@@ -430,7 +438,11 @@ export class Atmosphere {
     // A broad warm lobe catches the horizon below the sun. Night keeps its own tint.
     float mu = max(dot(rd, ATMO_SUN_DIR), 0.0);
     vec3 hue = mix(vec3(0.77, 0.96, 1.13), ATMO_SUN_COLOR, mu * mu);
-    return fogColor * mix(vec3(1.0), hue, smoothstep(0.035, 0.34, fogColor.g));
+    // (and the sky's own depth behind a hill that stands up into it: what fades fades into the sky that is there, which
+    // is a third as light twenty degrees up as at the horizon. Of one colour, a far wood was a pale cut-out on deep blue.)
+    float lift = max(rd.y, 0.0);
+    float deep = mix(mix(0.5, 0.29, smoothstep(0.08, 0.5, lift)), 1.0, exp(-lift * 10.0));
+    return fogColor * mix(vec3(1.0), hue, smoothstep(0.035, 0.34, fogColor.g)) * deep;
   }
 #endif`;
     THREE.ShaderChunk.fog_fragment = /* glsl */ `

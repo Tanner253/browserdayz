@@ -72,10 +72,10 @@ const PLANTS = [
  */
 const G1 = 'grass_medium_01', G2 = 'grass_medium_02', SWARD = { w: 1, h: 0.5, px: 512 };
 const SWARDS = [
-  ['meadow', [0.128, 0.168, 0.05], [[G1, 'mid_a'], 7, 1.2, 1.9], [[G1, 'large_a'], 6, 1.2, 1.8], [[G1, 'large_c'], 6, 1.2, 1.9], [[G1, 'mid_b'], 5, 1.1, 1.6], [[G1, 'tall_b'], 2, 0.8, 1.1]],
-  ['seed', [0.165, 0.178, 0.064], [[G1, 'mid_a'], 5, 1.1, 1.7], [[G1, 'large_c'], 6, 1.1, 1.7], [[G1, 'tall_a'], 3, 1, 1.35], [[G1, 'tall_b'], 3, 1, 1.4], [[G1, 'tall_c'], 3, 1, 1.35]],
-  ['dry', [0.262, 0.222, 0.104], [[G2, '_d'], 5, 0.8, 1.2], [[G2, '_e'], 3, 0.6, 0.85], [[G1, 'large_c'], 5, 1.1, 1.8], [[G1, 'mid_a'], 3, 1.1, 1.5], [[G1, 'tall_c'], 3, 1, 1.35]],
-  ['wild', [0.115, 0.158, 0.046], [[G1, 'mid_a'], 5, 1.2, 1.8], [[G1, 'large_a'], 5, 1.2, 1.8], [['nettle_plant', 'tall_a'], 2, 1.2, 1.7], [['nettle_plant', 'medium_a'], 3, 1.2, 1.9], [['dandelion_01', '01_c'], 3, 1.1, 1.6], [['shrub_03', '_b'], 1, 0.8, 1], [[G1, 'tall_a'], 2, 1, 1.3]],
+  ['meadow', [0.072, 0.086, 0.043], [[G1, 'mid_a'], 7, 1.2, 1.9], [[G1, 'large_a'], 6, 1.2, 1.8], [[G1, 'large_c'], 6, 1.2, 1.9], [[G1, 'mid_b'], 5, 1.1, 1.6], [[G1, 'tall_b'], 2, 0.8, 1.1]],
+  ['seed', [0.1, 0.104, 0.056], [[G1, 'mid_a'], 5, 1.1, 1.7], [[G1, 'large_c'], 6, 1.1, 1.7], [[G1, 'tall_a'], 3, 1, 1.35], [[G1, 'tall_b'], 3, 1, 1.4], [[G1, 'tall_c'], 3, 1, 1.35]],
+  ['dry', [0.147, 0.128, 0.082], [[G2, '_d'], 5, 0.8, 1.2], [[G2, '_e'], 3, 0.6, 0.85], [[G1, 'large_c'], 5, 1.1, 1.8], [[G1, 'mid_a'], 3, 1.1, 1.5], [[G1, 'tall_c'], 3, 1, 1.35]],
+  ['wild', [0.062, 0.077, 0.038], [[G1, 'mid_a'], 5, 1.2, 1.8], [[G1, 'large_a'], 5, 1.2, 1.8], [['nettle_plant', 'tall_a'], 2, 1.2, 1.7], [['nettle_plant', 'medium_a'], 3, 1.2, 1.9], [['dandelion_01', '01_c'], 3, 1.1, 1.6], [['shrub_03', '_b'], 1, 0.8, 1], [[G1, 'tall_a'], 2, 1, 1.3]],
 ];
 
 await MeshoptEncoder.ready;
@@ -249,6 +249,15 @@ const swardAt = (i, k) => [1024 + k * SWARD.px, i * SWARD.px * SWARD.h];
 for (let i = 0; i < SWARDS.length; i++) for (const k of [0, 1]) await photograph(SWARDS[i].slice(2), SWARDS[i][1], i * 2 + k + 1, ...swardAt(i, k));
 // (a scan's own edge pixels are mixed with the black it was cut from: they take the leaf's colour too)
 bleed(sheet, SHEET, 235);
+// The scans were taken in a wet spring and stood on the pasture as fresh green from somewhere else: every leaf drawn
+// toward olive by how green it is (the swards are of the ground's own colour already, and wood and straw are not green).
+for (let y = 0; y < SHEET; y++) for (let x = 0; x < SHEET; x++) {
+  if (x >= 1024 && y < SWARDS.length * SWARD.px * SWARD.h) continue;
+  const o = (y * SHEET + x) * 4, [r, g, b] = sheet.subarray(o, o + 3), most = Math.max(r, b);
+  if (g <= most) continue;
+  const l = 0.3 * r + 0.59 * g + 0.11 * b, k = 0.62 * Math.min(1, (g - most) / (0.14 * g));
+  [1.07, 1.01, 0.62].forEach((t, q) => (sheet[o + q] += (Math.min(255, l * t) - sheet[o + q]) * k));
+}
 await sharp(Buffer.from(sheet.buffer), { raw: { width: SHEET, height: SHEET, channels: 4 } }).webp({ quality: 86, alphaQuality: 90, exact: true }).toFile(path.join(OUT, 'plants.webp'));
 
 // ---- the shapes

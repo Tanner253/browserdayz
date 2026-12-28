@@ -70,7 +70,7 @@ export const TREE_TINT = /* glsl */ `
 vec3 treeTint(vec2 foot, float pine) {
   vec2 seed = floor(foot * 8.0 + 0.5);
   vec2 age = fract(vec2(dot(seed, vec2(0.1371, 0.3117)), dot(seed, vec2(0.4193, 0.0737))));
-  float gold = (age.x - 0.5) * (1.0 - 0.46 * pine);
+  float gold = (age.x - 0.5) * (1.0 - 0.72 * pine);
   return (0.82 + 0.36 * age.y) * (1.0 + gold * vec3(0.86, -0.13, -0.44));
 }`;
 
@@ -107,21 +107,32 @@ const LEAF_VERTEX = /* glsl */ `
     // A rosette opens sideways as well as upwards. Its outer leaves clear the crowded foot.
     float clear = max(smoothstep(0.0, 0.83, q.y), smoothstep(0.09, 0.63, length(q.xz)));
     openSky = mix(0.40, 1.0, clear);
-    tint *= mix(0.56, 1.0, clear);
+    tint = mix(vec3(1.0), tint, 0.32) * mix(0.56, 1.0, clear);
   } else {
     // Needles see light between neighbouring sprays even deep in the crown.
-    openSky = mix(exposure, 0.86 + 0.35 * shell + 0.15 * top, uPine);
+    openSky = mix(0.26 + 0.74 * exposure, 0.86 + 0.35 * shell + 0.15 * top, uPine);
     vec3 heart = mix(vec3(0.83, 0.60, 0.52), vec3(0.73, 0.86, 0.92), uPine);
     tint *= mix(heart, vec3(1.03, 1.0, 1.0), shell);
-    tint *= mix(vec3(1.0), vec3(0.91, 1.03, 1.06), uPine);
+    tint *= mix(vec3(1.0), vec3(0.98, 1.0, 0.9), uPine);
   }
   vLeaf = vec4(tint, openSky);
   vSpray = vec4(uv.y, bough, shell, exposure);
 `;
 
+// Close by the leaf's picture is read sharper than its size asks, which gives each needle its edge. Kept up further off it
+// left single leaves between the dots, and a crown at 15 to 40 m ended in hard black specks (the picture is drawn without
+// multisampling as a rule, so nothing softens them after). So the sharpness goes as the leaf grows small, and what its
+// smaller copies lose in cover is given back.
+const LEAF_CUT = THREE.ShaderChunk.map_fragment
+  .replace('vec4 sampledDiffuseColor', `vec2 leafDx = dFdx(vMapUv), leafDy = dFdy(vMapUv);
+  float leafSmall = 0.5 * log2(max(max(dot(leafDx, leafDx), dot(leafDy, leafDy)), 1e-12)) + log2(float(textureSize(map, 0).x));
+  vec4 sampledDiffuseColor`)
+  .replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, -0.82 * (1.0 - clamp(leafSmall - 0.2, 0.0, 1.0)) )')
+  .replace('diffuseColor *= sampledDiffuseColor;', 'sampledDiffuseColor.a *= 1.0 + 0.14 * clamp(leafSmall - 0.4, 0.0, 3.0);\n  diffuseColor *= sampledDiffuseColor;');
+
 const LEAF_PAINT = /* glsl */ `
 vec3 leaf = diffuseColor.rgb;
-leaf.rb += (leaf.gg - leaf.rb) * (vec2(0.13, 0.36) * uPine);
+leaf.rb += (leaf.gg - leaf.rb) * (vec2(0.06, 0.09) * uPine);
 diffuseColor.rgb = leaf * vLeaf.rgb;
 float cap = 0.0;
 if (vFolSnow > 0.0 || uFolBake) {
@@ -197,7 +208,10 @@ ${opts.snow ? SNOW_LIES : ''}`)
   #endif
   vec3 origin = (modelMatrix * vec4(instO, 1.0)).xyz;
   float d = distance(origin, cameraPosition);
-  vFolVis = smoothstep(uLod.x, uLod.y, d) * (1.0 - smoothstep(uLod.z, uLod.w, d));
+  // (coming in it keeps the dots that what it takes over from lets go, and going out the others: both by the same dots, a
+  // trunk was half holes all the way through the change. Under nothing: coming in)
+  float comes = smoothstep(uLod.x, uLod.y, d);
+  vFolVis = comes < 1.0 ? comes - 1.0 : 1.0 - smoothstep(uLod.z, uLod.w, d);
   ${opts.snow ? 'vFolSnow = snowLies(origin);' : ''}
   ${moving ? `
   if (uFolBake) vFolSnow = 0.0;
@@ -227,11 +241,14 @@ if (vFolSnow > 0.0 || uFolBake) {
   vec3 plane = cross(dFdx(vViewPosition), dFdy(vViewPosition));
   folSlope = dot(plane, viewMatrix[1].xyz) * inversesqrt(max(dot(plane, plane), 1e-24));
 }` : ''}
-if (vFolVis < 0.999 && vFolVis <= fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;`);
+if (vFolVis < 0.999) {
+  float dots = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  if (vFolVis < 0.0 ? dots < -vFolVis : dots >= vFolVis) discard;
+}`);
 
     if (leaf) {
       shader.fragmentShader = thinLight(shader.fragmentShader, true)
-        .replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, -0.82 )'))
+        .replace('#include <map_fragment>', LEAF_CUT)
         .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${LEAF_PAINT}`)
         .replace('#include <normal_fragment_begin>', `${opts.crown ? THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '') : '#include <normal_fragment_begin>'}
 if (laid > 0.0) normal = normalize(normal + viewMatrix[1].xyz * (1.35 * laid));`)
