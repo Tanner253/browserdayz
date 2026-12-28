@@ -1,0 +1,34 @@
+/**
+ * PRIOZERNY as it is laid out (src/sim/priozerny*.ts), by its numbers alone: no page, no server. What the owner found
+ * walking it on 2026-12-28, looked for over the whole town, so that the next thing moved in it does not bring one back.
+ *
+ * Run: npx tsx test/priozerny.test.ts
+ */
+import assert from 'node:assert/strict';
+import { CITY, RETAIN } from '../src/sim/priozerny';
+import { PRIOZERNY, STEPS, type P2 } from '../src/sim/priozerny-ground';
+import { cityThings } from '../src/sim/priozerny-things';
+import { BUILDING_FOOTPRINT } from '../src/world/worldgen';
+
+let n = 0;
+const ok = (what: string, f: () => void) => { f(); n++; console.log(`  ok  ${what}`); };
+/** how far a spot is from a line's stretch */
+const seg = (p: P2, a: P2, b: P2) => { const ex = b[0] - a[0], ez = b[1] - a[1], u = Math.max(0, Math.min(1, ((p[0] - a[0]) * ex + (p[1] - a[1]) * ez) / (ex * ex + ez * ez || 1))); return Math.hypot(p[0] - a[0] - ex * u, p[1] - a[1] - ez * u); };
+/** the building a spot is in, `by` a little more than its walls */
+const inside = ([x, z]: P2, by = 0) => CITY.find((b) => { const c = Math.cos(b.rot), s = Math.sin(b.rot), dx = x - b.x, dz = z - b.z, [w, d] = BUILDING_FOOTPRINT[b.type]; return Math.abs(dx * c - dz * s) < w / 2 + by && Math.abs(dx * s + dz * c) < d / 2 + by; });
+const things = cityThings().map((t) => ({ ...t, x: t.x + PRIOZERNY.x, z: t.z + PRIOZERNY.z }));
+
+ok('every flight of steps out of doors has two metres open before its foot and beyond its head', () => {
+  const bad: string[] = [];
+  for (const f of STEPS) {
+    const L = Math.hypot(f.head[0] - f.foot[0], f.head[1] - f.foot[1]), ux = (f.head[0] - f.foot[0]) / L, uz = (f.head[1] - f.foot[1]) / L;
+    for (const [end, at, way] of [['foot', f.foot, -1], ['head', f.head, 1]] as const) for (let d = 0.2; d <= 2; d += 0.2) for (const o of [-0.45, 0, 0.45]) {
+      const p: P2 = [at[0] + ux * d * way - uz * o * f.w, at[1] + uz * d * way + ux * o * f.w], b = inside(p), t = things.find((q) => Math.hypot(q.x - p[0], q.z - p[1]) < 0.6);
+      const wall = RETAIN.some((r) => r.line.slice(1).some((e, k) => seg(p, r.line[k], e) < 0.3));
+      if (b || t || wall) bad.push(`the ${end} at ${at[0]},${at[1]}: ${b?.type ?? t?.kind ?? 'a terrace wall'} ${d.toFixed(1)} m on`);
+    }
+  }
+  assert.equal(bad.length, 0, bad.slice(0, 4).join('; '));
+});
+
+console.log(`priozerny: ${n} passed`);

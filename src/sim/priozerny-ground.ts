@@ -106,7 +106,7 @@ export function streetAt(x: number, z: number, within = 14): { d: number; y: num
 }
 
 /** a flight of steps out of doors, with the ground cut to its slope under it: from the foot (x, z, y) to the head, how wide */
-export interface Steps { foot: P3; head: P3; w: number }
+export interface Steps { foot: P3; head: P3; w: number; /** it stands on its own walls against a bank's: no ground is cut to it */ stands?: boolean; /** what its head comes out on, level with it (x0, z0, x1, z1) */ landing?: [number, number, number, number][] }
 export const STEPS: Steps[] = [
   // down the cliff between the two towns: the short way, in sight of half the city
   { foot: [-1026.5, -202, 10.75], head: [-1048.5, -202, 20.35], w: 4 },
@@ -116,8 +116,9 @@ export const STEPS: Steps[] = [
   { foot: [-1058.3, -249.5, 20.9], head: [-1058.3, -265.8, 27.62], w: 4 },
   // up from the main road to the market's terrace
   { foot: [-1060, -85.4, 8.15], head: [-1060, -89, 10.5], w: 5 },
-  // from the market down to the bus station
-  { foot: [-1037.5, -96, 6.9], head: [-1044.5, -96, 10.4], w: 3.2 },
+  // from the market down to the bus station: out through the terrace's wall, then along it to the station's forecourt
+  // (it came straight down at the station's end wall. The owner, 2026-12-28: "stairs go straight into building")
+  { foot: [-1040.35, -88.8, 6.2], head: [-1040.35, -95.4, 10.4], w: 2, stands: true, landing: [[-1046.3, -98.05, -1042, -93.95], [-1042, -98.05, -1039.05, -95.35]] },
 ];
 
 /** ground cut to a height with no bank round it, right up to a wall that holds the land behind (RETAIN in priozerny.ts stands it): laid after the plots and the streets */
@@ -169,6 +170,7 @@ export function cityGround(x: number, z: number, was: number, plots: Plot[]): nu
   }
   for (const c of CUTS) if (off(c.poly, x, z) <= 0) y = c.y;
   for (const f of STEPS) {
+    if (f.stands) continue;
     const ex = f.head[0] - f.foot[0], ez = f.head[1] - f.foot[1], L = Math.hypot(ex, ez), ux = ex / L, uz = ez / L, a = (x - f.foot[0]) * ux + (z - f.foot[1]) * uz, b = Math.abs(-(x - f.foot[0]) * uz + (z - f.foot[1]) * ux);
     if (a < -2 || a > L + 2 || b > f.w / 2 + 6) continue;
     const under = f.foot[2] + (f.head[2] - f.foot[2]) * Math.min(1, Math.max(0, a / L)) - 0.35;
