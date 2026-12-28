@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-28T12:39:15.141Z",
+ "generated": "2026-12-28T13:24:24.518Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -16011,6 +16011,62 @@
     0.4632
    ],
    "lods": []
+  },
+  "works_boiler": {
+   "url": "assets/models/works_boiler.glb",
+   "tags": [
+    "prop",
+    "box"
+   ],
+   "bytes": 1056736,
+   "srcTris": 42372,
+   "tris": 42372,
+   "min": [
+    -1.025,
+    0,
+    -2.1
+   ],
+   "max": [
+    1.025,
+    2.71,
+    2.1
+   ],
+   "lods": [
+    {
+     "url": "assets/models/works_boiler_lod1.glb",
+     "tris": 3346,
+     "far": 2,
+     "of": "1056736:1798464191699"
+    }
+   ]
+  },
+  "works_lathe": {
+   "url": "assets/models/works_lathe.glb",
+   "tags": [
+    "prop",
+    "box"
+   ],
+   "bytes": 1171932,
+   "srcTris": 40072,
+   "tris": 40072,
+   "min": [
+    -1.5,
+    0,
+    -0.65
+   ],
+   "max": [
+    1.5,
+    1.55,
+    0.65
+   ],
+   "lods": [
+    {
+     "url": "assets/models/works_lathe_lod1.glb",
+     "tris": 3934,
+     "far": 2,
+     "of": "1171932:1798464264512"
+    }
+   ]
   },
   "street_bench": {
    "url": "assets/models/street_bench.glb",

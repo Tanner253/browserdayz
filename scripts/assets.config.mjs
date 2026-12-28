@@ -739,6 +739,16 @@ export const LOCAL_MODELS = {
   },
   // The bunker's own fittings, all out of one download ("Bunker PBR Showcase Props JFG"): each is
   // a few of its shapes, picked out by name and brought to the size of a room three metres high.
+  works_boiler: {
+    dir: '../incoming/higgsfield/boiler', file: 'boiler.glb', scale: 1, tex: 2048, tags: ['prop', 'box'],
+    changes: 'Brought to size, its paint darkened to a room without a studio’s light (scripts/yard-two.mjs); textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.',
+    credit: { name: 'District heating boiler', author: 'ZONA (Higgsfield, Tripo image-to-3D)', url: 'https://higgsfield.ai', line: '"District heating boiler" made for ZONA with Higgsfield (Tripo from a picture made for it), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms' },
+  },
+  works_lathe: {
+    dir: '../incoming/higgsfield/lathe', file: 'lathe.glb', scale: 1, tex: 2048, tags: ['prop', 'box'],
+    changes: 'Brought to size, its paint darkened to a room without a studio’s light (scripts/yard-two.mjs); textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.',
+    credit: { name: 'Engine lathe', author: 'ZONA (Higgsfield, Tripo image-to-3D)', url: 'https://higgsfield.ai', line: '"Engine lathe" made for ZONA with Higgsfield (Tripo from a picture made for it), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms' },
+  },
   bunker_terminal: {
     dir: '../incoming/higgsfield/terminal', file: 'terminal.glb', scale: 1, tex: 2048, tags: ['prop', 'box'],
     changes: 'Brought to the size of the one it stands in for, its paint darkened to a room without a studio’s light (scripts/yard-two.mjs); textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.',

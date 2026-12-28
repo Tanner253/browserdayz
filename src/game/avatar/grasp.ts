@@ -4,6 +4,7 @@
 // gun's own surface, each joint of each finger is closed until that finger touches, and the thumb goes round the other side.
 
 import * as THREE from 'three';
+import { breathe } from '../../core/breathe';
 import type { Curl, Grips, HandGrip } from '../arms';
 import { bent } from '../arms';
 import type { ArmRig } from '../avatar';
@@ -19,45 +20,113 @@ const FLESH = {
 /** how far each joint goes, and how they share a closing hand's turn */
 const LIMIT = [1.45, 1.75, 1.15], SHARE = [0.8, 1.1, 0.75], STEP = 0.045;
 
+/** the squares of a centimetre round a hand: how many each way, and which is the first (a little more than BOX, for rounding) */
+const [NX, NY, NZ, X0, Y0, Z0] = [38, 28, 26, -13, -11, -13];
+
 /** the gun's skin near a hand as a cloud of points 2.5 mm apart, in the hand's own three ways (along the fingers, out of the palm, across), kept by the centimetre */
 class Skin {
-  private cells = new Map<number, number[]>();
-  readonly at: number[] = [];
-  private key(x: number, y: number, z: number) { return (Math.floor(x * 100) + 64) * 16384 + (Math.floor(y * 100) + 64) * 128 + Math.floor(z * 100) + 64; }
+  at = new Float64Array(3 << 14);
+  /** how many points there are */
+  n = 0;
+  /** the last point put in each square, and for each point the one in its square before it */
+  private last = new Int32Array(NX * NY * NZ).fill(-1);
+  private before = new Int32Array(1 << 14);
   add(x: number, y: number, z: number) {
-    const i = this.at.push(x, y, z) - 3, k = this.key(x, y, z), c = this.cells.get(k);
-    if (c) c.push(i);
-    else this.cells.set(k, [i]);
+    const i = this.n++;
+    if (i === this.before.length) {
+      const at = new Float64Array(this.at.length * 2), before = new Int32Array(this.before.length * 2);
+      at.set(this.at), before.set(this.before), (this.at = at), (this.before = before);
+    }
+    (this.at[i * 3] = x), (this.at[i * 3 + 1] = y), (this.at[i * 3 + 2] = z);
+    const c = ((Math.floor(x * 100) - X0) * NY + Math.floor(y * 100) - Y0) * NZ + Math.floor(z * 100) - Z0;
+    (this.before[i] = this.last[c]), (this.last[c] = i);
   }
   /** is any of it nearer this than `r` (a centimetre and a bit at most) */
   near(p: THREE.Vector3, r: number): boolean {
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
-      const cell = this.cells.get(this.key(p.x + a * 0.01, p.y + b * 0.01, p.z + c * 0.01));
-      if (cell) for (const i of cell) if ((this.at[i] - p.x) ** 2 + (this.at[i + 1] - p.y) ** 2 + (this.at[i + 2] - p.z) ** 2 < r * r) return true;
+    const { at, last, before } = this, { x, y, z } = p, rr = r * r;
+    for (let a = -1; a <= 1; a++) {
+      const i = Math.floor((x + a * 0.01) * 100) - X0;
+      if (i < 0 || i >= NX) continue;
+      for (let b = -1; b <= 1; b++) {
+        const j = Math.floor((y + b * 0.01) * 100) - Y0;
+        if (j < 0 || j >= NY) continue;
+        for (let c = -1; c <= 1; c++) {
+          const k = Math.floor((z + c * 0.01) * 100) - Z0;
+          if (k < 0 || k >= NZ) continue;
+          for (let q = last[(i * NY + j) * NZ + k]; q >= 0; q = before[q]) if ((at[q * 3] - x) ** 2 + (at[q * 3 + 1] - y) ** 2 + (at[q * 3 + 2] - z) ** 2 < rr) return true;
+        }
+      }
     }
     return false;
   }
 }
 
-const BOX = new THREE.Box3(new THREE.Vector3(-0.1, -0.08, -0.1), new THREE.Vector3(0.22, 0.14, 0.1));
-
-function skinOf(gun: THREE.Object3D, toHand: THREE.Matrix4): Skin {
-  const skin = new Skin(), inv = gun.matrixWorld.clone().invert(), M = new THREE.Matrix4(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), T = new THREE.Box3();
-  gun.traverseVisible((o) => {
-    const m = o as THREE.Mesh, pos = m.isMesh ? m.geometry?.getAttribute('position') : null;
-    if (!pos || (m.material as THREE.Material).transparent) return;
-    M.copy(toHand).multiply(inv).multiply(m.matrixWorld);
-    const ix = m.geometry.index, n = ix ? ix.count : pos.count, get = (v: THREE.Vector3, i: number) => v.fromBufferAttribute(pos, ix ? ix.getX(i) : i).applyMatrix4(M);
-    for (let i = 0; i + 2 < n; i += 3) {
-      get(A, i); get(B, i + 1); get(C, i + 2);
-      if (!T.makeEmpty().expandByPoint(A).expandByPoint(B).expandByPoint(C).intersectsBox(BOX)) continue;
-      const k = Math.min(120, Math.ceil(Math.max(A.distanceTo(B), B.distanceTo(C), C.distanceTo(A)) / 0.0025));
-      for (let u = 0; u <= k; u++) for (let v = 0; v <= k - u; v++) {
-        const a = u / k, b = v / k, c = 1 - a - b, x = A.x * a + B.x * b + C.x * c, y = A.y * a + B.y * b + C.y * c, z = A.z * a + B.z * b + C.z * c;
-        if (x > BOX.min.x && x < BOX.max.x && y > BOX.min.y && y < BOX.max.y && z > BOX.min.z && z < BOX.max.z) skin.add(x, y, z);
+/** the `k`th smallest of these (from nought), without putting all of them in order: they are left in another */
+function nth(v: Float64Array, k: number): number {
+  for (let lo = 0, hi = v.length - 1; lo < hi; ) {
+    const pivot = v[(lo + hi) >> 1];
+    let i = lo, j = hi;
+    while (i <= j) {
+      while (v[i] < pivot) i++;
+      while (v[j] > pivot) j--;
+      if (i <= j) {
+        const t = v[i];
+        (v[i++] = v[j]), (v[j--] = t);
       }
     }
+    if (k <= j) hi = j;
+    else if (k >= i) lo = i;
+    else break;
+  }
+  return v[k];
+}
+
+const BOX = new THREE.Box3(new THREE.Vector3(-0.1, -0.08, -0.1), new THREE.Vector3(0.22, 0.14, 0.1));
+
+/** this many triangles and points are gone through before whoever works a hold out may stop for breath: about a millisecond */
+const PIECE = 12_000;
+
+/** (The sums are three's own done on bare numbers, every corner turned once: 110 ms of a hand's 200 was these points, 2026-12-28.) */
+function* skinOf(gun: THREE.Object3D, toHand: THREE.Matrix4): Generator<void, Skin> {
+  const skin = new Skin(), inv = gun.matrixWorld.clone().invert(), M = new THREE.Matrix4(), meshes: THREE.Mesh[] = [];
+  gun.traverseVisible((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh && m.geometry?.getAttribute('position') && !(m.material as THREE.Material).transparent) meshes.push(m);
   });
+  const { min: lo, max: hi } = BOX;
+  let left = PIECE;
+  for (const m of meshes) {
+    const pos = m.geometry.getAttribute('position'), ix = m.geometry.index, n = ix ? ix.count : pos.count;
+    const e = M.copy(toHand).multiply(inv).multiply(m.matrixWorld).elements, V = new Float64Array(pos.count * 3).fill(NaN);
+    /** where a corner is in `V`, turned to the hand's three ways the first time it is asked for */
+    const corner = (i: number) => {
+      const at = (ix ? ix.getX(i) : i) * 3;
+      if (V[at] !== V[at]) {
+        const x = pos.getX(at / 3), y = pos.getY(at / 3), z = pos.getZ(at / 3), w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]);
+        V[at] = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w;
+        V[at + 1] = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w;
+        V[at + 2] = (e[2] * x + e[6] * y + e[10] * z + e[14]) * w;
+      }
+      return at;
+    };
+    for (let i = 0; i + 2 < n; i += 3) {
+      if (--left < 0) yield, (left = PIECE);
+      const A = corner(i), B = corner(i + 1), C = corner(i + 2);
+      const ax = V[A], ay = V[A + 1], az = V[A + 2], bx = V[B], by = V[B + 1], bz = V[B + 2], cx = V[C], cy = V[C + 1], cz = V[C + 2];
+      if (Math.max(ax, bx, cx) < lo.x || Math.min(ax, bx, cx) > hi.x || Math.max(ay, by, cy) < lo.y || Math.min(ay, by, cy) > hi.y || Math.max(az, bz, cz) < lo.z || Math.min(az, bz, cz) > hi.z) continue;
+      const far = (x: number, y: number, z: number) => Math.sqrt(x * x + y * y + z * z);
+      const k = Math.min(120, Math.ceil(Math.max(far(ax - bx, ay - by, az - bz), far(bx - cx, by - cy, bz - cz), far(cx - ax, cy - ay, cz - az)) / 0.0025));
+      if (!k) continue;
+      left -= (k * k) >> 1;
+      for (let u = 0; u <= k; u++) {
+        const a = u / k, xa = ax * a, ya = ay * a, za = az * a;
+        for (let v = 0; v <= k - u; v++) {
+          const b = v / k, c = 1 - a - b, x = xa + bx * b + cx * c, y = ya + by * b + cy * c, z = za + bz * b + cz * c;
+          if (x > lo.x && x < hi.x && y > lo.y && y < hi.y && z > lo.z && z < hi.z) skin.add(x, y, z);
+        }
+      }
+    }
+  }
   return skin;
 }
 
@@ -69,11 +138,13 @@ const BEHIND = new THREE.Vector3(0.095, 0.005, -0.028);
 
 /**
  * One hand on the gun.
+ * (What it needs of the hand is read before it first stops for breath: the body moves on meanwhile.)
  * @param how 'fore' under a fore-end, 'post' round an upright foregrip, 'grip' round a pistol grip (its first finger as it was told: it is for the trigger)
+ * @param under how much bigger what the gun is about to be hung under is (1 where it hangs there)
  */
-function close(r: ArmRig, gun: THREE.Object3D, grip: HandGrip, how: 'fore' | 'post' | 'grip'): HandGrip {
+function* close(r: ArmRig, gun: THREE.Object3D, grip: HandGrip, how: 'fore' | 'post' | 'grip', under: number): Generator<void, HandGrip> {
   r.hand.updateWorldMatrix(true, true);
-  const s = new THREE.Vector3().setFromMatrixScale(r.hand.matrixWorld).x / new THREE.Vector3().setFromMatrixScale(gun.matrixWorld).x;
+  const s = new THREE.Vector3().setFromMatrixScale(r.hand.matrixWorld).x / (new THREE.Vector3().setFromMatrixScale(gun.matrixWorld).x * under);
   // the hand's three ways, as the hand has them and as the gun has them
   const lf = r.fingersLocal.clone().normalize(), ln = r.palmLocal.clone().addScaledVector(lf, -r.palmLocal.dot(lf)).normalize(), ls = lf.clone().cross(ln);
   if (how === 'grip') grip = { ...grip, fingers: GUN_HAND.fingers.clone(), palm: GUN_HAND.palm.clone() };
@@ -93,6 +164,7 @@ function close(r: ArmRig, gun: THREE.Object3D, grip: HandGrip, how: 'fore' | 'po
     return at;
   });
   r.fingers.forEach((c, f) => c.forEach((b, j) => b.quaternion.copy(was[f][j])));
+  const root0 = r.thumb.length === 4 ? inHand(place(r.thumb[0])) : null, len = r.thumb.slice(1).map((b) => b.position.length() * s);
   const knuckle = open[1][0].x, k = knuckle / FLESH.knuckle, toIndex = Math.sign(open[0][0].z - open[3][0].z);
   /** where a finger's tip is, its joints turned so */
   const tip = (f: number, a: number[]) => {
@@ -113,47 +185,52 @@ function close(r: ArmRig, gun: THREE.Object3D, grip: HandGrip, how: 'fore' | 'po
     const t = (grip.trigger ??= grip.pos.clone().add(BEHIND)).clone(), p = tip(0, GUN_HAND.first).addScaledVector(P.set(1, 0, 0), -0.008 * k);
     grip.pos = t.addScaledVector(F, -p.x).addScaledVector(N, -p.y).addScaledVector(S, -p.z - 0.019 * k * toIndex);
   }
-  const toHand = new THREE.Matrix4().makeBasis(F, N, S).setPosition(grip.pos).invert(), skin = skinOf(gun, toHand), pts = skin.at;
+  const toHand = new THREE.Matrix4().makeBasis(F, N, S).setPosition(grip.pos).invert(), skin = yield* skinOf(gun, toHand), pts = skin.at, all = skin.n * 3;
+  yield;
   const off = new THREE.Vector3(), trig = (grip.trigger ?? grip.pos).clone().applyMatrix4(toHand);
   let thick = 0.034;
   const mid = (open[0][0].z + open[3][0].z) / 2, half = Math.abs(open[0][0].z - open[3][0].z) / 2 + 0.006;
+  /** room for one number of every point, used over */
+  const rooms: Float64Array[] = [], room = (k: number) => (rooms[k] ??= new Float64Array(skin.n));
   // where the gun's skin is over the palm: the nearest to it of what lies across the hand's width, from `a` to `b` along it
   const over = (a: number, b: number) => {
-    const ys: number[] = [];
-    for (let i = 0; i < pts.length; i += 3) if (pts[i] > a && pts[i] < b && Math.abs(pts[i + 2] - mid) < half && pts[i + 1] > -0.05) ys.push(pts[i + 1]);
-    ys.sort((x, y) => x - y);
-    return ys.length > 20 ? ys[Math.floor(ys.length * 0.01)] : null;
+    const ys = room(0);
+    let n = 0;
+    for (let i = 0; i < all; i += 3) if (pts[i] > a && pts[i] < b && Math.abs(pts[i + 2] - mid) < half && pts[i + 1] > -0.05) ys[n++] = pts[i + 1];
+    return n > 20 ? nth(ys.subarray(0, n), Math.floor(n * 0.01)) : null;
   };
   let low = over(how === 'grip' ? knuckle * 0.3 : -0.02, knuckle * 1.05), near = 0;
   if (low === null) return grip;
   if (how === 'fore') {
     // (the knuckles at the fore-end's far edge, so that the fingers go up its far side and the heel of the hand is under it)
-    const xs: number[] = [];
-    for (let i = 0; i < pts.length; i += 3) if (Math.abs(pts[i + 2] - mid) < half && pts[i + 1] < low + 0.035) xs.push(pts[i]);
-    xs.sort((a, b) => a - b);
-    off.x = xs[Math.floor(xs.length * 0.94)] + 0.002 - knuckle;
-    near = xs[Math.floor(xs.length * 0.06)];
+    let n = 0;
+    for (let i = 0; i < all; i += 3) if (Math.abs(pts[i + 2] - mid) < half && pts[i + 1] < low + 0.035) room(0)[n++] = pts[i];
+    const xs = room(0).subarray(0, n);
+    off.x = nth(xs, Math.floor(n * 0.94)) + 0.002 - knuckle;
+    near = nth(xs, Math.floor(n * 0.06));
     low = over(off.x + knuckle * 0.25, off.x + knuckle) ?? low;
   } else if (how === 'grip') {
     // (the grip itself, below the guard: from its back forward to the first gap wider than two centimetres, which is where
     // a magazine or nothing comes next. The fingers' middle joints go just past its front, so that they turn round it: laid
     // by the trigger alone they reached 4 cm past it and closed on air. A stock with no grip of its own runs on: by the trigger.)
     // (looked for from the third finger down: a small hand's second is level with the guard, and the guard was taken for the grip)
-    const zs = [open[2][0].z - 0.003 * toIndex, open[3][0].z - 0.012 * toIndex], a = Math.min(...zs), b = Math.max(...zs), row: [number, number][] = [];
-    for (let i = 0; i < pts.length; i += 3) if (pts[i + 2] > a && pts[i + 2] < b && pts[i] > knuckle * 0.25 && pts[i + 1] < low + 0.05) row.push([pts[i], pts[i + 1]]);
-    row.sort((p, q) => p[0] - q[0]);
-    let front = row[0]?.[0] ?? 1;
-    for (const [x] of row) if (x - front > 0.022) break; else front = x;
+    const zs = [open[2][0].z - 0.003 * toIndex, open[3][0].z - 0.012 * toIndex], a = Math.min(...zs), b = Math.max(...zs), inRow = (i: number) => pts[i + 2] > a && pts[i + 2] < b && pts[i] > knuckle * 0.25 && pts[i + 1] < low! + 0.05;
+    let n = 0, m = 0;
+    for (let i = 0; i < all; i += 3) if (inRow(i)) room(0)[n++] = pts[i];
+    const row = room(0).subarray(0, n).sort();
+    let front = row[0] ?? 1;
+    for (const x of row) if (x - front > 0.022) break; else front = x;
     if (front < trig.x + 0.004) {
       off.x = THREE.MathUtils.clamp(front + FLESH.finger[1] * k + 0.003 - open[2][1].x, -0.045, 0.03);
-      const deep = row.filter(([x]) => x <= front).map(([, y]) => y).sort((p, q) => p - q);
-      thick = deep[Math.floor(deep.length * 0.97)] - low;
+      for (let i = 0; i < all; i += 3) if (inRow(i) && pts[i] <= front) room(1)[m++] = pts[i + 1];
+      thick = nth(room(1).subarray(0, m), Math.floor(m * 0.97)) - low;
     }
     // (and never so far back that the first finger, all but straight, is short of the trigger: a stock with a wrist and no grip)
     off.x = Math.max(off.x, trig.x + 0.008 - tip(0, [0.2, 0.6, 0.3]).x);
     low = over(off.x + knuckle * 0.4, off.x + knuckle) ?? low;
   }
   off.y = low - FLESH.palm * k;
+  yield;
   // each finger closed joint by joint till it touches: a joint stops when anything beyond it does, and those further out go on
   const curl = open.map((at, f) => {
     if (how === 'grip' && f === 0) {
@@ -194,8 +271,9 @@ function close(r: ArmRig, gun: THREE.Object3D, grip: HandGrip, how: 'fore' | 'po
   }) as Curl;
   // the thumb: up the near side of a fore-end, along it; round the back of a pistol grip and forward along its far side
   let pad: THREE.Vector3 | undefined, bow: THREE.Vector3 | undefined;
-  if (r.thumb.length === 4) {
-    const root = inHand(place(r.thumb[0])).add(off), len = r.thumb.slice(1).map((b) => b.position.length() * s), all = len[0] + len[1] + len[2], rad = FLESH.thumb * k;
+  yield;
+  if (root0) {
+    const root = root0.add(off), long = len[0] + len[1] + len[2], rad = FLESH.thumb * k;
     const wish = how === 'fore' ? new THREE.Vector3(near - rad, low + 0.024, root.z + 0.05 * toIndex) : new THREE.Vector3(off.x + open[1][0].x - 0.012, low + thick + rad, open[1][0].z - 0.004 * toIndex);
     const away = how === 'fore' ? new THREE.Vector3(-1, 0.1, 0) : new THREE.Vector3(-0.5, 0.6, 0.6 * toIndex);
     let best = Infinity;
@@ -203,7 +281,7 @@ function close(r: ArmRig, gun: THREE.Object3D, grip: HandGrip, how: 'fore' | 'po
     for (let a = -0.05; a <= 0.05; a += 0.01) for (let b = -0.05; b <= 0.05; b += 0.01) for (let c = -0.03; c <= 0.03; c += 0.015) {
       p.copy(wish).add(P.set(a, b, c));
       const d = p.distanceTo(root);
-      if (d > all * 0.97 || d < all * 0.6 || skin.near(p, rad * 0.9)) continue;
+      if (d > long * 0.97 || d < long * 0.6 || skin.near(p, rad * 0.9)) continue;
       // (each piece of it clear of the gun, its pad against it)
       const j1 = bent(root, p, len[0], (len[1] + len[2]) * 0.92, away), j2 = bent(j1, p, len[1], len[2], away);
       let cost = Math.hypot(a, b, c) * 12 + (skin.near(p, Math.min(0.0145, rad * 1.35)) ? 0 : 1);
@@ -216,22 +294,62 @@ function close(r: ArmRig, gun: THREE.Object3D, grip: HandGrip, how: 'fore' | 'po
   return { ...grip, pos: grip.pos.clone().addScaledVector(F, off.x).addScaledVector(N, off.y), curl, fitted: true, pad, bow };
 }
 
-const done = new WeakMap<HandGrip, Map<string, HandGrip>>();
+const done = new WeakMap<HandGrip, Map<string, HandGrip>>(), coming = new WeakMap<HandGrip, Map<string, Promise<unknown>>>();
+type Hand = [arm: ArmRig, grip: HandGrip, how: 'fore' | 'post' | 'grip'];
+const mapOf = <T>(all: WeakMap<HandGrip, Map<string, T>>, g: HandGrip) => all.get(g) ?? all.set(g, new Map()).get(g)!;
+/** the size of a hand, by the bones of two of its fingers */
+const sizeOf = (arm: ArmRig) => [arm.fingers[1][0], arm.fingers[1][1], arm.fingers[3][0]].map((b) => (b.position.length() * 1000).toFixed(0)).join();
+const handR = (r: ArmRig, g: Grips): Hand | null => g.right && [r, g.right, 'grip'];
+// (a palm facing up is under a fore-end, one facing across is round a foregrip)
+const handL = (l: ArmRig, g: Grips): Hand | null => g.left && [l, g.left, g.left.palm.y > 0.6 ? 'fore' : 'post'];
 
 /** A long gun's holds as this body's own hands have them (one working out for each gun and size of hand). */
 export function fitted(r: ArmRig, l: ArmRig, gun: THREE.Object3D, grips: Grips): Grips {
   let fresh = false;
-  const on = (arm: ArmRig, grip: HandGrip, how: 'fore' | 'post' | 'grip') => {
-    const size = [arm.fingers[1][0], arm.fingers[1][1], arm.fingers[3][0]].map((b) => (b.position.length() * 1000).toFixed(0)).join();
-    let at = done.get(grip);
-    if (!at) done.set(grip, (at = new Map()));
+  const on = (h: Hand | null) => {
+    if (!h) return null;
+    const [arm, grip, how] = h, at = mapOf(done, grip), size = sizeOf(arm);
     let g = at.get(size);
     if (!g) {
       if (!fresh) gun.updateWorldMatrix(true, true), (fresh = true);
-      at.set(size, (g = close(arm, gun, grip, how)));
+      const work = close(arm, gun, grip, how, 1);
+      let step = work.next();
+      while (!step.done) step = work.next();
+      at.set(size, (g = step.value));
     }
     return g;
   };
-  // (a palm facing up is under a fore-end, one facing across is round a foregrip)
-  return { ...grips, right: grips.right && on(r, grips.right, 'grip'), left: grips.left && on(l, grips.left, grips.left.palm.y > 0.6 ? 'fore' : 'post') };
+  return { ...grips, right: on(handR(r, grips)), left: on(handL(l, grips)) };
+}
+
+/**
+ * The same worked out before the gun is in the hands, a little at a time, for whoever then takes it up finds it done:
+ * all in the frame a gun was first held it was 200 to 430 ms with nothing drawn, for one's own and for the gun of
+ * everybody who came into sight with one not seen yet (2026-12-28).
+ * @returns nothing where there is nothing to wait for
+ */
+export function readyHold(body: { armR?: ArmRig; armL?: ArmRig; heldPivot: THREE.Object3D }, gun: THREE.Object3D, grips: Grips, kind = 'rifle'): Promise<unknown> | void {
+  const { armR, armL } = body;
+  if (kind === 'pistol' || kind === 'melee' || grips.pair || !armR || !armL) return;
+  const work = [handR(armR, grips), handL(armL, grips)].filter((h): h is Hand => !!h && !mapOf(done, h[1]).has(sizeOf(h[0])));
+  if (!work.length) return;
+  return Promise.all(
+    work.map(([arm, grip, how]) => {
+      const size = sizeOf(arm), on = mapOf(coming, grip), had = on.get(size);
+      if (had) return had;
+      const all = (async () => {
+        await breathe();
+        gun.updateWorldMatrix(true, true);
+        const step = close(arm, gun, grip, how, gun.parent ? 1 : new THREE.Vector3().setFromMatrixScale(body.heldPivot.matrixWorld).x);
+        for (let s = step.next(); ; s = step.next()) {
+          // (taken up meanwhile, and so worked out at once)
+          if (mapOf(done, grip).has(size)) return;
+          if (s.done) return void mapOf(done, grip).set(size, s.value);
+          await breathe();
+        }
+      })().finally(() => on.delete(size));
+      on.set(size, all);
+      return all;
+    }),
+  );
 }

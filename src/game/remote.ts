@@ -13,6 +13,7 @@ import { SHOUT_RANGE, type Emote } from '../sim/emotes';
 import { ITEMS } from '../sim/items';
 import type { Finish } from './finish';
 import { Avatar, type SeatPose } from './avatar';
+import { readyHold } from './avatar/grasp';
 import { lookFor } from './look';
 import type { Damageable, HitZone } from './weapons';
 import type { Grips } from './arms';
@@ -309,7 +310,8 @@ export class RemotePlayer implements Damageable {
       this.avatar.setHeld(h?.obj ?? null, h?.grips ?? null, h?.kind);
       this.heldObj = h?.obj ?? null;
     };
-    if (h?.obj) void RemotePlayer.readyHeld(h.obj).then(put, put);
+    // (and their hands closed on it before it is in them)
+    if (h?.obj) void Promise.all([RemotePlayer.readyHeld(h.obj), readyHold(this.avatar, h.obj, h.grips, h.kind)]).then(put, put);
     else put();
   }
 

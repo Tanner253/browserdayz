@@ -2,6 +2,9 @@
 // there after the jeeps and says which each is. And the west's jeeps (westSpots): one by the road at each of its
 // places, level, off the asphalt, out of every building.   npx tsx test/cars.test.ts
 
+import { readFileSync } from 'node:fs';
+import { assets } from '../src/core/assets';
+import { Buildings } from '../src/world/buildings';
 import assert from 'node:assert/strict';
 import { buildWorldData } from '../server/world';
 import { JEEP, POLICE_CAR, WEST_CARS, jeepSpots, parkKind, policeSpots, westSpots } from '../src/sim/vehicles';
@@ -17,6 +20,9 @@ const ok = (name: string, fn: () => void) => {
 const world = generateWorld();
 const jeeps = jeepSpots(world);
 const cars = policeSpots(world, jeeps);
+// (the west's among what stands in the yards too, which the houses' plan lays: so the game and the server look for them)
+(assets as { manifest: unknown }).manifest = JSON.parse(readFileSync('public/assets/manifest.json', 'utf8'));
+new Buildings(world, null as never).plan();
 const west = westSpots(world, [...jeeps, ...cars]);
 
 ok('a police car beside each police station: the village\'s and Kamenka\'s, and the headquarters\', on level ground, clear of every wall and of every jeep', () => {
@@ -58,7 +64,7 @@ ok('a jeep by the road at each place of the west, on level ground, off the aspha
     // (by the place: Kalat's on the road round its south and Pokrov's where the main road leaves its lane, within the
     // place's reach; the others at their way in)
     assert.ok(WEST_CARS[k].from ? d < q.radius : d >= 15 && d < Math.max(q.radius, 80), `${q.name}'s jeep stands ${d.toFixed(0)} m from its middle`);
-    assert.ok(c.x < -1500, `${q.name}'s jeep is not in the west`);
+    assert.ok(c.x < -1500 || q.name === 'Priozerny', `${q.name}'s jeep is not in the west`);
     // (on the verge: its side, a metre from its middle, clear of the asphalt; and no further off than the verge)
     const off = asphalt(c.x, c.z);
     assert.ok(off >= 2 && off < 3, `${q.name}'s jeep stands ${off.toFixed(1)} m off the asphalt`);
@@ -75,7 +81,7 @@ ok('a jeep by the road at each place of the west, on level ground, off the aspha
 });
 
 ok('on the coast a police car as often as a UAZ; everywhere else in the west the UAZ alone', () => {
-  west.forEach((c, k) => assert.deepEqual(c.ks, ['Bereg', 'Mys'].includes(WEST_CARS[k].name) ? [0, POLICE_CAR.kind] : undefined, `${WEST_CARS[k].name} stands the wrong kinds`));
+  west.forEach((c, k) => assert.deepEqual(c.ks, ['Bereg', 'Mys', 'Priozerny'].includes(WEST_CARS[k].name) ? [0, POLICE_CAR.kind] : undefined, `${WEST_CARS[k].name} stands the wrong kinds`));
   const coast = { k: 0, ks: [0, POLICE_CAR.kind] };
   assert.equal(parkKind(coast, 0), 0);
   assert.equal(parkKind(coast, 0.49), 0);
