@@ -662,6 +662,8 @@ ok('the road is a loop: out of the far end of Kamenka, over the bridge, round by
   for (let iz = 0; iz < SQUARE_RES; iz++) for (let ix = 0; ix < SQUARE_RES; ix++) {
     const x = -half + ix * CELL, z = -half + iz * CELL, i = sq(ix, iz);
     // (from twenty paces east of where the track goes round behind the fort, under the hill's foot: the fort stands 40 m further east than it did, and the line was at 560)
+    // (but for the bare tops, whose crags keep off whatever stands there, and what stands there is not the same without the fort: worldgen/crags.ts)
+    if (Math.min(world.heights[i], base.heights[i]) > 120) continue;
     if ((x >= 584 && z <= -400) || z <= -700) assert.ok(world.heights[i] === base.heights[i] && world.surface[i] === base.surface[i], `something of the old crest is left in the ground at ${x}, ${z}`);
   }
   // (About the fort, the seen ground against the ground that was. THE SHOULDER (MOUNTAIN.shoulder; the owner's
@@ -681,7 +683,7 @@ ok('the road is a loop: out of the far end of Kamenka, over the bridge, round by
       const x = -half + ix * CELL, z = -half + iz * CELL;
       if (Math.hypot(x - fort.x, z - fort.z) > 200 || z > -226) continue;
       const i = sq(ix, iz), d = world.surface[i] - base.surface[i], out = footOf(x, z), [lx] = castleLocal(fort, x, 0, z);
-      if (!d) continue;
+      if (!d || Math.min(world.heights[i], base.heights[i]) > 120) continue; // (the bare tops' crags: see above)
       const off = offTrack(x, z);
       assert.ok(off <= SH.reach + 2, `the ground is moved ${off.toFixed(0)} m from the way in, at ${x}, ${z}`);
       assert.ok(lx > 0, `the ground is moved behind the fort's middle, at ${x}, ${z}: a ring round its walls`);

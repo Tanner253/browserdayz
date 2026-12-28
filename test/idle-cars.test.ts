@@ -15,7 +15,7 @@ import { WEST_CARS } from '../src/sim/vehicles';
 
 const PORT = 8253, IDLE = 4, RESPAWN = 2;
 /** the middles of the places of the west, as the brief gave them */
-const PLACES: Record<string, [number, number]> = { Pokrov: [-1850, -30], Zavod: [-2720, -360], Karavan: [-2905, -175], Blokpost: [-2930, 110], Kalat: [-3215, 230], Peski: [-3470, 70], Bereg: [-3520, -380], Mys: [-3520, 500] };
+const PLACES: Record<string, [number, number]> = { Priozerny: [-1040, -90], Pokrov: [-1850, -30], Zavod: [-2720, -360], Karavan: [-2905, -175], Blokpost: [-2930, 110], Kalat: [-3215, 230], Peski: [-3470, 70], Bereg: [-3520, -380], Mys: [-3520, 500] };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 type Car = { i: number; k?: number; s: number[]; hp: number };
 

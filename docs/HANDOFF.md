@@ -52,12 +52,18 @@ The owner, 09:30 UTC: "we should build everything we discussed you should nto st
 - **New brand**: the word in shot steel (`scripts/brand/plate.mjs`), the loading screen made of it (`src/ui/loading-sign*.ts`, `tools/loading.html`), the menu over the survivor picked (`src/game/menu-scenes/home.ts`), banners (`scripts/brand/banner.mjs`), ember for gold (`src/ui/tokens.css`). The coin is spoken of only to who has given a wallet, and in Settings > Account.
 - **Water**: swimming, drowning, hauling out (`src/game/swim.ts`), cars and helicopters drown (`FORD` in `src/sim/water.ts`, `HELI.dunk`), fish that nibble first.
 - **The far country** past the map's edge is painted by the sky and loads nothing (`src/world/far-land*.ts`).
-- **New places** (plan: `marketing/zona-plan-new-places.png`, approved): each on a lane until it is merged: `city` Priozerny on the lake, `canyon` the mining town on both rims, `kamenka` built again, `valley` a mine, cabin, camps and villages off the grid; and `guns` (attachments, handling), `smooth` (the way in without hitches). At the release everybody starts once at the map's edge, gear kept: WORLD_REV and LOOT_REV go up once, for all of them together.
+- **New places** (plan: `marketing/zona-plan-new-places.png`, approved), all merged: **Priozerny** on the lake (`src/sim/priozerny*.ts`), **Rudnogorsk** and its mine on both rims (`src/sim/rudnik*.ts`, `src/world/rudnik/`), **Kamenka** built again (`src/world/worldgen/kamenka.ts`), the **empty valley** (`src/sim/valley.ts`), five **camps of tents** (`src/sim/camps.ts`), and the villages off the grid: **Zelenaya Dolina** (`src/sim/dolina.ts`), Peski, Karavan, Bereg, Mys, Lipki, Ozerki. The church, hotel, market hall, bus station, truck garage and ore bins have rooms of their own (`src/world/public-rooms/`).
+- At the release only whoever stands on the ground of a new place is set down afresh (REMADE and NEW_PLACES in `server/keep.ts`); WORLD_REV 33, LOOT_REV 30 and PROTOCOL 82 are already up: do not raise them again.
+- The building trader moved to `-1022,-420`, on the rise north of Priozerny: the city's round had put it inside the Zona. The Zona's west line (x about -1950) runs through Rudnogorsk: the owner's to decide.
+- **Rooms**: light falls from their own windows and darkens in the corners (`src/world/room-light.ts`), litter on every floor (`scripts/litter.mjs`, `src/world/house/litter.ts`), a pipe from every stove (`flues.ts`). A house's shapes are kept by name ACROSS houses: a name must hold `job.type` when the shape depends on the plan.
+- **The far mountains** are rock: `src/world/worldgen/crags.ts` breaks the bare tops into ridges, keeping off all that stands there; `beyond.ts` goes on with them past the edge, `far-land.ts` paints cracks and ledges on the cliffs.
 - Anything the server loads must read `import.meta.env?.DEV`, with the question mark: without it the server does not start, and only its own log says so.
 
 **Ways of working made on the way**
 - `node scripts/lane.mjs add|remove <name>`: a copy of the tree for one piece of work. `scripts/card-lock.mjs`: two pictures at once.
-- `?quick` on a dev page: the world alone, no loading screen. `progress/up/look.sh <name> <views> [w h] "&quick&cost&looks=now,better"`.
+- `bash progress/up/view.sh "<name:x,y,z,yaw,pitch[,hour];...>" [w h]`: any views of the world, one run (y as `g1.7` is over the ground; the first view of a run may be off: put a throwaway first). `bash progress/up/rooms.sh "<type:floor>,..."`: any room of any building, the best corner found by itself.
+- `tools/all.html?m=<regex>`: every model on one sheet.
+- `?quick` on a dev page: the world alone, no loading screen.
 - `src/dev/`: the walls, the sky, the water, a gun and the screens each alone on a page of its own (`docs/ARCHITECTURE.md`).
 - `node scripts/test-changed.mjs`: only the tests a change can touch. `scripts/ship-check.mjs [main]`: what a release needs. `scripts/look-audit.mjs`: every model and picture against real measures. `scripts/dead.ts`, `scripts/plan-check.ts`.
 - `scripts/look/flicker.js`: faces of two paints in one plane, which flicker, building by building (how to run it: its head).
@@ -76,7 +82,7 @@ The owner, 09:30 UTC: "we should build everything we discussed you should nto st
 **Before it is released**
 1. The owner has played it.
 2. Walls baked again (`node scripts/solid-bake.mjs`, dev page up) if anything solid has moved since 2026-12-27 19:01: 40 seconds. Start the dev page afresh first if code was saved while it ran (it hands out a second copy of a saved file; the bake says so).
-3. WORLD_REV and LOOT_REV: up by one, once, when the new places go in (the plan the owner approved says so); for any change in one place they stay as they are: whoever or whatever now stands in a wall is set beside it (`server/replan.ts`).
+3. **The players' stashes** (the owner, 2026-10-23: "we cannot change the map around user stashes"): ground and houses moved in every new place. The owner types `/stashes` in the live game, the STASHES lines go in a file under `progress/`, then `npx tsx scripts/stash-guard.ts <file> --base main`. NOT YET RUN: nobody has the live list.
 4. `node scripts/ship-check.mjs` (it says what of the rest is owed: lean copies, changelog entry, map of the files).
 
 ### What is live, and what is in it
