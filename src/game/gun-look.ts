@@ -10,7 +10,8 @@ export const GUN_LIGHT = {
   uGunFlashAt: { value: new THREE.Vector3() },
 };
 
-export type GunStuff = 'gun' | 'arm' | 'glass';
+/** ('thing': what is eaten, drunk or put on a wound: its paint as it came, lit as the gun beside it is) */
+export type GunStuff = 'gun' | 'arm' | 'glass' | 'thing';
 
 // Grain, machining lines, small clumps and broad smears share one footprint.
 // All periods divide the tile so even the long scratches cross its join.
@@ -164,7 +165,18 @@ const finish = /* glsl */ `
     gunCurve = (dot(gunDx, gunNx) + dot(gunDy, gunNy))
              / max(1.0e-9, dot(gunDx, gunDx) + dot(gunDy, gunDy));
   #endif
-  if (uStuff < 0.5) {
+  if (uStuff < -0.5) {
+    // (a tin, a jug, a bandage: nothing told of it but a fine grain, its own shine a little uneven, and light on its lips)
+    vec4 grain = gunGrain(vGunP * 9.5);
+    float lip = smoothstep(120.0, 520.0, gunCurve) * (1.0 - smoothstep(0.35, 0.7, gunFoot));
+    gunSteel = smoothstep(0.25, 0.8, metalnessFactor);
+    gunPlastic = 1.0 - gunSteel;
+    diffuseColor.rgb = gunLift(gunBase, gunY, 0.004) * (1.0 + grain.r * 0.09 + grain.b * 0.08) * (1.0 - 0.3 * smoothstep(60.0, 400.0, -gunCurve));
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.12 + 0.03, lip * (0.5 + grain.b));
+    metalnessFactor = min(metalnessFactor, 0.72);
+    roughnessFactor = clamp(roughnessFactor * 0.86 + grain.g * 0.10 + grain.a * 0.08, 0.24, 0.94);
+    gunPolish = 0.3 + 0.5 * smoothstep(-0.14, 0.19, grain.a);
+  } else if (uStuff < 0.5) {
     vec4 grain = gunGrain(vGunP * 9.5);
     vec4 mark = texture2D(uGunDetail, (vGunP.zy + vGunP.x * vec2(0.37, 0.83)) * 4.7) - 0.5;
     float localPeak = 0.0;
@@ -398,7 +410,7 @@ export function gunLook<T extends THREE.Material>(m: T, stuff: GunStuff): T {
   m.customProgramCacheKey = () => 'zona-gun-look-1';
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, GUN_LIGHT, {
-      uStuff: { value: stuff === 'gun' ? 0 : stuff === 'arm' ? 1 : 2 },
+      uStuff: { value: stuff === 'gun' ? 0 : stuff === 'arm' ? 1 : stuff === 'thing' ? -1 : 2 },
       uHandBones: { value: handBones },
       // (the holographic sight on every gun is the Benelli's own, and named as its third paint)
       uGunFinish: { value: /^(eotech|B_M3_S_90_S_3$)/i.test(m.name) ? 1 : /^(Slide|MainBody)$/.test(m.name) ? 2 : 0 },
