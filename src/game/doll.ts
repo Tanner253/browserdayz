@@ -35,6 +35,7 @@ import type { Emote } from '../sim/emotes';
 import { ITEMS } from '../sim/items';
 import type { Atmosphere } from '../world/atmosphere';
 import { Avatar, GEAR, GEAR_SHOWN, facepiece } from './avatar';
+import { readyHold } from './avatar/grasp';
 import { lookFor, lookPatch, lookUniforms, setLookUniforms, suitPatch } from './look';
 import { chosen, sortWorn } from './survivors';
 import type { ItemModels } from './loot';
@@ -700,6 +701,7 @@ export class Doll {
       if (!held) return;
       this.paint(held.obj);
       await this.warm([held.obj]);
+      await readyHold(this.body, held.obj, held.grips, held.kind);
       if (n !== this.holdN) return;
       this.body.setHeld(held.obj, held.grips, held.kind, !this.showing);
       this.holding = true;
