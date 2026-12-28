@@ -15,6 +15,7 @@ import { Simplex, clamp, hash2, lerp, smoothstep } from '../../core/noise';
 import { BUNKER } from '../../sim/bunker';
 import { MOKROYE } from '../../sim/mokroye';
 import { OZERKI } from '../../sim/ozerki';
+import { LAKE, PRIOZERNY } from '../../sim/priozerny-ground';
 import { ruinProps, ruinsPlan, type Place } from '../../sim/ruins';
 import type { PlacedTown, SlabRun } from '../../sim/towns';
 import type { Waters } from '../../sim/water';
@@ -23,6 +24,7 @@ import { BUILDING_FOOTPRINT, SNOW, type BuildingPlot } from './layout';
 import { CELL, SEA_LEVEL, SQUARE_HALF, SQUARE_RES, WORLD_NX, WORLD_NZ, WORLD_SEED, WORLD_X0, WORLD_Z0, WORLD_Z1 } from './places';
 import { catmullRom, heightAt, slopeAt } from './ground';
 import { PLACED, PLAN, bed, inBox, inside, movedPost, onLine, openness, outside } from './west-plan';
+import { cityRoads, paintCity, shapeCity } from './priozerny';
 import { rockHeaps } from './rock-heaps';
 import { passFloor, passLine, ridgeAt, shapeRelief, valleyLine } from './west-relief';
 import { carveRiver, cutLake, cutSwamp, holdShore, lakeLevel, riverMask, riverWater, swampIn, swampShore } from './west-water';
@@ -218,6 +220,8 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
   padY.set(ZAVOD.name, heightAt(heights, bx, bz) + PLAN.valley.bench);
   const lake = lakeLevel(heights, net, PLAN.lake.outline);
   padY.set(OZERKI.name, lake + PLAN.lake.under);
+  // (Priozerny's heights are told in the world's own: over the lake as src/sim/priozerny-ground.ts has it)
+  padY.set(PRIOZERNY.name, LAKE);
   cutLake(heights, net, PLAN.lake.outline, lake, PLAN.lake.deep);
   const hamlet = placedTown(MOKROYE.name), swamp = cutSwamp(heights, net);
   padY.set(MOKROYE.name, swampPad(swamp));
@@ -344,6 +348,7 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
   holdShore(heights, net, PLAN.lake.outline, lake);
   // (the empty valley's places, their brook and their paths: worldgen/valley.ts)
   const dale = shapeValley(heights, net, padY);
+  shapeCity(heights, net, gap, PLAN.lake.outline as [number, number][]);
   // (the ground as it is seen moved as the ground was by the beds: in the square's opened west too)
   if (own) for (let i = 0; i < n; i++) if (heights[i] !== preBed[i]) surface[i] += heights[i] - preBed[i];
 
@@ -451,6 +456,7 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
   for (let i = 0; i < n; i++) if (kalatLand.wash[i]) sands[i * 4 + 3] = Math.max(sands[i * 4 + 3], kalatLand.wash[i]);
   // (the roads' verges, in the square's opened west too: the gravel of a road's edge, and no grass on it)
   for (const r of ways) verges(splat, grass, r.points, r.width, net, p3);
+  paintCity(splat, grass, net, p3, sands, heights);
   // (the bunker's own floor, as the bunker's stage leaves it: no grass in its hut or its yard)
   for (const y of yard) clearYard(grass, y);
   // (Kalat's land bare, as the desert is)
@@ -479,7 +485,7 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
   const layTown = (t: Town) => {
     const y = padY.get(t.name)!;
     // (Pokrov's things too: a lamp on its north road and a barrier on its ramp's bank stood at its pad's height, off the ground)
-    fillTown(t, y, net, { buildings: tools.buildings, props: tools.props, slabs, splat, grass, trees: tools.trees, sands }, ground, t.x < DESERT_EAST || t.name === POKROV.name);
+    fillTown(t, y, net, { buildings: tools.buildings, props: tools.props, slabs, splat, grass, trees: tools.trees, sands }, ground, t.x < DESERT_EAST || t.name === POKROV.name || t.name === PRIOZERNY.name);
     towns.push(placed(t, y));
     if (!t.part) tools.pois.push({ name: t.name, x: t.x, z: t.z, radius: Math.round(Math.hypot(t.pad[0], t.pad[1])) });
   };
@@ -695,6 +701,8 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
     }
     if (best > 8 && best < 450) trail(rx, rz, lx, lz, 40 + k, t.x < DESERT_EAST);
   }
+  // (and the city's streets, after every trail that looks for its nearest road: those are where they were)
+  tools.roads.push(...cityRoads(ground));
   // ---- THE HEAPS OF ROCK on the open sand (rock-heaps.ts), after all else
   const things = [...tools.props, ...tools.trees];
   tools.rocks.push(...rockHeaps(seed, {

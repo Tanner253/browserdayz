@@ -69,7 +69,8 @@ varying vec3 vLeafX;`)
   vec2 leafUv = uv * (abs(normal.y) > 0.5 ? vec2(leafK.x, 1.0) : abs(normal.x) > 0.5 ? vec2(1.0, leafK.y) : leafK);
   vLeafIs = aLeaf;
   // (where on the leaf, metres from the hinge and the floor; how wide it is; how high, less than nothing on its back, nothing on an edge)
-  vLeafAt = vec4(position.xy * leafK, leafK.x, abs(normal.z) > 0.5 ? leafK.y * sign(normal.z) : 0.0);
+  // (an edge is told its thickness too, or its chipped paint came out in bars across it)
+  vLeafAt = vec4(position.xy * leafK + (abs(normal.z) > 0.5 ? 0.0 : position.z * length(instanceMatrix[2].xyz)), leafK.x, abs(normal.z) > 0.5 ? leafK.y * sign(normal.z) : 0.0);
   vLeafX = mat3(viewMatrix) * (mat3(modelMatrix) * (instanceMatrix[0].xyz / leafK.x));
   #undef MAP_UV
   #define MAP_UV leafUv

@@ -34,6 +34,8 @@ import { SHANTY_HUNG, shantyParts } from './house/shanty';
 import { HouseParts, type Hole, type HouseJob, type HousePart } from './house/parts';
 import { dice } from './house/shape';
 import { isLogs, outsideWalls } from './house/walls';
+import { isCity } from '../sim/priozerny-sizes';
+import { cityDress } from './priozerny/dress';
 import { hang, hungThings } from './house/hung';
 import { insides, roomLook, type RoomFace, type RoomLook } from './house/insides';
 import { CHURCH, greatRooms } from './house/great-rooms';
@@ -2148,8 +2150,8 @@ export class Buildings {
       for (const f of fl.list) {
         const y = storeyY[fl.level] ?? (fl.level && bp.upper ? h + SLAB : 0);
         if (f.glass) this.push('glass', boxGeo(f.x0, f.x1, y + f.y0, y + f.y1, f.z0, f.z1, 1, B));
-        else addBox(f.key, f.x0, f.x1, y + f.y0, y + f.y1, f.z0, f.z1, B, !f.soft);
-        if (f.glass) this.collider((f.x1 - f.x0) / 2, (f.y1 - f.y0) / 2, Math.max(0.04, (f.z1 - f.z0) / 2), B.clone().multiply(new THREE.Matrix4().makeTranslation((f.x0 + f.x1) / 2, y + (f.y0 + f.y1) / 2, (f.z0 + f.z1) / 2)), 'glass', GLASS_GROUPS);
+        else if (!f.bare) addBox(f.key, f.x0, f.x1, y + f.y0, y + f.y1, f.z0, f.z1, B, !f.soft);
+        if (f.glass || f.bare) this.collider((f.x1 - f.x0) / 2, (f.y1 - f.y0) / 2, Math.max(0.04, (f.z1 - f.z0) / 2), B.clone().multiply(new THREE.Matrix4().makeTranslation((f.x0 + f.x1) / 2, y + (f.y0 + f.y1) / 2, (f.z0 + f.z1) / 2)), f.bare ? 'concrete' : 'glass', f.bare ? undefined : GLASS_GROUPS);
       }
     }
 
@@ -2274,6 +2276,7 @@ export class Buildings {
     }
     if (ours) {
       const sides = outsideWalls(job);
+      if (isCity(plot.type)) cityDress(job, sides, B);
       roofing(job);
       // (indoors: a home and a public building have mouldings, a barn and a shed bare walls)
       const fine = homely || !!bp.dress || (ours && /^(clinic|store|police|guardpost|barracks|works_office|flats|zavod_flats)$/.test(plot.type));
@@ -3197,8 +3200,8 @@ export class Buildings {
   }
 
   /** Something else drawn or not by the draw distance as the buildings are (a town's walls, a dome), and counted as cover by `hides`: where it stands and how far it reaches. */
-  keepFar(show: (on: boolean) => void, x: number, z: number, r: number) {
-    this.far.push({ show, shown: true, x, z, r });
+  keepFar(show: (on: boolean) => void, x: number, z: number, r: number, within?: number) {
+    this.far.push({ show, shown: true, x, z, r, ...(within ? { within, cover: false } : {}) });
     this.drawnFrom = null;
   }
 

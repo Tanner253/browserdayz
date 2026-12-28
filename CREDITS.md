@@ -30,6 +30,7 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Changes made: Only its 12 gauge box is used here: scaled to metres and stood on the ground about its own middle; its texture re-encoded as WebP at the size it came; geometry compressed. Only its 7.62 mm box is used here: scaled to metres and stood on the ground about its own middle; its texture re-encoded as WebP at the size it came; geometry compressed. Only its 5.56 mm box is used here: scaled to metres and stood on the ground about its own middle; its texture re-encoded as WebP at the size it came; geometry compressed.
 - This work is based on "RPK drum mag" (https://sketchfab.com/3d-models/rpk-drum-mag-4b91e04bcfe743cf99d4b36a67e503ec) by Moonify (https://sketchfab.com/moonifysfm) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: Only its drum magazine is used here: scaled to metres and stood on the ground about its own middle; its texture re-encoded as WebP at the size it came; geometry compressed.
+  Also: The rail off its top cover is used too: taken off the cover, laid along the barrel, scaled to metres and stood on the ground about its own middle; its texture re-encoded as WebP at the size it came; geometry compressed.
 - This work is based on "Low-Poly AR-15 magazines" (https://sketchfab.com/3d-models/low-poly-ar-15-magazines-72b06590aa4b4b6ab324dc7e0c11b884) by notcplkerry (https://sketchfab.com/notcplkerry) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: Only its sixty-round magazine is used here: stood on the ground about its own middle; its surface made painted metal rather than bare, and its colour darkened (it has no textures); geometry compressed.
 - This work is based on "Tactical Plate Carrier Vest - Game Ready" (https://sketchfab.com/3d-models/tactical-plate-carrier-vest-game-ready-3b51e6329dbb4b0aa14e43f12eb6c42a) by Exactly (https://sketchfab.com/txyrm70) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
@@ -43,6 +44,7 @@ What is not CC0 is listed first, with the credit its licence asks for.
 - This work is based on "Military Tactical Gloves - MultiCam Hard Knuckle" (https://sketchfab.com/3d-models/military-tactical-gloves-multicam-hard-knuckle-72342e418cd743209395bba607d5504e) by Exactly (https://sketchfab.com/txyrm70) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: Scaled to metres and stood on the ground; brought down to about five thousand triangles; textures re-encoded as WebP; geometry compressed.
   Also: Scaled to metres; one glove turned into its pair and both laid flat, one half over the other; textures re-encoded as WebP; geometry compressed.
+  Also: a second pair of it with the fingertips cut off and the cut edges turned in, for the fingerless gloves (scripts/fingerless.mjs).
 - This work is based on "Crashed helicopter" (https://sketchfab.com/3d-models/crashed-helicopter-1ad46b04f23d43dbb2730c9435c1a7cc) by J1G4R (https://sketchfab.com/jigar6102021) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: Stood on the ground about its own middle; brought down to about eighteen thousand triangles; textures re-encoded as WebP at 1024; geometry compressed.
 - This work is based on "Large Camping BackPack (Free/GameReady)" (https://sketchfab.com/3d-models/large-camping-backpack-freegameready-a7086b50dae84706b81bb3ce14ad9094) by Sebastian Webster (https://sketchfab.com/Sebastian.Hamish.Webster) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
@@ -102,6 +104,7 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Changes made: The gun taken off its skeleton and set in rigid pieces; its animations played as they came; its sky ball left out. Textures re-encoded as WebP; geometry compressed.
 - This work is based on "MP7A1 Animations" (https://sketchfab.com/3d-models/mp7a1-animations-0a55689855594f2496c2debdb7e6f5bc) by TheParaziT (https://sketchfab.com/TheParaziT) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: held in our own arms (its own arms left out), its pieces parted by joint, textures at 2048
+  Also: its two folding sights with their clamps taken off its rail and stood up, for the guns that came with a bare rail (scripts/flip-sights.mjs)
 - This work is based on "Animated AKs-74u" (https://sketchfab.com/3d-models/animated-aks-74u-34220aaa62e44b34b7d5ac30701f2b5f) by Vlasov Daniil (https://sketchfab.com/dan741vlasov) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: held in our own arms (its own arms left out), its pieces parted by joint, textures at 2048
   Also: held in our own arms (its own arms left out), its pieces parted by joint, painted with Poly Haven's walnut veneer (CC0) and blued steel, textures at 2048
@@ -438,6 +441,8 @@ What is not CC0 is listed first, with the credit its licence asks for.
 - "Namaqualand Stones 01" (https://polyhaven.com/a/namaqualand_stones_01) by Poly Haven: CC0
   Changes made: One stone of the set, made a metre long about its middle; textures re-encoded as WebP; geometry compressed.
   Also: One stone of the set, worn rounder and made a metre long (scripts/river-stones.mjs); textures re-encoded as WebP; geometry compressed.
+- "Rowing boat" made for ZONA with Higgsfield (Tripo text-to-3D), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Stood on its keel about its own middle, 4.0 m long; textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.
 - "Uaz-469" (https://skfb.ly/6x8RE) by Yo.Ri is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
   Changes made: Scaled to metres and turned to face the way the game drives; each wheel re-centred on its own middle; textures re-encoded as WebP; geometry compressed. The two halves of the body brought together at the middle, where they lay through one another; the canvas top painted afresh, its left half on a piece of the picture of its own (scripts/jeep-canvas.mjs).
 - This work is based on "Crouch To Prone" (https://sketchfab.com/3d-models/crouch-to-prone-2f89619f6b994a61a7fa68be73085913) by TarkovMarck (https://sketchfab.com/Marck_TK) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
@@ -646,10 +651,12 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | texture | [Coast Sand 01](https://polyhaven.com/a/coast_sand_01) | Rob Tuytel |
 | texture | [Concrete Block Wall 02](https://polyhaven.com/a/concrete_block_wall_02) | Charlotte Baglioni |
 | texture | [Concrete Block Wall](https://polyhaven.com/a/concrete_block_wall) | Charlotte Baglioni |
+| texture | [Concrete Debris](https://polyhaven.com/a/concrete_debris) | Amal Kumar |
 | texture | [Concrete Floor Worn 001](https://polyhaven.com/a/concrete_floor_worn_001) | Dimitrios Savva, Rico Cilliers |
 | texture | [Concrete Panels](https://polyhaven.com/a/concrete_panels) | Amal Kumar |
 | texture | [Concrete Tiles 02](https://polyhaven.com/a/concrete_tiles_02) | Charlotte Baglioni |
 | texture | [Corrugated Iron](https://polyhaven.com/a/corrugated_iron) | Jenelle van Heerden, Dimitrios Savva |
+| texture | [Cracked Concrete](https://polyhaven.com/a/cracked_concrete) | Dimitrios Savva |
 | texture | [Damaged Concrete Floor](https://polyhaven.com/a/damaged_concrete_floor) | Rob Tuytel |
 | texture | [Damaged Plaster](https://polyhaven.com/a/damaged_plaster) | Amal Kumar |
 | texture | [Damp Beach Sand](https://polyhaven.com/a/damp_beach_sand) | Dimitrios Savva |

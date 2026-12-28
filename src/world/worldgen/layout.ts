@@ -3,6 +3,7 @@
 
 import { clamp, smoothstep } from '../../core/noise';
 import { BUNKER, type Place, bunkerAt } from '../../sim/bunker';
+import { CITY_SIZE, type CityType } from '../../sim/priozerny-sizes';
 import { PLAN, westZona } from './west-plan';
 import { BUNKER_WAS, EXPANSION, LOOP, MOUNTAIN, PASS, PLAY_RADIUS, TOWN, WORLD_SEED, eastRoad } from './places';
 import type { World } from './types';
@@ -377,7 +378,9 @@ export type BuildingType = 'house_small' | 'house_brick' | 'barn' | 'shed' | 'ca
   // (the fishing village's: src/world/ozerki-plans.ts)
   | 'boathouse' | 'smokehouse'
   // (the flooded hamlet's: a log house the water stands in, the barn sunk waist-deep: src/world/mokroye-plans.ts)
-  | 'izba_wet' | 'barn_sunk';
+  | 'izba_wet' | 'barn_sunk'
+  // (the city on the lake's own: src/world/priozerny/)
+  | CityType;
 
 /** footprint (x = width, z = depth) in metres, used for terrain pads + spacing */
 export const BUILDING_FOOTPRINT: Record<BuildingType, [number, number]> = {
@@ -432,6 +435,7 @@ export const BUILDING_FOOTPRINT: Record<BuildingType, [number, number]> = {
   works_hall: [36, 15],
   works_office: [18, 12],
   zavod_flats: [24, 9],
+  ...(CITY_SIZE as Record<CityType, readonly [number, number]> as Record<CityType, [number, number]>),
 };
 
 export interface BuildingPlot {

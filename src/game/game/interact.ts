@@ -25,6 +25,7 @@ import { _lampPos, _sealedLook, type Game } from '../game';
 import { finishDay, finishOn, type Finish } from '../finish';
 import { formOf, lookOf, type ItemId } from '../../../api/_lib/shop-items';
 import { renderIcons } from '../../ui/icons';
+import { ownPicture, type OwnPicture } from '../../ui/own-picture';
 
 export const interactMethods = {
   // ------------------------------------------------------------ interaction
@@ -318,8 +319,10 @@ export const interactMethods = {
       const it = b ? this.inv.hotItem(i) : null;
       const d = it ? ITEMS[it.id] : null;
       const label = !it || !d ? '' : d.weapon ? String(it.loaded ?? 0) : d.mag ? String(it.rounds ?? 0) : d.use?.sips ? `${it.left ?? d.use.sips}/${d.use.sips}` : d.melee || d.slot ? '' : String(this.countOf(it.id));
-      const look = finishOn(it);
-      if (look && it) this.plateIcon(it.id, look);
+      // (a finish is drawn for the keys at once; what is fitted waits for the inventory to be opened: a sight is put on in
+      // there, and no picture is to be made in the middle of a fight for a gun just picked up)
+      const own = ownPicture(it), look = own?.look;
+      if (own && it && !own.parts) this.drawOwn(it.id, own);
       return { key: String((i + 1) % 10), id: it?.id ?? b?.id ?? null, ...(look ? { look } : {}), label, active: !!it && it === held, dim: !!b && !it };
     });
   },
@@ -412,17 +415,18 @@ export const interactMethods = {
       .filter((o) => (o.form ? it.id !== o.form : it.finish !== o.id));
   },
 
-  /** a plated gun's picture, drawn once from its model with the finish on (src/ui/icons.ts) and shared by the inventory and the hot keys */
-  plateIcon(this: Game, id: string, f: Finish) {
-    const key = `${id}|${f}`, icons = this.invUI.icons;
+  /** a gun's own picture, drawn once from its model as it is fitted out and finished (src/ui/icons.ts) and shared by the inventory and the hot keys */
+  drawOwn(this: Game, id: string, own: OwnPicture) {
+    const key = `${id}|${own.look}`, icons = this.invUI.icons;
     if (icons[key] !== undefined) return;
     icons[key] = '';
-    void renderIcons(this.s.r.renderer, this.loot.models, this.s.atmo.envMap, [id], f).then(
+    void renderIcons(this.s.r.renderer, this.loot.models, this.s.atmo.envMap, [id], own.finish, own).then(
       (made) => {
         Object.assign(icons, made);
         this.inventoryChanged();
       },
-      () => delete icons[key],
+      // (tried again later, and not at every frame the inventory is drawn)
+      () => setTimeout(() => delete icons[key], 20_000),
     );
   },
 

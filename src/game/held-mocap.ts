@@ -7,13 +7,11 @@
 
 import * as THREE from 'three';
 import { MOCAP_HANDS } from './mocap-switch';
-import throwHand from './avatar/throw-hand.json';
 
 type Frame = [number, number, number, number, number, number, number];
 type Track = { dur: number; r: Frame[]; l: Frame[]; mouth?: number[] };
 // (fetched only with the hands on the motion capture, src/game/mocap-switch.ts: until it has come nothing moves on it)
-// (the throw's one hand comes with the game: with none of it a grenade was gone and the hand that threw it only sank)
-let lib = throwHand as unknown as Record<string, Track>;
+let lib: Record<string, Track> = {};
 if (MOCAP_HANDS) void import('./avatar/hands.json').then((m) => (lib = m.default as unknown as Record<string, Track>));
 
 const _q = new THREE.Quaternion();

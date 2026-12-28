@@ -10,7 +10,8 @@ export type Show = { at: [number, number, number]; turn: [number, number, number
 const LONG: Show = { at: [-0.035, 0.05, 0], turn: [0.1, 0.06, -0.34] };
 export const LOAD_SHOW: Record<string, Show> = {
   mosin: LONG, sniper50: LONG, barrett: LONG, vssk: LONG, m32: LONG,
-  benelli: { at: [-0.03, 0.06, 0], turn: [0.12, 0.06, -0.5] },
+  // (rolled further than the rest: its port is under it, and the shells were not seen going in)
+  benelli: { at: [-0.045, 0.07, 0], turn: [0.12, 0.06, -0.85] },
   ak: { at: [-0.02, 0.035, 0], turn: [0.06, 0.03, -0.22] },
   a91: { at: [-0.02, 0.04, 0], turn: [0.06, 0.03, -0.24] },
   ar15: { at: [-0.02, 0.02, 0], turn: [0.05, 0.03, -0.18] },
