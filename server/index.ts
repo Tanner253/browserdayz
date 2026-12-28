@@ -888,7 +888,7 @@ const MIME: Record<string, string> = {
 
 const COMPRESS = new Set(['.html', '.js', '.css', '.json', '.svg']);
 
-const gz = new Map<string, Buffer>();
+const gz = new Map<string, { at: number; body: Buffer }>();
 
 const server = http.createServer((req, res) => {
   // (an address that cannot be read is a bad request, not the end of the server)
@@ -1022,11 +1022,10 @@ function serve(req: http.IncomingMessage, res: http.ServerResponse) {
     'cache-control': rel.startsWith('/assets/') && ext !== '.json' ? 'public, max-age=31536000, immutable' : 'no-cache',
   };
   if (COMPRESS.has(ext) && /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''))) {
-    let body = gz.get(file);
-    if (!body) {
-      body = zlib.gzipSync(readFileSync(file), { level: 6 });
-      gz.set(file, body);
-    }
+    // (kept by when the file was written: a page kept zipped from the build before asked for scripts that were gone, and
+    // the game stood at "initialising" for good, 2026-12-27)
+    const at = statSync(file).mtimeMs, kept = gz.get(file), body = kept?.at === at ? kept.body : zlib.gzipSync(readFileSync(file), { level: 6 });
+    if (kept?.at !== at) gz.set(file, { at, body });
     headers['content-encoding'] = 'gzip';
     headers.vary = 'accept-encoding';
     res.writeHead(200, headers).end(body);

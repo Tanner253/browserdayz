@@ -609,7 +609,11 @@ export const dropsMethods = {
     const loop = (t: number) => {
       requestAnimationFrame(loop);
       if (this.still) return;
-      const limit = this.gfx.fpsLimit;
+      // (The menu at 60, and 30 with somebody at another window: with no limit set the menu alone was drawn as fast as the
+      // card went, 94% of it at 88 degrees and the card at 60% of its speed for the heat, and whatever was loaded beside it
+      // crawled: 58 s to the menu against 23. 2026-12-27.)
+      const most = !document.hasFocus() ? 30 : this.started ? 0 : 60;
+      const limit = most && this.gfx.fpsLimit ? Math.min(most, this.gfx.fpsLimit) : most || this.gfx.fpsLimit;
       if (limit > 0) {
         // frame limit: skip display refreshes until the next frame is due (1 ms of slack,
         // so asking for 60 on a 60 Hz screen still shows every refresh)

@@ -1,4 +1,5 @@
 // The phone shader and the cuts and occlusion shared by both paints.
+import { FOLD_GLSL } from './beyond';
 import { SNOW_LIFT } from './snow';
 import { SNOW } from './worldgen';
 
@@ -48,6 +49,8 @@ vec2 tRot(vec2 uv, float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s
 // Height-blended splat with dual-scale sampling to hide repetition.
 export const TERRAIN_SAMPLE = /* glsl */ `
 vec2 splatUv = (vTerrainPos.xz - uWorld.xy) / uWorld.zw;
+// (past the map's edge its ground is turned over: src/world/beyond.ts)
+${FOLD_GLSL}
 splatUv = splatUv * (uWorldRes - 1.0) / uWorldRes + 0.5 / uWorldRes;
 vec4 macro = texture2D(tMacro, vTerrainPos.xz / 190.0);
 vec4 macro2 = texture2D(tMacro, vTerrainPos.xz / 37.0);

@@ -24,6 +24,7 @@ import { Towns } from './world/towns';
 import { Ruins } from './world/ruins';
 import { ruinLoot, ruinsPlan } from './sim/ruins';
 import { Ocean } from './world/ocean';
+import { depthBeyond } from './world/beyond';
 import { Waterways } from './world/water';
 import { WaterPlay } from './game/water-play';
 import { Fishing } from './game/fishing';
@@ -322,8 +323,8 @@ async function boot() {
   // half a second in the frame it was first drawn.)
   const beforeWater = new Set(r.scene.children);
   const sea = new Ocean(r.scene, atmo, {
-    seaLevel: SEA_LEVEL, x0: WORLD_X0 - 300, x1: -3560, z0: WORLD_Z0, z1: WORLD_Z1, beyond: { west: 16000, north: 6000, south: 6000 },
-    depthAt: (x, z) => SEA_LEVEL - heightAt(world.heights, Math.max(x, WORLD_X0), Math.min(WORLD_Z1, Math.max(WORLD_Z0, z))),
+    seaLevel: SEA_LEVEL, x0: WORLD_X0 - 300, x1: -3560, z0: WORLD_Z0 - 900, z1: WORLD_Z1 + 900, beyond: { west: 16000, north: 5000, south: 5000 },
+    depthAt: depthBeyond(world.surface),
   });
   const waters = world.water ? new Waterways(r.scene, atmo, world.water, ground, { seaLevel: SEA_LEVEL }) : null;
   void r.ready(r.scene.children.filter((o) => !beforeWater.has(o)));
@@ -420,6 +421,8 @@ async function boot() {
   if (import.meta.env.DEV) (await import('./dev/harness')).installHarness(game);
   // (F8: a flight recorded for the tests to fly again: src/dev/flight-record.ts)
   if (import.meta.env.DEV) (await import('./dev/flight-record')).installFlightRecorder(game);
+  // (F9: a note pinned to what is seen, src/dev/pins-zona.ts: here and in the owner's test copy, never in the live build)
+  if (import.meta.env.DEV || __PINS__) (await import('./dev/pins-zona')).installPins(game);
   // (The guns, built under the loading screen before the menu's own extras (the sky, the films): one loading screen.
   // The owner, 2026-11-08: "i want one loading screen"; built behind the menu they were a second wait after Play. Kept
   // short by their files asked for at once (Weapons.load) and the item pictures made ahead (npm run icons), and counted

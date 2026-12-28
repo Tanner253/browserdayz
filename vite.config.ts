@@ -8,6 +8,7 @@ import { iconPack } from './scripts/icon-pack.ts';
 import { oneGame } from './scripts/one-game.ts';
 import { oneShaderBothSides } from './scripts/one-shader.ts';
 import { physicsWasm } from './scripts/physics-wasm.ts';
+import { pinDesk } from './scripts/pin-desk.mjs';
 
 /**
  * Which version of each file under public/assets this is, by what is in it: assets/versions.json, made as the site
@@ -129,7 +130,7 @@ export default defineConfig({
   // (a second copy of the game shares this one's packages and must not share what is made of them: scripts/lane.mjs)
   ...(process.env.VITE_CACHE ? { cacheDir: process.env.VITE_CACHE } : {}),
   // (when this build of the site was made: the door says how long ago, "last updated 2 h ago", see src/ui/door.ts)
-  define: { __BUILT__: JSON.stringify(new Date().toISOString()) },
+  define: { __BUILT__: JSON.stringify(new Date().toISOString()), __PINS__: JSON.stringify(process.env.VITE_PINS === '1') },
   plugins: [
     oneGame(),
     iconPack(),
@@ -138,6 +139,8 @@ export default defineConfig({
     physicsWasm(),
     assetVersions(),
     siteVersion(),
+    // (the notes pinned with F9 are kept by the dev page: progress/pins)
+    { name: 'pins', configureServer: (s) => void s.middlewares.use((q, r, next) => void (pinDesk('progress/pins')(q, r) || next())) },
     worldFile(),
     {
       // The site's own news (api/updates.ts) is a function of the site, which the dev page has none of: here it

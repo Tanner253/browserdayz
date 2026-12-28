@@ -360,7 +360,9 @@ export const WATER_MAIN = /* glsl */ `
   #ifdef WATER_SEA
     clear *= mix( uWet.y, 1.0, smoothstep( 0.0, 0.35, thick ) );
   #else
-    clear *= mix( mix( uWet.y, 1.0, 0.25 ), 1.0, smoothstep( 0.0, 0.28, thick ) );
+    // (as far off as the wet ground is drawn, wetMaterial: past it the dark edge had nothing to run up to, and a swamp a
+    // hand deep was drawn round with a pen from the air. The owner's note, 2026-12-27: "looks verry buggy")
+    clear *= mix( mix( mix( uWet.y, 1.0, 0.25 ), 1.0, smoothstep( 35.0, 65.0, dist ) ), 1.0, smoothstep( 0.0, 0.28, thick ) );
   #endif
   vec3 froth = vec3( 0.72, 0.78, 0.76 ) * ( fogColor * 1.0 + uSun * max( uSunDir.y, 0.0 ) * 0.3 ) * ( 1.0 - 0.75 * still );
   col = mix( col, froth, foam );
