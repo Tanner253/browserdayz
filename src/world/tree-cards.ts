@@ -8,7 +8,7 @@ import type { Atmosphere } from './atmosphere';
 import { Cells, boxInside } from './cells';
 import { CROWN_COLOUR, TREE_SNOW, SNOW_PAINT, TREE_TINT, snowUniforms } from './foliage';
 import { footY } from './lod-set';
-import type { Instance } from './worldgen';
+import { SNOW, type Instance } from './worldgen';
 
 /**
  * Where a tree's simpler model gives way to its baked card, metres. It was 115-130, which from
@@ -380,7 +380,7 @@ varying vec2 vUv;
 varying vec4 vAtlas;
 varying vec4 vTint;
 varying vec4 vAspect;
-varying float vVeil;
+varying vec3 vVeil;
 varying vec3 vFogWorldPos;
 ${TREE_TINT}
 ${TREE_SNOW}
@@ -404,13 +404,20 @@ void main() {
   float baked = dot(face, light * cos(yaw) + vec2(light.y, -light.x) * sin(yaw));
   float farWood = smoothstep(80.0, 210.0, length(toCam));
   float drawFar = projectionMatrix[3][2] / (projectionMatrix[2][2] + 1.0);
-  vVeil = smoothstep(70.0, 174.0, length(toCam)) * (1.0 - smoothstep(0.70, 0.95, length(toCam) / drawFar));
-  vAspect = vec4(live, live - baked, info.w, farWood);
+  float pines = info.w * farWood;
+  // Grey the needles before the atmospheric light is added. Keep the brown of a dead tree.
+  vTint.rgb = mix(vTint.rgb, vec3(dot(vTint.rgb, vec3(0.25, 0.65, 0.10))), 0.34 * pines);
+  vVeil.x = smoothstep(70.0, 174.0, length(toCam)) * (1.0 - smoothstep(0.70, 0.95, length(toCam) / drawFar)) * (1.0 - pines);
+  // The atlas has no planted yaw. Restore windward loading in the live view.
+  vVeil.y = -dot(right.xz * (1.45 * position.x) + flatDir.xz * 0.45, uRimeWind);
+  vVeil.z = 0.035 * info.w * smoothstep(${SNOW.from.toFixed(1)}, ${SNOW.full.toFixed(1)}, base.y);
+  float baseLight = 1.0 + 0.39 * (live - baked) - farWood * mix(0.1428, 0.54, info.w);
+  vAspect = vec4(live, baseLight, info.w, farWood);
   vec3 wp = base + right * position.x * info.x * iPos.w + vec3(0.0, position.y * info.y * iPos.w, 0.0);
   wp += flatDir * 1.5;
   vUv = uv;
   // Lengthen only the air column through the lower branches, keeping the same ray.
-  vFogWorldPos = wp + (wp - cameraPosition) * (0.16 * farWood * (1.0 - uv.y));
+  vFogWorldPos = wp + (wp - cameraPosition) * ((0.16 * farWood + 0.10 * pines) * (1.0 - uv.y));
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
 }`;
 
@@ -426,7 +433,7 @@ varying vec2 vUv;
 varying vec4 vAtlas;
 varying vec4 vTint;
 varying vec4 vAspect;
-varying float vVeil;
+varying vec3 vVeil;
 #include <fog_pars_fragment>
 float vSmall;
 vec4 frameSample(float f) {
@@ -459,22 +466,25 @@ void main() {
   vec3 sun = uCardTint * uCardDirect / uBakeTint;
   vec3 light = mix(vec3(uCardSky), sun, sunlit);
   vec3 bark = mix(vec3(1.24, 1.0, 0.74), vec3(1.055, 1.0, 0.90), vTint.w);
-  float tips = vAspect.z * vAspect.w * (vUv.y - 0.54);
-  float relief = 1.0 + 0.39 * vAspect.y + vAspect.w * (0.34 * (sunlit - 0.42) + 0.35 * tips);
+  // On distant spruce only the sunward flank clears the shadow of neighbouring crowns.
+  float flank = smoothstep(0.42, 0.94, sunlit - 0.22 * (vUv.y - 0.5));
+  float relief = vAspect.y + vAspect.w * mix(0.34 * sunlit, 0.46 * flank, vAspect.z);
   vec3 leaf = vTint.rgb * mix(vec3(0.98, 1.0, 1.12), vec3(1.19, 1.0, 0.72), sunlit);
   vec3 tree = light * (leaf * (c.r * relief) + bark * c.g);
   if (vAtlas.w > 0.0) {
     // Below the bias a leaf has fallen. Above it the atlas carries lit frost.
     if (-c.b * vAtlas.w > 0.46) discard;
-    float load = max(0.0, c.b) * vAtlas.w;
+    float rim = vVeil.z * min(1.0, 2.0 * abs(vUv.x - 0.5) + vUv.y) * step(0.001, c.r);
+    float load = max(rim, c.b) * vAtlas.w * (1.0 + 0.24 * vVeil.y);
     vec3 snowLight = mix(vec3(0.78, 0.91, 1.12) * uCardSky, sun, side * smoothstep(0.14, 0.84, c.b));
+    tree *= 1.0 - 0.34 * vAspect.z * vAtlas.w;
     tree = tree * (1.0 - min(0.97, load * 1.38)) + ${SNOW_PAINT} * snowLight * load;
   }
   tree *= mix(0.53, 1.0, smoothstep(0.0, 0.27, vUv.y));
   gl_FragColor = vec4(tree, coverage);
   #include <fog_fragment>
   // Keep the air's brightness. Light between the lower rows picks up the colour of the wood.
-  float veil = vVeil * min(1.0, 1.15 * uCardDirect) * (1.0 - vAtlas.w) * (1.0 - vTint.w * smoothstep(0.01, 0.11, c.g));
+  float veil = vVeil.x * min(1.0, 1.15 * uCardDirect) * (1.0 - vAtlas.w) * (1.0 - vTint.w * smoothstep(0.01, 0.11, c.g));
   vec2 scattered = tree.rb + vec2(0.86, 0.51 + 0.13 * vAspect.z) * (gl_FragColor.g - tree.g);
   gl_FragColor.rb = mix(gl_FragColor.rb, max(scattered, vec2(0.0)), veil * 0.91);
 }`;
