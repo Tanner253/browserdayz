@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-28T07:31:37.201Z",
+ "generated": "2026-12-28T07:37:56.423Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -12474,7 +12474,7 @@
     "death": -0.066,
     "walk": -0.064,
     "run": -0.108,
-    "rest": -0.157,
+    "rest": -0.067,
     "graze": -0.061
    }
   },

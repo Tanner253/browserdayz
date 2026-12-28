@@ -20,6 +20,7 @@
 //            read pale and blue under the sky beside the stag's brown: darkened and warmed to a grey wolf's grey-brown
 //   rough  – how rough its fur is when it is made lit (0.9 if not said; 1, no sheen at all)
 //   feet   – its hooves' joints by name, where they are not its lowest (its paces are measured on them)
+//   sunk   – { movement: metres } it is let into the ground as it plays that one
 //   borrow – movements it has not, lent by another made before it (scripts/borrow.mjs): { from, clips, base, map, hips, bob }
 
 import fs from 'node:fs/promises';
@@ -84,7 +85,7 @@ export const ANIMAL_MODELS = {
   // 2026-12-27: "cows dont move or have any behavior they just sit there?". Its legs have no joint over the stifle and
   // the elbow, so what hers turn there is left out, and its left is on the other side of its download than hers.)
   animal_cow: {
-    dir: 'animal_cow_rukh3d', len: 2.3, rot: [0, Math.PI, 0], feet: /^feet[bf]\./, clips: { idle: /idle1$/, alert: /idle2$/, death: /Death$/ },
+    dir: 'animal_cow_rukh3d', len: 2.3, rot: [0, Math.PI, 0], feet: /^feet[bf]\./, sunk: { rest: 0.09 }, clips: { idle: /idle1$/, alert: /idle2$/, death: /Death$/ },
     borrow: {
       from: 'animal_doe', clips: ['walk', 'trot', 'run', 'rest', 'graze'], base: 'idle', hips: ['^RigPelvis_', '^spine_01'], bob: { walk: 0.6, trot: 0.6, run: 0.6, rest: 1, graze: 0.6 },
       map: [
@@ -366,7 +367,8 @@ for (const id of ids) {
     if (['walk', 'trot', 'run'].includes(a.getName())) paces[a.getName()] = carried ?? paceOf(doc, a, cfg.feet);
     if (STRIKES[a.getName()]) strikes[a.getName()] = strikeOf(doc, a, STRIKES[a.getName()]);
     // (only where it is off by more than a few centimetres: a model stood up in its rest needs none)
-    const floor = floorOf(doc, scene, a);
+    // (`sunk`: a heavy body lies in the grass, not on the points of its folded legs)
+    const floor = +(floorOf(doc, scene, a) + (cfg.sunk?.[a.getName()] ?? 0)).toFixed(3);
     if (Math.abs(floor) > 0.03) floors[a.getName()] = floor;
   }
   await doc.transform(dedup(), prune({ keepLeaves: false }), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [cfg.tex ?? 2048, cfg.tex ?? 2048], quality: 88 }), ...(process.env.ANIMAL_PLAIN ? [] : [meshopt({ encoder: MeshoptEncoder, level: 'medium' })]));
