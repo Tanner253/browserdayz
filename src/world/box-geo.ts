@@ -45,5 +45,7 @@ export function boxGeo(x0: number, x1: number, y0: number, y1: number, z0: numbe
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  // (how wide, high and deep: `grain` in buildings.ts turns a board's picture by it)
+  g.userData.box = [Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)];
   return g;
 }

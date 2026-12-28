@@ -1,0 +1,66 @@
+/* How to play. (Part of ../hud.css, which says their order.) */
+
+/* (its own --brand: it is not inside .hud-start, where the rest of the menu gets it) */
+.hud-howto { position: fixed; inset: 0; z-index: 40; display: none; place-items: center; background: rgba(var(--dark-rgb), 0.82); pointer-events: auto; }
+.hud-howto.on { display: grid; }
+/* (sizes of the screen read through the HUD's own zoom, --ui-zoom: a card 100vh tall in a HUD zoomed 1.67 times was
+   1.67 screens tall, its head and foot cut off: the owner, 2026-10-21, "the how to play panel's are not cropped properly") */
+.howto-card { width: min(980px, calc(100vw / var(--ui-zoom, 1) - 32px)); max-height: calc(100vh / var(--ui-zoom, 1) - 48px); overflow: auto; background: rgba(17, 20, 21, 0.98); border-top: 0; padding: 22px 28px 26px; box-shadow: var(--lift); border-radius: var(--radius); }
+.howto-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.howto-head h2 { font-size: var(--t7); letter-spacing: var(--ls2); text-transform: uppercase; color: var(--ink); }
+.howto-x { background: none; border: none; color: var(--ink-dim); font-size: var(--t7); cursor: pointer; }
+.hud-howto .pane-brief { display: block; }
+/* How to play: the five steps of a life as pictures across the card, numbered. Each step takes the stage in turn
+   (2 s of a 10 s round): its card rises with a yellow edge, its picture wakes and pushes in, a light sweeps across it
+   and its number kicks; the rest wait greyed. What is out to get you in pictured cards beneath. (Pictures: the
+   changelog's, cropped, public/howto/) */
+.hud-howto .howto-card { width: min(1180px, calc(100vw / var(--ui-zoom, 1) - 32px)); }
+.ht-steps { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.ht-steps li { --at: calc(var(--i) * 2s - 10s); }
+.ht-steps figure { position: relative; margin: 0 0 12px; aspect-ratio: 16 / 10; overflow: hidden; background: #0b0c0c; outline: 1px solid transparent; animation: ht-card 10s ease-out infinite var(--at); border-radius: var(--radius); }
+.ht-steps figure::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(8, 9, 9, 0.88), rgba(8, 9, 9, 0) 58%); }
+.ht-steps figure::before { content: ''; position: absolute; z-index: 1; top: 0; bottom: 0; left: -60%; width: 40%; background: linear-gradient(100deg, transparent, rgba(255, 236, 180, 0.32), transparent); transform: skewX(-12deg); animation: ht-sweep 10s ease-out infinite var(--at); }
+.ht-steps img, .ht-threats img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s ease; }
+.ht-steps img { animation: ht-pic 10s linear infinite var(--at); }
+.ht-threats div:hover img { transform: scale(1.04); }
+.ht-steps i { position: absolute; left: 12px; bottom: 4px; z-index: 2; font-size: var(--t8); font-weight: 700; font-style: normal; line-height: 1; color: var(--brand); text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8); transform-origin: left bottom; animation: ht-num 10s ease-out infinite var(--at); }
+.ht-steps b { display: block; font-size: var(--t4); font-weight: 600; letter-spacing: var(--ls2); text-transform: uppercase; color: var(--ink); }
+.ht-steps span, .ht-threats span, .ht-tiers span, .ht-know span, .ht-sub { color: rgba(var(--ink-rgb), 0.82); }
+.ht-steps span { display: block; margin-top: 4px; font-size: var(--t3); line-height: 1.3; color: var(--ink-dim); }
+@keyframes ht-card { 0% { transform: none; outline-color: transparent; } 3%, 18% { transform: translateY(-4px); outline-color: var(--brand); } 22%, 100% { transform: none; outline-color: transparent; } }
+@keyframes ht-pic { 0% { opacity: 0.55; transform: scale(1); } 3% { opacity: 1; transform: scale(1.02); } 19% { opacity: 1; transform: scale(1.1); } 22%, 100% { opacity: 0.55; transform: scale(1); } }
+@keyframes ht-sweep { 0% { transform: translateX(0) skewX(-12deg); } 6%, 100% { transform: translateX(480%) skewX(-12deg); } }
+@keyframes ht-num { 0% { transform: none; } 2% { transform: scale(1.2); } 5%, 18% { transform: scale(1.1); } 22%, 100% { transform: none; } }
+.ht-h { margin: 26px 0 11px; font-size: var(--t4); font-weight: 600; letter-spacing: var(--ls2); text-transform: uppercase; color: var(--ink); }
+.ht-threats div, .ht-know li { background: var(--fill); border-top: 0; border-radius: var(--radius); }
+.ht-threats b, .ht-know b, .ht-tiers b { font-size: var(--t4); letter-spacing: var(--ls2); }
+.ht-threats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.ht-threats div { overflow: hidden; background: var(--fill); border-top: 0; }
+.ht-threats img { height: auto; aspect-ratio: 16 / 9; }
+.ht-threats b { display: block; padding: 11px 14px 0; font-size: var(--t4); font-weight: 600; letter-spacing: var(--ls2); text-transform: uppercase; color: var(--brand); }
+.ht-threats span { display: block; padding: 4px 14px 14px; font-size: var(--t3); line-height: 1.32; color: rgba(var(--ink-rgb), 0.82); }
+/* (the card's second half, src/ui/howto-more.ts: the five tiers in their map colours, the guns by hits to kill, and what is good to know) */
+.ht-tiers { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.ht-tiers div { padding: 10px 12px 12px; background: var(--fill); border-top: 2px solid var(--tc); border-radius: var(--radius); }
+.ht-tiers b { display: block; font-size: var(--t3); font-weight: 600; letter-spacing: var(--ls3); text-transform: uppercase; color: var(--tc); }
+.ht-tiers em { display: block; margin-top: 3px; font-size: var(--t2); font-style: normal; line-height: 1.3; color: var(--ink); }
+.ht-tiers span { display: block; margin-top: 6px; font-size: var(--t2); line-height: 1.32; color: var(--ink-dim); }
+.ht-sub { margin: -4px 0 10px; font-size: var(--t3); line-height: 1.35; color: var(--ink-dim); }
+.ht-taps { display: grid; gap: 6px; }
+.ht-tap { display: grid; grid-template-columns: 54px minmax(0, 1fr); align-items: center; gap: 12px; padding: 8px 12px; background: var(--fill); border-radius: var(--radius); }
+.ht-tap > i { font-size: var(--t7); font-weight: 700; font-style: normal; line-height: 1; text-align: center; color: var(--ink-dim); }
+.ht-tap.one { background: rgba(var(--danger-rgb), 0.12); }
+.ht-tap.one > i { color: var(--danger); }
+.ht-tap small { display: block; margin-bottom: 5px; font-size: var(--t1); letter-spacing: var(--ls3); text-transform: uppercase; color: var(--ink-faint); }
+.ht-tap ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ht-tap li { display: inline-flex; align-items: baseline; gap: 7px; padding: 4px 9px; background: rgba(var(--dark-rgb), 0.6); border-left: 0; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--line); }
+.ht-tap li b { font-size: var(--t3); font-weight: 600; color: var(--ink); }
+.ht-tap li em { font-size: var(--t1); font-style: normal; letter-spacing: var(--ls2); text-transform: uppercase; color: var(--tc); }
+.ht-know { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.ht-know li { padding: 10px 14px 12px; background: rgba(var(--ink-rgb), 0.04); border-top: 2px solid rgba(var(--accent-rgb), 0.55); }
+.ht-know b { display: block; font-size: var(--t3); font-weight: 600; letter-spacing: var(--ls3); text-transform: uppercase; color: var(--brand); }
+.ht-know span { display: block; margin-top: 4px; font-size: var(--t3); line-height: 1.35; color: var(--ink-dim); }
+@media (max-width: 900px) { .ht-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 20px; } .ht-threats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ht-tiers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .ht-steps, .ht-threats, .ht-tiers, .ht-know { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .ht-steps figure, .ht-steps figure::before, .ht-steps img, .ht-steps i { animation: none; } .ht-steps img { filter: none; } }
+.howto-ok { margin-top: 16px; padding: 11px 34px 12px; background: var(--accent); color: var(--on-accent); border: none; font: 700 var(--t4) var(--font); letter-spacing: var(--ls3); text-transform: uppercase; cursor: pointer; border-radius: var(--radius); }

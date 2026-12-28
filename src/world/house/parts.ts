@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { MatKey } from '../buildings';
+import { TOUCH } from '../../core/device';
 import { cullBatch } from '../batch-cull';
 
 /** A shape shared by every building that asks for it by the same name. */
@@ -37,6 +38,8 @@ export class HouseParts {
     const groups = new Map<string, HousePart[]>();
     for (const p of list) {
       const far = SEEN.find((d) => d >= p.far) ?? p.far;
+      // (a phone has not the memory for what is seen from inside a room alone: its rooms are as they were)
+      if (TOUCH && far <= SEEN[0]) continue;
       if (p.own) {
         this.stand(p.paint, p.shape, p.make, B.clone().multiply(p.at), far);
         continue;

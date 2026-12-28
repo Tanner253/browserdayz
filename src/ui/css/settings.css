@@ -1,0 +1,118 @@
+/* Settings, a page at a time; the controls; and the performance overlay. (Part of ../hud.css, which says their order.) */
+
+/* ------------------------------------------------------------ F3 performance overlay */
+.perf {
+  position: fixed;
+  top: 34px;
+  right: 14px;
+  display: none;
+  padding: 8px 10px;
+  background: rgba(var(--dark-rgb), 0.82);
+  border: 1px solid var(--line);
+  pointer-events: none;
+  z-index: 30;
+}
+.perf.show { display: block; }
+.perf canvas { display: block; width: 480px; height: 110px; }
+.perf pre {
+  margin: 6px 0 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--ink-dim);
+  white-space: pre;
+}
+
+/* ------------------------------------------------------------ settings rows (in the menu's sheet) */
+.gfx-opts button {
+  font-family: var(--font);
+  font-weight: 500;
+  cursor: pointer;
+}
+.gfx-opts button:hover { color: var(--ink); border-color: transparent; background: var(--fill-2); }
+.gfx-opts button.on { color: var(--accent); background: rgba(var(--accent-rgb), 0.13); border-color: rgba(var(--accent-rgb), 0.7); font-weight: 600; }
+.gfx-opts button:focus-visible, .rw button:focus-visible, .rw-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.gfx-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 6px 0; border-bottom: 1px solid rgba(var(--ink-rgb), 0.08); }
+.gfx-row > span { font-size: var(--t4); color: var(--ink); white-space: nowrap; }
+.gfx-opts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 3px; }
+.gfx-opts button { padding: 4px 12px 5px; font-size: var(--t3); letter-spacing: var(--ls1); min-width: 56px; text-transform: none; color: rgba(var(--ink-rgb), 0.82); background: var(--fill); border: 1px solid transparent; border-radius: var(--radius); }
+.gfx-info { margin-top: 12px; font-family: var(--font); font-size: var(--t2); color: var(--ink-dim); text-align: center; }
+/* (what a row sets, said small under its name where the name does not say it) */
+.gfx-row > span small { display: block; margin-top: 1px; font-size: var(--t3); letter-spacing: var(--ls1); white-space: normal; color: var(--ink-dim); }
+
+/* --- The settings' pages (Game, Controls, Audio, Video), as a game has them: a strip of their names under the
+   sheet's title, the one that is shown lit as the menu's own are, and the keys that go from one to the next at
+   its ends. The strip stays where it is; the page under it scrolls by itself when it is longer than the sheet,
+   so nothing of it is ever off the screen. (2026-10-13: "tab the settings menu like a video game would be
+   tabbed".) */
+.hud-start.sheet .start-brief[data-tab='gfx'] { display: flex; flex-direction: column; overflow: hidden; }
+.start-brief[data-tab='gfx'] .sm-sheet-head { flex: none; }
+.start-brief[data-tab='gfx'] .pane-gfx { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.set-tabs { display: flex; flex: none; align-items: center; gap: 2px; margin-bottom: 10px; border-bottom: 1px solid var(--line); }
+.set-tabs button {
+  flex: 1;
+  max-width: 170px;
+  margin-bottom: -1px;
+  padding: 8px 8px 9px;
+  font-family: var(--font);
+  font-size: var(--t4);
+  font-weight: 600;
+  letter-spacing: var(--ls2);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink-dim);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+.set-tabs button:hover { color: var(--ink); background: rgba(var(--ink-rgb), 0.04); }
+.set-tabs button.on { color: var(--ink); border-bottom-color: var(--brand); background: none; }
+.set-tabs button:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.set-tabs .set-key { flex: none; min-width: 22px; margin: 0 6px 0 0; padding: 0 5px; font-size: 12px; color: var(--ink-dim); }
+.set-tabs .set-key:last-child { margin: 0 0 0 auto; }
+.set-body { flex: 1; min-height: 0; padding-right: 8px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(var(--ink-rgb), 0.3) rgba(0, 0, 0, 0.25); }
+.set-page[hidden] { display: none; }
+.set-h { margin: 18px 0 4px; font-family: var(--font); font-size: var(--t3); font-weight: 600; letter-spacing: var(--ls2); text-transform: uppercase; color: var(--brand); }
+.set-h:first-child { margin-top: 4px; }
+.set-page .kbs-top { margin-top: 8px; }
+/* (a phone has no keys to put anything on, and none to turn the pages with) */
+body.touch .set-key, body.touch .set-keys, body.touch .set-page .kbs { display: none; }
+/* (and a finger is not a pointer: the names share the whole strip, and a slider is as tall as a thumb to take hold of) */
+body.touch .set-tabs button { max-width: none; padding: 12px 8px 11px; }
+body.touch .set-page .gfx-range { height: 30px; }
+
+/* ---- the controls sheet: every thing a key does, each with the key it is on, to be clicked and put on another ---- */
+.kbs-top { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; font-size: var(--t3); color: var(--ink-dim); }
+.kbs-top > span { flex: 1; }
+.kbs-top b { color: var(--ink); }
+.kbs-mouse { padding: 6px 12px; border: 1px dashed rgba(var(--accent-rgb), 0.7); border-radius: 3px; font-family: var(--font); font-size: var(--t2); letter-spacing: var(--ls1); text-transform: none; color: var(--accent); cursor: pointer; user-select: none; }
+.kbs-reset { padding: 5px 12px 6px; font-family: var(--font); font-size: var(--t2); letter-spacing: var(--ls1); text-transform: none; color: var(--ink); background: none; border: 1px solid var(--line-2); border-radius: 3px; cursor: pointer; font-weight: 500; }
+.kbs-reset:hover:not(:disabled) { color: var(--ink); border-color: var(--ink-faint); }
+.kbs-reset:disabled { opacity: 0.35; cursor: default; }
+.kbs-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 26px; align-items: start; }
+.kbs-group h4 { margin: 8px 0 6px; font-family: var(--font); font-size: var(--t3); font-weight: 600; letter-spacing: var(--ls2); text-transform: uppercase; color: var(--brand); }
+.kbs-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 3px 4px 3px 8px; font: inherit; font-size: var(--t3); text-align: left; color: rgba(var(--ink-rgb), 0.88); background: none; border: 1px solid transparent; border-bottom-color: rgba(var(--ink-rgb), 0.07); border-radius: 3px; cursor: pointer; }
+.kbs-row:hover { color: var(--ink); background: rgba(var(--ink-rgb), 0.05); }
+.kbs-row kbd { margin: 0; min-width: 32px; font-size: var(--t2); line-height: 20px; }
+.kbs-row.set kbd { color: var(--accent); background: rgba(var(--accent-rgb), 0.16); border-color: var(--accent); }
+.kbs-row.on { color: var(--ink); border-color: var(--accent); }
+.kbs-row.on kbd { color: var(--accent); }
+.kbs-row:focus-visible, .kbs-reset:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.kbs-fixed { margin-top: 14px; font-size: var(--t3); line-height: 1.9; color: var(--ink-dim); }
+.kbs-fixed span { margin-left: 8px; }
+.gfx-sens { display: flex; align-items: center; gap: 12px; }
+.gfx-range { width: 220px; accent-color: var(--accent); cursor: pointer; }
+.gfx-sens b { min-width: 52px; font-family: var(--font); font-size: var(--t3); font-weight: 600; text-align: right; color: var(--ink); }
+@media (max-width: 760px) {
+  .kbs-cols { grid-template-columns: minmax(0, 1fr); }
+  .gfx-range { width: 150px; }
+}
+
+/* the store's part of Settings' Account page (src/ui/store/account-pane.ts) */
+.acct-store { margin-top: 22px; }
+.acct-store-has { margin: 6px 0 12px; padding-left: 18px; font-size: var(--t3); line-height: 1.5; }
+.acct-store-has .vip { color: #b57bff; }
+.acct-store-none, .acct-store-id { font-size: var(--t2); color: var(--ink-faint, #9a9588); margin: 6px 0 12px; }
+.acct-store-id code { font: 12px var(--mono); color: var(--ink); user-select: all; }

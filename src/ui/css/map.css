@@ -1,0 +1,140 @@
+/* The map: the menu's sheet of it, and the one opened with M. (Part of ../hud.css, which says their order.) */
+
+/* the map: the game's own picture of it, and marks that say what they are */
+.mm { position: relative; width: min(100%, 580px, calc(100vh / var(--ui-zoom, 1) - 322px)); aspect-ratio: 1; margin: 0 auto; background: #1b1f17; border: 1px solid var(--line); border-radius: var(--radius); }
+.mm canvas { display: block; width: 100%; height: 100%; }
+.mm-spots { position: absolute; inset: 0; }
+.mm-spot { position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; padding: 0; background: none; border: 0; cursor: pointer; }
+.mm-spot::before { content: ''; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; background: var(--brand); box-shadow: 0 0 0 2px rgba(var(--dark-rgb), 0.85); transform: rotate(45deg); transition: transform 0.12s; }
+.mm-spot:hover::before, .mm-spot.on::before { transform: rotate(45deg) scale(1.45); }
+.mm-spot.k-spawn { width: 16px; height: 16px; margin: -8px 0 0 -8px; }
+.mm-spot.k-spawn::before { width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--ink); transform: none; }
+.mm-spot.k-spawn:hover::before, .mm-spot.k-spawn.on::before { transform: scale(1.7); }
+.mm-spot.k-trader::before { width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #7fd4a0; box-shadow: 0 0 0 2px rgba(var(--dark-rgb), 0.9), inset 0 0 0 3px #7fd4a0, inset 0 0 0 5px #17402a; transform: none; }
+.mm-spot.k-trader:hover::before, .mm-spot.k-trader.on::before { transform: scale(1.4); }
+.mm-spot.k-army::before { background: #b9a26a; transform: none; }
+.mm-spot.k-army:hover::before, .mm-spot.k-army.on::before { transform: scale(1.45); }
+.mm-spot.k-police::before { width: 12px; height: 12px; margin: -6px 0 0 -6px; background: #6f9bd6; transform: none; }
+.mm-spot.k-police:hover::before, .mm-spot.k-police.on::before { transform: scale(1.4); }
+.mm-spot.k-clinic::before { background: #d99a92; border-radius: 50%; transform: none; }
+.mm-spot.k-shop::before { background: #d6c9a8; border-radius: 50%; transform: none; }
+.mm-spot.k-well::before { background: #6fb6e6; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); }
+.mm-spot.k-clinic:hover::before, .mm-spot.k-clinic.on::before, .mm-spot.k-shop:hover::before, .mm-spot.k-shop.on::before { transform: scale(1.45); }
+.mm-spot.k-town::before { display: none; }
+.mm-spot.k-gas::before { width: 0; height: 0; margin: -9px 0 0 -8px; background: none; box-shadow: none; border: 8px solid transparent; border-top: 0; border-bottom: 15px solid #e4f07a; transform: none; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.9)); }
+.mm-spot.k-gas:hover::before, .mm-spot.k-gas.on::before { transform: scale(1.25); }
+.mm-spot span { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); font-family: var(--font); font-size: var(--t2); font-weight: 600; letter-spacing: var(--ls2); text-transform: uppercase; white-space: nowrap; color: #f1e7c8; text-shadow: var(--shade); pointer-events: none; }
+.mm-spot.k-town span { top: 4px; font-size: var(--t2); }
+.mm-spot.k-gas span { color: #e4f07a; }
+.mm-tip { position: absolute; z-index: 3; width: max-content; max-width: 250px; padding: 8px 12px 10px; opacity: 0; pointer-events: none; background: rgba(20, 23, 24, 0.98); border: 1px solid var(--line-2); transition: opacity 0.12s; border-radius: var(--radius); }
+.mm-tip.on { opacity: 1; }
+/* (which step of the map the place is, in that step's colour; and under what is said of it, what is kept there) */
+.mm-tip i, .mm-said i { display: block; margin-top: 1px; font-style: normal; font-family: var(--font); font-size: var(--t2); font-weight: 600; letter-spacing: var(--ls2); text-transform: uppercase; }
+.mm-tip em, .mm-said em { display: block; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); font-style: normal; font-size: var(--t3); line-height: 1.3; color: var(--ink); }
+.mm-tip u, .mm-said u { text-decoration: none; font-weight: 600; letter-spacing: var(--ls2); text-transform: uppercase; }
+.mm-tip b { display: block; font-size: var(--t3); font-weight: 600; letter-spacing: var(--ls3); text-transform: uppercase; color: var(--ink); }
+.mm-tip span { display: block; margin-top: 2px; font-size: var(--t3); line-height: 1.3; color: var(--ink-dim); }
+.mm-said { display: none; }
+.mm-side { margin-top: 10px; text-align: center; }
+.mm-hint { margin: 0 0 8px; font-size: var(--t3); color: var(--ink-dim); }
+.mm-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin: 0; padding: 0; list-style: none; font-family: var(--font); font-size: var(--t3); letter-spacing: var(--ls1); text-transform: none; color: var(--ink-dim); }
+.mm-legend li { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.mm-legend i { width: 8px; height: 8px; background: var(--brand); }
+.mm-legend .k-spawn { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
+.mm-legend .k-site { transform: rotate(45deg); }
+.mm-legend .k-police { background: #6f9bd6; }
+.mm-legend .k-army { background: #b9a26a; }
+.mm-legend .k-gas { width: 0; height: 0; background: none; border: 5px solid transparent; border-top: 0; border-bottom: 9px solid #e4f07a; }
+
+/* ------------------------------------------------------------------------------------------------
+   The map, opened large (M): a printed sheet in a dark frame, with a bar along its top for what is
+   shown on it and how near it is, and a line along its foot that says what a tier is. */
+.hud-map { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(var(--dark-rgb), 0.86); pointer-events: auto; font-family: var(--font); --k: max(1, var(--ui-zoom, 1)); --t1: calc(12px * var(--k)); --t2: calc(13px * var(--k)); --t3: calc(15px * var(--k)); --t4: calc(17px * var(--k)); --t5: calc(20px * var(--k)); --t6: calc(24px * var(--k)); --t7: calc(30px * var(--k)); }
+.hud-map[hidden] { display: none; }
+.hm-sheet { width: min(96vw, calc(1500px * var(--k))); height: min(94vh, calc(1000px * var(--k))); display: grid; grid-template-rows: auto 1fr auto; background: var(--panel-solid); border: 1px solid var(--line-2); box-shadow: var(--lift); border-radius: var(--radius); position: relative; }
+.hm-bar { display: flex; align-items: center; gap: 0.9em; padding: 0.55em 0.7em 0.55em 0.95em; border-bottom: 1px solid var(--line); flex-wrap: wrap; font-size: var(--t3); }
+.hm-title { display: flex; align-items: baseline; gap: 12px; margin-right: auto; white-space: nowrap; }
+.hm-title b { font-size: var(--t6); font-weight: 700; letter-spacing: var(--ls3); color: var(--ink); }
+.hm-title span { font-family: var(--font); font-size: var(--t2); letter-spacing: var(--ls1); color: var(--ink-dim); }
+.hm-tiers, .hm-show, .hm-zoom { display: flex; gap: 0.3em; }
+.hud-map button { font-family: var(--font); font-size: var(--t3); font-weight: 600; letter-spacing: var(--ls1); text-transform: none; color: var(--ink-dim); background: var(--fill); border: 1px solid transparent; padding: 0.28em 0.7em 0.34em; cursor: pointer; white-space: nowrap; line-height: 1.2; border-radius: var(--radius); }
+.hud-map button:hover { color: var(--ink); border-color: transparent; background: var(--fill-2); }
+.hud-map button.on { color: var(--ink); background: var(--fill-2); border-color: var(--line-2); }
+.hm-tiers button { display: flex; align-items: center; gap: 6px; }
+.hm-tiers button i { width: 0.62em; height: 0.62em; border-radius: 50%; background: var(--c); opacity: 0.3; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
+.hm-tiers .hm-way { align-self: center; padding: 0 0.2em; font-size: var(--t2); color: var(--ink-dim); white-space: nowrap; }
+.hm-tiers button.on { border-color: var(--c); }
+.hm-tiers button.on i { opacity: 1; }
+/* the way the steps run, either side of them: "the loot progression from west to east ... unmistakable" (2026-10-18) */
+.hm-zoom button { min-width: 34px; padding: 5px 8px; font-size: var(--t4); }
+.hm-zoom button:last-child { font-size: var(--t3); }
+.hud-map .hm-x { font-size: var(--t4); padding: 0.24em 0.8em 0.3em; color: var(--ink); background: none; border-color: transparent; }
+.hud-map .hm-x:hover { color: var(--ink); background: var(--fill-2); }
+.hm-view { position: relative; min-height: 0; overflow: hidden; background: #14171a; }
+.hm-view canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.hm-view canvas:active { cursor: grabbing; }
+/* The frame round the land (the owner's picture): a title cartouche, a compass, a legend, the square under the
+   pointer, and a worn dark edge. Laid over the canvas, and never in the way of the pointer. */
+.hm-frame { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 0 60px 16px rgba(0, 0, 0, 0.4); }
+.hm-cart { position: absolute; left: 34px; top: 26px; display: grid; gap: 2px; padding: 0.5em 0.9em 0.55em; background: var(--panel-2); border: 1px solid var(--line-2); border-radius: var(--radius); font-size: var(--t3); }
+.hm-cart b { font-size: var(--t7); line-height: 0.95; font-weight: 700; letter-spacing: 0.12em; color: var(--ink); }
+.hm-cart span { font-family: var(--font); font-size: var(--t2); letter-spacing: var(--ls2); color: var(--ink-dim); }
+.hm-rose { position: absolute; right: 22px; top: 26px; width: calc(92px * var(--k)); height: calc(92px * var(--k)); }
+.hm-rose .o { fill: rgba(var(--dark-rgb), 0.86); stroke: rgba(var(--ink-rgb), 0.4); stroke-width: 1; }
+.hm-rose .d { fill: none; stroke: rgba(var(--ink-rgb), 0.4); stroke-width: 0.6; stroke-dasharray: 2 3; }
+.hm-rose .ns { fill: var(--ink); }
+.hm-rose .ew { fill: #9c927a; }
+.hm-rose .n { fill: var(--danger); }
+.hm-rose text { font-family: var(--font); font-weight: 700; font-size: 14px; fill: var(--ink); text-anchor: middle; }
+.hm-rose text.s { font-size: 12px; fill: var(--ink-dim); }
+.hm-legend, .hm-sector { background: var(--panel-2); border: 1px solid var(--line-2); border-radius: var(--radius); font-size: var(--t3); }
+/* (folded to its button until opened, the owner, 2026-10-19: "this map looks too busy"; the vehicles' rows only while they are shown) */
+.hm-legend { position: absolute; left: 34px; bottom: 24px; pointer-events: auto; padding: 0; color: var(--ink); }
+.hud-map .hm-fold { display: block; padding: 6px 14px; font-family: var(--font); font-size: var(--t3); letter-spacing: var(--ls1); color: var(--ink); background: none; border: 0; }
+.hud-map .hm-fold::after { content: ' ▴'; }
+.hud-map .hm-legend.open .hm-fold::after { content: ' ▾'; }
+.hm-rows { display: none; grid-template-columns: auto auto; gap: 2px 16px; padding: 0 14px 9px; }
+.hm-legend.open .hm-rows { display: grid; }
+.hm-legend.nocars .v { display: none; }
+.hm-legend i { display: inline-block; width: 20px; margin-right: 6px; text-align: center; font-style: normal; color: #e8d9a8; }
+.hm-legend i.rd { height: 5px; background: #e6d8b0; box-shadow: 0 0 0 1.5px #211c14; vertical-align: 3px; }
+.hm-legend i.vk { width: 30px; height: 20px; vertical-align: -5px; }
+.hm-legend i.tc { width: 18px; height: 18px; line-height: 18px; border-radius: 50%; color: var(--on-accent); font-weight: 800; box-shadow: 0 0 0 1.5px #211c14; }
+.hm-legend i.vk canvas { width: 30px; height: 20px; }
+.hm-legend i.tr { height: 2px; background: repeating-linear-gradient(90deg, #e8dab2 0 5px, transparent 5px 8px); vertical-align: 4px; }
+.hm-sector { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; gap: 10px; align-items: baseline; padding: 7px 14px; font-family: var(--font); color: var(--ink); }
+.hm-sector span { font-size: var(--t2); letter-spacing: var(--ls2); color: var(--ink-dim); }
+.hm-sector b { font-size: var(--t3); letter-spacing: var(--ls2); min-width: 46px; }
+body.touch .hm-cart b { font-size: var(--t6); }
+body.touch .hm-rose { width: 70px; height: 70px; }
+body.touch .hm-legend, body.touch .hm-sector { display: none; }
+.hm-tip { position: absolute; width: calc(280px * var(--k)); padding: 9px 12px 10px; background: rgba(20, 23, 24, 0.98); border: 1px solid var(--line-2); pointer-events: none; border-radius: var(--radius); }
+.hm-tip b { display: block; font-size: var(--t5); font-weight: 700; letter-spacing: var(--ls2); text-transform: uppercase; color: var(--ink); }
+.hm-tip i { display: block; margin-top: 1px; font-style: normal; font-size: var(--t2); font-weight: 700; letter-spacing: var(--ls3); text-transform: uppercase; }
+.hm-tip p { margin: 6px 0 0; font-size: var(--t3); line-height: 1.28; color: var(--ink-dim); }
+.hm-tip p.finds { color: var(--ink); }
+.hm-key { display: flex; align-items: baseline; gap: 12px; min-height: 0; padding: 7px 14px 8px; border-top: 1px solid var(--line); font-size: var(--t3); line-height: 1.25; color: var(--ink-dim); }
+/* the way down, told beside the map once a pass has been held */
+.hm-down { position: absolute; right: 34px; top: 7.2em; z-index: 1; width: 19em; padding: 0.7em 0.95em; pointer-events: none; background: var(--panel-2); border: 1px solid var(--line-2); border-radius: var(--radius); font-size: var(--t3); line-height: 1.3; color: var(--ink); }
+.hm-down[hidden] { display: none; }
+.hm-down b { display: block; margin-bottom: 0.4em; font-size: var(--t3); font-weight: 600; letter-spacing: var(--ls2); text-transform: uppercase; color: var(--accent); }
+.hm-down p { margin: 0.25em 0; opacity: 0.66; }
+.hm-down p.done { text-decoration: line-through; opacity: 0.45; }
+.hm-down p.now { opacity: 1; }
+.hm-key b { font-size: var(--t4); font-weight: 700; letter-spacing: var(--ls3); text-transform: uppercase; white-space: nowrap; }
+.hm-key em { font-style: normal; color: var(--ink); }
+body.touch .hm-sheet { width: 100vw; height: 100vh; border: 0; }
+body.touch .hm-bar { gap: 8px; padding: 6px calc(8px + env(safe-area-inset-right)) 6px calc(10px + env(safe-area-inset-left)); }
+body.touch .hm-title span { display: none; }
+body.touch .hm-title b { font-size: var(--t5); }
+body.touch .hud-map button { font-size: var(--t2); padding: 7px 9px; }
+body.touch .hm-key { font-size: var(--t2); min-height: 0; padding: 5px 12px 6px; max-height: 3.1em; overflow: hidden; }
+body.touch .hm-tip { width: 240px; }
+.hm-short { display: none; }
+body.touch .hm-long { display: none; }
+body.touch .hm-short { display: inline; }
+body.touch .hm-show [data-show="grid"] { display: none; }
+body.touch .hm-bar { flex-wrap: nowrap; }
+body.touch .hm-tiers, body.touch .hm-show, body.touch .hm-zoom { gap: 3px; }
+
+/* the way down, told beside the map once a pass has been held */

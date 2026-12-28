@@ -1,11 +1,29 @@
 import { Uniform } from 'three';
 import { BlendFunction, Effect } from 'postprocessing';
 
+// The curve by itself, for a page that shows one thing in the game's own light (src/dev/sky.ts).
 // Keep the demo's middle grey and shoulder. Give the toe a little more room for
 // moonlight and moving players in shade. Zero stays zero in an unlit bunker.
+export const FILM_TONE = /* glsl */ `
+vec3 filmTone(vec3 rgb, float l, float colour) {
+  // One gain for all channels keeps the colour of the light through the shoulder.
+  float gain = (l + 0.061) / (l * (l + 0.53) + 0.108);
+  float grey = l * gain;
+  // Steepen the middle without moving the toe or clipping snow.
+  float contrast = 1.0 + 0.23 * smoothstep(0.055, 0.16, grey) * (grey - 0.255) * (1.0 - grey);
+  gain *= contrast;
+  grey *= contrast;
+  vec3 chroma = (rgb * gain - grey) * colour;
+  float peak = max(max(chroma.r, chroma.g), chroma.b);
+  float headroom = max(1.0 - grey, 0.00001);
+  chroma *= headroom / max(headroom, peak);
+  return grey + chroma;
+}`;
+
 const film = /* glsl */ `
 uniform float colour;
 uniform float corners;
+${FILM_TONE}
 
 void mainImage(const in vec4 src, const in vec2 uv, out vec4 dst) {
   const vec3 Y = vec3(0.2126, 0.7152, 0.0722);
@@ -21,22 +39,12 @@ void mainImage(const in vec4 src, const in vec2 uv, out vec4 dst) {
   rgb *= 1.0 + 0.32 * edge;
   l *= 1.0 + 0.32 * edge;
 
-  // One gain for all channels keeps the colour of the light through the shoulder.
-  float gain = (l + 0.061) / (l * (l + 0.53) + 0.108);
-  float grey = l * gain;
-  // Steepen the middle without moving the toe or clipping snow.
-  float contrast = 1.0 + 0.23 * smoothstep(0.055, 0.16, grey) * (grey - 0.255) * (1.0 - grey);
-  gain *= contrast;
-  grey *= contrast;
-  vec3 chroma = (rgb * gain - grey) * colour;
-  float peak = max(max(chroma.r, chroma.g), chroma.b);
-  float headroom = max(1.0 - grey, 0.00001);
-  chroma *= headroom / max(headroom, peak);
+  vec3 toned = filmTone(rgb, l, colour);
   vec2 p = uv * 2.0 - 1.0;
   float r2 = dot(p,p) * 0.5;
-  vec3 display = (grey + chroma) * (1.0 - corners * r2 * r2);
+  vec3 display = toned * (1.0 - corners * r2 * r2);
   float grain = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
-  dst = vec4(max(display + grain * (0.0035 * sqrt(grey)), vec3(0.0)), src.a);
+  dst = vec4(max(display + grain * (0.0035 * sqrt(dot(toned, Y))), vec3(0.0)), src.a);
 }`;
 
 export class Film extends Effect {

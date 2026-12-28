@@ -6,6 +6,8 @@ const { physics, G_WORLD, G_FOLIAGE } = await import('/src/core/physics.ts');
 const { RockField } = await import('/src/world/rock-field.ts');
 const { RockRef } = await import('/src/world/felling.ts');
 const { wallsPrint } = await import('/src/sim/walls-print.ts');
+const { plansPrint } = await import('/src/world/plans-print.ts');
+const BUILT = (__game.world ?? __game.s.world).buildings, PRINT = wallsPrint(BUILT, plansPrint(BUILT, true));
 
 for (const f of RockField.made) f.solidAll();
 // (and what the game sets out behind the menu, and makes solid only when somebody is near: src/core/solid-later.ts)
@@ -64,7 +66,7 @@ physics.world.forEachCollider((c) => {
 });
 
 // the file: 'ZSOL', version, the header's length and the header (JSON), then the shapes, then the pieces
-const header = new TextEncoder().encode(JSON.stringify({ v: 1, made: new Date().toISOString(), print: wallsPrint((__game.world ?? __game.s.world).buildings), pieces: pieces.length, shapes: shapes.length, skipped }));
+const header = new TextEncoder().encode(JSON.stringify({ v: 1, made: new Date().toISOString(), print: PRINT, pieces: pieces.length, shapes: shapes.length, skipped }));
 const hlen = (header.length + 3) & ~3;
 let size = 12 + hlen + 4 + 4 + pieces.length * 44;
 for (const s of shapes) size += 12 + s.v.byteLength + (s.ix ? s.ix.byteLength : 0);
@@ -111,4 +113,4 @@ for (let at = 0; at < size; at += PART, parts++) {
   for (let i = 0; i < part.length; i += 0x8000) s += String.fromCharCode.apply(null, part.subarray(i, i + 0x8000));
   window.__save(JSON.stringify({ name: `solids-${String(parts).padStart(3, '0')}.part`, b64: btoa(s) }));
 }
-return { bytes: size, parts, pieces: pieces.length, shapes: shapes.length, tris, skipped, print: wallsPrint((__game.world ?? __game.s.world).buildings) };
+return { bytes: size, parts, pieces: pieces.length, shapes: shapes.length, tris, skipped, print: PRINT };

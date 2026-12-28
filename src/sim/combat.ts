@@ -94,6 +94,9 @@ export const WEAPON_RULES: Record<string, WeaponRule> = {
   stone_hatchet: { damage: 32, melee: true, range: 3.5, interval: 0.6, falloff: 1 },
   bone_knife: { damage: 20, melee: true, range: 3.3, interval: 0.32, falloff: 1 },
   sledgehammer: { damage: 70, melee: true, range: 4.0, interval: 0.95, falloff: 1 },
+  // (and the fishing rods, which had none either: a poor blow, but one that lands)
+  fishing_rod: { damage: 6, melee: true, range: 3.5, interval: 0.63, falloff: 1 },
+  stick_rod: { damage: 8, melee: true, range: 3.5, interval: 0.63, falloff: 1 },
   // (What they do to a car, 2026-10-13: "2 stick grenades or 1 frag grenade blows up a car".)
   grenade: { damage: 150, melee: false, range: 70, interval: 0, falloff: 1, blast: 9, car: 0.5 },
   frag: FRAG_RULE,

@@ -1,7 +1,7 @@
 // WHAT IS BUILT, BY ITSELF (2026-12-27): the real light, ground, houses, roads, bridges and yard props of the map, and
 // nothing else (no forest, loot, people or game), so that a change to a wall's paint is seen in half a minute and not two.
 //   /tools/walls.html?views=small,brick&w=1600&h=900[&hour=0.36]      window.walls(name) stands the eye at a view and draws it
-// The eyes are in a building's own frame (its front +z): WALL_VIEWS. Taken by assets-src/_wf/me/play.mjs with
+// The eyes are in a building's own frame (its front +z): WALL_VIEWS; `in.<id>[.<room>]` stands inside any building by itself. Taken by assets-src/_wf/me/play.mjs with
 // progress/up/walls-shot.js; PLAY_GL=swiftshader PLAY_NOWAIT=1 draws it on the processor, with no card to wait for.
 import * as THREE from 'three';
 import { assets } from '../core/assets';
@@ -19,7 +19,9 @@ import { setLand } from '../world/wear-data';
 import { buildWells } from '../world/wells';
 import { buildWorks } from '../world/works';
 import { heightAt, type Instance } from '../world/worldgen';
-import { seatAt, wallView } from './walls-views';
+import { insideOf, seatAt, wallView } from './walls-views';
+import { ruinsPlan } from '../sim/ruins';
+import { Ruins } from '../world/ruins';
 
 const q = new URLSearchParams(location.search), W = +(q.get('w') ?? 1600), H = +(q.get('h') ?? 900);
 
@@ -48,6 +50,7 @@ async function main() {
   void buildWells;
   const towns = world.towns?.length ? new Towns(atmo, r.scene, world.towns, buildings, async () => {}, world.buildings) : null;
   await towns?.build();
+  const ruins = world.kalat ? new Ruins(atmo, r.scene, ruinsPlan(world.kalat), async () => {}, (x, z) => heightAt(world.heights, x, z)) : null;
   // the props in reach of the eye, each kind from its own model at its nearest detail
   const stood = new THREE.Group();
   r.scene.add(stood);
@@ -86,7 +89,7 @@ async function main() {
   r.scene.traverse((o) => o.updateMatrix());
   const hour = +(q.get('light') ?? 1), low = +(q.get('low') ?? 0);
   (window as unknown as { walls: unknown }).walls = async (name: string) => {
-    const v = seatAt(world, wallView(world, name)), cam = r.camera, t0 = performance.now();
+    const v = name.startsWith('in.') ? insideOf(world, name) : seatAt(world, wallView(world, name)), cam = r.camera, t0 = performance.now();
     cam.position.set(v.x, v.y ?? heightAt(world.heights, v.x, v.z) + 1.7, v.z);
     cam.lookAt(v.lx, v.ly, v.lz);
     // (a building with its lid off: what is over the cut is not drawn)
@@ -102,6 +105,7 @@ async function main() {
       atmo.setHour(hour, low);
       buildings.update(1 / 60, cam.position);
       towns?.update(cam.position);
+      ruins?.update(cam.position);
       atmo.update();
       terrain.update(cam);
       r.render(1 / 60);
@@ -109,6 +113,8 @@ async function main() {
     }
     return `${name} ${Math.round(performance.now() - t0)} ms, ${r.renderer.info.programs?.length} programs`;
   };
+  // (rays meet nothing until the solids have been stepped once: insideOf feels its way by them)
+  physics.world.step();
   (window as unknown as { wallsUp: boolean }).wallsUp = true;
 }
 void main().catch((e) => ((window as unknown as { wallsUp: string }).wallsUp = `failed: ${e?.stack ?? e}`));
