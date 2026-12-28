@@ -35,7 +35,7 @@ const el = (tag: string, css: string, text = '') => {
   if (text) e.textContent = text;
   return e;
 };
-const TYPE = 'font-family:"Barlow Condensed","Arial Narrow",sans-serif;text-transform:uppercase;';
+const TYPE = 'font-family:var(--font);text-transform:uppercase;';
 
 /**
  * The check is shown over the whole of the way in, and this is over when it has a slip to give, or cannot.
@@ -43,12 +43,12 @@ const TYPE = 'font-family:"Barlow Condensed","Arial Narrow",sans-serif;text-tran
  * @returns the slip, or null: the script could not be had, the check failed, it was given up, or two minutes went by
  */
 export async function askPerson(sitekey: string): Promise<string | null> {
-  const veil = el('div', 'position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;background:rgba(6,7,5,0.78);pointer-events:auto;');
-  const card = el('div', `display:flex;flex-direction:column;align-items:center;gap:14px;min-width:340px;padding:26px 30px 22px;background:#12140f;border:1px solid rgba(243,239,230,0.28);color:#f3efe6;${TYPE}`);
-  const head = el('div', 'font-size:26px;font-weight:700;letter-spacing:0.1em;', 'Are you a person?');
-  const say = el('div', 'font-size:15px;font-weight:500;letter-spacing:0.08em;color:#d8cfb8;text-align:center;max-width:320px;line-height:1.35;', 'One check before you go in. Tick the box if it asks you to.');
+  const veil = el('div', 'position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;background:rgba(var(--dark-rgb),0.82);pointer-events:auto;');
+  const card = el('div', `display:flex;flex-direction:column;align-items:center;gap:14px;min-width:340px;padding:24px 30px 20px;background:var(--panel-solid);border:1px solid var(--line-2);border-radius:var(--radius);box-shadow:var(--lift);color:var(--ink);${TYPE}`);
+  const head = el('div', 'font-size:var(--t6);font-weight:700;letter-spacing:var(--ls2);', 'Are you a person?');
+  const say = el('div', 'font-size:var(--t4);text-transform:none;color:var(--ink-dim);text-align:center;max-width:320px;line-height:1.35;', 'One check before you go in. Tick the box if it asks you to.');
   const box = el('div', 'min-height:65px;display:flex;align-items:center;justify-content:center;');
-  const quit = el('button', `margin-top:2px;padding:6px 14px;background:none;border:1px solid rgba(243,239,230,0.25);color:#d8cfb8;font-size:13px;letter-spacing:0.14em;cursor:pointer;${TYPE}`, 'Not now');
+  const quit = el('button', `margin-top:2px;padding:7px 16px 8px;background:none;border:1px solid var(--line-2);border-radius:var(--radius);color:var(--ink);font-size:var(--t3);cursor:pointer;${TYPE}`, 'Not now');
   card.append(head, say, box, quit);
   veil.appendChild(card);
   document.body.appendChild(veil);

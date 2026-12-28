@@ -26,7 +26,7 @@
 
 /* Each part laid out by itself (2026-10-23): a move rebuilds one grid, and without this the browser laid the whole
    screen out again for it (8-10 ms a move). Layout and style only: nothing is clipped, menus still hang over. */
-.inv-col, .inv-gridbox, .inv-armed, .inv-slots, .doll-col, .inv-ground, .inv-hot, .inv-help { contain: layout style; }
+.inv-col, .inv-gridbox, .inv-armed, .inv-ground, .inv-hot, .inv-help { contain: layout style; }
 
 /* painted once at nearly nothing before it is first opened (InventoryUI.paintAhead), and nothing on it can be pointed at */
 .inv.ahead { opacity: 0.004; pointer-events: none; }
@@ -57,7 +57,7 @@
 .inv-strip > .strip-gun { min-width: 0; }
 .inv-strip > .inv-parts { height: 62px; margin: 0; gap: 3px; align-items: stretch; min-width: 0; }
 .inv-strip > .inv-parts > .inv-part { flex: 1 1 0; width: auto; min-width: 0; }
-.inv-strip > .inv-parts > .inv-part span { font-size: var(--t0); left: 2px; right: 2px; letter-spacing: var(--ls1); white-space: nowrap; overflow: hidden; }
+.inv-strip > .inv-parts > .inv-part span { font-size: var(--t0); left: 3px; right: 0; letter-spacing: 0; text-transform: none; white-space: nowrap; overflow: hidden; }
 .inv-strip > .inv-parts > .inv-part .inv-item-img.fit { inset: 11px 2px 10px; }
 .inv-strip > .inv-parts > .inv-part em { font-size: var(--t1); right: 2px; }
 /* (what is worn, folded away under its own bar: the guns above it always in sight) */
