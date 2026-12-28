@@ -1,4 +1,4 @@
-# ZONA handoff: what is true now (2026-12-27)
+# ZONA handoff: what is true now (2026-12-28)
 
 Read `CLAUDE.md` first (the rules; it wins over everything but this page), then this page, then
 `docs/ARCHITECTURE.md` when you need a file. What was done before, with its reasons and the owner's words, is in
@@ -46,6 +46,15 @@ The owner: "keep building polishing optimizing and making zona better", "everyth
 - Arena and battle royale off in one place: `src/core/arcade.ts`.
 - Counted: players by week and month (`server/roster.ts`), how far visitors get and how long their start took (`server/came.ts`, the admin panel's "Where visitors stop").
 
+### THE TWELVE HOURS OF 2026-12-28
+The owner, 09:30 UTC: "we should build everything we discussed you should nto stop or ask me for input ... get this new version of zona ready that should be better in every way possible, and more performant". Pause at 95% of the week's usage.
+- **One clean body** and clothes cut on it (`scripts/people/README.md`): the four AI bodies are gone. Guns sit in the shoulder, hands close on every gun by contact, a limp only with a broken leg.
+- **New brand**: the word in shot steel (`scripts/brand/plate.mjs`), the loading screen made of it (`src/ui/loading-sign*.ts`, `tools/loading.html`), the menu over the survivor picked (`src/game/menu-scenes/home.ts`), banners (`scripts/brand/banner.mjs`), ember for gold (`src/ui/tokens.css`). The coin is spoken of only to who has given a wallet, and in Settings > Account.
+- **Water**: swimming, drowning, hauling out (`src/game/swim.ts`), cars and helicopters drown (`FORD` in `src/sim/water.ts`, `HELI.dunk`), fish that nibble first.
+- **The far country** past the map's edge is painted by the sky and loads nothing (`src/world/far-land*.ts`).
+- **New places** (plan: `marketing/zona-plan-new-places.png`, approved): each on a lane until it is merged: `city` Priozerny on the lake, `canyon` the mining town on both rims, `kamenka` built again, `valley` a mine, cabin, camps and villages off the grid; and `guns` (attachments, handling), `smooth` (the way in without hitches). At the release everybody starts once at the map's edge, gear kept: WORLD_REV and LOOT_REV go up once, for all of them together.
+- Anything the server loads must read `import.meta.env?.DEV`, with the question mark: without it the server does not start, and only its own log says so.
+
 **Ways of working made on the way**
 - `node scripts/lane.mjs add|remove <name>`: a copy of the tree for one piece of work. `scripts/card-lock.mjs`: two pictures at once.
 - `?quick` on a dev page: the world alone, no loading screen. `progress/up/look.sh <name> <views> [w h] "&quick&cost&looks=now,better"`.
@@ -67,7 +76,7 @@ The owner: "keep building polishing optimizing and making zona better", "everyth
 **Before it is released**
 1. The owner has played it.
 2. Walls baked again (`node scripts/solid-bake.mjs`, dev page up) if anything solid has moved since 2026-12-27 19:01: 40 seconds. Start the dev page afresh first if code was saved while it ran (it hands out a second copy of a saved file; the bake says so).
-3. WORLD_REV and LOOT_REV stay as they are (no reset): whoever or whatever now stands in a wall is set beside it (`server/replan.ts`).
+3. WORLD_REV and LOOT_REV: up by one, once, when the new places go in (the plan the owner approved says so); for any change in one place they stay as they are: whoever or whatever now stands in a wall is set beside it (`server/replan.ts`).
 4. `node scripts/ship-check.mjs` (it says what of the rest is owed: lean copies, changelog entry, map of the files).
 
 ### What is live, and what is in it
