@@ -143,9 +143,9 @@ ok('the Zona as the owner drew it (src/world/zona.ts): one closed line, every po
   // (Lipki, Kamenka, the swamp, Pokrov and the middle of the valley in it; the desert and Kalat out: nothing west of x -1950)
   assert.ok(inPlay(-1180, 350) && inPlay(625, 365) && inPlay(-1855, 585) && inPlay(-1915, 0) && inPlay(100, 50) && !inPlay(-2200, 0) && !inPlay(-3200, 200), 'Lipki, Kamenka, the swamp, Pokrov or the valley is out of it, or the desert or Kalat is in it');
   // (drawn smaller, 2026-10-24: Zastava at the canyon's mouth out, and the wilderness round the edges and between the
-  // towns out, the two lone places with it; the loot keeps the line)
+  // towns out, the two lone places with it; the loot keeps the line. The fourth of these was -800, 100, a hand from the line)
   for (const [x, z] of [[-1973, -460], [-1943, -467], [-1999, -425], [-2027, -425]]) assert.ok(!inPlay(x, z), `Zastava at ${x}, ${z} is in the Zona`);
-  for (const [x, z] of [[700, 0], [0, 700], [-600, -600], [-800, 100], [-100, 640], [300, -640]]) assert.ok(!inPlay(x, z), `the wilderness at ${x}, ${z} is in the Zona`);
+  for (const [x, z] of [[700, 0], [0, 700], [-600, -600], [-760, 140], [-100, 640], [300, -640]]) assert.ok(!inPlay(x, z), `the wilderness at ${x}, ${z} is in the Zona`);
   assert.ok(eastOfLine(-1973, -460) && !eastOfLine(-2027, -425), 'the line itself moved');
   // (the maps are handed the same line, worked out once)
   assert.equal(playEdge(), playEdge());
