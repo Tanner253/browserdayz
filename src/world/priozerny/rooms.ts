@@ -54,6 +54,18 @@ export function along(f: Floor, box: Box, spans: Span[], ids: string[], seed: nu
   return f;
 }
 
+/** a way through a wall kept clear: whatever stands within `hx`, `hz` of its middle goes, and what lay on it */
+export function clear(f: Floor, x: number, z: number, hx: number, hz: number) {
+  f.furniture = f.furniture.filter((q) => {
+    const t = THINGS[q.id];
+    if (!t) return true;
+    const c = Math.abs(Math.cos(q.rot)), s = Math.abs(Math.sin(q.rot)), ex = (t.w / 2) * c + t.d * s, ez = (t.w / 2) * s + t.d * c;
+    if (Math.abs(q.x - x) > hx + ex || Math.abs(q.z - z) > hz + ez) return true;
+    f.loot = f.loot.filter(([lx, ly, lz]) => ly < 0.1 || Math.abs(lx - q.x) > ex || Math.abs(lz - q.z) > ez);
+    return false;
+  });
+}
+
 /** what stands in a room of each kind: several lists, so that no two of a kind need be alike */
 export const LIVING = [
   ['sofa_02', 'painted_wooden_cabinet', 'wooden_bookshelf_worn', 'WoodenTable_01', 'GreenChair_01'], ['wooden_bookshelf_worn', 'sofa_02', 'WoodenTable_01', 'Shelf_01'],

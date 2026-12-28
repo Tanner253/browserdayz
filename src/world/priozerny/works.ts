@@ -4,7 +4,7 @@
 import type { Deck } from '../buildings';
 import { door, gap, win } from '../blueprints/types';
 import { STOREY, facadeOpenings, facadeSize, type FacadeSpec } from '../facade';
-import { type Blueprint, type Fitting, type MatKey, type Opening, type WallDef, Floor, PI, Q, across, along, lamp, lengthways, roll } from './rooms';
+import { type Blueprint, type Fitting, type MatKey, type Opening, type WallDef, Floor, PI, Q, across, along, clear, lamp, lengthways, roll } from './rooms';
 import { porch, steps } from './public';
 
 const T = 0.2;
@@ -103,6 +103,7 @@ export function garagesPlan(): Blueprint {
       g.floor([m + 0.4, 0.6]);
     } else fits.push(box(paint[k], m - 1.15, m - 0.01, 0.02, 2.3, HD + 0.004, HD + 0.05), box(paint[k], m + 0.01, m + 1.15, 0.02, 2.3, HD + 0.004, HD + 0.05), box('steel', m - 0.2, m + 0.2, 1.0, 1.08, HD + 0.05, HD + 0.08, { soft: true }));
   }
+  for (const x of [-3, 6]) clear(g, x, -1.1, 0.8, 0.35);
   return {
     w: HW * 2, d: HD * 2, h: H, ext, int: 'int_plaster', floor: 'floor_garage', roof: 'bitumen', roofType: 'shed',
     walls: [{ side: 'front', ext, int: 'int_plaster', openings: front }, { side: 'back', ext, int: 'int_plaster', openings: [door(8.0, 8.9, 2.0)] }, { side: 'left', ext, int: 'int_plaster', openings: [] }, { side: 'right', ext, int: 'int_plaster', openings: [] }, ...walls],
@@ -150,8 +151,9 @@ export function busPlan(): Blueprint {
   for (const x of [-5.4, -2.6, 0.2]) g.top('hospital_bench', x, 1.4, 0, 0.46).put('hospital_bench', x, 0.7, PI);
   g.top('hospital_desk', -8.6, -1.2, 0, 0.78, 1).put('hospital_pc', -8.2, -1.2, PI, 0.76).put('SchoolChair_01', -8.6, -2.1, 0).put('water_cooler', 3.4, -0.2, -Q).floor([-4.0, 2.8], [1.6, 3.0], [-9.6, 2.2]);
   g.top('WoodenTable_01', 6.2, 2.8, 0, 0.57).top('WoodenTable_01', 9.0, 1.2, Q, 0.57).put('painted_wooden_chair_01', 6.0, 1.9, 0.2).put('painted_wooden_chair_01', 8.0, 1.4, Q).top('lab_counter', 6.4, -0.6, 0, 0.9, 2).put('electric_stove', 9.9, -1.2, -Q);
-  along(g, { x0: -X, x1: 3.6, z0: -Z, z1: -2.6 }, [['n', -6.4, 3.2, true]], ['steel_locker', 'metal_office_desk', 'sofa_02', 'steel_locker', 'filing_cabinet'], 71, 65);
-  along(g, { x0: 3.8, x1: X, z0: -Z, z1: -1.6 }, [['n', 4.2, X - 0.3, true], ['e', -4, -2]], ['crate_big', 'steel_frame_shelves_01', 'cardboard_box_01', 'steel_frame_shelves_01'], 73, 70);
+  along(g, { x0: -X, x1: 3.6, z0: -Z, z1: -2.6 }, [['n', -6.4, -4.1, true], ['n', -2.1, 3.2, true]], ['steel_locker', 'metal_office_desk', 'sofa_02', 'steel_locker', 'filing_cabinet'], 71, 65);
+  along(g, { x0: 3.8, x1: X, z0: -Z, z1: -1.6 }, [['n', 4.2, X - 2, true]], ['crate_big', 'steel_frame_shelves_01', 'cardboard_box_01', 'steel_frame_shelves_01'], 73, 70);
+  clear(g, -5.15, -2.5, 0.4, 0.7);
   return {
     w: HW * 2, d: HD * 2, h: H, ext, int: 'office_wall', floor: 'floor_terrazzo', roof: 'bitumen', roofType: 'flat', levels: [], wells: [],
     walls: [
@@ -177,11 +179,11 @@ export function busPlan(): Blueprint {
 export function boatPlan(): Blueprint {
   const HW = 6, HD = 4, X = HW - T, Z = HD - T, ext: MatKey = 'planks_blue', g = new Floor(), u = new Floor(), well = { x0: X - 2.7, x1: X, land: 0.35, far: -Z };
   g.top('lab_counter', -3.6, 1.6, 0, 0.9, 1).put('Shelf_01', -X + 0.16, -1.4, Q).put('rack_wide', -3.8, -3.4, 0).put('old_tyre', -1.4, -3.2, 0.4).put('wooden_crate_01', 0.6, -3.3, 0.3).put('metal_jerrycan_green', 1.4, -3.4, 0.9).floor([-1.4, 0.4], [1.2, 2.6], [-4.4, -2.0]);
-  u.top('WoodenTable_01', -3.2, 1.8, 0, 0.57).put('painted_wooden_chair_01', -3.0, 1.0, 0.2).put('bed_cot', -5.2, -2.4, 0).put('Shelf_01', -1.4, -3.65, 0).put('sofa_02', 0.4, -3.2, 0).floor([-2.4, 0], [1.6, 2.2]).put('GreenChair_01', -1.2, 2.6, PI + 0.4);
+  u.top('WoodenTable_01', -3.2, 1.8, 0, 0.57).put('painted_wooden_chair_01', -3.0, 1.0, 0.2).put('bed_cot', -5.2, -2.4, 0).put('Shelf_01', -1.4, -3.65, 0).put('sofa_02', 0.4, -3.2, 0).floor([-2.4, 0], [1.6, 2.2]).put('GreenChair_01', 1.0, 2.5, PI + 0.4);
   const list: Fitting[] = [], y = -0.03;
   // (the balcony before the glass, on posts from the ground)
   list.push(box('planks', -HW - 1.5, HW, y - 0.12, y, HD, HD + 1.6), box('planks', -HW - 1.5, -HW, y - 0.12, y, -HD, HD));
-  for (const x of [-7.4, -4.6, -1.5, 1.6, 4.6, 5.9]) list.push(box('planks', x - 0.07, x + 0.07, -5.2, y + 1.0, HD + 1.45, HD + 1.57));
+  for (const x of [-7.4, -5.5, -2.7, -0.3, 2.6, 5.9]) list.push(box('planks', x - 0.07, x + 0.07, -5.2, y + 1.0, HD + 1.45, HD + 1.57));
   for (const z of [-3.9, -0.6, 2.6]) list.push(box('planks', -HW - 1.46, -HW - 1.34, -5.2, y + 1.0, z - 0.07, z + 0.07));
   list.push(box('planks', -HW - 1.5, HW, y + 0.94, y + 1.02, HD + 1.46, HD + 1.56), box('planks', -HW - 1.45, -HW - 1.35, y + 0.94, y + 1.02, -HD, HD + 1.5), box('planks', -HW - 1.5, HW, y + 0.45, y + 0.52, HD + 1.49, HD + 1.53), box('planks', -HW - 1.42, -HW - 1.38, y + 0.45, y + 0.52, -HD, HD + 1.5));
   return {

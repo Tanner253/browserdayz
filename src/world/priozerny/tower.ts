@@ -6,7 +6,7 @@
 import type { Deck, Well } from '../buildings';
 import { door, gap, win } from '../blueprints/types';
 import { ROOM, balcony } from './blocks';
-import { type Blueprint, type Fitting, type Level, type MatKey, type Opening, type WallDef, BEDROOM, Floor, KITCHEN, LIVING, across, along, lamp, lengthways, pick, roll, stairHead } from './rooms';
+import { type Blueprint, type Fitting, type Level, type MatKey, type Opening, type WallDef, BEDROOM, Floor, KITCHEN, LIVING, across, along, clear, lamp, lengthways, pick, roll, stairHead } from './rooms';
 
 const PAPERS: MatKey[] = ['paper_ochre', 'paper_green', 'paper_blue', 'paper_bare', 'paint_rose', 'paint_green'];
 const EXT: MatKey = 'plaster_grey', RAIL: MatKey[] = ['boards_blue', 'boards_pale', 'boards_blue', 'trim_white'], HW = 10.5, HD = 7.5, X = HW - 0.2, Z = HD - 0.2;
@@ -36,7 +36,7 @@ function floorOf(n: number, seed: number) {
     else front.push(mir(s, door(4.0, 4.8, 2.2))), fits.push(...balcony(...span(s, 1.75, 5.35), HD, 1, roll(id, 8) < 0.3 ? 'glazed' : roll(id, 9) < 0.35 ? 'bars' : 'panel', pick(RAIL, id, 10)));
     (s < 0 ? left : right).push(win(3.2, 4.6, 0.85, 2.2));
     along(f, box(near, 5.6, 3.2, Z), [[east, 3.4, Z - 0.3], ['n', ...span(s, near + 0.1, 2.8)], [west, 3.4, Z - 1]], pick(LIVING, id, 11), id, 40);
-    along(f, box(5.8, X, 0.5, Z), [[west, 0.7, 3.1], ['n', ...span(s, 6, X - 0.2)], [west, 4.8, Z - 0.2], [east, 2.1, Z - 0.2]], pick(BEDROOM, id, 12), id + 2, 40);
+    along(f, box(5.8, X, 0.5, Z), [[west, 0.7, 3.1], ['n', ...span(s, 7, X - 0.2)], [west, 4.8, Z - 0.2], [east, 2.1, Z - 0.2]], pick(BEDROOM, id, 12), id + 2, 40);
     along(f, box(near, 2.65, 0.5, 3.0), [['n', ...span(s, near, 2.6)], ['s', ...span(s, near, 2.6)]], ['med_sink', 'mop_bucket'], id + 3);
     if (roll(id, 13) < 0.4) f.floor([s * 8, 5.2]);
     // ---- the flat behind: a kitchen that is lived in, a bedroom, the wash room at the passage's end (the east one's beside the stair)
@@ -54,6 +54,7 @@ function floorOf(n: number, seed: number) {
       along(f, { x0: -X, x1: -6.2, z0: -1.4, z1: 0.3 }, [['s', -X, -6.4]], ['med_sink', 'mop_bucket'], id2 + 3);
     }
   }
+  if (!ground && roll(seed, 1) < 0.2) clear(f, 0, 5.7, 0.9, 0.35);
   walls.push(across(0.4, -X, X, ways, 'int_plaster', 'int_painted'));
   walls.push(across(-1.5, -X, -1.6, behind[-1], 'int_painted', 'int_plaster'), across(-1.5, 1.6, X, behind[1], 'int_painted', 'int_plaster'));
   walls.push(lengthways(-1.5, -Z, -1.6, [], 'int_plaster', 'int_painted'), lengthways(1.5, -Z, -1.6, [], 'int_painted', 'int_plaster'));
@@ -122,6 +123,7 @@ export function towerCorePlan(): Blueprint {
     along(f, { x0: -0.3, x1: CX, z0: 3.2, z1: Z }, [['w', 3.4, Z - 0.3], ['n', 0, 2.8], ['e', 4.9, Z - 0.1]], pick(LIVING, seed, 11), seed, 45);
     along(f, { x0: -0.3, x1: CX, z0: 0.5, z1: 3.0 }, [['w', 0.6, 2.9], ['s', 0, 2.8]], ['painted_wooden_cabinet', 'med_sink', 'cardboard_box_01'], seed + 1, 45);
     along(f, { x0: 0.4, x1: CX, z0: -Z, z1: -1.6 }, [['e', -4.0, -1.8], ['w', -Z + 0.3, -1.8], ['s', 2.6, CX - 0.2]], roll(seed, 14) < 0.5 ? pick(KITCHEN, seed, 11) : pick(BEDROOM, seed, 11), seed + 2, 45);
+    if (n > 0 && roll(seed, 4) < 0.35) clear(f, -0.4, 5.9, 0.9, 0.35);
     if (open) {
       // (a room with one wall gone: what was against the others is still there)
       along(f, { x0: -CW, x1: -0.5, z0: 0.5, z1: Z }, [['e', 1.0, 5.2]], pick([['sofa_02', 'painted_wooden_cabinet'], ['bed_wood', 'painted_wooden_nightstand'], ['wooden_bookshelf_worn', 'GreenChair_01']], seed, 15), seed + 3, 60);

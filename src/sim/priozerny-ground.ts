@@ -112,8 +112,6 @@ export const STEPS: Steps[] = [
   { foot: [-1026.5, -202, 10.75], head: [-1048.5, -202, 20.35], w: 4 },
   // from the square down to the boat station
   { foot: [-1127.5, -203.5, 19.4], head: [-1122.6, -203.5, 21.0], w: 3 },
-  // from the houses' yard down to the embankment
-  { foot: [-1123.5, -176, 19.35], head: [-1121.5, -176, 19.6], w: 3 },
   // from the House of Culture's yard up to the towers
   { foot: [-1058.3, -249.5, 20.9], head: [-1058.3, -265.8, 27.62], w: 4 },
   // up from the main road to the market's terrace

@@ -32,8 +32,8 @@ export function culturePlan(): Blueprint {
   const doors = [-3.7, 0, 3.7].map((x) => door(x - 0.85, x + 0.85, 2.7)), wide = (x: number): Opening => win(x - 0.8, x + 0.8, 0.55, 3.2);
   const g = new Floor();
   // the foyer: the cloakroom's counter to one side, the tickets to the other, benches along the wall, a barricade nobody came back to
-  g.top('hospital_desk', 11.0, 1.9, -Q, 0.78, 2).put('SchoolChair_01', 12.1, 1.9, -Q).top('lab_counter', -9.6, 1.0, Q, 0.9, 1).top('lab_counter', -9.6, 3.1, Q, 0.9, 1);
-  for (const z of [0.2, 1.8, 3.4]) g.put('rack_wide', -12.2, z, 0);
+  g.top('hospital_desk', 11.0, 1.9, -Q, 0.78, 2).put('SchoolChair_01', 12.1, 1.9, -Q).top('lab_counter', -10.1, 1.42, Q, 0.9, 2);
+  for (const z of [1.2, 2.6, 4.0]) g.put('rack_wide', -12.0, z, 0);
   g.top('hospital_bench', -5.6, -4.45, 0, 0.46).top('hospital_bench', 5.6, -4.45, 0, 0.46).put('hospital_bench', 1.6, 3.2, 1.2).put('cardboard_box_01', 6.4, 3.6, 0.4).put('extinguisher_box', 7.6, -4.76, 0, 1.05);
   g.floor([-1.2, 1.0], [4.6, 1.4], [-13.4, 3.6], [13.6, 3.8]);
   const u = new Floor();
@@ -152,9 +152,9 @@ export function militiaPlan(): Blueprint {
   const HW = 6, HD = 4.5, X = HW - T, Z = HD - T, ext: MatKey = 'brick_white', well: Well = { x0: -X, x1: -X + 2.8, land: -0.2, far: -Z };
   const b = (x: number): Opening => ({ ...win(x - 0.6, x + 0.6, 0.95, 2.2), bars: true }), g = new Floor(), u = new Floor();
   // the desk faces the door; two cells behind bars; the arms' room is upstairs, with one door
-  g.top('metal_office_desk', -1.4, 0.9, PI, 0.81, 1).put('SchoolChair_01', -1.4, 0.0, 0).put('filing_cabinet', -2.6, 0.45, 0).top('hospital_bench', 2.2, 3.95, PI, 0.46).floor([0.8, 2.2]);
+  g.top('metal_office_desk', -0.1, 1.5, PI, 0.81, 1).put('SchoolChair_01', -0.1, 0.65, 0).put('filing_cabinet', -2.6, 0.45, 0).top('hospital_bench', 2.2, 3.95, PI, 0.46).floor([0.8, 2.2]);
   g.put('bed_cot', 1.0, -3.2, 0).put('bed_cot', 4.9, -3.2, 0).floor([1.8, -3.0], [4.0, -2.6]);
-  u.top('steel_table', 3.2, -2.2, Q, 0.8, 1).put('gun_rack', 5.45, -2.4, -Q).put('gun_rack', 2.0, -3.95, 0).put('steel_locker', 3.9, -4.0, 0).put('wooden_military_crate', 1.2, -1.0, 0.4).floor([4.4, -0.8], [2.2, -1.2]);
+  u.top('steel_table', 3.2, -2.2, Q, 0.8, 1).put('gun_rack', 5.45, -2.4, -Q).put('gun_rack', 2.0, -3.95, 0).put('steel_locker', 3.9, -4.0, 0).put('wooden_military_crate', 1.35, -2.3, 0.2).floor([4.4, -0.8], [2.2, -1.2]);
   along(u, { x0: -X, x1: X, z0: 0.3, z1: Z }, [['s', -5.4, 5.4, true], ['e', 0.6, 3.6]], ['metal_office_desk', 'metal_office_desk', 'steel_locker', 'filing_cabinet', 'metal_office_desk'], 41, 60);
   const head = stairHead(well, -HD, 0.9, ext);
   return {
@@ -184,16 +184,16 @@ export function clinicPlan(): Blueprint {
   const HW = 12, HD = 5.5, X = HW - T, Z = HD - T, ext: MatKey = 'plaster_green', well: Well = { x0: X - 3, x1: X, land: -1.0, far: -Z };
   const w = (x: number, more: Partial<Opening> = {}): Opening => ({ ...win(x - 0.75, x + 0.75, 0.85, 2.3), ...more }), g = new Floor(), u = new Floor(), XS = [-10, -7.2, -4.4, -1.6, 1.6, 4.4, 7.2, 10];
   // below: the hall and its desk, the doctors' rooms on the corridor, the dispensary behind its hatch
-  g.top('hospital_desk', 0.4, 0.1, 0, 0.78, 1).put('SchoolChair_01', 0.2, -0.65, 0).top('hospital_bench', -2.4, 4.9, PI, 0.46).top('hospital_bench', 2.6, 1.2, -Q, 0.46).put('water_cooler', -3.25, 1.4, Q).floor([-1.4, 3.0]);
-  g.bed(-6.4, 3.9, PI).put('ward_curtain', -7.6, 4.2, Q).top('lab_counter', -5.6, 0.95, 0, 0.9, 1).put('med_sink', -7.4, 0.96, 0).floor([-6.0, 2.6]);
-  g.bed(-11.2, 4.1, PI).put('surgical_trolley', -9.8, 1.4, 0.3).put('med_cabinet', -11.5, 1.6, Q).floor([-9.8, 3.4]);
+  g.top('hospital_desk', 1.25, 0.1, 0, 0.78, 1).put('SchoolChair_01', 1.2, -0.62, 0).top('hospital_bench', -2.4, 4.9, PI, 0.46).top('hospital_bench', 2.6, 2.3, -Q, 0.46).put('water_cooler', -3.25, 1.4, Q).floor([-1.4, 3.0]);
+  g.bed(-6.4, 3.9, PI).put('ward_curtain', -7.6, 4.2, Q).top('lab_counter', -6.1, 0.95, 0, 0.9, 1).put('med_sink', -7.7, 0.96, 0).floor([-6.0, 2.6]);
+  g.bed(-11.2, 4.1, PI).put('surgical_trolley', -8.7, 2.5, 1.3).put('med_cabinet', -11.5, 1.6, Q).floor([-9.8, 3.4]);
   g.shelves(3.3, 2.0, Q).shelves(3.3, 3.3, Q).shelves(3.3, 4.6, Q, [0, 2]).shelves(5.4, 5.0, PI).top('lab_counter', 5.4, 0.95, 0, 0.9, 2).put('med_cabinet', 7.1, 4.0, -Q).floor([5.2, 2.8]);
   g.top('steel_table', -9.2, -3.4, Q, 0.8, 1).put('surgical_lamp', -9.2, -3.4, 0.2, 2.4).put('instrument_tray', -9.5, -3.4, 0, 0.82).put('med_cabinet', -4.6, -4.95, 0).put('metal_office_desk', -2.4, -4.8, 0).floor([-7.4, -2.8], [-3.2, -2.6], [2.2, -3.4]);
   g.bed(1.6, -4.2, 0).bed(4.2, -4.2, 0).put('ward_curtain', 2.9, -4.2, Q);
   // above: two wards and the staff's room
   for (const x of [-10.8, -8.8, -6.8, -4.6, -2.6]) u.bed(x, 4.2, PI, roll(x, 1) < 0.5);
   for (const x of [1.4, 3.6, 5.8]) u.bed(x, 4.2, PI, roll(x, 1) < 0.6);
-  u.put('ward_curtain', -7.8, 4.2, Q).put('ventilator', -3.6, 4.7, PI).put('med_cabinet', 8.4, 4.95, PI).top('surgical_trolley', 4.7, 1.4, 0.4, 0.9).floor([-9.0, 1.8], [3.2, 1.9]);
+  u.put('ward_curtain', -7.8, 4.2, Q).put('ventilator', -3.6, 4.7, PI).put('med_cabinet', 8.4, 4.95, PI).top('surgical_trolley', 6.7, 1.5, 0.4, 0.9).floor([-9.0, 1.8], [3.2, 1.9]);
   along(u, { x0: -X, x1: 8.6, z0: -Z, z1: -1.1 }, [['n', -X + 0.2, 8.4, true]], ['metal_office_desk', 'med_sink', 'sofa_02', 'metal_office_desk', 'lab_counter', 'bed_cot', 'bed_cot'], 51, 60);
   const head = stairHead(well, -HD, 0.8, ext);
   return {
@@ -226,11 +226,12 @@ export function clinicPlan(): Blueprint {
 export function schoolPlan(): Blueprint {
   const HW = 18, HD = 6, X = HW - T, Z = HD - T, ext: MatKey = 'brick_white', H = 3.0;
   const wells: Well[] = [{ x0: -X, x1: -X + 3, land: -1.4, far: -Z }, { x0: X - 3, x1: X, land: -1.4, far: -Z }];
-  const C = -2.2, rooms = [-X, -8.9, 0, 8.9, X], big = (x: number): Opening => win(x - 1.05, x + 1.05, 0.85, 2.5);
+  // (the corridor's wall, and that of the end classes, set forward: the stairs come down into the hall before those, with the side door)
+  const C = -2.2, E = 0.35, rooms = [-X, -8.9, 0, 8.9, X], big = (x: number): Opening => win(x - 1.05, x + 1.05, 0.85, 2.5);
   const floors = [0, 1, 2].map((n) => {
     const f = new Floor(), walls: WallDef[] = [], fits: Fitting[] = [], front: Opening[] = [], ways: Opening[] = [];
     for (let r = 0; r < 4; r++) {
-      const x0 = rooms[r] + (r ? 0.1 : 0), x1 = rooms[r + 1] - (r < 3 ? 0.1 : 0), seed = 600 + n * 11 + r * 3, m = (x0 + x1) / 2, hall = n === 0 && r === 1;
+      const x0 = rooms[r] + (r ? 0.1 : 0), x1 = rooms[r + 1] - (r < 3 ? 0.1 : 0), seed = 600 + n * 11 + r * 3, m = (x0 + x1) / 2, hall = n === 0 && r === 1, end = r === 0 || r === 3, zc = end ? E : C;
       if (r) walls.push(lengthways(rooms[r], C + 0.1, Z, n === 0 && r === 2 ? [gap(1.0, 3.2, 2.5)] : [], 'office_wall', 'office_wall'));
       if (hall) { front.push(win(-7.9, -6.4, 0.85, 2.5), door(-5.6, -3.6, 2.5), win(-2.8, -1.3, 0.85, 2.5)); ways.push(gap(-6.4, -2.6, 2.6)); f.top('hospital_bench', -8.4, 3.2, Q, 0.46).put('extinguisher_box', -0.11, 4.4, -Q, 1.05).floor([-3.2, 1.8]); continue; }
       front.push(...[-2.9, 0, 2.9].map((d) => big(m + d))); ways.push(door(x1 - 1.5, x1 - 0.5));
@@ -239,24 +240,23 @@ export function schoolPlan(): Blueprint {
         f.top('lab_counter', m - 1.4, C + 0.45, 0, 0.9, 1).put('electric_stove', m + 0.6, C + 0.45, 0).put('med_sink', m + 1.4, C + 0.5, 0); continue;
       }
       // (a class: the teacher's desk by the board, the pupils' in rows; shelves at the back)
-      f.top('metal_office_desk', x0 + 1.3, 1.4, Q, 0.81, roll(seed, 1) < 0.6 ? 1 : 0).put('SchoolChair_01', x0 + 0.55, 1.4, Q);
-      fits.push(box('boards_green', x0 + 0.004, x0 + 0.03, 0.9, 2.1, -0.2, 3.0, { soft: true }));
-      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) if (roll(seed, 10 + i * 3 + j) < 0.8) { const dx = x0 + 3.2 + i * 1.75, dz = C + 1.7 + j * 2.15, a = roll(seed, 30 + i * 3 + j) < 0.2 ? 0.5 : 0; f.put('painted_wooden_table', dx, dz, Q + a).put('SchoolChair_01', dx + 0.95, dz - 0.4, -Q + a).put('SchoolChair_01', dx + 0.95 + a, dz + 0.45, -Q - a); }
-      if (roll(seed, 2) < 0.7) f.floor([m, C + 0.6]);
+      f.top('metal_office_desk', x0 + 1.3, end ? 2.4 : 1.4, Q, 0.81, roll(seed, 1) < 0.6 ? 1 : 0).put('SchoolChair_01', x0 + 0.55, end ? 2.4 : 1.4, Q);
+      fits.push(box('boards_green', x0 + 0.004, x0 + 0.03, 0.9, 2.1, end ? 0.9 : -0.2, end ? 4.1 : 3.0, { soft: true }));
+      for (let i = 0; i < 3; i++) for (let j = 0; j < (end ? 2 : 3); j++) if (roll(seed, 10 + i * 3 + j) < 0.8) { const dx = x0 + 3.2 + i * 1.75, dz = zc + 1.7 + j * 2.15, a = i < 2 && roll(seed, 30 + i * 3 + j) < 0.2 ? 0.5 : 0; f.put('painted_wooden_table', dx, dz, Q + a).put('SchoolChair_01', dx + 0.95, dz - 0.4, -Q + a).put('SchoolChair_01', dx + 0.95 + a, dz + 0.45, -Q - a); }
+      if (roll(seed, 2) < 0.7) f.floor([m, zc + 0.6]);
       f.case('wooden_bookshelf_worn', x1 - 0.35, 3.2, -Q, roll(seed, 3) < 0.6 ? [0.67] : []);
     }
-    walls.push(across(C, -X, X, ways, 'office_wall', 'int_painted'));
+    for (const [z, a, b] of [[E, -X, rooms[1]], [C, rooms[1], rooms[3]], [E, rooms[3], X]] as const) walls.push(across(z, a, b, ways.filter((o) => o.a > a && o.b < b), 'office_wall', 'int_painted'));
     const back: Opening[] = [win(-16.8, -15.9, 1.9, 2.8), ...[-11.4, -7.6, -3.8, 0].map((x) => win(x - 0.9, x + 0.9, 0.9, 2.4)), win(15.9, 16.8, 1.9, 2.8)];
     if (n === 0) back.push(joins(gap(7.2, 8.8, 2.4)), { ...door(-14.4, -13.3, 2.2) });
     walls.push({ side: 'front', ext, int: 'office_wall', openings: front }, { side: 'back', ext, int: 'int_painted', openings: back, ...(n < 2 ? { covered: [[-2, 18]] as [number, number][] } : {}) }, { side: 'left', ext, int: 'office_wall', openings: n ? [] : [door(-0.9, 0.1)] }, { side: 'right', ext, int: 'office_wall', openings: n ? [win(-1.9, -0.9, 0.9, 2.2)] : [door(-1.2, -0.2)] });
     // (the corridor's end walls beside the stairs, lockers down it)
     walls.push(lengthways(-X + 3.1, -Z, -1.5, [], 'int_painted', 'int_painted'), lengthways(X - 3.1, -Z, -1.5, [], 'int_painted', 'int_painted'));
-    for (const x of [-10, -6, 2.4, 3.6]) if (roll(n, x) < 0.7) f.put('steel_locker', x, C - 0.4, PI);
+    for (const x of [-12.4, -6, 2.4, 3.6]) if (roll(n, x) < 0.7) f.put('steel_locker', x, (x < rooms[1] ? E : C) - 0.4, PI);
     f.floor([-5 + n * 4, -4.4]);
     fits.push(...[-12, -4, 4, 12].flatMap((x) => [lamp(H, x, -3.9), lamp(H, x, 1.8)]));
     return { f, walls, fits };
   });
-  // (the corridor walls by the wells start where the passage does: the walls above stand on `C`, the stairs' foot at -1.4 is in it)
   const heads = wells.map((w) => stairHead(w, -HD, 0.8, ext));
   return {
     w: HW * 2, d: HD * 2, h: H, ext, int: 'office_wall', floor: 'floor_terrazzo', roof: 'bitumen', roofType: 'flat',
@@ -273,7 +273,7 @@ export function gymPlan(): Blueprint {
   const HW = 10, HD = 6.5, X = HW - T, H = 6.2, ext: MatKey = 'brick_white', g = new Floor();
   // (beds in the gym: the town's last weeks)
   for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) if (roll(i, j) < 0.75) g.bed(-8 + i * 2.5, -4.6 + j * 3.2, roll(i, j + 9) < 0.15 ? 0.6 : 0, roll(i, j + 4) < 0.4);
-  g.put('crate_big', 8.4, -5.4, 0.2).put('crate_big', 8.6, -4.1, 0.1).put('wooden_military_crate', 7.0, -5.6, 0.1).floor([7.4, -3.6], [4.8, 3.0]).top('metal_office_desk', 7.4, 4.8, PI, 0.81).put('painted_wooden_bench', -9.4, 5.2, Q);
+  g.put('crate_big', 9.1, -5.5, 0.2).put('crate_big', 9.15, -4.2, 0.1).put('wooden_military_crate', 5.3, -5.7, 0.1).floor([7.4, -3.6], [4.8, 3.0]).top('metal_office_desk', 7.4, 4.8, PI, 0.81).put('painted_wooden_bench', -9.4, 5.2, Q);
   const hi = (x: number): Opening => win(x - 1.1, x + 1.1, 2.9, 5.2);
   return {
     w: HW * 2, d: HD * 2, h: H, ext, int: 'paint_green', floor: 'floor_wood', roof: 'bitumen', roofType: 'flat', joined: ['front'], levels: [], wells: [],

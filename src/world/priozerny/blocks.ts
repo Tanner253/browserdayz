@@ -6,7 +6,7 @@
 import { type Deck, type Well } from '../buildings';
 import { door, gap, win } from '../blueprints/types';
 import { porch } from './public';
-import { type Blueprint, type Box, type Fitting, type Level, type MatKey, type Opening, type WallDef, BEDROOM, Floor, KITCHEN, LIVING, across, along, lamp, lengthways, pick, roll, stairHead } from './rooms';
+import { type Blueprint, type Box, type Fitting, type Level, type MatKey, type Opening, type WallDef, BEDROOM, Floor, KITCHEN, LIVING, across, along, clear, lamp, lengthways, pick, roll, stairHead } from './rooms';
 
 const PAPERS: MatKey[] = ['paper_ochre', 'paper_green', 'paper_blue', 'paper_bare', 'paint_rose', 'paint_green'];
 /** a storey of a block: its rooms' height; the floor over them is 0.2 */
@@ -70,7 +70,8 @@ function flat(o: FlatOf) {
   if (bare) { f.floor([(x0 + x1) / 2, z1 - 1.8]).put('cardboard_box_01', hall + s * 1.2, z0 + 1.1, roll(seed, 7) * 6); if (roll(seed, 8) < 0.5) along(f, big, [[fw, big.z0, big.z1]], ['old_bed_frame', 'vintage_suitcase'], seed, 80); return; }
   along(f, big, [[fw, big.z0 + 0.1, big.z1 - 0.2], ['n', ...from(open ? 2.5 : 1.6, wide - 0.4)], [hw, big.z0 + 0.6, big.z1 - 0.2]], roll(seed, 9) < 0.3 ? pick(BEDROOM, seed, 10) : pick(LIVING, seed, 10), seed, 34);
   along(f, cook, [[fw, cook.z0 + 0.1, cook.z1 - 0.1], [hw, cook.z0 + 0.1, cook.z1 - 1.1], ['s', ...from(1.5, wide - 0.6)]], pick(KITCHEN, seed, 11), seed + 0.5, 30);
-  along(f, bath, [['n', bath.x0, bath.x1], ['s', bath.x0, bath.x1]], ['med_sink', 'mop_bucket'], seed + 0.7);
+  // (on the wall across from its door: beside it they stood in the doorway, and nobody could go in)
+  along(f, bath, [[fw, bath.z0 + 0.5, bath.z1 - 0.1]], ['med_sink', 'mop_bucket'], seed + 0.7);
   if (roll(seed, 12) < 0.35) f.floor([hall + s * (wide * 0.45), z1 - 1.5]);
   if (roll(seed, 13) < 0.3) f.floor([hall + s * 1.2, z0 + 1.4]);
 }
@@ -127,7 +128,11 @@ export function blockPlan(o: BlockOf): Blueprint {
       for (const s of [-1, 1] as const) walls.push(s < 0 ? lengthways(c - P, z0, z1, ways[-1], shop ? 'office_wall' : pick(PAPERS, seed + 1.3, 2), 'int_painted') : lengthways(c + P, z0, z1, ways[1], 'int_painted', shop ? 'office_wall' : pick(PAPERS, seed + 3.1, 2)));
       if (k > 0) {
         const x = mid(k) - o.section / 2;
-        if (!shop) walls.push(lengthways(x, z0, z1, roll(seed, 30) < 0.3 ? [{ ...gap(z0 + 1.2, z0 + 2.3, 1.9) }] : [], 'int_plaster', 'int_plaster'));
+        if (!shop) {
+          const through = roll(seed, 30) < 0.3;
+          walls.push(lengthways(x, z0, z1, through ? [{ ...gap(z0 + 1.2, z0 + 2.3, 1.9) }] : [], 'int_plaster', 'int_plaster'));
+          if (through) clear(f, x, z0 + 1.75, 0.9, 0.4);
+        }
         else {
           // the food shop between the two stairs: a counter down the hall, shelves in rows, its store behind
           const a = mid(k - 1) + P + 0.1, b = mid(k) - P - 0.1, m = (a + b) / 2;
