@@ -4,8 +4,9 @@
 // per hand. Because the targets live in the held thing's space, hands follow every bob,
 // swing and kick automatically.
 //
-// The arms themselves are the ones out of the weapon packs (see rig.ts), so the hands on
-// an axe are the hands on the rifle. (Where the game has no pack they are cut out of the
+// The arms themselves are the submachine gun's pack's, the pair every gun is held in (hands-on.ts), so the hands on
+// an axe are the hands on the rifle (the owner, 2026-10-17: "the hands should not change"; until 2026-12-28 these were
+// the old rifle's pack's, in other sleeves and other gloves). (Where the game has no pack they are cut out of the
 // survivor's own body, as they used to be.) The guns out of the packs are not held by
 // these: they bring the same arms already moving.
 
@@ -16,7 +17,12 @@ import { assets } from '../core/assets';
 import { gunStuff } from './rig';
 
 /** the weapon pack whose arms these are */
-const ARMS_PACK = 'sniper_fp';
+const ARMS_PACK = 'smg_fp';
+/**
+ * Every hold here was set by eye on the arms these replaced: the wrist said for one hand is this much further from the
+ * middle of the thing held than the other's, along the hand (metres; the palms are then in one place).
+ */
+const PALM_ON = 0;
 
 /** A hand placement in weapon (model) space: wrist position, finger direction, palm normal. */
 /** how far a finger is closed: all of it by one figure, or each of its three joints by its own, knuckle first */
@@ -110,6 +116,11 @@ interface Arm {
   pole: THREE.Vector3; // elbow hint in camera space
   /** virtual shoulder in camera space (upper arms are not rendered, so this is free) */
   shoulder: THREE.Vector3;
+  /** the forearm's end, where the hand is not hung on it */
+  end?: THREE.Bone;
+  /** the forearm's twist joints, how much of the hand's turn each takes, and how the forearm has the hand with nothing wrung */
+  twist: { n: THREE.Bone; w: number }[];
+  handOn: THREE.Quaternion;
 }
 
 /** the bones of one arm, whatever the skeleton calls them */
@@ -121,6 +132,11 @@ interface ArmBones {
   fingers: THREE.Bone[][];
   /** from its root out; the last is only the tip, to aim the last joint at */
   thumb: THREE.Bone[];
+  /** the forearm's end, where the hand is not hung on it, and its twist joints, elbow first */
+  end?: THREE.Bone;
+  twist?: THREE.Bone[];
+  /** how the hand lies on the end of the forearm as the skin was bound, nothing wrung */
+  handOn?: THREE.Quaternion;
 }
 
 const _v1 = new THREE.Vector3();
@@ -311,7 +327,9 @@ export class FPArms {
     sk.bones.forEach((b, i) => {
       this.bones.set(b.name, b);
       const pi = sk.bones.indexOf(b.parent as THREE.Bone);
-      if (pi < 0) {
+      // (what moves no skin was bound anyhow, and that says nothing: the arms as the file has them, the hands alone as bound,
+      // which is open and flat)
+      if (pi < 0 || !/^Bone_[LR]\d+_\d+$/.test(b.name)) {
         this.rest.set(b, { p: b.position.clone(), q: b.quaternion.clone() });
         return;
       }
@@ -320,30 +338,23 @@ export class FPArms {
       _m1.copy(sk.boneInverses[pi]).multiply(_m2.copy(sk.boneInverses[i]).invert()).decompose(p, q, sc);
       this.rest.set(b, { p: p.clone(), q });
     });
-    const named = (side: string) => (part: string) => {
-      const re = new RegExp(`^${side}_${part}(_\\d+)?$`);
-      return [...this.bones.values()].find((b) => re.test(b.name));
+    const of = (s: 'R' | 'L'): ArmBones => {
+      const B = (re: string) => [...this.bones.values()].find((b) => new RegExp(`^${re}(_|$)`).test(b.name))!;
+      // (fingers of a bone in the palm and three joints, numbered as their maker numbered them, and a thumb of three with
+      // its end; which finger is which by where they are, the one whose knuckle is nearest the thumb first)
+      const chain = (from: number, n: number) => Array.from({ length: n }, (_, k) => B(`Bone_${s}0${String(from + k).padStart(2, '0')}`));
+      const thumb = chain(20, 3), fingers = [5, 9, 13, 17].map((k) => chain(k, 3));
+      thumb.push(B(`Bone_${s}022_end`));
+      this.resetPose();
+      this.model.updateMatrixWorld(true);
+      const by = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3()).distanceTo(thumb[0].getWorldPosition(_v3));
+      fingers.sort((a, b) => by(a[0]) - by(b[0]));
+      const bound = (b: THREE.Bone) => sk.boneInverses[sk.bones.indexOf(b)], hand = B(`Hand_${s}`), handOn = new THREE.Quaternion();
+      _m1.copy(bound(B(`BoneTwist_01${s}`))).multiply(_m2.copy(bound(hand)).invert()).decompose(p, handOn, sc);
+      return { arm: B(`UpArm_${s}`), fore: B(`Forearm_${s}`), hand, fingers, thumb, handOn, end: B(`BoneTwist_01${s}_end`), twist: [3, 2, 1].map((k) => B(`BoneTwist_0${k}${s}`)) };
     };
-    const of = (side: string): ArmBones => {
-      const B = named(side);
-      const chain = (f: string) => [1, 2, 3].map((i) => B(`${f}${i}`)).filter((b): b is THREE.Bone => !!b);
-      const thumb = chain('thumb');
-      // The end of the thumb. The rig has no bone there: what hangs off the last joint is a
-      // helper two hand's lengths away, back past the wrist, and aimed by that the end of the
-      // thumb was turned round into the hand in every pose made here. It is on the last joint's
-      // own axis, the one each bone of these hands runs along (the skin says so), a quarter
-      // further out than that joint is from the one before.
-      const last = thumb[thumb.length - 1];
-      if (last) {
-        const tip = new THREE.Bone();
-        tip.position.copy(this.rest.get(last)?.p ?? last.position).multiplyScalar(1.25);
-        last.add(tip);
-        thumb.push(tip);
-      }
-      return { arm: B('arm')!, fore: B('elbow')!, hand: B('wrist')!, fingers: ['point', 'middle', 'ring', 'pink'].map(chain), thumb };
-    };
-    this.right = this.makeArm(of('R'), 'r', new THREE.Vector3(0.75, -1, 0.35), new THREE.Vector3(0.26, -0.4, 0.12));
-    this.left = this.makeArm(of('L'), 'l', new THREE.Vector3(-0.9, -0.8, 0.15), new THREE.Vector3(-0.22, -0.36, -0.12));
+    this.right = this.makeArm(of('R'), 'r', new THREE.Vector3(0.5, -1, 0.35), new THREE.Vector3(0.26, -0.42, 0.12));
+    this.left = this.makeArm(of('L'), 'l', new THREE.Vector3(-0.45, -1, 0.3), new THREE.Vector3(-0.24, -0.42, 0.02));
     this.root.visible = false;
   }
 
@@ -353,12 +364,12 @@ export class FPArms {
   }
 
   private makeArm(b: ArmBones, side: 'l' | 'r', pole: THREE.Vector3, shoulder: THREE.Vector3): Arm {
-    const { arm, fore, hand, fingers, thumb } = b;
+    const { arm, fore, hand, fingers, thumb, end, handOn, twist = [] } = b;
     const [index, middle, , pinky] = fingers;
     this.resetPose();
     this.model.updateMatrixWorld(true);
     const at = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3());
-    const pa = at(arm), pf = at(fore), ph = at(hand), pm = at(middle[0]);
+    const pa = at(arm), pf = at(fore), ph = at(hand), pm = at(middle[0]), pe = end ? at(end) : ph;
     // hand frame in its own local space: along the fingers, and out of the palm (from the
     // hand's own shape: across the knuckles, index to pinky)
     const hq = hand.getWorldQuaternion(new THREE.Quaternion()).invert();
@@ -368,7 +379,7 @@ export class FPArms {
     const radialLocal = at(index[0]).sub(at(pinky[0])).normalize().applyQuaternion(hq);
     const fingersLocal = fingersW.applyQuaternion(hq);
     const palmLocal = palmW.applyQuaternion(hq);
-    return { radialLocal, arm, fore, hand, la: pa.distanceTo(pf), lb: pf.distanceTo(ph), lh: pm.distanceTo(ph), fingersLocal, palmLocal, fingers, thumb, pole: pole.normalize(), shoulder };
+    return { radialLocal, arm, fore, hand, la: pa.distanceTo(pf), lb: pf.distanceTo(pe), lh: pm.distanceTo(ph), fingersLocal, palmLocal, fingers, thumb, pole: pole.normalize(), shoulder, end, handOn: handOn ?? new THREE.Quaternion(), twist: twist.map((n, k) => ({ n, w: (k + 1) / twist.length })) };
   }
 
   private resetPose() {
@@ -398,7 +409,7 @@ export class FPArms {
   private solve(a: Arm, grip: HandGrip, weapon: THREE.Object3D, camQ: THREE.Quaternion) {
     weapon.updateMatrixWorld(true);
     // move the shoulder joint to its camera-space anchor
-    const target = grip.pos.clone().applyMatrix4(weapon.matrixWorld);
+    const target = grip.pos.clone().addScaledVector(_v1.copy(grip.fingers).normalize(), PALM_ON).applyMatrix4(weapon.matrixWorld);
     const sw = this.root.localToWorld(a.shoulder.clone());
     // upper arms are never drawn, so slide the virtual shoulder in when the grip is out
     // of reach: the hand always lands on the gun and the forearm keeps its entry angle
@@ -406,7 +417,12 @@ export class FPArms {
     // (a forearm that is asked for: the shoulder, which is not drawn either, goes to wherever that leaves it)
     const bend = grip.elbow ? grip.elbow.clone().applyMatrix4(weapon.matrixWorld).sub(target).setLength(a.lb).add(target) : null;
     if (bend) sw.sub(bend).setLength(a.la).add(bend);
-    else if (sw.distanceTo(target) > reach) sw.sub(target).setLength(reach).add(target);
+    else if (sw.distanceTo(target) > reach) {
+      // (from below, the further it is out of reach the more: brought straight along the arm, the cut top of the sleeve
+      // came into the picture behind a punch)
+      const over = sw.distanceTo(target) - reach;
+      sw.sub(target).add(_v3.set(0, -1, 0.7).applyQuaternion(camQ).multiplyScalar(over * 3)).setLength(reach).add(target);
+    }
     a.arm.position.copy(a.arm.parent!.worldToLocal(sw));
     a.arm.updateMatrixWorld(true);
     const wq = weapon.getWorldQuaternion(new THREE.Quaternion());
@@ -424,7 +440,9 @@ export class FPArms {
 
     this.aim(a.arm, a.fore.getWorldPosition(_v3).clone(), elbow, A);
     const E = a.fore.getWorldPosition(new THREE.Vector3());
-    this.aim(a.fore, a.hand.getWorldPosition(_v3).clone(), handPos, E);
+    this.aim(a.fore, (a.end ?? a.hand).getWorldPosition(_v3).clone(), handPos, E);
+    // (a hand that is not hung on the forearm: put on the end of it)
+    if (a.end) a.hand.position.copy(a.hand.parent!.worldToLocal(_v3.copy(handPos))), a.hand.updateMatrixWorld(true);
 
     // palm / finger orientation: map the hand's local frame onto the grip frame
     const F = grip.fingers.clone().applyQuaternion(wq).normalize();
@@ -435,6 +453,14 @@ export class FPArms {
     _m2.makeBasis(F, N, new THREE.Vector3().crossVectors(F, N));
     const handWorld = new THREE.Quaternion().setFromRotationMatrix(_m2.multiply(_m1.transpose()));
     this.setWorldQuat(a.hand, handWorld);
+    // the hand's turn about the forearm shared down its twist joints, or the sleeve is wrung at the wrist
+    if (a.twist.length) {
+      const foreQ = a.fore.getWorldQuaternion(new THREE.Quaternion()), rel = handWorld.clone().multiply(foreQ.clone().multiply(a.handOn).invert());
+      const axis = handPos.clone().sub(E).normalize(), v = axis.multiplyScalar(rel.x * axis.x + rel.y * axis.y + rel.z * axis.z);
+      const tw = new THREE.Quaternion(v.x, v.y, v.z, rel.w).normalize();
+      if (tw.w < 0) tw.set(-tw.x, -tw.y, -tw.z, -tw.w);
+      for (const t of a.twist) this.setWorldQuat(t.n, new THREE.Quaternion().slerp(tw, t.w).multiply(foreQ));
+    }
 
     // finger curl toward the palm
     // rotating the finger direction about (fingers x palm) swings fingertips toward the palm side
@@ -515,11 +541,12 @@ export class FPArms {
     else this.hide(this.left);
   }
 
+  /** an arm that holds nothing: all of it well under the picture (the hand has a place of its own, it is not carried by the arm) */
   private hide(a: Arm) {
-    // fold the arm down behind the camera
-    a.arm.getWorldQuaternion(_q2);
-    a.arm.getWorldPosition(_v3);
-    const down = new THREE.Vector3(0, -1, 0.4).applyQuaternion(this.root.getWorldQuaternion(new THREE.Quaternion()));
-    this.aim(a.arm, a.fore.getWorldPosition(new THREE.Vector3()), _v3.clone().add(down), _v3);
+    const down = _v2.set(0, -3, 0.5).applyQuaternion(this.root.getWorldQuaternion(_q2));
+    for (const b of a.end ? [a.arm, a.hand] : [a.arm]) {
+      b.position.copy(b.parent!.worldToLocal(b.getWorldPosition(_v3).add(down)));
+      b.updateMatrixWorld(true);
+    }
   }
 }

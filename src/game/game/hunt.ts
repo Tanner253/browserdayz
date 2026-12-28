@@ -52,8 +52,17 @@ export const huntMethods = {
     const t = (heightAt(H, p.x, p.z) - cam.position.y) / dir.y, x = cam.position.x + dir.x * t, z = cam.position.z + dir.z * t;
     if (t < 0 || Math.hypot(x - p.x, z - p.z) > 1.9 || !/grass|dirt/.test(this.s.terrain.surfaceAt(x, z)) || !onSoil(p.y, heightAt(H, p.x, p.z), !!this.player.water(x, z))) return false;
     this.prompt = '<kbd>F</kbd>Dig for worms';
-    if (this.input.held('KeyF') && !this.hud.chatOpen && this.craft.craft('worms') && held === 'shovel') this.use!.dig = 0;
+    if (this.input.held('KeyF') && !this.hud.chatOpen && this.craft.craft('worms')) this.use!.dig = 0;
     return true;
+  },
+
+  /** a stroke of the digging gone into the ground being looked at, or come out of it: the earth it throws */
+  dugUp(this: Game, cam: THREE.Camera, out: boolean) {
+    const dir = cam.getWorldDirection(new THREE.Vector3()), p = this.player.pos, H = this.s.world.heights, y = heightAt(H, p.x, p.z);
+    const t = Math.min(2.4, Math.max(0.8, (y - cam.position.y) / Math.min(-0.2, dir.y)));
+    const at = new THREE.Vector3(cam.position.x + dir.x * t, 0, cam.position.z + dir.z * t);
+    at.y = Math.max(y - 0.3, heightAt(H, at.x, at.z)) + 0.02;
+    for (let k = out ? 3 : 1; k > 0; k--) this.effects.knock('dirt', at, new THREE.Vector3((Math.random() - 0.5) * 0.7, 1, (Math.random() - 0.5) * 0.7));
   },
 
   /** the server's word on gutting: begun (kneel for SKIN.time), refused, or done */
