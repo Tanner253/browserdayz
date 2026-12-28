@@ -10,6 +10,8 @@ import { MOKROYE, WATER } from '../../sim/mokroye';
 import { OZERKI, SHORE } from '../../sim/ozerki';
 import { LAND, OUTLINE, outside as offTop, ruinLocal, ruinsGround, type Place } from '../../sim/ruins';
 import { isLater, moundAt, placedSlabs, placedTowers, townBuildings, townTrees, townGround, townPoint, townThings, townWalks, type PlacedTown, type SlabRun, type Town, type TownSpot } from '../../sim/towns';
+import { PRIOZERNY } from '../../sim/priozerny-ground';
+import { cityOff } from './priozerny';
 import type { WalkRun } from '../../sim/walkways';
 import type { TownThing } from '../../sim/zavod';
 import { BUILDING_FOOTPRINT, type BuildingPlot } from './layout';
@@ -48,6 +50,7 @@ export function townLocal(t: Town, x: number, z: number): [number, number] {
 }
 /** how far outside a town's pad a spot is (0 on it), in its own frame */
 export function offPad(t: Town, x: number, z: number) {
+  if (t.name === PRIOZERNY.name) return cityOff(x, z);
   const [lx, lz] = townLocal(t, x, z);
   return Math.max(Math.abs(lx) - t.pad[0], Math.abs(lz) - t.pad[1], 0);
 }
