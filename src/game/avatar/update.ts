@@ -187,7 +187,8 @@ export const updateMethods = {
     // --- how much of each clip
     const down = dead ? THREE.MathUtils.smoothstep(this.downT, 0, 0.32) : 0;
     // coming down from a jump or a drop, the knees give for a moment: a dip into the crouch
-    const inAir = !grounded && !dead;
+    // (hung on a ladder is not in the air: stepping off its top was a landing, knees and all)
+    const inAir = !grounded && !dead && !this.climb;
     if (this.wasAir && !inAir && this.airT > 0.45) {
       this.landT = 0;
       // a hop barely bends the knees; a drop from a roof folds the body right down
@@ -477,7 +478,7 @@ export const updateMethods = {
     // (and what is in the fist is put away as a gun is, while the hands are at something else)
     if (this.inHand) this.inHand.obj.visible = !using;
     // (and what is being used is in it only while it is used)
-    if (this.used) this.used.fist.visible = !dead && !!ges && (ges.kind === 'eat' || ges.kind === 'drink' || ges.kind === 'bandage') && ges.t < Math.min(ges.dur, ges.stop ?? Infinity) - 0.1;
+    if (this.used) this.used.fist.visible = !dead && !!ges && (ges.kind === 'eat' || ges.kind === 'drink' || ges.kind === 'bandage' || ges.kind === 'open') && ges.t < Math.min(ges.dur, ges.stop ?? Infinity) - 0.1;
     this.heldPivot.rotation.set(pitch, -this.twist, 0);
     this.toward('aimT', aiming && !dead ? 1 : 0, 12, dt);
     this.carryT += (THREE.MathUtils.smoothstep(speed, 2.6, 3.6) * (1 - this.aimT) - this.carryT) * ease(7);
