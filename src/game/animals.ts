@@ -4,6 +4,7 @@
 // Wildlife.far of the eye, and moving all the way out to it.
 
 import * as THREE from 'three';
+import { readCoat, registerCoat } from './animal-look';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { physics, HITBOX_GROUPS } from '../core/physics';
@@ -94,6 +95,7 @@ function kitOf(kind: Kind): Promise<Kit | null> {
       const entry = model ? (assets.manifest.models[model] as { cuts?: Record<string, [number, number]>; paces?: Record<string, number>; strikes?: Record<string, number>; floors?: Record<string, number> } | undefined) : undefined;
       if (!entry || !model) return null;
       const gltf = await assets.gltfOf(model);
+      readCoat(gltf.scene);
       const clips = new Map<string, THREE.AnimationClip>();
       if (entry.cuts) {
         // (one long take, cut where its movements change: scripts/animals.mjs)
@@ -212,7 +214,7 @@ export class Beast implements Damageable {
       m.receiveShadow = true;
       this.meshes.push(m);
       const mats = Array.isArray(m.material) ? m.material : [m.material];
-      mats.forEach((mat) => this.host.atmo().register(mat));
+      mats.forEach((mat) => registerCoat(this.host.atmo(), mat));
     });
     this.model = model;
     this.paces = kit.paces;

@@ -32,6 +32,8 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, prune, unpartition, textureCompress, meshopt } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
+import { see } from './wear-see.mjs';
+import { pushOut, setBack } from './wear-fit.mjs';
 import { M4, at, carry, legJoints, markRegions, padTexture, plainHands, straightenLegs, suitWeights } from './meshy.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
@@ -69,7 +71,9 @@ const PIECES = {
   // not its own: it is the gap to the jeans' waist, hidden under any top over the belly, src/game/survivors.ts.)
   // (and its cloth kept near one lightness: Meshy's had a hood in splashes of white and black, and a black tongue under its hem)
   hoodie: { src: 'wear_hoodie.glb', body: 1, ...JACKET, covers: [...JACKET.covers, 'hips', 'thigh'], peeks: [...JACKET.peeks, 'hips', 'thigh'], plain: 0.66, most: 1.26, tex: 2048, seat: 0.08, hem: 0.996, hood: 1.25 },
-  flannel: { src: 'wear_flannel.glb', body: 3, ...JACKET, tex: 2048, bridge: 0.02, rag: 0.07, flap: 0.07, crumbs: 250 },
+  // (from the figure made of two pictures, 2026-12-27: the one made of three since stood stooped, its sleeves grown to its
+  // sides, and what was cut to part them left the left sleeve open behind on every body: this one's are whole)
+  flannel: { src: 'wear_flannel_2views.glb', body: 3, ...JACKET, tex: 2048, fit: true, bare: true },
   leather_jacket: { src: 'wear_leather_jacket.glb', body: 3, ...JACKET, plain: true, tex: 2048 },
   parka: { src: 'wear_parka.glb', body: 2, ...JACKET, parts: [...TOP, 'aboveKnee'], covers: [...JACKET.covers, 'hips', 'thigh'], peeks: [...JACKET.peeks, 'hips', 'thigh'], plain: true, tex: 2048, seat: 0.07 },
   field_pants: { src: 'wear_field_pants.glb', body: 0, ...TROUSERS, plain: true, tex: 2048 },
@@ -96,13 +100,15 @@ const PIECES = {
   smock_pants: { src: 'wear_smock_pants.glb', body: 0, ...TROUSERS, plain: true, tex: 2048 },
   // (the more military gear the owner asked for, 2026-10-25, and the jackets and boots beside it)
   tactical_jacket: { src: 'wear_tactical_jacket.glb', body: 0, ...JACKET, plain: true, tex: 2048 },
-  combat_shirt: { src: 'wear_combat_shirt.glb', body: 1, ...JACKET, grey: true, tex: 2048 },
+  // (grey as the body's own undershirt, its hem was cut away by its colour, and the wearer was seen to be hollow at the
+  // belly, with the figure's chin in the collar: whole down to the hem, and no skin, 2026-12-27)
+  combat_shirt: { src: 'wear_combat_shirt.glb', body: 1, ...JACKET, parts: [...TOP, 'scalp'], covers: [...JACKET.covers, 'hips', 'thigh'], peeks: [...JACKET.peeks, 'hips', 'thigh'], grey: true, tex: 2048, fit: true, hem: 1.034, bare: true },
   tracksuit_jacket: { src: 'wear_tracksuit_jacket.glb', body: 1, ...JACKET, tex: 2048, seat: 0.045 },
   winter_boots: { src: 'wear_winter_boots.glb', body: 0, ...BOOTS, tex: 1024 },
   // (the stab vest that takes the all-black one's place, the owner: "the stab vest I think needs a new model"; its
   // straps over the shoulders. All of it over the chest and the belly is the vest, painted its own colour: Meshy drew a
   // T-shirt at its sides, and cut away by its colour it left a hole from each armhole to the waist)
-  stab_vest: { src: 'wear_stab_vest.glb', body: 0, parts: ['neck', 'chest', 'belly', 'hips', 'shoulder', 'upperArm'], core: ['chest', 'belly'], covers: ['chest', 'belly'], plain: true, grey: true, tex: 2048 },
+  stab_vest: { src: 'wear_stab_vest.glb', body: 0, parts: ['neck', 'chest', 'belly', 'hips', 'shoulder', 'upperArm'], core: ['chest', 'belly'], covers: ['chest', 'belly', 'hips'], peeks: ['chest', 'belly', 'hips'], plain: true, tex: 2048, bare: true },
   // (neck to ankle, over everything: there is no base layer to show through it)
   ghillie_suit: { src: 'wear_ghillie_suit.glb', body: 0, parts: [...new Set([...TOP, ...LEGS])], core: ['chest', 'thigh'], covers: [...JACKET.covers, ...TROUSERS.covers], tex: 2048 },
 };
@@ -276,6 +282,11 @@ for (const [id, piece] of Object.entries(PIECES)) {
   if (piece.core.includes('foot')) console.log(`  ${soleOn(body.node, dressed.node, B, D)}`);
   const region = body.node.getMesh().listPrimitives()[0].getAttribute('_REGION');
 
+  if (piece.fit) {
+    const trunk = new Set([REGION.chest, REGION.belly, REGION.hips]);
+    console.log(`  ${setBack(B, D, dressed.node, region, trunk)}\n  ${pushOut(B, D, dressed.node, region, new Set([...trunk, REGION.neck]))}`);
+  }
+
   // ---- the body's points by where they are, to find the nearest of them to each point of the dressed one
   const CELL = 0.03, grid = new Map();
   const key = (x, y, z) => `${Math.floor(x / CELL)},${Math.floor(y / CELL)},${Math.floor(z / CELL)}`;
@@ -317,9 +328,12 @@ for (const [id, piece] of Object.entries(PIECES)) {
   });
   // (only for what reaches the waist, where the undershirt was: a shoe's shadowed white is as grey as it)
   const notShirt = piece.grey || off(own, shirt) < 0.25 || !(parts.has(REGION.belly) || parts.has(REGION.hips));
+  const skinny = ([r, g, b]) => r > 0.18 && r > g * 1.18 && g > b && r - b > 0.06 && b / r > 0.35;
   let keep = D.P.map((p, i) => {
     const n = near[i];
     if (n < 0 || !parts.has(region.getScalar(n))) return (why.part[n < 0 ? 0 : region.getScalar(n)]++, false);
+    // (`bare`: no skin over the neck, the hands and the face: the figure's own chin and nape stood in a collar in shreds)
+    if (piece.bare && [REGION.scalp, REGION.face, REGION.neck, REGION.hand].includes(region.getScalar(n)) && skinny(D.C[i])) return (why.body++, false);
     if (!notShirt && off(D.C[i], shirt) < 0.2 && off(D.C[i], own) > 0.2) return (why.shirt++, false);
     if (covers.has(region.getScalar(n)) ? peeks.has(region.getScalar(n)) && off(own, B.C[n]) > 0.3 && off(D.C[i], B.C[n]) * 2 < off(D.C[i], own) : off(D.C[i], own) >= off(D.C[i], B.C[n])) return (why.body++, false);
     return (why.kept++, true);
@@ -501,6 +515,15 @@ for (const [id, piece] of Object.entries(PIECES)) {
     if (process.env.WHY) console.log(`  pieces apart: ${lots.map((l) => l.length).sort((x, y) => y - x).slice(0, 12).join(' ')}`);
     // (`crumbs`: a piece cut about more than most leaves bigger ones, the flannel a shard of some hundreds at the hip)
     tris = lots.filter((l) => l.length >= (piece.crumbs ?? 50)).flat().map((k) => tris[k]);
+  }
+
+  if (process.env.SEE) {
+    const t = D.P.flatMap((p, i) => (Math.abs(p.x) < 0.12 && p.y > 0.85 && p.y < 1.25 && (D.C[i][0] + D.C[i][1] + D.C[i][2]) / 3 > 0.3 ? [p.y] : [])).sort((a, b) => a - b);
+    console.log(`  light cloth at the waist from ${t[Math.floor(t.length * 0.02)]?.toFixed(3)} m`);
+    const bodyTris = [], bi = B.prim.getIndices();
+    for (let t = 0; t < bi.getCount(); t += 3) bodyTris.push([bi.getScalar(t), bi.getScalar(t + 1), bi.getScalar(t + 2)]);
+    const ys = D.P.filter((p, i) => keep[i]).map((p) => p.y).sort((a, b) => a - b), bare = { P: B.P, tris: bodyTris };
+    await see(path.join(process.env.SEE, `${id}.jpg`), [[{ P: D.P, C: D.C, tris: T }], [{ P: D.P, C: D.C, tris }], [bare, { P: D.P, C: D.C, tris }]], ys[0] - 0.12, ys[ys.length - 1] + 0.12);
   }
 
   // ---- a clean hem (the navigator, 2026-10-25: the M65's hem and the flannel's collar showed "a ragged, light,
