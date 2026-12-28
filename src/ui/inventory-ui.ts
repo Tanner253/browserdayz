@@ -22,6 +22,7 @@
 // which is the nearest free spot to the pointer, not only the cell under it.
 
 import { ALL_SLOTS, DOLL_SLOTS, GEAR_SLOTS, ITEMS, SLOT_KIND, SLOT_LABEL, TAG_HOLD_MIN, TAG_FRESH, WEAPON_SLOTS, ZONA_VOID, makeItem, type AttachSlot, capacityOf, handlingOf, magFits, itemName, itemWeight, magRoom, tagClock, tagOwner, type ItemInstance, type Slot, holds } from '../sim/items';
+import { breathe } from '../core/breathe';
 import { TOOL_LIFE, condition } from '../sim/gather';
 import { bandagesFrom, cuttable } from '../sim/condition';
 import { Container, RACK, RACK_ROWS, bagGrid, bayOf, poured, splitPile, suitsBay, swapPlaces, type PlayerInventory } from '../sim/inventory';
@@ -456,14 +457,9 @@ export class InventoryUI {
    * draws them with the first time it is asked, and the pictures most of the rest.
    */
   warm() {
-    if (this.decoded.length) return;
-    for (const url of new Set(Object.values(this.icons))) {
-      if (!url) continue;
-      const img = new Image();
-      img.src = url;
-      void img.decode().catch(() => {});
-      this.decoded.push(img);
-    }
+    if (this.warmed) return;
+    this.warmed = true;
+    void this.decodeAll();
     const w = document.createElement('div');
     w.className = `inv show fig-live${this.root.classList.contains('veil-plain') ? ' veil-plain' : ''}`;
     w.style.opacity = '0.004';
@@ -480,7 +476,22 @@ export class InventoryUI {
     const tick = () => void (++n < 5 ? requestAnimationFrame(tick) : w.remove());
     requestAnimationFrame(tick);
   }
+  private warmed = false;
   private decoded: HTMLImageElement[] = [];
+  /** (a few to a frame: an address made for each of three hundred in one go was a third of a second as somebody was let in) */
+  private async decodeAll() {
+    const seen = new Set<string>();
+    for (const id of Object.keys(this.icons)) {
+      await breathe();
+      const url = this.icons[id];
+      if (!url || seen.has(url)) continue;
+      seen.add(url);
+      const img = new Image();
+      img.src = url;
+      void img.decode().catch(() => {});
+      this.decoded.push(img);
+    }
+  }
 
   /** Whether the figure was drawn this frame, said by whoever draws it: the hole in the veil is open for exactly as long as it is. */
   figureShown(on: boolean) {

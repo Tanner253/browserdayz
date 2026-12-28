@@ -408,7 +408,7 @@ export class CastleSite {
     if (this.begun) return;
     this.begun = true;
     while (this.making) {
-      await breathe();
+      await breathe(true);
       const m = this.making, t0 = performance.now();
       while (m && performance.now() - t0 < 2) if (m.next().done) break;
       this.went(performance.now() - t0);
@@ -460,6 +460,7 @@ export class CastleSite {
     this.farAsked = true;
     const kit = await kitMeshes('fort_kit', castleKit().filter((p) => (typeof p.scale === 'number' ? p.scale : 1) >= 0.3), {
       lod: 1,
+      behind: true,
       attr: { name: 'aSnow', of: (p, n) => [castleSky(p, n), 9] },
       dress: (m, name) => this.atmo.register(m, stoneLook({ ...(KIT_STONE[name] ?? {}), snow: this.snowU, attr: 'aSnow' }), `castle far kit ${name}`),
     }).catch(() => null);

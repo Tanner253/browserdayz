@@ -207,6 +207,7 @@ export class PostSite {
       try {
         const root = await assets.model(model), id = root.name || (root.name = model);
         const kit = await kitMeshes(model, models.filter((m) => m.model === model).map((m) => ({ id, at: m.at, turn: m.yaw, scale: m.scale / CASTLE_SCALE, body: false })), {
+          behind: true,
           attr: { name: 'aSnow', of: (p, n) => [castleSky(p, n), 9] },
           dress: (m, name) => (/glass/i.test(name) ? new THREE.MeshStandardMaterial({ color: 0x3b4140, roughness: 0.35, metalness: 0.05 }) : this.atmo.register(m, stoneLook({ snow, attr: 'aSnow', thin: 0.12 }), `castle post ${model} ${name}`)),
         });

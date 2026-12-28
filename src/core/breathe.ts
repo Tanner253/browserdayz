@@ -28,6 +28,21 @@ let began = 0;
 let armed = false;
 const waiting: (() => void)[] = [];
 
+/**
+ * Somebody has pressed Deploy and waits to be let in: a frame gives the work this many milliseconds until they are.
+ * (Not all of the page's time, as under the loading screen: the menu is still in front of them, and it stood still for a
+ * tenth of a second and more, forty times over, 2026-12-28.)
+ */
+const HASTE_MS = 32, LAST_MS = 6;
+let hasty = false;
+/** what they do not wait for (`breathe(true)`: the fort, the corner map): a little of a frame nothing else is asked of, and as the rest is once they are in */
+const last: (() => void)[] = [];
+export function haste(on: boolean) {
+  hasty = on;
+  share = on ? HASTE_MS : SHARE_MS;
+  if (!on) waiting.push(...last.splice(0));
+}
+
 /** one of those waiting is let go on, and when its piece is done (it asks again, or is finished) the next, while the frame's share lasts */
 function pass() {
   // (development: how long the piece let go on last ran before it waited again, or was done)
@@ -36,9 +51,9 @@ function pass() {
     const ms = performance.now() - resumedAt;
     if (ms > 8) LONG_PIECES.push({ ms: Math.round(ms), from: resumedFrom });
   }
-  if (!waiting.length) return;
-  if (performance.now() - began >= share) return arm();
-  waiting.shift()!();
+  if (!waiting.length && !last.length) return;
+  if (performance.now() - began >= (hasty && !waiting.length ? LAST_MS : share)) return arm();
+  (waiting.shift() ?? last.shift()!)();
   queueMicrotask(pass);
 }
 
@@ -55,7 +70,8 @@ function arm() {
     // (How long frames are, from the last time this was let go on: only while it is being let go on frame after
     // frame. One long frame is not taken for the pace of the computer: given a bigger share after it, this made a
     // second long frame out of the first.)
-    if (began && now - began < 400) {
+    if (hasty) share = HASTE_MS;
+    else if (began && now - began < 400) {
       frame = steady(frame, now - began);
       share = Math.min(SHARE_MOST, Math.max(SHARE_MS, frame * SHARE_OF_FRAME));
     }
@@ -84,7 +100,8 @@ export function rush(on: boolean) {
   rushed = on;
 }
 
-export function breathe(): Promise<void> | void {
+/** @param behind nobody waiting to go in waits for this: whatever else is waiting goes before it until they are in */
+export function breathe(behind = false): Promise<void> | void {
   // (a page nobody is looking at has no frame to keep: the work is done as fast as it can be, as it was. The game
   // loads so in a tab left in the background.)
   if (typeof document !== 'undefined' && document.hidden) return;
@@ -97,10 +114,10 @@ export function breathe(): Promise<void> | void {
       c.port2.postMessage(0);
     });
   }
-  if (!waiting.length && performance.now() - began < share) return;
+  if (!waiting.length && (!last.length || !behind) && performance.now() - began < (behind && hasty ? LAST_MS : share)) return;
   const from = (globalThis as { __breatheWatch?: boolean }).__breatheWatch ? (new Error().stack ?? '') : '';
   return new Promise<void>((go) => {
-    waiting.push(from ? () => ((resumed = true), (resumedAt = performance.now()), (resumedFrom = from), go()) : go);
+    (behind && hasty ? last : waiting).push(from ? () => ((resumed = true), (resumedAt = performance.now()), (resumedFrom = from), go()) : go);
     arm();
   });
 }

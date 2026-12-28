@@ -14,7 +14,8 @@ import { Strips } from './core/strips';
 import { physics } from './core/physics';
 import { nearArena } from '../arena/rules';
 import { wagerQuery } from './net/client';
-import { rush } from './core/breathe';
+import { haste, rush } from './core/breathe';
+import { deviceId } from './net/device';
 import { ARCADE, doorGo, modeOf, zoneAddress } from './core/arcade';
 import { startAds } from './ui/ads';
 import { DEATHS, DIED_AT, LEAN, TOUCH, bootDone, bootStage } from './core/device';
@@ -479,6 +480,9 @@ async function boot() {
       if (!lack.length) continue;
       performance.mark(`shaders lacking: ${lack.length} of ${r.renderer.info.programs?.length} (${lack.slice(0, 3).join(' | ')})`);
       game.still = true;
+      // (who this device is, which joining asks for: made here, while the page waits anyway; asked for at the way in it was 0.4 s of it)
+      if (!TOUCH) await deviceId().catch(() => '');
+      performance.mark('the device told');
       while (r.shaders.lacking.length && go()) await new Promise((next) => setTimeout(next, 60));
       game.still = false;
     }
@@ -486,6 +490,8 @@ async function boot() {
   game.buildBehind();
   r.shaders.unhurried = false;
   rush(false);
+  // (a page come back to by itself waits to go in from the first, with no Deploy pressed)
+  if (!TOUCH && game.wantIn) haste(true);
   game.afterBoot();
   // (the Zone's how to play, once, on a browser's first visit; never on this machine's own runs, where every fresh
   // headless browser is a first visit: the owner, "when running locally simply disable the how to play modal")

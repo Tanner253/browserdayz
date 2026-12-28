@@ -86,7 +86,7 @@ import { QUICK, QUICK_GUNS } from '../core/quick';
 import '../ui/person';
 import { BotCheck } from './botcheck';
 import { Near } from './near';
-import { rush } from '../core/breathe';
+import { haste, rush } from '../core/breathe';
 import { Perf } from '../core/perf';
 import { loadGraphics, loadMix, type Graphics } from '../core/settings';
 import { Horde, Infected } from './infected';
@@ -1138,11 +1138,14 @@ export class Game {
     this.loaded = TOUCH ? kit : Promise.resolve();
     // (a dozen shaders at a time while the loading screen or the menu is looked at; all of them once somebody waits to go in)
     const shade = () => (QUICK || TOUCH ? Promise.resolve() : r.compileSoftly([], true, () => (this.wantIn ? Infinity : 12)).catch((e) => console.error('the shaders of the rest', e)));
-    const shades = behind.then(shade).then(() => veg.rest).then(shade);
-    void Promise.all([kit, veg.rest, shades]).then(() => this.open());
+    const told = (what: string) => () => void performance.mark(what);
+    void veg.rest.then(told('the rest stands'));
+    const shades = behind.then(shade).then(told('the shaders asked for')).then(() => veg.rest).then(shade).then(told('and those of the rest'));
+    this.opened = Promise.all([kit, veg.rest, shades]).then(() => this.open());
     this.open = () => {
         this.isLoaded = true;
         rush(false);
+        haste(false);
         performance.mark('the way in is open');
         // (and the inventory's first opening got ready behind the menu: see InventoryUI.warm)
         if (!QUICK) this.invUI?.warm();
@@ -1160,6 +1163,7 @@ export class Game {
         try {
           // (with the shaders of what is set out behind the menu: whoever goes in may be put down beside it)
           await veg.rest;
+          if (this.wantIn && !TOUCH) await this.opened;
           await shades;
           if (TOUCH) await r.compileSoftly([], true);
           if (!TOUCH) await r.drawWorldAhead(4);
@@ -1835,6 +1839,8 @@ export class Game {
     if (this.wantIn && !this.isLoaded) this.hud?.showStart(true, false, text);
   }
   wantIn = rejoining();
+  /** over when the way in is open */
+  opened: Promise<void> = Promise.resolve();
   /** no frames for now: the loading screen is up and the page's time is for building (src/main.ts) */
   still = false;
   /** starts what is built behind the menu (called once the menu is shown) */
