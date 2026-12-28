@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { MOCAP, MOVES } from './deeds';
-import { slashAt } from '../held-mocap';
+import { chopAt, heaveAt, slashAt } from '../held-mocap';
 import { MOCAP_HANDS } from '../mocap-switch';
 import type { HandGrip } from '../arms';
 import { POSE, type Clip, CLIPS, type Stride, STRIDES, SIT, PRONE, type Stance } from './pose';
@@ -356,9 +356,13 @@ export const updateMethods = {
       this.strikeT += dt;
       const u = this.strikeT / this.strikeDur;
       // (a survivor's on the motion capture: the slash, as the eye sees its own: see held-mocap.ts)
-      const slash = MOCAP_HANDS ? deeds?.get('slash') : undefined;
+      // What takes two hands comes down over the head in both of them; every other blow with a hatchet or a hammer is
+      // the axe's own chop: one flat cut across with the other arm flung out was the blow of everything, a spade's and a
+      // sledgehammer's too.)
+      const h = this.inHand, by = h?.two ? 'hammer' : h && !h.ready && this.strikeN % 2 ? 'chop' : 'slash';
+      const blow = MOCAP_HANDS ? deeds?.get(by) ?? deeds?.get('slash') : undefined;
       if (u >= 1 || dead) this.strikeT = -1;
-      else if (slash) this.layer(slash, slashAt(u), strikeShare(u));
+      else if (blow) this.layer(blow, (blow.getClip().name === 'hammer' ? heaveAt : blow.getClip().name === 'chop' ? chopAt : slashAt)(u), strikeShare(u));
       else this.layer('strike', strikeAt(u), strikeShare(u));
     }
     if (this.sick && this.sick.claw >= 0 && !dead) {
@@ -731,6 +735,17 @@ export const updateMethods = {
         r.hand.updateWorldMatrix(true, false);
         this.curl(r, this.inHand.curl, r.hand.getWorldQuaternion(_qa));
       }
+    }
+
+    // --- a blow in both hands: the tool along the line from the one fist to the other, the left on its handle
+    if (this.strikeT >= 0 && !dead && this.inHand?.two && this.inHand.head && this.armR && this.armL) {
+      const h = this.inHand, k = strikeShare(this.strikeT / this.strikeDur), R = this.armR.hand, tool = h.obj.children[0];
+      settle(this.root);
+      const at = R.getWorldPosition(_k1), way = _k2.copy(at).sub(this.armL.hand.getWorldPosition(_k3)).normalize();
+      const now = _k3.copy(h.head!).applyMatrix4(R.matrixWorld).sub(at).normalize();
+      this.setWorldQuat(R, _q2.identity().slerp(_q1.setFromUnitVectors(now, way), k).multiply(R.getWorldQuaternion(_qa)));
+      settle(R);
+      this.solveArm(this.armL, h.two!, tool, _aimQ.setFromAxisAngle(UP, this.yaw), undefined, k);
     }
 
     // --- a bat, carried: laid back over the right shoulder, the fist on it in front of the chest

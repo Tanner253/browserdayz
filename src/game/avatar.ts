@@ -14,7 +14,7 @@ import 'three/addons/utils/SkeletonUtils.js';
 import '../world/atmosphere';
 import type { Atmosphere } from '../world/atmosphere';
 import './arms';
-import type { Grips, Curl } from './arms';
+import type { Grips, Curl, HandGrip } from './arms';
 import './look';
 import type { LookUniforms } from './look';
 import { assets } from '../core/assets';
@@ -268,6 +268,9 @@ export const GUN_ELBOW = {
   pistolR: new THREE.Vector3(1.2, -1, -0.05), pistolL: new THREE.Vector3(-1.2, -1, 0.05),
 };
 
+/** where on the standing body the frame is that things are slung in: between the shoulder blades (dress.ts says how far out the back is) */
+export const SLUNG_FROM = new THREE.Vector3(0, 1.3, 0.16);
+
 export const _k6 = new THREE.Vector3(), _k7 = new THREE.Vector3(), _k8 = new THREE.Vector3();
 
 export const _k1 = new THREE.Vector3(), _k2 = new THREE.Vector3(), _k3 = new THREE.Vector3(), _k4 = new THREE.Vector3(), _k5 = new THREE.Vector3();
@@ -376,6 +379,8 @@ export class Avatar {
   /** a blow with something in the fist: seconds into it (-1 none), and how long it takes */
   strikeT = -1;
   strikeDur = 0.6;
+  /** how many blows it has struck: every other one is another movement */
+  strikeN = 0;
   fpBones: [THREE.Object3D, THREE.Object3D, boolean][] = [];
   yaw = 0;
   /** false until the first update: a body that appears is already facing its way, not turning to it */
@@ -500,7 +505,7 @@ export class Avatar {
   /** what is to be in the hands once what is in them now has been lowered */
   nextHeld: { obj: THREE.Object3D | null; grips: Grips | null; kind: 'rifle' | 'pistol' | 'auto' | 'melee' } | null = null;
   /** a one-handed weapon in the right fist */
-  inHand: { obj: THREE.Object3D; curl: Curl; shoulder: boolean; raise: boolean; ready?: boolean; head?: THREE.Vector3; /** a karambit's ring, spun round when it is looked over */ spin?: THREE.Object3D | null } | null = null;
+  inHand: { obj: THREE.Object3D; curl: Curl; shoulder: boolean; /** where the other hand is on it, for a blow in both */ two: HandGrip | null; raise: boolean; ready?: boolean; head?: THREE.Vector3; /** a karambit's ring, spun round when it is looked over */ spin?: THREE.Object3D | null } | null = null;
   /** what is being used, in the right fist while the hands are at it (a tin, a bottle, a dressing: see useThing) */
   used: { fist: THREE.Object3D; id: string; size: THREE.Vector3; curl: Curl } | null = null;
   /** how far what is in the fist has been laid back on the shoulder (see `shoulder` in HandGrip), 0..1 */
@@ -671,6 +676,8 @@ export interface Avatar {
   setBulk: Methods<typeof dressMethods>['setBulk'];
   gearFit: Methods<typeof dressMethods>['gearFit'];
   setSlung: Methods<typeof dressMethods>['setSlung'];
+  layBack: Methods<typeof dressMethods>['layBack'];
+  backOut: Methods<typeof dressMethods>['backOut'];
   setGear: Methods<typeof dressMethods>['setGear'];
   wearTag: Methods<typeof dressMethods>['wearTag'];
   muzzle: Methods<typeof dressMethods>['muzzle'];

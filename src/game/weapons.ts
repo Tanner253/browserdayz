@@ -836,6 +836,7 @@ const MELEE_STYLE: Record<string, MeleeStyle> = (() => {
   // (as everybody else sees it: in both hands, as the bat, held up the shaft)
   pitchfork: {
     idle: { p: [0.13, -0.15, -0.4], tip: [-0.42, 0.84, -0.34], edge: [-0.3, -0.45, -0.84] },
+    rest: { p: [0.12, -0.13, -0.42], tip: [0.2, 0.86, 0.42], edge: [-0.3, -0.45, -0.84] },
     guard: { p: [0.21, -0.07, -0.4], tip: [-0.97, 0.2, -0.1], edge: [0.05, -0.1, -1] },
     strokes: [CUT, BACK],
     elbow: [0.34, -0.36, -0.18],
@@ -2970,8 +2971,8 @@ export class Weapons {
         // out of the back).
         const body = this.worldModel(id);
         if (!body) continue;
+        // (stood on its handle as it is held: one drawn lying, the pitchfork, is turned up for that, and hung across the back without it)
         body.position.set(0, 0, 0);
-        body.rotation.set(0, 0, 0);
         body.updateMatrixWorld(true);
         const box = new THREE.Box3().setFromObject(body);
         const lie = new THREE.Group();

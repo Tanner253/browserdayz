@@ -5,9 +5,14 @@
 import * as THREE from 'three';
 import { POSE } from './pose';
 import { WORN, GEAR, hangFit, placeWorn } from './gear';
-import { _k6, _m1, _m2, Avatar } from '../avatar';
+import { SLUNG_FROM, _k6, _m1, _m2, _v1, Avatar } from '../avatar';
 import { proportion, type BodyFit, type Bulk, type Lengths } from '../survivors';
 import { BODY_SCALE } from '../avatar';
+
+/** how far off upright a slung gun hangs, radians */
+const SLUNG_TILT = 0.4;
+/** how far each body's back comes out behind that frame, by its skin */
+const BACKS = new WeakMap<THREE.BufferGeometry, number>();
 
 export const dressMethods = {
   /** where a thing hung on this body goes on it, by its own head and chest (see hangFit in ./gear) */
@@ -19,6 +24,7 @@ export const dressMethods = {
   setBulk(this: Avatar, bulk: Bulk) {
     this.wornBulk = bulk;
     for (const p of this.gearPlaced) p.holder.matrix.copy(p.rest.inv).multiply(this.gearFit(p.g, p.rest.inv)).multiply(p.m);
+    this.layBack();
   },
 
   /**
@@ -46,20 +52,64 @@ export const dressMethods = {
 
   /**
    * Puts copies of what is slung on the back there: the first with its muzzle up over the left shoulder, flat
-   * against the back, and a second crossing it, up over the right.
+   * against the back, and a second crossing it, up over the right. Each is laid on its flat side, whichever that is,
+   * and put out until it touches: set by one figure for every gun, they stood edge-on and sank into the body
+   * (2026-12-27: only an AK's magazine was seen).
    */
   setSlung(this: Avatar, objs: THREE.Object3D[] | THREE.Object3D | null) {
     this.slung.clear();
     const list = !objs ? [] : Array.isArray(objs) ? objs : [objs];
+    /** how far out the next of them lies: over the one before */
+    let under = 0;
     list.slice(0, 2).forEach((obj, k) => {
-      const c = obj.clone();
+      const c = obj.clone(), laid = new THREE.Group(), turned = new THREE.Group();
       c.traverse((o) => (o.layers.mask = this.layerMask));
-      c.rotation.set(0.25, -Math.PI / 2, Math.PI * (k ? 0.38 : 0.62));
-      c.position.set(k ? -0.1 : 0.1, 0.04, 0.01 + this.packOut + k * 0.045);
-      c.userData.over = k * 0.045;
-      this.slung.add(c);
+      // (along its own x, as every gun is made; its flat side to the back)
+      c.position.set(0, 0, 0);
+      c.quaternion.identity();
+      turned.add(c);
+      const flat = new THREE.Box3().setFromObject(turned).getSize(_v1);
+      if (flat.y < flat.z) turned.rotation.x = Math.PI / 2;
+      laid.add(turned);
+      const [s, u] = [Math.sin(SLUNG_TILT), Math.cos(SLUNG_TILT)];
+      laid.quaternion.setFromRotationMatrix(_m1.makeBasis(new THREE.Vector3(k ? s : -s, u, 0), new THREE.Vector3(k ? -u : u, s, 0), new THREE.Vector3(0, 0, k ? 1 : -1)));
+      const box = new THREE.Box3().setFromObject(laid), half = (box.max.y - box.min.y) / 2;
+      // (its middle at the small of the back, a long one higher, so that its butt is not at the knee)
+      const mid = Math.max(1.22, 0.74 + half) - SLUNG_FROM.y;
+      laid.position.set(-(box.min.x + box.max.x) / 2, mid - (box.min.y + box.max.y) / 2, 0);
+      laid.userData.over = under - box.min.z;
+      under += Math.min(box.max.z - box.min.z, 0.06);
+      this.slung.add(laid);
     });
+    this.layBack();
     if (this.slung.children.length) Avatar.onDressed([...this.slung.children]);
+  },
+
+  /** what is slung put out from the back as far as the body and its pack are */
+  layBack(this: Avatar) {
+    for (const c of this.slung.children) c.position.z = this.backOut() + (this.packOut || (this.wornBulk?.chest?.[1] ?? 0) * BODY_SCALE) + ((c.userData.over as number) ?? 0);
+  },
+
+  /** how far behind the frame things are slung in (make.ts) this body's back is, between its shoulder blades: measured once for each body's skin */
+  backOut(this: Avatar): number {
+    const g = this.skin?.geometry, at = this.gearRest.get('spine_03');
+    if (!g || !at || !this.skin) return 0;
+    let out = BACKS.get(g);
+    if (out === undefined) {
+      const i = this.skin.skeleton.bones.indexOf(at.bone as THREE.Bone), P = g.getAttribute('position');
+      out = 0;
+      if (i >= 0) {
+        const m = new THREE.Matrix4().copy(at.inv).invert().multiply(this.skin.skeleton.boneInverses[i]).multiply(this.skin.bindMatrix);
+        let far = -Infinity;
+        for (let k = 0; k < P.count; k++) {
+          _v1.fromBufferAttribute(P, k).applyMatrix4(m);
+          if (Math.abs(_v1.x) < 0.13 && _v1.y > 1.05 && _v1.y < 1.45) far = Math.max(far, _v1.z);
+        }
+        if (far > -Infinity) out = far - SLUNG_FROM.z + 0.015;
+      }
+      BACKS.set(g, out);
+    }
+    return out;
   },
 
   /** Hat, vest, pack: whatever of it is drawn (see GEAR). The models are this body's to keep. */
@@ -93,13 +143,14 @@ export const dressMethods = {
       placeWorn(id, obj, ids, _m1);
       holder.matrix.copy(rest.inv).multiply(this.gearFit(g, rest.inv)).multiply(_m1);
       this.gearPlaced.push({ holder, rest, m: _m1.clone(), g });
+      // (what is slung rides as far out as the pack itself comes, and no more)
+      if (g.pack) this.packOut = Math.max(0.05, new THREE.Box3().setFromObject(obj).applyMatrix4(_m2.multiplyMatrices(this.gearFit(g, rest.inv), _m1)).max.z - SLUNG_FROM.z - this.backOut());
       holder.add(obj);
       if (g.bone === 'spine_03' && !g.pack) chest.push({ obj, rest: _m1.clone() });
       rest.bone.add(holder);
       this.gearObjs.push(holder);
-      if (g.pack) this.packOut = 0.2;
     }
-    for (const c of this.slung.children) c.position.z = 0.01 + this.packOut + (c.userData.over ?? 0);
+    this.layBack();
     // (the tag laid on what is worn over the chest now: the vest hung on the body, or the suit's own plate carrier)
     const at = this.gearRest.get('spine_03');
     if (this.tag && at) this.tag.fit(at.bone, at.inv, chest, ids.flatMap((id) => WORN[id] ?? []));
