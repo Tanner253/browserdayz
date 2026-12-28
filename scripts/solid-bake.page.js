@@ -9,6 +9,8 @@ const { wallsPrint } = await import('/src/sim/walls-print.ts');
 const { plansPrint } = await import('/src/world/plans-print.ts');
 const BUILT = (__game.world ?? __game.s.world).buildings, PRINT = wallsPrint(BUILT, plansPrint(BUILT, true));
 
+// (a file saved since the dev page was started is handed out twice, and these are then not the game's own but empty ones)
+if (!physics.world || !RockField.made.length) throw new Error('the dev page hands out a second copy of the physics: start it again (npm run dev), then bake');
 for (const f of RockField.made) f.solidAll();
 // (and what the game sets out behind the menu, and makes solid only when somebody is near: src/core/solid-later.ts)
 await __game.s.veg.rest;
