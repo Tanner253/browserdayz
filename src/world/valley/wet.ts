@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import type { Lake, River } from '../../sim/water';
 import type { ShaderPatch } from '../atmosphere';
 import { FALL } from '../../sim/valley';
+import { clamp } from '../../core/noise';
 import { onLine, within } from '../worldgen/valley';
 
 const VERTEX = ['#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
@@ -33,15 +34,26 @@ function wash(o: { uniforms: Record<string, THREE.IUniform>; pars: string; verte
 
 /** the height of the water nearest each spot of the valley, a sample a metre */
 const BOX = { x0: -962, x1: -708, z0: 362, z1: 462 };
-function levels(rivers: River[], lakes: Lake[]): THREE.DataTexture {
-  const W = BOX.x1 - BOX.x0, H = BOX.z1 - BOX.z0, d = new Uint16Array(W * H), runs = rivers.filter((r) => r.pts.length > 1);
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-    const x = BOX.x0 + i + 0.5, z = BOX.z0 + j + 0.5;
-    let best = 12, y = -50;
-    for (const r of runs) { const o = onLine(r.pts, x, z); if (o.d < best) (best = o.d), (y = r.pts[o.k][2] + (r.pts[o.k + 1][2] - r.pts[o.k][2]) * o.t); }
-    for (const l of lakes) if (within(l.outline, x, z) || onLine(l.outline, x, z).d < Math.min(best, 2.5)) y = l.level;
-    d[j * W + i] = THREE.DataUtils.toHalfFloat(y);
+export function levels(rivers: River[], lakes: Lake[]): THREE.DataTexture {
+  const W = BOX.x1 - BOX.x0, H = BOX.z1 - BOX.z0, d = new Uint16Array(W * H), near = new Float64Array(W * H).fill(12), ys = new Float64Array(W * H).fill(-50);
+  // (piece by piece of the brooks, the spots within twelve metres of it: every spot asked of every piece was a second and more of the start)
+  for (const { pts } of rivers) for (let k = 0; k + 1 < pts.length; k++) {
+    const [ax, az, ay] = pts[k], [bx, bz, by] = pts[k + 1], ex = bx - ax, ez = bz - az, L = Math.hypot(ex, ez) || 1e-6;
+    const i0 = Math.max(0, Math.floor(Math.min(ax, bx) - 13 - BOX.x0)), i1 = Math.min(W - 1, Math.ceil(Math.max(ax, bx) + 13 - BOX.x0));
+    const j0 = Math.max(0, Math.floor(Math.min(az, bz) - 13 - BOX.z0)), j1 = Math.min(H - 1, Math.ceil(Math.max(az, bz) + 13 - BOX.z0));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const x = BOX.x0 + i + 0.5, z = BOX.z0 + j + 0.5, t = clamp(((x - ax) * ex + (z - az) * ez) / (L * L), 0, 1), away = Math.hypot(x - ax - ex * t, z - az - ez * t), at = j * W + i;
+      if (away < near[at]) (near[at] = away), (ys[at] = ay + (by - ay) * t);
+    }
   }
+  for (const l of lakes) {
+    const xs = l.outline.map((p) => p[0]), zs = l.outline.map((p) => p[1]), x0 = Math.min(...xs) - 3, x1 = Math.max(...xs) + 3, z0 = Math.min(...zs) - 3, z1 = Math.max(...zs) + 3;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const x = BOX.x0 + i + 0.5, z = BOX.z0 + j + 0.5, at = j * W + i;
+      if (x > x0 && x < x1 && z > z0 && z < z1 && (within(l.outline, x, z) || onLine(l.outline, x, z).d < Math.min(near[at], 2.5))) ys[at] = l.level;
+    }
+  }
+  for (let k = 0; k < d.length; k++) d[k] = THREE.DataUtils.toHalfFloat(ys[k]);
   const t = new THREE.DataTexture(d, W, H, THREE.RedFormat, THREE.HalfFloatType);
   t.minFilter = t.magFilter = THREE.LinearFilter;
   t.needsUpdate = true;

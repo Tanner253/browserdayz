@@ -88,7 +88,14 @@ export function against(type: KamType, side: 'left' | 'right'): number {
   return next.off < 0 && next.p !== p ? townTop(next.p) - p.floor : -9;
 }
 
+// (drawn up once: three ask for each at the start, and nobody writes on it)
+const drawnUp = new Map<KamType, Blueprint>();
 export function kamPlan(type: KamType): Blueprint {
+  let p = drawnUp.get(type);
+  if (!p) drawnUp.set(type, (p = drawUp(type)));
+  return p;
+}
+function drawUp(type: KamType): Blueprint {
   const [w, d] = KAM_SIZE[type], own = OWN[type], spec = HOUSES[type];
   if (!own && !spec) throw new Error(`Kamenka: no plan for ${type}`);
   const bp = own ? own(w, d) : housePlan(w, d, spec!), ways = openings(type);
