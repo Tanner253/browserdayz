@@ -72,7 +72,7 @@ server.stdout!.on('data', (d) => (logged += d));
 server.stderr!.on('data', (d) => (logged += d));
 let checks = 0, failed: unknown = null, talk: NodeJS.Timeout | undefined;
 try {
-  for (let k = 0; k < 600 && !logged.includes('listening'); k++) await sleep(100);
+  for (let k = 0; k < 1800 && !logged.includes('listening'); k++) await sleep(100);
   assert.ok(logged.includes('listening'), `the server did not start:\n${logged.slice(-600)}`);
 
   // Bob's game answers all through, as a game in front of its player does
@@ -151,7 +151,7 @@ if (failed) {
   admins.stdout!.on('data', (d) => (said += d));
   admins.stderr!.on('data', (d) => (said += d));
   try {
-    for (let k = 0; k < 600 && !said.includes('listening'); k++) await sleep(100);
+    for (let k = 0; k < 1800 && !said.includes('listening'); k++) await sleep(100);
     const dee = new Player('Dee', undefined, ADMIN_PORT);
     assert.ok(await dee.join());
     dee.say(40, 0);

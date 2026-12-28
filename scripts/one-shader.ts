@@ -32,6 +32,18 @@ const CHANGES: [string, string][] = [
   ['\tfunction update( attribute, bufferType ) {\n\n', '\tfunction update( attribute, bufferType ) {\n\n\t\tif ( attribute._sentTo === buffers && attribute._sentAt === attribute.version ) return;\n\n'],
   ['\t\t\tupdateBuffer( data.buffer, attribute, bufferType );\n\n\t\t\tdata.version = attribute.version;\n\n\t\t}\n', '\t\t\tupdateBuffer( data.buffer, attribute, bufferType );\n\n\t\t\tdata.version = attribute.version;\n\n\t\t}\n\n\t\tattribute._sentTo = buffers;\n\t\tattribute._sentAt = attribute.version;\n'],
   ['\t\t\tgl.deleteBuffer( data.buffer );\n\n\t\t\tbuffers.delete( attribute );\n', '\t\t\tgl.deleteBuffer( data.buffer );\n\n\t\t\tbuffers.delete( attribute );\n\n\t\t\tattribute._sentTo = undefined;\n'],
+  // A shader's lists of numbers (the sun's three matrices, the lamps) are sent to it again at every change of paint, laid
+  // out anew each time, though they are the same for the whole of a drawing: single numbers three compares with what it
+  // last sent, lists it does not. Once a drawing now, unless the paint has another list there (`_listTurn` goes on when a
+  // drawing begins and when its shadow maps are done; pictures are left alone, as each must take its place in turn).
+  // The village's `uniform4fv` 732 a frame -> 141; its time little: 0.2 ms of 5.0 on the sand, turn about, elsewhere too small to tell.
+  ['class PureArrayUniform {\n', 'let _listTurn = 0;\n\nclass PureArrayUniform {\n'],
+  ['\t\tthis.setValue = getPureArraySetter( activeInfo.type );\n', '\t\tthis.setValue = getPureArraySetter( activeInfo.type );\n\t\tthis.numbers = activeInfo.type < 0x8b5d;\n\t\tthis.sent = null;\n\t\tthis.sentIn = - 1;\n'],
+  [
+    '\t\t\t\t// note: always updating when .needsUpdate is undefined\n\t\t\t\tu.setValue( gl, v.value, textures );\n',
+    '\t\t\t\tif ( u.numbers === true ) {\n\n\t\t\t\t\tif ( u.sentIn === _listTurn && u.sent === v.value ) continue;\n\n\t\t\t\t\tu.sentIn = _listTurn;\n\t\t\t\t\tu.sent = v.value;\n\n\t\t\t\t}\n\n\t\t\t\tu.setValue( gl, v.value, textures );\n',
+  ],
+  ['\t\t\tshadowMap.render( shadowsArray, scene, camera );\n', '\t\t\t_listTurn ++;\n\n\t\t\tshadowMap.render( shadowsArray, scene, camera );\n\n\t\t\t_listTurn ++;\n'],
 ];
 
 /**
@@ -41,7 +53,7 @@ const CHANGES: [string, string][] = [
  */
 export function oneShaderBothSides(): Plugin {
   return {
-    name: 'three-as-the-game-needs-it-4',
+    name: 'three-as-the-game-needs-it-5',
     enforce: 'pre',
     transform(code, id) {
       if (!THREE_FILE.test(id)) return null;

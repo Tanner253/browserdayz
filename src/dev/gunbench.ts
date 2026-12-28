@@ -28,7 +28,7 @@ import { lookFor } from '../game/look';
 import { sortWorn } from '../game/survivors';
 import { ItemModels } from '../game/loot';
 import { GEAR, GEAR_SHOWN } from '../game/avatar/gear';
-import { bodyOf, type InfectedKind } from '../game/infected-kinds';
+import { bodyOf, drawFar, type InfectedKind } from '../game/infected-kinds';
 import { infectedMoves } from '../game/infected-moves';
 import { infectedLook, sizeOf } from '../game/infected-look';
 import { PlayerInventory } from '../sim/inventory';
@@ -175,7 +175,7 @@ const B = {
       bodies.push(a);
     }
   },
-  async infected(list: [InfectedKind, number][], gap = 1.2, z = -5) {
+  async infected(list: [InfectedKind, number][], gap = 1.2, z = -5, far = false) {
     B.clear();
     for (const [i, [kind, n]] of list.entries()) {
       const a = new Avatar();
@@ -183,6 +183,8 @@ const B = {
       a.zombieLook = infectedLook(kind, n);
       await a.load(atmo, 0, false, lookFor(''), `zombie_${bodyOf(kind, n).body}`);
       a.sick = { roused: 0, claw: -1, seed: (n * 7.31) % 20 };
+      // (one body of the two in the file, as the game draws them: both at once looked like torn cloth)
+      drawFar(a.root, !far), drawFar(a.root, far);
       const [across, up] = sizeOf(kind, n);
       a.root.scale.set(across, up, across);
       r.scene.add(a.root);

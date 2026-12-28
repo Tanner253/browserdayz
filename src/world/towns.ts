@@ -36,6 +36,12 @@ const FACE_COME = 80, FACE_GO = 100;
 const FACE_FETCH = 1700;
 /** a run of a walkway is drawn near within so many metres */
 const WALK_COME = 60, WALK_GO = 80;
+/**
+ * And all of a town's runs in one copy (the same far copy, so nothing is seen to change) while the eye is further than this
+ * from every one of them: each run was two things to draw with paints of its own, 58 of the meadow's 325 draws for a
+ * swamp a kilometre off (2026-12-27). Each run's own far copy is made within WALK_APART.
+ */
+const WHOLE_COME = 200, WHOLE_GO = 160, WALK_APART = 280;
 /** a near copy let go of this far past where it is shown, metres; a far one past this (no draw distance reaches it) */
 const LET_GO = 400, FAR_LET_GO = 2000;
 /**
@@ -54,13 +60,15 @@ const footOf = (foot: number): KitOptions['attr'] => ({ name: 'aFoot', of: (p) =
  * What is fetched only when the eye comes near (a building's facade, a village's piers): its far copy within
  * FACE_FETCH, its near one within `come` (and kept until `go`), each made by `make`.
  */
-interface Lazy { make: (near: boolean) => Promise<THREE.Group>; come: number; go: number; far: THREE.Group | null; near: THREE.Group | null; making: boolean; close: boolean; shown: boolean; x: number; z: number; r: number }
+interface Lazy { make: (near: boolean) => Promise<THREE.Group>; come: number; go: number; far: THREE.Group | null; near: THREE.Group | null; making: boolean; close: boolean; shown: boolean; x: number; z: number; r: number; /** the one copy of all its town's runs, which it is a part of */ whole?: Whole }
+interface Whole { of: PlacedTown; kit: string; pieces: KitPiece[]; far: THREE.Group | null; making: boolean; on: boolean; runs: Lazy[] }
 
 interface Walled { foot: number; far: THREE.Group; near: THREE.Group | null; making: boolean; close: boolean; shown: boolean; x: number; z: number; r: number; pieces: ReturnType<typeof placedWalls>; add: KitOptions['add'] }
 
 export class Towns {
   private walled: Walled[] = [];
   private lazy: Lazy[] = [];
+  private wholes: Whole[] = [];
   /** triangles of each copy, for whoever measures */
   counts = { far: 0, near: 0, faceFar: 0, faceNear: 0, kitFar: 0, kitNear: 0 };
 
@@ -154,6 +162,7 @@ export class Towns {
       const f: Lazy = { make, come, go, far: null, near: null, making: false, close: false, shown: true, x, z, r };
       this.lazy.push(f);
       this.buildings.keepFar((on) => ((f.shown = on), this.showFace(f)), x, z, r);
+      return f;
     };
     for (const plot of this.plots) {
       const spec = FACADES[plot.type];
@@ -163,7 +172,12 @@ export class Towns {
       // (what stops a body is there from the start, as the walls')
       for (const b of k.boxes) physics.addStaticQuat(physics.R.ColliderDesc.cuboid(b.h[0], b.h[1], b.h[2]), 'wood', { x: b.c[0], y: b.c[1], z: b.c[2] }, { x: 0, y: Math.sin(b.rot / 2), z: 0, w: Math.cos(b.rot / 2) });
       // (each run of a walkway by itself: a section of boards is some 2,000 triangles near, 600 far, and a swamp has eighty of them)
-      later((near) => this.pieces(k.kit, k.pieces, near, `${t.town.name} ${k.kit}`), WALK_COME, WALK_GO, k.x, k.z, k.r);
+      const f = later((near) => this.pieces(k.kit, k.pieces, near, `${t.town.name} ${k.kit}`), WALK_COME, WALK_GO, k.x, k.z, k.r);
+      let w = this.wholes.find((o) => o.of === t && o.kit === k.kit);
+      if (!w) this.wholes.push((w = { of: t, kit: k.kit, pieces: [], far: null, making: false, on: false, runs: [] }));
+      w.pieces.push(...k.pieces);
+      w.runs.push(f);
+      f.whole = w;
     }
   }
 
@@ -183,8 +197,10 @@ export class Towns {
   }
 
   private showFace(f: Lazy) {
-    if (f.far) f.far.visible = f.shown && !(f.close && f.near);
-    if (f.near) f.near.visible = f.shown && f.close;
+    if (f.far) f.far.visible = f.shown && !(f.close && f.near) && !f.whole?.on;
+    if (f.near) f.near.visible = f.shown && f.close && !f.whole?.on;
+    // (the one copy goes with the draw distance as its runs do: there as long as one of them is)
+    if (f.whole?.far) f.whole.far.visible = f.whole.on && f.whole.runs.some((o) => o.shown);
   }
 
   /** A facade's pieces as meshes, where its building stands: near, its frames and the world copy; far, its panels in the far copy. */
@@ -207,11 +223,29 @@ export class Towns {
 
   /** Each frame or so: the near copy of a town's walls made when the eye first comes near, and swapped with the far. */
   update(eye: THREE.Vector3) {
+    for (const w of this.wholes) {
+      let d = Infinity;
+      for (const f of w.runs) d = Math.min(d, Math.hypot(eye.x - f.x, eye.z - f.z) - f.r);
+      if (!w.far && !w.making && d < FACE_FETCH) {
+        w.making = true;
+        void this.pieces(w.kit, w.pieces, false, `${w.of.town.name} ${w.kit} whole`).then((g) => ((g.visible = false), (w.far = g), (w.making = false)));
+      }
+      // (come near, it stands until every run near by has a copy of its own to take its place)
+      const on = !!w.far && (d > (w.on ? WHOLE_GO : WHOLE_COME) || w.runs.some((f) => !f.far && Math.hypot(eye.x - f.x, eye.z - f.z) - f.r < WHOLE_GO));
+      if (on !== w.on) {
+        w.on = on;
+        for (const f of w.runs) this.showFace(f);
+      }
+      if (w.far && d > FAR_LET_GO) {
+        this.drop(w.far);
+        w.far = null;
+      }
+    }
     for (const f of this.lazy) {
       const d = Math.hypot(eye.x - f.x, eye.z - f.z) - f.r;
       if (f.making) continue;
       const close = d < (f.close ? f.go : f.come);
-      if (!f.far && d < FACE_FETCH) {
+      if (!f.far && d < (f.whole ? WALK_APART : FACE_FETCH)) {
         f.making = true;
         void f.make(false).then((g) => ((f.far = g), (f.making = false), this.showFace(f)));
         continue;
@@ -228,7 +262,7 @@ export class Towns {
         this.drop(f.near);
         f.near = null;
       }
-      if (f.far && d > FAR_LET_GO) {
+      if (f.far && d > (f.whole ? WALK_APART + LET_GO : FAR_LET_GO)) {
         this.drop(f.far);
         f.far = null;
       }

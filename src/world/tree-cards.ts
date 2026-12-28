@@ -6,7 +6,7 @@ import { TOUCH } from '../core/device';
 import type { MeshPart } from '../core/gltf-utils';
 import type { Atmosphere } from './atmosphere';
 import { Cells, boxInside } from './cells';
-import { TREE_SNOW, SNOW_PAINT, TREE_TINT, snowUniforms } from './foliage';
+import { CROWN_COLOUR, TREE_SNOW, SNOW_PAINT, TREE_TINT, snowUniforms } from './foliage';
 import { footY } from './lod-set';
 import type { Instance } from './worldgen';
 
@@ -62,6 +62,7 @@ interface ImpostorVariant {
   w: number;
   h: number;
   pine: number;
+  birch: number;
 }
 
 export class Impostors {
@@ -92,7 +93,9 @@ export class Impostors {
     });
     const scene = new THREE.Scene();
     scene.environment = atmo.envMap;
-    scene.environmentIntensity = 0.9;
+    // Match the live noon sky and the light returning from the ground (Atmosphere.applyLight).
+    scene.environmentIntensity = 0.58;
+    scene.add(new THREE.HemisphereLight(new THREE.Color(0.77, 0.79, 0.88), new THREE.Color(2.65, 2.438, 2.2525), 0.26));
     const sun = new THREE.DirectionalLight(atmo.sunColor, atmo.sunIntensity);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048 * CARD_K, 2048 * CARD_K);
@@ -127,7 +130,7 @@ export class Impostors {
       const aspect = FRAME_W / FRAME_H;
       const w = Math.max(k.entry.radius * 2.1, k.entry.height * 1.04 * aspect);
       const h = w / aspect;
-      this.variants.set(k.name, { row, w, h, pine: k.entry.leaf === 'pine' ? 1 : 0 });
+      this.variants.set(k.name, { row, w, h, pine: k.entry.leaf === 'pine' ? 1 : 0, birch: k.entry.bark === 'birch' ? 1 : 0 });
       // light shadow frustum around this tree
       const R = Math.max(k.entry.radius, k.entry.height) * 1.2;
       sun.position.copy(atmo.sunDir).multiplyScalar(R * 3).add(new THREE.Vector3(0, k.entry.height / 2, 0));
@@ -193,11 +196,12 @@ export class Impostors {
     this.geo.instanceCount = 0;
 
     const info: THREE.Vector4[] = [];
-    for (const v of this.variants.values()) info[v.row] = new THREE.Vector4(v.w, v.h, v.row, v.pine);
+    for (const v of this.variants.values()) info[v.row] = new THREE.Vector4(v.w, v.h, v.birch, v.pine);
     const fog = scene.fog as THREE.FogExp2, atmo = this.atmo;
     this.material = new THREE.ShaderMaterial({
       uniforms: {
         tAtlas: { value: this.atlas.texture },
+        uCoverageCut: { value: 0.5 },
         uInfo: { value: info },
         uRows: { value: rows },
         uFade: { value: new THREE.Vector2(...HANDOVER) },
@@ -207,7 +211,7 @@ export class Impostors {
         uCardTint: { value: atmo.sunTint },
         uBakeTint: { value: atmo.sunColor.clone() },
         uCardDirect: { get value() { return atmo.sunNow / Math.max(atmo.sunIntensity, 0.001); } },
-        uCardSky: { get value() { return atmo.skyNow / 0.9; } },
+        uCardSky: { get value() { return atmo.skyNow / (0.58 + 0.24 * atmo.night); } },
         ...snowUniforms,
       },
       defines: { NV: rows, USE_FOG: '', FOG_EXP2: '' },
@@ -216,6 +220,10 @@ export class Impostors {
       alphaToCoverage: true,
     });
     this.mesh = new THREE.Mesh(this.geo, this.material);
+    this.mesh.onBeforeRender = (renderer) => {
+      // Only a multisampled target can represent the thin side of a feathered edge.
+      this.material.uniforms.uCoverageCut.value = (renderer.getRenderTarget()?.samples ?? 0) > 0 ? 0.001 : 0.5;
+    };
     this.mesh.frustumCulled = false;
     this.mesh.matrixAutoUpdate = false;
     scene.add(this.mesh);
@@ -230,7 +238,9 @@ export class Impostors {
     this.all.forEach((_, j) => {
       const t = this.all[this.cells.idx[j]];
       this.packPos.set([t.x, t.y, t.z, t.s], j * 4);
-      this.packVar[j] = t.v;
+      // The whole part selects the tree. The fraction turns the atlas with its model.
+      const turns = t.r / (2 * Math.PI);
+      this.packVar[j] = t.v + Math.min(0.99999, turns - Math.floor(turns));
     });
     this.order = new Int32Array(this.all.length + this.cells.w * this.cells.h);
     this.packedAt = null;
@@ -369,34 +379,44 @@ uniform vec3 uCardSun;
 varying vec2 vUv;
 varying vec4 vAtlas;
 varying vec4 vTint;
-varying vec3 vAspect;
+varying vec4 vAspect;
+varying float vVeil;
 varying vec3 vFogWorldPos;
 ${TREE_TINT}
 ${TREE_SNOW}
+${CROWN_COLOUR}
 void main() {
-  vec4 info = uInfo[int(iVar + 0.5)];
+  vec4 info = uInfo[int(iVar)];
   vec3 base = iPos.xyz;
   vec3 toCam = cameraPosition - base;
   vec3 flatDir = normalize(vec3(toCam.x, 0.0, toCam.z) + vec3(1e-5, 0.0, 0.0));
   vec3 right = vec3(flatDir.z, 0.0, -flatDir.x);
-  float ang = atan(flatDir.x, flatDir.z);
+  float yaw = fract(iVar) * 6.2831853;
+  float ang = atan(flatDir.x, flatDir.z) - yaw;
   float frame = mod(ang / 6.2831853 * ${FRAMES}.0 + ${FRAMES}.0, ${FRAMES}.0);
   float fade = smoothstep(uFade.x, uFade.y, length(toCam));
-  vAtlas = vec4(frame, info.z, fade, treeSnow(base));
-  // Blue is reconstructed because the atlas stores snow in its place.
-  vTint = vec4(treeTint(base.xz, info.w), mix(0.2, 0.31, info.w));
-  float toward = max(0.0, -dot(flatDir, uCardSun));
-  float side = dot(right, uCardSun) * position.x * 2.0;
-  vAspect = vec3(side, dot(flatDir, uCardSun), toward * toward * toward * toward * (1.0 - 0.42 * info.w));
+  vAtlas = vec4(frame, floor(iVar), fade, treeSnow(base));
+  vTint = vec4(crownColour(info.w) * treeTint(base.xz, info.w), info.z);
+  // Compare the lit side of this instance to the one photographed at zero yaw.
+  vec2 face = vec2(1.04 * position.x, 0.34);
+  vec2 light = vec2(dot(right, uCardSun), dot(flatDir, uCardSun));
+  float live = dot(face, light);
+  float baked = dot(face, light * cos(yaw) + vec2(light.y, -light.x) * sin(yaw));
+  float farWood = smoothstep(80.0, 210.0, length(toCam));
+  float drawFar = projectionMatrix[3][2] / (projectionMatrix[2][2] + 1.0);
+  vVeil = smoothstep(70.0, 174.0, length(toCam)) * (1.0 - smoothstep(0.70, 0.95, length(toCam) / drawFar));
+  vAspect = vec4(live, live - baked, info.w, farWood);
   vec3 wp = base + right * position.x * info.x * iPos.w + vec3(0.0, position.y * info.y * iPos.w, 0.0);
   wp += flatDir * 1.5;
   vUv = uv;
-  vFogWorldPos = wp;
+  // Lengthen only the air column through the lower branches, keeping the same ray.
+  vFogWorldPos = wp + (wp - cameraPosition) * (0.16 * farWood * (1.0 - uv.y));
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
 }`;
 
 const IMPOSTOR_FS = /* glsl */ `
 uniform sampler2D tAtlas;
+uniform float uCoverageCut;
 uniform float uRows;
 uniform vec3 uCardTint;
 uniform vec3 uBakeTint;
@@ -405,7 +425,8 @@ uniform float uCardDirect;
 varying vec2 vUv;
 varying vec4 vAtlas;
 varying vec4 vTint;
-varying vec3 vAspect;
+varying vec4 vAspect;
+varying float vVeil;
 #include <fog_pars_fragment>
 float vSmall;
 vec4 frameSample(float f) {
@@ -420,35 +441,40 @@ vec4 frameSample(float f) {
 void main() {
   // (which of the picture's lesser copies the card is read from)
   vSmall = clamp(0.5 * log2(max(dot(dFdx(vUv), dFdx(vUv)) + dot(dFdy(vUv), dFdy(vUv)), 1e-9) * 147456.0), 0.0, 6.0);
-  float t = smoothstep(0.25, 0.75, fract(vAtlas.x));
+  // Shorten the double exposure of two neighbouring silhouettes.
+  float t = smoothstep(0.30, 0.70, fract(vAtlas.x));
   vec4 c = frameSample(vAtlas.x + step(1.0, t));
   if (t > 0.0 && t < 1.0) c = mix(c, frameSample(vAtlas.x + 1.0), t);
-  // (small in the picture's lesser copies a spray of leaves covers half of what it did and a trunk all of it: held to one
-  // measure a birchwood far off was its white poles and no leaf. So the measure falls as the card grows small)
-  float small = min(vSmall, 3.0);
-  if (c.a < 0.45 - 0.11 * small) discard;
+  // Keep the holes between sprays as the mip shrinks. Open the lower crown a little more.
+  float cut = 0.46 - 0.014 * min(vSmall, 4.0) + 0.062 * (1.0 - vUv.y);
+  float coverage = smoothstep(cut - 0.16, cut + 0.16, c.a);
+  if (coverage < uCoverageCut) discard;
   if (vAtlas.z < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < 1.0 - vAtlas.z) discard;
 
-  // The atlas holds lit red and green, lit snow, and coverage. Clear texels carry no light.
+  // Independent radiance for leaf and wood survives filtering across a branch.
   c.b -= c.a;
-  c.rgb /= max(c.a, 0.25);
-  float leaf = smoothstep(-0.18, 0.16, (c.g - c.r) / max(c.g, 0.001));
-  float blue = c.g * mix(0.85, vTint.w, leaf);
-  vec3 tree = vec3(c.rg, blue) * mix(vec3(0.74), vTint.rgb, leaf);
-  float rim = abs(vUv.x - 0.5) * 2.0;
-  float side = clamp(0.49 + 0.62 * vAspect.x + 0.31 * vAspect.y + 0.24 * (vUv.y - 0.5), 0.0, 1.0);
-  float sunlit = side * smoothstep(0.006, 0.085, c.g);
-  vec3 sun = uCardTint * uCardDirect;
-  vec3 light = mix(vec3(uCardSky), sun / max(uBakeTint, vec3(0.01)), sunlit * 0.82);
-  tree *= light * (0.88 + 0.17 * side + 0.08 * rim);
-  tree += vec3(1.0, 0.85, 0.21) * sun * (c.g * leaf * vAspect.z * (0.09 + 0.28 * rim));
+  c.rgb /= c.a;
+  float side = clamp(0.48 + vAspect.x + 0.22 * (vUv.y - 0.5), 0.0, 1.0);
+  float sunlit = side * smoothstep(0.009, 0.083, c.r + c.g);
+  vec3 sun = uCardTint * uCardDirect / uBakeTint;
+  vec3 light = mix(vec3(uCardSky), sun, sunlit);
+  vec3 bark = mix(vec3(1.24, 1.0, 0.74), vec3(1.055, 1.0, 0.90), vTint.w);
+  float tips = vAspect.z * vAspect.w * (vUv.y - 0.54);
+  float relief = 1.0 + 0.39 * vAspect.y + vAspect.w * (0.34 * (sunlit - 0.42) + 0.35 * tips);
+  vec3 leaf = vTint.rgb * mix(vec3(0.98, 1.0, 1.12), vec3(1.19, 1.0, 0.72), sunlit);
+  vec3 tree = light * (leaf * (c.r * relief) + bark * c.g);
   if (vAtlas.w > 0.0) {
     // Below the bias a leaf has fallen. Above it the atlas carries lit frost.
     if (-c.b * vAtlas.w > 0.46) discard;
     float load = max(0.0, c.b) * vAtlas.w;
-    vec3 snowLight = mix(vec3(0.78, 0.91, 1.12) * uCardSky, sun / max(uBakeTint, vec3(0.01)), side * smoothstep(0.14, 0.84, c.b));
+    vec3 snowLight = mix(vec3(0.78, 0.91, 1.12) * uCardSky, sun, side * smoothstep(0.14, 0.84, c.b));
     tree = tree * (1.0 - min(0.97, load * 1.38)) + ${SNOW_PAINT} * snowLight * load;
   }
-  gl_FragColor = vec4(tree * mix(0.66, 1.0, smoothstep(0.0, 0.22, vUv.y)), 1.0);
+  tree *= mix(0.53, 1.0, smoothstep(0.0, 0.27, vUv.y));
+  gl_FragColor = vec4(tree, coverage);
   #include <fog_fragment>
+  // Keep the air's brightness. Light between the lower rows picks up the colour of the wood.
+  float veil = vVeil * min(1.0, 1.15 * uCardDirect) * (1.0 - vAtlas.w) * (1.0 - vTint.w * smoothstep(0.01, 0.11, c.g));
+  vec2 scattered = tree.rb + vec2(0.86, 0.51 + 0.13 * vAspect.z) * (gl_FragColor.g - tree.g);
+  gl_FragColor.rb = mix(gl_FragColor.rb, max(scattered, vec2(0.0)), veil * 0.91);
 }`;

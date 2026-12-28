@@ -9,3 +9,7 @@ Replaced:
 Dead now, to be deleted:
 - `public/assets/fx/muzzle_front.webp`, `public/assets/fx/muzzle_side.webp`, if there (nothing asks for them).
 - The branches of `liftPack` in `src/game/rig.ts` for an arm (`/arm/i`): it is only used for guns on the ground and in others' hands.
+
+Round of 2026-12-27, second:
+- The far copies of the infected as `giveFar` left them (two thirds of their triangles painted across the gaps of the picture) by `scripts/far-paint.mjs`.
+- `src/game/effects.ts` whole by `src/game/effects/` (smoke, stains, the bits' shading) and `src/game/tracers.ts`; the old path gives out the same names.

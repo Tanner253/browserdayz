@@ -7,7 +7,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { assets } from '../core/assets';
 import { physics } from '../core/physics';
 import { WELL, type Well } from '../sim/wells';
-import type { Atmosphere } from './atmosphere';
+import { SHADOW_FRUSTA, type Atmosphere } from './atmosphere';
+import { cullSpots } from './batch-cull';
 import { weathered } from './weathered';
 
 /** a shape's picture laid on it so many times round and so many times up, so that a brick is the size of a brick */
@@ -69,6 +70,7 @@ export function buildWells(wells: Well[], atmo: Atmosphere, scene: THREE.Object3
     const c = Math.cos(w.rot), s = Math.sin(w.rot);
     for (const side of [-1, 1]) physics.addStatic(physics.R.ColliderDesc.cuboid(0.07, 1.23, 0.07), 'wood', { x: w.x + side * (R + 0.08) * c, y: w.y + 1.23, z: w.z - side * (R + 0.08) * s }, w.rot);
   }
+  const spots = wells.map((w) => new THREE.Sphere(new THREE.Vector3(w.x, w.y + 0.8, w.z), 2.4));
   for (const [m, list] of byPaint) {
     const mesh = new THREE.Mesh(mergeGeometries(list, false)!, m);
     // (the water, the pail and its rope cast none: the shaft hides the one, the others are a thread in the shadow of
@@ -78,6 +80,8 @@ export function buildWells(wells: Well[], atmo: Atmosphere, scene: THREE.Object3
     mesh.receiveShadow = m !== water;
     mesh.matrixAutoUpdate = false;
     mesh.name = 'wells';
+    // (two and a half metres of it are five points of a 1440 screen from there)
+    cullSpots(mesh, spots, 500, SHADOW_FRUSTA);
     scene.add(mesh);
   }
 }

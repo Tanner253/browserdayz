@@ -127,10 +127,11 @@ export const bitFragment = (additive: boolean) => /* glsl */ `
       float r = dot(bent, bent) + 0.34 * roll + 0.17 * tear;
       float lip = 1.0 - smoothstep(0.02, 0.31, abs(r - 0.43));
       float body = 1.0 - smoothstep(0.03, 0.94, r);
-      float gaps = smoothstep(-0.25, 0.44, d * 0.48 + roll + tear * 0.58 - 0.32 * age);
+      // (the picture's grain is pulled out along a jet into bristles: hardly read there)
+      float gaps = smoothstep(-0.25, 0.44, mix(d * 0.48, 0.2 + d * 0.08, jet) + roll + tear * 0.58 - 0.32 * age);
       float streaks = smoothstep(-0.21, 0.27, tear + roll * 0.66);
       float density = (body + lip * 0.23) * (0.19 + gaps * 0.81);
-      density *= mix(1.0, 0.36 + 1.34 * streaks, jet);
+      density *= mix(1.0, (0.62 + 0.62 * streaks) * (1.0 - 0.75 * smoothstep(-0.1, 0.95, p.y)), jet);
       float edge = 1.0 - smoothstep(0.69, 0.995, max(abs(p.x), abs(p.y)));
       float veil = 1.0 - 0.65 * smoothstep(0.15, 0.68, age);
       a = min(0.94, vColor.a * density * edge * veil * (1.0 - 0.35 * age));

@@ -160,7 +160,7 @@ export function fillTown(t: Town, padY: number, net: Net, out: { buildings: Buil
   }
   for (const l of townLamps(t)) {
     const [x, z] = townPoint(t, l.x, l.z);
-    out.props.push({ kind: 'street_lamp_01', x, y: l.up !== undefined ? padY + l.up : under(x, z, l.x, l.z), z, rot: t.rot + l.rot, scale: 1, ...later });
+    out.props.push({ kind: 'lamp_pole', x, y: l.up !== undefined ? padY + l.up : under(x, z, l.x, l.z), z, rot: t.rot + l.rot, scale: 1, ...later });
   }
   out.slabs.push(...placedSlabs(t));
 }

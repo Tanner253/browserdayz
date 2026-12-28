@@ -2,6 +2,7 @@
 //
 //   node scripts/infected.mjs              all of them
 //   node scripts/infected.mjs villager     only that one
+//   node scripts/infected.mjs --far        only their far copies painted again (scripts/far-paint.mjs), the rest as it lies
 //
 // The owner, 2026-10-25: "our zombies models need to be completley redone ... higgsfield can give us way better dyanmic
 // zombies and meshes and models for the zombies to be extremely scary and realistic and uncanny valley we also need lots
@@ -24,16 +25,17 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import * as THREE from 'three';
 import { NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
 import { dedup, prune, unpartition, textureCompress, meshopt } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import { wearSuit, fitSkeleton } from './suit.mjs';
+import { paintFar } from './far-paint.mjs';
 import { evenOut, giveFingers, padTexture, plainBones } from './meshy.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 // (assets-src lives in the main checkout only: a session's worktree reads it from there)
-const SRC_ROOT = existsSync(path.join(ROOT, 'assets-src')) ? path.join(ROOT, 'assets-src') : path.resolve(ROOT, '..', '..', '..', 'assets-src');
+const SRC_ROOT = [path.join(ROOT, 'assets-src'), path.resolve(ROOT, '..', '..', '..', 'assets-src'), path.resolve(ROOT, '..', '..', 'Zona', 'assets-src')].find((p) => existsSync(path.join(p, 'characters', 'plain.glb')));
 const SRC = path.join(SRC_ROOT, 'incoming', 'higgsfield', 'zombies');
 const TEMPLATE = path.join(SRC_ROOT, 'characters', 'plain.glb');
 const OUT = path.join(ROOT, 'public', 'assets', 'characters');
@@ -45,7 +47,7 @@ const FAR_SHARE = 0.22;
 
 // (every kind's bodies: BODIES in src/game/infected-kinds.ts; the commonest kinds have two)
 const KINDS = ['villager', 'villager2', 'babushka', 'oldman', 'worker', 'conscript', 'conscript2', 'militia', 'patient', 'nurse', 'hazmat', 'bloated', 'starved', 'burned'];
-const ONLY = process.argv.slice(2);
+const FAR_ONLY = process.argv.includes('--far'), ONLY = process.argv.slice(2).filter((a) => a !== '--far');
 
 await MeshoptDecoder.ready;
 await MeshoptEncoder.ready;
@@ -134,6 +136,19 @@ function giveTone(doc, body) {
   return `tones: ${((skin / n) * 100).toFixed(0)}% skin, ${((legs / n) * 100).toFixed(0)}% legs`;
 }
 
+if (FAR_ONLY) {
+  for (const kind of KINDS) {
+    if (ONLY.length && !ONLY.includes(kind)) continue;
+    const file = path.join(OUT, `zombie_${kind}.glb`), was = (await fs.stat(file)).size, doc = await io.read(file);
+    const told = await paintFar(doc);
+    await doc.transform(prune({ keepAttributes: true }));
+    // (packed as it was, nothing in it made coarser again)
+    doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+    await io.write(file, doc);
+    console.log(`zombie_${kind}.glb  ${(was / 1048576).toFixed(2)} -> ${((await fs.stat(file)).size / 1048576).toFixed(2)} MB, ${told}`);
+  }
+  process.exit(0);
+}
 await fs.access(TEMPLATE).catch(() => {
   throw new Error('infected: run "node scripts/build-character.mjs --infected" first (it makes assets-src/characters/plain.glb)');
 });
@@ -182,7 +197,7 @@ for (const kind of KINDS) {
   }
   for (const m of root.listMaterials()) m.setMetallicFactor(0).setName(`zombie_${kind}`);
   const tones = giveTone(doc, root.listNodes().find((n) => n.getName() === 'body'));
-  const far = await giveFar(doc, root.listNodes().find((n) => n.getName() === 'body'));
+  const far = `${await giveFar(doc, root.listNodes().find((n) => n.getName() === 'body'))}, ${await paintFar(doc)}`;
   await doc.transform(
     unpartition(),
     dedup(),
