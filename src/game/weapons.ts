@@ -1036,7 +1036,7 @@ const FORE: Record<string, number | { post: [number, number] }> = {
  * pack's own right hand, which on the M32, the Barrett and the MP7 was 5 to 8 cm ahead of the trigger.
  */
 const TRIGGER_WRIST = new THREE.Vector3(-0.095, -0.005, 0.028);
-const BY_TRIGGER: Record<string, true | [number, number]> = { benelli: [-0.234, 0.012], ar15: [-0.223, 0.012], mosin: true, a91: true, mosin9130: true, barrett: true, m32: true, mp7a1: true, aks74u: true, sniper50: true, scorpion: true, vssk: [0.05, 0], db12: [0.138, 0.012] };
+const BY_TRIGGER: Record<string, true | [number, number]> = { benelli: [-0.303, -0.002], ar15: [-0.223, 0.012], mosin: true, a91: true, mosin9130: true, barrett: true, m32: true, mp7a1: true, aks74u: true, sniper50: true, scorpion: true, vssk: [0.05, 0], db12: [0.138, 0.012] };
 /**
  * A pair as everybody else sees it held: the gun twice, side by side this far apart (the gun's own metres, as far as
  * its pack's two hands are), each in its own fist, held out in front as two cans would be (the owner, 2026-10-17:
@@ -2889,7 +2889,7 @@ export class Weapons {
       if (low < Infinity) foreAt = new THREE.Vector3(x, low, mouth.z);
     } else if (fore) [foreAt, foreOn] = [new THREE.Vector3(...fore.post, mouth.z), 'post'];
     const byTrigger = long ? BY_TRIGGER[o.item] : undefined;
-    let triggerAt: THREE.Vector3 | null = Array.isArray(byTrigger) ? new THREE.Vector3(...byTrigger, mouth.z) : null;
+    let triggerAt: THREE.Vector3 | null = Array.isArray(byTrigger) ? new THREE.Vector3(byTrigger[0] - seen.x, byTrigger[1], mouth.z) : null; // (measured on the gun as it is held, `seen` and all)
     if (byTrigger === true) {
       const t = new THREE.Box3();
       for (const p of alone) if (p.name.replace(/_\d+$/, '') === 'trigger') t.union(p.geometry.boundingBox!);

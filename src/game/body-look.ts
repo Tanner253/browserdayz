@@ -54,11 +54,13 @@ export const BODY_GRAIN = `
       float contrast = 1.0 - smoothstep(0.94, 3.04, abs(stepUV.x) + abs(stepUV.y));
       float bundle = sin(phase * 0.47 + fleck * 2.7);
       float coarse = 1.0 - smoothstep(1.6, 5.8, abs(stepUV.x) + abs(stepUV.y));
-      rib = sin(phase) * contrast * (bodyCloth + bodyHair) + 0.65 * bundle * coarse * bodyHair;
+      // (hair alone has them: the threads lie on planes through the body, and across the round of a shoulder in a shirt they
+      // were rings, like a fingerprint. Cloth has its grain, below)
+      rib = sin(phase) * contrast * bodyHair + 0.65 * bundle * coarse * bodyHair;
       vec3 scale = bodyHair > 0.18 ? vec3(387.0, 47.0, 351.0) : vec3(405.0);
       grain = woundNoise(vRest * scale) - 0.5;
       // Use the fibre slope directly. Differentiating the faded pattern would crease silhouettes.
-      vec2 weave = stepUV * (cos(phase) * contrast * (0.031 * bodyCloth + 0.064 * bodyHair));
+      vec2 weave = stepUV * (cos(phase) * contrast * 0.064 * bodyHair);
       vec2 pores = vec2(grain, fleck * 0.46 - grain * 0.55) * (0.136 - 0.067 * bodySkin);
       bodySlope = (weave + pores) * see;
     }
