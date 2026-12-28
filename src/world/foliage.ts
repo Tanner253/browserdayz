@@ -110,10 +110,10 @@ const LEAF_VERTEX = /* glsl */ `
     tint = mix(vec3(1.0), tint, 0.32) * mix(0.56, 1.0, clear);
   } else {
     // Needles see light between neighbouring sprays even deep in the crown.
-    openSky = mix(exposure, 0.86 + 0.35 * shell + 0.15 * top, uPine);
+    openSky = mix(0.26 + 0.74 * exposure, 0.86 + 0.35 * shell + 0.15 * top, uPine);
     vec3 heart = mix(vec3(0.83, 0.60, 0.52), vec3(0.73, 0.86, 0.92), uPine);
     tint *= mix(heart, vec3(1.03, 1.0, 1.0), shell);
-    tint *= mix(vec3(1.0), vec3(0.91, 1.03, 1.06), uPine);
+    tint *= mix(vec3(1.0), vec3(0.98, 1.0, 0.9), uPine);
   }
   vLeaf = vec4(tint, openSky);
   vSpray = vec4(uv.y, bough, shell, exposure);
@@ -132,7 +132,7 @@ const LEAF_CUT = THREE.ShaderChunk.map_fragment
 
 const LEAF_PAINT = /* glsl */ `
 vec3 leaf = diffuseColor.rgb;
-leaf.rb += (leaf.gg - leaf.rb) * (vec2(0.05, 0.22) * uPine);
+leaf.rb += (leaf.gg - leaf.rb) * (vec2(0.06, 0.09) * uPine);
 diffuseColor.rgb = leaf * vLeaf.rgb;
 float cap = 0.0;
 if (vFolSnow > 0.0 || uFolBake) {
@@ -208,7 +208,10 @@ ${opts.snow ? SNOW_LIES : ''}`)
   #endif
   vec3 origin = (modelMatrix * vec4(instO, 1.0)).xyz;
   float d = distance(origin, cameraPosition);
-  vFolVis = smoothstep(uLod.x, uLod.y, d) * (1.0 - smoothstep(uLod.z, uLod.w, d));
+  // (coming in it keeps the dots that what it takes over from lets go, and going out the others: both by the same dots, a
+  // trunk was half holes all the way through the change. Under nothing: coming in)
+  float comes = smoothstep(uLod.x, uLod.y, d);
+  vFolVis = comes < 1.0 ? comes - 1.0 : 1.0 - smoothstep(uLod.z, uLod.w, d);
   ${opts.snow ? 'vFolSnow = snowLies(origin);' : ''}
   ${moving ? `
   if (uFolBake) vFolSnow = 0.0;
@@ -238,7 +241,10 @@ if (vFolSnow > 0.0 || uFolBake) {
   vec3 plane = cross(dFdx(vViewPosition), dFdy(vViewPosition));
   folSlope = dot(plane, viewMatrix[1].xyz) * inversesqrt(max(dot(plane, plane), 1e-24));
 }` : ''}
-if (vFolVis < 0.999 && vFolVis <= fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;`);
+if (vFolVis < 0.999) {
+  float dots = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  if (vFolVis < 0.0 ? dots < -vFolVis : dots >= vFolVis) discard;
+}`);
 
     if (leaf) {
       shader.fragmentShader = thinLight(shader.fragmentShader, true)
