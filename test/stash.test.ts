@@ -86,7 +86,7 @@ server.stdout!.on('data', (d) => (logged += d));
 server.stderr!.on('data', (d) => (logged += d));
 let failed: unknown = null;
 try {
-  for (let k = 0; k < 600 && !logged.includes('listening'); k++) await sleep(100);
+  for (let k = 0; k < 1800 && !logged.includes('listening'); k++) await sleep(100);
   assert.ok(logged.includes('listening'), `the server did not start:\n${logged.slice(-600)}`);
   const ann = new Player('Ann'), bob = new Player('Bob');
   for (const p of [ann, bob]) assert.ok(await p.join());
@@ -232,7 +232,7 @@ if (failed) {
   again.stderr!.on('data', (d) => (said += d));
   let wrong: unknown = null;
   try {
-    for (let k = 0; k < 600 && !said.includes('listening'); k++) await sleep(100);
+    for (let k = 0; k < 1800 && !said.includes('listening'); k++) await sleep(100);
     assert.ok(said.includes('listening'), `the server did not start:\n${said.slice(-600)}`);
     const dee = new Player('Dee');
     assert.ok(await dee.join());

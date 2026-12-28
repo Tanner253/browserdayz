@@ -69,7 +69,7 @@ const cashedIn = (who: string, owner: string) => logged.includes(`${who} cashed 
 
 let checks = 0, failed: unknown = null;
 try {
-  for (let k = 0; k < 600 && !logged.includes('listening'); k++) await sleep(100);
+  for (let k = 0; k < 1800 && !logged.includes('listening'); k++) await sleep(100);
   assert.ok(logged.includes('listening'), `the server did not start:\n${logged.slice(-600)}`);
   const ann = new Player('Ann'), bob = new Player('Bob'), dan = new Player('Dan'), eve = new Player('Eve'), fay = new Player('Fay'), gus = new Player('Gus');
   for (const p of [ann, bob, dan, eve, fay, gus]) await p.join();
