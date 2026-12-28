@@ -493,6 +493,8 @@ export class Terrain {
     // The same paint for something laid level with the ground over a hole in it (the bunker's roof): drawn a hair
     // nearer the eye than it is, so that where the ground itself lies a finger under it the two do not flicker.
     this.lid = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 });
+    // (its far side throws the shadow, as the ground's does: with both, the fort's hatch lay in a weave of its own shade)
+    this.lid.shadowSide = THREE.BackSide;
     this.atmo.register(this.lid, paint, 'terrain-lid');
 
     this.mesh = new THREE.Group();
