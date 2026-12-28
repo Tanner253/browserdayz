@@ -1244,7 +1244,7 @@ export class Buildings {
         return Math.abs(dx * c - dz * s) < w / 2 + margin && Math.abs(dx * s + dz * c) < d / 2 + margin;
       });
     const allLying = this.world.props.filter((q) => !q.far);
-    const laid: [number, number][] = [];
+    const laid = this.fences;
     /** the yards fenced so far: no later yard's fence is run through one of them */
     const yards: { plot: BuildingPlot; x0: number; x1: number; z0: number; z1: number }[] = [];
     const inYard = (x: number, z: number) =>
@@ -1292,6 +1292,9 @@ export class Buildings {
 
   /** buildings whose outsides are models: which, and where each stands */
   private shells: { model: string; m: THREE.Matrix4; /** it is solid as it is drawn: every triangle of it stops a body, and sounds like this */ solid?: Surface }[] = [];
+
+  /** the middle of every panel of the yards' fences (the grass stands rank along them: src/world/sward.ts) */
+  readonly fences: [number, number][] = [];
 
   /** the containers that stand about, in the order they were stood (their leaves are doors: see the end of `plan`) */
   containers: Instance[] = [];
