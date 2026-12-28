@@ -40,7 +40,9 @@ const WILDMESH_DEER = {
   rest: /^Lying_Breathing_01$/, hit: /^Hit_Stand_L01$/, death: /^Death_Stand_R01$/,
 };
 /** and how much of hers a cow's does: a heavy body, carried level (all of it, and it rocked fore and aft as it walked) */
-const LEVEL = { walk: 0.3, trot: 0.4, run: 0.75, rest: 1 };
+const LEVEL = { walk: 0.3, trot: 0.4, run: 0.75, rest: 1, graze: 1 };
+/** and of her neck's: less of its swing as it goes, all of it down to the grass (its own second standing, played as grazing until 2026-12-27, never put its head down) */
+const NOD = { walk: 0.6, trot: 0.6, run: 0.6, rest: 0.6, graze: 1 };
 export const ANIMAL_MODELS = {
   animal_stag: { dir: 'animal_elk_wildmesh', len: 2.1, rot: [0, Math.PI, 0], clips: { ...WILDMESH_DEER, alert: /^Take 001$/ } },
   animal_doe: { dir: 'animal_doe_wildmesh', len: 1.8, rot: [0, Math.PI, 0], clips: { ...WILDMESH_DEER, alert: /^Stand_Idle_02$/ } },
@@ -78,16 +80,16 @@ export const ANIMAL_MODELS = {
       ],
     },
   },
-  // (five movements only, none a gait: the hind's, joint by joint, as the wolf has them, and her lying down. The owner,
+  // (five movements only, none a gait nor a head put down to the grass: the hind's, joint by joint, as the wolf has them, her grazing and her lying down. The owner,
   // 2026-12-27: "cows dont move or have any behavior they just sit there?". Its legs have no joint over the stifle and
   // the elbow, so what hers turn there is left out, and its left is on the other side of its download than hers.)
   animal_cow: {
-    dir: 'animal_cow_rukh3d', len: 2.3, rot: [0, Math.PI, 0], feet: /^feet[bf]\./, clips: { idle: /idle1$/, graze: /idle2$/, death: /Death$/ },
+    dir: 'animal_cow_rukh3d', len: 2.3, rot: [0, Math.PI, 0], feet: /^feet[bf]\./, clips: { idle: /idle1$/, alert: /idle2$/, death: /Death$/ },
     borrow: {
-      from: 'animal_doe', clips: ['walk', 'trot', 'run', 'rest'], base: 'idle', hips: ['^RigPelvis_', '^spine_01'], bob: { walk: 0.6, trot: 0.6, run: 0.6, rest: 1 },
+      from: 'animal_doe', clips: ['walk', 'trot', 'run', 'rest', 'graze'], base: 'idle', hips: ['^RigPelvis_', '^spine_01'], bob: { walk: 0.6, trot: 0.6, run: 0.6, rest: 1, graze: 0.6 },
       map: [
         ['^RigPelvis_', '^spine_01', LEVEL], ['^RigSpine1_', '^spine2_', LEVEL], ['^RigSpine2_', '^Spine4_', LEVEL], ['^RigChest_', '^spine6_', LEVEL],
-        ['^RigNeck1_', '^neck2_', 0.6], ['^RigNeck3_', '^neck_', 0.6], ['^RigHead_', '^head_0', 0.6],
+        ['^RigNeck1_', '^neck2_', NOD], ['^RigNeck3_', '^neck_', NOD], ['^RigHead_', '^head_0', NOD],
         ...[['L', 'r', 'R'], ['R', 'l', 'L']].flatMap(([h, c, C]) => [
           [`^Rig${h}BLeg2_`, `^lb${c}1_`], [`^Rig${h}BLeg3_`, `^lb${c}2_`], [`^Rig${h}BLegAnkle_`, `^twb\\.${C}_`],
           [`^Rig${h}FLeg2_`, `^lf${c}1_`], [`^Rig${h}FLeg3_`, `^lf${c}2_`], [`^Rig${h}FLegAnkle_`, `^twf\\.${C}_`],

@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-28T06:43:58.448Z",
+ "generated": "2026-12-28T07:31:37.201Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -12442,7 +12442,7 @@
    "tags": [
     "animal"
    ],
-   "bytes": 474916,
+   "bytes": 572656,
    "tris": 9546,
    "min": [
     -0.2962,
@@ -12457,12 +12457,13 @@
    "lods": [],
    "clips": [
     "idle",
-    "graze",
+    "alert",
     "death",
     "walk",
     "trot",
     "run",
-    "rest"
+    "rest",
+    "graze"
    ],
    "paces": {
     "walk": 0.8,
@@ -12473,7 +12474,8 @@
     "death": -0.066,
     "walk": -0.064,
     "run": -0.108,
-    "rest": -0.157
+    "rest": -0.157,
+    "graze": -0.061
    }
   },
   "meat_steak": {
