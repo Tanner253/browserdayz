@@ -146,9 +146,10 @@ function things(): TownThing[] {
     if (y.wood) { put('firewood_stack', ...by(y.n, ...y.wood), rot); put('tree_stump_01', ...by(y.n, y.wood[0] * 1.02, y.wood[1] - 3.1), 0.6); }
     if (y.bed && y.crop) for (let i = 0; i < Math.floor(y.bed[2] / 1.3); i++) for (let j = 0; j < Math.floor(y.bed[3] / 1.3); j++) if (die(i + y.n, j) < 0.72) put(y.crop, ...by(y.n, y.bed[0] - y.bed[2] / 2 + 0.8 + i * 1.3, y.bed[1] - y.bed[3] / 2 + 0.8 + j * 1.3), i + j * 2);
     put(['Barrel_01', 'metal_trash_can', 'wooden_crate_01', 'old_tyre'][y.n % 4], ...by(y.n, -half(CITY[y.n].type)[0] - 1.9, 2.4), y.n);
-    if (y.n % 2) put('street_bench', ...by(y.n, 2.8, half(CITY[y.n].type)[1] + 0.6), rot);
+    // (by two of the doors a bag and a drum lie where the rest of it would)
+    if (y.n % 2) put('street_bench', ...by(y.n, y.n === 29 || y.n === 37 ? 2.05 : 2.8, half(CITY[y.n].type)[1] + 0.6), rot);
   }
-  for (const [x, z, r] of [[-1022.4, 67.4, Q - 0.75], [-1006.4, 90.6, Q - 0.35]]) put('street_bench', x, z, r);
+  for (const [x, z, r] of [[-1022.4, 67.4, Q - 0.75], [-1006.7, 91.4, Q - 0.35]]) put('street_bench', x, z, r);
   put('covered_car', -1054.4, -46, 0.05); put('tractor_wreck', -1000.6, 108, 0.5); put('covered_car', -1001.6, 73, -0.55 + PI); put('Barrel_01', -1047, 33.5, 0); put('wooden_crate_01', -1046.4, 34.8, 0.4); put('covered_car', -1056.2, 27.6, 0.35);
   return out;
 }
