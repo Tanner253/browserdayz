@@ -522,6 +522,8 @@ export function layGround(world: World, paint = true): Ground {
         }
         w[K.trodden] += gone * (1 - grit);
         w[K.stony] += gone * grit;
+        // (and no grass in it, but for a tuft at the edge: what stands there goes by a map of its own)
+        world.grass[i] = Math.round(world.grass[i] * Math.max(0, 1 - bareness * 1.12));
       }
       const to = 255 / (sum || 1);
       for (let k = 0; k < w.length; k++) {
