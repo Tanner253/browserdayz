@@ -81,8 +81,8 @@ export async function stageInfected(q: URLSearchParams): Promise<StagedInfected[
         if (!L.pad || !L.heel) return;
         L.foot.updateWorldMatrix(true, false);
         const heel = _heel.copy(L.heel).applyMatrix4(L.foot.matrixWorld), pad = pads[j].copy(L.pad).applyMatrix4(L.foot.matrixWorld);
-        if (heel.y - ground(heel.x, heel.z) < pad.y - ground(pad.x, pad.z)) pad.copy(heel);
-        pad.y -= ground(pad.x, pad.z);
+        // (followed by the one point: from its heel to its toes as it rolls is no slide)
+        pad.y = Math.min(heel.y - ground(heel.x, heel.z), pad.y - ground(pad.x, pad.z));
       }
       const low = pads[0].y < pads[1].y ? 0 : 1, h = pads[low].y, bears = h < 0.03 && pads[1 - low].y - pads[low].y > 0.012 ? low : -1;
       if (t > 0.8) {
