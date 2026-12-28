@@ -9,7 +9,7 @@ import * as upscale from '../src/core/upscale';
 let seen = 0;
 for (const [name, K] of Object.entries(upscale)) {
   if (typeof K !== 'function' || !(K.prototype instanceof Pass)) continue;
-  const pass = new (K as new () => Pass & { screen: unknown })();
+  const pass = new (K as unknown as new () => Pass & { screen: unknown })();
   pass.fullscreenMaterial ??= new THREE.MeshBasicMaterial();
   assert.ok(pass.screen instanceof THREE.Mesh, `${name}: its full-screen triangle is there`);
   seen++;
