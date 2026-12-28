@@ -7,6 +7,8 @@
 
 import * as THREE from 'three';
 import { assets } from '../core/assets';
+import { breathe } from '../core/breathe';
+import { pen } from '../core/pen';
 import { physics, type Surface } from '../core/physics';
 import { FACE_TURN, type StallId, type StallSpot } from '../sim/camp';
 import { makeItem } from '../sim/items';
@@ -317,7 +319,7 @@ export class Outpost {
     const round = new THREE.Sphere(new THREE.Vector3(this.spot.x, this.spot.y + 3, this.spot.z), 16);
     this.h.scene.add(this.group);
     this.group.add(this.inside);
-    this.sign();
+    void this.sign();
     this.cable();
     await Promise.all([...this.places].map(async ([id, places]) => {
       const models = await Promise.all([assets.model(id), assets.model(id, 1)]).catch(() => null);
@@ -410,8 +412,8 @@ export class Outpost {
   }
 
   /** a painted board bolted to the awning's lip */
-  private sign() {
-    const [word, means, field] = SIGN[this.spot.id], W = 1024, H = 208, c = document.createElement('canvas'), g = (c.width = W, c.height = H, c.getContext('2d')!);
+  private async sign() {
+    const [word, means, field] = SIGN[this.spot.id], W = 1024, H = 208, c = document.createElement('canvas'), g = (c.width = W, c.height = H, pen(c));
     g.fillStyle = field;
     g.fillRect(0, 0, W, H);
     g.fillStyle = '#d8d0ba';
@@ -425,9 +427,12 @@ export class Outpost {
     g.lineWidth = 5;
     g.strokeRect(13, 13, W - 26, H - 26);
     // (years of weather on the paint: gone in flakes, more at the edges, and run with rust below the bolts)
-    const px = g.getImageData(0, 0, W, H), hash = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+    // (each whole place's number is worked out once and kept: seven million sines, and a third of a second of the menu, before)
+    const px = g.getImageData(0, 0, W, H), told = new Float64Array(352 * 72).fill(-1);
+    const hash = (x: number, y: number) => { const k = y * 352 + x; if (told[k] >= 0) return told[k]; const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return (told[k] = s - Math.floor(s)); };
     const noise = (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, k = y - j, u = f * f * (3 - 2 * f), v = k * k * (3 - 2 * k); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (!x && y % 6 === 0) await breathe(true);
       const o = (y * W + x) * 4, edge = Math.min(x, y, W - 1 - x, H - 1 - y) / 40, flake = noise(x / 26, y / 15) * 0.5 + noise(x / 9, y / 7) * 0.3 + noise(x / 3, y / 3) * 0.2;
       const kept = THREE.MathUtils.smoothstep(flake + Math.min(1, edge) * 0.16, 0.33, 0.43), grime = 0.72 + 0.28 * noise(x / 90, y / 30), run = [60, W - 60].reduce((k, b) => k + Math.max(0, 1 - Math.abs(x - b + (noise(3, y / 18) - 0.5) * 9) / 9) * (y > 30 ? Math.max(0, 1 - y / H) : 0), 0) * 0.6;
       px.data[o] = px.data[o] * grime * (1 - run) + 96 * run;

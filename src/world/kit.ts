@@ -38,6 +38,8 @@ export interface KitOptions {
    * in the kit's own measure of the picture (a set's `repeat` is laid on them as on the kit's).
    */
   add?: Record<string, number[][]>;
+  /** nobody waiting to go in waits for it (see `breathe`) */
+  behind?: boolean;
 }
 
 interface Part { geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial; m: THREE.Matrix4; backs: Map<number, V3[][]> | null }
@@ -93,7 +95,7 @@ export async function kitMeshes(model: string, layout: KitPiece[], o: KitOptions
   const full = new THREE.Matrix4(), turnOnly = new THREE.Matrix3(), v = new THREE.Vector3(), n = new THREE.Vector3();
   for (const p of layout) {
     // (a piece to a helping: a layout of a dozen pieces is a tenth of a second of sums, and nothing is drawn the while if it is done in one go)
-    await breathe();
+    await breathe(o.behind);
     const stand = new THREE.Matrix4().fromArray(kitMatrix(p));
     // (what its cuts open is closed with stone: see `KitCaps`)
     const caps = new KitCaps(p.cut ?? []);
@@ -106,7 +108,7 @@ export async function kitMeshes(model: string, layout: KitPiece[], o: KitOptions
     };
     for (const [k, part] of partsOf(root, p.id).entries()) {
       // (and a part to one: one piece of the fort's far kit was 30 to 38 ms, 2026-10-21)
-      if (k) await breathe();
+      if (k) await breathe(o.behind);
       const name = part.mat.name || 'stone';
       if (!rows.has(name)) rows.set(name, { mat: paints.get(name) ?? part.mat, pos: [], nrm: [], uv: [], extra: [] });
       const repeat = o.sets?.[name]?.repeat ?? 1;
@@ -140,7 +142,7 @@ export async function kitMeshes(model: string, layout: KitPiece[], o: KitOptions
   let triangles = 0;
   for (const [name, row] of rows) {
     if (!row.pos.length) continue;
-    await breathe();
+    await breathe(o.behind);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(row.pos), 3));
     const nrm = new Float32Array(row.nrm);

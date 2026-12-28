@@ -2,6 +2,7 @@
 // an H, as every pad has. On the roof, paint on the roof; by the fort, a round of concrete cleared and painted, laid
 // on the ground point by point so that it lies on it (judged where it meets it) and neither floats nor sinks.
 import * as THREE from 'three';
+import { pen } from '../core/pen';
 import { heliSpots } from '../sim/heli';
 import { heightAt, type World } from './worldgen';
 
@@ -11,7 +12,7 @@ const PAD = { wide: 11, cells: 22, lift: 0.04 };
 function paint(concrete: boolean): THREE.CanvasTexture {
   const S = 512, c = document.createElement('canvas');
   c.width = c.height = S;
-  const g = c.getContext('2d')!, m = S / 2;
+  const g = pen(c), m = S / 2;
   if (concrete) {
     // a round of grey concrete, its edge worn into whatever is about it
     const edge = g.createRadialGradient(m, m, m * 0.86, m, m, m);

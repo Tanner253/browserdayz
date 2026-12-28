@@ -3,6 +3,7 @@
 // to fill: three sets of dots, written each frame the eye is down there.
 
 import * as THREE from 'three';
+import { pen } from '../core/pen';
 import { audio } from '../core/audio';
 import { bunkerAt, type Place } from '../sim/bunker';
 import type { Life } from './bunker-dress';
@@ -54,7 +55,7 @@ class Dots {
 function puff() {
   const c = document.createElement('canvas');
   c.width = c.height = 48;
-  const g = c.getContext('2d')!, r = g.createRadialGradient(24, 24, 2, 24, 24, 24);
+  const g = pen(c), r = g.createRadialGradient(24, 24, 2, 24, 24, 24);
   r.addColorStop(0, 'rgba(255,255,255,1)');
   r.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = r;

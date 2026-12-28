@@ -14,7 +14,8 @@ import { Strips } from './core/strips';
 import { physics } from './core/physics';
 import { nearArena } from '../arena/rules';
 import { wagerQuery } from './net/client';
-import { rush } from './core/breathe';
+import { haste, rush } from './core/breathe';
+import { deviceId } from './net/device';
 import { ARCADE, doorGo, modeOf, zoneAddress } from './core/arcade';
 import { startAds } from './ui/ads';
 import { DEATHS, DIED_AT, LEAN, TOUCH, bootDone, bootStage } from './core/device';
@@ -47,6 +48,7 @@ import { CANYON_ROCK_TINT } from './world/ground';
 import { came } from './net/came';
 import { Strewn } from './world/strewn';
 import { makeWires } from './world/wires';
+import { giveMarks } from './game/marks';
 import { outcropPieces } from './world/outcrops';
 import { passPlan } from './world/worldgen';
 import type { GroundMore } from './world/ground-work';
@@ -205,7 +207,7 @@ async function boot() {
   // page makes it a stage at a time, as it did.
   // (and the ground reckoned from it on another, while the page goes on: a phone, whose memory is short, does without)
   let came1 = () => {};
-  const changed = import.meta.env.DEV && /[?&](ruins|towns)\b/.test(location.search), mapCame = new Promise<void>((go) => (came1 = go)), maps = OLD_PAINT || changed ? { world: loadWorld(undefined, came1), ground: null } : loadWorldAndGround(came1, giveWaves), worldReady = maps.world;
+  const changed = import.meta.env.DEV && /[?&](ruins|towns)\b/.test(location.search), mapCame = new Promise<void>((go) => (came1 = go)), maps = OLD_PAINT || changed ? { world: loadWorld(undefined, came1), ground: null } : loadWorldAndGround(came1, (a) => (giveWaves(a.waves), giveMarks(a.marks))), worldReady = maps.world;
   // (the lists of files and the physics asked for before the page is busy making the renderer)
   const listed = Promise.all([physics.init(), assets.init()]);
   rush(true);
@@ -287,12 +289,12 @@ async function boot() {
   await asked();
   stage('buildings');
   const buildings = new Buildings(world, atmo);
+  // (?nobatch: the walls drawn as before 2026-10-16, to compare the two)
+  buildings.multiDraw = r.renderer.extensions.has('WEBGL_multi_draw') && !new URLSearchParams(location.search).has('nobatch');
   buildings.plan();
   // (the basements' steps are open in the ground: the houses are planned after the ground is made; the caves' mouths
   // once the caves stand, below)
   terrain.openWells(world.basements ?? []);
-  // (?nobatch: the walls drawn as before 2026-10-16, to compare the two)
-  buildings.multiDraw = r.renderer.extensions.has('WEBGL_multi_draw') && !new URLSearchParams(location.search).has('nobatch');
   buildings.build(r.scene);
   lightHouses(buildings.lit);
   await asked();
@@ -475,9 +477,13 @@ async function boot() {
     // (a page in a tab behind draws none: it is not waited for)
     for (const from = r.shaders.frames; r.shaders.frames < from + 2 && !document.hidden; ) await frame();
     game.still = true;
+    // (and of what is beside their picture, which the menu's eye turns to, and has come to stand since: one of the props' was
+    // asked for by the first frame that lacked it, with all the rest made, and was a second or more of the wait by itself)
+    if (!TOUCH) await r.compileSoftly([], true, Infinity, true).catch((e) => console.error('shaders asked for early', e));
   }
-  // (the rifle, the range and the shaders of all the menu does not see: a computer goes on without them, src/game/game.ts)
-  game.buildBehind();
+  // (the rifle, the range and the shaders of all the menu does not see: a phone's menu waits for them; a computer's does not,
+  // src/game/game.ts, and they are begun when its first picture is made, below)
+  if (TOUCH) game.buildBehind();
   await game.loaded;
   game.onReadied = null;
   game.still = false;
@@ -494,12 +500,18 @@ async function boot() {
       if (!lack.length) continue;
       performance.mark(`shaders lacking: ${lack.length} of ${r.renderer.info.programs?.length} (${lack.slice(0, 3).join(' | ')})`);
       game.still = true;
+      // (who this device is, which joining asks for: made here, while the page waits anyway; asked for at the way in it was 0.4 s of it)
+      if (!TOUCH) await deviceId().catch(() => '');
       while (r.shaders.lacking.length && go()) await new Promise((next) => setTimeout(next, 60));
       game.still = false;
     }
   }
+  game.buildBehind();
   r.shaders.unhurried = false;
   rush(false);
+  // (a page come back to by itself waits to go in from the first, with no Deploy pressed; and until the sign's last shot is
+  // through, below, nobody can press it: a second and more of what goes on behind the menu)
+  if (!TOUCH) haste(true);
   game.afterBoot();
   // (the Zone's how to play, once, on a browser's first visit; never on this machine's own runs, where every fresh
   // headless browser is a first visit: the owner, "when running locally simply disable the how to play modal")
@@ -514,6 +526,7 @@ async function boot() {
   if (TOUCH) tell('ok');
   // (the last shot through the word, and in through the hole it makes: src/ui/loading-sign.ts)
   await screen.leave();
+  if (!TOUCH && !game.wantIn) haste(false);
   loading.classList.add('done');
   setTimeout(() => loading.classList.add('off'), 700);
 }

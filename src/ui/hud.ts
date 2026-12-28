@@ -2,6 +2,8 @@
 // only when relevant. Plain DOM; updated once per frame with cheap diffs.
 
 import { assets } from '../core/assets';
+import { breathe } from '../core/breathe';
+import { pen } from '../core/pen';
 import { ARCADE } from '../core/arcade';
 import '../net/orders';
 import type { Offer, Role } from '../net/orders';
@@ -213,25 +215,29 @@ const splash = (seed: number, pool: string, flecks: string, run: string) =>
  * and drawn as an SVG it was drawn again on the first drop of a fight (a frame of 100 ms) and as each drop grew. The
  * SVG is what is shown until its picture is ready.
  */
-const bakeSplashes = (): Promise<string[]> =>
-  Promise.all(
-    SPLASHES.map(
-      (svg) =>
-        new Promise<string>((done) => {
-          const img = new Image();
-          img.onload = () => {
-            const c = document.createElement('canvas');
-            // (as sharp as the biggest drop, 110 by 165, on a screen of two pixels to a point)
-            c.width = 240;
-            c.height = 360;
-            c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
-            done(`url("${c.toDataURL('image/png')}")`);
-          };
-          img.onerror = () => done(svg);
-          img.src = svg.slice(5, -2);
-        }),
-    ),
-  );
+const bakeSplashes = async (): Promise<string[]> => {
+  const out: string[] = [];
+  // (one after another, and written down off the page's thread: the three in one frame were 0.15 s of the menu)
+  for (const svg of SPLASHES) {
+    await breathe(true);
+    out.push(
+      await new Promise<string>((done) => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          // (as sharp as the biggest drop, 110 by 165, on a screen of two pixels to a point)
+          c.width = 240;
+          c.height = 360;
+          pen(c).drawImage(img, 0, 0, c.width, c.height);
+          c.toBlob((made) => done(made ? `url("${URL.createObjectURL(made)}")` : svg), 'image/png');
+        };
+        img.onerror = () => done(svg);
+        img.src = svg.slice(5, -2);
+      }),
+    );
+  }
+  return out;
+};
 const SPLASHES = [
   splash(3, "<ellipse cx='50' cy='42' rx='27' ry='23'/>", "<circle cx='18' cy='24' r='5'/><circle cx='86' cy='52' r='4.5'/><circle cx='72' cy='12' r='3.5'/><circle cx='12' cy='58' r='3'/><circle cx='88' cy='22' r='2.5'/>", "<path d='M45 56 Q47 104 49 136 Q50 142 52 136 Q54 104 56 56 Z'/>"),
   splash(11, "<ellipse cx='48' cy='38' rx='22' ry='27'/>", "<circle cx='80' cy='30' r='6'/><circle cx='16' cy='40' r='4'/><circle cx='30' cy='8' r='3'/><circle cx='84' cy='64' r='3'/>", "<path d='M40 58 Q41 88 42 110 Q43 115 45 110 Q46 88 47 58 Z'/><path d='M54 56 Q56 76 57 92 Q58 96 60 92 Q60 76 61 56 Z'/>"),
@@ -748,7 +754,7 @@ export class HUD {
 
   /** the whole round of it, once, with a half turn's width to spare: each turn of the head is then one picture moved */
   compassStrip(k: number, ink: string, font: string) {
-    const c = document.createElement('canvas'), g = c.getContext('2d')!;
+    const c = document.createElement('canvas'), g = pen(c);
     const names: Record<number, string> = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
     c.width = Math.ceil((360 + 110) * 4 * k);
     c.height = Math.round(30 * k);

@@ -50,7 +50,12 @@ export class Strips {
   /** for whoever measures: pictures and strips sent, the time in them, the longest strip and the longest frame's worth */
   readonly stats = { pictures: 0, strips: 0, ms: 0, worstStrip: 0, worstFrame: 0 };
 
-  constructor(private gl: THREE.WebGLRenderer) {}
+  constructor(private gl: THREE.WebGLRenderer) {
+    // (Said to be what they are. The library asks the card for these five before its first strip, so as to put them back, and
+    // the card answers when it has done all it was given: half a second behind the menu, 2026-12-28. What it has been told it does not ask.)
+    const g = gl.getContext() as WebGL2RenderingContext, state = gl.state as unknown as { pixelStorei?: (name: number, value: number) => void };
+    for (const name of [g.UNPACK_ROW_LENGTH, g.UNPACK_IMAGE_HEIGHT, g.UNPACK_SKIP_PIXELS, g.UNPACK_SKIP_ROWS, g.UNPACK_SKIP_IMAGES]) state.pixelStorei?.(name, 0);
+  }
 
   /** a small picture put on whole, now: one that would otherwise go on in the frame it is first drawn in */
   whole(t: THREE.Texture) {

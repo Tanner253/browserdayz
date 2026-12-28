@@ -86,3 +86,45 @@ export class Shaders {
     return (p.used = true);
   };
 }
+
+/** shown, with all it hangs from, in this scene */
+const shownIn = (o: THREE.Object3D, scene: THREE.Scene) => {
+  for (let p: THREE.Object3D | null = o; p?.visible; p = p.parent) if (p === scene) return true;
+  return false;
+};
+
+/**
+ * Every time it is asked for a shader the library goes through all that is shown in the world for the world's lamps: a
+ * millisecond or two at each asking, half a second between the menu and the way in (2026-12-28). While `ask` runs the
+ * world answers it with its lamps alone, in the order they stand in it.
+ */
+export class Lamps {
+  private all: THREE.Light[] = [];
+  private at = -Infinity;
+  constructor(private scene: THREE.Scene) {}
+
+  private get lit() {
+    // (looked for again now and then: a lamp come into the world since)
+    if (performance.now() - this.at > 500) {
+      this.at = performance.now();
+      this.all = [];
+      this.scene.traverse((o) => void ((o as THREE.Light).isLight && this.all.push(o as THREE.Light)));
+    }
+    return this.all.filter((l) => shownIn(l, this.scene));
+  }
+
+  /** which lamps there are, for whoever must know that a shader was written for others */
+  get said() {
+    return this.lit.map((l) => `${l.type}${+l.castShadow}`).join();
+  }
+
+  alone<T>(ask: () => T): T {
+    const lit = this.lit, scene = this.scene as { traverseVisible?: THREE.Object3D['traverseVisible'] };
+    scene.traverseVisible = (f) => lit.forEach(f);
+    try {
+      return ask();
+    } finally {
+      delete scene.traverseVisible;
+    }
+  }
+}

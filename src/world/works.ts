@@ -4,6 +4,7 @@
 // that everything that asks whether ground is open knows of them.
 
 import * as THREE from 'three';
+import { pen } from '../core/pen';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { physics } from '../core/physics';
 import type { Atmosphere } from './atmosphere';
@@ -17,7 +18,7 @@ function painted(w: number, h: number, draw: (g: CanvasRenderingContext2D, rnd: 
   c.height = h;
   let s = seed;
   const rnd = () => ((s = (Math.imul(s, 1664525) + 1013904223) | 0) >>> 0) / 4294967296;
-  draw(c.getContext('2d')!, rnd);
+  draw(pen(c), rnd);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;

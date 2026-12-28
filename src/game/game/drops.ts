@@ -6,7 +6,7 @@ import { inMine } from '../../sim/mine';
 import * as THREE from 'three';
 import { fullIfWanted } from '../../core/leave';
 import { physics, SOLID_GROUPS } from '../../core/physics';
-import { rush } from '../../core/breathe';
+import { haste, rush } from '../../core/breathe';
 import { assets } from '../../core/assets';
 import { audio } from '../../core/audio';
 import { heightAt } from '../../world/worldgen';
@@ -412,8 +412,10 @@ export const dropsMethods = {
     if (!this.started && !this.isLoaded) {
       this.wantIn = true;
       this.hud.showStart(true, false, this.readyText);
-      // (somebody is waiting on it now: it is no longer done a few milliseconds of a frame at a time, until the way is open)
-      rush(true);
+      // (somebody is waiting on it now: most of every frame is its own until the way is open. A phone, which waited for the
+      // guns under the loading screen, gives it everything)
+      if (TOUCH) rush(true);
+      else haste(true);
       return;
     }
     document.title = this.title;
@@ -619,20 +621,23 @@ export const dropsMethods = {
     void this.s.r.lookOverAll();
     this.s.atmo.afterBoot();
     // (its scenes are played among what stands about the world)
-    void this.s.veg.rest.then(() => this.menu.load());
+    const rested = this.s.veg.rest.then(() => (this.wantIn && !TOUCH ? this.opened : undefined));
+    void rested.then(() => this.menu.load());
     // (the map's sheet printed behind the menu: printed during the loading screen it was a tenth of what the page did there,
     // for a map nobody opens before they are in. The owner, 2026-11-08: "people click off of the game before it even loads".
     // And once the way in is open, which stood waiting its turn with it)
-    void this.s.veg.rest.then(() => this.map.ahead());
+    void rested.then(() => this.map.ahead());
   },
 
   start(this: Game) {
     // the loading screen lifts: the way in arrives
     setTimeout(() => this.hud.entrance(), 400);
-    let due = 0;
+    let due = 0, odd = false;
     const loop = (t: number) => {
       requestAnimationFrame(loop);
       if (this.still) return;
+      // (somebody waits to be let in: every second frame is given to what they wait for, and the menu's picture goes at half its pace)
+      if (this.wantIn && !this.isLoaded && !TOUCH && (odd = !odd)) return;
       // (The menu at 60, and 30 with somebody at another window: with no limit set the menu alone was drawn as fast as the
       // card went, 94% of it at 88 degrees and the card at 60% of its speed for the heat, and whatever was loaded beside it
       // crawled: 58 s to the menu against 23. 2026-12-27.)

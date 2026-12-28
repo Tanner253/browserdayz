@@ -3,6 +3,7 @@
 // on, sills and step faces stop short of the floors they meet, and frames stand proud of their walls.
 
 import * as THREE from 'three';
+import { pen } from '../core/pen';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { assets } from '../core/assets';
 import { audio } from '../core/audio';
@@ -95,7 +96,7 @@ function tankPaint() {
   const W = 512, H = 512, c = document.createElement('canvas');
   c.width = W;
   c.height = H;
-  const g = c.getContext('2d')!, grad = g.createLinearGradient(0, 0, 0, H);
+  const g = pen(c), grad = g.createLinearGradient(0, 0, 0, H);
   for (const [at, col] of [[0, '#1c5c3e'], [0.25, '#3ca672'], [0.6, '#4cc48a'], [0.85, '#2a7a58'], [1, '#0e3224']] as [number, string][]) grad.addColorStop(at, col);
   g.fillStyle = grad;
   g.fillRect(0, 0, W, H);
@@ -155,7 +156,7 @@ function tankPaint() {
 function deckPaint() {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
-  const g = c.getContext('2d')!;
+  const g = pen(c);
   g.fillStyle = '#5a5e58';
   g.fillRect(0, 0, 128, 128);
   for (let y = 0; y < 128; y += 16) {

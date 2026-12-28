@@ -121,9 +121,20 @@ export function inZona(x: number, z: number, margin = 0): boolean {
  * deep the corners are), each line ending on the point it began at.
  */
 export function zonaRings(x0 = -3840, x1 = 768, z0 = -768, z1 = 768, step = 8): { x: number; z: number }[][] {
+  const steps = zonaRingsSteps(x0, x1, z0, z1, step);
+  let r = steps.next();
+  while (!r.done) r = steps.next();
+  return r.value;
+}
+
+/** `zonaRings`, stopping after every few rows of the grid, so that whoever turns it can stop when a frame has had its share */
+export function* zonaRingsSteps(x0 = -3840, x1 = 768, z0 = -768, z1 = 768, step = 8): Generator<void, { x: number; z: number }[][], void> {
   const nx = Math.ceil((x1 - x0) / step) + 1, nz = Math.ceil((z1 - z0) / step) + 1;
   const v = new Float32Array(nx * nz);
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) v[j * nx + i] = zonaDepth(x0 + i * step, z0 + j * step);
+  for (let j = 0; j < nz; j++) {
+    for (let i = 0; i < nx; i++) v[j * nx + i] = zonaDepth(x0 + i * step, z0 + j * step);
+    if (j % 4 === 3) yield;
+  }
   const at = (i: number, j: number) => (i < 0 || j < 0 || i >= nx || j >= nz ? -1 : v[j * nx + i]);
   // (the edge's pieces, square by square: each joins two of a square's sides where the depth changes sign along them)
   const key = (x: number, z: number) => `${x.toFixed(2)},${z.toFixed(2)}`;
@@ -140,6 +151,7 @@ export function zonaRings(x0 = -3840, x1 = 768, z0 = -768, z1 = 768, step = 8): 
     }
   };
   for (let j = -1; j < nz; j++) {
+    if (j % 32 === 31) yield;
     for (let i = -1; i < nx; i++) {
       const c = [at(i, j) > 0, at(i + 1, j) > 0, at(i + 1, j + 1) > 0, at(i, j + 1) > 0];
       const sides: { x: number; z: number }[] = [];
