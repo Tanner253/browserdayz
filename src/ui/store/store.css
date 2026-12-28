@@ -47,7 +47,12 @@
 .st-card .st-tagpic img { width: 100%; margin: 0; border: 1px solid rgba(181, 123, 255, 0.35); }
 .st-tagpic figcaption { margin-top: 5px; font-size: var(--t1); text-align: center; color: #b9a6d8; }
 .st-card.skin h3 { padding-right: 40px; }
-.st-more { grid-column: span 2; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.st-more { grid-column: span 2; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.st-head + .st-more { grid-column: 1 / -1; grid-template-columns: repeat(4, 1fr); }
+.st-grid > .st-card.skin { grid-column: span 2; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; column-gap: 20px; }
+.st-grid > .st-card.skin img { grid-row: 1 / span 4; width: calc(100% + 16px); height: auto; margin: -14px 0 -14px -16px; aspect-ratio: 16 / 11; align-self: start; }
+.st-grid > .st-card.skin h3 { font-size: var(--t6); }
+.st-grid > .st-card.skin .st-row { grid-column: 2; align-self: end; }
 .st-more .st-card h3 { font-size: var(--t4); }
 .st-card.coffee { grid-column: span 2; }
 .st-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -108,6 +113,8 @@
   .st-more, .st-card.coffee { grid-column: auto; }
   .st-paygrid { grid-template-columns: 1fr; }
   .st-qr { justify-self: center; }
+.st-head + .st-more { grid-template-columns: repeat(2, 1fr); }
+.st-grid > .st-card.skin { grid-column: auto; }
 }
 .st-card.fade .st-swatch { background: radial-gradient(circle at 30% 35%, #ffd36b 0 6px, #c04ad8 18px, #3a1f6e 60%); }
 .st-reveal.fade { border-color: #8a4ab0; box-shadow: 0 0 40px rgba(190, 90, 220, 0.35); }

@@ -7,6 +7,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import { keepWorld } from './kept-world.mjs';
 import { ROOT, closure } from './reads.mjs';
 
@@ -70,17 +71,39 @@ function livePrint() {
 }
 const madeOf = [...closure('server/world.ts')].filter((f) => changed.includes(f)), old = madeOf.length || changed.includes('public/assets/manifest.json') ? livePrint() : null, now = old && print(ROOT);
 const other = (k) => !!old && old[k] !== now[k];
-const loot = other('loot') || other('crates'), ground = other('ground');
-const what = [loot && `places for loot (${old.lootN} -> ${now.lootN}, searched ${old.cratesN} -> ${now.cratesN})`, ground && 'the ground', other('buildings') && 'where buildings stand', other('things') && 'rocks, props, walls or towns'].filter(Boolean);
-say(what.length ? 'LOOK' : 'ok', what.length ? `the map is another: ${what.join('; ')}. npx tsx scripts/stash-guard.ts <stashes.json> says whether a player's stash is touched` : 'the map is the live one, to the millimetre');
-const why = `${loot ? 'the places for loot' : 'the ground'} changed. Raising it sets everybody down afresh at the map's edge with their gear: tell the owner first (they asked on 2026-10-19 for no resets)`;
-raised('WORLD_REV', 'server/index.ts', (loot || ground) && 'MUST', why);
-raised('LOOT_REV', 'src/game/game.ts', (loot || ground) && 'MUST', 'a game kept in a browser holds loot by its number');
+/** which of a list's places moved, how far, and in what (they are held one by one: an order that changed is a change) */
+function moved(k) {
+  if (!old) return '';
+  const [a, b] = [old[k], now[k]], by = {};
+  let far = 0, n = 0;
+  if (a.length !== b.length) return `${a.length} -> ${b.length}`;
+  a.forEach((p, i) => {
+    const q = b[i], d = Math.hypot(p[1] - q[1], p[2] - q[2], p[3] - q[3]);
+    if (p[0] === q[0] && !d) return;
+    n++;
+    far = Math.max(far, d);
+    const at = p[0].replace(/_\d+$/, '');
+    by[at] = (by[at] ?? 0) + 1;
+  });
+  return n ? `${n} of ${a.length} moved, up to ${far.toFixed(1)} m (${Object.entries(by).sort((x, y) => y[1] - x[1]).slice(0, 9).map(([t, c]) => `${t} ${c}`).join(', ')})` : '';
+}
+const loot = moved('loot'), searched = moved('searched'), ground = other('ground');
+const what = [loot && `places for loot: ${loot}`, searched && `things searched: ${searched}`, ground && 'the ground', other('buildings') && 'where buildings stand', other('things') && 'rocks, props, walls or towns'].filter(Boolean);
+say(what.length ? 'LOOK' : 'ok', what.length ? `the map is another. ${what.join('; ')}. npx tsx scripts/stash-guard.ts <stashes.json> says whether a player's stash is touched` : 'the map is the live one');
+// (a house redrawn inside, its buildings and the ground where they were, needs neither number: what was kept in it is laid
+// at the new places and clear of the new walls by itself, server/replan.ts. Places counted otherwise do, and the ground)
+const count = old && (old.loot.length !== now.loot.length || old.searched.length !== now.searched.length || old.loot.some((p, i) => p[0] !== now.loot[i][0])), again = ground || other('buildings') || count;
+// (raising it alone sets everybody down afresh at the map's edge: the owner asked on 2026-10-19 for no such resets)
+raised('WORLD_REV', 'server/index.ts', again && 'MUST', 'raised, the world\'s loot is laid again. Give the old number its line in REMADE (server/keep.ts), only where somebody kept could now stand in a wall: with no line everybody is set down afresh. The owner is told either way');
+raised('LOOT_REV', 'src/game/game.ts', again && 'MUST', 'a game kept in a browser has its loot by place too');
 
-// ---- the server's walls: their print is only of where the buildings stand, so what they are shaped by is asked too
-const baked = git('log', '-1', '--format=%h', '--', 'server/solids.bin.gz');
+// ---- the server's walls: held by the server to a print of where the buildings stand and of their plans, asked here as it
+// asks. What is built round a plan (a stair's ramp, a rock, a town's wall) is in no print: said when its files changed since
+const file = gunzipSync(fs.readFileSync(path.join(ROOT, 'server/solids.bin.gz'))), of = JSON.parse(file.toString('utf8', 12, 12 + file.readUInt32LE(8))).print;
+const mine = (now ?? print(ROOT)).walls, baked = git('log', '-1', '--format=%h', '--', 'server/solids.bin.gz'), bake = 'node scripts/solid-bake.mjs (dev page up)';
 const since = lines(git('diff', '--name-only', baked)).filter((f) => /^src\/world\/|^src\/core\/physics|^src\/sim\/(castle|ruins|towns|posts|basements|bridge|pass|cave|bunker|train)/.test(f));
-say(what.length ? 'MUST' : since.length ? 'LOOK' : 'ok', what.length || since.length ? `the server's walls were baked at ${baked}; since then ${some(since)} changed: if anything solid is another shape or in another place, node scripts/solid-bake.mjs (dev page up)` : 'the server\'s walls are of this map');
+if (of !== mine) say('MUST', `the server's walls are another map's (baked ${of}, this one ${mine}), and it goes without any: ${bake}`);
+else say(what.length ? 'MUST' : since.length ? 'LOOK' : 'ok', what.length || since.length ? `the server's walls were baked at ${baked}; since then ${some(since)} changed: if anything solid is another shape or in another place, ${bake}` : 'the server\'s walls are of this map');
 
 // ---- a computer's copies of the models
 try { execFileSync(process.execPath, [tsx, 'test/lean.test.ts'], { cwd: ROOT, stdio: 'pipe' }); say('ok', 'the lean copies are of the models as they are'); }

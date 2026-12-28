@@ -18,6 +18,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { VOICES } from '../src/sim/survivor';
 
 let n = 0;
 const ok = (name: string, fn: () => void) => {
@@ -68,15 +69,11 @@ class FakeContext {
 const G = globalThis as unknown as Record<string, unknown>;
 const SOUNDS = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', 'public', 'assets', 'sounds');
 G.fetch = async (url: string) => {
-  const file = path.join(SOUNDS, path.basename(url));
+  const file = path.join(SOUNDS, url.includes('/voices/') ? url.slice(url.indexOf('voices/')) : path.basename(url));
   return fs.existsSync(file) ? { status: 200, ok: true, arrayBuffer: async () => new ArrayBuffer(8) } : { status: 404, ok: false };
 };
 G.OfflineAudioContext = class { decodeAudioData = async () => ({ length: SR, duration: 1 }); };
 G.AudioContext = FakeContext;
-// (the browser's speaking voice, for the calls: what it is asked to say, and how loud, is kept)
-const spoken: { text: string; volume: number }[] = [];
-G.SpeechSynthesisUtterance = class { volume = 1; pitch = 1; rate = 1; lang = ''; voice: unknown = null; constructor(public text: string) { spoken.push(this); } };
-G.speechSynthesis = { pending: false, getVoices: () => [{ lang: 'en-GB' }], speak() {} };
 // (and what a browser keeps between visits)
 const kept = new Map<string, string>();
 G.localStorage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) };
@@ -275,28 +272,16 @@ ok("another player's voice goes in at the Voice group, and nowhere else", () => 
   assert.equal(new AudioEngine().voiceBus(), null, 'a voice has somewhere to go before the sound is started');
 });
 
-// (A call is asked for as a recording first (src/core/audio.ts voiceLine), and a test has none: once that asking has come
-// back empty, the call is said by the speaking voice at once, which is what is measured here.)
-engine.shout('hey');
+// (Until 2026-11 a call with no recording was said by the browser's own voice, and how loud that was is what stood here.
+// Every call is a recording now. It is fetched the first time it is heard, and said at once after that.)
+for (const v of VOICES) engine.shout('hey', undefined, 0, VOICES.indexOf(v));
 await new Promise((r) => setTimeout(r, 50));
-ok('the calls said aloud are turned by Voice too: as loud as they were at 100 %, to the last digit; half at 50 %; not said at all at 0', () => {
-  const said = (volume: number, voice: number, distance: number) => {
-    engine.setVolume(volume);
-    engine.setMix({ voice });
-    spoken.length = 0;
-    engine.shout('hey', distance ? THERE : undefined, distance, 0, 0.5);
-    return spoken.map((u) => u.volume);
-  };
-  // (as it was worked out before there were groups)
-  const was = (volume: number, distance: number) => Math.max(0.08, Math.min(1, volume * 1.8 * (distance > 0 ? 1 / (1 + distance / 45) : 0.6)));
-  for (const [volume, distance] of [[1, 0], [1, 12], [1, 90], [0.5, 0], [0.5, 30], [0.25, 200]]) {
-    assert.deepEqual(said(volume, 1, distance), [was(volume, distance)], `at master ${volume}, ${distance} m off`);
-    assert.deepEqual(said(volume, 0.5, distance), [was(volume, distance) * 0.5]);
-    assert.deepEqual(said(volume, 0, distance), []);
-  }
-  assert.deepEqual(said(0, 1, 0), [], 'a call is said with the one volume off');
-  engine.setVolume(1);
-  engine.setMix({ voice: 1 });
+ok('a call goes in at the Voice group, in every voice, near and far, and one there is no recording of is not said', () => {
+  VOICES.forEach((v, k) => {
+    assert.deepEqual(made((e) => e.shout('hey', undefined, 0, k)), ['voice'], `${v.id}: a call of one's own`);
+    assert.deepEqual(made((e) => e.shout('hey', THERE, 30, k)), ['voice'], `${v.id}: a call 30 m off`);
+  });
+  assert.deepEqual(made((e) => e.shout('no_such_call', THERE, 30)), []);
 });
 
 // ---- what is kept between visits

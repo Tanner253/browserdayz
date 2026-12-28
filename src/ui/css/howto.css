@@ -35,10 +35,10 @@
 .ht-threats div, .ht-know li { background: var(--fill); border-top: 0; border-radius: var(--radius); }
 .ht-threats b, .ht-know b, .ht-tiers b { font-size: var(--t4); letter-spacing: var(--ls2); }
 .ht-threats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.ht-threats div { overflow: hidden; background: rgba(var(--ink-rgb), 0.04); border-top: 2px solid rgba(var(--accent-rgb), 0.55); }
+.ht-threats div { overflow: hidden; background: var(--fill); border-top: 0; }
 .ht-threats img { height: auto; aspect-ratio: 16 / 9; }
-.ht-threats b { display: block; padding: 11px 14px 0; font-size: var(--t3); font-weight: 600; letter-spacing: var(--ls3); text-transform: uppercase; color: var(--brand); }
-.ht-threats span { display: block; padding: 4px 14px 14px; font-size: var(--t3); line-height: 1.32; color: var(--ink-dim); }
+.ht-threats b { display: block; padding: 11px 14px 0; font-size: var(--t4); font-weight: 600; letter-spacing: var(--ls2); text-transform: uppercase; color: var(--brand); }
+.ht-threats span { display: block; padding: 4px 14px 14px; font-size: var(--t3); line-height: 1.32; color: rgba(var(--ink-rgb), 0.82); }
 /* (the card's second half, src/ui/howto-more.ts: the five tiers in their map colours, the guns by hits to kill, and what is good to know) */
 .ht-tiers { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 .ht-tiers div { padding: 10px 12px 12px; background: var(--fill); border-top: 2px solid var(--tc); border-radius: var(--radius); }

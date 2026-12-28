@@ -153,10 +153,23 @@ const WALL = /* glsl */ `
       c *= mix(vec3(0.58, 0.54, 0.49), vec3(1.0), smoothstep(0.06, 0.58, border));
       c = mix(c, c * 1.12 + 0.012, traffic * (1.0 - pit));
       // (a bare floor of concrete is grey with what was carried in: earth trodden to dust, thick along the walls, thin where people walk)
-      if (porous > 0.9) c = mix(c, vec3(0.150, 0.118, 0.083) * (0.62 + 0.76 * fleck), 0.24 + 0.46 * stain.b * (1.0 - 0.6 * traffic));
+      if (porous > 0.9) {
+        // (its shade has the whole sky's blue in it: the earth is warm enough to be seen through that)
+        c = mix(c, vec3(0.205, 0.146, 0.088) * (0.58 + 0.84 * fleck), 0.34 + 0.50 * stain.b * (1.0 - 0.5 * traffic));
+        c *= 1.0 - vec3(0.42, 0.40, 0.36) * smoothstep(0.58, 0.68, stain.g + 0.12 * (fleck - 0.5));
+      }
       roughnessFactor = mix(roughnessFactor, 0.48, traffic * 0.61);
     } else {
-      c *= mix(vec3(1.0), vec3(0.96, 0.90, 0.78), max(0.0, -worldN.y) * old);
+      float over = max(0.0, -worldN.y);
+      c *= mix(vec3(1.0), vec3(0.96, 0.90, 0.78), over * old);
+      if (over > 0.7 && porous > 0.9) {
+        // (what came through the roof: tea-brown within, a dark tide line where each wetting stopped, and paint let go of there)
+        float leak = stain.r + 0.10 * (stain.b - 0.5) + 0.05 * (fleck - 0.5);
+        float pool = smoothstep(0.555, 0.575, leak), tide = pool * (1.0 - smoothstep(0.58, 0.625, leak)), again = smoothstep(0.655, 0.665, leak) * (1.0 - smoothstep(0.67, 0.70, leak));
+        c *= 1.0 - vec3(0.10, 0.19, 0.34) * pool * (0.55 + 0.45 * age) - vec3(0.17, 0.23, 0.27) * max(tide, again);
+        float flake = pool * smoothstep(0.60, 0.66, fleck + 0.10 * pit);
+        c = mix(c, vec3(0.155, 0.135, 0.108), 0.62 * flake);
+      }
       c = mix(c, vec3(0.24, 0.20, 0.15), ledge * (0.06 + 0.11 * fleck));
     }
   } else {
@@ -233,6 +246,9 @@ const PROP = /* glsl */ `
   c = mix(c, vec3(grey * 0.93 + 0.055), fade);
   c *= 0.89 + 0.18 * vWearOne;
   if (indoor > 0.5) {
+    // (old white gloss is yellow and grubby, darkest where hands have been: clean, a chair glowed in a dark room)
+    c *= mix(vec3(1.0), vec3(0.62, 0.55, 0.43), smoothstep(0.22, 0.62, grey));
+    c *= 1.0 - vec3(0.30, 0.35, 0.41) * smoothstep(0.47, 0.68, fleck + 0.12 * pit);
     float film = ledge * (0.045 + age * 0.12 + 0.07 * stain.b) + pit * 0.14;
     c = mix(c, vec3(0.28, 0.235, 0.18), film);
     roughnessFactor = mix(roughnessFactor, 0.88, film);
@@ -279,16 +295,19 @@ const GLASS = /* glsl */ `
   vec3 dirt = texture2D(tWearNoise, p * vec2(0.39, 0.073)).rgb;
   float rim = 1.0 - smoothstep(0.008, 0.076, min(margin.x, margin.y) + 0.041 * (dirt.b - 0.5));
   float film = saturate(0.62 * rim + (1.0 - smoothstep(0.0, 0.23, foot)) * dirt.g + 0.09 * dirt.r);
-  float outside = vHouse.x > 0.0 && vHouse.z < 0.5 ? 1.0 : 0.0;
+  // (a sash hung as a part says nothing of itself: it is a window's too)
+  float outside = vHouse.z < 0.5 ? 1.0 : 0.0;
   float farDay = outside * smoothstep(15.0, 32.0, length(vViewPosition)) * saturate(uDaylight);
   vec3 viewDirW = normalize(cameraPosition - vWearP);
   float grazing = 1.0 - saturate(dot(n, viewDirW));
   float fresnel = grazing * grazing * (0.32 + 0.68 * grazing);
   // Three already reflects the current sky. Tint the low reflection with the soil below the pane.
   float sky = smoothstep(-0.19, 0.17, reflect(-viewDirW, n).y);
-  vec3 tint = mix(vWearLand.rgb * 0.54, vec3(0.18, 0.24, 0.28), sky);
-  diffuseColor.rgb = mix(diffuseColor.rgb, tint, farDay * (0.48 + 0.36 * fresnel));
-  diffuseColor.rgb = mix(diffuseColor.rgb, vWearLand.rgb, film * (0.09 + 0.47 * farDay));
+  // (straight on, a pane by day is the dark of the room behind it, and only aslant the sky: it was a flat grey sheet)
+  vec3 tint = mix(vWearLand.rgb * 0.11, vec3(0.026, 0.032, 0.036), sky);
+  tint = mix(tint, mix(vWearLand.rgb * 0.5, vec3(0.15, 0.20, 0.25), sky), fresnel);
+  diffuseColor.rgb = mix(diffuseColor.rgb, tint, farDay * 0.88);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vWearLand.rgb, film * (0.09 + 0.17 * farDay));
   roughnessFactor = mix(roughnessFactor, 0.62, 0.71 * film);
   float clearPane = mix(0.33, 0.64 + 0.25 * fresnel + 0.11 * film, outside);
   diffuseColor.a = mix(diffuseColor.a * min(clearPane, 1.0), 0.54 + 0.30 * fresnel + 0.11 * film, farDay);

@@ -1,4 +1,4 @@
-// node scripts/test-all.mjs [jobs]: EVERY TEST, several at a time (2026-10-14). It was a shell script outside the repo,
+// node scripts/test-all.mjs [jobs] [name ...]: EVERY TEST (or those named), several at a time (2026-10-14). It was a shell script outside the repo,
 // four at a time, with three pairs of tests that started their servers on the same ports and so failed together and
 // were run again alone: about fifteen minutes. Each test now has ports of its own (checked here before anything runs),
 // and the machine has cores to spare: eight at a time by default. Whatever fails is run once more alone (a test that
@@ -10,7 +10,8 @@ import { LOGS, ROOT, canRun, lastWords, ready, run, tests as all } from './test-
 
 const JOBS = Number(process.argv[2] ?? process.env.TEST_JOBS ?? 8);
 await ready('the test suite');
-const tests = all().filter(canRun), left = all().filter((f) => !canRun(f));
+const named = process.argv.slice(3), asked = all().filter((f) => !named.length || named.includes(f.replace('.test.ts', '')));
+const tests = asked.filter(canRun), left = asked.filter((f) => !canRun(f));
 if (left.length) console.log(`left out here, they need .env.local-server (run them in the main copy): ${left.map((f) => f.replace('.test.ts', '')).join(' ')}`);
 
 // (no two tests may listen on one port: every `NAME = 8nnn` of a test file, by file)

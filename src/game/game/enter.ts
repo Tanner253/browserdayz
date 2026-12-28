@@ -16,7 +16,7 @@ import type { Economy } from '../../sim/economy';
 
 /** what each step keeps, as this game's economy has it, one for each economy (crates are filled from the item rules by it) */
 const keepsOf = new WeakMap<Economy, Keeps>();
-import { economyCargo } from '../../sim/storage';
+import { economyCargo, heirs } from '../../sim/storage';
 import { loadSave, type SaveData, writeSave } from '../../sim/save';
 import { playerName, setPlayerName, personKey, remoteServer, publicId, serverNamed, UNREACHED } from '../../net/client';
 import { PROTOCOL, type RangeLayout, type S2C } from '../../net/protocol';
@@ -749,7 +749,7 @@ export const enterMethods = {
       if (sd.buried) await this.loot.addStash(st);
       else if (!this.economy.loot.has(st.uid)) this.economy.drop(this.stashItem(st), st.x, st.y, st.z, st.rot);
     }
-    const saved = new Map((save.crates ?? []).map((c) => [c.uid, c]));
+    const heir = heirs((save.crates ?? []).map((c) => c.uid), this.loot.crates.map((c) => c.uid)), saved = new Map((save.crates ?? []).map((c) => [heir.get(c.uid) ?? c.uid, c]));
     for (const c of this.loot.crates) {
       const sc = saved.get(c.uid);
       if (sc) {

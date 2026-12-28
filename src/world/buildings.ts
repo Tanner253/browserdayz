@@ -32,7 +32,7 @@ import { HouseParts, type Hole, type HouseJob, type HousePart } from './house/pa
 import { dice } from './house/shape';
 import { isLogs, outsideWalls } from './house/walls';
 import { hang, hungThings } from './house/hung';
-import { insides, roomPaint, type RoomFace } from './house/insides';
+import { insides, roomLook, type RoomFace, type RoomLook } from './house/insides';
 import { Rooms } from './house/rooms';
 import { canopy, glazing, shutters, openSashes } from './house/openings';
 import { roofing } from './house/roofs';
@@ -164,6 +164,8 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   planks: { tex: 'weathered_planks', tile: 2, gain: 1.6, surface: 'wood' },
   int_plaster: { tex: 'damaged_plaster', tile: 2.0, surface: 'plaster' },
   int_painted: { tex: 'painted_plaster_wall', tile: 2.4, color: 0xbfb8a0, surface: 'plaster' },
+  // (plaster that has held: its whitewash gone, damp and dirt in it)
+  int_whole: { tex: 'grey_plaster_02', tile: 2.0, color: 0xf6ecdc, gain: 1.15, surface: 'plaster' },
   floor_wood: { tex: 'wood_floor_worn', tile: 2.2, surface: 'wood' },
   floor_lino: { tex: 'old_linoleum_flooring_01', tile: 1.6, color: 0xd6e2ee, gain: 0.95, surface: 'wood' },
   floor_concrete: { tex: 'concrete_floor_worn_001', tile: 3, color: 0xfff4e2, gain: 1.7, surface: 'concrete' },
@@ -205,7 +207,8 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   // room and a cell had
   ward_dado: { tex: 'painted_plaster_wall', tile: 2.4, color: 0x6e8f78, gain: 1.7, surface: 'plaster' },
   office_dado: { tex: 'painted_plaster_wall', tile: 2.4, color: 0x8b7a56, gain: 1.8, surface: 'plaster' },
-  tile_dado: { tex: 'painted_plaster_wall', tile: 1.6, color: 0x93abb0, surface: 'plaster' },
+  tile_dado: { tex: 'long_white_tiles', tile: 1.6, color: 0xb9bcae, surface: 'plaster' },
+  cell_paint: { tex: 'painted_plaster_wall', tile: 2.4, color: 0x6a8494, gain: 1.7, surface: 'plaster' },
   cell_dado: { tex: 'damaged_plaster', tile: 2.0, color: 0x596672, gain: 2.4, surface: 'plaster' },
   // the casing of the morgue's cold chambers: sheet steel, bare
   cold_steel: { tex: 'painted_plaster_wall', tile: 1.6, color: 0xc4c8ca, surface: 'metal' },
@@ -293,8 +296,6 @@ function onEnd(g: THREE.BufferGeometry) {
   const uv = g.getAttribute('uv');
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i));
 }
-/** what the lower part of a plain public building's walls is painted */
-const DADOS: MatKey[] = ['ward_dado', 'office_dado', 'cell_dado', 'ward_dado'];
 /** how high the oil paint goes up an inside wall */
 const DADO = 1.45;
 /** how far under its floor a door's step reaches down to the ground at most */
@@ -1238,6 +1239,8 @@ export class Buildings {
       const out = (lx: number, lz: number): [number, number] => [plot.x + lx * c + lz * s, plot.z - lx * s + lz * c];
       const deep = plot.type === 'flats' ? 9 : 7 + Math.floor(dice.next() * 3), x0 = -w / 2 - 1.0, x1 = w / 2 + 1.0, zb = -d / 2 - deep;
       // (down one side, across the back, up the other)
+      // (the map's trees are asked once for each yard, not once for each of its fence's panels: a ninth of the whole plan's time)
+      const reach = Math.hypot(w / 2 + 1, d / 2 + deep) + 2, trees = this.world.trees.filter((q) => Math.abs(q.x - plot.x) < reach && Math.abs(q.z - plot.z) < reach);
       const runs: [number, number, number, number, boolean][] = [[x0, -d / 2 + 0.5, x0, zb, false], [x0, zb, x1, zb, true], [x1, zb, x1, -d / 2 + 0.5, false]];
       for (const [ax, az, bx, bz, back] of runs) {
         const len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(len / 2.1)), L = len / n, dx = (bx - ax) / len, dz = (bz - az) / len;
@@ -1250,7 +1253,7 @@ export class Buildings {
           const ya = heightAt(H, sx, sz), yb = heightAt(H, ex, ez);
           if (Math.abs(ya - yb) > 0.45) continue;
           if ([[sx, sz], [mx, mz], [ex, ez]].some(([x, z]) => inBuilding(x, z, plot, 0.5) || offRoad(x, z) < 0.9)) continue;
-          if (lying.some((q) => Math.hypot(q.x - mx, q.z - mz) < 0.95) || this.world.trees.some((q) => Math.hypot(q.x - mx, q.z - mz) < 1.2)) continue;
+          if (lying.some((q) => Math.hypot(q.x - mx, q.z - mz) < 0.95) || trees.some((q) => Math.hypot(q.x - mx, q.z - mz) < 1.2)) continue;
           if (laid.some(([x, z]) => Math.hypot(x - mx, z - mz) < 1.0) || inYard(mx, mz)) continue;
           laid.push([mx, mz]);
           // a frame at its first end: x along it, the ground under its lower end
@@ -1436,8 +1439,10 @@ export class Buildings {
     return key === 'glass' ? 1 : MATS[key].tile;
   }
 
+  /** told of every box that stops a body while a plan is made with no collision world, by its building's number (server/replan.ts) */
+  solid?: (building: number, hx: number, hy: number, hz: number, m: THREE.Matrix4) => void;
   private collider(hx: number, hy: number, hz: number, m: THREE.Matrix4, surface: Surface, groups?: number) {
-    if (!physics.world) return; // planning only (server): no collision world
+    if (!physics.world) return void (this.owner >= 0 && this.solid?.(this.owner, hx, hy, hz, m)); // planning only (server): no collision world
     const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
     m.decompose(p, q, s);
     physics.addStaticQuat(physics.R.ColliderDesc.cuboid(hx, hy, hz), surface, p, q, undefined, groups);
@@ -1586,7 +1591,11 @@ export class Buildings {
     // doesnt clip through the ceiling ... on all buildings and the ceilings of all floors", 2026-10-11.)
     // (and on a side with no wall of its own it runs on to the wall that is there: it stopped a wall's width short, and the
     // cathedral's arms and its east end were open to the roof all along the way into them. 2026-12-27, scripts/plan-check.ts)
-    if (bp.roofType !== 'flat' && !bp.whole) addBox(!ours || !homely ? bp.upper?.int ?? bp.int : /^(planks|boards_)/.test(bp.ext) ? 'planks' : 'ceiling', joined.has('left') ? -hw : -hw + T, joined.has('right') ? hw : hw - T, H, H + 0.08, joined.has('back') ? -hd : -hd + T, joined.has('front') ? hd : hd - T, B);
+    // (not over floors of a building of several: their topmost has a slab over it, and the two ceilings flickered)
+    // (boards in a house of boards, else whitewash: no ceiling has bricks showing through its plaster)
+    const lined = bp.upper?.int ?? bp.int;
+    const overhead: MatKey = !ours ? lined : /^(planks|boards_)/.test(bp.ext) ? 'planks' : homely || /brick|paper/.test(lined) ? 'ceiling' : lined;
+    if (bp.roofType !== 'flat' && !bp.whole && !bp.levels) addBox(overhead, joined.has('left') ? -hw - 0.01 : -hw + T, joined.has('right') ? hw + 0.01 : hw - T, H, H + 0.08, joined.has('back') ? -hd - 0.01 : -hd + T, joined.has('front') ? hd + 0.01 : hd - T, B);
 
     // walls: of one floor, whose foot is at y0 and which is h high
     // (the openings of a plan redrawn since the map's dice were cast throw dice of their own: see Blueprint.threw)
@@ -1595,11 +1604,22 @@ export class Buildings {
     const panes: { F: THREE.Matrix4; a: number; b: number; bottom: number; top: number; L: number }[] = [];
     /** @param under how high a wall between two rooms goes, when a floor is laid over it (the outside walls go on up past the floor's edge) */
     const wooden = /^(planks|boards_)/.test(bp.ext), faces: RoomFace[] = [], floors: { y: number; h: number; rooms: Rooms }[] = [];
-    // (a plain building's inside walls, a shop's or a guard post's, are oil paint to the height of a shoulder as the big ones' are)
-    const dadoOf: Partial<Record<MatKey, MatKey>> | undefined = bp.dress?.dado ?? (ours && !homely && /^(clinic|store|police|guardpost|barracks|works_office|flats|zavod_flats)$/.test(plot.type) ? { int_painted: DADOS[Math.floor(roll() * 0.999 * DADOS.length)], int_plaster: DADOS[Math.floor(roll() * 0.999 * DADOS.length)] } : undefined);
+    const dadoOf = bp.dress?.dado;
+    /** a big plain building's rooms are done as a public place's are, a church's as they were drawn */
+    const roomy = ours && !/^(cathedral|chapel|belfry)/.test(plot.type);
     const raise = (walls: WallDef[], y0: number, tall: number, under = tall) => {
       const rooms = ours ? new Rooms(hw, hd, walls) : null, level = floors.length;
       if (rooms) floors.push({ y: y0, h: under, rooms });
+      const looks = new Map<number, RoomLook>(), stood = walls === bp.walls ? bp.furniture : ([bp.upper, ...(bp.levels ?? [])].find((q) => q?.walls === walls)?.furniture ?? []);
+      const lookOf = (room: number): RoomLook => {
+        let look = looks.get(room);
+        if (!look) {
+          const d = dice(plot.seed * 31 + level * 7919 + room * 104729);
+          looks.set(room, (look = roomLook(stood.filter((q) => rooms!.at(q.x, q.z) === room).map((q) => q.id), homely, wooden, [d(), d(), d()])));
+        }
+        return look;
+      };
+      let faceNo = 0;
       for (const wd of walls) {
         if (wd.side !== 'inner' && joined.has(wd.side)) continue;
         // (a wall between rooms stops under the floor above: carried up through it, its top lay in the same plane as the boards and the two flickered through each other)
@@ -1688,14 +1708,22 @@ export class Buildings {
         // (each face of it that looks into a room: its joinery is src/world/house/insides.ts, and in a home each room is
         // papered or painted by itself)
         const inward = new THREE.Matrix4().makeTranslation(L, 0, -T / 2).multiply(new THREE.Matrix4().makeRotationY(Math.PI));
-        const done = (z0: number) => (homely && rooms && !bp.dress && (z0 < 0 || wd.side === 'inner') ? rooms.stretches(L, (u) => {
+        const nth = ++faceNo * 2;
+        const done = (key: MatKey, z0: number) => (roomy && rooms && /^int_/.test(key) && !dadoOf?.[key] && (z0 < 0 || wd.side === 'inner') ? rooms.stretches(L, (u) => {
           const o = z0 < 0 ? -0.35 : 0.35;
           return [a.x + dir.x * u - dir.y * o, a.y + dir.y * u + dir.x * o];
-        }).map((q) => ({ ...q, key: roomPaint(wooden, dice(plot.seed * 31 + level * 7919 + q.room * 104729)()) })) : null);
+        }).map((q) => {
+          // (plain plaster has come off the bricks on a wall here and there, one in six of them all)
+          const look: RoomLook = dadoOf ? { wall: key === 'int_plaster' ? 'int_whole' : key } : lookOf(q.room), fell = look.wall === 'int_whole' && dice(plot.seed * 17 + level * 911 + (nth + +(z0 < 0)) * 6151)() < 0.34;
+          return { ...q, key: fell ? ('int_plaster' as MatKey) : look.wall, foot: look.foot };
+        }) : null);
+        const inner = done(wd.int, -T / 2), other = done(wd.ext, 0);
+        /** where along a face the paint of its foot ends in a line (none is painted over tiles) */
+        const lined = (own: typeof inner, key: MatKey): [number, number][] => (own ? own.filter((q) => q.foot && q.foot !== 'tile_dado').map((q) => [q.x0, q.x1]) : dadoOf?.[key] ? [[0, L]] : []);
         if (ours) {
           const cuts = ops.map((o) => ({ x0: o.a, x1: o.b, y0: o.bottom, y1: o.top, kind: o.join ? 'gap' : o.kind as string }));
-          faces.push({ G: W.clone().multiply(inward), L, h: under, cuts: cuts.map((c) => ({ ...c, x0: L - c.x1, x1: L - c.x0 })), dado: !!dadoOf?.[wd.int] });
-          if (wd.side === 'inner') faces.push({ G: W.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, T / 2)), L, h: under, cuts, dado: !!dadoOf?.[wd.ext] });
+          faces.push({ G: W.clone().multiply(inward), L, h: under, cuts: cuts.map((c) => ({ ...c, x0: L - c.x1, x1: L - c.x0 })), dado: lined(inner, wd.int).map(([p, q]) => [L - q, L - p]) });
+          if (wd.side === 'inner') faces.push({ G: W.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, T / 2)), L, h: under, cuts, dado: lined(other, wd.ext) });
         } else {
           // a board along the foot of the wall indoors (on both faces of a wall between two rooms), broken at the doors
           let from = 0;
@@ -1722,12 +1750,17 @@ export class Buildings {
           const drawn = !(modelled && z1 > 0), e = modelled ? 0.006 : 0;
           // (inside: the half of an outside wall that is the room's, and both halves of a wall between rooms)
           const dado = z1 <= 0 || wd.side === 'inner' ? dadoOf?.[key] : undefined;
-          const own = /^int_/.test(key) ? done(z0) : null;
+          const own = z0 < 0 ? inner : other;
           const part = (x0: number, x1: number, ya: number, yb: number, sill?: number) => {
             if (x1 - x0 < 0.001 || yb - ya < 0.001) return;
             if (own) {
               this.face = { ...face, sill };
-              for (const q of own) if (Math.min(q.x1, x1) - Math.max(q.x0, x0) > 0.001) addBox(q.key, Math.max(q.x0, x0), Math.min(q.x1, x1), ya, yb, z0, z1, F, false);
+              for (const q of own) {
+                const xa = Math.max(q.x0, x0), xb = Math.min(q.x1, x1), line = q.foot ? Math.min(yb, Math.max(ya, DADO)) : ya;
+                if (xb - xa < 0.001) continue;
+                if (line - ya > 0.001) addBox(q.foot!, xa, xb, ya, line, z0, z1, F, false);
+                if (yb - line > 0.001) addBox(q.key, xa, xb, line, yb, z0, z1, F, false);
+              }
               this.face = null;
               return this.collider((x1 - x0) / 2, (yb - ya) / 2, (z1 - z0) / 2, F.clone().multiply(new THREE.Matrix4().makeTranslation((x0 + x1) / 2, (ya + yb) / 2, (z0 + z1) / 2)), surf(key));
             }
@@ -2037,7 +2070,8 @@ export class Buildings {
         // what it stands on: posts from the ground to the rail of the highest landing, at its outer corners
         const topY = stops[stops.length - 1] + 0.93;
         for (const z of [-DOOR, DOOR, DOOR + RUN, DOOR + RUN + TURN]) addBox('steel', far - 0.04, far + 0.04, -0.5, z > DOOR ? topY - (stops[stops.length - 1] - stops[stops.length - 2]) / 2 : topY, z - 0.04, z + 0.04, E);
-        const near = o > 0 ? X0 : X1;
+        // (a hair out: in the plane of the concrete the wall stands on, its foot flickered)
+        const near = (o > 0 ? X0 : X1) + o * 0.008;
         addBox('steel', near - 0.04, near + 0.04, -0.5, topY - (stops[stops.length - 1] - stops[stops.length - 2]) / 2, DOOR + RUN + TURN - 0.04, DOOR + RUN + TURN + 0.04, E);
       }
     }
@@ -2154,7 +2188,7 @@ export class Buildings {
         foot = Math.min(foot, heightAt(this.world.heights, at.x, at.z) - at.y - 0.03);
       }
       const stairs = plot.under !== undefined && foot < -STEP_DOWN;
-      addBox('concrete', o.a - 0.22, o.b + 0.22, foot < -STEP_DOWN && !stairs ? -0.14 : foot, -0.012, T / 2, T / 2 + 0.72, o.F, stairs);
+      addBox('concrete', o.a - 0.22, o.b + 0.22, foot < -STEP_DOWN && !stairs ? -0.14 : foot, -0.012, T / 2 - 0.03, T / 2 + 0.72, o.F, stairs);
       // (and from a door the ground has fallen away from, real stairs down to it)
       if (stairs) for (let k = 0, top = -0.25; top > foot; k++, top -= 0.24) addBox('concrete', o.a - 0.22, o.b + 0.22, foot, top, T / 2 + 0.72 + k * 0.3, T / 2 + 1.02 + k * 0.3, o.F);
       // (not a shop's: its board hangs there)
@@ -2175,7 +2209,7 @@ export class Buildings {
       const sides = outsideWalls(job);
       roofing(job);
       // (indoors: a home and a public building have mouldings, a barn and a shed bare walls)
-      const fine = homely || !!bp.dress || !!dadoOf;
+      const fine = homely || !!bp.dress || (ours && /^(clinic|store|police|guardpost|barracks|works_office|flats|zavod_flats)$/.test(plot.type));
       insides(job, faces, fine ? FR : 'trim', !fine ? null : wooden ? FR : 'ceiling', floors.filter((q) => !bp.deck || q.y < roofY - 0.1), homely && wooden);
       const beams = homely && wooden ? Math.max(2, Math.round((w - 0.4) / 1.25)) : 0;
       hang(job, sides, bp.levels ? [] : floors.map((q) => ({ y: q.y, h: q.h, list: q.rooms.list, beams })), (kind, x, y, z, rot, scale, far) => {

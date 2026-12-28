@@ -1,6 +1,6 @@
 // What can be wrong with a building, looked for in the boxes it is made of (scripts/plan-check.ts).
 import { FACADES } from '../../src/world/zavod-plans';
-import { aabb, depth, lines, onLine, within, type Box, type House, type Line, type Thing, type V3 } from './gather';
+import { depth, lines, onLine, within, type Box, type House, type Line, type Thing, type V3 } from './gather';
 
 export interface Fault { kind: string; what: string; at: V3; storey: number }
 const T = 0.2, SLAB = 0.2, BODY = 0.27, TALL = 1.7, STEP = 0.42;

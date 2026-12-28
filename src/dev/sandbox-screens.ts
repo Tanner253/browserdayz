@@ -209,6 +209,7 @@ export async function gameScreen(name: string, q: URLSearchParams, icons: Record
     }
     const { loadGraphics } = await import('../core/settings');
     hud.bindGraphics(loadGraphics(), () => {}, () => 'ANGLE (NVIDIA) · 2560 × 1440');
+    (hud as unknown as { renderKeys(): void }).renderKeys();
     hud.root.querySelector<HTMLButtonElement>('.start-tabs button[data-tab="gfx"]')?.click();
     hud.root.querySelector<HTMLButtonElement>(`.set-tabs button[data-set="${page}"]`)?.click();
   }

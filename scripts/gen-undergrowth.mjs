@@ -249,6 +249,15 @@ const swardAt = (i, k) => [1024 + k * SWARD.px, i * SWARD.px * SWARD.h];
 for (let i = 0; i < SWARDS.length; i++) for (const k of [0, 1]) await photograph(SWARDS[i].slice(2), SWARDS[i][1], i * 2 + k + 1, ...swardAt(i, k));
 // (a scan's own edge pixels are mixed with the black it was cut from: they take the leaf's colour too)
 bleed(sheet, SHEET, 235);
+// The scans were taken in a wet spring and stood on the pasture as fresh green from somewhere else: every leaf drawn
+// toward olive by how green it is (the swards are of the ground's own colour already, and wood and straw are not green).
+for (let y = 0; y < SHEET; y++) for (let x = 0; x < SHEET; x++) {
+  if (x >= 1024 && y < SWARDS.length * SWARD.px * SWARD.h) continue;
+  const o = (y * SHEET + x) * 4, [r, g, b] = sheet.subarray(o, o + 3), most = Math.max(r, b);
+  if (g <= most) continue;
+  const l = 0.3 * r + 0.59 * g + 0.11 * b, k = 0.62 * Math.min(1, (g - most) / (0.14 * g));
+  [1.07, 1.01, 0.62].forEach((t, q) => (sheet[o + q] += (Math.min(255, l * t) - sheet[o + q]) * k));
+}
 await sharp(Buffer.from(sheet.buffer), { raw: { width: SHEET, height: SHEET, channels: 4 } }).webp({ quality: 86, alphaQuality: 90, exact: true }).toFile(path.join(OUT, 'plants.webp'));
 
 // ---- the shapes

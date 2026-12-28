@@ -87,8 +87,9 @@ body {
   pointer-events: none;
 }
 .load-inner {
-  width: min(420px, 80vw);
+  width: min(calc(420 * var(--u)), 80vw);
   text-align: center;
+  --u: max(min(1px, 0.2vh), 0.116vh);
 }
 /* the mark: a gas mask over the biohazard sign (scripts/brand.mjs), in parts. The owner, 2026-10-20: "the icon
    background pulsing (yellow) and the white mask puffing green smoke". Every loop here is transform and opacity
@@ -98,9 +99,9 @@ body {
    and as it peaks the mask puffs, to one side then the other. */
 .load-mark {
   position: relative;
-  width: 132px;
-  height: 132px;
-  margin: 0 auto 10px;
+  width: calc(132 * var(--u));
+  height: calc(132 * var(--u));
+  margin: 0 auto calc(10 * var(--u));
 }
 /* it leans toward the pointer (src/ui/loading-fx.ts): turned a little, its parts shifted by their depth, the mask most
    and the glow behind against it. Flat on purpose: tilted in 3D, the browser drew it at its CSS size and kept it so,
@@ -160,10 +161,10 @@ body {
 .lm-gas i,
 .lm-burst {
   position: absolute;
-  left: -32px;
-  top: -32px;
-  width: 64px;
-  height: 64px;
+  left: calc(-32 * var(--u, 1px));
+  top: calc(-32 * var(--u, 1px));
+  width: calc(64 * var(--u, 1px));
+  height: calc(64 * var(--u, 1px));
   background: url(/brand/gas.webp) 0 0 / 400% 100% no-repeat;
   opacity: 0;
   pointer-events: none;
@@ -201,18 +202,19 @@ body {
 @keyframes lm-shock { 0% { opacity: 0.95; transform: scale(0.35); } 100% { opacity: 0; transform: scale(1.45); } }
 @keyframes lm-shock-again { 0%, 95% { opacity: 0; transform: scale(0.35); } 95.1% { opacity: 0.8; transform: scale(0.4); } 100% { opacity: 0; transform: scale(1.4); } }
 /* a puff lives the first 4.5 s of its 8 */
-@keyframes lm-drift { 0% { translate: 0 0; animation-timing-function: cubic-bezier(0.15, 0.6, 0.3, 1); } 56%, 100% { translate: -46px 0; } }
-@keyframes lm-rise { 0% { translate: 0 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.55, 0.95); } 56%, 100% { translate: 0 -92px; } }
+@keyframes lm-drift { 0% { translate: 0 0; animation-timing-function: cubic-bezier(0.15, 0.6, 0.3, 1); } 56%, 100% { translate: calc(-46 * var(--u, 1px)) 0; } }
+@keyframes lm-rise { 0% { translate: 0 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.55, 0.95); } 56%, 100% { translate: 0 calc(-92 * var(--u, 1px)); } }
 @keyframes lm-roll { 0% { rotate: 0deg; } 56%, 100% { rotate: 75deg; } }
 @keyframes lm-swell { 0% { scale: 0.45; animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1); } 56%, 100% { scale: 1.35; } }
 @keyframes lm-fade { 0% { opacity: 0; } 5% { opacity: 0.85; } 22% { opacity: 0.6; } 56%, 100% { opacity: 0; } }
 .load-name { position: relative; }
 .load-title {
-  font-size: 84px;
+  font-size: calc(84 * var(--u));
   font-weight: 700;
   letter-spacing: 0.32em;
   margin-right: -0.32em;
   color: var(--ink);
+  line-height: 1.12;
 }
 /* November, first snow (the owner, 2026-11-06: "its no longer halloween, we are in november! new loading page";
    src/ui/loading-fx.ts and loading-frost.ts). Flakes fall at three depths, each flake a small layer the compositor
@@ -277,7 +279,7 @@ body {
   white-space: nowrap;
   padding-left: 0.24em;
   font-family: var(--font);
-  font-size: min(15px, 2.6vw);
+  font-size: min(calc(15 * var(--u)), 2.6vw);
   letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--ink-dim);
@@ -285,8 +287,8 @@ body {
   font-weight: 500;
 }
 .load-bar {
-  margin-top: 46px;
-  height: 2px;
+  margin-top: calc(44 * var(--u));
+  height: calc(2 * var(--u));
   background: var(--line);
   overflow: hidden;
 }
@@ -298,18 +300,18 @@ body {
   transform-origin: left;
 }
 .load-tip {
-  margin: 30px auto 0;
-  max-width: min(560px, 86vw);
-  min-height: 44px;
-  font-size: var(--t4);
+  margin: calc(28 * var(--u)) auto 0;
+  max-width: min(calc(560 * var(--u)), 86vw);
+  min-height: calc(44 * var(--u));
+  font-size: calc(17 * var(--u));
   line-height: 1.35;
   color: rgba(var(--ink-rgb), 0.88);
 }
 .load-tip b {
   display: block;
-  margin-bottom: 6px;
+  margin-bottom: calc(5 * var(--u));
   font-family: var(--font);
-  font-size: var(--t3);
+  font-size: calc(14 * var(--u));
   font-weight: 600;
   letter-spacing: var(--ls3);
   text-transform: uppercase;
@@ -320,20 +322,20 @@ body {
   transition: opacity 0.25s ease;
 }
 .load-count {
-  margin-top: 4px;
+  margin-top: calc(3 * var(--u));
   font-family: var(--font);
-  font-size: var(--t3);
+  font-size: calc(15 * var(--u));
   letter-spacing: var(--ls1);
   color: var(--ink-dim);
-  height: 18px;
+  height: calc(18 * var(--u));
 }
 .load-label {
-  margin-top: 12px;
+  margin-top: calc(12 * var(--u));
   font-family: var(--font);
-  font-size: var(--t4);
+  font-size: calc(17 * var(--u));
   letter-spacing: var(--ls1);
   color: var(--ink);
-  height: 22px;
+  height: calc(22 * var(--u));
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -341,9 +343,9 @@ body {
 }
 /* what is said when the start goes wrong or goes slowly, and the way out of it */
 .load-help {
-  margin-top: 16px;
+  margin-top: calc(16 * var(--u));
   font-family: var(--font);
-  font-size: var(--t2);
+  font-size: calc(14 * var(--u));
   line-height: 1.5;
   color: var(--ink-dim);
 }
@@ -353,9 +355,9 @@ body {
   margin-top: 14px;
   padding: 10px 26px;
   font-family: var(--font);
-  font-size: var(--t4);
+  font-size: calc(17 * var(--u));
   font-weight: 600;
-  letter-spacing: var(--ls3);
+  letter-spacing: var(--ls2);
   text-transform: uppercase;
   color: var(--on-accent);
   background: var(--accent);
