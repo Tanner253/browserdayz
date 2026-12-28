@@ -13,5 +13,7 @@ export const DESK: Cell = [0, 1888, 512, 96], FULL: Cell = [512, 1888, 512, 96];
 export const price = (n: number): Cell => [1024 + n * 170, 1024, 170, 128];
 /** a workshop's rules: the load, the petrol, the chocks */
 export const rule = (n: number): Cell => [1024 + n * 256, 1152, 256, 384];
+/** the board the garage's tools hung on: the painted place of each, and none of them there */
+export const TOOLS: Cell = [0, 704, 512, 320];
 /** boards run along the first way of the picture's wood when `n` of them are wanted from board `k` */
 export const boards = (k: number, n = 1): Cell => [Math.round((k % 6) * 85.3), 0, Math.round(85.3 * n), 512];

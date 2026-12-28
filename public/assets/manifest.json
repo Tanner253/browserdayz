@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-28T14:12:10.209Z",
+ "generated": "2026-12-28T15:00:12.893Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -16361,9 +16361,9 @@
    "tags": [
     "prop"
    ],
-   "bytes": 1258848,
+   "bytes": 1496252,
    "srcTris": 89964,
-   "tris": 10875,
+   "tris": 24014,
    "min": [
     -6.2458,
     -3.9131,
@@ -16380,26 +16380,6 @@
      "tris": 1702
     }
    ]
-  },
-  "bench_vice_01": {
-   "url": "assets/models/bench_vice_01.glb",
-   "tags": [
-    "prop"
-   ],
-   "bytes": 197448,
-   "srcTris": 2864,
-   "tris": 1796,
-   "min": [
-    -0.1004,
-    -0.0856,
-    -0.1812
-   ],
-   "max": [
-    0.1001,
-    0.1996,
-    0.2145
-   ],
-   "lods": []
   },
   "barrel_stove": {
    "url": "assets/models/barrel_stove.glb",

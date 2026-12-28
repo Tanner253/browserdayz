@@ -28,6 +28,7 @@ import { buildCity } from '../world/priozerny/city';
 import { SEAT, footOf, groundLine, seat, seatKind, type Foot } from '../world/seat';
 import { heightAt, WORLD_NX, WORLD_NZ, type Instance, type World } from '../world/worldgen';
 import { insideOf, seatAt, wallView } from './walls-views';
+import { RudnikWorks } from '../world/rudnik';
 import { ruinsPlan } from '../sim/ruins';
 import { Ruins } from '../world/ruins';
 import { dressBeds } from '../world/beds';
@@ -82,6 +83,8 @@ async function main() {
   buildings.build(r.scene);
   lightHouses(buildings.lit);
   if (!only) buildRoad(world, atmo, r.scene), buildWorks(world, atmo, r.scene), buildKamenka(world, atmo, r.scene, buildings), buildCity(world, atmo, r.scene, buildings);
+  // (what the mine's houses worked with is drawn by the town: its land is not wanted, only its heights)
+  if (only?.some((id) => id.startsWith('rudnik'))) new RudnikWorks(world, { heightTex: wearUniforms.tWearGround.value } as unknown as Terrain, atmo, r.scene as unknown as THREE.Group);
   buildPublicRooms(world, atmo, r.scene, buildings);
   void buildWells;
   const towns = world.towns?.length ? new Towns(atmo, r.scene, world.towns, buildings, async () => {}, world.buildings) : null;

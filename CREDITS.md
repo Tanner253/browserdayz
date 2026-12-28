@@ -568,7 +568,6 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | model | [Barrel 03](https://polyhaven.com/a/barrel_03) | Serhii Khromov |
 | model | [Barrel Stove](https://polyhaven.com/a/barrel_stove) | MP |
 | model | [Baseball Bat](https://polyhaven.com/a/baseball_bat) | Enrique Martín |
-| model | [Bench Vice 01](https://polyhaven.com/a/bench_vice_01) | Yann Kervran, Antanas Kep |
 | model | [Binoculars](https://polyhaven.com/a/binoculars) | Derek Wight |
 | model | [Bolt Action Rifle 7.62](https://polyhaven.com/a/bolt_action_rifle_7_62) | Mateusz Sadek |
 | model | [Boulder 01](https://polyhaven.com/a/boulder_01) | Rico Cilliers |

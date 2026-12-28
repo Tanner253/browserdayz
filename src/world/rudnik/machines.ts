@@ -5,6 +5,7 @@
 
 import { WORKS_DECKS, WORKS_FLIGHTS } from '../../sim/rudnik-works';
 import type { BuildingPlot } from '../worldgen/layout';
+import { binsLoft } from './bins-loft';
 import { mix, type Kit, type P3 } from './timber';
 import { postDown } from './trestle';
 
@@ -126,4 +127,5 @@ export function buildMachines(k: Kit, ground: Ground, plots: BuildingPlot[]) {
     for (const s of [-0.36, 0.36]) k.beam('plank', [a[0] + s, a[1] + 0.2, a[2]], [b[0] + s, b[1] + 0.2, b[2]], 0.05, 0.44);
     k.beam('tin', [a[0], a[1] + 0.46, a[2]], [b[0], b[1] + 0.46, b[2]], 0.86, 0.02);
   }
+  k.small(() => { for (const p of plots) if (p.type === 'works_bins') binsLoft(k, (x, y, z) => [p.x + x, p.floorY + y, p.z + z]); });
 }
