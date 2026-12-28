@@ -6,3 +6,4 @@
 - [ ] `src/core/first-files.json` still names the pictures the menu's houses had | make it again with `scripts/first-files.mjs` before a release | 2001ff24 | see `docs/cleanup/loading.md`
 - [x] `src/world/shell-skin.ts` (the brick block's picture with brick laid over it) | `src/world/shell-lay.ts` | 1565d7e2 | gone
 - [ ] `public/assets/models/house_interior.glb`'s own picture is seen on its stair and balcony alone now: 512 a side is enough | `src/world/shell-lay.ts` | 1565d7e2 | its entry in `scripts/assets.config.mjs`
+- [ ] nothing left to delete: the slab mattresses (`mattress` paint in `buildings.ts` and `blueprints/types.ts`, `mattress` made in `src/sim/bunker.ts`, `ticking`/`tickPaint` in `src/world/bunker.ts`) went with the change | replaced by `src/world/beds.ts` and the models `bedding_ward`, `bedding_bare`, `bed_wood`, `bed_cot` | the beds, 2026-12-27 | `grep -rn "mattress" src` finds comments only
