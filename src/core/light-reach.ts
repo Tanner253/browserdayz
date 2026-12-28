@@ -60,6 +60,23 @@ function sunOnce(chunk: string): string {
 	` + chunk.slice(b);
 }
 
+/**
+ * What a surface gives back of the sun and the sky by its polish (2026-12-27). three works out from a small table how much
+ * that is, at the head of its lights chunk, and all of it is multiplied by what is put there: in 0.186.1 the cascades'
+ * own copy of the chunk (three/addons/csm) was never given those lines, so every surface in the world gave back none of
+ * it, and brass, blades and gun metal were black. The same lines, put where three has them, but the table worked out and
+ * not looked up (Karis's fit of it, three's own until it had the table): a shader may have sixteen pictures, the ground
+ * has all of them already, and with one more there was no ground.
+ */
+export function gleam(cascades: string, threes: string): string {
+  const a = threes.indexOf('#ifdef STANDARD'), b = threes.indexOf('IncidentLight directLight;', a);
+  if (cascades.includes('material.dfg') || a < 0 || b < 0 || !threes.slice(a, b).includes('material.dfg')) return cascades;
+  const lines = threes.slice(a, b).replace('material.dfg = texture2D( dfgLUT, vec2( material.roughness, dotNVms ) ).rg;', `
+	vec4 fitMs = material.roughness * vec4( - 1.0, - 0.0275, - 0.572, 0.022 ) + vec4( 1.0, 0.0425, 1.04, - 0.04 );
+	material.dfg = vec2( - 1.04, 1.04 ) * ( min( fitMs.x * fitMs.x, exp2( - 9.28 * dotNVms ) ) * fitMs.x + fitMs.y ) + fitMs.zw;`);
+  return lines.includes('dfgLUT') ? cascades : cascades.replace('IncidentLight directLight;', () => lines + 'IncidentLight directLight;');
+}
+
 // (its test runs outside a page, where there is no `import.meta.env`)
 const DEV = typeof location !== 'undefined' && import.meta.env.DEV;
 let done = false;
@@ -76,6 +93,8 @@ export function lightsOnlyWhereTheyReach() {
   const one = sunOnce(csm.lights_fragment_begin);
   if (one === csm.lights_fragment_begin) { if (DEV) console.warn('light-reach: the sun\'s lines read otherwise; left as they are'); }
   else csm.lights_fragment_begin = one;
+  // (development, `?gleam`: see `gleam`)
+  if (DEV && new URLSearchParams(location.search).has('gleam')) csm.lights_fragment_begin = gleam(csm.lights_fragment_begin, ShaderChunk.lights_fragment_begin);
   for (const [o, k] of [[ShaderChunk, 'lights_fragment_begin'], [csm, 'lights_fragment_begin']] as [Record<string, string>, string][]) {
     const was = o[k], now = onlyWhereItReaches(was);
     // (a three whose chunk reads otherwise is left as it is: nothing is changed by halves)
