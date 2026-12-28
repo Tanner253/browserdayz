@@ -39,7 +39,7 @@ const THINGS: Record<string, TownThing[]> = {
     ...fence('fence_grey', [[-1986.4, -360.6], [-1985.8, -365.4]]), ...fence('fence_grey', [[-1998.6, -366.6], [-1992.4, -369.8]], [1]), ...fence('fence_grey', [[-1913.6, -339], [-1910, -345.8]], [1]),
     put('firewood_stack', -1996.6, -362, 0.35), put('log_pile', -1943.4, -365.4, 0.1), put('firewood_stack', -1914.6, -368.8, 0.1),
     // the benches: what was carried down and never up again
-    put('Barrel_01', -1987.3, -388.6, 0, { y: 6.02 }), put('firewood_stack', -1955.4, -388.8, 0.02, { y: 6.02 }), put('barrel_03', -1943.2, -388.2, 0, { y: 6.02 }), put('timber_stack', -1921.4, -389.6, 0.04, { y: 7.42 }), put('ore_cart', -1984.4, -403.8, 0.3, { y: -1.38 }), put('firewood_stack', -1951.6, -402.6, Q, { y: -1.38 }), put('log_pile', -1932.4, -404.4, 0.03, { y: -1.38 }), put('Barrel_01', -1918.2, -401.6, 0, { y: -1.38 }),
+    put('Barrel_01', -1987.3, -388.6, 0, { y: 6.02 }), put('firewood_stack', -1955.4, -388.8, 0.02, { y: 6.02 }), put('barrel_03', -1943.2, -388.2, 0, { y: 6.02 }), put('timber_stack', -1920.6, -387.9, Q + 0.04, { y: 7.42 }), put('ore_cart', -1984.4, -403.8, 0.3, { y: -1.38 }), put('firewood_stack', -1951.6, -402.6, Q, { y: -1.38 }), put('log_pile', -1932.4, -404.4, 0.03, { y: -1.38 }), put('Barrel_01', -1918.2, -401.6, 0, { y: -1.38 }),
     // the corral by the stable, the river side of it broken
     ...fence('fence_grey', [[-1983, -417.4], [-1986.4, -421], [-1986, -431], [-1975, -432.4], [-1964.6, -431.4], [-1964, -420.6], [-1967.6, -417.2]], [3, 9, 14]),
     put('ore_cart', -1960.4, -411.4, 0.2), put('pirozhok_wreck', -1922.6, -434, 1.2), put('firewood_stack', -1905.6, -441, 0.1), put('Barrel_01', -1904.4, -433.6, 0),
@@ -59,7 +59,7 @@ const THINGS: Record<string, TownThing[]> = {
     put('firewood_stack', -2019.6, -573.4, 0.25), put('tractor_wreck', -1998.4, -558.6, 0.4), put('lamp_pole', -2059.6, -565.6, 0), put('lamp_pole', -2024.6, -588, 0), put('lamp_pole', -1992, -560.4, 0),
     // cars on the ore line and on the trestle; two under the bins; what the adit was left with
     put('ore_cart', -2050.4, -550.95, 0.06, { y: 14.24 }), put('ore_cart', -2067.1, -455.6, Q, { y: 14.28 }), put('ore_cart', -2067.1, -434.4, Q, { y: 14.28 }), put('ore_cart', -2014.6, -506.6, 0.02, { y: -2.62 }), put('ore_cart', -2009.4, -506.6, -0.01, { y: -2.62 }),
-    put('ore_cart', -2047.4, -526, 0, { y: -2.36 }), put('wooden_military_crate', -2051.2, -526.5, 0.12, { y: -2.5 }), put('Barrel_01', -2027.8, -533.8, 0.3, { y: -2.5 }), put('ore_cart', -2012.4, -551, 0, { y: 13.04 }),
+    put('ore_cart', -2047.4, -525.5, 0.1, { y: -2.46 }), put('wooden_military_crate', -2051.2, -526.5, 0.12, { y: -2.5 }), put('Barrel_01', -2027.8, -533.8, 0.3, { y: -2.5 }), put('ore_cart', -2012.4, -551, 0, { y: 13.04 }),
   ],
   Podnozhye: [put('timber_stack', -1961, -512.4, Q), put('firewood_stack', -1981.6, -497.4, 0.1), put('Barrel_01', -1999.6, -505.4, 0), put('barrel_03', -1945.4, -502, 0.3)],
 };

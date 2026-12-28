@@ -65,7 +65,8 @@ export const RUDNIK_MOUTHS = [
 /** is a point in the adit or the shaft? */
 export function inAdit(x: number, y: number, z: number, m = 0) {
   const A = ADIT;
-  if (y < A.y - 1 - m || x < -2056 || x > -2022 || z < -548 || z > A.z0 + m) return false;
+  // (a body is let in a stride before the door: its own width meets the cliff over it before its middle is through)
+  if (y < A.y - 1 - m || x < -2056 || x > -2022 || z < -548 || z > A.z0 + m + (m > 0 && Math.abs(x - A.x) < A.half + 0.4 ? 0.8 : 0)) return false;
   if (Math.abs(x - A.x) < A.shaft + m && Math.abs(z - HEAD.z) < A.shaft + m) return y < HEAD.y - 0.1;
   if (y > A.y + A.tall + 0.6 + m) return false;
   if (Math.abs(x - A.x) < A.half + 0.4 + m) return z > HEAD.z;
@@ -79,17 +80,17 @@ export const aditPlaces = (): P3[] => [[ADIT.x - 14.6, ADIT.y, -525.2], [ADIT.x 
 
 /** the flights of the works: from house to house down the cliff, the barracks' to its gallery, the tipple's to the road */
 export const WORKS_FLIGHTS: Flight[] = [
-  { top: [-2004.4, 12.88, -542.6], foot: [-2009.7, 8.7, -542.6], w: 1.3, stuff: 'plank', rail: 'right' },
-  { top: [-2002.4, 8.98, -530.6], foot: [-2009.5, 3.3, -530.6], w: 1.3, stuff: 'plank', rail: 'right' },
+  { top: [-2004.4, 12.88, -542.1], foot: [-2009.7, 8.7, -542.1], w: 1.3, stuff: 'plank', rail: 'right' },
+  { top: [-2002.4, 8.98, -530], foot: [-2009.5, 3.3, -530], w: 1.3, stuff: 'plank', rail: 'right' },
   { top: [-2002.4, 3.58, -518.7], foot: [-2004.95, 1.58, -518.7], w: 1.3, stuff: 'plank', rail: 'right' },
   { top: [-1999.9, 3.58, -518.7], foot: [-1994.2, -0.9, -518.7], w: 1.3, stuff: 'plank', rail: 'left' },
-  { top: [-1989.3, 16.38, -542.3], foot: [-1993.6, 13.0, -542.3], w: 1.2, stuff: 'plank', rail: 'left' },
+  { top: [-1989.3, 16.38, -542.3], foot: [-1994.7, 12.1, -542.3], w: 1.2, stuff: 'plank', rail: 'left' },
   { top: [-2050, 14.2, -395.6], foot: [-2042.6, 8.3, -395.6], w: 1.4, stuff: 'plank', rail: 'right' },
   { top: [-2041.2, 8.3, -395.6], foot: [-2033.8, 2.1, -395.6], w: 1.4, stuff: 'plank', rail: 'right' },
 ];
 /** the floors of boards by its doors and stairs: x0, x1, z0, z1, height */
 export const WORKS_DECKS: [number, number, number, number, number][] = [
-  [-2004.4, -2002, -543.5, -541.8, 12.88], [-2002.4, -1999.9, -531.5, -529.8, 8.98], [-2002.4, -1999.9, -519.5, -517.9, 3.58], [-2007.4, -2004.95, -519.4, -515.8, 1.58],
+  [-2004.4, -2002, -543.5, -541.4, 12.88], [-2002.4, -1999.9, -531.5, -529.3, 8.98], [-2002.4, -1999.9, -519.5, -517.9, 3.58], [-2007.4, -2004.95, -519.4, -515.8, 1.58],
   [-2051.7, -2050, -396.5, -394.8, 14.2], [-2042.6, -2041.2, -396.4, -394.8, 8.3],
 ];
 
@@ -97,7 +98,7 @@ export const WORKS_DECKS: [number, number, number, number, number][] = [
 export function benchAt(x: number, z: number) {
   let y = -Infinity;
   for (const [x0, x1, z0, z1, h] of WORKS_DECKS) if (x > x0 - 0.1 && x < x1 + 0.1 && z > z0 - 0.1 && z < z1 + 0.1) y = Math.max(y, h);
-  if (x < -2004 || x > -1902 || z < -408 || z > -376) return y;
+  if (x < -2004 || x > -1902 || z < -408 || z > -375) return y;
   for (const b of BENCHES) {
     let inside = false;
     for (let i = 0, j = b.edge.length - 1; i < b.edge.length; j = i++) {

@@ -108,6 +108,8 @@ export function buildMachines(k: Kit, ground: Ground, plots: BuildingPlot[]) {
     const run = Math.hypot(f.top[0] - f.foot[0], f.top[2] - f.foot[2]), s: [number, number] = [(f.top[2] - f.foot[2]) / run, -(f.top[0] - f.foot[0]) / run], n = Math.max(1, Math.round(run / 3.2));
     for (let i = 0; i < n; i++) { const p = mix(f.foot, f.top, (i + 0.72) / n); for (const o of [-1, 1]) if (p[1] - 0.4 - ground(p[0], p[2]) > 0.4) postDown(k, ground, p[0] + s[0] * o * (f.w / 2 - 0.05), p[1] - 0.34, p[2] + s[1] * o * (f.w / 2 - 0.05), 0.15); }
   }
+  // (the edge of the cut behind the washing house, a stride from the foot of the barracks' stair: a rail along it)
+  k.rail(([[-1996.35, -546.4], [-1996.25, -544.2], [-1996.3, -541.6], [-1996.2, -538.8]] as const).map(([x, z]): P3 => [x, ground(x, z), z]));
   for (const [x0, x1, z0, z1, y] of WORKS_DECKS) {
     const longX = x1 - x0 > z1 - z0;
     if (longX) k.deck([x0, y, (z0 + z1) / 2], [x1, y, (z0 + z1) / 2], z1 - z0);

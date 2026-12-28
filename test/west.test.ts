@@ -16,6 +16,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import * as WG from '../src/world/worldgen';
 import { BUNKER } from '../src/sim/bunker';
 import { moundAt, townPoint, townTrees } from '../src/sim/towns';
+import { isRudnik } from '../src/sim/rudnogorsk';
 import { HUNTING_TOWERS, WATCHTOWERS } from '../src/sim/watchtowers';
 import { hamletClear } from '../src/world/worldgen/west-towns';
 import { generateWorld, heightAt, slopeAt, type World } from '../src/world/worldgen';
@@ -308,7 +309,12 @@ const ridge = (z: number) => RL.ridgeAt(z);
     const on = [...world.trees, ...world.rocks].filter((t) => { const dx = t.x - town.x, dz = t.z - town.z; return t.scale > 0.02 && Math.abs(dx * c - dz * s) < town.pad[0] && Math.abs(dx * s + dz * c) < town.pad[1] && !planted.some(([x, z]) => Math.hypot(t.x - x, t.z - z) < 0.01) && (!hamlet || !hamletClear(mok, t.x, t.z)); });
     assert.equal(on.length, 0, `${on.length} trees or rocks on ${town.name}'s pad${hamlet ? ' by its houses, walks or things' : ''}`);
     // (but in a hollow: Mokroye's barn stands sunk to the waist, as it was drawn up)
+    // (nor the mining town on the canyon, which has no pad: each of its houses stands at a height of its own down the bank, and is held to the ground under it)
     for (const b of ids) {
+      if (isRudnik(town)) {
+        assert.ok(Math.abs(heightAt(world.heights, b.x, b.z) - b.floorY) < 0.3 + (b.under ?? 1.4), `${b.id}'s floor ${(heightAt(world.heights, b.x, b.z) - b.floorY).toFixed(2)} m off its ground`);
+        continue;
+      }
       const dx = b.x - town.x, dz = b.z - town.z;
       assert.ok(b.floorY >= padY + Math.min(0, moundAt(town, dx * c - dz * s, dx * s + dz * c)) - 0.5 - (b.under ?? 0), `${b.id} sunk under its town's pad`);
     }

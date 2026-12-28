@@ -55,8 +55,11 @@ function tunnel(k: Kit, a: P3, b: P3, half: number, tall: number, gaps: { from: 
   if (shut) rock(k, [0, 0.34, 0.67, 1].map((t) => ring.map(([x, y]) => P(L, x * (1 - t * 0.999), y * (1 - t) + tall * 0.45 * t))), () => [-d[0], 0, -d[1]], undefined, [true, false]);
   // (its floor, its roof and its walls, for a body)
   const wall = (q0: number, q1: number, x: number) => { if (q1 - q0 > 0.05) k.solid('concrete', P(q0, x, tall / 2), P(q1, x, tall / 2), 0.5, tall + 0.6); };
-  k.solid('concrete', P(-0.2, 0, -0.25), P(L + 0.2, 0, -0.25), half * 2 + 1.4, 0.5).solid('concrete', P(-0.1, 0, tall + 0.3), P(L + 0.1, 0, tall + 0.3), half * 2 + 1.4, 0.5);
+  // (its floor out before the door as far as the ground is let go there: src/sim/rudnik-works.ts inAdit)
+  k.solid('concrete', P(-1.6, 0, -0.25), P(L + 0.2, 0, -0.25), half * 2 + 1.4, 0.5).solid('concrete', P(-0.1, 0, tall + 0.3), P(L + 0.1, 0, tall + 0.3), half * 2 + 1.4, 0.5);
   for (const side of [-1, 1] as const) { let from = 0; for (const g of gaps.filter((q) => q.side === side)) { wall(from, g.from, side * (half + 0.3)); from = g.to; } wall(from, L, side * (half + 0.3)); }
+  // (and black behind the end's rough rock: the sky was in a crack of it)
+  if (shut) k.beam('char', P(L + 0.55, 0, -0.5), P(L + 0.55, 0, tall + 0.6), half * 2 + 1.2, 0.1, { up: [d[0], 0, d[1]] });
   if (shut) k.solid('concrete', P(L + 0.2, -half, tall / 2), P(L + 0.2, half, tall / 2), 0.5, tall);
   // the timber: a cap on two legs every stride or three, laths behind it where the roof is bad
   const n = Math.max(1, Math.round((L - 1) / 2.6));

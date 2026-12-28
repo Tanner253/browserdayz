@@ -391,7 +391,9 @@ export class BunkerSite {
     this.heights = world.heights;
     const P = this.place;
     if (!P) return;
-    physics.dugOut = (x, y, z) => inBunker(P, x, y, z, 1);
+    // (beside whoever else has dug: the mine's adit on the canyon, src/main.ts)
+    const dug = physics.dugOut;
+    physics.dugOut = (x, y, z) => inBunker(P, x, y, z, 1) || !!dug?.(x, y, z);
     const B = BUNKER, D = B.depth, Y = levelY();
     const mat = (m: THREE.MeshStandardMaterial) => atmo.register(ranked(m)) as THREE.MeshStandardMaterial;
     const outside = mat(new THREE.MeshStandardMaterial({ map: concretePaint(17, [128, 126, 116]), roughness: 0.94, metalness: 0 }));
