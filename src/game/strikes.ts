@@ -46,10 +46,11 @@ interface Kind {
   runs?: boolean;
 }
 
-const SAND: Kind = { dust: 0xccad82, puffs: 9, speed: 3.1, wide: 0.7, hang: 1.6, thick: 0.78, bits: 14, of: [0xa98f68, 0xc9b48c, 0x857050], big: 0.015, fling: 3.6, ground: true };
+// (greyer than the sand it comes off: in a low sun the same colour stood up from it as orange smoke)
+const SAND: Kind = { dust: 0xc6b69a, puffs: 9, speed: 3.1, wide: 0.7, hang: 1.6, thick: 0.78, bits: 14, of: [0xa98f68, 0xc9b48c, 0x857050], big: 0.015, fling: 3.6, ground: true };
 const KINDS: Record<string, Kind> = {
   sand: SAND,
-  dirt: { ...SAND, dust: 0x8d7759, puffs: 5, speed: 2.4, thick: 0.46, bits: 18, of: [0x4c3a28, 0x6b553c, 0x35291d], big: 0.022, fling: 3.2 },
+  dirt: { ...SAND, dust: 0x887a64, puffs: 5, speed: 2.4, thick: 0.46, bits: 18, of: [0x4c3a28, 0x6b553c, 0x35291d], big: 0.022, fling: 3.2 },
   gravel: { ...SAND, dust: 0xa99a82, puffs: 5, speed: 2.6, bits: 17, of: [0x8d8576, 0x6e675b, 0xa89f8e], big: 0.016, fling: 4, sparks: 1 },
   grass: { dust: 0x8d7a5c, puffs: 6, speed: 1.9, wide: 0.46, hang: 0.9, thick: 0.46, bits: 17, of: [0x3d2f20, 0x55692e, 0x46361f, 0x6d7f3a], big: 0.022, long: 2.2, fling: 3.1, ground: true },
   foliage: { dust: 0x5e6b3e, puffs: 2, speed: 0.8, wide: 0.3, hang: 0.6, thick: 0.2, bits: 9, of: [0x5d7434, 0x4a5a30, 0x7d8a48], big: 0.02, long: 2, fling: 1.6 },

@@ -218,7 +218,8 @@ export interface TimedAction {
 // (27, 2026-10-18: the desert's places, see WORLD_REV 30)
 // (28, 2026-10-19: the cellars' places stand elsewhere, see PROTOCOL 51)
 // (29, 2026-10-25: Kalat's keep, the trader camp, the recyclers and wrecks: 4739 places, from 4726)
-export const LOOT_REV = 29;
+// (30, 2026-12-28: the new places, see WORLD_REV 33)
+export const LOOT_REV = 30;
 /** how far over the ridge's crest its invisible wall stands, metres: past it a helicopter flies over */
 const RIDGE_OVER = 18;
 /** the new places of the map three times over, as the map and the menu say them: what is there, the kind of mark, and its step where PLAN.tiers has none */
@@ -1243,7 +1244,7 @@ export class Game {
       note: (text) => this.hud.note(text, 'info'),
       finishFor: (item) => this.finishFor(item),
       applyFinish: (item, f) => this.applyFinish(item, f),
-      plateIcon: (id, f) => this.plateIcon(id, f),
+      drawOwn: (id, own) => this.drawOwn(id, own),
       reclaim: () => this.reclaimGear(),
       craftWith: (a, b) => this.craft.recipesFor(a, b).length > 0,
       craftOnto: (a, b, at) => this.craftCard.float(this.craft.recipesFor(a, b), at, [a.uid, b.uid]),
@@ -2141,6 +2142,7 @@ export interface Game {
   burnWood: Methods<typeof itemsMethods>['burnWood'];
   skinPrompt: Methods<typeof huntMethods>['skinPrompt'];
   wormPrompt: Methods<typeof huntMethods>['wormPrompt'];
+  dugUp: Methods<typeof huntMethods>['dugUp'];
   onSkin: Methods<typeof huntMethods>['onSkin'];
   reclaimGear: Methods<typeof reclaimMethods>['reclaimGear'];
   reclaimed: Methods<typeof reclaimMethods>['reclaimed'];
@@ -2198,7 +2200,7 @@ export interface Game {
   syncHeld: Methods<typeof interactMethods>['syncHeld'];
   finishFor: Methods<typeof interactMethods>['finishFor'];
   applyFinish: Methods<typeof interactMethods>['applyFinish'];
-  plateIcon: Methods<typeof interactMethods>['plateIcon'];
+  drawOwn: Methods<typeof interactMethods>['drawOwn'];
   finished: Methods<typeof interactMethods>['finished'];
   frame: Methods<typeof frameMethods>['frame'];
 }

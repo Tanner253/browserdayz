@@ -142,6 +142,21 @@ void main() {
 }
 `;
 
+/**
+ * How long each gun's flame is, metres. It is the powder still burning when the bullet is out: much of it from a short
+ * barrel on a full charge (the AKS-74U, two sawn-off barrels), little from a long one, from a birdcage flash hider or from a
+ * pistol's small case, least from a slow .45. (It went by three kinds of gun, and a .50 threw less than a carbine.)
+ */
+const FLAMES: Record<string, number> = {
+  m9: 0.2, colt: 0.17, deagle: 0.42, flare_gun: 0.24,
+  mosin: 0.55, mosin9130: 0.45, sniper50: 0.78, barrett: 0.86, vssk: 0.3, m32: 0.24,
+  benelli: 0.58, db12: 0.56, dual_sawnoff: 0.8,
+  ak: 0.5, aks74u: 0.68, a91: 0.3, ar15: 0.33, mp7a1: 0.27, scorpion: 0.24, mpa: 0.27, dual_smg: 0.27, dual_mac10: 0.3,
+};
+export const flameOf = (id: string, kind: string) => FLAMES[id] ?? (kind === 'pistol' ? 0.22 : kind === 'rifle' ? 0.55 : 0.4);
+/** guns whose brake turns the blast out to both sides and a little back */
+export const BRAKED = new Set(['barrett', 'sniper50']);
+
 export interface MuzzleArt {
   geometry: THREE.BufferGeometry;
   material: THREE.ShaderMaterial;

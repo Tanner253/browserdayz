@@ -10,7 +10,7 @@ import { ITEMS } from '../sim/items';
 type V3 = { x: number; y: number; z: number };
 /** how a gun sounds where it is not as its kind does: its recording, played so much slower (deeper) and louder; and a
  * quieted shot of its own, at its own level against the .22's (see gunshot) */
-export interface Voice { rate: number; gain: number; rec?: string; quiet?: string; quietGain?: number; /** its rounds slower than sound: no crack, quieted or going by */ subsonic?: true; /** how much further than a rifle's it carries before its distance tells (the .50s: their boom holds) */ reach?: number }
+export interface Voice { rate: number; gain: number; rec?: string; quiet?: string; quietGain?: number; quietRate?: number; /** its rounds slower than sound: no crack, quieted or going by */ subsonic?: true; /** how much further than a rifle's it carries before its distance tells (the .50s: their boom holds) */ reach?: number }
 
 /**
  * How much of a loud sound comes back from round about: [in the open, under a roof]. Open
@@ -772,7 +772,7 @@ export class AudioEngine {
       th.start(t);
       th.stop(t + 0.26);
       // (a gun with a quieted shot of its own plays that, at its own level: the VSSK, a 12.7 mm, is no .22)
-      if (voice?.quiet ? this.rec(voice.quiet, o2, t, level * (voice.quietGain ?? 1), 1) : this.rec('shot_quiet', o2, t, level, mix(QUIET.rate))) return;
+      if (voice?.quiet ? this.rec(voice.quiet, o2, t, level * (voice.quietGain ?? 1), voice.quietRate ?? 1) : this.rec('shot_quiet', o2, t, level, mix(QUIET.rate))) return;
       // (until the recording has come: a made-up snap in its place)
       const n = this.noise(t, 0.12);
       const f = this.filter('bandpass', 1300, 0.8);
