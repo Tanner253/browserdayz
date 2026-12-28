@@ -415,10 +415,6 @@ export class Jeep {
     }
     this.drying = this.drowned && up < FORD.stalls * 0.6 ? this.drying + h : 0;
     if (this.drying > FORD.dries) this.drowned = false;
-    if (up > FORD.feels && flat > 0.05) {
-      const k = Math.exp(-FORD.drag * Math.min(1.4, up - FORD.feels) * (1 + 0.12 * flat) * h);
-      b.setLinvel({ x: lv.x * k, y: up > 1 && lv.y < -1.6 ? lv.y * Math.exp(-3 * h) : lv.y, z: lv.z * k }, false);
-    }
 
     // --- the wheel in the driver's hands
     const thr = c && this.fuel > 0 && !this.wreck && !this.drowned ? THREE.MathUtils.clamp(c.throttle, -1, 1) : 0;
@@ -464,6 +460,10 @@ export class Jeep {
       const drag = (roll * (on / 4) + 0.0011 * flat * flat) * h;
       const k = Math.max(0, 1 - drag / flat);
       b.setLinvel({ x: lv.x * k, y: lv.y, z: lv.z * k }, false);
+    }
+    if (up > FORD.feels && flat > 0.05) {
+      const w = b.linvel(), k = Math.exp(-FORD.drag * Math.min(1.4, up - FORD.feels) * (1 + 0.12 * flat) * h);
+      b.setLinvel({ x: w.x * k, y: up > 1 && w.y < -1.6 ? w.y * Math.exp(-3 * h) : w.y, z: w.z * k }, false);
     }
     const av = b.angvel();
     if (!on) {
