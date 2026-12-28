@@ -7,7 +7,7 @@
 // Each stands in its own square on a floor of 10 cm tiles, lit by a plain sky.
 
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { assets } from '../core/assets';
 
 const q = new URLSearchParams(location.search);

@@ -11,8 +11,8 @@
 // Each is drawn as long as the other (its longest side fills the cell) unless `same: 1` is on the row: then one scale for both.
 
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { assets } from '../core/assets';
 
 interface Side { src?: string; id?: string; rot?: number[]; hide?: string; show?: string; size?: number }

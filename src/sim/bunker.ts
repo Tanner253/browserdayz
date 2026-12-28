@@ -176,7 +176,7 @@ export interface Wall { r0: number; r1: number; f0: number; f1: number; y0?: num
 /** something off a shelf of real things (a model the game has), stood in a room. `on`: heights above its own foot at which things are kept on it. */
 export interface Stood { id: string; r: number; f: number; rot: number; scale?: number; y?: number; on?: number[]; /** it stops a body: a box of the model's own size */ solid?: boolean }
 /** something made for the bunker: [what, where its middle is on the floor, which way it faces, its size across, deep and tall] */
-export interface Made { kind: 'locker' | 'generator' | 'tank' | 'console' | 'rack' | 'bench' | 'pillar' | 'bunk' | 'pipe' | 'duct' | 'sign' | 'grate' | 'cell' | 'mattress' | 'stripe' | 'stain' | 'mark'; r: number; f: number; rot: number; w: number; d: number; h: number; y?: number; text?: string; solid?: boolean; /** which of its kind it is: a pool of blood or what was dragged through one */ v?: number; /** a mark on a wall: turned over, and turned on the wall */ flip?: boolean; tilt?: number }
+export interface Made { kind: 'locker' | 'generator' | 'tank' | 'console' | 'rack' | 'bench' | 'pillar' | 'bunk' | 'pipe' | 'duct' | 'sign' | 'grate' | 'cell' | 'stripe' | 'stain' | 'mark'; r: number; f: number; rot: number; w: number; d: number; h: number; y?: number; text?: string; solid?: boolean; /** which of its kind it is: a pool of blood or what was dragged through one */ v?: number; /** a mark on a wall: turned over, and turned on the wall */ flip?: boolean; tilt?: number }
 export interface Spot { r: number; f: number; y: number; floor: boolean }
 export interface Plan {
   rooms: Room[];
@@ -563,10 +563,9 @@ function layOut(seed: number, level = 1, shape: Shape | null = null): Plan {
     };
     /** is the middle of the floor free here: off the walls, no way in near, and nothing standing within `by` */
     const open = (r: number, f: number, by: number) => r > q.r0 + by + 0.5 && r < q.r1 - by - 0.5 && f > q.f0 + by + 0.5 && f < q.f1 - by - 0.5 && clear(r, f, by + 1.1) && room(r, f, by + 0.35);
-    /** a bed: its frame, a mattress on the wires of it, and what is kept on that */
+    /** a bed, and what is kept on it (its bedding: src/world/beds.ts) */
     const bed = (r: number, f: number, rot: number) => {
       put('old_bed_frame', r, f, rot + Math.PI / 2, { on: [0.59] });
-      build('mattress', r, f, rot + Math.PI / 2, 0.76, 1.8, 0.1, { y: 0.49, solid: false });
     };
     /** boxes on boxes in a corner, where there is a corner for them */
     const heap = (k: number) => {

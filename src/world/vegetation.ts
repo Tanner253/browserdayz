@@ -3,6 +3,7 @@
 
 import { CANYON_ROCK_TINT } from './ground';
 import * as THREE from 'three';
+import { BED, dressBeds } from './beds';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { CONTAINER, paintBlue } from './buildings';
 import { isSearchable } from '../sim/storage';
@@ -37,7 +38,7 @@ const VARIANTS: Record<string, ((node: string) => boolean)[]> = {
   old_military_crate: [(n) => /_a$/.test(n), (n) => /_b$/.test(n)],
 };
 
-/** how high a bed is to stand on: the top of its mattress (see BED in buildings.ts) */
+/** how high a bed is to stand on: the top of its mattress (see src/world/beds.ts) */
 const BED_TOP = 0.6;
 /** what has air under it, and how thick its top is, metres: a round goes through the block and stops at that (nothing searched: what is opened is aimed at by its block) */
 const GAPPY: Record<string, number> = { WoodenTable_01: 0.07, painted_wooden_table: 0.07, steel_table: 0.06, autopsy_table: 0.08, lab_table: 0.08, old_bed_frame: 0.24 };
@@ -304,7 +305,9 @@ export class Vegetation {
     const beyond = treesBeyond(this.world, 900);
     add(beyond.filter((t) => onWorld(t.x, t.z, -110)));
     add(this.world.rocks);
-    add(this.world.props);
+    // (every bed as it is drawn: its bedding, or a wooden bed or a cot in its place)
+    const beds = dressBeds(this.world, this.world.props);
+    add(beds.props);
     add(hungThings);
     // (each tree and rock by its number in the world's lists: the server says which was felled or struck by it)
     const treeNo = new Map(this.world.trees.map((t, i) => [t, i]));
@@ -430,7 +433,7 @@ export class Vegetation {
           // boulders around.") What stops a body at each, below, is turned and let down with it.
           const how = seatKind(id), foot = how ? footOf(pointsOf(p0), own) : null;
           if (how && foot) for (const it of instances) it.lean = seat(ground, it, foot, SEAT[how]);
-          const set = new LodSet(instances, { cullRadius: Math.max(size.x, size.y, size.z), shadowRadius: 20 }, kind);
+          const set = new LodSet(id === BED ? instances.filter((it) => !beds.bare.has(it)) : instances, { cullRadius: Math.max(size.x, size.y, size.z), shadowRadius: 20 }, kind);
           // (drawn a paint at a time, not a piece at a time: see joinByPaint. What it is solid as, below, is still its pieces.)
           const desertRock = id.startsWith('namaqualand') || id.startsWith('mountainside');
           // (and they fade into the ground under them, its scree and the canyon's rock, as the pass's walls and the
