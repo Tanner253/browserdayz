@@ -5,7 +5,7 @@
 // the cells it fills are merged into the fewest boxes, with gaps where its doors and windows are. Rocks stay the simple
 // hulls the game already has, and trunks its cylinders. Made by scripts/br-solids.ts from the game's own solids
 // (tools/br/br-solids.js in the headless game) and read by arena/br/match.ts; ZONA's own server can read the same files
-// for its sight and aim checks (docs/HANDOFF.md: server-side sight and aim checks).
+// for its sight and aim checks (docs/ANTI-CHEAT.md).
 //
 // The file (arena/br/solids/<map>.bin.gz), as little-endian floats, gzipped:
 //   [2 (its version), boxes, hulls, cylinders]

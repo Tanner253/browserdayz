@@ -27,6 +27,8 @@ interface Plan {
   /** names put in a module other than their line says: { name: module } (a let goes where it is assigned) */
   place?: Record<string, string>;
 }
+/** the day of the cut, said at the head of each part */
+const TODAY = new Date().toLocaleDateString('sv');
 const plan = JSON.parse(readFileSync(process.argv[2], 'utf8')) as Plan;
 const write = process.argv.includes('--write');
 const root = process.cwd();
@@ -233,7 +235,7 @@ const body = (mod: string) => pieces.filter((p) => p.mod === mod).map((p) => {
 const outputs = new Map<string, string>();
 const original = path.basename(plan.file);
 for (const m of uniqMods) {
-  const parts = [`// ${m.about ?? m.name}`, `// (One part of ${original}, cut out of it whole on 2026-10-14 so that it can be read and worked on alone: nothing in it was changed.)`, ''];
+  const parts = [`// ${m.about ?? m.name}`, `// (One part of ${original}, cut out of it whole on ${TODAY} so that it can be read and worked on alone: nothing in it was changed.)`, ''];
   const imps = importLines(m.name);
   if (imps.length) parts.push(...imps, '');
   parts.push(body(m.name).join(eol + eol));

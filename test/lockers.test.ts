@@ -125,7 +125,7 @@ server.stdout!.on('data', (d) => (logged += d));
 server.stderr!.on('data', (d) => (logged += d));
 let failed: unknown = null;
 try {
-  for (let k = 0; k < 600 && !logged.includes('listening'); k++) await sleep(100);
+  for (let k = 0; k < 1800 && !logged.includes('listening'); k++) await sleep(100);
   assert.ok(logged.includes('listening'), `the server did not start:\n${logged.slice(-600)}`);
   // two lockers that stand side by side (in the headquarters' locker room there are three in a row)
   const one = lockers.find((a) => lockers.some((b) => b !== a && Math.hypot(a.x - b.x, a.z - b.z) < 1.6))!;

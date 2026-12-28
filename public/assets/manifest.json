@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-27T23:43:31.595Z",
+ "generated": "2026-12-28T01:07:56.343Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -13493,7 +13493,7 @@
     "prop",
     "vehicle"
    ],
-   "bytes": 319072,
+   "bytes": 319048,
    "srcTris": 4851,
    "tris": 4851,
    "min": [
@@ -13508,7 +13508,7 @@
    ],
    "lods": [],
    "hi": "assets/models/hi/pirozhok_wreck.glb",
-   "hiBytes": 1378776,
+   "hiBytes": 1378752,
    "hiCard": 43
   },
   "log": {
@@ -15439,6 +15439,34 @@
     0.034
    ],
    "lods": []
+  },
+  "lamp_pole": {
+   "url": "assets/models/lamp_pole.glb",
+   "tags": [
+    "prop"
+   ],
+   "bytes": 422704,
+   "srcTris": 17766,
+   "tris": 5154,
+   "min": [
+    -0.5113,
+    0,
+    -1.1136
+   ],
+   "max": [
+    0.1336,
+    8.592,
+    0.72
+   ],
+   "lods": [
+    {
+     "url": "assets/models/lamp_pole_lod1.glb",
+     "tris": 238
+    }
+   ],
+   "hi": "assets/models/hi/lamp_pole.glb",
+   "hiBytes": 2280840,
+   "hiCard": 64
   }
  }
 }

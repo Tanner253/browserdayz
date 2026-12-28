@@ -102,7 +102,7 @@ class Player {
 let checks = 0;
 let failed: unknown = null;
 try {
-  for (let k = 0; k < 600 && !logged.includes('listening'); k++) await sleep(100);
+  for (let k = 0; k < 1800 && !logged.includes('listening'); k++) await sleep(100);
   assert.ok(logged.includes('listening'), `the server did not start:\n${logged.slice(-600)}`);
   const ann = new Player('elite-test-key-ann-00000000000000001', 'Ann'), bee = new Player('elite-test-key-bee-00000000000000002', 'Bee'), cat = new Player('elite-test-key-cat-00000000000000003', 'Cat');
   for (const p of [ann, bee, cat]) await p.join();

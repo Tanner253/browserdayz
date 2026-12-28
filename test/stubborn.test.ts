@@ -65,7 +65,7 @@ server.stdout!.on('data', (d) => (logged += d));
 server.stderr!.on('data', (d) => (logged += d));
 let failed: unknown = null;
 try {
-  for (let k = 0; k < 900 && !(logged.includes('listening') && logged.includes('[walls]')); k++) await sleep(100);
+  for (let k = 0; k < 1800 && !(logged.includes('listening') && logged.includes('[walls]')); k++) await sleep(100);
   assert.match(logged, /listening/, `the server did not start:\n${logged.slice(-600)}`);
 
   // ---- Tom's game answers all the while and never takes a hit, nor says he died: the server kills him

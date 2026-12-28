@@ -2684,7 +2684,7 @@ export class Buildings {
       const l = Math.hypot(nx, nz);
       const side = (i / 9) % 2 < 1 ? 1 : -1;
       const px = x + (-nz / l) * 4.4 * side, pz = z + (nx / l) * 4.4 * side;
-      this.world.props.push({ kind: 'street_lamp_01', x: px, y: heightAt(this.world.heights, px, pz), z: pz, rot: Math.atan2(nx, nz) + (side > 0 ? -Math.PI / 2 : Math.PI / 2), scale: 1 });
+      this.world.props.push({ kind: 'lamp_pole', x: px, y: heightAt(this.world.heights, px, pz), z: pz, rot: Math.atan2(nx, nz) + (side > 0 ? -Math.PI / 2 : Math.PI / 2), scale: 1 });
     }
     // military checkpoint dressing
     const camp = this.world.pois.find((p) => p.name === 'Military Checkpoint')!;

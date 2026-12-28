@@ -172,6 +172,9 @@ export function jeepSpots(world: World, count = JEEP.count, outlying = JEEP.outl
   const H = world.heights;
   const out: { x: number; y: number; z: number; yaw: number }[] = [];
   const clear = (x: number, z: number, trees = 3.2) => {
+    // (inside the part of the map people play in: the road runs on up into the hills at both ends. Asked first: asked
+    // last, every step of the road outside it was held against thirty thousand trees, 5 s of a server's start)
+    if (!(Math.hypot(x, z) < PLAY_RADIUS - 30)) return false;
     const y = heightAt(H, x, z);
     for (const [dx, dz] of [[2.2, 0], [-2.2, 0], [0, 2.2], [0, -2.2]]) if (Math.abs(heightAt(H, x + dx, z + dz) - y) > 0.45) return false;
     if (world.buildings.some((b) => {
@@ -179,9 +182,7 @@ export function jeepSpots(world: World, count = JEEP.count, outlying = JEEP.outl
       return Math.hypot(b.x - x, b.z - z) < Math.hypot(w, d) / 2 + 4;
     })) return false;
     if (world.trees.some((t) => Math.hypot(t.x - x, t.z - z) < trees)) return false;
-    if (world.rocks.some((t) => Math.hypot(t.x - x, t.z - z) < 3.4) || world.props.some((t) => Math.hypot(t.x - x, t.z - z) < 3)) return false;
-    // (inside the part of the map people play in: the road runs on up into the hills at both ends)
-    return Math.hypot(x, z) < PLAY_RADIUS - 30;
+    return !world.rocks.some((t) => Math.hypot(t.x - x, t.z - z) < 3.4) && !world.props.some((t) => Math.hypot(t.x - x, t.z - z) < 3);
   };
   for (let k = 0; k < count; k++) {
     // the middle of each stretch first, then further and further either way along it
@@ -197,7 +198,7 @@ export function jeepSpots(world: World, count = JEEP.count, outlying = JEEP.outl
         for (const side of k % 2 ? [1, -1] : [-1, 1]) {
           const d = world.road.width / 2 + 2.4;
           const x = p[i * 3] + (-tz / tl) * d * side, z = p[i * 3 + 2] + (tx / tl) * d * side;
-          if (!clear(x, z) || out.some((o) => Math.hypot(o.x - x, o.z - z) < 40)) continue;
+          if (out.some((o) => Math.hypot(o.x - x, o.z - z) < 40) || !clear(x, z)) continue;
           // nose along the road, the way the road runs (yaw 0 looks down -z)
           out.push({ x, y: heightAt(H, x, z), z, yaw: Math.atan2(-tx, -tz) + (side > 0 ? 0 : Math.PI) });
           break search;
@@ -235,6 +236,8 @@ export function jeepSpots(world: World, count = JEEP.count, outlying = JEEP.outl
   // its buildings as the others are, or wherever round it the ground is level and clear.
   const stations = world.buildings.filter((b) => b.type === 'police');
   const open = (x: number, z: number) => {
+    // (on the square: the ground west of it has no ways as yet, 2026-10-16)
+    if (!(Math.max(Math.abs(x), Math.abs(z)) < SQUARE_HALF - 30)) return false;
     const y = heightAt(H, x, z);
     for (const [dx, dz] of [[2.2, 0], [-2.2, 0], [0, 2.2], [0, -2.2]]) if (Math.abs(heightAt(H, x + dx, z + dz) - y) > 0.45) return false;
     if (world.buildings.some((b) => {
@@ -242,9 +245,7 @@ export function jeepSpots(world: World, count = JEEP.count, outlying = JEEP.outl
       return Math.hypot(b.x - x, b.z - z) < Math.hypot(w, d) / 2 + 4;
     })) return false;
     if (world.trees.some((t) => Math.hypot(t.x - x, t.z - z) < 4.5)) return false;
-    if (world.rocks.some((t) => Math.hypot(t.x - x, t.z - z) < 3.4) || world.props.some((t) => Math.hypot(t.x - x, t.z - z) < 3)) return false;
-    // (on the square: the ground west of it has no ways as yet, 2026-10-16)
-    return Math.max(Math.abs(x), Math.abs(z)) < SQUARE_HALF - 30;
+    return !world.rocks.some((t) => Math.hypot(t.x - x, t.z - z) < 3.4) && !world.props.some((t) => Math.hypot(t.x - x, t.z - z) < 3);
   };
   // (Not at the works, where it would stand under the gas, nor over the bunker. The two places out in the wild
   // country, outside the line, are places like any other: a car out there is the way back.)
@@ -257,7 +258,7 @@ export function jeepSpots(world: World, count = JEEP.count, outlying = JEEP.outl
       const c = Math.cos(st.rot), sn = Math.sin(st.rot);
       for (const [right, fwd] of [...BEHIND, [17, -8], [-17, -8], [20, 4], [-20, 4], [0, 20], [12, 22], [-12, 22], [26, -14], [-26, -14], [0, -34], [0, 30]] as [number, number][]) {
         const x = st.x + right * c + fwd * sn, z = st.z - right * sn + fwd * c;
-        if (!open(x, z) || out.some((o) => Math.hypot(o.x - x, o.z - z) < 40)) continue;
+        if (out.some((o) => Math.hypot(o.x - x, o.z - z) < 40) || !open(x, z)) continue;
         out.push({ x, y: heightAt(H, x, z), z, yaw: st.rot });
         break place;
       }

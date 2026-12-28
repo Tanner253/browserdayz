@@ -11,7 +11,7 @@ import { assets } from '../src/core/assets';
 import { crateId } from '../src/net/protocol';
 import { isSearchable, storageId } from '../src/sim/storage';
 import { callSite, pickDropSite } from '../src/sim/drops';
-import { Houses } from './replan';
+import { Houses, Rocks, keptMap } from './replan';
 import { barrelSpots } from '../src/sim/barrels';
 import { salvageSpots } from '../src/sim/craft/salvage';
 import { wreckLayer, wreckSpots } from '../src/sim/craft/wrecks';
@@ -151,8 +151,8 @@ export function buildWorldData(root: string) {
     /** the towns, camps and other named places, each as far round as it reaches (nothing is buried in one) */
     places: world.pois.map((q) => ({ x: q.x, z: q.z, radius: q.radius, name: q.name })),
     crates,
-    /** what stands inside the houses, for what was kept in one that has been redrawn since (server/replan.ts) */
-    houses,
+    /** how the map was when something was kept, for what a wall or a rock stands in now (server/replan.ts) */
+    kept: keptMap(houses, new Rocks(world.rocks, (manifest.models ?? {}) as Parameters<Houses['furnish']>[1], [world.trees, world.props], world.buildings, (x, z) => heightAt(world.heights, x, z)), (x, z) => heightAt(world.heights, x, z)),
     /** where the bunker stands (null: the world has none) */
     bunker: bunkerPlace(world),
     /** the middle of the bunker's door, which a keycard is held up to (null: the world has no bunker) */
