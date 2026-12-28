@@ -57,6 +57,7 @@ const AMONG_KIND: Record<string, [InfectedKind, number][]> = {
   police: [['militia', 75]], police_hq: [['militia', 75]], police_cells: [['militia', 60]], police_garage: [['militia', 60]],
   barracks: [['conscript', 85]], guardpost: [['conscript', 80]], tower: [['conscript', 60]], tent: [['conscript', 70]],
   works_hall: [['worker', 75]], works_office: [['worker', 55]], zavod_flats: [['worker', 40]], garage: [['worker', 50]], sawmill: [['worker', 60]], smithy: [['worker', 50]], barn: [['worker', 25]],
+  kam_police: [['militia', 75]], kam_gate: [['conscript', 80]], kam_hall: [['conscript', 70]], kam_works: [['worker', 75]], kam_smith: [['worker', 50]],
 };
 
 /**

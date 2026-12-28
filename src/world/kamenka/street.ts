@@ -160,16 +160,17 @@ export function flights(st: Stock) {
     const L = Math.hypot(run, f.y1 - f.y0), pitch = Math.atan2(f.y1 - f.y0, run), m = frame((f.u0 + f.u1) / 2, (f.y0 + f.y1) / 2 + rise * 0.42, (f.v0 + f.v1) / 2, way > 0 ? Math.PI / 2 : -Math.PI / 2, -pitch);
     solid(m, -(f.v1 - f.v0) / 2, (f.v1 - f.v0) / 2, -0.4, 0, -L / 2, L / 2);
     // the walls it goes up between, in steps of their own, and an iron rail on them
-    const alley = f.y0 < 1, from = 0, to = alley ? 1.9 : run, cheeks = Math.round((to - from) / 1);
+    const alley = f.y0 < 1, from = 0, to = alley ? 1.9 : run, cheeks = Math.round((to - from) / 1), top = (t: number) => f.y0 + ((f.y1 - f.y0) * t) / run + 0.96;
     for (const v of [f.v0 - 0.19, f.v1 + 0.19]) {
       for (let k = 0; k < cheeks; k++) {
         const a = f.u0 + way * (from + ((to - from) * k) / cheeks), b = f.u0 + way * (from + ((to - from) * (k + 1)) / cheeks), y = f.y0 + ((f.y1 - f.y0) * (from + ((to - from) * (k + 1)) / cheeks)) / run + 0.22, lo = Math.min(a, b), hi = Math.max(a, b);
         st.far('stone').slab(I, lo, hi, f.y0 - 0.6, y, v - 0.17, v + 0.17, '-y+y');
         st.far('kerb').slab(I, lo - 0.03, hi + 0.03, y, y + 0.09, v - 0.22, v + 0.22, '', 0.85 + 0.25 * die(k, v));
         solid(I, lo, hi, f.y0 - 0.6, y + 0.09, v - 0.2, v + 0.2);
-        if (f.rails) st.near('steel').pipe([(lo + hi) / 2, y + 0.05, v], [(lo + hi) / 2, y + 0.75, v], 0.018);
+        if (f.rails) st.near('steel').pipe([(lo + hi) / 2, y + 0.05, v], [(lo + hi) / 2, top(from + ((to - from) * (k + 0.5)) / cheeks), v], 0.018);
       }
-      const h = (t: number) => f.y0 + ((f.y1 - f.y0) * t) / run + 0.22 + 0.62, a: V3 = [f.u0 + way * from, h(from) + 0.12, v], b: V3 = [f.u0 + way * to, h(to) + 0.12, v];
+      // (from its first post to its last: past them its ends stuck out into the air)
+      const end = (to - from) / cheeks / 2 - 0.06, a: V3 = [f.u0 + way * (from + end), top(from + end), v], b: V3 = [f.u0 + way * (to - end), top(to - end), v];
       if (f.rails) st.near('steel').pipe(a, b, 0.024, 7);
     }
     if (alley) {

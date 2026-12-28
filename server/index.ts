@@ -378,7 +378,7 @@ function loadWorld() {
     const stands = (kind: string, within: number) => world.buildings.some((q) => q.type.startsWith(kind) && Math.hypot(q.x - c.x, q.z - c.z) < within);
     // (the steel locker with two doors likewise: a constable's in a police building; in the hospital, where it is the
     // staff's own, a clinic's cabinet and not a hospital's; anywhere else what it is by itself, a soldier's)
-    const kind = c.kind !== 'med_cabinet' && c.kind !== 'steel_locker' ? c.kind : stands('police', 17) ? 'police_locker' : stands('hospital', 22) ? (c.kind === 'steel_locker' ? 'med_cabinet' : 'hospital_cabinet') : c.kind;
+    const kind = c.kind !== 'med_cabinet' && c.kind !== 'steel_locker' ? c.kind : stands('police', 17) || stands('kam_police', 12) ? 'police_locker' : stands('hospital', 22) ? (c.kind === 'steel_locker' ? 'med_cabinet' : 'hospital_cabinet') : c.kind;
     boxes.set(c.cid, { cid: c.cid, kind: 'crate', w: spec.w, h: spec.h, items: [], x: c.x, y: c.y, z: c.z, rot: 0, crate: (inVault(world.bunker, c.x, c.y + 0.5, c.z) && VAULT_KIND[kind]) || kind, emptiedAt: -1 });
   }
   let saved: {

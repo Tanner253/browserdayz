@@ -23,7 +23,7 @@ const THINGS: Record<string, { w: number; back: number; fore: number; h: number;
   steel_table: { w: 2.46, back: 0.58, fore: 0.58, h: 0.79, at: [0.8], turn: Q }, crate_big: { w: 1, back: 0.5, fore: 0.5, h: 1, at: [1.02] }, wooden_crate_01: { w: 0.85, back: 0.2, fore: 0.21, h: 0.34 }, cardboard_box_01: { w: 0.45, back: 0.23, fore: 0.29, h: 0.34 },
   vintage_suitcase: { w: 1.6, back: 0.13, fore: 0.11, h: 0.57 }, Barrel_01: { w: 0.6, back: 0.28, fore: 0.28, h: 0.87 }, barrel_03: { w: 0.66, back: 0.32, fore: 0.32, h: 0.93 }, wooden_military_crate: { w: 1.25, back: 0.26, fore: 0.26, h: 0.46 },
   weapons_case: { w: 1.28, back: 0.26, fore: 0.26, h: 0.43 }, water_cooler: { w: 0.36, back: 0.19, fore: 0.19, h: 1.62 }, utility_box_01: { w: 0.55, back: 0.21, fore: 0.22, h: 1.12 }, bb_workbench: { w: 1.6, back: 0.32, fore: 0.32, h: 1.13, turn: Q },
-  extinguisher_box: { w: 0.56, back: 0.15, fore: 0.15, h: 1.7, y: 1.05 }, firewood_stack: { w: 3.76, back: 0.55, fore: 0.55, h: 1.35, turn: Q }, portable_generator: { w: 0.8, back: 0.35, fore: 0.35, h: 0.6 },
+  hospital_desk: { w: 3, back: 0.48, fore: 0.48, h: 1.42 }, extinguisher_box: { w: 0.56, back: 0.15, fore: 0.15, h: 1.7, y: 1.05 }, firewood_stack: { w: 3.76, back: 0.55, fore: 0.55, h: 1.35, turn: Q }, portable_generator: { w: 0.8, back: 0.35, fore: 0.35, h: 0.6 },
 };
 
 /** a number of its own, 0 to 1, for anything counted here */
@@ -35,11 +35,19 @@ const meet = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.z0 < b.z1 && a.
 /** One floor of a house: its walls, what stands on it, and where nothing may stand. */
 export class Storey {
   walls: WallDef[] = [];
-  f = new Floor();
+  private fl = new Floor();
+  /** what stands on it and lies on it; its rooms are furnished only now, when every wall, door and window of it is known */
+  get f(): Floor {
+    for (const room of this.waiting.splice(0)) room();
+    return this.fl;
+  }
+  private waiting: (() => void)[] = [];
   list: Fitting[] = [];
   /** the ways through and the stairs, kept clear; and what stands already */
   private clear: Box[] = [];
   private stood: Box[] = [];
+  /** the middle of every way through, and how it lies */
+  private through: { x: number; z: number }[] = [];
   constructor(readonly w: number, readonly d: number) {}
   /** the inside of the outer walls */
   get box(): Box { return { x0: -this.w / 2 + 0.2, x1: this.w / 2 - 0.2, z0: -this.d / 2 + 0.2, z1: this.d / 2 - 0.2 }; }
@@ -48,6 +56,7 @@ export class Storey {
     for (const o of ops) if (o.kind === 'door' || o.kind === 'gap') {
       const a = Math.min(o.a, o.b) - 0.08, b = Math.max(o.a, o.b) + 0.08, r = 0.95;
       this.clear.push(along === 'x' ? { x0: a, x1: b, z0: at - r, z1: at + r } : { x0: at - r, x1: at + r, z0: a, z1: b });
+      this.through.push(along === 'x' ? { x: (a + b) / 2, z: at } : { x: at, z: (a + b) / 2 });
     }
   }
   outer(side: 'front' | 'back' | 'left' | 'right', ext: MatKey, openings: Opening[], int: MatKey = 'int_plaster', more: Partial<WallDef> = {}): this {
@@ -67,30 +76,47 @@ export class Storey {
     return this;
   }
   keep(...b: Box[]): this { this.clear.push(...b); return this; }
+  /** with `more` stood in the room too, can a body still walk from each of its doors to every other and to all but a corner of it? */
+  private open(b: Box, more: Box): boolean {
+    const S = 0.15, G = 0.3, nx = Math.floor((b.x1 - b.x0 - 2 * G) / S) + 1, nz = Math.floor((b.z1 - b.z0 - 2 * G) / S) + 1, all = [...this.stood, more];
+    if (nx < 2 || nz < 2) return true;
+    const free = new Uint8Array(nx * nz);
+    for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) { const x = b.x0 + G + i * S, z = b.z0 + G + k * S; if (!all.some((q) => x > q.x0 - G && x < q.x1 + G && z > q.z0 - G && z < q.z1 + G)) free[k * nx + i] = 1; }
+    const doors = this.through.filter((q) => q.x > b.x0 - 0.3 && q.x < b.x1 + 0.3 && q.z > b.z0 - 0.3 && q.z < b.z1 + 0.3).map((q) => Math.max(0, Math.min(nz - 1, Math.round((q.z - b.z0 - G) / S))) * nx + Math.max(0, Math.min(nx - 1, Math.round((q.x - b.x0 - G) / S))));
+    if (!doors.length) return true;
+    if (!free[doors[0]]) return false;
+    const stack = [doors[0]];
+    free[doors[0]] = 2;
+    while (stack.length) { const q = stack.pop()!, i = q % nx; for (const [n, ok] of [[q - 1, i > 0], [q + 1, i < nx - 1], [q - nx, q >= nx], [q + nx, q < nx * (nz - 1)]] as [number, boolean][]) if (ok && free[n] === 1) { free[n] = 2; stack.push(n); } }
+    return doors.every((q) => free[q] === 2) && free.reduce((n, q) => n + (q === 1 ? 1 : 0), 0) * S * S < 0.4;
+  }
 
   /** a thing stood anywhere, its place taken */
   put(id: string, x: number, z: number, rot = 0, y?: number): this {
     const t = THINGS[id], turned = Math.abs(Math.sin(rot)) > 0.7, a = t ? t.w / 2 : 0.4, b = t ? Math.max(t.back, t.fore) : 0.4;
     this.stood.push({ x0: x - (turned ? b : a), x1: x + (turned ? b : a), z0: z - (turned ? a : b), z1: z + (turned ? a : b) });
-    this.f.furniture.push({ id, x, z, rot, ...(t?.scale ? { scale: t.scale } : {}), ...(y === undefined ? {} : { y }) });
+    this.fl.furniture.push({ id, x, z, rot, ...(t?.scale ? { scale: t.scale } : {}), ...(y === undefined ? {} : { y }) });
     return this;
   }
   /** the same with `n` places on it at its top (or the height named) */
   top(id: string, x: number, z: number, rot = 0, n = 1, y = THINGS[id].at![0]): this {
     this.put(id, x, z, rot);
-    for (let k = 0; k < n; k++) this.f.loot.push([x, y, z]);
+    for (let k = 0; k < n; k++) this.fl.loot.push([x, y, z]);
     return this;
   }
-  floor(...at: [number, number][]): this { this.f.floor(...at); return this; }
+  /** places on the floor: nothing is stood on them */
+  floor(...at: [number, number][]): this { this.fl.floor(...at); for (const [x, z] of at) this.clear.push({ x0: x - 0.3, x1: x + 0.3, z0: z - 0.3, z1: z + 0.3 }); return this; }
 
   /**
    * A room furnished: each thing in turn finds the first free stretch of the room's walls it fits, beginning at a wall of
    * the room's own number; what finds none is left out. `kept`: how many in the hundred of them have a place on them.
    */
-  room(b: Box, ids: readonly string[], seed: number, kept = 45): this {
+  room(b: Box, ids: readonly string[], seed: number, kept = 45): this { this.waiting.push(() => this.furnish(b, ids, seed, kept)); return this; }
+  private furnish(b: Box, ids: readonly string[], seed: number, kept: number) {
     const wins = this.walls.flatMap((w) => w.openings.filter((o) => o.kind === 'window').map((o) => ({ w, a: Math.min(o.a, o.b), b: Math.max(o.a, o.b), foot: o.bottom })));
     const order: Wall[] = (['n', 'w', 'e', 's'] as Wall[]).map((w, k) => ({ w, r: roll(seed, 11 + k) })).sort((p, q) => p.r - q.r).map((p) => p.w);
-    ids.forEach((id, n) => {
+    // (no more of them than a body can still get about between)
+    ids.slice(0, Math.max(2, Math.floor(((b.x1 - b.x0) * (b.z1 - b.z0)) / 2.3))).forEach((id, n) => {
       const t = THINGS[id];
       if (!t) throw new Error(`Kamenka: no measure for ${id}`);
       for (let k = 0; k < 4; k++) {
@@ -105,10 +131,11 @@ export class Storey {
           if (low.some((q) => q.a < a + t.w && q.b > a)) return false;
           const deep = t.back + t.fore + 0.03, box: Box = wall === 'n' ? { x0: a, x1: a + t.w, z0: b.z0, z1: b.z0 + deep } : wall === 's' ? { x0: a, x1: a + t.w, z0: b.z1 - deep, z1: b.z1 } : wall === 'w' ? { x0: b.x0, x1: b.x0 + deep, z0: a, z1: a + t.w } : { x0: b.x1 - deep, x1: b.x1, z0: a, z1: a + t.w };
           if (this.clear.some((q) => meet(q, box)) || this.stood.some((q) => meet(q, { x0: box.x0 - 0.05, x1: box.x1 + 0.05, z0: box.z0 - 0.05, z1: box.z1 + 0.05 }))) return false;
+          if (!this.open(b, box)) return false;
           const m = a + t.w / 2, off = t.back + 0.03, [x, z, rot] = wall === 'n' ? [m, b.z0 + off, 0] : wall === 's' ? [m, b.z1 - off, PI] : wall === 'w' ? [b.x0 + off, m, Q] : [b.x1 - off, m, -Q];
           this.stood.push(box);
-          this.f.furniture.push({ id, x, z, rot: rot + (t.turn ?? 0), ...(t.scale ? { scale: t.scale } : {}), ...(t.y ? { y: t.y } : {}) });
-          if (t.at && roll(seed, 90 + n) * 100 < kept) this.f.loot.push([x, pick(t.at, seed, 60 + n), z]);
+          this.fl.furniture.push({ id, x, z, rot: rot + (t.turn ?? 0), ...(t.scale ? { scale: t.scale } : {}), ...(t.y ? { y: t.y } : {}) });
+          if (t.at && roll(seed, 90 + n) * 100 < kept) this.fl.loot.push([x, pick(t.at, seed, 60 + n), z]);
           return true;
         };
         let done = false;
@@ -117,12 +144,11 @@ export class Storey {
         if (done) return;
       }
     });
-    return this;
   }
   /** a rack against a wall with places on the boards named */
   rack(id: 'rack_wide' | 'rack_small', x: number, z: number, rot: number, on: number[]): this {
     this.put(id, x, z, rot);
-    (this.f.furniture[this.f.furniture.length - 1] as Furn).on = on;
+    (this.fl.furniture[this.fl.furniture.length - 1] as Furn).on = on;
     return this;
   }
   lamp(h: number, x: number, z: number): this { this.list.push({ key: 'lamp', x0: x - 0.6, x1: x + 0.6, y0: h - 0.07, y1: h - 0.004, z0: z - 0.09, z1: z + 0.09, soft: true }); return this; }

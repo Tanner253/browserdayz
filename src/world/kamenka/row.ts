@@ -4,7 +4,7 @@
 
 import { door, gap, win } from '../blueprints/types';
 import type { Usage } from '../buildings';
-import { type Blueprint, type Box, type Deck, type Fitting, LISTS, type Level, type MatKey, type Opening, type RoomOf, Q, Storey, type WallDef, type Well, pick, roll } from './rooms';
+import { type Blueprint, type Box, type Deck, type Fitting, LISTS, type Level, type MatKey, type Opening, type RoomOf, Storey, type WallDef, type Well, pick, roll } from './rooms';
 
 export interface Shop { text: string; sub: string; board: string; ink: string; /** what its front is painted */ paint: MatKey; things: readonly string[]; store: readonly string[]; usage: Usage[] }
 export interface HouseSpec {
@@ -15,7 +15,7 @@ export interface HouseSpec {
   hall: -1 | 1;
   /** where the wall between the street's rooms and the yard's runs, or that there is a wide way between them */
   cut: 'deep' | 'shallow' | 'open';
-  dress?: { trim: MatKey; plinth?: MatKey; bands?: MatKey; piers?: boolean };
+  dress?: { trim: MatKey; plinth?: MatKey; bands?: MatKey; cope?: MatKey; piers?: boolean };
   /** its foot is two storeys down in the yard: the street comes to its third floor */
   feet?: boolean;
   /** a way through under it, from the street to the yard */
@@ -27,6 +27,8 @@ export interface HouseSpec {
   bal?: [floor: number, k: number, kind: 'iron' | 'boards'][];
   /** a door in the yard's wall where a window would be, for the plank that comes to it: which floor, which window */
   plank?: [floor: number, k: number];
+  /** windows of its far side that would look at the next house's wall: which floor, the street's room (0) or the yard's (1) */
+  blind?: [floor: number, room: 0 | 1][];
   /** so many tables down the middle of the shop's room (a canteen's) */
   tables?: number;
   seed: number;
@@ -71,11 +73,11 @@ export function balcony(c: number, half: number, z: number, out: 1 | -1, kind: '
 /** the front of a shop: painted boards round its window and door and a board along over them, from x0 to x1 along the front */
 export function shopFront(x0: number, x1: number, z: number, key: MatKey, holes: [number, number, number][], top = 2.95): Fitting[] {
   const f: Fitting[] = [], b = (xa: number, xb: number, y0: number, y1: number, e: number) => { if (xb - xa > 0.02) f.push({ key, x0: xa, x1: xb, y0, y1, z0: z - 0.01, z1: z + e, soft: true }); };
-  b(x0, x1, 2.42, top, 0.06);
-  b(x0 - 0.04, x1 + 0.04, top, top + 0.07, 0.16);
+  b(x0, x1, 2.42, top, 0.1);
+  b(x0 - 0.04, x1 + 0.04, top, top + 0.07, 0.2);
   let from = x0;
-  for (const [a, e, foot] of [...holes].sort((p, q) => p[0] - q[0])) { b(from, a, -0.05, 2.42, 0.05); if (foot > 0.1) b(a, e, -0.05, foot, 0.045); from = e; }
-  b(from, x1, -0.05, 2.42, 0.05);
+  for (const [a, e, foot] of [...holes].sort((p, q) => p[0] - q[0])) { b(from, a - 0.012, -0.05, 2.42, 0.075); if (foot > 0.1) b(a - 0.012, e + 0.012, -0.05, foot, 0.11); from = e + 0.012; }
+  b(from, x1, -0.05, 2.42, 0.075);
   return f;
 }
 
@@ -140,7 +142,7 @@ export function housePlan(w: number, d: number, s: HouseSpec): Blueprint {
       if (shop) {
         const a = span(3.5, w - 2.2), b = span(w - 1.75, w - 0.65);
         front.push(win(...a, 0.55, 2.32), door(...b, 2.3));
-        st.list.push(...shopFront(...span(3.1, w - 0.15), hd, shop.paint, [[...a, 0.55], [...b, 0]]));
+        st.list.push(...shopFront(...span(3.1, w - (s.dress?.piers ? 0.44 : 0.15)), hd, shop.paint, [[...a, 0.55], [...b, 0]]));
       } else for (let k = 0; k < nF; k++) {
         const b = s.bal?.find((q) => q[0] === n && q[1] === k);
         if (b) { const [p, q] = wF(k, 0.45); front.push(door(p, q, 2.2)); st.list.push(...balcony((p + q) / 2, 1.05, hd, 1, b[2])); }
@@ -149,7 +151,7 @@ export function housePlan(w: number, d: number, s: HouseSpec): Blueprint {
       const yard = n === 0;
       if (yard) back.push(door(...span(w - 1.75, w - 0.8), 2.1), { ...win(...span(3.8, 4.8), 1.0, 2.1), bars: true });
       else for (let k = 0; k < nB; k++) back.push(s.plank?.[0] === n && s.plank[1] === k ? door(...wB(k, 0.46), 2.1) : boarded(win(...wB(k), 0.85, 2.1), shut(k + 5)));
-      if (!yard) side.push(win(zA + 0.9, zA + 1.9, 0.85, 2.1), win(z0 + 1.1, z0 + 2.1, 0.85, 2.1));
+      if (!yard) side.push(...[win(zA + 0.9, zA + 1.9, 0.85, 2.1), win(z0 + 1.1, z0 + 2.1, 0.85, 2.1)].filter((_, k) => !s.blind?.some((q) => q[0] === n && q[1] === k)));
       // the rooms on the street and on the yard
       const low = zA < land, pw = paint(n, 3), wide = s.cut === 'open' && !shop;
       ways.push(door(Math.max(land + 0.9, zA + 0.35), Math.max(land + 0.9, zA + 0.35) + 0.9));
@@ -168,7 +170,7 @@ export function housePlan(w: number, d: number, s: HouseSpec): Blueprint {
         // a counter across the shop, the shelves behind it and along its walls
         const [c0, c1] = span(3.9, w - 2.2), n2 = Math.floor((c1 - c0) / 2.02);
         for (let k = 0; k < n2; k++) st.top('lab_counter', c0 + 1.01 + k * 2.02, zA + 1.35, 0, k === 0 ? 1 : 0);
-        for (let k = 0; k < (s.tables ?? 0); k++) { const x = X(4.1 + (k + 0.5) * ((w - 5.4) / s.tables!)); st.top('WoodenTable_01', x, z1 - 1.9, Q, roll(seed, 50 + k) < 0.6 ? 1 : 0).put('painted_wooden_stool', x - 0.62, z1 - 2.2, 0.4 * k).put('painted_wooden_stool', x + 0.6, z1 - 1.5, 1 + k); }
+        for (let k = 0; k < (s.tables ?? 0); k++) { const x = X(4.1 + (k + 0.5) * ((w - 5.4) / s.tables!)); const z = (zA + 1.65 + z1) / 2; st.top('WoodenTable_01', x, z, 0, roll(seed, 50 + k) < 0.6 ? 1 : 0).put('painted_wooden_stool', x - 1.16, z, 0.4 * k); }
         st.room(a0, shop.things, seed + 1, 74).floor([X(w - 1.3), z1 - 1.1]);
       } else st.room(a0, pick(LISTS[rooms[0]], seed, 13), seed + 1, s.kept ?? 38);
       if (roll(seed, 14) < 0.45) st.floor([X(3 + R * 0.5), (zA + z1) / 2]);
@@ -199,7 +201,7 @@ export function housePlan(w: number, d: number, s: HouseSpec): Blueprint {
     w, d, h: s.h0, ext: s.ext, int: 'int_plaster', floor: s.floor ?? (s.feet ? 'floor_concrete' : s.shop ? 'floor_quarry' : s.arch ? 'floor_concrete' : 'floor_wood'), roof: s.lid === 'deck' ? 'bitumen' : s.roof, roofType: s.lid === 'deck' ? 'flat' : 'gable',
     walls: g.st.walls, furniture: g.st.f.furniture, loot: g.st.f.loot, levels, wells, ...(deck ? { deck } : {}),
     fittings: floors.map((q, level) => ({ level, list: q.st.list })),
-    ...(dr ? { dress: { plinth: { h: 0.5, key: dr.plinth ?? 'plinth' }, trim: dr.trim, ...(dr.bands ? { bands: dr.bands } : {}), ...(dr.piers ? { piers: { front: [-w / 2 + 0.22, w / 2 - 0.22], w: 0.4, key: dr.trim } } : {}) } } : {}),
+    ...(dr ? { dress: { plinth: { h: 0.5, key: dr.plinth ?? 'plinth' }, trim: dr.trim, ...(dr.bands ? { bands: dr.bands } : {}), ...(dr.cope ? { cope: dr.cope } : {}), ...(dr.piers ? { piers: { front: [-w / 2 + 0.22, w / 2 - 0.22], w: 0.4, key: dr.trim } } : {}) } } : {}),
     ...(sign ? { sign: { ...sign, y: base + 2.7 } } : {}),
     usage: s.shop && !street ? s.shop.usage : s.usage ?? ['Town'],
   };

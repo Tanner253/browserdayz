@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { assets } from '../../core/assets';
+import { TOUCH } from '../../core/device';
 import { KAM, kamToWorld } from '../../sim/kamenka-ground';
 import { kamPlot } from '../../sim/kamenka';
 import type { Atmosphere } from '../atmosphere';
@@ -11,8 +12,10 @@ import { onionDomes } from '../domes';
 import { weathered } from '../weathered';
 import { heightAt, type World } from '../worldgen';
 import { KAM_FLOOR } from '../worldgen/kamenka';
+import { marksMade } from './marks';
 import { Stock, type StreetKey, type Stuff } from './mesher';
 import { cobbles, flights, kerbs, masses, pavements, planks } from './street';
+import { yards } from './yard';
 
 /** how far the town reaches from its middle */
 const REACH = 105;
@@ -27,7 +30,7 @@ export function buildKamenka(world: World, atmo: Atmosphere, scene: THREE.Object
   if (!world.buildings.some((b) => b.type === 'kam_gate')) return;
   const H = (u: number, v: number) => { const [x, z] = kamToWorld(u, v); return heightAt(world.heights, x, z) - KAM_FLOOR; };
   const st = new Stock((k) => (street(k) ? PAINT[k][1] : buildings.paintOf(k as Exclude<MatKey, 'glass'>).tile));
-  cobbles(st, H); kerbs(st, H); pavements(st, H); masses(st); flights(st); planks(st);
+  cobbles(st, H); kerbs(st, H); pavements(st, H); masses(st); flights(st); planks(st); yards(st, H, world);
 
   const near = new THREE.Group(), far = new THREE.Group(), made = new Map<string, THREE.Material>();
   near.name = 'kamenka near'; far.name = 'kamenka';
@@ -55,6 +58,18 @@ export function buildKamenka(world: World, atmo: Atmosphere, scene: THREE.Object
     mesh.matrixAutoUpdate = false;
     if (lies) mesh.renderOrder = -7;
     (small ? near : far).add(mesh);
+  }
+
+  // the stains, papers, signs and cloth of the houses and the yards, one thing to draw (a house is a speck where they go)
+  const marked = marksMade(TOUCH ? 1024 : 2048);
+  if (marked) {
+    const mesh = new THREE.Mesh(marked.geometry, weathered(atmo, marked.material, 'mark'));
+    mesh.name = 'kamenka marks';
+    mesh.receiveShadow = true;
+    mesh.matrixAutoUpdate = false;
+    mesh.renderOrder = 1;
+    scene.add(mesh);
+    buildings.keepFar((on) => (mesh.visible = on), KAM.x, KAM.z, REACH, 330);
   }
 
   // the church's domes: one over the nave's middle, one on the belfry

@@ -127,6 +127,6 @@ export function restOfKamenka(rest: BuildingPlot[], world: { buildings: Building
   for (const [kind, u, v, scale] of KAM_TREES) { const [x, z] = kamToWorld(u, v); world.trees.push({ kind, x, y: at(x, z), z, rot: (u * 7 + v * 3) % 6.28, scale }); }
   for (const t of kamThings()) {
     const [x, z] = kamToWorld(t.u, t.v);
-    world.props.push({ kind: t.kind, x, y: (t.y === undefined ? at(x, z) : KAM_FLOOR + t.y) + (t.up ?? 0), z, rot: KAM.rot + t.turn, scale: 1, later: true, ...(t.far ? { far: t.far } : {}) });
+    world.props.push({ kind: t.kind, x, y: (t.y === undefined ? at(x, z) : KAM_FLOOR + t.y) + (t.up ?? 0), z, rot: KAM.rot + t.turn, scale: t.scale ?? 1, later: true, ...(t.far ? { far: t.far } : {}) });
   }
 }

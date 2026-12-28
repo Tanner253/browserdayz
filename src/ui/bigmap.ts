@@ -92,6 +92,11 @@ const CALLED: Record<string, string> = {
   cathedral: 'Cathedral', cathedral_arm: 'Cathedral', cathedral_apse: 'Cathedral', belfry: 'Belfry', cells: "Monks' cells", refectory: 'Refectory', abbot: "Abbot's house",
   tavern: 'Tavern', merchant: "Merchant's house", smithy: 'Smithy', izba: 'Log house', izba_two: 'Two-floor log house', izba_wet: 'Flooded log house', chapel: 'Chapel', sawmill: 'Sawmill',
   works_hall: 'Works hall', works_office: 'Works office', zavod_flats: "Workers' flats", boathouse: 'Boathouse', smokehouse: 'Smokehouse', barn_sunk: 'Sunken barn',
+  // (Kamenka's, 2026-12-28)
+  kam_tailor: "Tailor's", kam_lodging: 'Lodging house', kam_baker: 'Bakery', kam_grocer: 'Grocer', kam_arch: 'House over an archway', kam_yellow: 'Yellow house', kam_flat: 'Flats', kam_teacher: "Teacher's house", kam_burnt: 'Burnt house',
+  kam_works: 'Motor works', kam_smith: 'Smithy', kam_brick: 'Brick house', kam_chemist: 'Chemist', kam_corner: 'Corner shop', kam_photo: 'Photographer', kam_canteen: 'Canteen', kam_police: 'Police station', kam_long: 'Long house',
+  kam_step_a: 'House on the slope', kam_step_b: 'House on the slope', kam_step_c: 'House on the slope', kam_step_d: 'House on the slope', kam_wedge: 'Wedge house', kam_miner: "Miner's house", kam_widow: "Widow's house", kam_reading: 'Reading room',
+  kam_gate: 'Gate house', kam_hotel: 'Hotel', kam_hall: 'Town hall', kam_belfry: 'Belfry', kam_nave: 'Church',
 };
 /** the kinds of thing kept in a place, by what the place is said to be used for (what is not here says where a place is, not what is in it) */
 const KIND: Record<string, string> = { Village: 'Residential', Town: 'Residential', Farm: 'Farm', Industrial: 'Industrial', Military: 'Military', Hunting: 'Hunting', Medic: 'Medical', Hospital: 'Medical', Police: 'Police', Shop: 'Food and supplies', Bunker: 'Military' };
