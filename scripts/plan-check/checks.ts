@@ -13,6 +13,7 @@ export const storeys = (h: House): { y: number; h: number }[] => {
   if (bp.upper) out.push({ y: bp.h + T, h: bp.upper.h });
   let top = bp.h;
   for (const l of bp.levels ?? []) { out.push({ y: top + T, h: l.h }); top += T + l.h; }
+  for (const s of bp.whole?.rooms ?? []) out.push({ y: s.y, h: s.h });
   return out;
 };
 export const storeyOf = (h: House, y: number) => { let k = 0; storeys(h).forEach((s, i) => { if (y > s.y - 0.3) k = i; }); return k; };
@@ -45,7 +46,7 @@ export function openings(h: House): Fault[] {
         else if (a < pb + 0.02 && b > pa - 0.02 && o.bottom < p.top && o.top > p.bottom) say(`${name} has no wall between it and ${p.kind} ${n2(pa)}..${n2(pb)}`, a);
       });
     });
-    // a wall that ends in the middle of nothing, or a finger short of the wall it is meant to meet
+    // a wall that ends in the middle of nothing, or a finger short of the wall it is meant to meet (a model's own walls are not among them)
     if (l.side === 'inner') for (const end of [l.from, l.to]) {
       const p: [number, number] = l.along === 'x' ? [end, l.at] : [l.at, end];
       let best = Infinity;
@@ -55,7 +56,7 @@ export function openings(h: House): Fault[] {
         if (u > q.from - T / 2 - 0.02 && u < q.to + T / 2 + 0.02) best = Math.min(best, Math.abs(v - q.at) - T / 2);
       }
       for (const b of h.solids) if (!b.soft && b.lo[1] < l.y + 1 && b.hi[1] > l.y + 1 && p[0] > b.lo[0] - 0.12 && p[0] < b.hi[0] + 0.12 && p[1] > b.lo[2] - 0.12 && p[1] < b.hi[2] + 0.12) { const mine = l.along === 'x' ? Math.abs((b.lo[2] + b.hi[2]) / 2 - l.at) < 0.11 && b.hi[0] - b.lo[0] > 0.12 && b.hi[2] - b.lo[2] < 0.21 : Math.abs((b.lo[0] + b.hi[0]) / 2 - l.at) < 0.11 && b.hi[2] - b.lo[2] > 0.12 && b.hi[0] - b.lo[0] < 0.21; if (!mine) best = Math.min(best, 0); }
-      if (best > 0.015 && best < 0.6) out.push({ kind: 'gap', what: `inner wall, floor ${l.storey}: ends ${n2(best)} m short of the wall it runs to`, at: [p[0], l.y, p[1]], storey: l.storey });
+      if (best > 0.015 && best < 0.6 && !h.bp.whole) out.push({ kind: 'gap', what: `inner wall, floor ${l.storey}: ends ${n2(best)} m short of the wall it runs to`, at: [p[0], l.y, p[1]], storey: l.storey });
     }
   }
   return out;
@@ -261,7 +262,8 @@ export function doorsAndWindows(h: House, near: Box[], others: Box[]): Fault[] {
         // a floor beyond it
         const far = P(m, s * (T / 2 + 0.55)), tops = [...h.solids, ...near].filter((q) => (q.square ? within(q, [far[0], q.c[1], far[2]]) : far[0] > q.lo[0] && far[0] < q.hi[0] && far[2] > q.lo[2] && far[2] < q.hi[2]) && q.lo[1] < l.y + 0.25).map((q) => Math.min(q.hi[1], l.y + 0.3));
         const under = Math.max(out1 ? h.ground(far[0], far[2]) : -9, ...tops, -9);
-        if (under < l.y - 0.62 && !(h.plot.type === 'boathouse' && l.side === 'back')) say('door onto a drop', `${under < -8 ? 'nothing' : `${n2(l.y - under)} m down`} beyond it`);
+        // (a model's own floors are not among what is measured here)
+        if (under < l.y - 0.62 && !h.bp.whole && !(h.plot.type === 'boathouse' && l.side === 'back')) say('door onto a drop', `${under < -8 ? 'nothing' : `${n2(l.y - under)} m down`} beyond it`);
       }
     }
   }

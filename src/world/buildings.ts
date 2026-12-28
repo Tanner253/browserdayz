@@ -1811,7 +1811,8 @@ export class Buildings {
           const fz0 = -T / 2 - 0.01, fz1 = mine ? (o.kind === 'door' ? 0.03 : -0.002) : T / 2 + 0.01, mz = mine ? -0.045 : 0;
           addBox(key, o.a, o.a + fw, o.bottom, o.top, fz0, fz1, F, false);
           addBox(key, o.b - fw, o.b, o.bottom, o.top, fz0, fz1, F, false);
-          addBox(key, o.a, o.b, o.top - fw, o.top, fz0, fz1, F, false);
+          // (between the two posts: lapped over them, its grain and theirs flickered through each other at each corner)
+          addBox(key, o.a + fw, o.b - fw, o.top - fw, o.top, fz0, fz1, F, false);
           if (o.kind === 'window') {
             // (a board under it indoors; outdoors its sill, src/world/house/walls.ts)
             addBox(key, o.a - 0.04, o.b + 0.04, o.bottom - 0.04, o.bottom + 0.02, fz0 - 0.04, mine ? -0.002 : fz1 + 0.06, F, false);
@@ -1881,6 +1882,7 @@ export class Buildings {
     };
     // (under a floor above, the walls go on up past the edge of it: the outside of the house is one wall from the ground to the roof)
     raise(bp.walls, 0, bp.upper || bp.levels ? h + SLAB : h, h);
+    for (const s of bp.whole?.rooms ?? []) raise(s.walls, s.y, s.h);
 
     // --- a building of several floors, with a flat roof that is walked on (the hospital, the police headquarters)
     /** how high each floor is over the ground one: [0, the first above it, ...]; and the roof */

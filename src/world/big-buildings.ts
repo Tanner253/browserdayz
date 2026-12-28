@@ -945,8 +945,10 @@ export function flatsPlan(ext: MatKey, roof: MatKey, floor: MatKey): Blueprint {
   // its kitchen
   g.top('electric_stove', -5.9, -3.77, 0, 0.88).top('painted_wooden_cabinet', -2.5, -3.79, 0, 1.2).top('WoodenTable_01', -4.22, -3.74, 0, 0.57).put('painted_wooden_chair_01', -4.6, -3.05, PI).put('painted_wooden_chair_01', -3.8, -2.95, PI + 0.3).case('Shelf_01', -6.17, -0.75, Q, [0.94, 1.51]).floor([-2.6, -1.4]);
   // the flat on the right
-  g.bed(5.75, 2.0, 0).top('painted_wooden_cabinet', 3.4, 0.44, 0, 1.2).put('Television_01', 3.4, 0.46, 0.15, 1.18).put('painted_wooden_chair_01', 3.3, 2.2, PI + 0.3).case('Shelf_01', 1.85, 3.0, Q, [0.66, 1.22]).floor([2.6, 3.0]);
+  // (laid out otherwise than the one on the left: until 2026-12-27 the two were each other's mirror, down to the chair)
+  g.bed(5.2, 3.6, Q).top('painted_wooden_cabinet', 3.4, 0.44, 0, 1.2).put('Television_01', 3.4, 0.46, 0.15, 1.18).put('painted_wooden_chair_01', 3.3, 2.2, PI + 0.3).case('Shelf_01', 1.85, 3.0, Q, [0.66, 1.22]).floor([2.6, 3.0]);
   g.top('electric_stove', 5.9, -3.77, 0, 0.88).top('WoodenTable_01', 4.5, -1.95, Q, 0.57, 2).put('painted_wooden_chair_01', 3.8, -1.95, Q).put('painted_wooden_chair_01', 5.2, -2.15, -Q).case('wooden_bookshelf_worn', 1.99, -2.64, Q, [0.67, 1.28]).case('Shelf_01', 6.17, -0.75, -Q, [0.94]).floor([2.6, -0.9]);
+  g.put('sofa_02', 5.8, 1.85, -Q);
   // the hall
   g.floor([0.6, 3.2], [0.8, -3.2]);
   // (a wash room to each flat, off its kitchen, against the hall's wall where the pipes run up; until 2026-12-27 there was
@@ -975,10 +977,10 @@ export function flatsPlan(ext: MatKey, roof: MatKey, floor: MatKey): Blueprint {
   // ---------------------------------------------------------------- above
   const u = new Floor();
   // (left: its door is at the back of the landing, into the back room: a bedroom there, and the room on the street beyond)
-  u.bed(-5.75, -2.2, 0).top('painted_wooden_cabinet', -2.5, -0.44, PI, 1.2).case('Shelf_01', -6.17, -0.7, Q, [0.94, 1.51]).floor([-3.6, -2.4]);
+  u.bed(-4.7, -3.6, Q).top('painted_wooden_cabinet', -2.5, -0.44, PI, 1.2).case('Shelf_01', -6.17, -0.7, Q, [0.94, 1.51]).floor([-3.6, -2.4]);
   u.top('metal_office_desk', -3.9, 3.6, PI, 0.81, 2).put('SchoolChair_01', -3.9, 2.75, 0).case('wooden_bookshelf_worn', -1.99, 1.4, -Q, [0.67, 1.28]).bed(-5.75, 2.1, 0, false).floor([-3.2, 1.2]);
   // (right)
-  u.bed(5.75, 2.0, 0).top('WoodenTable_01', 3.6, 3.5, 0, 0.57).put('painted_wooden_chair_01', 3.3, 2.85, 0.1).case('wooden_bookshelf_worn', 3.15, 0.42, 0, [0.67, 1.28]).floor([2.6, 2.0]);
+  u.bed(2.2, 3.05, PI).top('WoodenTable_01', 4.7, 3.68, 0, 0.57).put('painted_wooden_chair_01', 4.4, 3.0, 0.1).case('wooden_bookshelf_worn', 3.15, 0.42, 0, [0.67, 1.28]).floor([3.6, 1.9]).put('GreenChair_01', 5.75, 1.9, -Q - 0.3);
   u.bed(5.75, -2.5, 0, false).top('painted_wooden_cabinet', 2.4, -3.79, 0, 1.2).top('electric_stove', 4.7, -3.77, 0, 0.88).case('Shelf_01', 6.17, -0.7, -Q, [0.94, 1.51]).floor([3.8, -1.6]).put('med_sink', 2.05, -0.6, Q);
   u.floor([0.6, 0.4], [0.2, -3.3]);
 

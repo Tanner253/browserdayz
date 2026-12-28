@@ -212,6 +212,8 @@ export interface Blueprint {
    */
   whole?: {
     model: string; lift: number; surface: Surface; floors: number[]; doors: { x: number; y: number; z: number; rot: number; w: number; h: number }[];
+    /** the walls between rooms the model has not got, floor by floor over the ground one (that one's are `walls`): how high over it, how tall */
+    rooms?: { y: number; h: number; walls: WallDef[] }[];
     /** rooms that stand off the model's own feet (a house on piles): how high, and each one's plan [x0, x1, z0, z1] (see `seatDrop`) */
     off?: { y: number; rooms: [number, number, number, number][] };
     /** the holes in its walls where a window was (scripts/model-holes.mjs finds them): which wall, how far out its face is, from and to along it, foot and top over the floor */
