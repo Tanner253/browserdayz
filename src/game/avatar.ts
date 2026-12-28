@@ -39,6 +39,7 @@ import { loadingMethods, type Works } from './avatar/loading';
 import { stowMethods } from './avatar/stow';
 import { dyingMethods, type Lost } from './avatar/dying';
 import { climbingMethods } from './avatar/climbing';
+import { swimmingMethods } from './avatar/swimming';
 import type { Climb } from './rungs';
 import type { Gait } from './avatar/gait';
 import type { Feet, Floors, Leg } from './avatar/feet';
@@ -553,6 +554,11 @@ export class Avatar {
   stay: { name: Stay; t: number; rate: number } | null = null;
   stayT = 0;
   stayWas: Stay | null = null;
+  /** in the water past its depth: whether, whether under way, how far stretched out, and where in its stroke (swimming.ts) */
+  afloat = false;
+  strokes = false;
+  swimK = 0;
+  strokeT = 0;
   /** on a ladder's rungs (climbing.ts) */
   climb: Climb | null = null;
   limpT = 0;
@@ -723,6 +729,9 @@ export interface Avatar {
   perform: Methods<typeof actsMethods>['perform'];
   pickUp: Methods<typeof actsMethods>['pickUp'];
   setStay: Methods<typeof actsMethods>['setStay'];
+  setAfloat: Methods<typeof swimmingMethods>['setAfloat'];
+  stroke: Methods<typeof swimmingMethods>['stroke'];
+  layAfloat: Methods<typeof swimmingMethods>['layAfloat'];
   setRungs: Methods<typeof climbingMethods>['setRungs'];
   facing: Methods<typeof climbingMethods>['facing'];
   holdRungs: Methods<typeof climbingMethods>['holdRungs'];
@@ -743,6 +752,6 @@ export interface Avatar {
   setGhost: Methods<typeof makeMethods>['setGhost'];
   dispose: Methods<typeof makeMethods>['dispose'];
 }
-for (const part of [makeMethods, dressMethods, handsMethods, woundsMethods, actsMethods, sickMethods, updateMethods, gesturesMethods, loadingMethods, stowMethods, dyingMethods, climbingMethods]) {
+for (const part of [makeMethods, dressMethods, handsMethods, woundsMethods, actsMethods, sickMethods, updateMethods, gesturesMethods, loadingMethods, stowMethods, dyingMethods, climbingMethods, swimmingMethods]) {
   for (const [name, d] of Object.entries(Object.getOwnPropertyDescriptors(part))) Object.defineProperty(Avatar.prototype, name, { ...d, enumerable: false });
 }

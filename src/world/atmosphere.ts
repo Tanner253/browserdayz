@@ -9,17 +9,23 @@ import * as THREE from 'three';
 import { CSM } from 'three/addons/csm/CSM.js';
 import { GasPass } from './gas-pass';
 import { assets } from '../core/assets';
+import { LEAN, TOUCH } from '../core/device';
+import { FAR_H, FAR_LAND, FAR_W, type FarFrom } from './far-land';
 import { askSky, makeSky, type Sky } from './sky';
 import { lampUniforms } from '../core/lamplight';
 import { roomUniforms } from './room-light';
 import { type GasCloud, type GasZone } from '../sim/gas';
+
+/** the sky paints the country past the draw distance (far-land.ts); a phone has its haze as it was, and `?nofar` shows anybody that */
+export const FAR_COUNTRY = !TOUCH && !LEAN && !(import.meta.env.DEV && new URLSearchParams(location.search).has('nofar'));
 
 /** how thick the air itself is, to look through: three.js's own measure of it (what `FogExp2` is made with) */
 export const AIR = 0.00076;
 /** how fast the air thins with height (per metre): what the fog's lines are written with, and the lamps' glare (Lamps) */
 export const AIR_FALL = 0.008;
 /** the colour of the gas where the light is in it (linear, before the picture is finished) */
-const GAS_COLOR = new THREE.Color(0.3, 0.36, 0.1);
+// (chlorine's: yellow and pale. Greener, a bank of it over a rise was a grassy hill from across the lake)
+const GAS_COLOR = new THREE.Color(0.42, 0.4, 0.17);
 
 /**
  * Night, as shares of what the day has: the moon for the sun (it stands where the sun stood:
@@ -512,8 +518,8 @@ export class Atmosphere {
     vec3 fogDir = fogRay / max( fogDist, 1e-4 );
     float fogAmt = atmoFogAmount( cameraPosition, fogDir, fogDist ), fogShut = 0.0;
     // (the draw distance, which is the camera's far: the last quarter of the way to it closes in haze, so that where
-    // nothing more is drawn there is no edge)
-    if ( projectionMatrix[ 3 ][ 3 ] < 0.5 ) {
+    // nothing more is drawn there is no edge. Not where the sky paints the country beyond it: far-land.ts)
+    if ( ${FAR_COUNTRY ? 'false && ' : ''}projectionMatrix[ 3 ][ 3 ] < 0.5 ) {
       float drawFar = projectionMatrix[ 3 ][ 2 ] / ( projectionMatrix[ 2 ][ 2 ] + 1.0 );
       fogShut = smoothstep( drawFar * 0.72, drawFar * 0.97, fogDist );
     }
@@ -529,6 +535,29 @@ export class Atmosphere {
     if (!this.gases.length) return;
     this.gasPass = new GasPass(this.camera, this.gases, { sun: this.sunDir, colour: GAS_COLOR, dayAir: this.fogColor.r + this.fogColor.g + this.fogColor.b, air: AIR, airFall: AIR_FALL }, this.seconds, (this.scene.fog as THREE.FogExp2).color);
     this.gasDomes.push(...this.gasPass.marks);
+  }
+
+  /**
+   * The country past the draw distance (far-land.ts): its picture made by a worker and handed to the sky.
+   * @param from what it is made of (its arrays are the world's own, and are copied)
+   */
+  farCountry(from: FarFrom) {
+    if (!FAR_COUNTRY) return;
+    const worker = new Worker(new URL('./far-land.worker.ts', import.meta.url), { type: 'module' });
+    worker.onerror = (e) => console.warn('the far country', e.message);
+    worker.onmessage = ({ data }: MessageEvent<Uint16Array<ArrayBuffer>>) => {
+      worker.terminate();
+      const t = new THREE.DataTexture(data, FAR_W, FAR_H, THREE.RGBAFormat, THREE.HalfFloatType), L = this.dome.land;
+      t.minFilter = t.magFilter = THREE.LinearFilter;
+      t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping;
+      t.needsUpdate = true;
+      let top = 0;
+      for (let i = 3; i < data.length; i += 4) top = Math.max(top, THREE.DataUtils.fromHalfFloat(data[i]));
+      L.tLand.value = t;
+      L.uLandBox.value.set(FAR_LAND.x0, FAR_LAND.z0, 1 / (FAR_LAND.x1 - FAR_LAND.x0), 1 / (FAR_LAND.z1 - FAR_LAND.z0));
+      L.uLandTop.value = top;
+    };
+    worker.postMessage(from);
   }
 
   private parts: THREE.IUniform | null = null;
@@ -613,6 +642,9 @@ export class Atmosphere {
     this.scene.environmentIntensity = this.skyNow;
     // (a film may put a plain colour behind everything: then the sky is not drawn over it)
     this.dome.gain.value = h.back;
+    // (what the far country is lit by: the sun as a lit material has it, and the sky's own light)
+    this.dome.land.uLandSun.value.copy(this.sunTint).multiplyScalar(this.sunNow / Math.PI);
+    this.dome.land.uLandSky.value.copy(h.air).multiplyScalar(0.55 * this.skyNow);
     this.dome.dome.visible = !this.scene.background;
     (this.scene.fog as THREE.FogExp2).color.copy(h.air);
     if (this.glow) {

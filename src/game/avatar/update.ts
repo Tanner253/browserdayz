@@ -17,6 +17,8 @@ import { rested, type Loading } from './loading';
 import { STOWED } from './stow';
 import { CUT, FP_BACK, HANG, RAISE, READY, READY_CLAW, SHOULDER, THUMB_SEEN, UP, _X, _Z, _a, _aimQ, _b, _euler, _fwd, _head, _k1, _k2, _k3, _k4, _k5, _k6, _k7, _k8, _k9, _kq, _kr, _m1, _q1, _q2, _qa, _qb, _right, _slide, _v1, _v2, _w, settle, strikeAt, strikeShare, wrap, Avatar, type ArmRig, type Eased } from '../avatar';
 
+const _root = new THREE.Vector3(), _own = new THREE.Vector3();
+
 const _way = new THREE.Vector3();
 
 const _hangNow = new THREE.Vector3(), _hangAt = new THREE.Vector3(), _hangWant = new THREE.Vector3();
@@ -128,7 +130,7 @@ export const updateMethods = {
     // (and sat in a jeep it is slung)
     const using = (!!ges && ges.kind !== 'bolt' && ges.kind !== 'reload' && ges.kind !== 'check' && ges.kind !== 'saw' && ges.kind !== 'arm') || !!mv || this.danceT > 0.25 || this.handsT > 0.25 || this.seatT > 0.25 || this.groundT > 0.25 || !!this.climb;
     // (the hands come off a gun and go back onto it over a fifth of a second, and one gun is lowered before the next is taken up)
-    const busy = (!!ges && ges.kind !== 'bolt' && ges.kind !== 'reload' && ges.kind !== 'check') || !!mv || this.hold !== null || this.seated || !!this.climb;
+    const busy = (!!ges && ges.kind !== 'bolt' && ges.kind !== 'reload' && ges.kind !== 'check') || !!mv || this.hold !== null || this.seated || !!this.climb || this.afloat;
     const wantHold = !!this.held && !busy && !dead && !this.nextHeld;
     if (!this.placed) this.holdT = this.leads.holdT = wantHold ? 1 : 0;
     // (going down, the arms are let go of as the fall takes them: see dying.ts)
@@ -189,7 +191,7 @@ export const updateMethods = {
     const down = dead ? THREE.MathUtils.smoothstep(this.downT, 0, 0.32) : 0;
     // coming down from a jump or a drop, the knees give for a moment: a dip into the crouch
     // (hung on a ladder is not in the air: stepping off its top was a landing, knees and all)
-    const inAir = !grounded && !dead && !this.climb;
+    const inAir = !grounded && !dead && !this.climb && !this.afloat;
     if (this.wasAir && !inAir && this.airT > 0.45) {
       this.landT = 0;
       // a hop barely bends the knees; a drop from a roof folds the body right down
@@ -429,7 +431,8 @@ export const updateMethods = {
         this.stayWas = this.stay.name;
       }
       const kept = this.stay?.name ?? this.stayWas, a = kept && this.stayT > 0.002 ? deeds.get(kept) : null;
-      if (a) this.layer(a, ((((this.stay?.t ?? 0) % a.getClip().duration) + a.getClip().duration) % a.getClip().duration), this.stayT, 1);
+      if (kept === 'swim' || kept === 'tread') this.stayT > 0.002 ? this.stroke(dt) : !this.stay && (this.stayWas = null);
+      else if (a) this.layer(a, ((((this.stay?.t ?? 0) % a.getClip().duration) + a.getClip().duration) % a.getClip().duration), this.stayT, 1);
       else if (!this.stay) this.stayWas = null;
       const d = this.deed;
       if (d) {
@@ -446,6 +449,7 @@ export const updateMethods = {
     this.root.position.copy(pos);
     this.root.position.y -= SIT.drop * onGround;
     this.root.rotation.set(0, this.yaw + this.twist, 0);
+    if (this.stayT > 0.002 && (this.stay?.name ?? this.stayWas) !== 'ladder' && (this.stay?.name ?? this.stayWas) !== 'sleep') this.layAfloat(firstPerson);
     if (pr > 0.001) {
       // (the body lies forward of its feet: it is put back so that where the player is, is its chest)
       this.crawl += speed * dt * 2.4;
@@ -554,7 +558,7 @@ export const updateMethods = {
           neck.position.copy(neck.parent.worldToLocal(neck.getWorldPosition(_k6).addScaledVector(_fwd, c.crane * k)));
           settle(neck);
           let bent = 0, left = 0, off = 0;
-          for (let pass = 0; pass < 4; pass++) {
+          for (let pass = 0; pass < 7; pass++) {
             face.bone.updateWorldMatrix(true, false);
             _m1.multiplyMatrices(face.bone.matrixWorld, face.inv);
             const eye = _k6.set(c.eye[0], c.eye[1], c.eye[2]).applyMatrix4(_m1), side = _k5.copy(butt).sub(eye).dot(_right);
@@ -563,9 +567,12 @@ export const updateMethods = {
             if (g.under !== null) over = Math.min(over, _k5.set(c.plate, g.under, -0.1).applyMatrix4(_m1).sub(butt).dot(up) - held.sight[0] - 0.006);
             // (being raised, as far as the gun has come up)
             if (!pass) [left, off] = [over * (1 - welded), side * (1 - k)];
-            // (from the root of the neck to the eye, and to where the eye is to be: the neck is swung from the one to the other)
-            eye.sub(neck.getWorldPosition(_k5));
-            const to = _k5.copy(eye).addScaledVector(up, left - over).addScaledVector(_right, side - off), swing = Math.min(eye.angleTo(to), c.bend - bent);
+            // (from the root of the neck to the eye, and to where the eye is to be: the neck is swung from the one to the other.
+            // Held level on it, the head turns back by `level` of that, and the eye is moved by little more than the neck's
+            // own length: swung by so much the more)
+            const root = neck.getWorldPosition(_root), long = eye.distanceTo(root), own = face.bone.getWorldPosition(_own).sub(root).multiplyScalar(c.level).addScaledVector(root, c.level - 1).addScaledVector(eye, 1 - c.level).length();
+            eye.sub(root);
+            const to = _k5.copy(eye).addScaledVector(up, left - over).addScaledVector(_right, side - off), swing = Math.min((eye.angleTo(to) * long) / Math.max(0.08, own), c.bend - bent);
             if (swing < 0.004) break;
             bent += swing;
             const axis = _k9.crossVectors(eye, to).normalize();

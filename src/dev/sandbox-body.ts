@@ -158,6 +158,11 @@ export async function stageBodies(o: Stage) {
     }
     a.prone = s.prone;
     a.limping = s.limp;
+    // (kept up: swim, tread, sleep; fetched the first time any is wanted)
+    for (const w of ['swim', 'tread', 'ladder', 'sleep'] as const) if (s.words.split('.').includes(w)) {
+      for (let i = 0; i < 60 && a.deeds && !a.deeds.get(w); i++) await new Promise((r) => setTimeout(r, 100));
+      a.setStay(w);
+    }
     // (prod: production's steps, the body's own clips, the motion capture taken off it)
     if (s.prod) {
       a.gait?.rest();

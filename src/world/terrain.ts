@@ -279,7 +279,9 @@ export class Terrain {
       if (KIND_NAMES.length !== 18) throw new Error('the paint reads eighteen kinds of ground, four to a picture of weights');
       const kinds: Kind[] = [...KIND_NAMES.map((k) => paintKind(k, t)), CRAG_MOSS];
       const made = buildGround(kinds, kinds.map((k) => t[k.tex]));
-      pictures = made.laid;
+      pictures = made.laid.then(() => {
+        this.means = Float32Array.from(kinds.flatMap((k, l) => made.mean[l].toArray().map((v, q) => v * k.tint[q])));
+      });
       const picture = (data: Uint8Array, w: number, h: number) => {
         const tex = new THREE.DataTexture(data as Uint8Array<ArrayBuffer>, w, h, THREE.RGBAFormat);
         tex.magFilter = tex.minFilter = THREE.LinearFilter;
@@ -395,6 +397,9 @@ export class Terrain {
     groundUnder((x, z) => heightAt(heights, x, z));
     physics.ground = physics.addStatic(R.ColliderDesc.heightfield(f.rows, f.cols, f.heights, f.scale), 'grass', f.at);
   }
+
+  /** each kind of ground's mean colour (linear), three by three, once its pictures are here: what the far country is painted with */
+  means = new Float32Array(0);
 
   /** the ground's pieces, of what has been reckoned (ground-work.ts) */
   private stand(w: GroundWork, mat: THREE.Material) {

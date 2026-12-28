@@ -27,6 +27,7 @@ import { giveWaves, Ocean } from './world/ocean';
 import { depthBeyond } from './world/beyond';
 import { Waterways } from './world/water';
 import { WaterPlay } from './game/water-play';
+import { Jeep } from './game/vehicle';
 import { Fishing } from './game/fishing';
 import { behind } from './world/water-behind';
 import { waterAt } from './sim/water';
@@ -376,7 +377,11 @@ async function boot() {
   void outcrops.build().then(() => ready(outcrops.group));
   zonaOnly.push(outcrops.group);
   // (what the weather on everything built goes by: how high the ground is, and what it is made of)
-  if (terrain.ground) setLand(terrain.heightTex, terrain.ground.top);
+  if (terrain.ground) {
+    setLand(terrain.heightTex, terrain.ground.top);
+    const tall = (kind: string) => assets.trees[kind]?.height ?? 8;
+    atmo.farCountry({ heights: world.surface, top: terrain.ground.top, means: terrain.means, trees: Float32Array.from(world.trees.flatMap((t) => [t.x, t.z, tall(t.kind) * t.scale])), houses: Float32Array.from(world.buildings.flatMap((b) => [b.x, b.z])), water: world.water });
+  }
   await frame();
   const veg = new Vegetation(world, atmo, terrain.heightTex);
   await veg.build(r.renderer, r.scene);
@@ -422,6 +427,7 @@ async function boot() {
     game.beside.push((dt, eye, camera) => zona() && waters.update(dt, eye, camera));
     const W = world.water!;
     game.player.water = (x, z) => waterAt(W, x, z, ground);
+    Jeep.water = game.player.water;
     game.player.onWade = (x, y, z, depth) => play.foot(x, y, z, depth);
   }
   await game.init(stage);

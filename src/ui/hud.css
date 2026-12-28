@@ -18,3 +18,17 @@
 @import './css/status.css';
 @import './css/keypad.css';
 @import './css/admin-rows.css';
+
+/* The water over the eyes (src/game/water-play.ts): green dark closing in from the edges, light coming down through it */
+.under-water {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s;
+  background: radial-gradient(120% 90% at 50% -10%, rgb(70 104 88 / 0.62), rgb(20 40 36 / 0.86) 55%, rgb(6 14 14 / 0.96));
+}
+.under-water.on {
+  opacity: 1;
+  backdrop-filter: blur(5px);
+}
