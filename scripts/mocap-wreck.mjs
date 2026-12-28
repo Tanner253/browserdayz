@@ -306,20 +306,29 @@ export function lurched(doc, sk, name, { most = 0.17, clear = 0 } = {}) {
  * Each foot that bears held to the one place on the ground while it does, the ground going by at `pace`; what that moved
  * it by is given back while it swings. (`lurched` finds the pace that suits all of a gait's steps best: once a run was made
  * a sick body's no two of its steps were alike, and the worst went 11 to 23 cm over the ground.)
- * `near`: how low a foot is that bears, metres. More of it for a sprinter's, whose feet touch for a fifteenth of a second:
- * a heavy body is down on each for longer, so his are set down sooner, pressed to the ground, and taken up later.
- * @returns how far the worst step went before, metres
+ * `strides`: how many the clip has. `clear`: how high a foot swings at least, metres (none for a walk: some drag theirs).
+ * @returns how far the worst step went before, and how far off the ground the highest of them stayed, metres
  */
-export function pinned(doc, sk, name, pace, near = 0.035) {
-  const clip = readClip(doc, sk, name), n = clip.frames, dt = clip.dur / n, Q = [], T = [], feet = [];
+export function pinned(doc, sk, name, pace, { strides = 1, clear = 0 } = {}) {
+  const near = 0.035, clip = readClip(doc, sk, name), n = clip.frames, dt = clip.dur / n, Q = [], T = [], feet = [];
   for (let f = 0; f <= n; f++) {
     const q = clip.qAt(f), t = clip.tAt(f), W = sk.pose(q, t);
     Q.push(q), T.push(t.clone());
     feet.push(['l', 'r'].map((s) => ['ball_', 'foot_'].map((b) => posOf(W[sk.index(b + s)]))));
   }
-  let worst = 0;
+  // Every step of both feet down to the one floor first: leant over to a side, a body has one foot's lowest a hand over the
+  // other's, and it ran on air on that side. (By the lowest it has been about each frame, evened over as long: that is never
+  // more than the foot is up, so none goes under.)
+  const low = [0, 1].map((j) => Math.min(...feet.flatMap((F) => F.map((k) => k[j].y)))), w = Math.max(1, Math.round((n / strides) * 0.3)), round = (f) => ((f % n) + n) % n, about = (f) => Array.from({ length: 2 * w + 1 }, (_, i) => round(f + i - w));
+  let worst = 0, high = 0;
+  const drop = [0, 1].map((k) => {
+    const least = Array.from({ length: n }, (_, f) => Math.min(...about(f).map((g) => Math.min(feet[g][k][0].y - low[0], feet[g][k][1].y - low[1]))));
+    high = Math.max(high, ...least);
+    return least.map((_, f) => about(f).reduce((s, g) => s + least[g], 0) / (2 * w + 1));
+  });
+  feet.forEach((F, f) => F.forEach((ends, k) => ends.forEach((p) => (p.y -= drop[k][f % n]))));
   const off = [0, 1].map((k) => {
-    const low = [0, 1].map((j) => Math.min(...feet.map((F) => F[k][j].y))), up = (f, j) => feet[f][k][j].y - low[j];
+    const up = (f, j) => feet[f][k][j].y - low[j];
     // what the sole does over the ground from each frame to the next, by whichever end of it is down
     const go = Array.from({ length: n }, (_, f) => {
       const j = up(f, 0) + up(f + 1, 0) <= up(f, 1) + up(f + 1, 1) ? 0 : 1, a = feet[f][k][j], b = feet[f + 1][k][j];
@@ -343,17 +352,19 @@ export function pinned(doc, sk, name, pace, near = 0.035) {
     return out.map((o, f) => {
       if (o) return o;
       const next = held.find((h) => h > f) ?? held[0] + n, last = held.findLast((h) => h < f) ?? held.at(-1) - n, a = out[(last + n) % n], b = out[next % n], u = smooth((f - last) / (next - last), 0, 1);
-      return { x: a.x + (b.x - a.x) * u, y: a.y * (1 - smooth(f - last, 0, 3)) + b.y * (1 - smooth(next - f, 0, 3)), z: a.z + (b.z - a.z) * u };
+      // (and it comes down on its place from above: some skimmed the ground for their last 40 cm, a scuff at every step)
+      const y = a.y * (1 - smooth(f - last, 0, 3)) + b.y * (1 - smooth(next - f, 0, 3)), over = clear * smooth(Math.min(next - f, (f - last) * 0.7), 0, 2);
+      return { x: a.x + (b.x - a.x) * u, y: Math.max(y, over - Math.min(up(f, 0), up(f, 1))), z: a.z + (b.z - a.z) * u };
     });
   });
   for (let f = 0; f <= n; f++) {
     const p = posed(sk, Q[f], T[f]);
-    p.feet.forEach((F, k) => F.at.add(new THREE.Vector3(off[k][f % n].x, off[k][f % n].y, off[k][f % n].z)));
+    p.feet.forEach((F, k) => F.at.add(new THREE.Vector3(off[k][f % n].x, off[k][f % n].y - drop[k][f % n], off[k][f % n].z)));
     p.land();
     Q[f] = p.q;
   }
   writeClip(doc, clip, Q, T, clip.dur);
-  return worst;
+  return { worst, high };
 }
 
 export { carriage, arm, SIDE, FWD, UP };

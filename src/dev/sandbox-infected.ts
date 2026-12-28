@@ -40,7 +40,7 @@ export interface StagedInfected {
 }
 
 /** how far a foot that is down slides, centimetres a step, and the most of any: one entry a body (with &travel=1) */
-interface Slide { name: string; steps: number; mean: number; most: number; ground: number; where: string }
+interface Slide { name: string; steps: number; mean: number; most: number; ground: number; /** the most a step ever stayed off the ground at its lowest, metres */ off: number; where: string }
 
 const _heel = new THREE.Vector3();
 
@@ -69,7 +69,7 @@ export async function stageInfected(q: URLSearchParams): Promise<StagedInfected[
     const pos = new THREE.Vector3(), at = new THREE.Vector3(), vel = new THREE.Vector3(), ahead = new THREE.Vector3();
     // --- the slide of the feet: how far the sole that bears the weight (the lower of the two, and on the ground) goes over it
     // while it does, centimetres a step; not of a foot swung or dragged past the other
-    const pads = [new THREE.Vector3(), new THREE.Vector3()], was = [new THREE.Vector3(), new THREE.Vector3()], slide: Slide = { name: moves.run, steps: 0, mean: 0, most: 0, ground: 0, where: '' };
+    const pads = [new THREE.Vector3(), new THREE.Vector3()], was = [new THREE.Vector3(), new THREE.Vector3()], slide: Slide = { name: moves.run, steps: 0, mean: 0, most: 0, ground: 0, off: 0, where: '' }, raised = [true, true], turn = [-Infinity, -Infinity];
     let on = -1, far = 0;
     slides.push(slide);
     const slid = () => {
@@ -82,6 +82,12 @@ export async function stageInfected(q: URLSearchParams): Promise<StagedInfected[
       const low = pads[0].y < pads[1].y ? 0 : 1, h = pads[low].y - at.y, bears = h < 0.03 && pads[1 - low].y - pads[low].y > 0.012 ? low : -1;
       if (t > 0.8) {
         slide.ground = Math.min(slide.ground, h);
+        for (const [j, p] of pads.entries()) {
+          const y = p.y - at.y;
+          // (a step: come down 6 cm from the highest it was, and over once it is up as much from the lowest it came)
+          if (!raised[j]) y < turn[j] ? (turn[j] = y) : y > turn[j] + 0.06 && ((slide.off = Math.max(slide.off, turn[j])), (raised[j] = true), (turn[j] = y));
+          else y > turn[j] ? (turn[j] = y) : y < turn[j] - 0.06 && ((raised[j] = false), (turn[j] = y));
+        }
         if (bears >= 0 && bears === on) far += 100 * Math.hypot(pads[on].x - was[on].x, pads[on].z - was[on].z);
         else if (bears !== on) {
           if (on >= 0) (slide.steps++, (slide.mean += far), (slide.most = Math.max(slide.most, far)), far > 12 && (slide.where += ` ${t.toFixed(2)}s:${far.toFixed(0)}`));
@@ -144,7 +150,7 @@ export async function stageInfected(q: URLSearchParams): Promise<StagedInfected[
       at(want: number) {
         if (travel && t === 0) at.copy(pos);
         while (t < want - 1e-6) step(Math.min(1 / 60, want - t));
-        if (slide.steps) slide.name = `${speed > 2 || roused ? moves.run : moves.walk}: ${slide.steps} steps, ${(slide.mean / slide.steps).toFixed(1)} cm mean, ${slide.most.toFixed(1)} most, ${(slide.ground * 100).toFixed(1)} under${slide.where}`;
+        if (slide.steps) slide.name = `${speed > 2 || roused ? moves.run : moves.walk}: ${slide.steps} steps, ${(slide.mean / slide.steps).toFixed(1)} cm mean, ${slide.most.toFixed(1)} most, ${(slide.ground * 100).toFixed(1)} under, ${(slide.off * 100).toFixed(1)} off${slide.where}`;
       },
       face(to: number) {
         yaw = to;
