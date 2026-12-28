@@ -18,7 +18,7 @@ import { Flames } from './flames';
 import { HOLE_OF, bloodArt, holeArt, type HoleKind } from './marks';
 import { GROUND, strike, type Bit, type Drawn } from './strikes';
 import { KIND_NAMES } from '../world/ground';
-import { CELL, WORLD_NX, WORLD_NZ, WORLD_X0, WORLD_Z0 } from '../world/worldgen';
+import { CELL, heightAt, WORLD_NX, WORLD_NZ, WORLD_X0, WORLD_Z0 } from '../world/worldgen';
 import { Cases } from './cases';
 import { MuzzleFlash, MuzzleGas, muzzleArt } from './muzzle';
 import { smokeMethods } from './effects/smoke';
@@ -367,7 +367,8 @@ export class Effects {
       return;
     }
     // (the open ground answers as one of four, by the sound of a step on it: what is thrown up is by what lies there)
-    const open = !attachTo && (surface === 'grass' || surface === 'dirt' || surface === 'gravel' || surface === 'rock') ? this.groundKind(point.x, point.z) : null;
+    // (a boulder is rock whatever it stands in: one in a meadow threw up turf)
+    const open = !attachTo && (surface === 'grass' || surface === 'dirt' || surface === 'gravel' || (surface === 'rock' && this.onGround(point))) ? this.groundKind(point.x, point.z) : null;
     const what = open ?? surface;
     strike(this.spawn, what, point, n, point.distanceTo(this.eye));
     if (decal && surface !== 'foliage' && surface !== 'glass') this.decal(point, n, what === 'sand' ? 'sand' : HOLE_OF[surface] ?? 'masonry', attachTo);
@@ -446,12 +447,15 @@ export class Effects {
       const ix = Math.round((x - WORLD_X0) / CELL), iz = Math.round((z - WORLD_Z0) / CELL);
       return ix < 0 || iz < 0 || ix >= WORLD_NX || iz >= WORLD_NZ || roadLift(world, x, z) > 0 ? null : GROUND[KIND_NAMES[kinds.top[iz * WORLD_NX + ix]]] ?? null;
     };
+    this.onGround = (p) => Math.abs(p.y - heightAt(world.heights, p.x, p.z)) < 0.3;
     // (and how far the road's own surface stands over the ground that stops a body under it)
     this.blasts.liftAt = (x, z) => roadLift(world, x, z);
   }
 
   /** what the ground is at a spot, by the names strikes.ts knows (null: not said, or not ground) */
   groundKind: (x: number, z: number) => string | null = () => null;
+  /** whether a spot is on the land itself, and not on something standing on it */
+  onGround: (p: THREE.Vector3) => boolean = () => true;
 
   /** how far the view is thrown off by blasts just now (radians), for whoever holds the camera: see Blasts.shake */
   get shake() {
