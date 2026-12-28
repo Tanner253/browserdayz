@@ -1,5 +1,4 @@
 // All the infected of a game together: who is about, who runs which, what they hear, the bunker's own ways, and what the server says of them.
-// (One part of infected.ts, cut out of it whole on 2026-12-27 so that it can be read and worked on alone: nothing in it was changed.)
 
 import { inMine } from '../../sim/mine';
 import * as THREE from 'three';

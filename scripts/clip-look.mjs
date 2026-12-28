@@ -2,7 +2,7 @@
 // in front, with what a blow or a step is judged by (how far each hand is in front, how fast it goes, how high the hips
 // are) beside it. A second for a movement, so a source is chosen and a blow's moment is READ, not guessed at by eye.
 //   node scripts/clip-look.mjs --raw RunFast,Attack            sources out of assets-src, carried onto the body
-//   node scripts/clip-look.mjs --file <moves.glb> zCharge,...  movements as they are built (moves-infected.glb unless said)
+//   node scripts/clip-look.mjs --file <moves.glb> zRage,...  movements as they are built (moves-infected.glb unless said)
 //   ... --n 16 (frames a row)  --from 1 --to 2 (seconds)  --out <png>  --num (the numbers, frame by frame)
 import * as THREE from 'three';
 import sharp from 'sharp';
