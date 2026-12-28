@@ -121,4 +121,7 @@ body.touch .hud-start, body.touch .rw, body.touch .inv-wrap, body.touch .inv-col
 }
 body.touch .hud-net { top: auto; right: auto; left: calc(8px + env(safe-area-inset-left)); bottom: 18px; font-size: 12px; }
 /* (on a phone's fine screen a small shadow is enough) */
-body.touch { --shade: 0 1px 2px rgba(0, 0, 0, 0.9); }
+body.touch { --shade: 0 0 1px rgba(0, 0, 0, 0.9), 0 1px 2px rgba(0, 0, 0, 0.9); }
+/* (and no further than where the one row of the hotbar begins: 46% less half of five slots) */
+body.touch .hud-online { top: auto; right: auto; left: calc(8px + env(safe-area-inset-left)); bottom: 31px; max-width: calc(46vw - 180px - env(safe-area-inset-left)); overflow: hidden; text-overflow: ellipsis; }
+body.touch .hud-compass { background: linear-gradient(90deg, rgba(var(--dark-rgb), 0) 20%, rgba(var(--dark-rgb), 0.4) 40% 60%, rgba(var(--dark-rgb), 0) 80%); }

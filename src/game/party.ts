@@ -52,8 +52,11 @@ export class Party {
     const map = new THREE.CanvasTexture(c);
     map.colorSpace = THREE.SRGBColorSpace;
     this.material = new THREE.SpriteMaterial({ map, transparent: true, opacity: 0.85, depthTest: false, depthWrite: false, sizeAttenuation: false, fog: false, toneMapped: false });
-    this.list.style.cssText = 'position:fixed;left:14px;top:38%;font-size:12px;line-height:1.5;color:rgba(255,255,255,0.78);text-shadow:0 1px 2px #000;pointer-events:none;display:none;z-index:5';
-    document.getElementById('ui')?.appendChild(this.list);
+    // (in the HUD's column under the corner map, after the tags held: src/ui/css/play.css. Set on the page by itself, it
+    // lay over the leaderboard on a big screen, in small print)
+    this.list.className = 'hud-party';
+    this.list.hidden = true;
+    (document.querySelector('.hud-under') ?? document.getElementById('ui'))?.appendChild(this.list);
   }
 
   /** who is in it now (none: in no party); `me` is this player's own id, who is not marked */
@@ -74,17 +77,16 @@ export class Party {
     }
     this.names.clear();
     this.marksT = 0;
-    this.list.style.display = members.length ? 'block' : 'none';
+    this.list.hidden = !members.length;
     this.list.replaceChildren(
       ...members.map((m) => {
         const row = document.createElement('div');
         row.textContent = m.name + (m.id === null ? ' (away)' : '');
-        row.style.opacity = m.id === null ? '0.5' : '1';
-        row.style.cssText += ';padding-left:12px;background:radial-gradient(circle at 4px 50%, #86d46f 3px, transparent 3.5px)';
+        row.classList.toggle('away', m.id === null);
         return row;
       }),
       // (and how to get out of it: "we need commands for players to leave their party once they join one")
-      Object.assign(document.createElement('div'), { textContent: '/leave to leave', style: 'margin-top:3px;font-size:10px;opacity:0.55' }),
+      Object.assign(document.createElement('small'), { textContent: '/leave to leave' }),
     );
   }
 

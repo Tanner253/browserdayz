@@ -23,6 +23,7 @@ import { BUILDING_FOOTPRINT, SNOW, type BuildingPlot } from './layout';
 import { CELL, SEA_LEVEL, SQUARE_HALF, SQUARE_RES, WORLD_NX, WORLD_NZ, WORLD_SEED, WORLD_X0, WORLD_Z0, WORLD_Z1 } from './places';
 import { catmullRom, heightAt, slopeAt } from './ground';
 import { PLACED, PLAN, bed, inBox, inside, movedPost, onLine, openness, outside } from './west-plan';
+import { rockHeaps } from './rock-heaps';
 import { passFloor, passLine, ridgeAt, shapeRelief, valleyLine } from './west-relief';
 import { carveRiver, cutLake, cutSwamp, holdShore, lakeLevel, riverMask, riverWater, swampIn, swampShore } from './west-water';
 import { DESERT_EAST, desertTown, fillTown, footOn, hamletClear, reedsOf, kalatSite, layKalat, layPad, offPad, padHeld, padLevel, placed, placedTown, swampPad, townLocal } from './west-towns';
@@ -682,6 +683,17 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
     }
     if (best > 8 && best < 450) trail(rx, rz, lx, lz, 40 + k, t.x < DESERT_EAST);
   }
+  // ---- THE HEAPS OF ROCK on the open sand (rock-heaps.ts), after all else
+  const things = [...tools.props, ...tools.trees];
+  tools.rocks.push(...rockHeaps(seed, {
+    box: [W.barrier + 60, ridgeAt(0)[0] + 40, WORLD_Z0 + 30, WORLD_Z1 - 30],
+    height: (x, z) => heightAt(heights, x, z),
+    slope: (x, z) => slopeAt(heights, x, z),
+    open: (x, z, pad) => {
+      const i = clamp(Math.round((z - WORLD_Z0) / CELL), 0, NZ - 1) * NX + clamp(Math.round((x - WORLD_X0) / CELL), 0, NX - 1);
+      return sands[i * 4] >= 200 && sands[i * 4 + 1] <= 40 && !clear(x, z, pad) && !PLAN.starts.z.some((sz) => Math.hypot(x - PLAN.starts.x, z - sz) < 30) && !things.some((t) => Math.abs(t.x - x) < pad * 0.6 && Math.abs(t.z - z) < pad * 0.6);
+    },
+  }));
   return {
     heights, surface, splat, grass, towns, kalat, slabs, sand: sands, reeds,
     water: {

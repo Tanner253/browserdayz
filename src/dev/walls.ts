@@ -2,7 +2,7 @@
 // nothing else (no forest, loot, people or game), so that a change to a wall's paint is seen in half a minute and not two.
 //   /tools/walls.html?views=small,brick&w=1600&h=900[&hour=0.36]      window.walls(name) stands the eye at a view and draws it
 // The eyes are in a building's own frame (its front +z): WALL_VIEWS; `in.<id>[.<room>]` stands inside any building by itself. Taken by assets-src/_wf/me/play.mjs with
-// progress/up/walls-shot.js; PLAY_GL=swiftshader PLAY_NOWAIT=1 draws it on the processor, with no card to wait for.
+// progress/up/walls-shot.js (progress/up/walls-soft.sh), in the card's queue: fifteen views in a minute.
 import * as THREE from 'three';
 import { assets } from '../core/assets';
 import { physics } from '../core/physics';
@@ -108,13 +108,19 @@ async function main() {
       ruins?.update(cam.position);
       atmo.update();
       terrain.update(cam);
+      if (i === 5) (r.renderer.info.autoReset = false), r.renderer.info.reset();
       r.render(1 / 60);
       await new Promise((k) => setTimeout(k, i < 3 ? 250 : 20));
     }
-    return `${name} ${Math.round(performance.now() - t0)} ms, ${r.renderer.info.programs?.length} programs`;
+    // (what the last frame asked of the card, its shadows and all)
+    const { calls, triangles } = r.renderer.info.render;
+    r.renderer.info.autoReset = true;
+    return `${name} ${Math.round(performance.now() - t0)} ms, ${r.renderer.info.programs?.length} programs, ${calls} draws, ${(triangles / 1e6).toFixed(2)} M triangles`;
   };
   // (rays meet nothing until the solids have been stepped once: insideOf feels its way by them)
   physics.world.step();
   (window as unknown as { wallsUp: boolean }).wallsUp = true;
+  // (what play.mjs waits for, so that it runs this page as it runs the game: in the card's queue, no switches)
+  Object.assign(window, { T: {}, __game: {} });
 }
 void main().catch((e) => ((window as unknown as { wallsUp: string }).wallsUp = `failed: ${e?.stack ?? e}`));

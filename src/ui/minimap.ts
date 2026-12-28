@@ -128,7 +128,7 @@ export class Minimap {
   constructor(world: World) {
     this.world = world;
     this.gases = gasClouds(world);
-    // (painted once the menu is up, a few rows of it a frame: a second and a half of the loading screen, for a corner
+    // (painted as soon as the menu is up, a few rows of it a frame: a second and a half of the loading screen, for a corner
     // of the game nobody sees before they are in it)
     this.base = document.createElement('canvas');
     this.base.width = Math.round((WORLD_X1 - WORLD_X0) * SCALE);
@@ -137,6 +137,7 @@ export class Minimap {
       assets.later(() =>
         void this.draw(world, this.base).then(() => {
           this.last.x = 1e9;
+          performance.mark('corner map painted');
           done();
         }),
       ),
@@ -206,17 +207,24 @@ export class Minimap {
       lo = Math.min(lo, h);
       hi = Math.max(hi, h);
     }
+    const px = img.data;
+    let since = performance.now();
     for (let y = 0; y < NH; y++) {
-      if (y % 4 === 0) await breathe();
+      // (eight milliseconds of a frame of its own, and not a share of the few that all goes on behind the menu with: that was
+      // most of a minute on a busy computer, and whoever went straight in had an empty corner)
+      if (performance.now() - since > 8) {
+        await new Promise((next) => (document.hidden ? setTimeout(next, 0) : requestAnimationFrame(next)));
+        since = performance.now();
+      }
       for (let x = 0; x < NW; x++) {
         const h = at(x, y);
         const i = (y * NW + x) * 4;
         if (h < SEA_LEVEL) {
           const deep = clamp((SEA_LEVEL - h) / 25, 0, 1);
-          img.data[i] = 64 - deep * 34;
-          img.data[i + 1] = 104 - deep * 44;
-          img.data[i + 2] = 118 - deep * 30;
-          img.data[i + 3] = 255;
+          px[i] = 64 - deep * 34;
+          px[i + 1] = 104 - deep * 44;
+          px[i + 2] = 118 - deep * 30;
+          px[i + 3] = 255;
           continue;
         }
         const k = clamp((h - lo) / Math.max(1, hi - lo), 0, 1);
@@ -230,10 +238,10 @@ export class Minimap {
         let r = (74 + k * 58) * (1 - sand) + 214 * sand, gg = (118 + k * 22) * (1 - sand) + 172 * sand, b = (50 + k * 26) * (1 - sand) + 104 * sand;
         if (sand > 0.3 && steep > 6 * per) [r, gg, b] = [r + (168 - r) * 0.7, gg + (80 - gg) * 0.7, b + (48 - b) * 0.7];
         if (h > 132) [r, gg, b] = [r + (234 - r) * clamp((h - 132) / 12, 0, 1), gg + (237 - gg) * clamp((h - 132) / 12, 0, 1), b + (240 - b) * clamp((h - 132) / 12, 0, 1)];
-        img.data[i] = r * lit;
-        img.data[i + 1] = gg * lit;
-        img.data[i + 2] = b * lit;
-        img.data[i + 3] = 255;
+        px[i] = r * lit;
+        px[i + 1] = gg * lit;
+        px[i + 2] = b * lit;
+        px[i + 3] = 255;
       }
     }
     g.putImageData(img, 0, 0);

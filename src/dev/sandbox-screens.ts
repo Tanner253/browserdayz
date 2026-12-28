@@ -101,8 +101,12 @@ export async function gameScreen(name: string, q: URLSearchParams, icons: Record
     s.prompt = '<kbd>F</kbd> Take AK magazine <small>12 rounds</small>';
     s.mark = [0.515, 0.505];
     hud.setNet('server');
+    if (q.get('offline')) hud.setOffline(true);
+    else hud.setOnline(12, 60);
     hud.setBoard([['Kasia', 14, 6], ['Orlov', 11, 4, 1], ['Mira', 9, 4], ['Tomasz', 7, 2], ['Yuri', 6, 1]], 7, [3, 1], 'Wanderer');
     hud.setTags([{ name: 'Orlov', clock: '12:40' }]);
+    const { Party } = await import('../game/party'), { Scene } = await import('three');
+    if (q.get('party')) new Party(new Scene()).set([{ id: 2, name: 'Mira' }, { id: 3, name: 'Tomasz' }, { id: null, name: 'Yuri' }], 1);
     hud.feed('Kasia killed Yuri · AK-74 · 142 m');
     hud.feed('Wanderer killed Orlov · Colt 1911 · 18 m', true);
     hud.note('Your magazine is full', 'info');
