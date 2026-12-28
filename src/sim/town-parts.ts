@@ -73,7 +73,7 @@ const THINGS: Record<string, TownThing[]> = {
     // the shop's yard behind it: what came on the last cart; and a bench by its door
     { kind: 'wooden_crate_01', x: 40.5, z: LANE - 14.6, rot: 0.2 }, { kind: 'wooden_crate_01', x: 40.6, z: LANE - 15.8, rot: 1.4 },
     { kind: 'Barrel_01', x: 47, z: LANE - 14.4, rot: 0 }, { kind: 'cardboard_box_01', x: 48, z: LANE - 14.8, rot: 0.6 },
-    { kind: 'painted_wooden_bench', x: 41.5, z: LANE - 2.75, rot: 0 },
+    { kind: 'street_bench', x: 41.5, z: LANE - 2.75, rot: 0 },
     // the houses' gardens on the lane, in white pickets, and their wood behind them
     ...picket([50.8, LANE - 2.6], [59.2, LANE - 2.6], [3.2, 5.2]),
     ...picket([27, LANE + 2.6], [35, LANE + 2.6], [3.0, 5.0]),

@@ -96,7 +96,7 @@ function things(): TownThing[] {
   const junk = (x: number, z: number, n: number) => { const K = ['trashbag', 'cardboard_box_01', 'trashbag', 'old_tyre', 'wooden_crate_01', 'metal_trash_can', 'trashbag']; for (let k = 0; k < n; k++) put(K[Math.floor(die(x + k, z) * K.length)], x + Math.sin(k * 2.4 + x) * (0.35 + 0.55 * Math.sqrt(k)), z + Math.cos(k * 2.4 + x) * (0.35 + 0.55 * Math.sqrt(k)), die(k, x) * 6.28); };
   for (const b of BOATS) put('rowing_boat', b.x, b.z, b.rot, { y: b.keel, lean: [b.heel, 0, b.keel] });
   // ---- the square: benches round the fountain, lamps, two kiosks, the last stand of whoever held it
-  for (let k = 0; k < 8; k++) { if (k === 5) continue; const a = (k + 0.5) * (PI / 4), x = -1084 + Math.sin(a) * 7.4, z = -218 + Math.cos(a) * 7.4; put('painted_wooden_bench', x, z, look(x, z, -1084, -218) + (k === 2 ? 0.5 : 0)); if (k % 2) put('metal_trash_can', x + Math.cos(a) * 1.9, z - Math.sin(a) * 1.9, a); }
+  for (let k = 0; k < 8; k++) { if (k === 5) continue; const a = (k + 0.5) * (PI / 4), x = -1084 + Math.sin(a) * 7.4, z = -218 + Math.cos(a) * 7.4; put('street_bench', x, z, look(x, z, -1084, -218) + (k === 2 ? 0.5 : 0)); if (k % 2) put('metal_trash_can', x + Math.cos(a) * 1.9, z - Math.sin(a) * 1.9, a); }
   for (const [x, z] of [[-1098.5, -230], [-1069.5, -230], [-1098.5, -205.5], [-1069.5, -205.5]]) put('street_lamp_01', x, z, 0);
   out.push(kiosk(-1076, -203.4, -1077, -218), kiosk(-1067, -223.2, -1084, -220));
   put('sandbag_wall', -1088.5, -227.6, 0); put('sandbag_wall', -1091, -226.6, 0.9); put('fire_drum', -1089.6, -225.2, 0); put('wooden_military_crate', -1087.4, -226.3, 0.4);
@@ -105,14 +105,14 @@ function things(): TownThing[] {
   junk(-1064.6, -206.6, 5); junk(-1073, -201.9, 3);
   // the militia: its car, sandbags at the door; the post's boxes
   { const n = at(-1057, -191), [a, b] = by(n, -2.6, 6.2), [c, d] = by(n, 3.0, 6.2); put('police_car', -1070.5, -197.4, 1.5); put('sandbag_wall', a, b, CITY[n].rot + 0.1); put('sandbag_wall', c, d, CITY[n].rot - 0.2); }
-  { const n = at(-1056, -216.5), [x, z] = by(n, 6.4, 6.2); put('utility_box_01', ...by(n, -8.2, 5.4), CITY[n].rot); put('painted_wooden_bench', x, z, CITY[n].rot); }
+  { const n = at(-1056, -216.5), [x, z] = by(n, 6.4, 6.2); put('utility_box_01', ...by(n, -8.2, 5.4), CITY[n].rot); put('street_bench', x, z, CITY[n].rot); }
   // ---- the barricade at the foot of ulitsa Lenina, a way through left by the wall; what was driven into it
   for (const [x, z, r] of [[-1098.6, -101.6, 0.1], [-1096.8, -102.4, -0.25], [-1094.4, -101.4, 0.3]]) put('concrete_road_barrier', x, z, r);
   put('container_shell@0', -1101.2, -103.2, 0.4); put('sandbag_wall', -1096, -105.4, 0.05); put('fire_drum', -1094.2, -106.8, 0); put('covered_car', -1096.8, -97.2, 0.35); put('old_tyre', -1093.6, -99.2, 0.4); put('old_tyre', -1099.6, -98.8, 1.4);
   // ---- the yards of the upper houses: benches by every stair, cars nobody came back for, bins
   for (const [bx, bz, stairs] of [[-1112.5, -171, [-12, 0, 12]], [-1105, -143.5, [-6, 6]], [-1062, -161, [-12, 0, 12]], [-1031.5, -170, [-12, 0, 12]], [-1022.5, -133.5, [-6, 6]], [-964, -206, [0]], [-1067, -287.5, [0]]] as [number, number, number[]][]) {
     const n = at(bx, bz), d = half(CITY[n].type)[1];
-    for (const s of stairs) for (const o of [-2.4, 2.4]) if (die(bx + s, o) < 0.6) put('painted_wooden_bench', ...by(n, s + o, d + 1.5), CITY[n].rot + (o < 0 ? Q : -Q) + (die(o, bz) - 0.5) * 0.4);
+    for (const s of stairs) for (const o of [-2.4, 2.4]) if (die(bx + s, o) < 0.6) put('street_bench', ...by(n, s + o, d + 1.5), CITY[n].rot + (o < 0 ? Q : -Q) + (die(o, bz) - 0.5) * 0.4);
   }
   put('covered_car', -1089.8, -153.4, 0.05); put('pirozhok_wreck', -1090, -146.6, Q + 0.05); put('covered_car', -1078, -166.5, 3.1); put('container_shell@1', -1101.6, -194.6, Q + 0.1);
   put('metal_trash_can', -1090.4, -186, Q); put('metal_trash_can', -1090.4, -188.2, Q); junk(-1092.4, -190.4, 6); put('junk_heap', -1075.6, -141.6, 0.6);
@@ -137,7 +137,7 @@ function things(): TownThing[] {
   for (const [x, z] of [[-975.5, -238.6], [-974.7, -238.2], [-975, -237.5]]) put('Barrel_01', x, z, x); put('timber_stack', -932.5, -256.4, 0.1); put('junk_heap', -984.4, -254, 0.2); junk(-936.6, -255, 6);
   // ---- the embankment and the boat station
   for (const [x, z] of [[-1132.6, -160], [-1130.4, -181], [-1128.6, -199.5]]) put('street_lamp_01', x, z, 0);
-  for (const [x, z] of [[-1132.6, -166], [-1131, -172.5], [-1129.2, -190]]) put('painted_wooden_bench', x, z, -Q + 0.14);
+  for (const [x, z] of [[-1132.6, -166], [-1131, -172.5], [-1129.2, -190]]) put('street_bench', x, z, -Q + 0.14);
   put('covered_body', -1131.4, -186, 1.1); put('sandbag_wall', -1131.4, -207.4, 0.2);
   for (const [k, x, z, r] of [['Barrel_01', -1136.2, -232.6, 0], ['barrel_03', -1136.8, -231.6, 0], ['wooden_crate_01', -1134.4, -211.4, 0.4], ['crate_big', -1133, -210.6, 0.1], ['old_tyre', -1137.8, -224.4, 0.3], ['rope_coil_hemp', -1136.2, -212.6, 0], ['junk_heap', -1139.4, -244.4, 0.4], ['timber_stack', -1142.6, -239.4, 0.4]] as const) put(k, x, z, r);
   // ---- the wooden houses' yards
@@ -146,9 +146,10 @@ function things(): TownThing[] {
     if (y.wood) { put('firewood_stack', ...by(y.n, ...y.wood), rot); put('tree_stump_01', ...by(y.n, y.wood[0] * 1.02, y.wood[1] - 3.1), 0.6); }
     if (y.bed && y.crop) for (let i = 0; i < Math.floor(y.bed[2] / 1.3); i++) for (let j = 0; j < Math.floor(y.bed[3] / 1.3); j++) if (die(i + y.n, j) < 0.72) put(y.crop, ...by(y.n, y.bed[0] - y.bed[2] / 2 + 0.8 + i * 1.3, y.bed[1] - y.bed[3] / 2 + 0.8 + j * 1.3), i + j * 2);
     put(['Barrel_01', 'metal_trash_can', 'wooden_crate_01', 'old_tyre'][y.n % 4], ...by(y.n, -half(CITY[y.n].type)[0] - 1.9, 2.4), y.n);
-    if (y.n % 2) put('painted_wooden_bench', ...by(y.n, 2.8, half(CITY[y.n].type)[1] + 0.6), rot);
+    // (by two of the doors a bag and a drum lie where the rest of it would)
+    if (y.n % 2) put('street_bench', ...by(y.n, y.n === 29 || y.n === 37 ? 2.05 : 2.8, half(CITY[y.n].type)[1] + 0.6), rot);
   }
-  for (const [x, z, r] of [[-1022.4, 67.4, Q - 0.75], [-1006.4, 90.6, Q - 0.35]]) put('painted_wooden_bench', x, z, r);
+  for (const [x, z, r] of [[-1022.4, 67.4, Q - 0.75], [-1006.7, 91.4, Q - 0.35]]) put('street_bench', x, z, r);
   put('covered_car', -1054.4, -46, 0.05); put('tractor_wreck', -1000.6, 108, 0.5); put('covered_car', -1001.6, 73, -0.55 + PI); put('Barrel_01', -1047, 33.5, 0); put('wooden_crate_01', -1046.4, 34.8, 0.4); put('covered_car', -1056.2, 27.6, 0.35);
   return out;
 }

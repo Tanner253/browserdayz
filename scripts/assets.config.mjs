@@ -1300,6 +1300,12 @@ export const LOCAL_MODELS = {
     changes: 'Scaled to its 4 m and stood on the ground about its own middle; its lamps left unlit (the glow taken off); textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.',
     credit: { name: 'Pirozhok Scan Retopo (Free Scan)', author: 'Renafox', url: 'https://sketchfab.com/3d-models/pirozhok-scan-retopo-free-scan-07bc48134b364d4f8a43d288b3a0282d', line: 'This work is based on "Pirozhok Scan Retopo (Free Scan)" (https://sketchfab.com/3d-models/pirozhok-scan-retopo-free-scan-07bc48134b364d4f8a43d288b3a0282d) by Renafox (https://sketchfab.com/kryik1023), itself from Mikhail Volkov\'s scan "Abandoned Soviet Car — IZH-2715" (https://sketchfab.com/3d-models/abandoned-soviet-car-izh-2715-b97884f0730d42a68c1a6a9a9874159d), licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)' },
   },
+  // (a bench for out of doors: the painted one is a room's, and in a street read as a church pew. Its back is to -z)
+  street_bench: {
+    dir: '../incoming/higgsfield/bench', file: 'bench.glb', scale: 1.8, rot: [0, -Math.PI / 2, 0], budget: 7000, tex: 1024, metal: 0, dye: { brightness: 0.78, saturation: 0.9 }, tags: ['prop', 'box'],
+    changes: 'Stood on the ground about its own middle, 1.8 m long, its back turned to the north; simplified to about 7,000 triangles; textures re-encoded as WebP at 1024 (they came at 4096); geometry compressed.',
+    credit: { name: 'Street bench', author: 'ZONA (Higgsfield, Tripo H3.1 image to 3D)', url: 'https://higgsfield.ai', line: '"Street bench" made for ZONA with Higgsfield (Nano Banana and Tripo H3.1), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms' },
+  },
   junk_heap: {
     dir: '../incoming/higgsfield', file: 'junk_heap_3m.glb', scale: 1, tex: 2048, tags: ['prop', 'vehicle'],
     changes: 'Stood on the ground about its own middle, 3 m across as made; textures re-encoded as WebP; geometry compressed.',

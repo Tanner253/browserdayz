@@ -71,7 +71,7 @@ const HOUSES: Partial<Record<KamType, HouseSpec>> = {
   kam_widow: { up: 1, h0: 2.6, h: 2.45, ext: 'planks_green', roof: 'roof_iron_red', lid: 'gable', hall: 1, cut: 'shallow', seed: 257, rooms: [['living', 'kitchen'], ['bed', 'bed']] },
   kam_reading: {
     up: 1, h0: 3, h: 2.8, ext: 'church_ochre', roof: 'roof_iron_green', lid: 'gable', hall: -1, cut: 'open', dress: { trim: 'trim_white', bands: 'trim_white', piers: true }, seed: 263, rooms: [['office', 'office'], ['office', 'store']],
-    shop: shop('БИБЛИОТЕКА', 'LIBRARY', 'frame_white', '#24324a', '#e8e4d4', ['Town'], ['wooden_bookshelf_worn', 'wooden_bookshelf_worn', 'wooden_bookshelf_worn', 'WoodenTable_01', 'wooden_bookshelf_worn'], ['wooden_bookshelf_worn', 'wooden_bookshelf_worn', 'metal_office_desk', 'Shelf_01']),
+    shop: shop('БИБЛИОТЕКА', 'LIBRARY', 'frame_white', '#24324a', '#e8e4d4', ['Town'], ['wooden_bookshelf_worn', 'wooden_bookshelf_worn', 'wooden_bookshelf_worn', 'WoodenTable_01', 'wooden_bookshelf_worn', 'wooden_bookshelf_worn'], ['wooden_bookshelf_worn', 'wooden_bookshelf_worn', 'metal_office_desk', 'Shelf_01', 'wooden_bookshelf_worn', BOX, 'wooden_bookshelf_worn']),
   },
 };
 const OWN: Partial<Record<KamType, (w: number, d: number) => Blueprint>> = { kam_works: worksPlan, kam_police: policePlan, kam_burnt: burntPlan, kam_gate: gatePlan, kam_hall: hallPlan, kam_hotel: hotelPlan, kam_nave: navePlan, kam_belfry: belfryPlan };

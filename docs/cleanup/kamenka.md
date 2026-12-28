@@ -4,3 +4,4 @@
 - [ ] `src/trailer/shots2,3,5,6,7,17.ts`: shots that look for `townhouse`, `hut`, `police` in Kamenka | the films are out; the shots find nothing there now | lane/kamenka | `grep -n "townhouse\|'police'" src/trailer`
 - [ ] `src/dev/poster.ts` line 370 finds the first police station of the map (the village's, as before) | nothing | lane/kamenka | look at the poster
 - [ ] `src/world/kamenka/{marks,mesher,rooms}.ts` are twins of the city's `src/world/priozerny/{marks,mesher,...}.ts` | one set of three, shared by the towns, once all three towns are in | lane/kamenka | the type-check, and one picture of each town
+- [ ] the painted cloth of `src/world/kamenka/marks.ts` (sheet, shirt, trousers, towel) | `src/world/kamenka/cloth.ts` and `public/assets/tex/washing_diff.webp` | lane/kamenka | already taken out: `grep -n "'sheet" src/world/kamenka/marks.ts` finds nothing

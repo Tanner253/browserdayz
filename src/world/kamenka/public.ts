@@ -75,6 +75,8 @@ export function hallPlan(w: number, d: number): Blueprint {
   g.along(-5.2, z0, CB - 0.1, [door(-3.6, -2.7)], 'office_wall', 'office_wall').along(7.7, z0, CB - 0.1, [], 'office_wall', 'office_wall');
   g.room({ x0: -hw + 0.2, x1: -5.3, z0, z1: CB - 0.1 }, ['wooden_bookshelf_worn', 'filing_cabinet', 'filing_cabinet', 'wooden_bookshelf_worn', 'cardboard_box_01', 'metal_office_desk'], 43, 80).room({ x0: -5.1, x1: well.x0 - 0.2, z0, z1: CB - 0.1 }, ['mop_bucket', 'steel_frame_shelves_01', 'cardboard_box_01'], 44, 70);
   g.room({ x0: well.x1 + 0.2, x1: 7.6, z0, z1: CB - 0.1 }, ['wooden_military_crate', 'crate_big', 'steel_locker', 'steel_table'], 45, 90).room({ x0: 7.8, x1: hw - 0.2, z0, z1: CB - 0.1 }, ['wooden_crate_01', 'crate_big', 'cardboard_box_01'], 46, 80);
+  // (the hall inside the door: who waited to be seen sat here)
+  g.room({ x0: -V + 0.1, x1: V - 0.1, z0: CF + 0.1, z1 }, ['painted_wooden_bench', 'filing_cabinet', 'painted_wooden_bench', 'water_cooler', 'painted_wooden_bench'], 47, 0);
   g.floor([0, 3.4], [-9.8, -0.6], [9.6, -0.6], [4.4, 3.6], [8.2, 2.6]).lamp(H0, 0, 3).lamp(H0, -6.9, 3).lamp(H0, 6.4, -0.6);
   // over it: the map room on the square, the men's, the armoury behind bars, the commandant's
   u.top('painted_wooden_table', -6.6, 3.2, 0.06, 2).top('steel_table', -8.9, 3.4, 0, 1).put('SchoolChair_01', -6.2, 4.3, 0.4 + PI).put('SchoolChair_01', -7.4, 2.1, -0.2);

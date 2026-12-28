@@ -257,7 +257,7 @@ const THINGS: Record<string, TownThing[]> = {
   ],
   Kemping: [
     { kind: 'stone_fire_pit', x: 4, z: 0, rot: 0 }, { kind: 'stone_fire_pit', x: -8, z: 4, rot: 0 },
-    { kind: 'painted_wooden_table', x: -2, z: 6, rot: 0.2 }, { kind: 'painted_wooden_bench', x: -2, z: 7.6, rot: 0.2 }, { kind: 'painted_wooden_bench', x: -2.4, z: 4.4, rot: PI + 0.2 },
+    { kind: 'painted_wooden_table', x: -2, z: 6, rot: 0.2 }, { kind: 'street_bench', x: -2, z: 7.6, rot: 0.2 }, { kind: 'street_bench', x: -2.4, z: 4.4, rot: PI + 0.2 },
     { kind: 'covered_car', x: 22, z: 2, rot: Q }, { kind: 'cardboard_box_01', x: 6, z: -3, rot: 0.5 }, { kind: 'Barrel_01', x: -14, z: -4, rot: 0 },
     { kind: 'wooden_crate_01', x: 15.4, z: 8, rot: 1.1 }, { kind: 'metal_jerrycan_green', x: 19.6, z: 0, rot: 0.2 },
   ],

@@ -7,6 +7,7 @@ import { houseAt } from '../../sim/kamenka';
 import { KAM, LOWER, UPPER, kamToWorld } from '../../sim/kamenka-ground';
 import { LIMES, LINES, POSTS, STALLS, STONE, beside } from '../../sim/kamenka-things';
 import { heightAt, type World } from '../worldgen';
+import { type Hung, hang, sizeOf } from './cloth';
 import { ground, mark } from './marks';
 import { TOWN_AT, type Stock, type V3, die, frame, solid } from './mesher';
 import { townTop } from './plans';
@@ -36,9 +37,9 @@ function stall(st: Stock, H: Ground, u: number, v: number, cloth: number) {
   for (const x of [-W, 0, W]) iron.pipe(spot(m, x, hi, -D), spot(m, x, lo, D), 0.016, 5);
   for (const [z, h] of [[-D, hi], [D, lo], [-D, 1.0]] as const) iron.pipe(spot(m, -W, h, z), spot(m, W, h, z), 0.016, 5);
   // (sagging between its bars: two lengths of it, each let down in the middle)
-  const w = TOWN_AT.clone().multiply(m), roof = m.clone().multiply(frame(0, (hi + lo) / 2 + 0.03, 0.08, 0, Math.atan2(hi - lo, 2 * D) - Q)), L = Math.hypot(hi - lo, 2 * D) / 2 + 0.17;
+  const roof = m.clone().multiply(frame(0, (hi + lo) / 2 + 0.03, 0.08, 0, Math.atan2(hi - lo, 2 * D) - Q)), L = Math.hypot(hi - lo, 2 * D) / 2 + 0.17;
   on(roof, -W - 0.08, W + 0.08, -L, L, `awn${cloth}`, 1, 0, true);
-  mark(w, -W, -W + 1.0, 1.0 - 0.95, 1.0, 'sheet2', 1, -D - 0.012, true);
+  hang(st, m.clone().multiply(frame(-W + 0.52, 1.0, -D - 0.03)), 'table', 0.95, 0.88, u + v, 0.03);
 }
 
 /** a line and what was hung on it: from a to b, let down by `sag` in the middle */
@@ -46,11 +47,16 @@ function line(st: Stock, a: V3, b: V3, sag: number, full: number) {
   const iron = st.near('steel'), L = Math.hypot(b[0] - a[0], b[2] - a[2]), rot = Math.atan2(-(b[2] - a[2]), b[0] - a[0]), N = 8;
   const at = (t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];
   for (let k = 0; k < N; k++) iron.pipe(at(k / N), at((k + 1) / N), 0.006, 3);
-  const K = ['sheet', 'shirt', 'trousers', 'towel', 'sheet2', 'shirt2'];
-  for (let s = 0.5, k = 0; s < L - 1.1 && full; k++) {
-    const kind = K[Math.floor(die(s, a[2], k) * 5.99)], big = kind.startsWith('sheet'), w = big ? 1.1 + die(s, b[2]) * 0.4 : kind === 'towel' ? 0.45 : 0.62, h = big ? 1.25 : kind === 'trousers' ? 0.98 : kind === 'towel' ? 0.75 : 0.72, p = at((s + w / 2) / L);
-    if (die(s, a[2], k + 9) < full) on(frame(p[0], p[1] - 0.012, p[2], rot, (die(k, s) - 0.5) * 0.3), -w / 2, w / 2, -h, 0, kind, 1, 0, true);
-    s += w + 0.08 + die(k, a[2]) * 0.7;
+  if (!full) return;
+  // (what is on it: no two alike side by side, now and then a gap; all of a line blown one way)
+  const K: Hung[] = ['sheet', 'shirt', 'cover', 'towel', 'trousers', 'table', 'shirt', 'sheet', 'towel'], blow = (die(a[2], b[0]) - 0.35) * 0.16;
+  let last: Hung | '' = '';
+  for (let s = 0.45, k = 0; ; k++) {
+    let q = Math.floor(die(s, a[2], k) * K.length * 0.999); if (K[q] === last) q = (q + 1) % K.length;
+    const kind = K[q], [w, h] = sizeOf(kind, die(s, b[2])), p = at((s + w / 2) / L), slope = Math.atan2(at((s + w) / L)[1] - at(s / L)[1], w);
+    if (s + w > L - 0.4) break;
+    if (die(s, a[2], k + 9) < full) (hang(st, frame(p[0], p[1], p[2], rot, 0, slope), kind, w, h, s * 7 + a[2], blow), (last = kind));
+    s += w + 0.07 + die(k, a[2]) * 0.45;
   }
 }
 /** from a spot out one way until a house that stands so high: where its wall is */

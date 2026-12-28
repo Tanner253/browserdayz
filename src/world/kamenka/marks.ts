@@ -80,21 +80,6 @@ const poster = (top: string, big: string, foot: string, field: string, ink: stri
 };
 const fill = (c: string): Draw => (g, w, h) => { g.fillStyle = c; g.fillRect(0, 0, w, h); };
 const star = (g: CanvasRenderingContext2D, x: number, y: number, r: number, ink: string) => { g.fillStyle = ink; g.beginPath(); for (let k = 0; k < 10; k++) { const a = (k * Math.PI) / 5 - Math.PI / 2, q = k % 2 ? r * 0.4 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.fill(); };
-/** cloth on a line: what it is drawn as, its creases, its shade */
-const cloth = (shape: (g: CanvasRenderingContext2D, w: number, h: number) => void, colour: string, stripe?: string): Draw => (g, w, h, d) => {
-  g.fillStyle = colour; g.beginPath(); shape(g, w, h); g.fill();
-  g.globalCompositeOperation = 'source-atop';
-  if (stripe) { g.fillStyle = stripe; for (let k = 0; k < 9; k += 2) g.fillRect(0, (h * k) / 9, w, h / 18); }
-  // (its folds: broad and faint; bold ones made it a sheet of tin)
-  for (let i = 0; i < 18; i++) { const w1 = w * (0.1 + 0.16 * d()), x = d() * (w - w1), q = g.createLinearGradient(x, 0, x + w1, 0), a = 0.03 + 0.06 * d(), c = i % 3 ? '30,28,32' : '255,250,236'; q.addColorStop(0, `rgba(${c},0)`); q.addColorStop(0.45, `rgba(${c},${a})`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect(x, 0, w1, h); }
-  if (!stripe) for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(90,70,80,0.13)'; g.beginPath(); g.arc(w * ((i % 7) / 7 + 0.07), h * (Math.floor(i / 7) / 6 + 0.08), 3, 0, 7); g.fill(); }
-  const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(70,60,40,0.05)'); q.addColorStop(1, 'rgba(70,60,40,0.4)'); g.fillStyle = q; g.fillRect(0, 0, w, h);
-  g.globalCompositeOperation = 'source-over';
-};
-const shirt = (g: CanvasRenderingContext2D, w: number, h: number) => { for (const [x, y] of [[0.3, 0], [0.7, 0], [1, 0.3], [0.86, 0.42], [0.74, 0.3], [0.76, 1], [0.24, 1], [0.26, 0.3], [0.14, 0.42], [0, 0.3]]) g.lineTo(x * w, y * h); };
-const trousers = (g: CanvasRenderingContext2D, w: number, h: number) => { for (const [x, y] of [[0.12, 0], [0.88, 0], [0.98, 1], [0.6, 1], [0.5, 0.36], [0.4, 1], [0.02, 1]]) g.lineTo(x * w, y * h); };
-const sheet = (g: CanvasRenderingContext2D, w: number, h: number) => { g.moveTo(0, 0); for (let k = 0; k < 4; k++) g.quadraticCurveTo((w * (k + 0.5)) / 4, h * 0.075, (w * (k + 1)) / 4, 0); for (let k = 8; k >= 0; k--) g.lineTo((w * k) / 8, h * (k % 2 ? 0.985 : 0.955)); };
-
 /** paint on a wall forty winters old: the wall shows through all of it, and in places there is only the wall */
 const faded = (draw: Draw): Draw => (g, w, h, d) => {
   draw(g, w, h, d);
@@ -166,7 +151,7 @@ const CELLS: Record<string, [number, number, Draw]> = {
   glory: [900, 620, faded((g, w, h, d) => { fill('#cdbf97')(g, w, h, d); g.fillStyle = '#8f2f22'; g.fillRect(0, h * 0.71, w, h * 0.29); g.fillRect(0, 0, w, h * 0.04); hammers(g, w / 2, h * 0.25, h * 0.17, '#3c3a36'); text(g, 'СЛАВА ШАХТЁРАМ!', w / 2, h * 0.58, w * 0.9, h * 0.2, '#8f2f22', IRON); text(g, 'GLORY TO THE MINERS', w / 2, h * 0.86, w * 0.7, h * 0.12, '#dccfa8', IRON); })],
   forest: [900, 330, faded((g, w, h, d) => { fill('#355040')(g, w, h, d); g.fillStyle = '#c9732c'; g.beginPath(); g.arc(w * 0.13, h * 0.46, h * 0.28, 0, 7); g.fill(); for (let k = 0; k < 4; k++) { g.fillStyle = '#1f3226'; g.beginPath(); g.moveTo(w * (0.05 + k * 0.055), h * (0.3 + 0.1 * (k % 2))); g.lineTo(w * (0.095 + k * 0.055), h * 0.88); g.lineTo(w * (0.005 + k * 0.055), h * 0.88); g.fill(); } text(g, 'БЕРЕГИТЕ ЛЕС ОТ ОГНЯ', w * 0.62, h * 0.4, w * 0.68, h * 0.34, '#dccfa8', IRON); text(g, 'KEEP FIRE OUT OF THE FOREST', w * 0.62, h * 0.74, w * 0.6, h * 0.15, '#dccfa8', IRON); })],
   awn0: [420, 200, awning('#8a3a2c', '#c9bf9f')], awn1: [420, 200, awning('#42604a', '#c6bd9f')], awn2: [420, 200, awning('#48607c', '#c9c3ac')],
-  sheet: [150, 190, cloth(sheet, '#c9c6ba')], sheet2: [150, 190, cloth(sheet, '#b9a98e', '#8f4a3c')], shirt: [130, 150, cloth(shirt, '#7f8fa3', '#b8c0c8')], shirt2: [130, 150, cloth(shirt, '#8c8470')], trousers: [110, 190, cloth(trousers, '#3d4452')], towel: [80, 140, cloth(sheet, '#a8623e', '#d6cdb6')],
+ 
 };
 
 /** the one picture, and where each is in it */

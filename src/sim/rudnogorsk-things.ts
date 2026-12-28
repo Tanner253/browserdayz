@@ -23,16 +23,16 @@ function fence(kind: string, pts: P[], gone: number[] = []): TownThing[] {
 const THINGS: Record<string, TownThing[]> = {
   Rudnogorsk: [
     // THE SQUARE: the first cart on its plinth (src/world/rudnik/town-bits.ts), benches about it, its lamp
-    put('ore_cart', -1972, -337.4, 0, { y: 13.32 }), put('painted_wooden_bench', -1975.6, -336.8, -Q), put('painted_wooden_bench', -1968.4, -337.8, Q), put('lamp_pole', -1965.6, -340.4, 0), put('Barrel_01', -1963.6, -330.4, 0.2), put('barrel_03', -1962.9, -331.2, 0),
+    put('ore_cart', -1972, -337.4, 0, { y: 13.32 }), put('street_bench', -1975.6, -336.8, -Q), put('street_bench', -1968.4, -337.8, Q), put('lamp_pole', -1965.6, -340.4, 0), put('Barrel_01', -1963.6, -330.4, 0.2), put('barrel_03', -1962.9, -331.2, 0),
     // (its edges: a wreck and what was tipped by it, drums by the shop, bins, boxes gone soft)
     put('covered_car', -1981.2, -334.4, 0.12), put('uaz_469', -1964.6, -326.6, 2.5), put('metal_trash_can', -1983.6, -346.8, 0.06), put('trashbag', -1982.2, -347.4, 0.4), put('trashbag', -1982.8, -346.2, 1.9), put('cardboard_box_01', -1984.8, -347.6, 0.7),
-    put('barrel_03', -1964.2, -330.8, 0.8), put('Barrel_01', -1965.4, -329.4, 1.1), put('old_tyre', -1979.4, -331.2, 0.6), put('dead_tree_trunk_02', -1969.8, -326.4, 0.5), put('wooden_crate_01', -1964.8, -331.8, 0.5), put('painted_wooden_bench', -1964.6, -346.6, 0.08),
+    put('barrel_03', -1964.2, -330.8, 0.8), put('Barrel_01', -1965.4, -329.4, 1.1), put('old_tyre', -1979.4, -331.2, 0.6), put('dead_tree_trunk_02', -1969.8, -326.4, 0.5), put('wooden_crate_01', -1964.8, -331.8, 0.5), put('street_bench', -1962.4, -340.3, PI - 0.05),
     put('trashbag', -1947.4, -351.4, 0.8), put('metal_trash_can', -1954.6, -340.4, 0.02), put('cardboard_box_01', -1956.8, -340.2, 0.9), put('wooden_crate_01', -1959.2, -340.0, 0.2), put('old_tyre', -1941.6, -340.6, 1.4), put('pirozhok_wreck', -1937.2, -347.6, 0.9), put('tree_stump_01', -1999.6, -352.2, 0.4),
     // THE STREET, end to end: its lamps down the south side; carts, stacks and what never drove off, each something to get behind
     put('lamp_pole', -2003.6, -345.6, 0), put('lamp_pole', -1983.2, -340.6, 0), put('lamp_pole', -1947.8, -340.4, 0), put('lamp_pole', -1931.6, -343.2, 0), put('lamp_pole', -1912.6, -348.4, 0),
     put('zil_wreck', -2003.4, -347.4, 1.2), put('pirozhok_wreck', -1965.4, -347.4, 1.72), put('firewood_stack', -1985.4, -349.8, Q + 0.05), put('ore_cart', -1949.2, -341.6, 0.5), put('Barrel_01', -1952.4, -348.9, 0.4), put('barrel_03', -1953.2, -348.7, 0), put('timber_stack', -1936.6, -342.4, 0.24),
     put('tractor_wreck', -1922.6, -347.2, 2.2), put('log_pile', -2008.6, -349.6, 1.2), put('firewood_stack', -1939.8, -352.9, 0.06), put('old_tyre', -1933.6, -353.6, 0.3), put('old_tyre', -1932.8, -353.2, 1.3), put('scrap_pile', -1918.6, -321, 0.8), put('Barrel_01', -1910.6, -340.2, 0),
-    put('painted_wooden_bench', -1995.6, -340.4, 0.03), put('painted_wooden_bench', -1963.2, -349.9, PI),
+    put('street_bench', -1995.6, -340.4, 0.03), put('street_bench', -1963.2, -349.9, PI),
     // yards behind and beside, their fences to the street and not a straight one among them
     ...fence('fence_grey', [[-1949.4, -329.6], [-1949, -321.4], [-1961.6, -320.8], [-1962.4, -327]], [2, 7]), ...fence('fence_grey', [[-1936.6, -339.6], [-1936, -329.4], [-1941.4, -326.6], [-1948.6, -327.6]], [3]),
     ...fence('fence_grey', [[-1939.6, -354.6], [-1937.6, -355], [-1937.4, -366.4], [-1946.6, -368]], [4, 8]), ...fence('fence_grey', [[-1924.6, -356], [-1923.2, -358.4], [-1923, -370.2], [-1911.6, -371.4], [-1910.8, -358.6]], [0, 6, 12]),

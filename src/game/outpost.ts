@@ -61,7 +61,7 @@ const KINDS: Record<string, Kind> = {
   portable_generator: { ...small('metal'), lean: [0.12, 0.12], near: 10, gone: 140 },
   lamp_pole: { surface: 'wood', lean: [0, 0], sink: 0.25, near: 30, gone: 1200, solid: [[[0, 4.2, 0], [0.13, 4.2, 0.13]]] },
   barrel_03: small('metal'), old_tyre: small('dirt', null), trashbag: small('cloth', null), cardboard_box_01: small('wood', null), planks: small('wood', null), sheet_metal: small('metal', null), metal_jerrycan_green: small('metal', null),
-  wooden_military_crate: small('wood'), old_military_crate: small('wood'), wooden_crate_01: small('wood'), painted_wooden_bench: small('wood'), painted_wooden_table: small('wood'), bed_cot: small('cloth'), propane_tank: small('metal'), log: small('wood'), crate_big: small('wood'),
+  wooden_military_crate: small('wood'), old_military_crate: small('wood'), wooden_crate_01: small('wood'), street_bench: small('wood'), painted_wooden_table: small('wood'), bed_cot: small('cloth'), propane_tank: small('metal'), log: small('wood'), crate_big: small('wood'),
 };
 const PLAIN = small('wood');
 
@@ -74,7 +74,7 @@ const YARD: Piece[] = [
   { id: 'cargo_container', u: -0.75, v: 5.15, turn: Q + 0.05 },
   { id: 'sandbag_wall', u: 6.4, v: 4.6, turn: Q + 0.12 },
   { id: 'fire_drum', u: 3.7, v: 3.3, turn: 1 },
-  { id: 'painted_wooden_bench', u: 2.75, v: 5.0, turn: Q + 0.1 },
+  { id: 'street_bench', u: 2.75, v: 5.0, turn: Q + 0.1 },
   { id: 'wooden_crate_01', u: 4.6, v: 4.35, turn: 0.7 },
   { id: 'portable_generator', u: -0.55, v: -2.72, turn: 0.06 },
   { id: 'metal_jerrycan_green', u: 0.12, v: -2.55, turn: 1.2 }, { id: 'metal_jerrycan_green', u: 0.28, v: -2.78, turn: 0.5 },

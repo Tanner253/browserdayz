@@ -443,6 +443,8 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Also: One stone of the set, worn rounder and made a metre long (scripts/river-stones.mjs); textures re-encoded as WebP; geometry compressed.
 - "Rowing boat" made for ZONA with Higgsfield (Tripo text-to-3D), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms
   Changes made: Stood on its keel about its own middle, 4.0 m long; textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.
+- "Street bench" made for ZONA with Higgsfield (Nano Banana and Tripo H3.1), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms
+  Changes made: Stood on the ground about its own middle, 1.8 m long, its back turned to the north; simplified to about 7,000 triangles; textures re-encoded as WebP at 1024 (they came at 4096); geometry compressed.
 - "Shipping container with doors" made for ZONA with Higgsfield (Tripo from a picture made for it), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms
   Changes made: Its two ends each given a doorway, one leaf kept as a piece of its own, a floor laid in it and a second paint made beside the first (scripts/yard-two.mjs); textures re-encoded as WebP at 2048 (they came at 4096); geometry compressed.
 - "Large wooden crate" made for ZONA with Higgsfield (Tripo from a picture made for it), 2026-12-28, on the owner’s account: commercial use under Higgsfield’s terms
@@ -687,6 +689,10 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | texture | [Dry Mud Field 001](https://polyhaven.com/a/dry_mud_field_001) | Rob Tuytel, Rico Cilliers |
 | texture | [Floor Pattern 02](https://polyhaven.com/a/floor_pattern_02) | Rob Tuytel |
 | texture | [Floral Jacquard](https://polyhaven.com/a/floral_jacquard) | colormass, Rico Cilliers |
+| texture | [Fabric Pattern 05](https://polyhaven.com/a/fabric_pattern_05) | Rob Tuytel |
+| texture | [Fabric Pattern 07](https://polyhaven.com/a/fabric_pattern_07) | Rob Tuytel |
+| texture | [Rough Linen](https://polyhaven.com/a/rough_linen) | colormass, Rico Cilliers |
+| texture | [Denim Fabric](https://polyhaven.com/a/denim_fabric) | Rob Tuytel |
 | texture | [Forest Ground 01](https://polyhaven.com/a/forrest_ground_01) | Rob Tuytel |
 | texture | [Forest Ground 03](https://polyhaven.com/a/forrest_ground_03) | Rob Tuytel |
 | texture | [Forest Ground 06](https://polyhaven.com/a/forest_ground_06) | Charlotte Baglioni |
