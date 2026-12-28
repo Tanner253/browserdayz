@@ -1,6 +1,7 @@
 // The map is the same deterministic data on a worker; older browsers retain the staged path.
 import type { World } from './worldgen';
 import type { GroundWork } from './ground-work';
+import type { Marks } from '../game/marks';
 import type { Waves } from './ocean-waves';
 import { generateWorldSoftly } from './worldgen/generate';
 import { withCaves } from './caves-carved';
@@ -8,19 +9,21 @@ import { withCaves } from './caves-carved';
 /** how the map was had (the built file, kept in this browser, made by the worker or by the page) and in how many seconds: said in the start's report */
 export const mapFrom = { how: '', secs: 0 };
 
+export interface Art { waves: Waves; marks: Marks }
+
 /**
  * The map; and with `ground`, what the ground is reckoned to be of it (ground-work.ts) from a worker of its own that is
  * handed the map as soon as there is one: null where that cannot be, and whoever asked reckons it.
- * @param waves given the picture the water's waves are drawn from, which the same worker makes first
+ * @param art given what the same worker makes while it waits for the map: the picture the water's waves are drawn from, and those of a round's and a wound's marks
  */
-export function loadWorldAndGround(came?: () => void, waves?: (w: Waves) => void): { world: Promise<World>; ground: Promise<GroundWork | null> } {
+export function loadWorldAndGround(came?: () => void, art?: (a: Art) => void): { world: Promise<World>; ground: Promise<GroundWork | null> } {
   let port: MessagePort | undefined, worker: Worker | undefined;
   const ground = new Promise<GroundWork | null>((resolve) => {
     try {
       const between = new MessageChannel();
       worker = new Worker(new URL('./ground.worker.ts', import.meta.url), { type: 'module' });
-      worker.onmessage = (e: MessageEvent<{ waves?: Waves; work?: GroundWork; error?: string }>) => {
-        if (e.data.waves) return waves?.(e.data.waves);
+      worker.onmessage = (e: MessageEvent<Partial<Art> & { work?: GroundWork; error?: string }>) => {
+        if (e.data.waves) return art?.(e.data as Art);
         if (!e.data.work) console.warn('the ground reckoned on the page:', e.data.error);
         resolve(e.data.work ?? null);
       };

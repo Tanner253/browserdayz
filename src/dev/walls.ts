@@ -75,9 +75,9 @@ async function main() {
   if (terrain?.ground) setLand(terrain.heightTex, terrain.ground.top);
   if (only) patch(world, r.scene);
   const buildings = new Buildings(world, atmo);
+  buildings.multiDraw = r.renderer.extensions.has('WEBGL_multi_draw');
   buildings.plan();
   terrain?.openWells(world.basements ?? []);
-  buildings.multiDraw = r.renderer.extensions.has('WEBGL_multi_draw');
   buildings.build(r.scene);
   lightHouses(buildings.lit);
   if (!only) buildRoad(world, atmo, r.scene), buildWorks(world, atmo, r.scene), buildKamenka(world, atmo, r.scene, buildings), buildCity(world, atmo, r.scene, buildings);

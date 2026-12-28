@@ -4,6 +4,7 @@
 // spawn points. All static geometry is merged per material for the whole map.
 
 import * as THREE from 'three';
+import { pen } from '../core/pen';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { assets } from '../core/assets';
@@ -26,6 +27,7 @@ import { aditPlaces, benchAt, inPassages } from '../sim/rudnik-works';
 import { frameToWorld, planBasements, type RoomKind } from '../sim/basements';
 import { buildBasement, roomVolume, type Kit } from './basement-build';
 import { ballOf, boxGeo, laidOut } from './box-geo';
+import { WallLay } from './wall-lay';
 import { beyond, buildingsBy, clearWaysOut, clearWells } from './ways-out';
 import { cullBatch, letGoOnPhone } from './batch-cull';
 import { wearPiece, type WearFace, type WearHouse } from './wear-data';
@@ -352,8 +354,12 @@ function onEnd(g: THREE.BufferGeometry) {
   const uv = g.getAttribute('uv');
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i));
 }
+/** how a paint's picture lies on a piece: 1 along its length (`grain`), 2 on end (`onEnd`) */
+const layOf = (key: MatKey): 0 | 1 | 2 => (key === 'trim' || key === 'planks' || key.startsWith('frame_') ? 1 : /^paper_[ogb][crl]/.test(key) ? 2 : 0);
 /** how high the oil paint goes up an inside wall */
 const DADO = 1.45;
+/** no building has a point this far from its middle, metres squared: what is past it need not be looked at */
+const FARTHEST = Math.max(...Object.values(BUILDING_FOOTPRINT).map(([w, d]) => Math.hypot(w / 2 + 1, d / 2 + 1) ** 2));
 /** how far under its floor a door's step reaches down to the ground at most */
 const STEP_DOWN = 0.6;
 /** a slow change of tone by where in the world a thing is (see `material`) */
@@ -765,6 +771,7 @@ export class Buildings {
 
   /** Generates layouts; pushes furniture / yard props into world.props so they get instanced. */
   plan() {
+    if (this.multiDraw && physics.world && !this.pieces) this.lay = new WallLay(SQUARE);
     hungThings.length = 0;
     // The new places of the map three times over (the towns and Kalat, 2026-10-16) come after everything older, so
     // that no place for a thing, fire pit or drum before them is renumbered: what the towns' plots make (places,
@@ -1035,7 +1042,7 @@ export class Buildings {
     this.world.basements = list;
     const kit: Kit = {
       box: (M, key, x0, x1, y0, y1, z0, z1, solid = true) => {
-        this.push(key, boxGeo(x0, x1, y0, y1, z0, z1, this.tile(key), M));
+        this.box(key, x0, x1, y0, y1, z0, z1, this.tile(key), M);
         if (solid) kit.solid(M, key, x0, x1, y0, y1, z0, z1);
       },
       solid: (M, key, x0, x1, y0, y1, z0, z1) => this.collider((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2, M.clone().multiply(new THREE.Matrix4().makeTranslation((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)), MATS[key].surface),
@@ -1096,7 +1103,7 @@ export class Buildings {
         return new THREE.Matrix4().compose(new THREE.Vector3(x, y ?? heightAt(H, x, z), z), new THREE.Quaternion().setFromAxisAngle(UP, plot.rot + turn), ONE);
       };
       const box = (M: THREE.Matrix4, key: Exclude<MatKey, 'glass'>, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, solid = true) => {
-        this.push(key, boxGeo(x0, x1, y0, y1, z0, z1, this.tile(key), M));
+        this.box(key, x0, x1, y0, y1, z0, z1, this.tile(key), M);
         if (solid) this.collider((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2, M.clone().multiply(new THREE.Matrix4().makeTranslation((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)), MATS[key].surface);
       };
       /** a thing off the shelf, stood on the ground (`far`: seen only from so near: what is small) */
@@ -1124,7 +1131,7 @@ export class Buildings {
             if (down.includes(k)) {
               // (on the side of the wall the building is)
               const side = -dz * -mx + dx * -mz > 0 ? 1 : -1, fx = mx - dz * 1.5 * side, fz = mz + dx * 1.5 * side;
-              this.push('slab', boxGeo(-w / 2 + 0.25, w / 2 - 0.05, 0, 0.1, -1.1, 1.1, this.tile('slab'), frame(fx, fz, turn + 0.14 * (k % 2 ? 1 : -1), ground(fx, fz) + 0.02)));
+              this.box('slab', -w / 2 + 0.25, w / 2 - 0.05, 0, 0.1, -1.1, 1.1, this.tile('slab'), frame(fx, fz, turn + 0.14 * (k % 2 ? 1 : -1), ground(fx, fz) + 0.02));
             }
             continue;
           }
@@ -1158,8 +1165,8 @@ export class Buildings {
             box(G, 'concrete', sx * 2.85 - 0.37, sx * 2.85 + 0.37, 3.3, 3.4, -0.37, 0.37, false);
             // a leaf: uprights between three rails, open inward along the drive's edge and not quite square to it
             const L = frame(sx * 2.5, 40.06, sx * 0.13 + Math.PI / 2);
-            for (let k = 0; k <= 13; k++) this.push('steel', boxGeo(0.12 + k * 0.165 - 0.011, 0.12 + k * 0.165 + 0.011, 0.16, 1.92 - Math.abs(k - 6.5) * 0.012, -0.011, 0.011, this.tile('steel'), L));
-            for (const y of [0.22, 1.02, 1.8]) this.push('steel', boxGeo(0.06, 2.32, y - 0.02, y + 0.02, -0.018, 0.018, this.tile('steel'), L));
+            for (let k = 0; k <= 13; k++) this.box('steel', 0.12 + k * 0.165 - 0.011, 0.12 + k * 0.165 + 0.011, 0.16, 1.92 - Math.abs(k - 6.5) * 0.012, -0.011, 0.011, this.tile('steel'), L);
+            for (const y of [0.22, 1.02, 1.8]) this.box('steel', 0.06, 2.32, y - 0.02, y + 0.02, -0.018, 0.018, this.tile('steel'), L);
             this.collider(1.13, 0.9, 0.03, L.clone().multiply(new THREE.Matrix4().makeTranslation(1.19, 1.0, 0)), 'metal');
           }
           box(G, 'steel', -2.55, 2.55, 3.1, 3.22, -0.06, 0.06, false);
@@ -1320,8 +1327,8 @@ export class Buildings {
           // a frame at its first end: x along it, the ground under its lower end
           const turn = plot.rot + Math.atan2(-dz, dx);
           const F = new THREE.Matrix4().compose(new THREE.Vector3(sx, Math.min(ya, yb) - 0.04, sz), new THREE.Quaternion().setFromAxisAngle(UP, turn), ONE);
-          for (const px of [0, L]) this.push('planks', boxGeo(px - 0.035, px + 0.035, 0, TOP + 0.1, -0.035, 0.035, tile, F));
-          for (const [y0, y1] of [[0.1, 0.2], [0.26, 0.36], [0.42, TOP + 0.04]]) this.push('planks', boxGeo(0.02, L - 0.02, y0, y1, 0.036, 0.058, tile, F));
+          for (const px of [0, L]) this.box('planks', px - 0.035, px + 0.035, 0, TOP + 0.1, -0.035, 0.035, tile, F);
+          for (const [y0, y1] of [[0.1, 0.2], [0.26, 0.36], [0.42, TOP + 0.04]]) this.box('planks', 0.02, L - 0.02, y0, y1, 0.036, 0.058, tile, F);
           this.collider(L / 2, (TOP + 0.04) / 2, 0.045, F.clone().multiply(new THREE.Matrix4().makeTranslation(L / 2, (TOP + 0.04) / 2, 0.01)), 'wood');
         }
       }
@@ -1378,7 +1385,7 @@ export class Buildings {
     const H = this.world.heights, UP = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1);
     const frame = (x: number, z: number, turn: number, y: number) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(UP, turn), ONE);
     const box = (M: THREE.Matrix4, key: Exclude<MatKey, 'glass'>, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, solid = true) => {
-      this.push(key, boxGeo(x0, x1, y0, y1, z0, z1, this.tile(key), M));
+      this.box(key, x0, x1, y0, y1, z0, z1, this.tile(key), M);
       if (solid) this.collider((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2, M.clone().multiply(new THREE.Matrix4().makeTranslation((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)), MATS[key].surface);
     };
     for (const { a: [ax, az], b: [bx, bz], gone = [], down = [] } of this.world.slabs ?? []) {
@@ -1394,7 +1401,7 @@ export class Buildings {
           // (flat on the ground beside its place, on the left of the way the wall runs)
           if (down.includes(k)) {
             const fx = mx - dz * 1.5, fz = mz + dx * 1.5;
-            this.push('slab', boxGeo(-w / 2 + 0.25, w / 2 - 0.05, 0, 0.1, -1.1, 1.1, this.tile('slab'), frame(fx, fz, turn + 0.14 * (k % 2 ? 1 : -1), heightAt(H, fx, fz) + 0.02)));
+            this.box('slab', -w / 2 + 0.25, w / 2 - 0.05, 0, 0.1, -1.1, 1.1, this.tile('slab'), frame(fx, fz, turn + 0.14 * (k % 2 ? 1 : -1), heightAt(H, fx, fz) + 0.02));
           }
           continue;
         }
@@ -1478,11 +1485,20 @@ export class Buildings {
   private house: WearHouse | null = null;
   private face: WearFace | null = null;
 
+  /** the walls laid straight into what the card is given; null where the pieces are asked for by themselves (the dev tools), or drawn as before 2026-10-16 */
+  private lay: WallLay<MatKey> | null = null;
+
+  /** a box from corner to corner in `frame`, its picture `tile` metres to one */
+  private box(key: MatKey, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, tile: number, frame: THREE.Matrix4) {
+    if (this.lay) this.lay.box(key, this.owner, x0, x1, y0, y1, z0, z1, tile, frame, this.house, this.face, layOf(key));
+    else this.push(key, boxGeo(x0, x1, y0, y1, z0, z1, tile, frame));
+  }
   private push(key: MatKey, g: THREE.BufferGeometry) {
+    const laid = (g: THREE.BufferGeometry) => { const way = layOf(key); if (way) (way === 1 ? grain : onEnd)(g); };
+    if (this.lay) return this.lay.piece(key, this.owner, g, this.house, this.face, laid);
     // (on the server nothing is drawn)
     if (physics.world) wearPiece(g, this.house, this.face);
-    if (key === 'trim' || key === 'planks' || key.startsWith('frame_')) grain(g);
-    else if (/^paper_[ogb][crl]/.test(key)) onEnd(g);
+    laid(g);
     if (this.noting) this.pieces!.push({ ...this.noting, key, geo: g });
     if (!this.geoms.has(key)) this.geoms.set(key, []);
     this.geoms.get(key)!.push({ g, owner: this.owner });
@@ -1612,7 +1628,7 @@ export class Buildings {
     // foundation + floor + ceiling
     const surf = (k: MatKey): Surface => (k === 'glass' ? 'glass' : MATS[k].surface);
     const addBox = (key: MatKey, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, frame: THREE.Matrix4, collide = true, groups?: number) => {
-      this.push(key, boxGeo(x0, x1, y0, y1, z0, z1, this.tile(key), frame));
+      this.box(key, x0, x1, y0, y1, z0, z1, this.tile(key), frame);
       if (collide) {
         const c = new THREE.Matrix4().makeTranslation((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
         this.collider((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2, frame.clone().multiply(c), surf(key), groups);
@@ -1920,7 +1936,7 @@ export class Buildings {
             addBox(key, o.a + fw - 0.001, o.b - fw + 0.001, (o.bottom + o.top) / 2 + 0.15, (o.bottom + o.top) / 2 + 0.2, mz - 0.036, mz + 0.036, F, false);
             // (boarded up: its glass went long ago)
             const glazed = throws.chance(0.7) && !o.boards;
-            if (glazed && !(mine && roll() < 0.45)) this.push('glass', boxGeo(o.a + fw, o.b - fw, o.bottom, o.top - fw, mz - 0.006, mz + 0.006, 1, F));
+            if (glazed && !(mine && roll() < 0.45)) this.box('glass', o.a + fw, o.b - fw, o.bottom, o.top - fw, mz - 0.006, mz + 0.006, 1, F);
             else if (mine && !o.boards) glazing(F.clone().premultiply(BI).multiply(new THREE.Matrix4().makeTranslation((o.a + o.b) / 2, o.bottom, mz)), o.b - o.a, o.top - o.bottom, (p) => worn.push(p), roll, !glazed);
             if (wd.side !== 'inner' && !hidden((o.a + o.b) / 2)) {
               // (a house of boards has a casing of its own round each, src/world/house/walls.ts)
@@ -1936,7 +1952,7 @@ export class Buildings {
                 for (let k = 0; k < n; k++) {
                   const y = o.bottom + (tall * (k + 0.5)) / n, lean = (((k * 7 + Math.round(o.a * 10)) % 5) - 2) * 0.035, wide = 0.085 + ((k * 3) % 4) * 0.008;
                   const P = F.clone().multiply(new THREE.Matrix4().makeTranslation((o.a + o.b) / 2, y, T / 2 + (mine ? (logs ? 0.15 : 0.07) : 0.035) + (k % 2) * 0.012)).multiply(new THREE.Matrix4().makeRotationZ(lean));
-                  this.push('planks', boxGeo(-(o.b - o.a) / 2 - 0.16, (o.b - o.a) / 2 + 0.16, -wide, wide, -0.011, 0.011, tile, P));
+                  this.box('planks', -(o.b - o.a) / 2 - 0.16, (o.b - o.a) / 2 + 0.16, -wide, wide, -0.011, 0.011, tile, P);
                 }
                 // (and they stop a shot, as boards do)
                 this.collider((o.b - o.a) / 2, tall / 2, 0.012, F.clone().multiply(new THREE.Matrix4().makeTranslation((o.a + o.b) / 2, (o.bottom + o.top) / 2, T / 2 + 0.035)), 'wood');
@@ -1945,9 +1961,9 @@ export class Buildings {
                 const bars = Math.max(2, Math.round((o.b - o.a) / 0.14)), tile = this.tile('steel');
                 for (let k = 1; k < bars; k++) {
                   const x = o.a + ((o.b - o.a) * k) / bars;
-                  this.push('steel', boxGeo(x - 0.009, x + 0.009, o.bottom + 0.02, o.top - fw, T / 2 - 0.05, T / 2 - 0.032, tile, F));
+                  this.box('steel', x - 0.009, x + 0.009, o.bottom + 0.02, o.top - fw, T / 2 - 0.05, T / 2 - 0.032, tile, F);
                 }
-                for (const at of [o.bottom + 0.3, o.top - 0.35]) this.push('steel', boxGeo(o.a + fw, o.b - fw, at - 0.012, at + 0.012, T / 2 - 0.058, T / 2 - 0.05, tile, F));
+                for (const at of [o.bottom + 0.3, o.top - 0.35]) this.box('steel', o.a + fw, o.b - fw, at - 0.012, at + 0.012, T / 2 - 0.058, T / 2 - 0.05, tile, F);
               }
             }
             // windows block movement but not bullets
@@ -1958,9 +1974,9 @@ export class Buildings {
             const bars = Math.max(2, Math.round((o.b - o.a) / 0.115)), tile = this.tile('steel');
             for (let k = 1; k < bars; k++) {
               const x = o.a + ((o.b - o.a) * k) / bars;
-              this.push('steel', boxGeo(x - 0.012, x + 0.012, o.bottom, o.top - fw, -0.012, 0.012, tile, F));
+              this.box('steel', x - 0.012, x + 0.012, o.bottom, o.top - fw, -0.012, 0.012, tile, F);
             }
-            for (const at of [o.bottom + 0.4, o.top - 0.5]) this.push('steel', boxGeo(o.a + fw, o.b - fw, at - 0.016, at + 0.016, -0.02, 0.02, tile, F));
+            for (const at of [o.bottom + 0.4, o.top - 0.5]) this.box('steel', o.a + fw, o.b - fw, at - 0.016, at + 0.016, -0.02, 0.02, tile, F);
             const c = new THREE.Matrix4().makeTranslation((o.a + o.b) / 2, (o.bottom + o.top) / 2, 0);
             this.collider((o.b - o.a) / 2, (o.top - o.bottom) / 2, 0.04, F.clone().multiply(c), 'metal', GLASS_GROUPS);
           } else if (o.kind === 'door') {
@@ -2017,8 +2033,8 @@ export class Buildings {
             const solid = i + 1 < xs.length && !open((xs[i] + xs[i + 1]) / 2, (zs[j] + zs[j + 1]) / 2);
             if (solid && from < 0) from = i;
             if (solid || from < 0) continue;
-            this.push(topKey, boxGeo(xs[from], xs[i], y0 + CEIL, y1, zs[j], zs[j + 1], this.tile(topKey), B));
-            this.push(lid, boxGeo(xs[from], xs[i], y0, y0 + CEIL, zs[j], zs[j + 1], this.tile(lid), B));
+            this.box(topKey, xs[from], xs[i], y0 + CEIL, y1, zs[j], zs[j + 1], this.tile(topKey), B);
+            this.box(lid, xs[from], xs[i], y0, y0 + CEIL, zs[j], zs[j + 1], this.tile(lid), B);
             this.collider((xs[i] - xs[from]) / 2, (y1 - y0) / 2, (zs[j + 1] - zs[j]) / 2, B.clone().multiply(new THREE.Matrix4().makeTranslation((xs[from] + xs[i]) / 2, (y0 + y1) / 2, (zs[j] + zs[j + 1]) / 2)), surf(topKey));
             from = -1;
           }
@@ -2051,7 +2067,7 @@ export class Buildings {
             const S = B.clone().multiply(new THREE.Matrix4().makeTranslation((f.x0 + f.x1) / 2, (y0 + y1) / 2, (f.foot + f.top) / 2)).multiply(new THREE.Matrix4().makeRotationX(-fd * tilt));
             const half = (f.x1 - f.x0) / 2, under = 0.13;
             // (a finger narrower than the flight each side: its sides lay in the plane of the treads' ends)
-            this.push('concrete', boxGeo(-half + 0.008, half - 0.008, -under, -0.012, -len / 2 + 0.12, len / 2 - 0.12, this.tile('concrete'), S));
+            this.box('concrete', -half + 0.008, half - 0.008, -under, -0.012, -len / 2 + 0.12, len / 2 - 0.12, this.tile('concrete'), S);
             this.collider(half, under / 2, len / 2 - 0.12, S.clone().multiply(new THREE.Matrix4().makeTranslation(0, -under / 2 - 0.012, 0)), 'concrete');
           }
           // (on the ground the space under the way out is walled in: there is nothing under it to walk into)
@@ -2184,7 +2200,7 @@ export class Buildings {
     for (const fl of bp.fittings ?? []) {
       for (const f of fl.list) {
         const y = storeyY[fl.level] ?? (fl.level && bp.upper ? h + SLAB : 0);
-        if (f.glass) this.push('glass', boxGeo(f.x0, f.x1, y + f.y0, y + f.y1, f.z0, f.z1, 1, B));
+        if (f.glass) this.box('glass', f.x0, f.x1, y + f.y0, y + f.y1, f.z0, f.z1, 1, B);
         else if (!f.bare) addBox(f.key, f.x0, f.x1, y + f.y0, y + f.y1, f.z0, f.z1, B, !f.soft);
         if (f.glass || f.bare) this.collider((f.x1 - f.x0) / 2, (f.y1 - f.y0) / 2, Math.max(0.04, (f.z1 - f.z0) / 2), B.clone().multiply(new THREE.Matrix4().makeTranslation((f.x0 + f.x1) / 2, y + (f.y0 + f.y1) / 2, (f.z0 + f.z1) / 2)), f.bare ? 'concrete' : 'glass', f.bare ? undefined : GLASS_GROUPS);
       }
@@ -2224,8 +2240,8 @@ export class Buildings {
       const under: MatKey = /^(planks|boards_)/.test(bp.ext) ? 'planks' : 'ceiling';
       const slab = (xa: number, xb: number, za: number, zb: number) => {
         if (xb - xa <= 0.02 || zb - za <= 0.02) return;
-        this.push(up.floor, boxGeo(xa, xb, h + 0.045, y1, za, zb, this.tile(up.floor), B));
-        this.push(under, boxGeo(xa, xb, h, h + 0.045, za, zb, this.tile(under), B));
+        this.box(up.floor, xa, xb, h + 0.045, y1, za, zb, this.tile(up.floor), B);
+        this.box(under, xa, xb, h, h + 0.045, za, zb, this.tile(under), B);
         this.collider((xb - xa) / 2, (y1 - h) / 2, (zb - za) / 2, B.clone().multiply(new THREE.Matrix4().makeTranslation((xa + xb) / 2, (h + y1) / 2, (za + zb) / 2)), surf(up.floor));
       };
       const x0i = -hw + T, x1i = hw - T, z0i = -hd + T, z1i = hd - T;
@@ -2252,7 +2268,7 @@ export class Buildings {
       for (const side of [st.x0, st.x1]) this.push('planks', wedgeGeo(L, y1 - rise, 0.056, this.tile('planks'), B.clone().multiply(new THREE.Matrix4().makeTranslation(side, 0, st.foot)).multiply(new THREE.Matrix4().makeRotationY(dz < 0 ? Math.PI : 0))));
       // and its tall end, under the head of the flight, is boarded too: from behind, the
       // backs of the steps were seen, and the hollow under them
-      this.push('planks', boxGeo(st.x0, st.x1, 0, h, Math.min(st.top, st.top + dz * 0.04), Math.max(st.top, st.top + dz * 0.04), this.tile('planks'), B));
+      this.box('planks', st.x0, st.x1, 0, h, Math.min(st.top, st.top + dz * 0.04), Math.max(st.top, st.top + dz * 0.04), this.tile('planks'), B);
       // rails: up the open side of the flight, and round the well on the floor above
       this.rail(B, open + away * 0.035, st.foot, open + away * 0.035, st.top, rise, y1);
       // (a hand's breadth short of the head of the rail that comes up the flight: the two bars ended in one another)
@@ -2525,10 +2541,11 @@ export class Buildings {
       // of several: not where another building stands, nor against its wall, nor on what already lies in the next
       // yard. The buildings before that are left to their dice: what lies round them lies where it has always lain.)
       if (later && (inPassages(p.x, p.z) || this.world.buildings.some((o) => {
-        if (o === plot) return false;
-        const [ow, od] = BUILDING_FOOTPRINT[o.type], dx = p.x - o.x, dz = p.z - o.z, oc = Math.cos(o.rot), os = Math.sin(o.rot);
+        const dx = p.x - o.x, dz = p.z - o.z;
+        if (o === plot || dx * dx + dz * dz > FARTHEST) return false;
+        const [ow, od] = BUILDING_FOOTPRINT[o.type], oc = Math.cos(o.rot), os = Math.sin(o.rot);
         return Math.abs(dx * oc - dz * os) < ow / 2 + 0.7 && Math.abs(dx * os + dz * oc) < od / 2 + 0.7;
-      }) || this.world.props.some((q) => !q.far && Math.hypot(q.x - p.x, q.z - p.z) < 1.5))) continue;
+      }) || this.world.props.some((q) => Math.abs(q.x - p.x) < 1.5 && Math.abs(q.z - p.z) < 1.5 && !q.far && Math.hypot(q.x - p.x, q.z - p.z) < 1.5))) continue;
       // never two things in the one spot
       if (placed.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 1.15)) continue;
       placed.push(p);
@@ -2586,8 +2603,8 @@ export class Buildings {
       const za = st.foot + dz * i * run, zb = st.foot + dz * (i + 1) * run;
       // (each tread overhangs the one under it; the last does not overhang the floor it comes up to, whose top is its own)
       const last = i === N - 1;
-      this.push(key, boxGeo(st.x0, st.x1, y0 + (i + 1) * rise - 0.045, y0 + (i + 1) * rise, Math.min(za, zb) - (last && dz < 0 ? 0 : 0.015), Math.max(za, zb) + (last && dz > 0 ? 0 : 0.015), tile, B));
-      this.push(key, boxGeo(st.x0 + 0.02, st.x1 - 0.02, y0 + i * rise, y0 + (i + 1) * rise - 0.045, Math.min(za, za + dz * 0.025), Math.max(za, za + dz * 0.025), tile, B));
+      this.box(key, st.x0, st.x1, y0 + (i + 1) * rise - 0.045, y0 + (i + 1) * rise, Math.min(za, zb) - (last && dz < 0 ? 0 : 0.015), Math.max(za, zb) + (last && dz > 0 ? 0 : 0.015), tile, B);
+      this.box(key, st.x0 + 0.02, st.x1 - 0.02, y0 + i * rise, y0 + (i + 1) * rise - 0.045, Math.min(za, za + dz * 0.025), Math.max(za, za + dz * 0.025), tile, B);
     }
     const tilt = Math.atan2(up, L), HALF = 0.04, xc = (st.x0 + st.x1) / 2;
     const ramp = new THREE.Matrix4()
@@ -2614,7 +2631,7 @@ export class Buildings {
     const turn = new THREE.Matrix4().makeRotationY(Math.atan2(xb - xa, zb - za));
     const bar = (up: number, half: number) => {
       const R = B.clone().multiply(new THREE.Matrix4().makeTranslation(xa, ya + up, za)).multiply(turn).multiply(new THREE.Matrix4().makeRotationX(-Math.atan2(yb - ya, flat)));
-      this.push(key, boxGeo(-half, half, -half, half, 0, len, tile, R));
+      this.box(key, -half, half, -half, half, 0, len, tile, R);
     };
     bar(0.93, 0.03);
     bar(0.47, 0.017);
@@ -2623,7 +2640,7 @@ export class Buildings {
       const u = k / posts;
       // (painted by where it stands in the building: where two rails meet, the post of each is there, and the two show as one)
       const px = xa + (xb - xa) * u, py = ya + (yb - ya) * u, pz = za + (zb - za) * u;
-      this.push(key, boxGeo(px - 0.025, px + 0.025, py, py + 0.93, pz - 0.025, pz + 0.025, tile, B));
+      this.box(key, px - 0.025, px + 0.025, py, py + 0.93, pz - 0.025, pz + 0.025, tile, B);
     }
     const tall = Math.abs(yb - ya) + 1;
     this.collider(0.03, tall / 2, flat / 2, B.clone().multiply(new THREE.Matrix4().makeTranslation((xa + xb) / 2, Math.min(ya, yb) + tall / 2, (za + zb) / 2)).multiply(turn), 'wood', GLASS_GROUPS);
@@ -2639,7 +2656,7 @@ export class Buildings {
     const B = new THREE.Matrix4().compose(new THREE.Vector3(plot.x, plot.floorY, plot.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), plot.rot), new THREE.Vector3(1, 1, 1));
     const first = this.lootPoints.length;
     const box = (key: MatKey, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, collide = true) => {
-      this.push(key, boxGeo(x0, x1, y0, y1, z0, z1, this.tile(key), B));
+      this.box(key, x0, x1, y0, y1, z0, z1, this.tile(key), B);
       if (collide) this.collider((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2, B.clone().multiply(new THREE.Matrix4().makeTranslation((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)), key === 'roof_iron' ? 'metal' : 'wood');
     };
     // (E: half its width. IN, OUT: the near and far edges of a flight from the middle. F: how far along the side a flight runs either way.)
@@ -2660,7 +2677,7 @@ export class Buildings {
         .multiply(new THREE.Matrix4().makeRotationY(Math.atan2(xb - xa, zb - za)))
         .multiply(new THREE.Matrix4().makeRotationX(-Math.atan2(yb - ya, flat)));
       // (to one side of the line between the legs: the board that crosses it runs the other way and so lies to the other side, against it)
-      this.push('planks', boxGeo(0, 0.04, -0.06, 0.06, 0, len, this.tile('planks'), R));
+      this.box('planks', 0, 0.04, -0.06, 0.06, 0, len, this.tile('planks'), R);
     };
     for (const [y0, y1, front] of [[0.15, MID - 0.3, false], [MID + 0.1, TOP - 0.45, true]] as [number, number, boolean][]) {
       for (const s of [-1, 1]) {
@@ -2702,7 +2719,7 @@ export class Buildings {
       box('trim', s * E - 0.07, s * E + 0.07, TOP + 1.05, TOP + 1.1, -E - 0.03, E + 0.03, false);
     }
     const R = B.clone().multiply(new THREE.Matrix4().makeTranslation(0, ROOF, 0)).multiply(new THREE.Matrix4().makeRotationX(0.09));
-    this.push('roof_iron', boxGeo(-E - 0.45, E + 0.45, 0, 0.07, -E - 0.45, E + 0.45, this.tile('roof_iron'), R));
+    this.box('roof_iron', -E - 0.45, E + 0.45, 0, 0.07, -E - 0.45, E + 0.45, this.tile('roof_iron'), R);
     this.collider(E + 0.45, 0.04, E + 0.45, R, 'metal');
     // what is kept up there: a case of arms, and whatever was left on the boards
     const at = (lx: number, ly: number, lz: number) => new THREE.Vector3(lx, ly, lz).applyMatrix4(B);
@@ -2782,8 +2799,9 @@ export class Buildings {
   build(scene: THREE.Scene) {
     const group = new THREE.Group();
     group.name = 'buildings';
-    if (this.multiDraw) this.batchWalls(group);
+    if (this.lay) this.batchWalls(group);
     else this.mergeWalls(group);
+    this.lay = null;
     this.parts.build(group, (key) => this.material(key), WALLS_FIRST, (show, x, z, r, within) => this.far.push({ show, shown: true, x, z, r, cover: false, within }));
     scene.add(group);
     this.buildRest(scene);
@@ -2797,23 +2815,10 @@ export class Buildings {
    * own: a part out of the view, out of a shadow map or past the draw distance is left out of that drawing.
    */
   private batchWalls(group: THREE.Group) {
-    // (whose a piece is: its building's, or the square its middle is in; a piece is in the world's own frame)
-    const box = new THREE.Box3(), mid = new THREE.Vector3();
-    const whose = (e: { g: THREE.BufferGeometry; owner: number }) => {
-      if (e.owner >= 0) return `b${e.owner}`;
-      box.setFromBufferAttribute(e.g.getAttribute('position') as THREE.BufferAttribute).getCenter(mid);
-      return `s${Math.floor(mid.x / SQUARE)},${Math.floor(mid.z / SQUARE)}`;
-    };
     // One shape for the sun's shadow maps, as in mergeWalls: a shadow map takes no notice of paint.
     const casters = new Map<string, { side: THREE.Side; shadowSide: THREE.Side | null; parts: Map<string, THREE.BufferGeometry[]> }>();
-    for (const [key, list] of this.geoms) {
-      const mat = this.material(key);
-      const parts = new Map<string, THREE.BufferGeometry[]>();
-      for (const e of list) {
-        const k = whose(e);
-        if (!parts.has(k)) parts.set(k, []);
-        parts.get(k)!.push(e.g);
-      }
+    for (const [key, bins] of this.lay!.paints) {
+      const mat = this.material(key), parts = new Map([...bins].map(([who, b]) => [who, [b.shape()]]));
       const casts = key !== 'glass' && !mat.transparent && !(mat.alphaTest > 0);
       // (where its points are, laid out already: the shadow's shape is made of these and not of the pieces over again)
       const laid = new Map<string, THREE.BufferGeometry>();
@@ -2932,7 +2937,7 @@ export class Buildings {
       const c = document.createElement('canvas');
       c.width = 1024;
       c.height = 256;
-      const g = c.getContext('2d')!;
+      const g = pen(c);
       g.fillStyle = sg.board ?? '#16305c';
       g.fillRect(0, 0, 1024, 256);
       g.strokeStyle = sg.ink ?? '#d9dde4';

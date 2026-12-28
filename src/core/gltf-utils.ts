@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { breathe } from './breathe';
+import './sums';
 
 export interface MeshPart {
   name: string;
