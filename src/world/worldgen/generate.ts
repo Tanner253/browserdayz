@@ -31,6 +31,7 @@ import { type FortPlace, castleFoot, CASTLE, CASTLE_SCALE, castleAt, castleLocal
 import { BUNKER_WAS, CELL, EDGE_ROUND, EXPANSION, KAMENKA, LOOP, MOUNTAIN, OLD_HALF, PASS, SQUARE_HALF, SQUARE_RES, TOWN, WORLD_NX, WORLD_NZ, WORLD_SEED, WORLD_X0, WORLD_Z0, eastRoad, kamenkaQ } from './places';
 import { POSTS, seatPost } from '../../sim/posts';
 import { caveStashes } from '../../sim/pass';
+import { ARMY_LAYOUT } from '../../sim/camps';
 import { ARMY_CAMP, BUILDING_FOOTPRINT, HOSPITAL_AT, HOSPITAL_GROUNDS, NO_START, OLD_ROAD, OUTLYING, PEAK, POLICE_PARTS, SERVICES, SNOW, TRADE_WAS, VILLAGE_STREETS, doorRoad, hospitalDrive, leftOut, loopLine, offLine, peakOf, type BuildingPlot, type BuildingType, type SiteKind } from './layout';
 import type { Instance, POI, Site, Solid, World, Worn } from './types';
 // (the square is made on its own net, `idx` its numbering, and laid into the world's at the end: see `toWorld`)
@@ -370,9 +371,8 @@ function* worldStages(seed: number): Generator<string, World, void> {
     town: [],
     squat: [],
     camp: [],
-    // The army's camp: four tents, two a side of a lane with their doors to it, and a watchtower at the lane's
-    // end looking back down it. (A tent turned a quarter round lies with its length across the lane.)
-    tents: [['tent', 7.75, -7.5, -Math.PI / 2], ['tent', -7.75, -7.5, Math.PI / 2], ['tent', 7.75, 7.5, -Math.PI / 2], ['tent', -7.75, 7.5, Math.PI / 2], ['tower', 0, 25, Math.PI]],
+    // The army's camp: four tents and a watchtower, as they lie on their ground (src/sim/camps.ts)
+    tents: ARMY_LAYOUT,
     // (laid out where it is made, at the end: see the first expansion)
     works: [],
     // (nothing stands on it that is a building of the map's: what is there is made in world/bunker.ts)

@@ -9,6 +9,7 @@
 import type { Town, TownGround, TownSpot } from './towns';
 import type { TownThing } from './zavod';
 import { VALLEY_BUILDINGS, VALLEY_THINGS, VALLEY_TIERS } from './valley';
+import { ARMY, CAMP_THINGS } from './camps';
 
 const PI = Math.PI, Q = PI / 2;
 
@@ -56,13 +57,13 @@ export const MINE_E: Town = { name: 'Old Mine East', x: -2104.5, z: 540, pad: [8
 // (new ones at the end: what is laid after them keeps its numbers)
 export const OUTPOSTS: Town[] = [KOLODETS, AERODROM, KARYER, RYBAKI, KEMPING, USTYE, NASOSNAYA, BROD, MELNITSA, KHUTOR, KORDON, GORODOK, STOLOVAYA, BOLOTNAYA, KUPOL, SIDING, MINE_W, MINE_E];
 /** their loot steps: the coast's and the desert's first and second, the valley's second (see westTier) */
-export const OUTPOST_TIERS: Record<string, 1 | 2 | 4> = { ...VALLEY_TIERS, Gorodok: 4, Stolovaya: 2, Bolotnaya: 2, Kupol: 4, 'Kupol Siding': 2, 'Old Mine': 2, 'Old Mine East': 2, Kolodets: 1, Aerodrom: 2, "Kar'yer": 2, Rybaki: 1, Kemping: 1, "Ust'ye": 1, Nasosnaya: 1, Brod: 1, "Mel'nitsa": 2, Khutor: 2, Kordon: 2 };
+export const OUTPOST_TIERS: Record<string, 1 | 2 | 4> = { ...VALLEY_TIERS, [ARMY.name]: 2, Gorodok: 4, Stolovaya: 2, Bolotnaya: 2, Kupol: 4, 'Kupol Siding': 2, 'Old Mine': 2, 'Old Mine East': 2, Kolodets: 1, Aerodrom: 2, "Kar'yer": 2, Rybaki: 1, Kemping: 1, "Ust'ye": 1, Nasosnaya: 1, Brod: 1, "Mel'nitsa": 2, Khutor: 2, Kordon: 2 };
 
 // (a building north of a lane faces south, rot 0; south of it, north, rot PI)
 const N = 0, S = PI;
 
 const BUILDINGS: Record<string, TownSpot[]> = {
-  ...VALLEY_BUILDINGS,
+  ...VALLEY_BUILDINGS, [ARMY.name]: [],
   Gorodok: [
     // (the men's quarters along the east of the yard, the motor pool beyond them, the decon tents by the way in, the gate. The ground here is as it lies, and falls away
     // across each: every floor stands just over the highest of the ground under it, on a foundation down to the lowest. The owner, 2026-11-01: "the town on top of the
@@ -100,11 +101,11 @@ const BUILDINGS: Record<string, TownSpot[]> = {
   'Old Mine': [],
   'Old Mine East': [],
   Kolodets: [
-    // (the pump house over the well's pipe, the herders' bunkhouse, their two tents)
+    // (the pump house over the well's pipe, the herders' bunkhouse, their two tents turned to the fire)
     { type: 'shed', x: -10, z: -7, rot: N + 0.1 },
     { type: 'hut', x: 12, z: -11, rot: N },
-    { type: 'tent', x: -17, z: 10, rot: Q },
-    { type: 'tent', x: -5, z: 14, rot: S - 0.1 },
+    { type: 'tent', x: -20, z: 8.5, rot: Q + 0.24 },
+    { type: 'tent', x: -6.4, z: 16.6, rot: S + 0.36 },
   ],
   Aerodrom: [
     // (along the strip's north side: the hangar, the tower, the workshop; the strip runs east and west at z 9)
@@ -125,11 +126,11 @@ const BUILDINGS: Record<string, TownSpot[]> = {
     { type: 'smokehouse', x: 12, z: 8, rot: S + 0.3 },
   ],
   Kemping: [
-    // (the warden's cabin, three tents about the fires, a shed for the boats)
+    // (the warden's cabin, three tents about the fires, no two set the same, a shed for the boats)
     { type: 'cabin', x: -18, z: -12, rot: N },
-    { type: 'tent', x: 0, z: -12, rot: N + 0.1 },
-    { type: 'tent', x: 11, z: -10, rot: N - 0.15 },
-    { type: 'tent', x: 9, z: 12, rot: S + 0.1 },
+    { type: 'tent', x: -1.4, z: -14.6, rot: N + 0.38 },
+    { type: 'tent', x: 15.6, z: -9.6, rot: N - 0.98 },
+    { type: 'tent', x: 13.8, z: 13.2, rot: S + 0.62 },
     { type: 'shed', x: -20, z: 10, rot: Q },
   ],
   "Ust'ye": [
@@ -145,9 +146,9 @@ const BUILDINGS: Record<string, TownSpot[]> = {
     { type: 'hut', x: -2, z: -12, rot: N },
   ],
   Brod: [
-    // (two tents by the ford, a shed of stores)
-    { type: 'tent', x: -8, z: -6, rot: N + 0.15 },
-    { type: 'tent', x: 4, z: -8, rot: N - 0.1 },
+    // (two tents by the ford, a shed of stores: soldiers held the crossing for a while)
+    { type: 'tent', x: -9.6, z: -9.4, rot: N + 0.52 },
+    { type: 'tent', x: 3.4, z: -11.6, rot: N - 0.24 },
     { type: 'shed', x: 14, z: 4, rot: -Q },
   ],
   "Mel'nitsa": [
@@ -180,7 +181,7 @@ function fence(kind: string, a: [number, number], b: [number, number], gone: num
 }
 
 const THINGS: Record<string, TownThing[]> = {
-  ...VALLEY_THINGS,
+  ...VALLEY_THINGS, ...CAMP_THINGS,
   Gorodok: [
     // the way in, barred; what the camp ran on; what is left of the motor pool; the bunker's air
     { kind: 'concrete_road_barrier', x: -6, z: 58, rot: 0 }, { kind: 'concrete_road_barrier', x: -12, z: 58, rot: 0.04 }, { kind: 'concrete_road_barrier', x: -18, z: 57, rot: -0.1 },
@@ -229,6 +230,9 @@ const THINGS: Record<string, TownThing[]> = {
     ...fence('fence_grey', [6, 4], [22, 4], [3]), ...fence('fence_grey', [22, 4], [22, 18]), ...fence('fence_grey', [22, 18], [6, 18], [5]), ...fence('fence_grey', [6, 18], [6, 4], [2]),
     { kind: 'Barrel_01', x: -7.4, z: -3.6, rot: 0 }, { kind: 'metal_jerrycan_green', x: -8.6, z: -3.2, rot: 0.4 }, { kind: 'propane_tank', x: -13.6, z: -4.8, rot: 0 },
     { kind: 'stone_fire_pit', x: -9, z: 6, rot: 0 }, { kind: 'wooden_crate_01', x: -11.4, z: 7.2, rot: 0.6 }, { kind: 'old_tyre', x: 16, z: -5, rot: 0.3 },
+    // (sat on round the fire; what was thrown out of the tent that fell, the beasts' water drawn off in drums, the pen's wood)
+    { kind: 'dead_tree_trunk', x: -7.2, z: 8.6, rot: 0.5 }, { kind: 'dead_tree_trunk_02', x: -11.6, z: 4.4, rot: 1.9 }, { kind: 'field_bag', x: -21.6, z: 0.4, rot: 0.8 }, { kind: 'sleeping_bag', x: -23.4, z: 1.2, rot: 2.1 },
+    { kind: 'barrel_03', x: 3.4, z: 3.6, rot: 0.3 }, { kind: 'barrel_03', x: 4.3, z: 2.9, rot: 1.6 }, { kind: 'firewood_stack', x: -13.8, z: 13.4, rot: 0.9 }, { kind: 'planks', x: 8.4, z: 20.4, rot: 0.2 },
   ],
   Aerodrom: [
     // the fuel for the planes, its drums; a container of spares; the crates off the last delivery
@@ -260,6 +264,9 @@ const THINGS: Record<string, TownThing[]> = {
     { kind: 'painted_wooden_table', x: -2, z: 6, rot: 0.2 }, { kind: 'painted_wooden_bench', x: -2, z: 7.6, rot: 0.2 }, { kind: 'painted_wooden_bench', x: -2.4, z: 4.4, rot: PI + 0.2 },
     { kind: 'covered_car', x: 22, z: 2, rot: Q }, { kind: 'cardboard_box_01', x: 6, z: -3, rot: 0.5 }, { kind: 'Barrel_01', x: -14, z: -4, rot: 0 },
     { kind: 'wooden_crate_01', x: 15.4, z: 8, rot: 1.1 }, { kind: 'metal_jerrycan_green', x: 19.6, z: 0, rot: 0.2 },
+    // (a boat dragged up from the sea and left; the logs round the big fire; two tents the wind took, and what was in them)
+    { kind: 'rowing_boat', x: -24.6, z: 1.6, rot: 0.42 }, { kind: 'dead_tree_trunk', x: 5.8, z: 2.6, rot: 0.7 }, { kind: 'dead_tree_trunk_02', x: 1.2, z: 1.2, rot: 1.5 }, { kind: 'camping_backpack', x: -6.4, z: 11.6, rot: 1.1 }, { kind: 'sleeping_bag', x: -8.8, z: 12.2, rot: 0.3 },
+    { kind: 'sleeping_bag', x: 5.6, z: -17.6, rot: 2.4 }, { kind: 'painted_wooden_chair_01', x: 7.2, z: -1.6, rot: -1.1 }, { kind: 'firewood_stack', x: -12.8, z: 8.4, rot: 0.5 }, { kind: 'old_tyre', x: 25, z: -6.4, rot: 0.9 },
   ],
   "Ust'ye": [
     { kind: 'stone_fire_pit', x: 0, z: -12, rot: 0 }, { kind: 'wooden_crate_01', x: 2.6, z: -13.4, rot: 0.3 }, { kind: 'Barrel_01', x: 16, z: -3, rot: 0 },
@@ -276,6 +283,10 @@ const THINGS: Record<string, TownThing[]> = {
     // (the water carried up from the ford, in drums)
     { kind: 'barrel_03', x: -10, z: 6, rot: 0 }, { kind: 'barrel_03', x: -11.2, z: 6.6, rot: 0.5 }, { kind: 'Barrel_01', x: -9.8, z: 7.6, rot: 0 },
     { kind: 'wooden_crate_01', x: 2.6, z: 5.2, rot: 0.9 }, { kind: 'metal_jerrycan_green', x: 9, z: 1, rot: 0.3 },
+    // (the picket on the track: two barriers set apart to be driven round, a gun's nest behind them, bags along the trench's lip)
+    { kind: 'concrete_road_barrier', x: -21.4, z: 1.7, rot: Q + 0.1 }, { kind: 'concrete_road_barrier', x: -17.6, z: -1.9, rot: Q - 0.14 }, { kind: 'sandbag_wall', x: -16.8, z: 4.4, rot: Q + 0.06 }, { kind: 'sandbag_wall', x: -15.4, z: 6, rot: 0.14 }, { kind: 'sandbag_wall', x: -15.2, z: 2.9, rot: -0.2 },
+    { kind: 'sandbag_wall', x: 1, z: 9.7, rot: 0.07 }, { kind: 'sandbag_wall', x: 4.7, z: 10.7, rot: -0.46 }, { kind: 'sandbag_wall', x: 9.8, z: 11.9, rot: -0.04 },
+    { kind: 'dead_tree_trunk', x: -5, z: 5.8, rot: 0.9 }, { kind: 'old_military_crate', x: 8.2, z: 4.2, rot: 0.4 }, { kind: 'old_military_crate', x: 8.2, z: 4.2, rot: 0.5, up: 0.3 }, { kind: 'bed_cot', x: 15.6, z: 14.4, rot: 0.6 }, { kind: 'field_bag', x: -4.6, z: -4.8, rot: 1.7 },
   ],
   "Mel'nitsa": [
     // (the sawpit: the logs waiting, the trunks dragged in)
@@ -299,7 +310,8 @@ const THINGS: Record<string, TownThing[]> = {
 const GROUND: Record<string, TownGround> = {
   Gorodok: { yards: [[26, 4, 62, 50]], lanes: [{ line: [[0, 64], [0, 24]], w: 6, dark: true }] },
   Stolovaya: { yards: [[-38, -26, 40, 30]], lanes: [{ line: [[-46, 30], [-12, 6], [10, -8]], w: 4, dark: true }] },
-  Kolodets: { yards: [[-14, -12, 0, 8]], lanes: [{ line: [[-30, 2], [-12, 0]], w: 4 }] },
+  // (trodden from the track to the well, from the well to the fire and to the pen's gate: no yard was ever laid out)
+  Kolodets: { yards: [], lanes: [{ line: [[-30, 3.6], [-24, 2.6], [-17, -0.6], [-10, -1.8], [-3, -1.4], [4.6, -4.4], [11, -7]], w: 3 }, { line: [[-1, 1], [-5, 4.4], [-9, 6], [-13, 7.4]], w: 5.4, dark: true }, { line: [[-1, 1], [3, 5], [6, 10]], w: 2.2, dark: true }] },
   // (the strip, graded flat and trodden; the apron along its north side)
   Aerodrom: { yards: [[-30, -20, 42, -5]], lanes: [{ line: [[-70, 9], [70, 9]], w: 14, dark: true }, { line: [[4, -5], [4, 2]], w: 4 }] },
   // (the pit: 7 m deep, worked back in faces, its walls straight; its bench west of it trodden, a ramp down into it)
@@ -308,10 +320,14 @@ const GROUND: Record<string, TownGround> = {
     terraces: [{ poly: [[0, -22], [22, -26], [42, -14], [44, 8], [34, 26], [12, 28], [-2, 14], [-4, -6]], h: -7, out: 3.5 }, { poly: [[-12, -2], [2, -1], [2, 7], [-12, 6]], h: -3.5, out: 8 }],
   },
   Rybaki: { yards: [], lanes: [{ line: [[28, -2], [8, 4]], w: 3.5 }] },
-  Kemping: { yards: [[-10, -4, 12, 8]], lanes: [{ line: [[32, 2], [-14, 0]], w: 4 }] },
+  Kemping: { yards: [], lanes: [{ line: [[32, 4.6], [25, 2.6], [18, -0.6], [11, 1.4], [4, 1.2], [-2, 4.2], [-8, 4], [-13, -1.2], [-16, -6]], w: 3.2 }, { line: [[1.6, -1], [6.4, 0.6]], w: 6, dark: true }, { line: [[4, 0], [2.4, -5], [0.6, -9.4]], w: 1.8, dark: true }, { line: [[-8, 4], [-9.6, 5]], w: 4.6, dark: true }] },
   "Ust'ye": { yards: [[-6, -16, 16, 0]], lanes: [{ line: [[0, -28], [2, -4]], w: 3.5 }] },
   Nasosnaya: { yards: [[-12, -6, 12, 14]], lanes: [{ line: [[-26, -4], [-6, -2]], w: 4 }] },
-  Brod: { yards: [[-14, -12, 10, 8]], lanes: [{ line: [[-26, 0], [-12, 0]], w: 4 }] },
+  // (the trench looks over the ford: dug by hand, no two of its corners alike)
+  Brod: {
+    yards: [], lanes: [{ line: [[-26, 0.4], [-19.5, -0.2], [-13, 0.8], [-6, -0.6], [2, 0.8], [9, 3.4]], w: 3.4 }, { line: [[-2, 4], [-3, 5]], w: 5, dark: true }, { line: [[-8, -4.6], [-5, 0]], w: 1.8, dark: true }, { line: [[2, -6], [0.6, 0]], w: 1.8, dark: true }, { line: [[-1, 4.4], [2, 5.4]], w: 1.6, dark: true }],
+    terraces: [{ poly: [[-1.4, 6], [3.6, 5.7], [8, 7.6], [12.4, 8], [12.2, 10.6], [7.2, 10.4], [3.2, 8.4], [-1.2, 8.7]], h: -1.4, out: 0.8 }],
+  },
   "Mel'nitsa": { yards: [[10, -16, 26, 6]], lanes: [{ line: [[-34, 4], [-14, 4], [12, 4]], w: 4 }], beds: [[-12, 19.5, 4, 26]] },
   Khutor: { yards: [[-6, -8, 6, 6]], lanes: [{ line: [[-2, -40], [-2, -20]], w: 4 }], beds: [[-22, 4, -6, 18]] },
   Kordon: { yards: [[-14, -2, 6, 12]], lanes: [{ line: [[-28, 4], [-6, 4]], w: 4 }], beds: [[-14, -22, 2, -16.5]] },

@@ -305,12 +305,14 @@ const ridge = (z: number) => RL.ridgeAt(z);
   // (the desert's first, since 2026-10-18: src/sim/desert.ts; and those laid later last, since 2026-10-23: LATER_TOWNS)
   assert.deepEqual(towns.map((t) => t.town.name), ['Peski', 'Karavan', 'Blokpost', 'Bereg', 'Mys', 'Pokrov', 'Lipki', 'Zavod', 'Ozerki', 'Mokroye', 'Zastava', 'LipkiLane', 'MokroyeReeds', 'Lager', 'Kolodets', 'Aerodrom', "Kar'yer", 'Rybaki', 'Kemping', "Ust'ye", 'Nasosnaya', 'Brod', "Mel'nitsa", 'Khutor', 'Kordon', 'Gorodok', 'Stolovaya', 'Bolotnaya', 'Kupol', 'Kupol Siding', 'Old Mine', 'Old Mine East', 'Priozerny', 'Rudnogorsk', 'Rudnik', 'Avtobaza', 'Estakada', 'Podnozhye',
     // (the empty valley's six, 2026-12-28)
-    "Shtol'nya", 'Kukuruznik', "Zimov'ye", 'Vyshka', 'Vodopad', 'Chasovnya']);
+    "Shtol'nya", 'Kukuruznik', "Zimov'ye", 'Vyshka', 'Vodopad', 'Chasovnya',
+    // (and what is laid about the army's camp: src/sim/camps.ts)
+    'ArmyCampLines']);
   for (const { town, padY } of towns) {
     const ids = world.buildings.filter((b) => b.id.startsWith(`${town.name.toLowerCase()}_`));
     // (the siding and the mine's two gates are stops with no roof: src/sim/outposts.ts)
     // (nor has the valley's mine, plane, tower, fall or chapel one of the map's: src/sim/valley.ts)
-    if (!['Kupol Siding', 'Old Mine', 'Old Mine East', "Shtol'nya", 'Kukuruznik', 'Vyshka', 'Vodopad', 'Chasovnya'].includes(town.name)) assert.ok(ids.length > 0, `${town.name} has no buildings`);
+    if (!['Kupol Siding', 'Old Mine', 'Old Mine East', "Shtol'nya", 'Kukuruznik', 'Vyshka', 'Vodopad', 'Chasovnya', 'ArmyCampLines'].includes(town.name)) assert.ok(ids.length > 0, `${town.name} has no buildings`);
     const c = Math.cos(town.rot), s = Math.sin(town.rot);
     // (but what the town planted itself: Pokrov's court has its trees, 2026-10-19)
     const planted = townTrees(town).map(([, lx, lz]) => townPoint(town, lx, lz));

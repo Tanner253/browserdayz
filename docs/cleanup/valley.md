@@ -6,3 +6,7 @@ What this lane replaced, and what is dead since.
 - Nothing of the old valley was taken away: its ground is shaped by `src/world/worldgen/valley.ts` after everything else.
 - `mine_portal` is NOT used at the valley's mine (its doors are shut, part of the model). It is still used elsewhere: keep it.
 - `namaqualand_boulder_01` is a torn scan (holes and smears seen near): the valley no longer uses it. If nothing else does, it can go.
+
+## The camps of tents
+- The army camp's old layout (four tents two and two, `tents` in `generate.ts`; its twelve things in `buildings.ts`) is gone: both read `src/sim/camps.ts` now.
+- Kolodets, Kemping, Brod and Lager have no `yards` any more (a rectangle of bare ground each): trodden lines instead. `yards: []` stays, the type asks for it.
