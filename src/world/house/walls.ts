@@ -94,7 +94,7 @@ const reach = (job: HouseJob, f: Face, y: number) => (f.gable && y > job.H ? Mat
 const topOf = (job: HouseJob, f: Face) => (f.gable ? job.H + job.rise : job.roofType === 'shed' && f.side === 'front' ? job.H + job.rise : job.H);
 
 /** boards one over the next, each hung out a little at its foot; here and there one sprung, or gone */
-function lapWall(job: HouseJob, f: Face) {
+export function lapWall(job: HouseJob, f: Face) {
   const laps = LAPS[job.ext], tile = job.tile(job.ext);
   const v = Math.abs(job.seed) % 3, name = `laps|${job.ext}|${nameOf(f)}|${job.H.toFixed(2)}|${job.rise.toFixed(2)}|${job.storeys.map((y) => y.toFixed(2))}|${v}`;
   job.part({

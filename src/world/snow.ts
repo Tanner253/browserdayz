@@ -36,7 +36,7 @@
 
 import { hash2 } from '../core/noise';
 import { castleFoot } from '../sim/castle';
-import { CELL, SNOW, WORLD_NX, WORLD_NZ, WORLD_X0, WORLD_Z0, catmullRom, heightAt, type World } from './worldgen';
+import { CELL, SNOW, WORLD_NX, WORLD_NZ, WORLD_X0, WORLD_Z0, catmullRom, heightAt, slopeAt, type World } from './worldgen';
 
 /**
  * What of a world the snow is told from. `worn`: ground worn bare that is no way of its own (where carts turned,
@@ -349,6 +349,11 @@ export function snowLift(world: SnowWorld, x: number, z: number): number {
 export function snowOn(world: SnowWorld, x: number, y: number, z: number): number {
   const t = Math.min(1, Math.max(0, (y + snowLift(world, x, z) - SNOW.from) / (SNOW.full - SNOW.from)));
   return t * t * (3 - 2 * t);
+}
+
+/** whether snow lies on the ground at a spot: high enough or in a snowy place, and not on a cliff */
+export function snowAt(world: SnowWorld & Pick<World, 'heights'>, x: number, z: number): boolean {
+  return snowOn(world, x, heightAt(world.heights, x, z), z) > 0.5 && slopeAt(world.heights, x, z) <= SNOW.slope;
 }
 
 /**

@@ -77,9 +77,9 @@ export const GUN_ITEMS: ItemDef[] = [
   // the shoulder, its magazine in front of its trigger guard. Its own hands and movements (scorpion pack).
   {
     id: 'scorpion', name: 'CZ Scorpion EVO', model: 'scorpion', w: 5, h: 3, weight: 2.8, category: 'weapon', slot: 'long',
-    desc: 'Submachine gun in 9x19mm. Thirty rounds in its magazine, light, quick to the shoulder and steady in a burst. B changes it to single shots.',
+    desc: 'Submachine gun in 9x19mm. Thirty rounds in its magazine, light, quick to the shoulder and steady in a burst. B changes it to single shots. Takes a sight, a suppressor, a foregrip and a light on its rails.',
     weapon: { kind: 'auto', ammo: 'ammo_9mm', capacity: 30, mag: 'mag_scorpion', ergo: 72, modes: ['auto', 'semi'], shows: { mag_scorpion: ['mag'] } }, iconYaw: 0,
-    loot: { pair: 'CZ61', at: [0, 0, 23, 3, 0], restock: 240, usage: [...ARMY, 'Town'], favour: ARMOURY, loaded: [5, 20], keep: SOON, on: { 3: IN_TOWN }, rack: { town: 1.2 } },
+    loot: { pair: 'CZ61', at: [0, 0, 23, 3, 0], restock: 240, usage: [...ARMY, 'Town'], favour: ARMOURY, loaded: [5, 20], keep: SOON, on: { 3: IN_TOWN }, rack: { town: 1.2 }, fitted: [['red_dot', 0.06], ['suppressor_9', 0.05], ['foregrip', 0.05], ['gun_light', 0.05]] },
     worth: 36,
   },
   // A .50 calibre bolt-action sniper rifle (2026-10-17): the bunker's, its scope part of it.
@@ -160,9 +160,9 @@ export const GUN_ITEMS: ItemDef[] = [
   // The AKS-74U (2026-10-17): the AK cut short, folding stock, rare. It takes the AK's magazines.
   {
     id: 'aks74u', name: 'AKS-74U', model: 'aks74u', w: 6, h: 3, weight: 2.7, category: 'weapon', slot: 'long',
-    desc: 'The AK cut short. Takes AK magazines. Fast and loud, it climbs in a burst and is no rifle past a hundred metres. B changes it to single shots.',
+    desc: 'The AK cut short. Takes AK magazines. Fast and loud, it climbs in a burst and is no rifle past a hundred metres. B changes it to single shots. Takes the AK\'s suppressor.',
     weapon: { kind: 'auto', ammo: 'ammo_739', capacity: 30, mag: 'mag_ak', ergo: 66, modes: ['auto', 'semi'], shows: { mag_ak: ['mag'] } }, iconYaw: 0,
-    loot: { pair: 'AKS74U', at: [0, 0, 0, 2, 0], restock: 300, usage: ARMY, loaded: [5, 20], keep: SOON, rack: { town: 0.8, fort: 1.2 } },
+    loot: { pair: 'AKS74U', at: [0, 0, 0, 2, 0], restock: 300, usage: ARMY, loaded: [5, 20], keep: SOON, fitted: [['suppressor_739', 0.04]], rack: { town: 0.8, fort: 1.2 } },
     worth: 48,
   },
   // The 9A-91 (2026-10-20): the compact Russian rifle, rare, an army's and the police's, fed the AK's 7.62x39 from one
@@ -206,10 +206,10 @@ export const GUN_ITEMS: ItemDef[] = [
   },
   {
     id: 'ar15', name: 'AR-15', model: 'ar15', w: 7, h: 3, weight: 3.0, category: 'weapon', slot: 'long',
-    desc: 'Carbine in 5.56. Thirty rounds in its magazine, sixty in the long one. Faster and flatter than the AK and easier to hold on a target, and each round does less. B changes it to single shots. Takes a holographic sight, a suppressor, a foregrip, a light and the long magazine.',
+    desc: 'Carbine in 5.56. Thirty rounds in its magazine, sixty in the long one. Faster and flatter than the AK and easier to hold on a target, and each round does less. B changes it to single shots. Takes a holographic sight or a scope, a suppressor, a foregrip, a light and the long magazine.',
     weapon: { kind: 'auto', ammo: 'ammo_556', capacity: 30, mag: 'mag_ar', ergo: 62, modes: ['auto', 'semi'], shows: { mag_ar: ['mag'], suppressor_556: ['silencer'], gun_light: ['light'] }, hides: { suppressor_556: ['brake'] }, never: ['foregrip', 'sight'] }, iconYaw: 0,
     // (from the fourth step up only: the owner, 2026-10-19, "AR's should only be T4+")
-    loot: { pair: 'M4A1', at: [0, 0, 0, 3, 1], restock: 420, usage: ARMY, loaded: [5, 20], keep: SOON, fitted: [['red_dot', 0.2], ['foregrip', 0.2], ['gun_light', 0.15], ['suppressor_556', 0.06], ['mag_ar_60', 0.05]], rack: { fort: 2 }, lean: 3 },
+    loot: { pair: 'M4A1', at: [0, 0, 0, 3, 1], restock: 420, usage: ARMY, loaded: [5, 20], keep: SOON, fitted: [['red_dot', 0.2], ['acog', 0.08], ['foregrip', 0.2], ['gun_light', 0.15], ['suppressor_556', 0.06], ['mag_ar_60', 0.05]], rack: { fort: 2 }, lean: 3 },
     worth: 60,
   },
   // The rifles' rounds (7.62x39, 5.56, 7.62x54 and their boxes) kept east, a few in the middle and none further west

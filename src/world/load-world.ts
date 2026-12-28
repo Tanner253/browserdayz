@@ -1,6 +1,7 @@
 // The map is the same deterministic data on a worker; older browsers retain the staged path.
 import type { World } from './worldgen';
 import type { GroundWork } from './ground-work';
+import type { Waves } from './ocean-waves';
 import { generateWorldSoftly } from './worldgen/generate';
 import { withCaves } from './caves-carved';
 
@@ -10,14 +11,16 @@ export const mapFrom = { how: '', secs: 0 };
 /**
  * The map; and with `ground`, what the ground is reckoned to be of it (ground-work.ts) from a worker of its own that is
  * handed the map as soon as there is one: null where that cannot be, and whoever asked reckons it.
+ * @param waves given the picture the water's waves are drawn from, which the same worker makes first
  */
-export function loadWorldAndGround(came?: () => void): { world: Promise<World>; ground: Promise<GroundWork | null> } {
+export function loadWorldAndGround(came?: () => void, waves?: (w: Waves) => void): { world: Promise<World>; ground: Promise<GroundWork | null> } {
   let port: MessagePort | undefined, worker: Worker | undefined;
   const ground = new Promise<GroundWork | null>((resolve) => {
     try {
       const between = new MessageChannel();
       worker = new Worker(new URL('./ground.worker.ts', import.meta.url), { type: 'module' });
-      worker.onmessage = (e: MessageEvent<{ work?: GroundWork; error?: string }>) => {
+      worker.onmessage = (e: MessageEvent<{ waves?: Waves; work?: GroundWork; error?: string }>) => {
+        if (e.data.waves) return waves?.(e.data.waves);
         if (!e.data.work) console.warn('the ground reckoned on the page:', e.data.error);
         resolve(e.data.work ?? null);
       };

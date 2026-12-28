@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-28T05:20:42.485Z",
+ "generated": "2026-12-28T05:43:56.103Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -2842,7 +2842,7 @@
    "tags": [
     "prop"
    ],
-   "bytes": 1260280,
+   "bytes": 358732,
    "srcTris": 5148,
    "tris": 5148,
    "min": [
@@ -2857,8 +2857,8 @@
    ],
    "lods": [],
    "hi": "assets/models/hi/shanty_mansion.glb",
-   "hiBytes": 4028412,
-   "hiCard": 128
+   "hiBytes": 946868,
+   "hiCard": 21
   },
   "military_backpack": {
    "url": "assets/models/military_backpack.glb",
@@ -11020,7 +11020,7 @@
    "tags": [
     "weapon"
    ],
-   "bytes": 224880,
+   "bytes": 308860,
    "srcTris": 8143,
    "tris": 8143,
    "min": [
@@ -11038,7 +11038,7 @@
      "url": "assets/models/aks74u_lod1.glb",
      "tris": 1964,
      "far": 2,
-     "of": "224880:1792238360405"
+     "of": "308860:1798435771616"
     }
    ],
    "holds": {
@@ -11054,15 +11054,15 @@
     ]
    },
    "hi": "assets/models/hi/aks74u.glb",
-   "hiBytes": 698692,
-   "hiCard": 43
+   "hiBytes": 935044,
+   "hiCard": 64
   },
   "aks74u_fp": {
    "url": "assets/models/aks74u_fp.glb",
    "tags": [
     "viewmodel"
    ],
-   "bytes": 273928,
+   "bytes": 269964,
    "srcTris": 20476,
    "tris": 20476,
    "min": [
@@ -11300,9 +11300,9 @@
    "tags": [
     "weapon"
    ],
-   "bytes": 2874888,
-   "srcTris": 85258,
-   "tris": 85258,
+   "bytes": 2993424,
+   "srcTris": 88560,
+   "tris": 88560,
    "min": [
     -0.3655,
     -0.0735,
@@ -11316,9 +11316,9 @@
    "lods": [
     {
      "url": "assets/models/vssk_lod1.glb",
-     "tris": 5273,
+     "tris": 7532,
      "far": 2,
-     "of": "2874888:1792401217042"
+     "of": "2993424:1798435943238"
     }
    ],
    "holds": {
@@ -11787,7 +11787,7 @@
    "tags": [
     "weapon"
    ],
-   "bytes": 45868,
+   "bytes": 215040,
    "srcTris": 5054,
    "tris": 5054,
    "min": [
@@ -11803,9 +11803,9 @@
    "lods": [
     {
      "url": "assets/models/db12_lod1.glb",
-     "tris": 1928,
+     "tris": 1964,
      "far": 2,
-     "of": "45868:1792256844690"
+     "of": "215040:1798435771972"
     }
    ],
    "holds": {
@@ -11819,14 +11819,17 @@
      -0.01208,
      -0.06616
     ]
-   }
+   },
+   "hi": "assets/models/hi/db12.glb",
+   "hiBytes": 619680,
+   "hiCard": 43
   },
   "db12_fp": {
    "url": "assets/models/db12_fp.glb",
    "tags": [
     "viewmodel"
    ],
-   "bytes": 152060,
+   "bytes": 148928,
    "srcTris": 10842,
    "tris": 10842,
    "min": [
@@ -11905,8 +11908,8 @@
      0,
      0,
      0,
-     -0.0687075,
-     0.1422778,
+     -0.0687073,
+     0.1422779,
      -0.1189769,
      1
     ]
@@ -12255,7 +12258,7 @@
    "tags": [
     "weapon"
    ],
-   "bytes": 2914132,
+   "bytes": 2878524,
    "srcTris": 11192,
    "tris": 11192,
    "min": [
@@ -12271,9 +12274,9 @@
    "lods": [
     {
      "url": "assets/models/a91_lod1.glb",
-     "tris": 2666,
+     "tris": 5646,
      "far": 2,
-     "of": "2914132:1792484273016"
+     "of": "2878524:1798435948069"
     }
    ],
    "holds": {
@@ -15351,6 +15354,34 @@
    "hi": "assets/models/hi/bed_cot.glb",
    "hiBytes": 704864,
    "hiCard": 64
+  },
+  "acog_sight": {
+   "url": "assets/models/acog_sight.glb",
+   "tags": [
+    "loot",
+    "attachment"
+   ],
+   "bytes": 881948,
+   "srcTris": 71178,
+   "tris": 71178,
+   "min": [
+    -0.0716,
+    0,
+    -0.0242
+   ],
+   "max": [
+    0.0716,
+    0.0671,
+    0.0242
+   ],
+   "lods": [
+    {
+     "url": "assets/models/acog_sight_lod1.glb",
+     "tris": 1707,
+     "far": 2,
+     "of": "881948:1798436760569"
+    }
+   ]
   }
  }
 }
