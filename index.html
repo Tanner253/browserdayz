@@ -164,17 +164,6 @@
           if (B.stage === 'page') B.say('This browser could not start the game. Update your phone or browser and reload (an iPhone needs iOS 15 or later), or open zonapvp.fun in Safari or Chrome.' + (B.errs.length ? ' [' + B.errs[0] + ']' : ''));
         }, 20000);
       })();
-      // The picture's own door to the graphics card, knocked at while the game's files are still on their way: a cold
-      // browser is about a second opening it, and the game stood and waited for that before it did anything (2026-12-27).
-      // As three asks for it (WebGLRenderer), which is given this same one. After the first picture of the loading
-      // screen, so that it holds nothing up that is seen; and not on a phone, which is left as it was.
-      if (!(navigator.maxTouchPoints > 1)) requestAnimationFrame(function () {
-        setTimeout(function () {
-          try {
-            document.getElementById('game').getContext('webgl2', { alpha: true, depth: true, stencil: false, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false });
-          } catch (e) { /* the game says so itself */ }
-        });
-      });
     </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
