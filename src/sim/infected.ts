@@ -280,7 +280,7 @@ export const WEST_HOMES: Record<string, [n: number, r: number]> = {
   Peski: [3, 45], Karavan: [3, 40], Blokpost: [3, 35], Bereg: [2, 40], Mys: [2, 40],
 };
 /** where Priozerny's are thickest: the square before its House of Culture; and the works and the school under the cliff, the wooden houses (x, z, how far about, how many) */
-const CITY_HOMES: [number, number, number, number][] = [[-1083, -217, 24, 7], [-966, -190, 48, 5], [-1048, 10, 60, 3]];
+export const CITY_HOMES: [number, number, number, number][] = [[-1083, -217, 24, 7], [-966, -190, 48, 5], [-1048, 10, 60, 3]];
 /** and in the pass's caves, where their loot is: stood at the caves' own places, as the bunker's are at its */
 export const IN_CAVES = 5;
 /** how many keep to the works (said apart from the small places: it comes high in the list, so it is never the one that goes short) */

@@ -17,7 +17,8 @@ const WORLD_X0 = (WGX.WORLD_X0 ?? -768) as number, WORLD_Z0 = (WGX.WORLD_Z0 ?? -
 import { buildWorldData } from '../server/world';
 import { TOWN_PLOT } from '../src/world/buildings';
 import { GAS, gasDepth, gasZone } from '../src/sim/gas';
-import { INFECTED, IN_CAVES, WEST_HOMES, openGround } from '../src/sim/infected';
+import { CITY_HOMES, INFECTED, IN_CAVES, WEST_HOMES, openGround } from '../src/sim/infected';
+import { SHTOLNYA_SPOTS, VALLEY_HOMES } from '../src/sim/valley';
 import { deckWidth, onBridge, spanOf, wreckUnder } from '../src/sim/bridge';
 import { CASTLE, CASTLE_SCALE, UNDER, castleAt, castleFoot, castleHomes, castleLocal, castleLoose, castleOpen, castleUnder, hatchLine, looseLocal } from '../src/sim/castle';
 import { castleShapeIn } from '../src/world/castle-shape';
@@ -339,12 +340,16 @@ ok('the infected keep to it too, and nowhere else has fewer for it', () => {
   const west = world.pois.reduce((a, q) => a + (WEST_HOMES[q.name]?.[0] ?? 0), 0) + IN_CAVES;
   // (and the way down's, its own too, 2026-10-31: asleep on Levels 2 and 3, in Level 1's wings and in the Old Mine)
   const deep = 14 + 15 + 16 + mineSpots().length;
-  assert.equal(homes.reduce((s, h) => s + h.n, 0), INFECTED.max + forts + west + deep);
+  // (and what 2026-12-28 brought with it: the city's square and its lower town, the empty valley's places and the dark of its mine)
+  const city = CITY_HOMES.reduce((a, q) => a + q[3], 0), valley = Object.values(VALLEY_HOMES).reduce((a, q) => a + q[0], 0) + SHTOLNYA_SPOTS.length;
+  assert.equal(homes.reduce((s, h) => s + h.n, 0), INFECTED.max + forts + west + deep + city + valley);
   // (the valley held thirty-three before there was a works, or a bunker with its own shut in it)
   // (the bunker's: the fort on the mountain has a dark of its own under its terrace, counted further down)
   const atFort = (h: { x: number; z: number }) => Math.hypot(h.x - MOUNTAIN.castle.x, h.z - MOUNTAIN.castle.z) < 160;
+  // (nor the empty valley's and its mine's, counted above)
+  const inDale = (h: { x: number; z: number }) => h.x < -500 && h.x > -1000 && h.z > 230 && h.z < 560;
   // (nor the pass's caves', the west's own: one round home over all their places, IN_CAVES strong)
-  const below = homes.filter((h) => h.inside && !atFort(h) && !(h.n === IN_CAVES && h.r === 400) && h.x !== MINE.hall.x);
+  const below = homes.filter((h) => h.inside && !atFort(h) && !(h.n === IN_CAVES && h.r === 400) && h.x !== MINE.hall.x && !inDale(h));
   // (two homes there since 2026-10-19, the ones that rush the door and the still ones all through it: each with a place
   // inside for every one of it)
   assert.ok(below.length >= 1 && below.every((h) => Math.hypot(h.x - below[0].x, h.z - below[0].z) < 40 && h.inside!.length >= h.n) && below.reduce((a, h) => a + h.n, 0) >= 4, 'none in the bunker, or nowhere for them to stand');
@@ -359,7 +364,7 @@ ok('the infected keep to it too, and nowhere else has fewer for it', () => {
   assert.ok(forts >= 8 && homes.filter(atFort).reduce((a, h) => a + h.n, 0) === forts, 'the fort has not its own');
   // (the bunker's, in and over it, are its own wherever it stands: since plan v2, 2026-10-16, in the pines of the west)
   // (and not the west's, beyond the square's west edge: see WEST_HOMES)
-  const east = homes.filter((h) => (Math.abs(h.x) > 512 || Math.abs(h.z) > 512) && h.x > -768 && !atFort(h) && Math.hypot(h.x - below[0].x, h.z - below[0].z) > 1);
+  const east = homes.filter((h) => (Math.abs(h.x) > 512 || Math.abs(h.z) > 512) && h.x > -768 && !atFort(h) && !inDale(h) && Math.hypot(h.x - below[0].x, h.z - below[0].z) > 1);
   assert.equal(east.reduce((a, h) => a + h.n, 0), 15, 'the east country has not its fifteen');
 });
 
@@ -480,7 +485,8 @@ ok('the east country: a town out of the valley by the road, two places far out, 
   assert.ok(!world.roads[0].side && world.roads.slice(1, 5).every((r) => r.side), 'a second road that is not a street');
   // (and since plan v5, 2026-10-16, the west's: its main road and three branches; and since 2026-10-18 the desert's six,
   // to Peski, Karavan, Blokpost and Bereg, round Kalat's south and on from Peski)
-  assert.equal(world.roads.length, 5 + 4 + 4 + 6);
+  // (and the city's seven streets, 2026-12-28)
+  assert.equal(world.roads.length, 5 + 4 + 4 + 6 + 7);
   const p = world.roads[0].points, n = p.length / 3, last = world.road.points.length - 3;
   assert.ok(Math.hypot(p[0] - world.road.points[last], p[2] - world.road.points[last + 2]) < 0.01 && Math.abs(p[1] - world.road.points[last + 1]) < 0.01, 'the new road does not begin where the old one ends');
   let nearest = 1e9, steep = 0;

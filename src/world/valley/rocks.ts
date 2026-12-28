@@ -38,23 +38,23 @@ export function valleyRocks(ground: Ground): FieldPiece[] {
   // (would a plate `half` high there stand in the way up? not if its head is under the path, nor if its foot is over a body on it)
   const blocks = (x: number, y: number, z: number, half: number, d: number) => {
     const o = onLine(FALL.climb, x, z), [a, b] = [FALL.climb[o.k], FALL.climb[o.k + 1]], way = ground(a[0] + (b[0] - a[0]) * o.t, a[1] + (b[1] - a[1]) * o.t);
-    return o.d < d && y + half * 0.8 > way && y - half < way + 2.1;
+    return o.d < d && y + half * 0.8 > way && y - half < way + 3.4;
   };
   const bowl: [number, number, number, number] = [FALL.x - 18, FALL.x + 18, FALL.z - 6, FALL.z + 22];
   wall(...bowl, 6.4, 0.82, (x, z) => off(x) > 7.2 || z < FALL.z + 4, false, 4.6);
-  wall(...bowl, 3.4, 0.42, (x, z) => off(x) > 5.4 || z < FALL.z + 4, false, 2.9);
-  wall(...bowl, 1.7, 0.27, (x, z) => off(x) > 4.7 || z < FALL.z + 4, true, 1.45);
+  wall(...bowl, 3.4, 0.42, (x, z) => off(x) > 5.4 || z < FALL.z + 4, false, 3.7);
+  wall(...bowl, 1.7, 0.27, (x, z) => off(x) > 4.7 || z < FALL.z + 4, true, 2.1);
   // THE NOSES the fall breaks on: rock standing out of the wall between its strands, from each lip down, so that it
   // comes down as two or three waters and not as one white strip
   FALL.leaps.forEach((L, l) => {
     const foot = l === 0 ? FALL.ledge : FALL.pool, strands = [...L.strands].sort((p, q) => p[0] - q[0]);
     for (let n = 0; n + 1 < strands.length; n++) {
       const [dx, w] = strands[n], [ex, v] = strands[n + 1], gap = (dx + w / 2 + ex - v / 2) / 2;
-      for (let y = L.y + 0.1, k = 0; y > foot + 0.8; y -= 1.5 + 1.1 * hash(k, n, 90 + l), k++) {
+      for (let y = L.y + 0.1, k = 0; y > foot + 1.9; y -= 1.5 + 1.1 * hash(k, n, 90 + l), k++) {
         const h = (i: number) => hash(k * 5 + n, l, 91 + i), x = FALL.x + gap + 0.5 * (h(0) - 0.5) + (L.y - y) * 0.012 * (n ? 1 : -1), s = 0.95 + 0.75 * h(1);
         let z = L.z - 8;
         while (z < L.z + 1.5 && ground(x, z) < y) z += 0.15;
-        lump(x, y - 0.45 * s, z - (k ? 0.1 + 0.35 * h(2) : -0.25), h(3) * 6.28, [0.9 * (h(4) - 0.5), 0.9 * (h(5) - 0.5)], s, true);
+        lump(x, y - 0.45 * s, z + (k ? 0.25 + 0.3 * h(2) : 0.45), h(3) * 6.28, [0.9 * (h(4) - 0.5), 0.9 * (h(5) - 0.5)], s, true);
       }
     }
   });

@@ -43,7 +43,8 @@ const around = (line: readonly (readonly number[])[], more: number) => ({
 });
 const at = (H: Float32Array, net: Net, x: number, z: number) => {
   const fx = clamp((x - net.x0) / CELL, 0, net.nx - 1.001), fz = clamp((z - net.z0) / CELL, 0, net.nz - 1.001), i = Math.floor(fx), k = Math.floor(fz), u = fx - i, v = fz - k, a = k * net.nx + i;
-  return (H[a] * (1 - u) + H[a + 1] * u) * (1 - v) + (H[a + net.nx] * (1 - u) + H[a + net.nx + 1] * u) * v;
+  // (as heightAt reads it, by its two triangles)
+  return u + v <= 1 ? H[a] + (H[a + 1] - H[a]) * u + (H[a + net.nx] - H[a]) * v : H[a + net.nx + 1] + (H[a + net.nx] - H[a + net.nx + 1]) * (1 - u) + (H[a + 1] - H[a + net.nx + 1]) * (1 - v);
 };
 
 /** a line walked every `step` metres, its bends rounded */
@@ -58,6 +59,17 @@ export function walk(line: readonly P[], step: number): P[] {
   }
   out.push([...line[line.length - 1]] as P);
   return out;
+}
+
+/** the ground at a spot brought up to `y` by the samples round it that `dry` says are none of the water's */
+function lift(H: Float32Array, net: Net, x: number, z: number, y: number, dry: (x: number, z: number) => boolean) {
+  const less = y - at(H, net, x, z);
+  if (less <= 0) return;
+  const i = Math.floor((x - net.x0) / CELL), j = Math.floor((z - net.z0) / CELL), u = (x - net.x0) / CELL - i, v = (z - net.z0) / CELL - j, share = u + v <= 1 ? [1 - u - v, u, v, 0] : [0, 1 - v, 1 - u, u + v - 1];
+  let much = 0;
+  const all = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b], q) => ({ k: (j + b) * net.nx + i + a, w: share[q], on: dry(net.x0 + (i + a) * CELL, net.z0 + (j + b) * CELL) }));
+  for (const q of all) if (q.on) much += q.w;
+  if (much > 0.02) for (const q of all) if (q.on) H[q.k] += Math.min(1.2, less / much);
 }
 
 /**
@@ -104,7 +116,7 @@ const EDGE = 1.7, BANK = 0.34;
  * and the water falls as much in two: a bank is as high as the water is anywhere across from it (a pace and a half up
  * and down), and the bed as deep, or between two samples the one is drowned and the other dry.
  */
-function cutStream(H: Float32Array, net: Net, pts: River['pts'], deep: number, back = 0.75, hold = true, but: P[][] = []) {
+function cutStream(H: Float32Array, net: Net, pts: River['pts'], deep: number, back = 0.75, hold: (z: number) => boolean = () => true, but: P[][] = []) {
   const n = pts.length, dir = pts.map((_, k) => { const p = pts[Math.max(0, k - 1)], q = pts[Math.min(n - 1, k + 1)], L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[0] - p[0]) / L, (q[1] - p[1]) / L]; });
   brush(H, net, around(pts, 16), (x, z, h) => {
     // (not in the pond it runs into or out of: its banks were two dykes out into it)
@@ -121,8 +133,13 @@ function cutStream(H: Float32Array, net: Net, pts: River['pts'], deep: number, b
     }
     if (o.d < hw) return Math.min(h, low - deep * (1 - 0.55 * (o.d / hw) ** 2));
     const lip = need + BANK + 0.08 * n1.noise(x * 0.31, z * 0.31), cut = y + BANK + Math.max(0, o.d - hw - 0.8) * back * (1 + 0.35 * n2.noise(x * 0.12, z * 0.12)), g = Math.min(h, Math.max(cut, lip));
-    return hold ? Math.max(g, lip) : g;
+    return hold(z) ? Math.max(g, lip) : g;
   });
+  // (and where a bend left an edge of it over a sample of its own bed, the bank there brought up)
+  for (let p = 0; p < 3; p++) for (let k = 0; k < n; k++) if (hold(pts[k][1])) for (const s of [-1, 1]) {
+    const [x, z, y, w] = pts[k], q = pts[Math.min(n - 1, k + 1)], L = Math.hypot(q[0] - x, q[1] - z) || 1, X = x - ((q[1] - z) / L) * s * (w / 2 + 0.5), Z = z + ((q[0] - x) / L) * s * (w / 2 + 0.5);
+    if (!but.some((b) => within(b, X, Z))) lift(H, net, X, Z, y + 0.02, (gx, gz) => { const o = onLine(pts, gx, gz); return o.d > lerp(pts[o.k][3], pts[o.k + 1][3], o.t) / 2 - 0.2; });
+  }
 }
 
 /** the valley's running water, by name: its stones are laid along it (src/world/valley/rocks.ts) */
@@ -161,6 +178,34 @@ function cutPond(H: Float32Array, net: Net, shore: P[], level: number, deep: num
   });
 }
 
+/**
+ * A pond's edge on the ground as it is at last: out from its middle to where the ground stands over its water, and a
+ * hand into it, so that no edge of it hangs in the air. Where a stream comes in or goes out there is no shore: it
+ * ends there no further out than its neighbours, on the stream's own water.
+ */
+function edgeOf(H: Float32Array, net: Net, c: P, level: number, was: P[], streams: River['pts'][]): P[] {
+  const N = 112, r: number[] = [], most = Math.max(...was.map((q) => Math.hypot(q[0] - c[0], q[1] - c[1]))) + 5, out = (k: number, d: number): P => [c[0] + Math.cos((k / N) * Math.PI * 2) * d, c[1] + Math.sin((k / N) * Math.PI * 2) * d];
+  for (let k = 0; k < N; k++) {
+    let d = 2;
+    while (d < most && at(H, net, ...out(k, d)) < level + 0.03) d += 0.1;
+    r.push(d >= most ? Infinity : d);
+  }
+  const shut = r.slice();
+  for (let k = 0; k < N; k++) if (r[k] === Infinity) for (let i = 1, a = 0, b = 0; i < N && !(a && b); i++) { a ||= Number.isFinite(r[(k + N - i) % N]) ? r[(k + N - i) % N] : 0; b ||= Number.isFinite(r[(k + i) % N]) ? r[(k + i) % N] : 0; shut[k] = Math.min(a || Infinity, b || Infinity); }
+  // (its first shape there, which the stream's banks were cut to)
+  const first = r.map((_, k) => { const q = (k / N) * was.length, i = Math.floor(q), [a, b] = [was[i], was[(i + 1) % was.length]].map((p) => Math.hypot(p[0] - c[0], p[1] - c[1])); return a + (b - a) * (q - i); });
+  for (let k = 0; k < N; k++) if (r[k] === Infinity) shut[k] = Math.max(shut[k], first[k]);
+  // (nor out through the mouth to the stream's far bank, a spike of pond up it)
+  for (let p = 0; p < 4; p++) for (let k = 0; k < N; k++) if (r[k] !== Infinity) shut[k] = Math.min(shut[k], Math.min(shut[(k + 1) % N], shut[(k + N - 1) % N]) + 0.9);
+  const edge = shut.map((d, k) => { let e = d; while (e < d + 0.35 && at(H, net, ...out(k, e + 0.05)) >= level) e += 0.05; return out(k, e); });
+  // (and between two of its corners, over a dip: the dip filled)
+  for (let p = 0; p < 2; p++) for (let k = 0; k < N; k++) for (const t of [0, 0.5]) {
+    const a = edge[k], b = edge[(k + 1) % N], x = lerp(a[0], b[0], t), z = lerp(a[1], b[1], t);
+    if (!streams.some((s) => { const o = onLine(s, x, z); return o.d < s[o.k][3] / 2 + EDGE; })) lift(H, net, x, z, level + 0.01, (gx, gz) => !within(edge, gx, gz) || onLine([...edge, edge[0]], gx, gz).d < 2.3);
+  }
+  return edge;
+}
+
 /** ground brought level round a spot, laid back to what was there; `r` level, `out` over which it is */
 function level(H: Float32Array, net: Net, x0: number, z0: number, rx: number, rz: number, y: number, out: number, rot = 0) {
   const c = Math.cos(rot), s = Math.sin(rot), m = Math.hypot(rx, rz) + out + 2;
@@ -197,12 +242,13 @@ export function shapeValley(H: Float32Array, net: Net, padY: Map<string, number>
     if (dx < 4.6 && z > 463 && z < 467) h = Math.min(h, F.lip - 0.5);
     if (dx < 3.4 && z > F.z && z < 457) h = Math.min(h, F.pool - 0.9);
     const o = onLine(climb, x, z);
-    return o.d < 2.9 && o.along > 0 ? lerp(h, lerp(32, F.ledge + 0.2, Math.min(1, (o.k + o.t) / (climb.length - 2))), 1 - smoothstep(1.3, 2.9, o.d)) : h;
+    return o.d < 3.3 && o.along > 0 ? lerp(h, lerp(32, F.ledge + 0.2, Math.min(1, (o.k + o.t) / (climb.length - 2))), 1 - smoothstep(1.8, 3.3, o.d)) : h;
   });
   const pool = shoreOf(H, net, [F.x, F.z], F.pool, F.r + 5);
   // THE GULLY over it, from the spring down to the lip: its water in steps
-  const gully = streamWater(H, net, GULLY.line, at(H, net, ...GULLY.line[0]) - 1.35, F.lip, GULLY.width, { under: 1.3, late: 6 });
-  cutStream(H, net, gully, 0.4, 2.4, false);
+  const gully = streamWater(H, net, GULLY.line, at(H, net, ...GULLY.line[0]) - 1.5, F.lip, GULLY.width, { under: 1.45, late: 6 });
+  // (its banks held but at the lip itself, which is a notch and no dyke)
+  cutStream(H, net, gully, 0.4, 2.4, (z) => z > 474);
   // THE MINE: a cut into the scarp's foot with a level floor and an upright face, and the tip its waste was run out onto
   const M = ADIT;
   brush(H, net, { x0: M.x - 30, x1: M.x + 30, z0: M.tip.z1 - 14, z1: M.face + 8 }, (x, z, h) => {
@@ -224,8 +270,8 @@ export function shapeValley(H: Float32Array, net: Net, padY: Map<string, number>
   const brook = streamWater(H, net, BROOK.line, F.pool, POND.level, BROOK.width, { still: [still[0]], held: pool }), outlet = streamWater(H, net, OUTLET.line, POND.level, MERE.level, OUTLET.width, { still: [still[1]], held: pond });
   cutPond(H, net, pond, POND.level, POND.deep);
   cutPond(H, net, mere, MERE.level, MERE.deep);
-  cutStream(H, net, brook, 0.45, 0.75, true, [pond, pool]);
-  cutStream(H, net, outlet, 0.4, 0.75, true, [pond, mere]);
+  cutStream(H, net, brook, 0.45, 0.75, undefined, [pond, pool]);
+  cutStream(H, net, outlet, 0.4, 0.75, undefined, [pond, mere]);
   // THE FURROW the plane ploughed coming down: earth thrown up either side, deeper as it stops
   brush(H, net, around(CRASH.scar, 9), (x, z, h) => {
     const o = onLine(CRASH.scar, x, z), u = o.along / CRASH.long, w = lerp(1.6, 3.1, u), deep = lerp(0.25, 0.85, smoothstep(0, 0.7, u)) * (o.along <= 0 ? 0 : 1);
@@ -242,7 +288,7 @@ export function shapeValley(H: Float32Array, net: Net, padY: Map<string, number>
   const wet = [gully, brook, outlet];
   for (const w of WAYS) benchPath(H, net, w.line, (x, z) => wet.some((s) => { const o = onLine(s, x, z); return o.d < lerp(s[o.k][3], s[o.k + 1][3], o.t) / 2 + 2.4; }));
   return {
-    lakes: [{ name: 'the pond', level: POND.level, outline: pond, peat: true }, { name: 'the mere', level: MERE.level, outline: mere, peat: true }, { name: 'the plunge pool', level: F.pool, outline: pool }],
+    lakes: [{ name: 'the pond', level: POND.level, outline: edgeOf(H, net, POND.at, POND.level, pond, wet), peat: true }, { name: 'the mere', level: MERE.level, outline: edgeOf(H, net, MERE.at, MERE.level, mere, wet), peat: true }, { name: 'the plunge pool', level: F.pool, outline: edgeOf(H, net, [F.x, F.z], F.pool, pool, wet) }],
     rivers: [{ name: 'the gully', pts: gully, white: 0.8, edge: EDGE }, { name: 'the brook', pts: brook, white: 0.7, edge: EDGE }, { name: 'the outlet', pts: outlet, white: 0.7, edge: EDGE }],
   };
 }
@@ -328,6 +374,16 @@ export function paintValley(H: Float32Array, net: Net, splat: Uint8Array, grass:
       return h;
     });
   }
+  // (no blade of grass under any of the water)
+  for (const { pts } of water.rivers) brush(H, net, around(pts, 5), (x, z, h, i) => {
+    const o = onLine(pts, x, z);
+    if (grass[i] && o.d < lerp(pts[o.k][3], pts[o.k + 1][3], o.t) / 2 + EDGE && h < lerp(pts[o.k][2], pts[o.k + 1][2], o.t) + 0.05) grass[i] = 0;
+    return h;
+  });
+  for (const l of water.lakes) brush(H, net, around(l.outline, 2), (x, z, h, i) => {
+    if (grass[i] && h < l.level + 0.05 && within(l.outline, x, z)) grass[i] = 0;
+    return h;
+  });
 }
 
 /** Is a spot one of the valley's places, or a way to one: where nothing of the woods may stand (metres more round it)? */

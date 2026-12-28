@@ -62,7 +62,8 @@ const prints = {
   // (the ring alone since 2026-10-18: the starts handed out are on the west beach, see below; the ring is held as it was by test/expansion.test.ts)
   spawns: print([world.spawnRing]),
   roads: print(roadsEast(world)),
-  rest: print([world.bridges, world.paths, world.worn, world.wreck, world.walls, world.gatehouse, world.castle, world.pois.filter((p) => east(p) && p.name !== BUNKER.name && p.name !== 'Trading Post'), world.sites.filter((p) => east(p) && p.kind !== 'bunker' && p.kind !== 'market'), world.solids]),
+  // (the empty valley's footpaths, 2026-12-28, the only faint ones, are no part of the old map)
+  rest: print([world.bridges, world.paths.filter((p) => !p.faint), world.worn, world.wreck, world.walls, world.gatehouse, world.castle, world.pois.filter((p) => east(p) && p.name !== BUNKER.name && p.name !== 'Trading Post'), world.sites.filter((p) => east(p) && p.kind !== 'bunker' && p.kind !== 'market'), world.solids]),
 };
 if (process.env.WEST_PRINT) {
   console.log(JSON.stringify(prints, null, 1));
@@ -272,15 +273,17 @@ const ridge = (z: number) => RL.ridgeAt(z);
   }
   assert.ok(underLake === 0 && underPool === 0, `grass under ${underLake} cells of lake or river water (${worstLake}) and ${underPool} of the swamp's pools (${worstPool})`);
   let hanging = 0;
+  // (but where a stream comes in or goes out, 2026-12-28: there its own water lies on, and there is no shore)
+  const streams = W.rivers.slice(1), onStream = (x: number, z: number) => streams.some((r) => r.pts.some((p) => Math.hypot(p[0] - x, p[1] - z) < p[3] / 2 + (r.edge ?? 0))), inPond = (x: number, z: number) => W.lakes.some((l) => !l.swamp && inLake(l.outline, x, z));
   for (const l of W.lakes) for (let k = 0; k < l.outline.length; k++) {
     const [ax, az] = l.outline[k], [bx, bz] = l.outline[(k + 1) % l.outline.length], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 2));
-    for (let q = 0; q < n; q++) if (l.level - G(ax + ((bx - ax) * q) / n, az + ((bz - az) * q) / n) > 0.05) hanging++;
+    for (let q = 0; q < n; q++) if (l.level - G(ax + ((bx - ax) * q) / n, az + ((bz - az) * q) / n) > 0.05 && !onStream(ax + ((bx - ax) * q) / n, az + ((bz - az) * q) / n)) hanging++;
   }
   assert.equal(hanging, 0, `${hanging} spots of a lake's edge hang over lower ground`);
   let spilt = 0, where = '';
   for (const r of W.rivers) for (let k = 0; k + 1 < r.pts.length; k++) {
     const [x, z, y, wd] = r.pts[k], [x2, z2] = r.pts[k + 1], len = Math.hypot(x2 - x, z2 - z) || 1, nx = -(z2 - z) / len, nz = (x2 - x) / len;
-    for (const side of [-1, 1]) if (y - G(x + nx * side * (wd / 2 + 0.5), z + nz * side * (wd / 2 + 0.5)) > 0.05) { spilt++; where = `${x.toFixed(0)}, ${z.toFixed(0)}`; }
+    for (const side of [-1, 1]) if (!inPond(x, z) && y - G(x + nx * side * (wd / 2 + 0.5), z + nz * side * (wd / 2 + 0.5)) > 0.05) { spilt++; where = `${x.toFixed(0)}, ${z.toFixed(0)}`; }
   }
   const end = W.rivers[0].pts[W.rivers[0].pts.length - 1];
   assert.ok(spilt === 0 && Math.abs(end[2] - SEA) < 0.01 && end[0] > WG.shoreLine(end[1]) - 8, `the river over its banks at ${spilt} spots (${where}), or its end (${end[0].toFixed(0)}, ${end[2].toFixed(2)}) not where it meets the sea`);
@@ -294,11 +297,14 @@ const ridge = (z: number) => RL.ridgeAt(z);
 {
   const towns = world.towns!;
   // (the desert's first, since 2026-10-18: src/sim/desert.ts; and those laid later last, since 2026-10-23: LATER_TOWNS)
-  assert.deepEqual(towns.map((t) => t.town.name), ['Peski', 'Karavan', 'Blokpost', 'Bereg', 'Mys', 'Pokrov', 'Lipki', 'Zavod', 'Ozerki', 'Mokroye', 'Zastava', 'LipkiLane', 'MokroyeReeds', 'Lager', 'Kolodets', 'Aerodrom', "Kar'yer", 'Rybaki', 'Kemping', "Ust'ye", 'Nasosnaya', 'Brod', "Mel'nitsa", 'Khutor', 'Kordon', 'Gorodok', 'Stolovaya', 'Bolotnaya', 'Kupol', 'Kupol Siding', 'Old Mine', 'Old Mine East']);
+  assert.deepEqual(towns.map((t) => t.town.name), ['Peski', 'Karavan', 'Blokpost', 'Bereg', 'Mys', 'Pokrov', 'Lipki', 'Zavod', 'Ozerki', 'Mokroye', 'Zastava', 'LipkiLane', 'MokroyeReeds', 'Lager', 'Kolodets', 'Aerodrom', "Kar'yer", 'Rybaki', 'Kemping', "Ust'ye", 'Nasosnaya', 'Brod', "Mel'nitsa", 'Khutor', 'Kordon', 'Gorodok', 'Stolovaya', 'Bolotnaya', 'Kupol', 'Kupol Siding', 'Old Mine', 'Old Mine East',
+    // (the empty valley's six and the city, 2026-12-28)
+    "Shtol'nya", 'Kukuruznik', "Zimov'ye", 'Vyshka', 'Vodopad', 'Chasovnya', 'Priozerny']);
   for (const { town, padY } of towns) {
     const ids = world.buildings.filter((b) => b.id.startsWith(`${town.name.toLowerCase()}_`));
     // (the siding and the mine's two gates are stops with no roof: src/sim/outposts.ts)
-    if (!['Kupol Siding', 'Old Mine', 'Old Mine East'].includes(town.name)) assert.ok(ids.length > 0, `${town.name} has no buildings`);
+    // (nor has the valley's mine, plane, tower, fall or chapel one of the map's: src/sim/valley.ts)
+    if (!['Kupol Siding', 'Old Mine', 'Old Mine East', "Shtol'nya", 'Kukuruznik', 'Vyshka', 'Vodopad', 'Chasovnya'].includes(town.name)) assert.ok(ids.length > 0, `${town.name} has no buildings`);
     const c = Math.cos(town.rot), s = Math.sin(town.rot);
     // (but what the town planted itself: Pokrov's court has its trees, 2026-10-19)
     const planted = townTrees(town).map(([, lx, lz]) => townPoint(town, lx, lz));

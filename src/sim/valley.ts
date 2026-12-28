@@ -26,7 +26,7 @@ export const FALL = {
    * how far off the middle each, how wide, how fast it leaves; and the scramble up the bowl's west side to the ledge */
   leaps: [{ z: 464.6, y: 60.6, strands: [[-0.35, 2.7, 2.1], [2.55, 1.3, 1.75], [-3, 0.95, 1.6]] }, { z: 458.2, y: 42.85, strands: [[0.6, 3.1, 1.9], [-2.75, 1.8, 1.65], [3.5, 0.9, 1.5]] }] as { z: number; y: number; strands: [number, number, number][] }[], climb: [[-732.5, 440.5], [-732, 446], [-730.4, 451], [-727.4, 457]] as P[],
 };
-export const GULLY: { line: P[]; width: [number, number] } = { line: [[-711, 513], [-713, 503], [-710, 492], [-713, 482], [-718, 473], [-720.5, 468.5], [-721, 465.4]], width: [3, 7.4] };
+export const GULLY: { line: P[]; width: [number, number] } = { line: [[-711.6, 508], [-713, 502], [-710, 492], [-713, 482], [-718, 473], [-720.5, 468.5], [-721, 465.4]], width: [3, 7.4] };
 export const POND = { at: [-770, 377] as P, level: 8, deep: 2.6 };
 export const MERE = { at: [-960, 405] as P, level: 0.1, deep: 1.9 };
 export const BROOK: { line: P[]; width: [number, number] } = { line: [[-721, 441], [-725, 433], [-732, 426], [-735, 417], [-742, 410], [-751, 405], [-757, 398], [-763, 392], [-767, 385]], width: [3.2, 3.8] };
@@ -125,7 +125,7 @@ export function shtolnyaThings(): { kind: string; x: number; y: number; z: numbe
   const put = (kind: string, x: number, y: number, z: number, rot: number) => out.push({ kind, x, y, z, rot });
   put('ore_cart', -798.4, 17.78, 466.6, 1.9);
   // (the stope: tools and props left where the work stopped)
-  put('timber_stack', -802.2, 17.6, 470.5, 0.35); put('Barrel_01', -796, 17.6, 471.9, 0.4); put('barrel_03', -795.3, 17.6, 471.2, 1.2); put('wooden_crate_01', -801.6, 17.6, 466.6, 0.7);
+  put('timber_stack', -802.2, 17.6, 470.5, 0.35); put('Barrel_01', -795.3, 17.6, 466.2, 0.4); put('barrel_03', -794.9, 17.6, 467.2, 1.2); put('wooden_crate_01', -801.6, 17.6, 466.6, 0.7);
   // (the end room: somebody lived here a while)
   put('bed_cot', -787.2, 17, 484, 0.15); put('campfire_ring_cold', -790, 17, 482.6, 0.4); put('painted_wooden_stool', -790.6, 17, 484, 0.8); put('wooden_crate_01', -788, 17, 481.3, 1.9); put('field_bag', -786.4, 17, 482.2, 2.4); put('bone_pile', -791.6, 17, 482, 1.1);
   // (the powder store, and what is in it now)
