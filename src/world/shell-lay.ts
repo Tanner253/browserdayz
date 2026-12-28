@@ -33,7 +33,9 @@ export function layShell(g: THREE.BufferGeometry, m: THREE.Matrix4, tile: (key: 
     n.subVectors(c[1], c[0]).cross(e1.subVectors(c[2], c[0])).normalize();
     const a = [n.x, n.y, n.z], ax = a.findIndex((v) => Math.abs(v) > 0.985), off = ax < 0 ? 0 : (c[0].getComponent(ax) + c[1].getComponent(ax) + c[2].getComponent(ax)) / 3 - (ax === 1 ? LIFT : 0);
     e1.addVectors(c[0], c[1]).add(c[2]).divideScalar(3);
-    const inside = indoors(e1.x, e1.y - LIFT, e1.z), face = ax < 0 ? null : paintOf(a[ax] > 0 ? 'XYZ'[ax] : 'xyz'[ax], off), key: MatKey | null = face ?? (ax < 0 || kept(e1.x, e1.z) ? null : 'limewash');
+    const inside = indoors(e1.x, e1.y - LIFT, e1.z), own = kept(e1.x, e1.z), plane = ax < 0 ? null : paintOf(a[ax] > 0 ? 'XYZ'[ax] : 'xyz'[ax], off);
+    // (its ground floor runs out under the walls as a ledge: boards within, a plinth without)
+    const face = plane === 'shell_floor' && !inside && !own ? null : plane, key: MatKey | null = face ?? (ax < 0 || own ? null : 'limewash');
     if (!key) {
       rest.push(...id);
       continue;

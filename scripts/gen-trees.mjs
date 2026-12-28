@@ -105,6 +105,37 @@ function thinLeaves(g, quadsPerLeaf, keepEvery, grow) {
 }
 
 /**
+ * A broadleaf's leaves for the middle distance, `most` cards of them. Every third spray used to be kept, both its crossed
+ * cards half as large again, and from 30 m the crown was lumps with sky between them. Here a spray is one card, so that
+ * twice as many keep their place: at the crown's rim, which is its outline, all there is room for at near their own size,
+ * within, where one hides behind the next, every few and larger. Of a spray's two cards the one that stands is kept.
+ */
+function middleLeaves(g, quadsPerLeaf, center, most, grow) {
+  const n = 4 * quadsPerLeaf, count = g.pos.length / 3 / n, foot = (l) => [0, 1, 2].map((q) => (g.pos[(l * n + 1) * 3 + q] + g.pos[(l * n + 2) * 3 + q]) / 2);
+  const feet = Array.from({ length: count }, (_, l) => foot(l));
+  // how far out a spray is on its own side of the crown: 1 where nothing is farther that way
+  const way = (p) => { const d = p.map((v, q) => v - center[q]), L = Math.hypot(...d) || 1; return { L, d: d.map((v) => v / L) }; }, ways = feet.map(way);
+  const rim = ways.map((a) => a.L / ways.reduce((m, b) => (a.d[0] * b.d[0] + a.d[1] * b.d[1] + a.d[2] * b.d[2] > 0.94 ? Math.max(m, b.L) : m), a.L));
+  const order = [...rim.keys()].sort((a, b) => rim[b] - rim[a]), outer = order.slice(0, Math.min(count, Math.round(most * 0.72))), inner = order.slice(outer.length), room = most - outer.length;
+  // (how flat a card lies: seen from the ground at 30 to 70 m, one that lies flat is a line)
+  const flat = (l, q) => { const v0 = (l * n + q * 4) * 3, e = [0, 1, 2].map((k) => g.pos[v0 + 3 + k] - g.pos[v0 + k]), f = [0, 1, 2].map((k) => g.pos[v0 + 6 + k] - g.pos[v0 + k]), m = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; return Math.abs(m[1]) / (Math.hypot(...m) || 1); };
+  const keep = [...outer.map((l) => [l, grow]), ...inner.filter((_, i) => Math.floor(((i + 1) * room) / inner.length) > Math.floor((i * room) / inner.length)).map((l) => [l, grow * 1.18])];
+  const out = { pos: new Float32Array(keep.length * 12), nrm: new Float32Array(keep.length * 12), uv: new Float32Array(keep.length * 8), idx: new Uint32Array(keep.length * 6) };
+  keep.forEach(([l, k], i) => {
+    let card = 0;
+    for (let q = 1; q < quadsPerLeaf; q++) if (flat(l, q) < flat(l, card)) card = q;
+    const v0 = l * n + 4 * card;
+    for (let v = 0; v < 4; v++) {
+      for (let q = 0; q < 3; q++) out.pos[(i * 4 + v) * 3 + q] = feet[l][q] + (g.pos[(v0 + v) * 3 + q] - feet[l][q]) * k;
+      out.nrm.set(g.nrm.subarray((v0 + v) * 3, (v0 + v) * 3 + 3), (i * 4 + v) * 3);
+      out.uv.set(g.uv.subarray((v0 + v) * 2, (v0 + v) * 2 + 2), (i * 4 + v) * 2);
+    }
+    out.idx.set([0, 1, 2, 0, 2, 3].map((q) => i * 4 + q), i * 6);
+  });
+  return out;
+}
+
+/**
  * How far across its card each leaf picture reaches, near its stalk and near its tip: the least four-cornered shape that
  * leaves all of it inside. A card is mostly air (a sixth to a quarter of it is leaf), every bit of that air is a pixel
  * worked out to be thrown away, and a wood is ten such cards deep: cut to this, pine draws 0.72 of what it did, birch
@@ -232,11 +263,15 @@ for (const [name, preset, seed, height, barkType, leafType] of VARIANTS) {
   if (more) leaves = thicken(leaves, quadsPerLeaf, more);
   const cut = (g) => trim(g, OUTLINE[leafType]);
   // (thinned and grown before they are cut: both go by the card's own stalk edge)
-  const leaves0 = cut(leaves), leaves1 = cut(thinLeaves(leaves, quadsPerLeaf, 3, 1.55));
+  const leaves0 = cut(leaves), thinned = thinLeaves(leaves, quadsPerLeaf, 3, 1.55);
   // THE SHADOW'S OWN TREE: a shadow is drawn up to three times over, once for each of the sun's maps, and on the ground
   // a bough's outline is lost in the next one's. An eighth of the leaves, grown to cover for the rest, and the trunk and
   // main boughs.
-  const shadeLeaves = cut(thinLeaves(leaves, quadsPerLeaf, 7, 2.2)), bark1 = await lighterBark(bark, 0.18, 0.01), shadeBark = await lighterBark(bark, 0.05, 0.03);
+  const shadeLeaves = cut(thinLeaves(leaves, quadsPerLeaf, 7, 2.2)), was1 = await lighterBark(bark, 0.18, 0.01), shadeBark = await lighterBark(bark, 0.05, 0.03);
+  // (a pine's boughs are what it is seen by, and stay; a broadleaf's inner branches are behind its leaves, and a third of
+  // the middle copy went on them: they go into leaf, card for triangle)
+  const broad = leafType !== 'pine', bark1 = broad ? await lighterBark(bark, 0.08, 0.02) : was1;
+  const leaves1 = cut(broad ? middleLeaves(leaves, quadsPerLeaf, center, Math.floor((was1.idx.length + thinned.idx.length - bark1.idx.length) / 6), 1.15) : thinned);
   await writeTree(path.join(OUT, `${name}.glb`), { bark, leaves: leaves0 });
   await writeTree(path.join(OUT, `${name}_lod1.glb`), { bark: bark1, leaves: leaves1, shade_bark: shadeBark, shade_leaves: shadeLeaves });
   const lod0Bark = bark.idx.length / 3, lod1Bark = bark1.idx.length / 3, shade = (shadeBark.idx.length + shadeLeaves.idx.length) / 3;

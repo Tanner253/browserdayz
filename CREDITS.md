@@ -84,7 +84,7 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Also: Its loose missile left out; its main and tail rotors made pieces of their own about their hubs (its own animation not used: the game turns them); turned nose to -z and stood under its main rotor; scaled to 28 m over all; textures re-encoded as WebP at the size they came; geometry compressed.
 - This work is based on "MD-500 Defender Helicopter" (https://sketchfab.com/3d-models/md-500-defender-helicopter-da5daae0fe354269895b58c2ed72e2b8) by Duane's Mind (https://sketchfab.com/duanesmind) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: Its main and tail rotors made pieces of their own about their hubs (its own animation not used: the game turns them); turned nose to -z and stood under its main rotor; kept at the size it came; textures re-encoded as WebP at the size they came; geometry compressed.
-- This work is based on "Low Poly Log Pile Game Ready" (https://sketchfab.com/3d-models/low-poly-log-pile-game-ready-e14ba140b38140acbc22093aca5ce0ff) by -Arthur- (https://sketchfab.com/.arthur) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+- This work is based on "Low Poly Log Pile Game Ready" (https://sketchfab.com/3d-models/low-poly-log-pile-game-ready-e14ba140b38140acbc22093aca5ce0ff) by -Arthur- (https://sketchfab.com/.arthur) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) (three of its sawn ends, weathered and split, are also the ends of the log houses' logs: scripts/log-ends.mjs)
   Changes made: Brought to 5 m long and stood on the ground about its own middle; textures re-encoded as WebP; geometry compressed.
   Also: Brought to 5 m long, its triangles thinned to about 3,300 and stood on the ground about its own middle; textures re-encoded as WebP; geometry compressed.
   Also: Brought to 5 m long, its triangles thinned to about 5,600 and stood on the ground about its own middle; textures re-encoded as WebP; geometry compressed.
@@ -385,9 +385,9 @@ What is not CC0 is listed first, with the credit its licence asks for.
 - "Dry Branches Medium 01" (https://polyhaven.com/a/dry_branches_medium_01) by Poly Haven: CC0
   Changes made: One branch of the set, stood thick end down and scaled to 1.75 m (scripts/stick-rod.mjs); textures re-encoded as WebP; geometry compressed.
 - "Carp" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms
-  Changes made: Laid on its side, 46 cm long; textures re-encoded as WebP at 1024; geometry compressed.
+  Changes made: Laid on its side, the fin under it flat and its tail hanging, 46 cm long; textures re-encoded as WebP at 1024; geometry compressed.
 - "Mackerel" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms
-  Changes made: Laid on its side, 34 cm long; textures re-encoded as WebP at 1024; geometry compressed.
+  Changes made: Laid on its side, the fin under it flat and its tail hanging, 34 cm long; textures re-encoded as WebP at 1024; geometry compressed.
 - "Earthworms" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms
   Changes made: Scaled to 10 cm across; textures re-encoded as WebP at 512; geometry compressed.
 - "Fishing float" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms

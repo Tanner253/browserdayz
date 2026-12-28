@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { assets } from '../../core/assets';
 import { groups, G_TRIGGER } from '../../core/physics';
-import { type MeshPart, extractPartsSlowly, groundPartsSlowly } from '../../core/gltf-utils';
+import { type MeshPart, extractPartsSlowly, groundPartsSlowly, saidOf, sayAlike } from '../../core/gltf-utils';
 import { Line, breathe } from '../../core/breathe';
 import { ITEMS, type ItemInstance, fittedOf, pieceShown } from '../../sim/items';
 import { liftPack } from '../rig';
@@ -339,10 +339,9 @@ export class ItemModels {
       const made: MeshPart[] = [];
       for (const [material, list] of by) {
         // (they can be made one if the same things are said of every point of each, and each says its triangles the same way)
-        const said = (g: THREE.BufferGeometry) => `${!!g.index}|${Object.keys(g.attributes).sort().map((k) => `${k}${g.attributes[k].itemSize}${g.attributes[k].array.constructor.name}${g.attributes[k].normalized}`).join()}|${Object.keys(g.morphAttributes).length}`;
-        const alike = list.every((p) => said(p.geometry) === said(list[0].geometry));
+        const shapes = sayAlike(list.map((p) => p.geometry)), said = saidOf(shapes[0]);
         await breathe();
-        const one = list.length > 1 && alike ? mergeGeometries(list.map((p) => p.geometry), false) : null;
+        const one = list.length > 1 && shapes.every((g) => saidOf(g) === said) ? mergeGeometries(shapes, false) : null;
         if (one) made.push({ ...list[0], geometry: one, material });
         else made.push(...list);
       }

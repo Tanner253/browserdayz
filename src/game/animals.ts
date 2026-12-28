@@ -9,6 +9,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { physics, HITBOX_GROUPS } from '../core/physics';
 import { assets } from '../core/assets';
+import { restBones } from '../core/bones';
 import { breathe } from '../core/breathe';
 import type { Atmosphere } from '../world/atmosphere';
 import { heightAt, type World } from '../world/worldgen';
@@ -216,6 +217,7 @@ export class Beast implements Damageable {
       const mats = Array.isArray(m.material) ? m.material : [m.material];
       mats.forEach((mat) => registerCoat(this.host.atmo(), mat));
     });
+    restBones(model);
     this.model = model;
     this.paces = kit.paces;
     this.strikes = kit.strikes;

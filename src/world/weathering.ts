@@ -78,7 +78,9 @@ const ROWS = /* glsl */ `
 {
   vec2 rowDx = dFdx(vMapUv), rowDy = dFdy(vMapUv);
   if (uWearRows.x > 0.0) {
-    float row = floor((uWearRows.z > 0.5 ? vMapUv.x : vMapUv.y) * uWearRows.x + uWearRows.y), of = vHouse.x * 31.0;
+    // (the house's number is whole again before it is thrown dice with: carried from a wall's corners it is out in its last
+    // place from dot to dot, the dice made that another board, and every gap between two was a row of black specks)
+    float row = floor((uWearRows.z > 0.5 ? vMapUv.x : vMapUv.y) * uWearRows.x + uWearRows.y), of = floor(vHouse.x * 255.0 + 0.5) * 0.12157;
     if (uWearRows.w > 0.5) {
       wearShift = vec2(floor(wearDie(row, of) * 5.0) / 5.0, 2.0 * floor(wearDie(row, of + 3.0) * uWearRows.x * 0.5) / uWearRows.x);
     } else {
@@ -128,14 +130,14 @@ const SAND = /* glsl */ `
     if (desert > 0.0) {
       float windward = 0.5 - 0.5 * dot(worldN.xz, vec2(0.91, -0.41));
       // (in drifts along the wall and not a line drawn round the house)
-      vec3 lie = texture2D(tWearNoise, vec2(dot(vWearP.xz, vec2(0.71, 0.70)) * 0.085, 0.37)).rgb;
+      vec3 lie = texture2D(tWearNoise, vec2(dot(vWearP.xz, vec2(0.71, 0.70)) * 0.034, 0.37)).rgb;
       vec3 grain = texture2D(tWearNoise, plane * vec2(1.7, 3.1)).rgb - 0.5;
-      float heap = desert * mix(0.10, 0.36, windward) * (0.25 + 1.9 * smoothstep(0.30, 0.72, lie.b));
-      float over = vWearUp - heap, bank = desert * (1.0 - smoothstep(-0.05, 0.06, over + 0.16 * (fleck - 0.5) + 0.05 * grain.r));
+      float heap = desert * mix(0.10, 0.36, windward) * (0.55 + 1.0 * smoothstep(0.25, 0.75, lie.b));
+      float over = vWearUp - heap, bank = desert * (1.0 - smoothstep(-0.09, 0.07, over + 0.10 * (fleck - 0.5) + 0.14 * grain.r));
       float scour = desert * (0.40 + 0.60 * windward) * (1.0 - smoothstep(0.35, 1.65, over + 0.9 * (stain.r - 0.5) + 0.35 * (lines.g - 0.5)));
       c = mix(c, vec3(wearGrey(c) * 1.16 + 0.03) * vec3(1.14, 1.0, 0.82), 0.62 * scour);
       c = mix(c, c * 1.16 + 0.022, 0.75 * desert * smoothstep(1.1, 3.2, vWearUp) * (1.0 - roof));
-      c = mix(c, earth * vec3(0.76, 0.81, 0.80) * (1.0 + 0.5 * (lie.g - 0.5) + 0.55 * grain.b + 0.35 * grain.g), max(bank, 0.30 * scour * smoothstep(0.42, 0.62, fleck)));
+      c = mix(c, earth * vec3(0.73, 0.86, 0.96) * (1.0 + 0.4 * (lie.g - 0.5) + 0.55 * grain.b + 0.35 * grain.g + 0.30 * (grit - 0.5)), max(bank, 0.30 * scour * smoothstep(0.42, 0.62, fleck)));
       // (it lies back from the wall, so the sky and a high sun are on it)
       normal = normalize(mix(normal, normalize(nonPerturbedNormal + 1.15 * (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.85 * bank));
       roughnessFactor = mix(roughnessFactor, 0.95, max(bank, 0.6 * scour));
@@ -306,8 +308,8 @@ const WALL = /* glsl */ `
       metalnessFactor *= (1.0 - rust) * (1.0 - 0.88 * painted);
       roughnessFactor = mix(roughnessFactor, 0.86, rust);
       // (and all of it by the ground, where it stands wet: a pipe's foot goes first)
-      float low = step(0.2, iron) * (1.0 - smoothstep(0.10, 1.25, vWearUp + 0.7 * (stain.b - 0.5))) * smoothstep(0.36, 0.60, fleck + 0.25 * lines.r);
-      c = mix(c, scale * 0.9 + c * 0.16, 0.85 * low * (1.0 - rust));
+      float low = step(0.2, iron) * (1.0 - smoothstep(0.05, 2.1, vWearUp + 0.9 * (stain.b - 0.5))) * smoothstep(0.42, 0.74, fleck + 0.25 * lines.r + 0.55 * (grit - 0.5));
+      c = mix(c, mix(scale, vec3(wearGrey(scale)), 0.35) * 0.8 + c * 0.25, 0.75 * low * (1.0 - rust));
       metalnessFactor *= 1.0 - low;
       roughnessFactor = mix(roughnessFactor, 0.9, low);
     }

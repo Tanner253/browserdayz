@@ -9,6 +9,7 @@
 
 import * as THREE from 'three';
 import { LampLight, sayLamps } from '../core/lamplight';
+import { sayRooms } from '../world/room-light';
 import { AIR, AIR_FALL } from '../world/atmosphere';
 
 const SPOTS = 3;
@@ -88,7 +89,10 @@ export class Lamps {
       this.points.push(l);
     }
     // (the list of lamps is written as each picture of the world is begun, so that a flash is in the very frame it is fired in)
-    scene.onBeforeRender = (_r, _s, cam) => sayLamps(_v.setFromMatrixPosition(cam.matrixWorld));
+    scene.onBeforeRender = (_r, _s, cam) => {
+      sayLamps(_v.setFromMatrixPosition(cam.matrixWorld));
+      sayRooms(_v);
+    };
 
     // the glare: a soft disc, drawn facing the eye at every lit lamp
     const c = document.createElement('canvas');

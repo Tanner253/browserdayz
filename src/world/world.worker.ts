@@ -24,6 +24,8 @@ async function fetched(file: string): Promise<World | null> {
     const res = await fetch(file);
     if (!res.ok) return null;
     let bytes = new Uint8Array(await res.arrayBuffer());
+    // (the line is free for the start's other files: Assets.ahead)
+    endpoint.postMessage({ came: true });
     // (gzipped as it is kept; a host that unpacked it on the way has sent it plain)
     if (bytes[0] === 0x1f && bytes[1] === 0x8b) bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
     const world = unpackWorld(bytes);

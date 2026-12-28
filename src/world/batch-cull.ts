@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { TOUCH } from '../core/device';
+import { castsInto } from './atmosphere';
 
 /**
  * On a phone, the page's copy of the buildings' shapes is let go of once the card has it, as the ground's is (2026-10-23,
@@ -79,7 +80,7 @@ export function cullBatch(mesh: THREE.BatchedMesh, shadowOnly = false) {
     if ((globalThis as { __batchAll?: boolean }).__batchAll) return true;
     for (let k = 0; k < n; k++) {
       const it = m._instanceInfo[k];
-      if (it.visible && it.active && f.intersectsSphere(balls[k])) return true;
+      if (it.visible && it.active && f.intersectsSphere(balls[k]) && castsInto(f, balls[k].center, balls[k].radius)) return true;
     }
     return false;
   };
@@ -99,7 +100,7 @@ export function cullSpots(mesh: THREE.Mesh, spots: THREE.Sphere[], far: number, 
   mesh.intersectsFrustum = (f: THREE.Frustum) => {
     // (how deep in the view a place is, by the frustum's near face; a shadow map's own faces are bound enough)
     const deep = shadow.has(f) ? Infinity : far, near = f.planes[5];
-    for (const s of spots) if (f.intersectsSphere(s) && near.distanceToPoint(s.center) - s.radius < deep) return true;
+    for (const s of spots) if (f.intersectsSphere(s) && near.distanceToPoint(s.center) - s.radius < deep && castsInto(f, s.center, s.radius)) return true;
     return false;
   };
 }
