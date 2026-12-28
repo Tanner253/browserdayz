@@ -6,10 +6,11 @@
 // close by is a dozen ranges to draw and not a hundred. Nothing here stops a body or a shot, and nothing here throws a
 // shade: what does is laid as a plain box by the building itself (`solid`).
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { MatKey } from '../buildings';
 import { TOUCH } from '../../core/device';
 import { cullBatch } from '../batch-cull';
+import { ballOf } from '../box-geo';
+import { joinedParts } from '../wall-lay';
 
 /** A shape shared by every building that asks for it by the same name. */
 export interface HousePart {
@@ -41,7 +42,7 @@ export class HouseParts {
       // (a phone has not the memory for what is seen from inside a room alone: its rooms are as they were)
       if (TOUCH && far <= SEEN[0]) continue;
       if (p.own) {
-        this.stand(p.paint, p.shape, p.make, B.clone().multiply(p.at), far);
+        this.stand(p.paint, p.shape, () => { const g = p.make(); return g?.getAttribute('position')?.count ? packed(g) : g; }, B.clone().multiply(p.at), far);
         continue;
       }
       const k = `${p.paint}|${far}`;
@@ -51,7 +52,7 @@ export class HouseParts {
     for (const [k, g] of groups) {
       // (its name is all that is in it and where: two houses with the same are the same)
       const name = g.map((p) => `${p.shape}@${p.at.elements.map((e) => Math.round(e * 500)).join()}`).join(' ');
-      this.stand(g[0].paint, name, () => mergeGeometries(g.map((p) => packed(this.once(p)).applyMatrix4(p.at)), false)!, B, Number(k.slice(k.lastIndexOf('|') + 1)));
+      this.stand(g[0].paint, name, () => joinedParts(g.map((p) => ({ g: this.once(p), at: p.at }))), B, Number(k.slice(k.lastIndexOf('|') + 1)));
     }
   }
   /** the small shapes, made once each */
@@ -68,7 +69,7 @@ export class HouseParts {
     if (shape === undefined) {
       const g = make();
       if (!g?.getAttribute('position')?.count) return;
-      paint.of.set(name, (shape = paint.shapes.push(packed(g)) - 1));
+      paint.of.set(name, (shape = paint.shapes.push(g) - 1));
     }
     paint.placed.push({ shape, at, far });
   }
@@ -79,7 +80,7 @@ export class HouseParts {
     for (const [key, p] of this.paints) {
       const verts = p.shapes.reduce((n, g) => n + g.getAttribute('position').count, 0), idx = p.shapes.reduce((n, g) => n + g.index!.count, 0);
       const mesh = new THREE.BatchedMesh(p.placed.length, verts, idx, material(key));
-      const ids = p.shapes.map((g) => (g.computeBoundingSphere(), mesh.addGeometry(g)));
+      const ids = p.shapes.map((g) => (ballOf(g), mesh.addGeometry(g)));
       for (const it of p.placed) {
         const id = mesh.addInstance(ids[it.shape]);
         mesh.setMatrixAt(id, it.at);

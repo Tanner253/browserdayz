@@ -286,12 +286,12 @@ async function boot() {
   await asked();
   stage('buildings');
   const buildings = new Buildings(world, atmo);
+  // (?nobatch: the walls drawn as before 2026-10-16, to compare the two)
+  buildings.multiDraw = r.renderer.extensions.has('WEBGL_multi_draw') && !new URLSearchParams(location.search).has('nobatch');
   buildings.plan();
   // (the basements' steps are open in the ground: the houses are planned after the ground is made; the caves' mouths
   // once the caves stand, below)
   terrain.openWells(world.basements ?? []);
-  // (?nobatch: the walls drawn as before 2026-10-16, to compare the two)
-  buildings.multiDraw = r.renderer.extensions.has('WEBGL_multi_draw') && !new URLSearchParams(location.search).has('nobatch');
   buildings.build(r.scene);
   lightHouses(buildings.lit);
   await asked();
