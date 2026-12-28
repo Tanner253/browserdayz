@@ -82,6 +82,8 @@ const POSED: Record<string, { pivot?: [number, number, number]; frame?: [number,
 /** a gun, a magazine, or a part that is fitted to a gun: its picture is lit up (see where the pictures are made), by this much where it is painted with a picture and where it is a bare colour */
 const LIT = (d: (typeof ITEMS)[string]) => !!(d.weapon || d.mag || d.attach);
 const LIFT = [1.5, 1.3, 0.006];
+/** and a gun painted pale, by the name of that paint: under lamps set for black steel the Barrett's sand-coloured receiver was bare white paper */
+const PALE: Record<string, [string, number]> = { barrett: ['Barrett_M82_Main_Body', 0.35] };
 /**
  * The lamps a picture is taken by: the one in front, the one behind and to one side (which is what picks the edge of
  * a dark thing out of a dark cell), and how much of the sky is on the thing. They are set by what kind of thing it
@@ -160,7 +162,7 @@ export function iconSig(id: string): string {
     return [d.model, file || Math.random(), d.node ?? '', d.nodeRe ?? '', d.tint ?? '', d.paint ?? '', d.scale ?? '', d.w, d.h, d.category, d.pile ?? '', !!d.mag, d.stack ? 1 : 0, d.weapon ? [d.weapon.mag ?? '', d.weapon.shows ?? '', (d.weapon as { hides?: unknown }).hides ?? '', d.weapon.never ?? ''] : '', ...(d.iconBright ? ['bright'] : [])];
   };
   const d = ITEMS[id];
-  const text = JSON.stringify([ICONS_REV, of(d), of(d.weapon?.mag ? ITEMS[d.weapon.mag] : undefined), ...(headUp(id) ? ['head up'] : []), ...(d.weapon ? ['flat', ...gunView(id)] : []), 'lamps', ...LAMPS[lampsOf(d)], ...(LIT(d) ? ['lit', ...LIFT] : []), 'tone', TONE.floor, TONE.ceil, TONE.least, TONE.most]);
+  const text = JSON.stringify([ICONS_REV, of(d), of(d.weapon?.mag ? ITEMS[d.weapon.mag] : undefined), ...(headUp(id) ? ['head up'] : []), ...(d.weapon ? ['flat', ...gunView(id)] : []), 'lamps', ...LAMPS[lampsOf(d)], ...(LIT(d) ? ['lit', ...LIFT] : []), ...(PALE[id] ? ['pale', ...PALE[id]] : []), 'tone', TONE.floor, TONE.ceil, TONE.least, TONE.most]);
   let h = 2166136261 >>> 0;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619) >>> 0;
   return h.toString(36);
@@ -228,7 +230,7 @@ export async function renderIcons(renderer: THREE.WebGLRenderer, models: ItemMod
       // left steel, so that what shows its shape, the light along its edges, is brighter with the rest. And what
       // is painted black stays black however it is lit: a very little light of its own, so that it is not a hole.)
       if (LIT(def)) {
-        c.color.multiplyScalar(c.map ? LIFT[0] : LIFT[1]);
+        c.color.multiplyScalar(PALE[id]?.[0] === src.name ? PALE[id][1] : c.map ? LIFT[0] : LIFT[1]);
         // (a red dot's own point is plain paint, with no glow to lift)
         if (c.emissive && !c.emissiveMap) c.emissive.addScalar(LIFT[2]);
       }

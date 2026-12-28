@@ -536,7 +536,8 @@ function magMark(parts: MeshPart[]): THREE.Vector3 | null {
 
 /** A smoke: where it hangs between draws and where it is at the lips (the eye's space), how long before it is first lifted, and how long each draw takes. */
 const SMOKE = {
-  low: new THREE.Vector3(0.115, -0.105, -0.33),
+  // (high enough that the fingers it is between are in the picture: it stood by itself at the foot of it)
+  low: new THREE.Vector3(0.125, -0.045, -0.4),
   lips: new THREE.Vector3(0.012, -0.08, -0.215),
   lift: 0.35,
   every: (dur: number) => Math.max(1.3, (dur - 0.7) / 2),
@@ -4057,7 +4058,8 @@ export class Weapons {
       // (not the packet: one out of it)
       const c = (this.smoke ??= cigarette());
       if (this.held) this.vmRoot.remove(this.held.root);
-      this.held = { root: c.root, id, kind, t: 0, age: 0, dur, size: new THREE.Vector3(0.008, 0.008, 0.082), ending: 0, coal: c.coal, puffs: 0, wispT: 0 };
+      // (`wait` too: only taken into the hand, it was smoked to the end by itself)
+      this.held = { root: c.root, id, kind, t: 0, age: 0, dur, wait, size: new THREE.Vector3(0.008, 0.008, 0.082), ending: 0, coal: c.coal, puffs: 0, wispT: 0 };
       this.vmRoot.add(c.root);
       return;
     }
@@ -5685,12 +5687,13 @@ export class Weapons {
       drawn = w >= 2 ? 0 : THREE.MathUtils.smoothstep(k, 0, 0.2) * (1 - THREE.MathUtils.smoothstep(k, 0.58, 0.8));
       pos.lerpVectors(SMOKE.low, SMOKE.lips, drawn);
       rot.set(THREE.MathUtils.lerp(0.55, 0.1, drawn), THREE.MathUtils.lerp(-0.55, -0.1, drawn), THREE.MathUtils.lerp(0.15, 0, drawn));
+      h.coal!.visible = !h.wait;
       const coal = h.coal!.material as THREE.MeshBasicMaterial;
       const lit = 0.35 + 0.65 * THREE.MathUtils.smoothstep(k, 0.22, 0.4) * (1 - THREE.MathUtils.smoothstep(k, 0.55, 0.62)) * (w < 2 ? 1 : 0);
       coal.color.setRGB(0.5 + 4.2 * lit, 0.12 + 0.95 * lit, 0.03 + 0.12 * lit);
       // what comes off it: a thread from the coal all the while, and a breath of it after each draw
       const cam = this.mainCam;
-      if (cam && enter > 0.9 && !exit) {
+      if (cam && enter > 0.9 && !exit && !h.wait) {
         const out = (v: THREE.Vector3) => this.toWorld(v, cam);
         h.wispT = (h.wispT ?? 0) - dt;
         if (h.wispT <= 0 && drawn < 0.5) {
@@ -5840,7 +5843,7 @@ export class Weapons {
       right = { pos: new THREE.Vector3(C.wrist[0], C.wrist[1], C.wrist[2]), fingers: new THREE.Vector3(C.fingers[0], C.fingers[1], C.fingers[2]).normalize(), palm: new THREE.Vector3(C.palm[0], C.palm[1], C.palm[2]).normalize(), curl: C.curl as [number, number, number, number], fold: C.fold as [number, number, number], thumb: C.thumb, tuck: C.tuck, spread: C.spread };
     }
     // between the first two fingers, near the filter, the hand under it and its palm to the face
-    if (drawn >= 0) right = { pos: new THREE.Vector3(-0.009, -0.168, 0.05), fingers: new THREE.Vector3(0, 0.97, -0.24), palm: new THREE.Vector3(0, 0.24, 0.97), curl: [0.08, 0.12, 1.0, 1.1], thumb: 0.55 };
+    if (drawn >= 0) right = { pos: new THREE.Vector3(-0.009, -0.126, 0.053), fingers: new THREE.Vector3(0, 0.97, -0.24), palm: new THREE.Vector3(0, 0.24, 0.97), curl: [0.08, 0.12, 1.0, 1.1], thumb: 0.55 };
     if (offered || (h.kind === 'inject' && h.wait)) {
       // Both hands are said in the eye's space and turned into the injector's own, which is what
       // the arms are posed in. The right is a fist round the barrel, thumb at the end that is
