@@ -183,7 +183,8 @@ for (const a of modNames) for (const b of graph.get(a)!) if (graph.get(b)!.has(a
 const rel = (fromMod: string, toMod: string) => {
   const fromDir = fromMod ? path.resolve(root, plan.dir) : path.dirname(fileAbs);
   const to = toMod ? path.resolve(root, plan.dir, toMod) : fileAbs.replace(/\.ts$/, '');
-  let r = path.relative(fromDir, to).split(path.sep).join('/');
+  // (a file whose parts are in a folder of its own name is, from in there, one up)
+  let r = path.relative(fromDir, to).split(path.sep).join('/') || `../${path.basename(to)}`;
   if (!r.startsWith('.')) r = './' + r;
   return r;
 };
@@ -192,7 +193,7 @@ const extSpec = (mod: string, spec: string) => {
   // (a relative import is said again from the module's own folder)
   const abs = path.resolve(path.dirname(fileAbs), spec);
   const fromDir = mod ? path.resolve(root, plan.dir) : path.dirname(fileAbs);
-  let r = path.relative(fromDir, abs).split(path.sep).join('/');
+  let r = path.relative(fromDir, abs).split(path.sep).join('/') || `../${path.basename(abs)}`;
   if (!r.startsWith('.')) r = './' + r;
   return r;
 };

@@ -229,7 +229,19 @@ Each says at its head how it is used and why it is there.
 
 | file | lines | what it is |
 |---|---:|---|
-| `blast.ts` | 1416 | A blast: a grenade, a drum of fuel, a car going up. |
+| `blast.ts` | 888 | A blast: a grenade, a drum of fuel, a car going up. |
+
+## src/game/blast/
+
+| file | lines | what it is |
+|---|---:|---|
+| `rules.ts` | 298 | What a blast is made of: the kinds, their sizes and times, the dust of each ground, and the pictures' places on the sheet. |
+| `shaders.ts` | 269 | The shaders blasts are drawn by: the cards of fire, smoke and dust, and what is thrown out of the ground. |
+
+## src/game/
+
+| file | lines | what it is |
+|---|---:|---|
 | `body-look.ts` | 117 | Rest-space detail stays on the cloth as the skeleton bends. |
 | `bolt.ts` | 90 | The bolt-hole's hatch, in the floor of the cellar beside the camp's far barracks (src/sim/bunker-wings.ts). |
 | `botcheck-strip.ts` | 368 | The bot check as it was until 2026-10-15, kept for the ninth film (src/trailer/shots9.ts), which shows it: the game's own is the round course now (./botcheck.ts). |
@@ -247,6 +259,7 @@ Each says at its head how it is used and why it is there.
 
 | file | lines | what it is |
 |---|---:|---|
+| `aim.ts` | 341 | Where a piece would go: the plan held up, what it lines up with, and the ghost of it. |
 | `beds.ts` | 127 | Beds and sleeping bags on the death screen (2026-10-24, base building's fourth step; the server's side server/beds.ts). |
 | `boxes.ts` | 79 | A base's boxes in the game (2026-10-24, base building's fourth step; the server's side server/boxes.ts): each a store opened with F and filled as a crate is. |
 | `claim-panel.ts` | 66 | The claim's own screen, as Rust's tool cupboard (the owner, 2026-10-25: |
@@ -255,8 +268,9 @@ Each says at its head how it is used and why it is there.
 | `draw.ts` | 488 | The bases as they are drawn and stood on (2026-10-24). |
 | `flags.ts` | 132 | Each claim's pole and its flag. |
 | `give.ts` | 64 | A bed or a sleeping bag of one's own given to somebody in one's party (the owner, 2026-10-27): looked at, G tapped goes through the party's members on the server, G held gives it to the one named. |
+| `hammer.ts` | 296 | The hammer and the wheel: what is mended, upgraded, picked up and taken down, and what each choice on the wheel does. |
 | `icons.ts` | 102 | The wheel's pictures (2026-10-24, the owner: |
-| `index.ts` | 1109 | Base building as the game has it (2026-10-24, the second step; the rules are src/sim/build/, the server's side server/build.ts). |
+| `index.ts` | 497 | Base building as the game has it (2026-10-24, the second step; the rules are src/sim/build/, the server's side server/build.ts). |
 | `ladders.ts` | 105 | Ladders in the game (2026-10-24, base building's fourth step): a ladder leant on a wall, and the ladder under a hatch. |
 | `locks.ts` | 284 | Locks in the game (2026-10-24, base building's fourth step; the rules src/sim/build/locks.ts, the server's side server/locks.ts). |
 | `look.ts` | 352 | How a piece of a base looks (2026-10-24): its solids (src/sim/build/solids.ts) made into one shape for each kind and tier, and one paint for each tier, from Poly Haven's pictures (the owner's yes, plan v2: |
@@ -264,6 +278,7 @@ Each says at its head how it is used and why it is there.
 | `pickup.ts` | 50 | A thing set down in one's own base picked up whole by hand, with nothing in particular in the hands (the owner, 2026-10-26: |
 | `prints.ts` | 190 | Blueprints in the game (2026-10-24, base building's fourth step; the rules src/sim/build/blueprints.ts). |
 | `raid.ts` | 515 | Raiding in the game (src/sim/build/raid.ts the rules, src/sim/build/charges.ts every figure of a charge, server/raid.ts the server's side). |
+| `told.ts` | 94 | What the server says of the bases: laid, gone, hurt, claimed, kept up. |
 | `torches.ts` | 148 | Torches (2026-10-24, base building's fourth step). |
 | `wheel.ts` | 103 | The building's two wheels (2026-10-24), on the game's one radial menu (src/ui/radial.ts): the plan's, its groups of pieces round the inside and the pieces of the group pointed at round the outside; and the hammer's,... |
 
@@ -324,7 +339,18 @@ Each says at its head how it is used and why it is there.
 
 | file | lines | what it is |
 |---|---:|---|
-| `garage.ts` | 1124 | Every jeep in this game, and the one the player is sitting in: getting in and out, the view from behind it, who it runs over, what it sounds like, how it burns, and keeping the server (and through it everybody else)... |
+| `garage.ts` | 936 | Every jeep in this game, and the one the player is sitting in: getting in and out, the view from behind it, who it runs over, what it sounds like, how it burns, and keeping the server (and through it everybody else)... |
+
+## src/game/garage/
+
+| file | lines | what it is |
+|---|---:|---|
+| `models.ts` | 213 | What a vehicle is drawn by: its wheels, doors and glass found in its model and made ready, the police car's paint, the helicopter's rotors. |
+
+## src/game/
+
+| file | lines | what it is |
+|---|---:|---|
 | `gas.ts` | 342 | The gas as the game has it. |
 | `gathering.ts` | 239 | Gathering as the game has it (2026-10-24, base building's first step; the rules are src/sim/gather.ts, the server's side server/gather.ts). |
 | `gesture-state.ts` | 20 | The wheel of gestures and calls, and what the body was last told to do by it: held, danced, or said. |
@@ -340,7 +366,18 @@ Each says at its head how it is used and why it is there.
 | `infected-kinds.ts` | 115 | The twelve kinds of the infected, and which one each is (the owner, 2026-10-25: |
 | `infected-look.ts` | 173 | Each of the infected dressed as no other of its kind is (2026-10-25, from the owner's AAA bar: |
 | `infected-moves.ts` | 78 | How the infected move: motion capture from Higgsfield's library (the owner, 2026-10-25: |
-| `infected.ts` | 1443 | The infected, as this game draws and (for the ones near its own player) moves them. |
+| `infected.ts` | 998 | The infected, as this game draws and (for the ones near its own player) moves them. |
+
+## src/game/infected/
+
+| file | lines | what it is |
+|---|---:|---|
+| `horde.ts` | 467 | All the infected of a game together: who is about, who runs which, what they hear, the bunker's own ways, and what the server says of them. |
+
+## src/game/
+
+| file | lines | what it is |
+|---|---:|---|
 | `key-hints.ts` | 168 | The keys that do something now, for the bottom-left corner: swapped as what the player is doing changes. |
 | `lamps.ts` | 369 | Lamps: the lights people carry, the ones a jeep drives behind, and the ones that stand in the street. |
 | `lift.ts` | 202 | The goods lift between Bunker 17's first two levels (the owner, 2026-10-31: a real cab, not a bar and a blink). |
