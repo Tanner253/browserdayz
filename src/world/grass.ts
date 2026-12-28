@@ -411,7 +411,7 @@ vec3 transformed;
   if (all(greaterThan(ruv, vec2(0.0))) && all(lessThan(ruv, vec2(1.0)))) reed = max(reed, smoothstep(0.12, 0.5, texture2D(tBankReed, ruv).r));
   if (reed > 0.05) {
     keep = 0.2 + 0.4 * reed;
-    cattail = step(0.93, r1);
+    cattail = step(0.87, r1);
   }
   // Cull before the four height taps, both macro taps, wind and contact tests.
   bool marsh = reed > 0.05;
@@ -468,7 +468,8 @@ vec3 transformed;
   // (far off it is one sliver, a dot wide half way up)
   wid = max(wid * (1.0 + (feet + 1.3 * first + 1.2 * last) * (marsh ? 0.3 : 1.0)), dotW * GRASS_FOOT) * fade;
   float t = position.y;
-  if (stem > 0.5 && t > 0.0 && t < 1.0) t = t < 0.6 ? 0.7 : 0.86;
+  // (a reed's plume is the last fifth of it: it was a third, a brown spearhead)
+  if (stem > 0.5 && t > 0.0 && t < 1.0) t = t < 0.6 ? (marsh ? 0.79 : 0.7) : marsh ? 0.88 : 0.86;
   float ang = 6.2831853 * fract(vigour + r2 * 2.31 + r1 * 0.37);
   vec2 dir = vec2(cos(ang), sin(ang));
   vec2 side = vec2(dir.y, -dir.x);
@@ -477,7 +478,7 @@ vec3 transformed;
   float gust = smoothstep(-0.23, 0.96, front) * (0.55 + 0.45 * sin(run * 0.13 - uTime * 0.63));
   float blow = uWindStrength * (0.11 + 0.59 * gust) * (1.0 - 0.63 * wood);
   vec2 lean = fan * (0.16 + 0.82 * outer) + vec2(family - 0.5, vigour - 0.5) * 0.5 + dir * (0.14 + 0.3 * dead);
-  if (marsh) lean = fan * (0.06 + 0.2 * outer) + dir * (0.08 + 0.2 * r1);
+  if (marsh) lean = fan * (0.06 + 0.2 * outer) + dir * (0.08 + 0.2 * r1) * (1.0 + 1.4 * stem);
   lean = (lean + uWindDir.xz * blow) * (1.0 - 0.6 * stem);
   // (a seeding stalk carries its head over to one side)
   if (!marsh) lean += dir * (0.42 + 0.3 * r2) * stem;
@@ -486,9 +487,9 @@ vec3 transformed;
   float push = (1.0 - smoothstep(0.25, 1.1, pd)) * step(abs(uPlayer.y - baseY), 2.5);
   lean = mix(lean, 1.55 * away / max(pd, 0.001), push);
   float curl = min(dot(lean, lean) * 0.29, 0.74);
-  float head = stem * smoothstep(0.72, 0.86, t);
+  float head = stem * (marsh ? smoothstep(0.79, 0.88, t) : smoothstep(0.72, 0.86, t));
   float taper = mix(1.0 - 0.78 * t, 1.0 - 0.85 * t * t, float(marsh));
-  float width = wid * mix(taper, 1.0 + head * (marsh ? 1.72 : 0.9), stem);
+  float width = wid * mix(taper, 1.0 + head * (marsh ? 0.9 + 0.9 * r2 : 0.9), stem);
   vec2 arc = lean * (0.77 * hgt * t * t);
   gWorld = vec3(wp.x + arc.x, baseY + hgt * t * (1.0 - curl * t * t), wp.y + arc.y);
   // A blade as thin as that is turned to the eye, whichever way it grows, and has its width across its own stem.
@@ -516,7 +517,8 @@ vec3 transformed;
   bladeCol = mix(bladeCol, vec3(0.27, 0.224, 0.132), head);
   if (marsh) {
     bladeCol = mix(vec3(0.098, 0.128, 0.056), vec3(0.29, 0.245, 0.128), clamp(family * 0.76 + 0.42 * r1, 0.0, 1.0));
-    bladeCol = mix(bladeCol, vec3(0.116, 0.049, 0.017), head);
+    // (straw going to a dull purple brown, by the plume: it was a rust that the sun made orange)
+    bladeCol = mix(bladeCol, mix(vec3(0.235, 0.19, 0.125), vec3(0.125, 0.092, 0.068), fract(r2 * 7.3)), head);
   }
   // (dark between the clumps, light at the tips; never darker than the shade the ground itself has)
   bladeCol *= (0.6 + 0.66 * t) * (1.0 + 0.29 * blow * t);
@@ -524,7 +526,7 @@ vec3 transformed;
     bladeCol = mix(bladeCol, soil, 0.8 * farK);
     bladeCol = mix(vec3(dot(bladeCol, vec3(0.25, 0.65, 0.1))), bladeCol, ${PASTURE_SATURATION.toFixed(3)});
   }
-  vGrass = vec4(bladeCol, (0.36 + 0.64 * t) * (1.0 - 0.65 * farK) * (1.0 - head * cattail));
+  vGrass = vec4(bladeCol, (0.36 + 0.64 * t) * (1.0 - 0.65 * farK) * (1.0 - 0.6 * head * cattail));
 }
 `;
 
