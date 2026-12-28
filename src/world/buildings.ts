@@ -1749,6 +1749,17 @@ export class Buildings {
           }
           board(L);
         }
+        // (the end of a wall between rooms, where it stands out into one: it was half in the paint of the room behind it)
+        if (wd.side === 'inner' && rooms && (inner || other)) for (const [x, way] of [[0, -1], [L, 1]] as const) {
+          const o = x + way * 0.34, room = rooms.at(a.x + dir.x * o, a.y + dir.y * o);
+          if (room < 0) continue;
+          const look: RoomLook = dadoOf ? { wall: wd.int, foot: dadoOf[wd.int] } : lookOf(room);
+          for (const [key, y0, y1] of [[look.foot, 0, look.foot ? DADO : 0], [look.wall, look.foot ? DADO : 0, h]] as const) if (key && y1 > y0) {
+            const g = boxGeo(x - 0.003, x + 0.003, y0, y1, -T / 2 - 0.001, T / 2 + 0.001, this.tile(key), F), at = way > 0 ? 0 : 6;
+            g.setIndex(new THREE.BufferAttribute(g.index!.array.slice(at, at + 6), 1));
+            this.push(key, g);
+          }
+        }
         const layers: [MatKey, number, number][] = [
           [wd.int, -T / 2, 0],
           [wd.ext, 0, T / 2],
