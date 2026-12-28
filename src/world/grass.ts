@@ -95,7 +95,11 @@ function soilPicture(terrain: Terrain) {
       if (!w) continue;
       sum += w; r += w * SOIL[k][0]; g += w * SOIL[k][1]; l += w * SOIL[k][2];
     }
-    const c = sum ? 510 / sum : 0;
+    // (what is none of these, trodden earth or grit, counts as straw: a trace of lush in it had stood dark green blades on
+    // a tan bank)
+    const rest = Math.max(0, 255 - sum);
+    sum += rest; r += rest * SOIL[2][0]; g += rest * SOIL[2][1]; l += rest * SOIL[2][2];
+    const c = 510 / sum;
     px[o] = r * c; px[o + 1] = g * c; px[o + 2] = l * c; px[o + 3] = 255;
   }
   const t = new THREE.DataTexture(px, SOIL_W, SOIL_H);
