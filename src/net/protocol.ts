@@ -831,6 +831,8 @@ export interface AdminLists {
   /** an admin's search of everybody who has played (the panel's All players; server/roster.ts): their names, the latest first, minutes since they were last on, device, and `ref`, the start of their key's hash, which /ban k:ref takes */
   found?: { names: string[]; mins: number; dev: string; on: boolean; banned: boolean; ref: string }[];
   /** the latest reports from the death screen, an admin's (server/reports.ts): `death` is how it went, as the server knew it */
+  /** what players have said from the menu's Feedback, an admin's (server/feedback.ts) */
+  feedback?: { n: number; mins: number; from: string; kind: string; text: string; reach?: string; on?: string }[];
   reports?: { n: number; mins: number; from: string; about: string | null; reason: string; text: string; death: string }[];
   /**
    * `n` is where it stands in the list now (what `/unban 3` takes straight after `/bans`). `id` is its own, and is

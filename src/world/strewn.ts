@@ -45,11 +45,17 @@ interface Layer {
   high?: number;
 }
 
+/**
+ * One copy melts into the next over this much of the way on, by the dots the trees change by: each was cut to the next on a
+ * ring round the eye, and a bush was a photograph from 52 m on. (The owner, 2026-12-27: "little shrubs and stuff pop into
+ * quality as yuo get closer to them and its jarring".)
+ */
+const MELT = 1.4;
 const LAYERS: Layer[] = [
-  { name: 'pebbles', of: [['pebble', 1, 0.5, 1.25]], side: 4, many: 10, pick: [1, 0, 0, 0], bands: [[8, 0, 1], [34, 1, 2]], look: 'stone', sink: 0.12, tilt: 1 },
+  { name: 'pebbles', of: [['pebble', 1, 0.5, 1.25]], side: 4, many: 10, pick: [1, 0, 0, 0], bands: [[9, 0, 1], [34, 1, 2]], look: 'stone', sink: 0.12, tilt: 1 },
   // (a scan of a rock is 15 to 30 cm across: from a fist to a thing a man steps over, many small to one large)
-  { name: 'rocks', of: [['rock', 1, 0.45, 2.6]], side: 8, many: 21, pick: [0, 1, 0, 0], bands: [[10, 0, 1], [48, 1, 2], [150, 2, 4]], look: 'stone', sink: 0.24, tilt: 0.8, shade: 26, high: 0.3 },
-  { name: 'bushes', of: [['wild_rooibos', 0.46, 0.85, 2.1], ['tuft', 0.44, 0.75, 1.6], ['stick', 0.1, 0.7, 1.3]], side: 16, many: 38, pick: [0, 0, 1, 0], bands: [[16, 0, 1], [52, 1, 1], [300, 9, 4]], look: 'plant', sink: 0.02, tilt: 0.15, shade: 30 },
+  { name: 'rocks', of: [['rock', 1, 0.45, 2.6]], side: 8, many: 21, pick: [0, 1, 0, 0], bands: [[12, 0, 1], [48, 1, 2], [150, 2, 4]], look: 'stone', sink: 0.24, tilt: 0.8, shade: 26, high: 0.3 },
+  { name: 'bushes', of: [['wild_rooibos', 0.46, 0.85, 2.1], ['tuft', 0.44, 0.75, 1.6], ['stick', 0.1, 0.7, 1.3]], side: 16, many: 38, pick: [0, 0, 1, 0], bands: [[15, 0, 1], [40, 1, 1], [88, 2, 2], [300, 9, 4]], look: 'plant', sink: 0.02, tilt: 0.15, shade: 30 },
   { name: 'litter', of: [['stick', 1, 0.5, 1.1]], side: 8, many: 5, pick: [0, 0, 0, 1], bands: [[12, 0, 1], [34, 1, 2]], look: 'plant', sink: 0.1, tilt: 1 },
 ];
 /**
@@ -138,6 +144,7 @@ uniform float uTime;
 uniform vec3 uWindDir;
 uniform float uWindStrength;
 varying vec4 vStrewn;
+varying float vMelt;
 vec3 sNormal;
 float sh(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float hAt(ivec2 c) { return texelFetch(tStrewnHeight, clamp(c, ivec2(0), ivec2(uWorldRes) - 1), 0).r; }
@@ -161,7 +168,10 @@ vec3 transformed;
   vec4 map = textureLod(tStrewn, (g + 0.5) / uWorldRes, 0.0);
   float dist = distance(vec3(wp.x, base, wp.y), uStrewnEye);
   // (small ones go first with distance, and none goes at once)
-  float there = step(aItem.z, dot(map, uPick)) * step(uBand.x, dist) * step(dist, uBand.y);
+  float ends = ${as === 'lying' ? '1.0' : `uBand.y < uBand.z ? ${MELT.toFixed(2)} : 1.0`};
+  float there = step(aItem.z, dot(map, uPick)) * step(uBand.x, dist) * step(dist, uBand.y * ends);
+  float comes = uBand.x > 0.0 ? smoothstep(uBand.x, uBand.x * ${MELT.toFixed(2)}, dist) : 1.0;
+  vMelt = comes < 1.0 ? comes - 1.0 : ends > 1.0 ? 1.0 - smoothstep(uBand.y, uBand.y * ends, dist) : 1.0;
   float upto = uBand.z * (uHigh > 0.0 ? clamp(aItem.w / uHigh, 0.3, 1.0) : 1.0);
   float size = there * (0.72 + 0.56 * r1 * r1) * (1.0 - smoothstep(upto * (0.55 + 0.3 * r2), upto * (0.7 + 0.3 * r2), dist));
   vec3 up = normalize(mix(vec3(0.0, 1.0, 0.0), normalize(vec3(-grad.x, 1.0, -grad.y)), uSquare.z));
@@ -254,7 +264,7 @@ export class Strewn {
         const mat = this.material(look, pics[look], own, photo), shade = l.shade && from < l.shade ? this.shade(look, pics[look][1], own) : null;
         // (a wood's fallen sticks are weathered, not bleached: the plants' lift, meant for dull green leaves, had them glow like bone)
         if (l.name === 'litter') mat.color.setRGB(0.32, 0.34, 0.42);
-        const most = Math.ceil((2 * to) / step + 2) ** 2;
+        const last = to < all ? to * MELT : to, most = Math.ceil((2 * last) / step + 2) ** 2;
         for (let k = 0; k + 1 < SHARES.length; k++) {
           const geo = this.shape(l, items.filter((it) => it.there >= SHARES[k] && it.there < SHARES[k + 1]), lod, from / reach, tiles);
           if (!geo) continue;
@@ -273,7 +283,7 @@ export class Strewn {
             mesh.intersectsFrustum = (f) => !SHADOW_FRUSTA.has(f) || cascadeOf(f) === 0;
           }
           this.group.add(mesh);
-          this.bands.push({ l, c: l.pick.indexOf(1), from, to, step, least: SHARES[k], mesh, most, seen: 0 });
+          this.bands.push({ l, c: l.pick.indexOf(1), from, to: last, step, least: SHARES[k], mesh, most, seen: 0 });
         }
         from = to;
       }
@@ -402,7 +412,12 @@ export class Strewn {
       shader.vertexShader = shader.vertexShader.replace('mvPosition;\n', 'mvPosition;\nvNormal = normalize((viewMatrix * vec4(sNormal, 0.0)).xyz);\n');
       const red = `vec3(${CANYON_ROCK_TINT.map((v) => v.toFixed(3)).join(', ')})`;
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying vec4 vStrewn;\n${cut ? 'uniform sampler2D tCut;' : ''}\n${photo ? 'varying vec2 vStrewnUv;' : ''}`)
+        .replace('#include <common>', `#include <common>\nvarying vec4 vStrewn;\nvarying float vMelt;\n${cut ? 'uniform sampler2D tCut;' : ''}\n${photo ? 'varying vec2 vStrewnUv;' : ''}`)
+        .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+if (vMelt < 0.999) {
+  float dots = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  if (vMelt < 0.0 ? dots < -vMelt : dots >= vMelt) discard;
+}`)
         .replace('#include <map_fragment>', photo ? 'diffuseColor *= texture2D(map, vStrewnUv);\ndiffuseColor.a = texture2D(tCut, vStrewnUv).r;' : `#include <map_fragment>${cut ? '\ndiffuseColor.a = texture2D(tCut, vMapUv).r;\n// (drawn small, a leaf covers less than a dot, and a bush far off would go thin)\nfloat cutSize = max(length(dFdx(vMapUv * 3072.0)), length(dFdy(vMapUv * 3072.0)));\ndiffuseColor.a *= 1.0 + 0.32 * clamp(log2(max(cutSize, 1.0)), 0.0, 4.0);' : ''}`)
         .replace('#include <color_fragment>', stone
           // the scans came from one white and pink beach of the Namaqualand: drawn together toward the ground they lie on

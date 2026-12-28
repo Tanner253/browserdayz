@@ -16,6 +16,18 @@ function reader(at: THREE.BufferAttribute | THREE.InterleavedBufferAttribute): R
   return { a, stride: inter ? inter.data.stride : at.itemSize, off: inter ? inter.offset : 0, k: 1 / most, low: at.normalized ? -1 : -Infinity };
 }
 
+/** every point of a shape put through one matrix that turns, moves and scales, x y z after one another */
+export function pointsThrough(at: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, m: THREE.Matrix4): Float64Array {
+  const { a, stride, off, k, low } = reader(at), n = at.count, out = new Float64Array(n * 3), e = m.elements;
+  for (let i = 0; i < n; i++) {
+    const o = i * stride + off, x = Math.max(a[o] * k, low), y = Math.max(a[o + 1] * k, low), z = Math.max(a[o + 2] * k, low);
+    out[i * 3] = e[0] * x + e[4] * y + e[8] * z + e[12];
+    out[i * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
+    out[i * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+  }
+  return out;
+}
+
 let into = new Float32Array(0), bones = new Float64Array(0);
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3();
 

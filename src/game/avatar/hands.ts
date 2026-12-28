@@ -13,7 +13,7 @@ export const handsMethods = {
   setHeld(this: Avatar, obj: THREE.Object3D | null, grips: Grips | null, kind: 'rifle' | 'pistol' | 'auto' | 'melee' = 'rifle', now = false) {
     // A gun in two hands is not changed for another thing in one frame: it is lowered first (update() does
     // that, and then takes this up). Only where it could be seen: a body not yet placed, or not drawn, has it at once.
-    if (now) this.holdT = obj && grips && kind !== 'melee' ? 1 : 0;
+    if (now) this.holdT = this.leads.holdT = obj && grips && kind !== 'melee' ? 1 : 0;
     else if (this.held && this.placed && this.root.visible && this.holdT > HOLD_GONE) {
       this.nextHeld = { obj, grips, kind };
       return;
@@ -42,7 +42,7 @@ export const handsMethods = {
       // (and where the middle of it is from the hand, in the hand's own frame: which way it hangs, see HANG)
       r.hand.updateWorldMatrix(true, true);
       const mid = new THREE.Box3().setFromObject(obj).getCenter(new THREE.Vector3());
-      this.inHand = { obj: fist, curl: g.curl, shoulder: !!g.shoulder, raise: !!g.raise, ready: !!g.ready, head: r.hand.worldToLocal(mid), spin: obj.getObjectByName('spin') ?? null };
+      this.inHand = { obj: fist, curl: g.curl, shoulder: !!g.shoulder, two: grips.left ?? null, raise: !!g.raise, ready: !!g.ready, head: r.hand.worldToLocal(mid), spin: obj.getObjectByName('spin') ?? null };
       Avatar.onDressed([obj]);
       return;
     }

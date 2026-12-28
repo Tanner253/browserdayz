@@ -21,6 +21,7 @@ export const actsMethods = {
     if (this.inHand && !overhand) {
       // something in the fist to strike with: the blow the library draws
       this.strikeT = 0;
+      this.strikeN++;
       this.strikeDur = seconds;
       return;
     }

@@ -9,9 +9,12 @@ import { BLADES, SKIN, yieldOf } from '../../sim/animals';
 import { markMade } from '../../sim/cooking';
 import { makeItem } from '../../sim/items';
 import { heightAt } from '../../world/worldgen';
+import { onSoil, RECIPE } from '../../sim/craft/recipes';
 
 /** who this player is to this game's own herds, playing alone */
 const ME = 1;
+/** what digs worms */
+const WORM_TOOLS = RECIPE.worms.needs[0].id;
 
 export const huntMethods = {
   /** looking at a body near enough to gut: what it says, and F begins it. True when there was one to say anything of. */
@@ -35,6 +38,21 @@ export const huntMethods = {
         this.onSkin({ t: 'askin', i: b.i, ok: !why, ...(why ? { why } : {}) });
       }
     }
+    return true;
+  },
+
+  /**
+   * A shovel or a blade in the hands, and looking down at open ground: F digs for worms, and goes on for as long as it is
+   * held (the owner, 2026-12-27: "make sure player can dig worms with shovel/knife"). It was only in the crafting list,
+   * where nobody found it, and is still that recipe: the server looks at the tool and the ground as it did.
+   */
+  wormPrompt(this: Game, cam: THREE.Camera, dir: THREE.Vector3): boolean {
+    const held = this.weapons.equippedItem?.id, p = this.player.pos, H = this.s.world.heights;
+    if (!held || !WORM_TOOLS.includes(held) || dir.y > -0.5 || this.use) return false;
+    const t = (heightAt(H, p.x, p.z) - cam.position.y) / dir.y, x = cam.position.x + dir.x * t, z = cam.position.z + dir.z * t;
+    if (t < 0 || Math.hypot(x - p.x, z - p.z) > 1.9 || !/grass|dirt/.test(this.s.terrain.surfaceAt(x, z)) || !onSoil(p.y, heightAt(H, p.x, p.z), !!this.player.water(x, z))) return false;
+    this.prompt = '<kbd>F</kbd>Dig for worms';
+    if (this.input.held('KeyF') && !this.hud.chatOpen && this.craft.craft('worms') && held === 'shovel') this.use!.dig = 0;
     return true;
   },
 

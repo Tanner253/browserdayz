@@ -261,11 +261,19 @@ export const pagesMethods = {
 
   /** the reports from the death screen, newest first, each with how that death went (server/reports.ts) */
   reportsList(this: AdminUI): HTMLElement[] {
-    const got = this.lists.reports ?? [], list = el('div', 'adm-table reports');
-    if (!got.length) return [el('div', 'adm-none', 'Nobody has made a report.')];
-    for (const r of got) {
+    const got = this.lists.reports ?? [], list = el('div', 'adm-table reports'), said = el('div', 'adm-table reports');
+    const ago = (mins: number) => (mins < 60 ? `${mins} min ago` : mins < 2880 ? `${Math.round(mins / 60)} h ago` : `${Math.round(mins / 1440)} days ago`);
+    // (what players have said from the menu's Feedback, above them: server/feedback.ts)
+    for (const s of this.lists.feedback ?? []) {
       const row = el('div', 'adm-report');
-      const when = r.mins < 60 ? `${r.mins} min ago` : r.mins < 2880 ? `${Math.round(r.mins / 60)} h ago` : `${Math.round(r.mins / 1440)} days ago`;
+      row.append(el('b', '', `#${s.n} · ${s.from} · ${s.kind}`), el('small', '', ago(s.mins)), el('p', '', s.text));
+      if (s.reach || s.on) row.append(el('pre', 'adm-proof', [s.reach && `answer to: ${s.reach}`, s.on].filter(Boolean).join('\n')));
+      said.append(row);
+    }
+    const heads = [el('h4', 'adm-h', 'Feedback'), said.childElementCount ? said : el('div', 'adm-none', 'No feedback yet.'), el('h4', 'adm-h', 'Reports from the death screen')];
+    if (!got.length) return [...heads, el('div', 'adm-none', 'Nobody has made a report.')];
+    for (const r of got) {
+      const row = el('div', 'adm-report'), when = ago(r.mins);
       row.append(el('b', '', `#${r.n} · ${r.from} reports ${r.about ?? 'a death'} · ${r.reason}`), el('small', '', when));
       if (r.text) row.append(el('p', '', `“${r.text}”`));
       row.append(el('pre', 'adm-proof', r.death));
@@ -277,7 +285,7 @@ export const pagesMethods = {
       }, 'small', 'search'));
       list.append(row);
     }
-    return [list];
+    return [...heads, list];
   },
 
   bans(this: AdminUI): HTMLElement[] {

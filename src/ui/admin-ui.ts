@@ -554,7 +554,7 @@ export class AdminUI {
     if (this.view === 'roles') return `${base}|${JSON.stringify(this.lists.roles)}`;
     if (this.view === 'store') return `${base}|${this.store.n}`;
     if (this.view === 'people') return `${base}|${this.findAll}|${this.searched}|${JSON.stringify(this.found)}`;
-    if (this.view === 'reports') return `${base}|${JSON.stringify(this.lists.reports ?? [])}`;
+    if (this.view === 'reports') return `${base}|${JSON.stringify([this.lists.reports ?? [], this.lists.feedback ?? []])}`;
     if (this.sub === 'items') return `${base}|${this.kind}|${this.count}|${this.fed}|${this.giveTo}|${Object.keys(this.pictures).length}`;
     if (this.sub === 'kits') return base;
     if (this.sub === 'pockets') return `${base}|${this.pockets?.id}|${JSON.stringify(this.pockets?.inv ?? null).length}|${Object.keys(this.pictures).length}`;

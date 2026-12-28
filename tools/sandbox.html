@@ -3,6 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <title>ZONA — stage (dev)</title>
+    <script>
+      // (a module that cannot be fetched or that throws: said at once, not after a minute of waiting for a picture)
+      const fell = (e) => { window.stageInfo = { error: String(e.reason?.stack ?? e.error?.stack ?? e.message ?? `could not fetch ${e.target?.src}`).slice(0, 600) }; window.staged = true; };
+      addEventListener("error", fell, true); addEventListener("unhandledrejection", fell);
+    </script>
     <script type="module" src="/src/dev/sandbox.ts"></script>
   </head>
   <body></body>

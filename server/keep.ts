@@ -21,6 +21,7 @@ import { fillFromQueue } from './queue';
 import { seen } from './seen';
 import { came, type Came } from './came';
 import { roster, type Known } from './roster';
+import { feedback, type Said } from './feedback';
 import { reports, type Report } from './reports';
 import { proofs, type Proof } from './proofs';
 import { pinned, type Pin } from './pinned';
@@ -155,6 +156,8 @@ interface Snapshot {
   came?: Came[];
   /** the reports from the death screen, with the deaths they are about (see reports.ts) */
   reports?: Report[];
+  /** what players have said from the menu's Feedback (see feedback.ts) */
+  feedback?: Said[];
   /** what each cheat script's ban was for, in full, by key hash (see proofs.ts) */
   proofs?: [string, Proof][];
   /** names and payout wallets fixed at a first cashed tag (pinned.ts) */
@@ -280,7 +283,7 @@ function snapshot(): Snapshot {
   // (no more of them than can be carried: the newest, if it ever came to that)
   const newest = [...chars].sort((a, b) => b[1].leftAt - a[1].leftAt).slice(0, 6000);
   const loose = [...economy.loot.values()].filter((l) => l.keptAt !== undefined).map((l) => ({ item: l.item, x: l.x, y: l.y, z: l.z, rot: l.rot, at: l.keptAt! }));
-  return { rev: WORLD_REV, ...world.kept.written(), wipe: WIPE, traps: keepTraps(), chars: newest, stashes: [...boxes.values()].filter((b) => b.kind === 'stash' && b.buried), loose, news: news.keep(), seen: seen.keep(), roster: roster.keep(), came: came.keep(), reports: reports.keep(), proofs: proofs.keep(), pinned: pinned.keep(), powers: [...POWERS_KEPT], elite: elite.keep(), bodies: bodies(), tags: keepTags(), plates: plating.keep(), bases: keepBases(), learned: keepLearned(), camp: keepCamp() };
+  return { rev: WORLD_REV, ...world.kept.written(), wipe: WIPE, traps: keepTraps(), chars: newest, stashes: [...boxes.values()].filter((b) => b.kind === 'stash' && b.buried), loose, news: news.keep(), feedback: feedback.keep(), seen: seen.keep(), roster: roster.keep(), came: came.keep(), reports: reports.keep(), proofs: proofs.keep(), pinned: pinned.keep(), powers: [...POWERS_KEPT], elite: elite.keep(), bodies: bodies(), tags: keepTags(), plates: plating.keep(), bases: keepBases(), learned: keepLearned(), camp: keepCamp() };
 }
 
 /** What is kept is written to the site. @param final this server's last word @returns whether it was */
@@ -343,6 +346,7 @@ function takeInLate(save: KeptFile) {
   roster.restore(snap.roster);
   came.restore(snap.came);
   reports.restore(snap.reports);
+  feedback.restore(snap.feedback);
   proofs.restore(snap.proofs);
   pinned.restore(snap.pinned);
   // (and whoever cashed a tag is on the roster, if they have not played since it began: roster.ts seed)
@@ -657,6 +661,7 @@ export async function loadKept() {
     roster.restore(snap.roster);
     came.restore(snap.came);
     reports.restore(snap.reports);
+    feedback.restore(snap.feedback);
     proofs.restore(snap.proofs);
     pinned.restore(snap.pinned);
     // (and whoever cashed a tag is on the roster, if they have not played since it began: roster.ts seed)

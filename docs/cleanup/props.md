@@ -1,0 +1,7 @@
+# Props (`lane/props`, 2026-12-27)
+
+The things that stood out: tools of a comic thickness, the guns as they came, the recyclers, the traders' outpost, the items on the ground.
+
+- [x] the made (Higgsfield) `pickaxe`, `felling_axe`, `hand_saw`, `melee_crowbar`, `melee_shovel` | replaced under the same names by Poly Haven's scans (picke_dirty_01, wooden_axe_02, handsaw_wood, crowbar_01, rusted_spade_01) | this branch | config, credits, files and lean copies replaced
+- [x] `sledgehammer_slim` | replaced by `sledgehammer_wood` (`scripts/sledge.mjs`: Poly Haven's sledgehammer_01's head on picke_dirty_01's shaft) | this branch | nothing names it
+- [ ] their sources in `assets-src/incoming/higgsfield/{items,melee}` | not used by anything now | - | local only, never deleted from there

@@ -33,6 +33,9 @@ type Stamped = THREE.Texture & { _kf?: number; _kn?: Seen };
 type Painted = THREE.Material & { _kp?: number; _ks?: Src[] };
 const _c = new THREE.Vector3();
 
+/** the frame a picture was last drawn with (or put on the card) in; -1 for one that never was */
+export const drawnLast = (t: THREE.Texture) => (t as Stamped)._kf ?? -1;
+
 /**
  * How near the eye anything of this thing is, metres, never more than it is: a set that knows where its copies are says
  * (LodSet.nearest); a list of copies that does not is taken to be here; anything else, by the ball round its shape.
@@ -53,7 +56,8 @@ export function cardMb(t: THREE.Texture): number {
   const img = t.image as { width?: number; height?: number } | null;
   const was = t.userData?.was as [number, number] | undefined;
   const w = img?.width || was?.[0] || 0, h = img?.height || was?.[1] || 0;
-  return (w * h * 4 * (t.generateMipmaps === false ? 1 : 4 / 3)) / 1e6;
+  // (one put on in parts was told of no smaller copies until it was whole, and has them: strips.ts, full-later.ts)
+  return (w * h * 4 * (t.generateMipmaps === false && !was ? 1 : 4 / 3)) / 1e6;
 }
 
 /**

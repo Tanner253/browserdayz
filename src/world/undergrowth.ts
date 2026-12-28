@@ -18,12 +18,16 @@ import { CELL, heightAt, WORLD_NX, WORLD_NZ, WORLD_X0, WORLD_Z0, type Instance, 
 
 /** a square of ground's side, metres: what is taken in and let go of at one go */
 const SQUARE = 4;
-/** the near shapes give way to the light ones over this stretch; then how far the light ones are seen (they thin out over its last third) */
-const NEAR: [number, number] = TOUCH ? [7, 9] : [10, 13];
-const REACH = TOUCH ? 24 : 42;
+/**
+ * the near shapes give way to the light ones over this stretch; then how far the light ones are seen (they thin out over the
+ * outer half of it). Long stretches (the owner, 2026-12-27: "pop into quality as yuo get closer"): over three metres it was a
+ * ring that went before the feet.
+ */
+const NEAR: [number, number] = TOUCH ? [7, 11] : [10, 20];
+const REACH = TOUCH ? 24 : 50, THINS = 0.5;
 /** a tuft of grass is one of thousands: its own near shape is asked for only at the feet, and beyond this the ground's blades and paint do for it */
-const TUFT_NEAR: [number, number] = TOUCH ? [4, 6] : [5.5, 8];
-const TUFT_REACH = TOUCH ? 14 : 28;
+const TUFT_NEAR: [number, number] = TOUCH ? [4, 6] : [6, 13];
+const TUFT_REACH = TOUCH ? 14 : 32;
 /** the view a list is made for reaches this much past the eye's on each side, degrees, so that a turn of the head sends nothing */
 const SPARE = 12;
 
@@ -133,7 +137,8 @@ export class Undergrowth {
     NAMES.forEach((name, sort) => {
       const s: Sort = SORTS[name];
       for (let lod = 0; lod < 2; lod++) {
-        if (lod && s.near) continue;
+        // (the grass's tufts have their light shape too, on a computer: without it they came up out of nothing eight metres off)
+        if (lod && s.near && (TOUCH || s.lies)) continue;
         const geometry = extractParts(g.scene, (n) => n === `${name}_${lod}`)[0].geometry;
         geometry.computeBoundingBox();
         const b = geometry.boundingBox!, h = b.max.y, r = Math.max(b.max.x, -b.min.x, b.max.z, -b.min.z);
@@ -144,10 +149,10 @@ export class Undergrowth {
           height: h, sway: s.sway, flutter: s.lies ? 0.0001 : 0.004, snow: 'leaf', translucency: s.lies ? 0.0001 : 0.32,
           crown: [0, 0, 0, Math.max(r, h) * 0.9], of: s.lies ? 'oak' : 'ash', sunDir: this.atmo.sunDir, sunColor: this.atmo.sunColor,
         });
-        setLodFade(fade, lod ? near : null, lod ? [reach * 0.68, reach] : s.lies ? [NEAR[1] + 3, NEAR[1] + 8] : near);
+        setLodFade(fade, lod ? near : null, lod ? [reach * THINS, reach] : s.lies ? [NEAR[1] - 4, NEAR[1] + 8] : near);
         if (lod) this.fades.push({ fade, near, reach });
         this.atmo.register(mat, patch, 'leaves');
-        const mesh = new THREE.InstancedMesh(geometry, mat, s.tuft ? (lod ? 900 : 420) : lod ? 700 : 260);
+        const mesh = new THREE.InstancedMesh(geometry, mat, s.tuft ? (lod ? 1800 : 900) : lod ? 1100 : 560);
         mesh.name = `under:${name}:${lod}`;
         mesh.count = 0;
         mesh.visible = false;
@@ -171,7 +176,7 @@ export class Undergrowth {
   /** (the graphics menu's foliage) */
   private setReach(k: number) {
     this.far = k;
-    for (const f of this.fades) setLodFade(f.fade, f.near, [f.reach * k * 0.68, f.reach * k]);
+    for (const f of this.fades) setLodFade(f.fade, f.near, [f.reach * k * THINS, f.reach * k]);
     this.lastAt.x = Infinity;
     this.sig = 0;
   }

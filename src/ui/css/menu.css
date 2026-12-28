@@ -246,6 +246,14 @@
 .sl-ca code { font-family: var(--font); font-size: var(--t3); letter-spacing: var(--ls1); white-space: nowrap; color: rgba(var(--ink-rgb), 0.7); }
 .sl-x { font-family: var(--font); font-size: var(--t3); letter-spacing: var(--ls1); white-space: nowrap; color: rgba(var(--ink-rgb), 0.82); text-decoration: none; font-weight: 500; }
 .sl-x:hover { color: var(--brand); }
+button.sl-x { padding: 0; background: none; border: 0; cursor: pointer; }
+/* (a word to the dev and a tip: under Resume in the pause, where the strip's own two are put away) */
+.sm-give { display: none; gap: 10px; }
+.hud-start.paused .sm-give { display: flex; margin-top: 14px; }
+.hud-start.paused .sm-foot button.sl-x { display: none; }
+.sm-give button { padding: 9px 16px 10px; font: 500 var(--t3) var(--font); letter-spacing: var(--ls1); color: var(--ink); background: rgba(var(--ink-rgb), 0.08); border: 1px solid rgba(var(--ink-rgb), 0.28); border-radius: var(--radius); }
+.sm-give button:hover { background: rgba(var(--ink-rgb), 0.16); border-color: rgba(var(--ink-rgb), 0.6); }
+.sm-give button:focus-visible, button.sl-x:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
 .sm-live { display: flex; align-items: center; gap: 9px; min-width: 0; margin-left: auto; font-family: var(--font); font-size: var(--t3); letter-spacing: var(--ls1); text-transform: none; color: var(--ink); opacity: 0; transition: opacity 0.5s; font-weight: 500; text-shadow: var(--shade); }
 .sm-live.on { opacity: 1; }
 .sm-live i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #ff5a44; animation: live-dot 2.4s ease-in-out infinite; }

@@ -346,8 +346,10 @@ export class Vegetation {
       const set = new LodSet(instances, { cullRadius: Math.max(e.radius, e.height) * 0.8, shadowRadius: 34 }, k);
       // full-detail model up close, the simpler one beyond; a tree is then handed over to its
       // baked card (a bush has none, and is simply gone past 110 m)
-      const base: [number, number] = isBush ? [30, 35] : [37, 43];
-      const out: [number, number] = isBush ? [95, 110] : [115, 130];
+      // (each over a long stretch, so that it melts and does not switch: over five metres a man at a run saw every tree of a
+      // wood change before him. The owner, 2026-12-27: "the trees are changing too many times as i approach them")
+      const base: [number, number] = isBush ? [26, 46] : [32, 56];
+      const out: [number, number] = isBush ? [85, 125] : [115, 130];
       const mid = isBush ? out : HANDOVER;
       setLodFade(m0.barkLod, null, base);
       setLodFade(m0.leafLod, null, base);
@@ -469,8 +471,8 @@ export class Vegetation {
           // depends on how big the thing is: a crate can swap at 18 m, a car not before 60.
           const biggest = instances.reduce((a, it) => Math.max(a, it.scale), 0) || 1;
           const swap = THREE.MathUtils.clamp(Math.max(size.x, size.y, size.z) * biggest * 20, 18, 60);
-          const fade: [number, number] = [swap, swap + Math.max(4, swap * 0.18)];
-          const out: [number, number] = isRock || id === CONTAINER.id ? [330, 350] : isFern ? [58, 70] : [128, 140];
+          const fade: [number, number] = [swap, swap + Math.max(7, swap * 0.45)];
+          const out: [number, number] = isRock || id === CONTAINER.id ? [330, 350] : isFern ? [48, 76] : [110, 145];
           if (id === FIRE.kind) {
             // (A fireplace is not drawn here: the ring that stands there, cold or alight, is the fires' own to draw,
             // src/game/fires.ts. It is in the world for where it is, and for what stops a body there, below.)

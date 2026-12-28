@@ -14,13 +14,13 @@ import 'three/addons/utils/SkeletonUtils.js';
 import '../world/atmosphere';
 import type { Atmosphere } from '../world/atmosphere';
 import './arms';
-import type { Grips, Curl } from './arms';
+import type { Grips, Curl, HandGrip } from './arms';
 import './look';
 import type { LookUniforms } from './look';
 import { assets } from '../core/assets';
 import { INFECTED } from '../sim/infected';
 import { keepBones } from '../core/bones';
-import { quickBounds } from '../core/posed';
+import { pointsThrough, quickBounds } from '../core/posed';
 import { WornTag } from './worn-tag';
 import { Wardrobe } from './survivors';
 import type { InfectedMoves } from './infected-moves';
@@ -35,7 +35,8 @@ import { actsMethods } from './avatar/acts';
 import { sickMethods } from './avatar/sick';
 import { updateMethods } from './avatar/update';
 import { gesturesMethods } from './avatar/gestures';
-import type { Gait, Leg } from './avatar/gait';
+import type { Gait } from './avatar/gait';
+import type { Feet, Floors, Leg } from './avatar/feet';
 import type { Deeds, Deed, Stay } from './avatar/deeds';
 
 export { DEATHS, DEATH_REST, PRONE, SIT, CAR_SIT, POSE } from './avatar/pose';
@@ -107,7 +108,7 @@ export function strikeAt(u: number, hit = 0.35): number {
 }
 
 /** how much of the body is given over to it: taken up quickly at the start, handed back over the last quarter */
-export const strikeShare = (u: number) => THREE.MathUtils.smoothstep(u, 0, 0.1) * (1 - THREE.MathUtils.smoothstep(u, 0.74, 1));
+export const strikeShare = (u: number) => THREE.MathUtils.smoothstep(u, 0, 0.18) * (1 - THREE.MathUtils.smoothstep(u, 0.74, 1));
 
 /** how much of a clip laid over the body each bone takes: all of it from the chest out, less at the waist and the head, none below the waist (unless the legs are given over too) */
 export const LAID: [RegExp, number][] = [
@@ -166,6 +167,9 @@ export const RAISE = {
  * a hammer hung across the hips pointing in (the navigator's sweep, 2026-10-25). The grip on it is production's.
  */
 export const HANG = [0.32, -0.92, 0.22] as [number, number, number];
+
+/** the amounts of a body eased from rest to rest (see `toward` in avatar/update.ts) */
+export type Eased = 'danceT' | 'groundT' | 'crawlK' | 'handsT' | 'seatT' | 'fistsT' | 'crouchT' | 'airT' | 'moveT' | 'aimT' | 'limpT' | 'holdT';
 
 export interface ArmRig {
   arm: THREE.Bone;
@@ -300,14 +304,17 @@ export function buttOf(obj: THREE.Object3D): Butt | null {
   if (!key) return null;
   const had = BUTTS.get(key);
   if (had) return had;
+  // (every point brought over once, from the shapes' own arrays: each asked for by itself, three times, was 22 ms of the
+  // frame in which a rifle was first taken up, 2026-12-27)
+  const pts = parts.map(([P, M]) => pointsThrough(P, M));
   let back = Infinity;
-  for (const [P, M] of parts) for (let i = 0; i < P.count; i++) back = Math.min(back, _k1.fromBufferAttribute(P, i).applyMatrix4(M).x);
+  for (const p of pts) for (let i = 0; i < p.length; i += 3) if (p[i] < back) back = p[i];
   const box = new THREE.Box3();
-  for (const [P, M] of parts) for (let i = 0; i < P.count; i++) if (_k1.fromBufferAttribute(P, i).applyMatrix4(M).x < back + 0.015) box.expandByPoint(_k1);
+  for (const p of pts) for (let i = 0; i < p.length; i += 3) if (p[i] < back + 0.015) box.expandByPoint(_k1.set(p[i], p[i + 1], p[i + 2]));
   const at = box.getCenter(new THREE.Vector3()).setX(back);
   // (its sights: the top of it between a hand and three hands in front of the butt, where the eye is brought to it)
   let top = at.y;
-  for (const [P, M] of parts) for (let i = 0; i < P.count; i++) if (_k1.fromBufferAttribute(P, i).applyMatrix4(M).x > back + 0.12 && _k1.x < back + 0.5) top = Math.max(top, _k1.y);
+  for (const p of pts) for (let i = 0; i < p.length; i += 3) if (p[i] > back + 0.12 && p[i] < back + 0.5 && p[i + 1] > top) top = p[i + 1];
   const butt = { at, half: (box.max.y - box.min.y) / 2, rise: top - at.y };
   BUTTS.set(key, butt);
   return butt;
@@ -372,6 +379,8 @@ export class Avatar {
   /** a blow with something in the fist: seconds into it (-1 none), and how long it takes */
   strikeT = -1;
   strikeDur = 0.6;
+  /** how many blows it has struck: every other one is another movement */
+  strikeN = 0;
   fpBones: [THREE.Object3D, THREE.Object3D, boolean][] = [];
   yaw = 0;
   /** false until the first update: a body that appears is already facing its way, not turning to it */
@@ -470,7 +479,7 @@ export class Avatar {
   /** the joints a shot is judged by (see frame) */
   joints: { head?: THREE.Bone; neck?: THREE.Bone; pelvis?: THREE.Bone } = {};
   /** the feet of a body that is to be kept standing on them (the infected): its ankles as it was made, and how far it is let down just now */
-  soles: { foot: THREE.Bone; ball: THREE.Bone; /** how high its ankle is over its sole, as it was made */ high: number; /** how the foot lies, as it was made (in the body's own space) */ made: THREE.Quaternion; /** how its toes lie on the foot, as it was made */ toe: THREE.Quaternion }[] = [];
+  soles: { foot: THREE.Bone; ball: THREE.Bone; /** how high its ankle is over its sole, as it was made */ high: number; /** how far it is laid on the ground now (eased) */ down: number; /** how the foot lies, as it was made (in the body's own space) */ made: THREE.Quaternion; /** how its toes lie on the foot, as it was made */ toe: THREE.Quaternion }[] = [];
   sunk = 0;
   backing = false;
   layerMask = 1;
@@ -489,10 +498,14 @@ export class Avatar {
    * the belt and coming up from it. (They left it and found it in a single frame: half a metre in one step.)
    */
   holdT = 0;
+  /** what each of the eased amounts is on its way to (see `toward`) */
+  leads: Partial<Record<Eased, number>> = {};
+  /** how much of an infected's going is its run, eased */
+  sickK = 0;
   /** what is to be in the hands once what is in them now has been lowered */
   nextHeld: { obj: THREE.Object3D | null; grips: Grips | null; kind: 'rifle' | 'pistol' | 'auto' | 'melee' } | null = null;
   /** a one-handed weapon in the right fist */
-  inHand: { obj: THREE.Object3D; curl: Curl; shoulder: boolean; raise: boolean; ready?: boolean; head?: THREE.Vector3; /** a karambit's ring, spun round when it is looked over */ spin?: THREE.Object3D | null } | null = null;
+  inHand: { obj: THREE.Object3D; curl: Curl; shoulder: boolean; /** where the other hand is on it, for a blow in both */ two: HandGrip | null; raise: boolean; ready?: boolean; head?: THREE.Vector3; /** a karambit's ring, spun round when it is looked over */ spin?: THREE.Object3D | null } | null = null;
   /** what is being used, in the right fist while the hands are at it (a tin, a bottle, a dressing: see useThing) */
   used: { fist: THREE.Object3D; id: string; size: THREE.Vector3; curl: Curl } | null = null;
   /** how far what is in the fist has been laid back on the shoulder (see `shoulder` in HandGrip), 0..1 */
@@ -523,6 +536,9 @@ export class Avatar {
   /** the steps on motion capture (src/game/avatar/gait.ts), and the legs they are stretched on; none for the infected, who keep their own */
   gait?: Gait;
   legs: Leg[] = [];
+  /** its feet held to the ground, and how far off it its movements have them (src/game/avatar/feet.ts) */
+  feet?: Feet;
+  floors?: Floors;
   /** the rest of a survivor's motion capture (src/game/avatar/deeds.ts); a performance done once (seconds into it), and one kept up */
   deeds?: Deeds;
   deed: { name: Deed; t: number; dur: number; legs: number; k: number; from: number; to: number } | null = null;
@@ -652,6 +668,8 @@ export interface Avatar {
   load: Methods<typeof makeMethods>['load'];
   make: Methods<typeof makeMethods>['make'];
   veil: Methods<typeof makeMethods>['veil'];
+  stand: Methods<typeof updateMethods>['stand'];
+  toward: Methods<typeof updateMethods>['toward'];
   setLook: Methods<typeof makeMethods>['setLook'];
   makeArm: Methods<typeof makeMethods>['makeArm'];
   proportion: Methods<typeof dressMethods>['proportion'];

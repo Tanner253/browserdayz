@@ -15,7 +15,7 @@ if (words[0] === 'look') {
   const said = /scale ([\d.]+), edges (\d), corners (\w+), shadows (\w+), foliage (\w+), grass (on|off), (\d+) m/.exec(p.about?.graphics ?? '');
   const gfx = said && JSON.stringify({ scale: +said[1], msaa: +said[2], ao: said[3], shadows: said[4], foliage: said[5], grass: said[6] === 'on', draw: +said[7] });
   fs.writeFileSync(js, "await T.join(); await T.wait(6000); await shot('now'); return JSON.stringify({ at: window.__game.s.r.camera.position.toArray().map((n) => +n.toFixed(2)), errors: T.errors.slice(0, 5) });");
-  const [w, h] = p.size ?? [1600, 900], run = spawnSync(process.execPath, ['assets-src/_wf/me/play.mjs', js, out, String(w), String(h), p.url], { env: { ...process.env, PLAY_PRE: 'assets-src/_wf/me/still.js', PLAY_LIMIT: '170', PLAY_PORT: process.env.PLAY_PORT ?? '9361', ...(gfx ? { PLAY_GFX: gfx } : {}) }, encoding: 'utf8', timeout: 400000 });
+  const [w, h] = p.size ?? [1600, 900], run = spawnSync(process.execPath, ['assets-src/_wf/me/play.mjs', js, out, String(w), String(h), p.url], { env: { ...process.env, PLAY_PRE: 'progress/up/still-look.js', PLAY_LIMIT: '170', PLAY_PORT: process.env.PLAY_PORT ?? '9361', ...(gfx ? { PLAY_GFX: gfx } : {}) }, encoding: 'utf8', timeout: 400000 });
   const shot = path.join(out, 'now.png');
   if (!fs.existsSync(shot)) { console.log((run.stdout ?? '').slice(-900), run.stderr?.slice(-400)); process.exit(1); }
   fs.copyFileSync(shot, path.join(dir, `${p.n}-now.png`));
