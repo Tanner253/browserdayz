@@ -10,6 +10,7 @@ import type { Town, TownGround, TownSpot } from './towns';
 import type { TownThing } from './zavod';
 import { VALLEY_BUILDINGS, VALLEY_THINGS, VALLEY_TIERS } from './valley';
 import { ARMY, CAMP_THINGS } from './camps';
+import { DOLINA_YARDS } from './dolina';
 
 const PI = Math.PI, Q = PI / 2;
 
@@ -57,13 +58,13 @@ export const MINE_E: Town = { name: 'Old Mine East', x: -2104.5, z: 540, pad: [8
 // (new ones at the end: what is laid after them keeps its numbers)
 export const OUTPOSTS: Town[] = [KOLODETS, AERODROM, KARYER, RYBAKI, KEMPING, USTYE, NASOSNAYA, BROD, MELNITSA, KHUTOR, KORDON, GORODOK, STOLOVAYA, BOLOTNAYA, KUPOL, SIDING, MINE_W, MINE_E];
 /** their loot steps: the coast's and the desert's first and second, the valley's second (see westTier) */
-export const OUTPOST_TIERS: Record<string, 1 | 2 | 4> = { ...VALLEY_TIERS, [ARMY.name]: 2, Gorodok: 4, Stolovaya: 2, Bolotnaya: 2, Kupol: 4, 'Kupol Siding': 2, 'Old Mine': 2, 'Old Mine East': 2, Kolodets: 1, Aerodrom: 2, "Kar'yer": 2, Rybaki: 1, Kemping: 1, "Ust'ye": 1, Nasosnaya: 1, Brod: 1, "Mel'nitsa": 2, Khutor: 2, Kordon: 2 };
+export const OUTPOST_TIERS: Record<string, 1 | 2 | 4> = { ...VALLEY_TIERS, [ARMY.name]: 2, [DOLINA_YARDS.name]: 1, Gorodok: 4, Stolovaya: 2, Bolotnaya: 2, Kupol: 4, 'Kupol Siding': 2, 'Old Mine': 2, 'Old Mine East': 2, Kolodets: 1, Aerodrom: 2, "Kar'yer": 2, Rybaki: 1, Kemping: 1, "Ust'ye": 1, Nasosnaya: 1, Brod: 1, "Mel'nitsa": 2, Khutor: 2, Kordon: 2 };
 
 // (a building north of a lane faces south, rot 0; south of it, north, rot PI)
 const N = 0, S = PI;
 
 const BUILDINGS: Record<string, TownSpot[]> = {
-  ...VALLEY_BUILDINGS, [ARMY.name]: [],
+  ...VALLEY_BUILDINGS, [ARMY.name]: [], [DOLINA_YARDS.name]: [],
   Gorodok: [
     // (the men's quarters along the east of the yard, the motor pool beyond them, the decon tents by the way in, the gate. The ground here is as it lies, and falls away
     // across each: every floor stands just over the highest of the ground under it, on a foundation down to the lowest. The owner, 2026-11-01: "the town on top of the

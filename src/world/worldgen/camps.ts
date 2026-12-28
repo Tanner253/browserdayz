@@ -4,6 +4,7 @@
 
 import { Simplex, lerp, smoothstep } from '../../core/noise';
 import { ARMY } from '../../sim/camps';
+import { DOLINA_YARDS, GARDENS } from '../../sim/dolina';
 import { WORLD_SEED } from './places';
 import { around, brush, level, onLine, walk } from './valley';
 import type { Net } from './west-relief';
@@ -11,7 +12,8 @@ import type { Net } from './west-relief';
 const n1 = new Simplex(WORLD_SEED + 961), n2 = new Simplex(WORLD_SEED + 962);
 type P = [number, number];
 const BOX = { x0: -300, x1: -190, z0: -75, z1: 75 };
-export const inCamps = (x: number, z: number) => x > BOX.x0 && x < BOX.x1 && z > BOX.z0 && z < BOX.z1;
+/** in the army's camp, or the very middle of the village its yards are laid from: neither has a pad of its own */
+export const inCamps = (x: number, z: number) => (x > BOX.x0 && x < BOX.x1 && z > BOX.z0 && z < BOX.z1) || (x === DOLINA_YARDS.x && z === DOLINA_YARDS.z);
 const track = [...walk(ARMY.track, 2), ...walk(ARMY.loop, 2)] as P[];
 
 export function shapeCamps(H: Float32Array, net: Net) {
@@ -45,6 +47,14 @@ export function paintCamps(H: Float32Array, net: Net, splat: Uint8Array, grass: 
   });
   for (const [x0, z0, r] of ARMY.worn) brush(H, net, { x0: x0 - r - 2, x1: x0 + r + 2, z0: z0 - r - 2, z1: z0 + r + 2 }, (x, z, h, i) => {
     put(i, 1, 0.94 * (1 - smoothstep(r * 0.45, r, Math.hypot(x - x0, z - z0) + 1.5 * n1.noise(x * 0.25, z * 0.25))));
+    return h;
+  });
+  // (the village's kitchen gardens: dug earth, weeds coming in from their edges)
+  for (const g of GARDENS) brush(H, net, { x0: g.at[0] - 7, x1: g.at[0] + 7, z0: g.at[1] - 7, z1: g.at[1] + 7 }, (x, z, h, i) => {
+    const dx = x - g.at[0], dz = z - g.at[1], c = Math.cos(g.rot), s = Math.sin(g.rot);
+    const by = 1 - smoothstep(0.1, 1.3, Math.max(Math.abs(dx * c - dz * s) - g.w, Math.abs(dx * s + dz * c) - g.d) + 0.5 * n1.noise(x * 0.4, z * 0.4));
+    // (the forest's floor alone reads green from a few steps: earth through it)
+    put(i, 1, by * 0.95), put(i, 3, by * 0.6);
     return h;
   });
   // (nothing grows yet where a tent burnt)

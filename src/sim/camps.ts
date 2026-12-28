@@ -8,6 +8,7 @@
 // Pure numbers in the world's own measure, the same for the game and the server. The other camps' layouts are with
 // their places: src/sim/outposts.ts, src/sim/desert.ts.
 
+import { DOLINA_THINGS, DOLINA_YARDS } from './dolina';
 import type { Town } from './towns';
 import type { TownThing } from './zavod';
 
@@ -85,9 +86,9 @@ const ARMY_THINGS: TownThing[] = [
   put('crate_big', -242.6, 41.8, 0.4), put('crate_big', -243.9, 42.7, 0.9), put('weapons_case', -242.4, 43.4, 1.2),
 ];
 
-/** laid as a part of the camp, the last of the map's towns: nothing before it is renumbered, and the maps name it once */
-export const CAMPS: Town[] = [{ name: ARMY.name, x: AT.x, z: AT.z, pad: [2, 2], rot: 0, asIs: true, part: 'Army Camp' }];
-export const CAMP_THINGS: Record<string, TownThing[]> = { [ARMY.name]: ARMY_THINGS };
+/** laid as a part of the camp (and of the village: src/sim/dolina.ts), the last of the map's towns: nothing before it is renumbered, and the maps name it once */
+export const CAMPS: Town[] = [{ name: ARMY.name, x: AT.x, z: AT.z, pad: [2, 2], rot: 0, asIs: true, part: 'Army Camp' }, DOLINA_YARDS];
+export const CAMP_THINGS: Record<string, TownThing[]> = { [ARMY.name]: ARMY_THINGS, [DOLINA_YARDS.name]: DOLINA_THINGS };
 
 /** places for things out of doors: in the trenches, the burnt tent, about the ones that fell, the fuel's bay, the mat */
 export const campPlaces = (): { x: number; z: number; usage: 'Military'[]; at: string; tier: 2 }[] =>

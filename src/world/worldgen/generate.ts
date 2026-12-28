@@ -1697,19 +1697,30 @@ function* worldStages(seed: number): Generator<string, World, void> {
     // 1. the side streets. Each arm is a road of its own that begins under the edge of the road's asphalt (the two
     // ribbons never cross: two faces in one plane flicker) and ends where its last plot does.
     const laneDist = new Float32Array(N * N).fill(1e9), laneH = new Float32Array(N * N);
-    const frames = new Map<string, { x: number; z: number; ex: number; ez: number; dx: number; dz: number }>();
+    /** a side street `t` metres from the road (south is on): its middle there, the way it runs (d), its east (e) */
+    type On = (t: number) => { x: number; z: number; ex: number; ez: number; dx: number; dz: number };
+    const frames = new Map<string, On>();
     for (const [name, st] of Object.entries(VILLAGE_STREETS.streets)) {
       const j = at(st.s);
       // (south of the road is to the left of the way it runs)
       const dx = -j.tz, dz = j.tx;
-      frames.set(name, { x: j.x, z: j.z, ex: j.tx, ez: j.tz, dx, dz });
+      // (it leaves the road square to it and ends square to its line, and swings out between: `bend`)
+      const off = (t: number) => {
+        const [mid, end] = (t < 0 ? st.bend.north : st.bend.south) ?? [0, 0], u = clamp(Math.abs(t) / ((t < 0 ? st.north : st.south) || 1), 0, 1);
+        return mid * Math.sin(Math.PI * u) ** 2 + end * smoothstep(0, 1, u);
+      };
+      frames.set(name, (t) => {
+        const o = off(t), by = (off(t + 0.5) - off(t - 0.5)), L = Math.hypot(1, by), wx = (dx + j.tx * by) / L, wz = (dz + j.tz * by) / L;
+        return { x: j.x + dx * t + j.tx * o, z: j.z + dz * t + j.tz * o, dx: wx, dz: wz, ex: wz, ez: -wx };
+      });
       for (const [len, sign] of [[st.north, -1], [st.south, 1]] as [number, number][]) {
         if (len <= 0) continue;
         const from = ROAD_W / 2 - 1.1, n = Math.ceil((len - from) / 4);
         const line: [number, number][] = [];
         for (let k = 0; k <= n; k++) {
           const t = sign * (from + ((len - from) * k) / n);
-          line.push([j.x + dx * t, j.z + dz * t]);
+          const p = frames.get(name)!(t);
+          line.push([p.x, p.z]);
         }
         // its height: the ground's along it, evened out, from the road's own where it leaves it; nowhere steeper
         // than one in ten
@@ -1749,10 +1760,15 @@ function* worldStages(seed: number): Generator<string, World, void> {
     // 2. the lane behind the houses: bare earth, from the foot of the one street to the other
     const backLane: [number, number][] = [];
     {
-      const a = frames.get('west')!, b = frames.get('middle')!, t = VILLAGE_STREETS.streets.west.south;
-      const from: [number, number] = [a.x + a.dx * t, a.z + a.dz * t], to: [number, number] = [b.x + b.dx * t - b.ex * (LANE / 2 - 0.5), b.z + b.dz * t - b.ez * (LANE / 2 - 0.5)];
+      const t = VILLAGE_STREETS.streets.west.south, a = frames.get('west')!(t), b = frames.get('middle')!(t);
+      const from: [number, number] = [a.x, a.z], to: [number, number] = [b.x - b.ex * (LANE / 2 - 0.5), b.z - b.ez * (LANE / 2 - 0.5)];
       const len = Math.hypot(to[0] - from[0], to[1] - from[1]), n = Math.ceil(len / 4);
-      for (let k = 0; k <= n; k++) backLane.push([lerp(from[0], to[0], k / n), lerp(from[1], to[1], k / n)]);
+      
+      // (it goes round what was dug and piled behind the houses, as such a lane does)
+      for (let k = 0; k <= n; k++) {
+        const u = k / n, by = 5 * Math.sin(Math.PI * u) ** 2 + 1.6 * Math.sin(Math.PI * 5 * u) * Math.sin(Math.PI * u);
+        backLane.push([lerp(from[0], to[0], u) + a.dx * by, lerp(from[1], to[1], u) + a.dz * by]);
+      }
     }
     const backDist = new Float32Array(N * N).fill(1e9), backH = new Float32Array(N * N);
     {
@@ -1780,46 +1796,49 @@ function* worldStages(seed: number): Generator<string, World, void> {
     const moved: BuildingPlot[] = [];
     /** how high the street is where each stands on it */
     const level = new Map<BuildingPlot, number>();
+    /** the way trodden from each door to its street, a little out of the straight */
+    const worn: [number, number][][] = [];
     const cellOf = (x: number, z: number) => idx(clamp(Math.round((x + half) / CELL), 0, N - 1), clamp(Math.round((z + half) / CELL), 0, N - 1));
-    const stand = (b: BuildingPlot, cx: number, cz: number, fx: number, fz: number, off: number, lvl: number) => {
+    const stand = (b: BuildingPlot, cx: number, cz: number, fx: number, fz: number, off: number, lvl: number, turn = 0) => {
       level.set(b, lvl);
       // (the brick block's door is in its west wall: it is its west wall that looks at the street)
       const side = b.type === 'townhouse';
       const depth = BUILDING_FOOTPRINT[b.type][side ? 0 : 1];
       b.x = cx - fx * (off + depth / 2);
       b.z = cz - fz * (off + depth / 2);
-      b.rot = side ? Math.atan2(fz, -fx) : Math.atan2(fx, fz);
+      b.rot = (side ? Math.atan2(fz, -fx) : Math.atan2(fx, fz)) + turn;
       moved.push(b);
+      const by = 0.16 * off * Math.sin(b.x * 3.1 + b.z), door: [number, number] = [cx - fx * (off - 0.4), cz - fz * (off - 0.4)];
+      if (b.type !== 'police_hq') worn.push([door, [(door[0] + cx) / 2 - fz * by, (door[1] + cz) / 2 + fx * by], [cx + fx * 0.6, cz + fz * 0.6]]);
     };
     const built = VILLAGE_STREETS.more.map(([type]): BuildingPlot => {
       const b: BuildingPlot = { id: `${type}_${buildings.length}`, type, x: 0, z: 0, rot: 0, floorY: 0, seed: Math.floor(rng7.next() * 1e9) };
       buildings.push(b);
       return b;
     });
-    for (const [k, [id, on, along, back]] of [...VILLAGE_STREETS.plots, ...VILLAGE_STREETS.more].entries()) {
+    for (const [k, [id, on, along, back, turn]] of [...VILLAGE_STREETS.plots, ...VILLAGE_STREETS.more].entries()) {
       const b = k < VILLAGE_STREETS.plots.length ? buildings.find((q) => q.id === id) : built[k - VILLAGE_STREETS.plots.length];
       if (!b) throw new Error(`the village's plan names ${id}, and there is no such building`);
       if (on === 'N' || on === 'S') {
         const p = at(along), k = on === 'S' ? 1 : -1;
         // (its front looks back at the road)
-        stand(b, p.x - p.tz * k * (ROAD_W / 2), p.z + p.tx * k * (ROAD_W / 2), p.tz * k, -p.tx * k, back, p.y);
+        stand(b, p.x - p.tz * k * (ROAD_W / 2), p.z + p.tx * k * (ROAD_W / 2), p.tz * k, -p.tx * k, back, p.y, turn);
       } else if (on.endsWith('Head') || on.endsWith('Foot')) {
         // (across the end of a side street, its front to the street: as the headquarters stands at the middle one's foot)
-        const name = on.slice(0, -4), f = frames.get(name)!, st = VILLAGE_STREETS.streets[name], k = on.endsWith('Foot') ? 1 : -1;
-        const end = k > 0 ? st.south : -st.north, t = end + k * back;
-        stand(b, f.x + f.dx * t, f.z + f.dz * t, -f.dx * k, -f.dz * k, 0, laneH[cellOf(f.x + f.dx * end, f.z + f.dz * end)]);
+        // (`along`: how far to the east of its line)
+        const name = on.slice(0, -4), st = VILLAGE_STREETS.streets[name], k = on.endsWith('Foot') ? 1 : -1, end = k > 0 ? st.south : -st.north, f = frames.get(name)!(end);
+        stand(b, f.x + f.dx * k * back + f.ex * along, f.z + f.dz * k * back + f.ez * along, -f.dx * k, -f.dz * k, 0, laneH[cellOf(f.x, f.z)], turn);
       } else {
-        const f = frames.get(on.slice(0, -1))!, k = on.endsWith('E') ? 1 : -1;
-        stand(b, f.x + f.dx * along + f.ex * k * (LANE / 2), f.z + f.dz * along + f.ez * k * (LANE / 2), -f.ex * k, -f.ez * k, back, laneH[cellOf(f.x + f.dx * along, f.z + f.dz * along)]);
+        const f = frames.get(on.slice(0, -1))!(along), k = on.endsWith('E') ? 1 : -1;
+        stand(b, f.x + f.ex * k * (LANE / 2), f.z + f.ez * k * (LANE / 2), -f.ex * k, -f.ez * k, back, laneH[cellOf(f.x, f.z)], turn);
       }
     }
     // and the headquarters, across the foot of the middle street
     {
-      const f = frames.get('middle')!, t = VILLAGE_STREETS.streets.middle.south + VILLAGE_STREETS.forecourt;
+      const foot = VILLAGE_STREETS.streets.middle.south, t = foot + VILLAGE_STREETS.forecourt, f = frames.get('middle')!(t), g = frames.get('middle')!(foot);
       const b: BuildingPlot = { id: `police_hq_${buildings.length}`, type: 'police_hq', x: 0, z: 0, rot: 0, floorY: 0, seed: Math.floor(rng7.next() * 1e9), arms: 6 };
       buildings.push(b);
-      const foot = VILLAGE_STREETS.streets.middle.south;
-      stand(b, f.x + f.dx * t, f.z + f.dz * t, -f.dx, -f.dz, 0, laneH[cellOf(f.x + f.dx * foot, f.z + f.dz * foot)]);
+      stand(b, f.x, f.z, -f.dx, -f.dz, 0, laneH[cellOf(g.x, g.z)]);
     }
     sorted = -1;
     // Each stands a step above its street, whatever the ground did there: where the ground climbs away from the
@@ -1865,6 +1884,10 @@ function* worldStages(seed: number): Generator<string, World, void> {
         roadH[i] = laneH[i];
       }
     }
+    const wornDist = new Float32Array(N * N).fill(1e9);
+    for (const line of worn) rasterLine(line, null, 4, wornDist, trackH);
+    // (half as wide as the lane behind)
+    for (let i = 0; i < N * N; i++) if (wornDist[i] + 0.7 < trackDist[i]) trackDist[i] = wornDist[i] + 0.7;
     for (const r of roads) {
       if (!r.side) continue;
       for (let i = 0; i < r.points.length / 3; i++) r.points[i * 3 + 1] = heightAt(heights, r.points[i * 3], r.points[i * 3 + 2]) + 0.08;
@@ -1892,7 +1915,7 @@ function* worldStages(seed: number): Generator<string, World, void> {
         const i = idx(clamp(Math.round((t.x + half) / CELL), 0, N - 1), clamp(Math.round((t.z + half) / CELL), 0, N - 1));
         // (a fire ring or a fuel drum is told by its place in the list: none is taken up, and the plan keeps clear of them)
         if (/^(stone_fire_pit|Barrel_01)/.test(t.kind)) t.y += heightAt(heights, t.x, t.z) - heightAt(before, t.x, t.z);
-        else if (inMoved(t.x, t.z, list === trees ? 4 : 2.5) || laneDist[i] < LANE / 2 + (list === trees ? 3.5 : 1.8) || backDist[i] < (list === trees ? 3 : 2)) list.splice(k, 1);
+        else if (inMoved(t.x, t.z, list === trees ? 4 : 2.5) || laneDist[i] < LANE / 2 + (list === trees ? 3.5 : 1.8) || backDist[i] < (list === trees ? 3 : 2) || (list === trees && wornDist[i] < 1.6)) list.splice(k, 1);
         else t.y += heightAt(heights, t.x, t.z) - heightAt(before, t.x, t.z);
       }
     }

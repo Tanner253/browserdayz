@@ -298,6 +298,11 @@ export function hospitalDrive(roadW: number): [number, number][] {
  * middle, east is on) and how far it runs north and south of it. `plots`: [building, on what, how far along, how
  * far its front is from the edge of that street]. N and S are the road's two sides; <street>E and <street>W the two
  * sides of a side street, measured from the road (south is on, north is back).
+ *
+ * Since 2026-12-28 no street is straight and no two houses keep one line (the owner: "we should update all the towns
+ * and make them more dynamic, this grid cell formation can get boring quickly"): `bend` is how far a side street's arm
+ * swings east of its line, in its middle and at its end; a plot's last number is how far its house is turned out of
+ * square to the street (radians).
  */
 export const VILLAGE_STREETS = {
   width: 5,
@@ -305,39 +310,39 @@ export const VILLAGE_STREETS = {
   forecourt: 5,
   /** how far from the village's middle any of this reaches */
   reach: 190,
-  streets: { west: { s: -68, north: 0, south: 64 }, middle: { s: 20.5, north: 62, south: 80 } } as Record<string, { s: number; north: number; south: number }>,
+  streets: { west: { s: -68, north: 0, south: 64, bend: { south: [5, -6] } }, middle: { s: 20.5, north: 62, south: 80, bend: { north: [-3, 12], south: [-7.5, 0] } } } as Record<string, { s: number; north: number; south: number; bend: { north?: [number, number]; south?: [number, number] } }>,
   plots: [
     // the road's north side, west to east
-    ['house_small_3', 'N', -82, 7],
-    ['barn_13', 'N', -47, 11],
-    ['shed_4', 'N', -34, 9],
-    ['garage_54', 'N', -23, 7.5],
-    ['clinic_52', 'N', 7, 7.5],
-    ['house_brick_7', 'N', 31.5, 7],
-    ['house_brick_9', 'N', 47, 7],
+    ['house_small_3', 'N', -82, 5.5, 0.12],
+    ['barn_13', 'N', -47, 14, 0.35],
+    ['shed_4', 'N', -34, 5, 0.3],
+    ['garage_54', 'N', -23, 7.5, 0.04],
+    ['clinic_52', 'N', 7, 9],
+    ['house_brick_7', 'N', 34, 7.5, -0.1],
+    ['house_brick_9', 'N', 50, 5, 0.07],
     // its south side
-    ['house_small_1', 'S', -104, 7],
-    ['house_brick_2', 'S', -86, 7],
-    ['house_two_68', 'S', -58, 7],
-    ['house_two_67', 'S', -42, 7],
-    ['house_small_5', 'S', -23, 7],
-    ['store_53', 'S', 31.5, 7.5],
-    ['house_small_8', 'S', 46, 7],
-    ['shed_19', 'S', 66, 9],
-    ['house_small_11', 'S', 89, 7],
+    ['house_small_1', 'S', -104, 10, -0.15],
+    ['house_brick_2', 'S', -86, 5, 0.08],
+    ['house_two_68', 'S', -55, 9.5, -0.1],
+    ['house_two_67', 'S', -39.5, 5, 0.06],
+    ['house_small_5', 'S', -23, 12, 0.2],
+    ['store_53', 'S', 33, 6],
+    ['house_small_8', 'S', 49, 11, -0.16],
+    ['shed_19', 'S', 66, 5, 0.4],
+    ['house_small_11', 'S', 89, 5, 0.1],
     // the west street
-    ['shed_14', 'westE', 31, 4],
-    ['barn_15', 'westE', 47, 6],
+    ['shed_14', 'westE', 31, 7, 0.5],
+    ['barn_15', 'westE', 47, 9, -0.15],
     // the middle street, north of the road
     ['townhouse_77', 'middleW', -34, 5],
-    ['shed_17', 'middleE', -27, 4],
-    ['shed_18', 'middleE', -44, 4],
-    ['barn_16', 'middleW', -54, 6],
+    ['shed_17', 'middleE', -27, 3.5, 0.25],
+    ['shed_18', 'middleE', -44, 8, -0.3],
+    ['barn_16', 'middleW', -54, 10, 0.12],
     // and south of it
-    ['hut_79', 'middleW', 35, 4],
-    ['shanty_78', 'middleW', 54, 4],
-    ['barn_20', 'middleE', 42, 6],
-  ] as [string, string, number, number][],
+    ['hut_79', 'middleW', 35, 6, 0.1],
+    ['shanty_78', 'middleW', 57, 4, -0.06],
+    ['barn_20', 'middleE', 43, 9, 0.1],
+  ] as [string, string, number, number, number?][],
   /**
    * More of them (2026-10-12: "looking at the village from the sky i think we could fit more house and buildings on
    * the street, especially around the cross streets. perhaps we need a new residential building"; and, on a picture
@@ -349,22 +354,22 @@ export const VILLAGE_STREETS = {
    * flats (the new kind), and houses in the gaps of the road and of both side streets.
    */
   more: [
-    ['house_brick', 'N', -65, 7],
-    ['house_two', 'N', 63, 7],
-    ['house_brick', 'S', 110, 7],
+    ['house_brick', 'N', -65, 12, -0.08],
+    ['house_two', 'N', 64, 4.5, -0.1],
+    ['house_brick', 'S', 110, 10, -0.12],
     // the west street: its west side, and across its foot
-    ['flats', 'westW', 31, 5],
-    ['house_small', 'westW', 52, 5],
-    ['house_two', 'westFoot', 0, 6.5],
+    ['flats', 'westW', 31, 6],
+    ['house_small', 'westW', 52, 9, 0.14],
+    ['house_two', 'westFoot', 5, 6.5, 0.12],
     // the middle street north of the road: between the sheds, one set back behind them, and across its head
-    ['house_small', 'middleE', -35.5, 5],
-    ['house_two', 'middleE', -56, 5],
-    ['house_brick', 'middleE', -30, 14],
-    ['flats', 'middleHead', 0, 6.5],
+    ['house_small', 'middleE', -35.5, 7, 0.1],
+    ['house_two', 'middleE', -56, 5, -0.12],
+    ['house_brick', 'middleE', -33, 17.5, 0.15],
+    ['flats', 'middleHead', 0, 8],
     // and south of it
-    ['house_small', 'middleE', 26, 5],
-    ['flats', 'middleE', 57, 5],
-  ] as [BuildingType, string, number, number][],
+    ['house_small', 'middleE', 26, 4, -0.08],
+    ['flats', 'middleE', 61, 5],
+  ] as [BuildingType, string, number, number, number?][],
 };
 
 /** the village's second clinic and second shop: how far out along its street from its middle they are looked for a place (metres: no nearer, no farther, and where first) */

@@ -10,3 +10,7 @@ What this lane replaced, and what is dead since.
 ## The camps of tents
 - The army camp's old layout (four tents two and two, `tents` in `generate.ts`; its twelve things in `buildings.ts`) is gone: both read `src/sim/camps.ts` now.
 - Kolodets, Kemping, Brod and Lager have no `yards` any more (a rectangle of bare ground each): trodden lines instead. `yards: []` stays, the type asks for it.
+
+## Zelenaya Dolina
+- The straight frames of its two side streets are gone: `frames` in `generate.ts` gives a point of a bent street (`bend` in `VILLAGE_STREETS`, `layout.ts`). Its yards, orchards and gardens are `src/sim/dolina.ts`.
+- `src/dev/walls-views.ts` names its houses by id: they still stand, elsewhere and turned.
