@@ -739,7 +739,8 @@ const GRIP_AT: Record<string, [number, number, number]> = { hand_saw: [0, 0.08, 
 const FACE_LEADS = new Set(['hammer']);
 /** about where the left elbow is, in the eye's space, for a fist to lie round a handle as the forearm comes to it */
 const LEFT_ELBOW: [number, number, number] = [-0.24, -0.36, -0.24];
-/** a fist closed on a tool's real shaft, three centimetres through (the models were thicker, and the fingers stood off these) */
+/** a fist closed on a tool's real shaft, three centimetres through, at the root of the fingers (the models were thicker, and the fingers stood off these) */
+const FIST_AT: [number, number, number] = [0.027, 0, 0.074];
 const FIST_CURL: [number, number, number, number] = [1.35, 1.4, 1.45, 1.5];
 /**
  * A tool in the fist: where the wrist is from the point of the handle that is held (to its
@@ -5176,8 +5177,8 @@ export class Weapons {
       const g = (m.fistGrips ??= { right: { ...grips.right, pos: new THREE.Vector3(), fingers: new THREE.Vector3(), palm: new THREE.Vector3(), elbow: new THREE.Vector3(), curl: FIST_CURL }, left: grips.left ? { ...grips.left, pos: new THREE.Vector3(), fingers: new THREE.Vector3(), palm: new THREE.Vector3(), curl: FIST_CURL } : null });
       m.root.updateMatrixWorld(true);
       const inBody = (v: THREE.Vector3) => m.body!.worldToLocal(v.applyMatrix4(this.vmCamera.matrixWorld));
-      roundHandle(g.right!, m.fists[0], inBody(g.right!.elbow!.copy(elbow)), 1, MELEE.wrist);
-      if (g.left) roundHandle(g.left, m.fists[1], inBody(_mv.set(...LEFT_ELBOW)), -1, MELEE.wrist);
+      roundHandle(g.right!, m.fists[0], inBody(g.right!.elbow!.copy(elbow)), 1, FIST_AT);
+      if (g.left) roundHandle(g.left, m.fists[1], inBody(_mv.set(...LEFT_ELBOW)), -1, FIST_AT);
       grips = g;
     } else if (grips?.right && m.body) {
       m.root.updateMatrixWorld(true);
