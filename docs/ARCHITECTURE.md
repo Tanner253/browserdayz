@@ -319,7 +319,7 @@ Each says at its head how it is used and why it is there.
 | `fires.ts` | 355 | Campfires as the game has them (the rules are in src/sim/fires.ts): which fireplaces are alight and for how long yet, the ring of stones and wood that stands at each (cold, or burning), the flames and the smoke of... |
 | `fishing.ts` | 336 | Fishing as the game has it (2026-12-27; the owner: |
 | `flames.ts` | 645 | The flames of a fire: the ones that came with the campfire, moving the way they came, mended. |
-| `game.ts` | 2181 | The game: owns every system, runs the frame loop, and decides who is in charge of what. |
+| `game.ts` | 2185 | The game: owns every system, runs the frame loop, and decides who is in charge of what. |
 
 ## src/game/game/
 
@@ -460,7 +460,7 @@ Each says at its head how it is used and why it is there.
 
 | file | lines | what it is |
 |---|---:|---|
-| `main.ts` | 462 | (first of all: three.js's inspector hook is taken away before three loads, src/net/hook-trap.ts) |
+| `main.ts` | 465 | (first of all: three.js's inspector hook is taken away before three loads, src/net/hook-trap.ts) |
 
 ## src/net/
 
@@ -924,11 +924,11 @@ Each says at its head how it is used and why it is there.
 | `domes.ts` | 62 | Onion domes on drums, with a cross, for the new towns' churches (2026-10-16): what tells a church of these lands from a barn at a kilometre. |
 | `facade.ts` | 188 | Facades of the downloaded modular kits laid over the game's own buildings (2026-10-16, the new land's towns). |
 | `felling.ts` | 219 | Trees felled and standing again, as they are seen (2026-10-24, base building's first step; the rules are src/sim/gather.ts). |
-| `foliage.ts` | 330 | Shader patches shared by every instanced foliage / prop material: - wind: whole-plant sway (height-weighted) + leaf flutter - LOD dithering: screen-space dissolve between LOD levels (no popping) - translucency:... |
+| `foliage.ts` | 362 | Shader patches shared by every instanced foliage / prop material: - wind: whole-plant sway (height-weighted) + leaf flutter - LOD dithering: screen-space dissolve between LOD levels (no popping) - translucency:... |
 | `gas-pass.ts` | 244 | The gas, drawn once over the finished picture of the world (2026-12-27). |
 | `gatehouse.ts` | 686 | The ruined gatehouse at the end of the mountain road (MOUNTAIN in src/world/worldgen.ts; 2026-10-13: |
 | `grass.ts` | 487 | Rough pasture: clumps, some forty blades fanning from one root, sixteen roots to a square metre, so that they lean into one another and the ground is seen only between them. |
-| `ground-paint.ts` | 703 |  |
+| `ground-paint.ts` | 725 |  |
 | `ground.ts` | 507 | Read the generated ground without changing it. |
 | `helipad.ts` | 68 | The pads the helicopters stand on (src/sim/heli.ts: on the hospital's roof, and by the fort): a painted circle and an H, as every pad has. |
 
@@ -984,10 +984,10 @@ Each says at its head how it is used and why it is there.
 | `terrain.ts` | 820 |  |
 | `town-plans.ts` | 553 | The buildings of the new towns (2026-10-16), each drawn up for its place: |
 | `towns.ts` | 302 | The new towns as they are drawn (2026-10-16): the monastery's walls, the fort kit's pieces re-skinned in white limewash, and the onion domes over the churches. |
-| `tree-cards.ts` | 455 | Far trees: each a card with a picture of the tree on it, eight ways round, taken at the start under the game's own sun and sky. |
+| `tree-cards.ts` | 481 | Far trees: each a card with a picture of the tree on it, eight ways round, taken at the start under the game's own sun and sky. |
 | `tunnel.ts` | 276 | The tunnel the train runs in (src/sim/train-line.ts for where). |
 | `undergrowth.ts` | 298 | What grows low: tufts gone to seed, nettles, dandelions, ferns, wood sorrel, dead twigs, strewn round the eye over meadow and forest floor. |
-| `vegetation.ts` | 672 | Instanced vegetation + scatter props with distance LODs, dithered transitions, baked tree impostors for the far field, and physics colliders. |
+| `vegetation.ts` | 678 | Instanced vegetation + scatter props with distance LODs, dithered transitions, baked tree impostors for the far field, and physics colliders. |
 | `water-behind.ts` | 146 | What every water needs of the picture it is laid over: the world behind it, as it has just been drawn, and how far off each point of that is. |
 | `water-shade.ts` | 389 | How water looks: one shader for the sea, the lakes, the swamp and the river (2026-12-27, Astra's direction: |
 | `water.ts` | 407 | Lakes and rivers, drawn (the owner, 2026-10-16: |
@@ -996,6 +996,7 @@ Each says at its head how it is used and why it is there.
 | `weathered.ts` | 12 | A thing built that is not a house of `Buildings` (a bridge, a tank, a well, a pillbox): its paint registered with the walls' own weather, by what it is made of. |
 | `weathering.ts` | 390 | Wear changes the surface before Three lights it. |
 | `wells.ts` | 88 | The wells as they stand in the world: a round brick wall, water a little way down it, two posts and a roof over a windlass, a bucket on its rope. |
+| `wires.ts` | 105 | The wires from one street's pole to the next (2026-12-27): every village and country road here has them, and a pole with none is a stick. |
 | `works.ts` | 193 | The chimney and the tanks of the Chemical Works (see EXPANSION in worldgen.ts). |
 | `world-cache.ts` | 76 |  |
 | `world-file.ts` | 222 | THE MAP AS A FILE (2026-10-23): the world made once as the site is built (scripts/world-file.ts, run by the build: vite.config.ts `worldFile`) and fetched by the page, instead of made by every browser after every... |
