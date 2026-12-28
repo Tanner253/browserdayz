@@ -6,7 +6,7 @@
 import { Herd, type Seen } from '../src/sim/animal-mind';
 import type { Ground } from '../src/sim/animal-ground';
 import { ANIMALS, BLADES, CALLS, KINDS, KIND, yieldOf, type AnimalRow } from '../src/sim/animals';
-import { phaseOf } from '../src/sim/daynight';
+import { phaseNow } from './sky';
 import { WEAPON_RULES, hitDamage, piercedBy, type HitZone } from '../src/sim/combat';
 import { makeItem } from '../src/sim/items';
 import { markMade } from '../src/sim/cooking';
@@ -31,7 +31,7 @@ export const animalGroundNow = () => ground;
 /** Made once the world is (server/index.ts): every herd on its ground. ANIMALS=off for none. */
 export function startAnimals() {
   ground = world.animalGround();
-  herd = new Herd(ground, (k) => process.env.ANIMALS === 'all' || (process.env.ANIMALS !== 'off' && world.hasModel(k.model)), (now) => phaseOf(now / 1000));
+  herd = new Herd(ground, (k) => process.env.ANIMALS === 'all' || (process.env.ANIMALS !== 'off' && world.hasModel(k.model)), (now) => phaseNow(now));
   herd.populate(Date.now());
   log(`[animals] ${Object.entries(herd.counts()).map(([k, n]) => `${n} ${k}`).join(', ') || 'none (no models)'}`);
 }

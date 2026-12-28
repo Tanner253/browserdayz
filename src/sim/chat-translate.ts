@@ -50,6 +50,8 @@ export class ChatTranslator {
   private calls = 0;
   private spoke = new Map<string, number[]>();
   private ai: Promise<Anthropic> | null = null;
+  /** how it has gone since this server started, for /healthz: a line left as typed says nothing of why (2026-12-28, a Russian line the owner read in Russian) */
+  private went = { asked: 0, done: 0, failed: 0, last: '' };
   constructor(private key = process.env.TRANSLATE_API_KEY ?? '', private url = process.env.TRANSLATE_URL) {
     // (loaded now, so that the first line said does not wait for it)
     if (key) void this.client();
@@ -57,6 +59,9 @@ export class ChatTranslator {
 
   get on() {
     return !!this.key && Date.now() >= this.off;
+  }
+  get state() {
+    return { key: !!this.key, on: this.on, ...this.went };
   }
   /** what is known of a line in a language: undefined, not known yet */
   peek(text: string, lang: Lang) {
@@ -72,7 +77,8 @@ export class ChatTranslator {
     const k = `${text}\n${langs.join()}`, going = this.flying.get(k);
     if (going) return going;
     if (!this.spend(who)) return null;
-    const job = this.call(text, langs).finally(() => this.flying.delete(k));
+    // (asked once more if the first gave nothing: one lost answer left the line as typed for good)
+    const job = this.call(text, langs).then((ok) => (ok || !this.on ? undefined : this.call(text, langs).then(() => undefined))).finally(() => this.flying.delete(k));
     this.flying.set(k, job);
     return job;
   }
@@ -93,7 +99,8 @@ export class ChatTranslator {
   private client() {
     return (this.ai ??= import('@anthropic-ai/sdk').then(({ default: AI }) => new AI({ apiKey: this.key, baseURL: this.url, maxRetries: 0, timeout: CALL_MS })));
   }
-  private async call(text: string, langs: Lang[]) {
+  private async call(text: string, langs: Lang[]): Promise<boolean> {
+    this.went.asked++;
     try {
       const ai = await this.client();
       const r = await ai.messages.create({
@@ -111,13 +118,18 @@ export class ChatTranslator {
         if (typeof out[i] === 'string' && out[i].trim()) this.keep(`${l}\n${text}`, out[i].trim().slice(0, 400));
       });
       this.fails = 0;
+      this.went.done++;
+      return true;
     } catch (e) {
       // (a bad key or no credit stays bad: an hour's rest, and a word in the log. The rest, a minute after three in a row)
       const status = (e as { status?: number }).status ?? 0;
       if (status === 401 || status === 402 || status === 403) this.off = Date.now() + 3600e3;
       else if (status === 429) this.off = Date.now() + 30e3;
       else if (++this.fails >= 3) this.off = Date.now() + 60e3;
+      this.went.failed++;
+      this.went.last = `${new Date().toISOString()} ${status || (e instanceof Error ? e.name : 'error')}`;
       console.log(`[translate] ${status || ''} ${e instanceof Error ? e.message : e}`);
+      return false;
     }
   }
   private keep(k: string, v: string) {

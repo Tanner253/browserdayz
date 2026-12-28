@@ -29,7 +29,7 @@ export const TOOL_ITEMS: ItemDef[] = [
     loot: { pair: 'OrienteeringCompass', at: [4, 1, 10, 0, 0], restock: 1200, usage: ['Military', 'Hunting', 'Village', 'Shop'], favour: { Shop: 3 } },
     worth: 4,
   },
-  { id: 'watch', name: 'Wrist Watch', model: 'digital_wrist_watch', w: 1, h: 1, weight: 0.05, category: 'tool', desc: 'Still ticking.',
+  { id: 'watch', name: 'Wrist Watch', model: 'digital_wrist_watch', w: 1, h: 1, weight: 0.05, category: 'tool', desc: 'Digital, and still running. While you carry it, the time of day is shown under the compass strip.',
     loot: { pair: 'WristWatch' },
     worth: 6,
   },
@@ -73,7 +73,7 @@ export const TOOL_ITEMS: ItemDef[] = [
   // ---------------------------------------------------------------- identity
   {
     id: 'dogtag', name: 'Dog Tag', model: '@dogtag', scale: 1.5, w: 1, h: 1, weight: 0.02, category: 'misc',
-    desc: 'Stamped steel on a ball chain. Every survivor carries their own. Take one off a body and stay alive with it for 15 minutes to cash it in.',
+    desc: 'Stamped steel on a ball chain. Every survivor carries their own. Take one off a body and stay alive with it until its clock runs out, and it counts on the leaderboard.',
     loot: { pair: 'Dogtag_Survivor' },
   },
   // ---------------------------------------------------------------- base building

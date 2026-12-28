@@ -656,7 +656,7 @@ export const enterMethods = {
       this.inv.remove(asked);
     }
     addCashedTag();
-    this.hud.note(`Dog tag cashed in: ${owner}`, 'good');
+    this.hud.note(`Dog tag claimed: ${owner}`, 'good');
     audio.ui('pickup');
     this.inventoryChanged();
     if (this.invUI.isOpen) this.invUI.refresh(this.around(), this.openStash);
@@ -674,7 +674,7 @@ export const enterMethods = {
     if (!n) return;
     this.inventoryChanged();
     const p = this.player, down = basementUnder(this.s.world.basements, p.pos.x, p.pos.y, p.pos.z);
-    const text = down || !ZONA_VOID ? `${n === 1 ? 'Your dog tag is' : `Your ${n} dog tags are`} void: carried down a basement. A tag is cashed in above ground.` : `${n === 1 ? 'Your dog tag is' : `Your ${n} dog tags are`} void: carried out of the Zona. Tags are earned inside the red line on the map.`;
+    const text = down || !ZONA_VOID ? `${n === 1 ? 'Your dog tag is' : `Your ${n} dog tags are`} void: carried down a basement. A tag is claimed above ground.` : `${n === 1 ? 'Your dog tag is' : `Your ${n} dog tags are`} void: carried out of the Zona. Tags are earned inside the red line on the map.`;
     this.hud.note(text, 'warn');
     this.hud.chatLine('system', '', text);
   },
@@ -691,7 +691,7 @@ export const enterMethods = {
         it.holder = me;
         it.held = 0;
         this.meDirty = true;
-        this.hud.note(`${tagOwner(it)}'s dog tag: stay alive for ${TAG_HOLD_MIN} minutes to cash it in`, 'good');
+        this.hud.note(`${tagOwner(it)}'s dog tag: stay alive for ${TAG_HOLD_MIN} minutes to claim it`, 'good');
       }
       it.held = (it.held ?? 0) + dt;
       // (asked of the server already: it stays in the pockets until the server says it is cashed, or sends its clock back)
@@ -726,9 +726,9 @@ export const enterMethods = {
       this.inv.remove(it);
       const n = addCashedTag();
       const owner = tagOwner(it);
-      this.hud.note(`Dog tag cashed in: ${owner}`, 'good');
-      this.hud.chatLine('system', '', `${playerName() || 'You'} cashed in ${owner}'s dog tag.`);
-      this.hud.chatLine('system', '', `That is ${n} cashed in so far.`);
+      this.hud.note(`Dog tag claimed: ${owner}`, 'good');
+      this.hud.chatLine('system', '', `${playerName() || 'You'} claimed ${owner}'s dog tag.`);
+      this.hud.chatLine('system', '', `That is ${n} claimed so far.`);
     }
     audio.ui('pickup');
     this.inventoryChanged();

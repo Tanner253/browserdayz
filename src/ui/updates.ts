@@ -10,7 +10,10 @@
 // "web intents": x.com/intent/like, /retweet, /tweet?in_reply_to, /follow), which opens X
 // with the post and the thing ready to be done; nothing is done for anybody.
 
-import { walletAddress } from './rewards';
+import { REWARDS_UI, walletAddress } from './rewards';
+
+/** what the coin has to do with it is said while it pays for tags, to somebody who gave a wallet */
+const paying = () => REWARDS_UI && !!walletAddress();
 
 interface Media {
   kind: 'photo' | 'video';
@@ -55,9 +58,9 @@ const out = (a: HTMLAnchorElement, href: string) => {
  * Why a player would: said wherever they are asked. What the coin has to do with it is said only to somebody who has given
  * a wallet (the owner, 2026-12-27, wants the coin's part kept, "while also being able to hide it from our non native crypto normies").
  */
-export const backWhy = () => `Like, reply, repost: it costs nothing, and it is how new players find the game.${walletAddress() ? ' The reward treasury is topped up from the fees on $ZONA trades, and every dog tag you cash in is paid out of it.' : ''}`;
+export const backWhy = () => `Like, reply, repost: it costs nothing, and it is how new players find the game.${paying() ? ' The reward treasury is topped up from the fees on $ZONA trades, and every dog tag you cash in is paid out of it.' : ''}`;
 /** the same in a line, for the chat and under a button: nothing, to somebody with no wallet */
-export const backShort = () => (walletAddress() ? 'Fees on $ZONA trades fill the treasury your dog tags are paid from.' : '');
+export const backShort = () => (paying() ? 'Fees on $ZONA trades fill the treasury your dog tags are paid from.' : '');
 /**
  * Where "back us on X" leads: the game's newest post once the news has come, its account until then. Kept here
  * so that everything that asks (the menu, the pause, the death screen) leads to the same place.

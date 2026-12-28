@@ -1914,6 +1914,8 @@ export class Game {
   hourBase = { phase: DAY.start, at: performance.now() };
   /** the hour held still (for looking at a time of day: see T.hour in the harness), or null */
   hourHeld: number | null = null;
+  /** an admin has stopped the server's clock (server/sky.ts) */
+  hourStopped = false;
   wasNight: boolean | null = null;
   weather!: GameWeather;
 
@@ -2006,6 +2008,8 @@ export class Game {
 
   slowT = 1;
   hasCompass = false;
+  /** and a wrist watch, which says the time under it */
+  hasWatch = false;
 
   /** how far down the blood has been said to be: 0 not said, 1 the colour going, 2 the head swimming */
   bloodSaid = 0;
@@ -2052,6 +2056,7 @@ export interface Game {
   restore: Methods<typeof enterMethods>['restore'];
   save: Methods<typeof enterMethods>['save'];
   saveSoon: Methods<typeof enterMethods>['saveSoon'];
+  skySaid: Methods<typeof onlineMethods>['skySaid'];
   enterOnline: Methods<typeof onlineMethods>['enterOnline'];
   leaveOnline: Methods<typeof onlineMethods>['leaveOnline'];
   slingOn: Methods<typeof onlineMethods>['slingOn'];

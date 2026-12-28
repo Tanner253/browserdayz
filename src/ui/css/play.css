@@ -252,7 +252,7 @@ body.touch .hud-progress.idle .hud-progress-label { top: 70px; }
 .hud-compass.show { opacity: 1; }
 /* (its marks, and the fade at its ends, are drawn into this: see HUD.drawCompass) */
 .hud-compass-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.hud-bearing { position: absolute; top: 47px; left: 50%; transform: translateX(-50%); display: none; font-family: var(--font); font-size: var(--t2); letter-spacing: var(--ls2); color: var(--ink); text-shadow: var(--shade); font-weight: 500; }
+.hud-bearing { position: absolute; top: 47px; left: 50%; transform: translateX(-50%); display: none; font-family: var(--font); font-size: var(--t2); letter-spacing: var(--ls2); color: var(--ink); text-shadow: var(--shade); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hud-bearing.show { display: block; }
 
 /* the corner map: north up, you in the middle */

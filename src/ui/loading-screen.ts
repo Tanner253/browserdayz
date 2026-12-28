@@ -42,7 +42,7 @@ const TIPS = [
   'Tier 1, where you start, holds no gun. Inland, tier by tier: pistols, then SMGs, then rifles.',
   'Police and army places hold the most.',
   'Anyone you meet can kill you and take everything you carry, your dog tag with it.',
-  'Everybody who has lived long enough carries a dog tag. Kill them, loot it, and stay alive with it to cash it in.',
+  'Everybody who has lived long enough carries a dog tag. Kill them, loot it, and stay alive with it to claim it.',
   'The infected see what is in front of them and hear a shot from far off. Crouch past them, or fit a suppressor.',
   'The gas at the Chemical Works hides Tier 4 loot and the keycards to the bunker. A gas mask lets you breathe it: the police stations keep them.',
   'Bunker 17 is dark and shut. A keycard from the gas opens its door, loudly.',

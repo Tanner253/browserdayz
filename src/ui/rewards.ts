@@ -2,11 +2,12 @@
 // the site, and the wallet address they give. The address is kept on this device and sent
 // to the server with each tag the player cashes in, where it is listed for a reward.
 
+import { PAYOUTS_PAUSED } from '../../api/_lib/paused';
 import { TAG_HOLD, TAG_HOLD_MIN } from '../sim/items';
 import { paidLine, platformPaid } from './platform';
 
-/** whether the wallet modal and the Rewards button are shown */
-export const REWARDS_UI = true;
+/** whether anything of payments is shown at all: the wallet, what a tag pays, the treasury (not while they are paused: api/_lib/paused.ts) */
+export const REWARDS_UI = !PAYOUTS_PAUSED;
 
 const WALLET = 'zona.wallet';
 const CASHED = 'zona.tags.cashed';
@@ -133,8 +134,10 @@ export function onTagPay(f: (sol: number | null) => void) {
   f(pays);
 }
 // (asked when the game is opened, and every ten minutes while it stays open)
-void siteStatus().catch(() => {});
-setInterval(() => void siteStatus().catch(() => {}), 10 * 60_000);
+if (REWARDS_UI) {
+  void siteStatus().catch(() => {});
+  setInterval(() => void siteStatus().catch(() => {}), 10 * 60_000);
+}
 
 export class RewardsModal {
   private root: HTMLDivElement;

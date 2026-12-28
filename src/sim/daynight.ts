@@ -50,6 +50,16 @@ export function hourAt(phase: number): Hour {
   return { light: smooth(t), low: Math.sin(Math.PI * t), night: false };
 }
 
+/** shares of the day against the hours a clock has (past midnight counted on) */
+const marks: [number, number][] = [[0, 5.5], [DAY.day, 6.5], [DAY.dusk, 19.5], [DAY.night, 20.5], [1, 29.5]];
+
+/** The share of the day at which a clock says so many hours (21.5: half past nine at night). */
+export function phaseAtClock(hours: number): number {
+  const h = (((hours - 5.5) % 24) + 24) % 24 + 5.5;
+  const i = Math.max(0, marks.findIndex(([, hb], k) => k > 0 && h <= hb) - 1), [a, ha] = marks[i], [b, hb] = marks[i + 1];
+  return (a + ((h - ha) / (hb - ha)) * (b - a)) % 1;
+}
+
 /**
  * The hour as a clock would say it ("21:40"). First light is half past five, the sun is full
  * at half past six, dusk begins at half past seven in the evening and it is night by half
@@ -57,7 +67,6 @@ export function hourAt(phase: number): Hour {
  */
 export function clockAt(phase: number): string {
   const p = ((phase % 1) + 1) % 1;
-  const marks: [number, number][] = [[0, 5.5], [DAY.day, 6.5], [DAY.dusk, 19.5], [DAY.night, 20.5], [1, 29.5]];
   let h = 5.5;
   for (let i = 0; i + 1 < marks.length; i++) {
     const [a, ha] = marks[i], [b, hb] = marks[i + 1];

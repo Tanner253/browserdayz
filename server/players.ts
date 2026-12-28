@@ -8,7 +8,7 @@ import type { ItemInstance } from '../src/sim/items';
 import { langOf, type Lang } from '../src/sim/langs';
 import { bunkerDark, bunkerOutside } from '../src/sim/bunker';
 import { inTunnel, platformAhead } from '../src/sim/train-line';
-import { phaseOf } from '../src/sim/daynight';
+import { skyNow } from './sky';
 import type { HitZone } from '../src/sim/combat';
 import { type Thrower, newThrower } from '../src/sim/grenades';
 import { BLOOD } from '../src/sim/blood';
@@ -20,7 +20,7 @@ import { CHECK } from './checks';
 import { BodyWatch } from './bodywatch';
 import { ADMIN, PER_ADDRESS, TURNED, addressFull, bannedFor, deviceFull, doorWords, keyHash, roleOf, roleSaid, sigOfWs, turnedAway } from './gate';
 import { DEVICE, deviceOf, shortDevice } from './device';
-import { KEPT, asAdmin, claim } from './keep';
+import { KEPT, asAdmin, baseNews, claim } from './keep';
 import { noHold } from './admin';
 import { leaveSeat, pidOf, racksNow, releaseLock, seatOf } from './acts';
 import { fillFromQueue, keyOf, scores, sendBoard } from './queue';
@@ -456,9 +456,8 @@ export function join(ws: WebSocket, m: Extract<C2S, { t: 'hello' }>): Client | n
     ajar: [...locks.keys()].filter((cid) => boxes.get(cid)?.kind === 'crate'),
     vehicles: [...vehicles.values()].map(vehInfo),
     infected: horde.list(),
-    // (the hour is the wall clock's: every game on the server is at the same one, and a restart does not put it back)
-    hour: phaseOf(Date.now() / 1000),
-    now: Date.now() / 1000,
+    // (the hour and the weather: every game on the server is under the same sky, server/sky.ts)
+    ...skyNow(),
     spawn: sp,
     me: resume ? { inv: resume.inv!, vitals: resume.vitals ?? { health: 100, energy: 80, water: 80, stamina: MAX_STAMINA, bleeding: false, blood: BLOOD.full, bleed: 0 }, tag: resume.tagMs ?? 0 } : null,
     bases: basesFor(c),
@@ -467,6 +466,8 @@ export function join(ws: WebSocket, m: Extract<C2S, { t: 'hello' }>): Client | n
   // (and the charges burning on bases, or lying unlit: server/raid.ts)
   for (const ch of chargesNow()) send(c, { t: 'bcharge', ...ch });
   for (const m of sitesNow()) send(c, m);
+  // (their base moved off what a new map put through it, server/rehome.ts: where it is now)
+  for (const text of baseNews(pidOf(key))) send(c, { t: 'sys', text });
   // Dead when they last left, and back to start again: told how. (2026-10-20, a player: "the server just reloads my
   // game out of nowhere and when i get in i spawn fresh". A game whose line went quiet in a fight is seen and shot by
   // everybody while it shows nothing new; its death reaches the server and not the game, the line drops, the page

@@ -74,6 +74,8 @@ export const eachFrameMethods = {
     heading: number | null;
     /** carrying a compass: the heading is also given in degrees */
     bearing: boolean;
+    /** carrying a wrist watch: the time of the game's day, beside it (null: no watch) */
+    clock: string | null;
     /**
      * `hot`: it is a fuse running down and not a thing getting done (a grenade with its pin out): drawn as a warning,
      * on a dark plate, to be read at a glance over grass, snow or a wall. `figure`: the seconds left, which are then
@@ -238,8 +240,9 @@ export const eachFrameMethods = {
         this.last.compass = x;
         this.drawCompass(deg);
       }
-      this.toggle(e.bearing, 'show', s.bearing);
-      if (s.bearing) this.set('bearing', e.bearing, `${String(Math.round(deg) % 360).padStart(3, '0')}°`);
+      this.toggle(e.bearing, 'show', s.bearing || !!s.clock);
+      const said = [s.bearing ? `${String(Math.round(deg) % 360).padStart(3, '0')}°` : '', s.clock ?? ''].filter(Boolean).join('  ·  ');
+      if (said) this.set('bearing', e.bearing, said);
     } else {
       this.toggle(e.compass, 'show', false);
       this.toggle(e.bearing, 'show', false);

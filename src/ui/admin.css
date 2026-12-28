@@ -443,3 +443,9 @@ button.adm-p:hover { background: rgba(233, 228, 216, 0.07); }
 body.touch .hm-adm { left: 22px; top: 22px; width: 216px; }
 .st-chip.finish.fade { border-color: #8a4ab0; } .st-chip.finish.fade > b { color: #e2a6ff; }
 .adm-store-grid button.held.fade { background: #3a1f4e; border-color: #e2a6ff; }
+
+/* the hour, slid to (src/ui/admin/world.ts): night, day and night again along it */
+.adm-clock { min-width: 62px; font-family: var(--mono); font-size: 20px; font-variant-numeric: tabular-nums; color: var(--ink); }
+.adm-hour { flex: 1; min-width: 160px; height: 8px; margin: 8px 0; appearance: none; cursor: pointer; border: 1px solid var(--rim); background: linear-gradient(90deg, #10151f 0 21%, #b4703a 25%, #cfc39c 31% 78%, #b4582f 83%, #10151f 88%); }
+.adm-hour::-webkit-slider-thumb { appearance: none; width: 12px; height: 22px; background: var(--ink); border: 0; }
+.adm-hour::-moz-range-thumb { width: 12px; height: 22px; background: var(--ink); border: 0; border-radius: 0; }

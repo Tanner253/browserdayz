@@ -116,7 +116,8 @@ export const GEAR: Record<string, Worn> = {
   military_belt: { bone: 'pelvis', p: [0, 0.94, 0.0], r: [0, Math.PI / 2, 0], s: [0.85, 1.0, 0.9] },
   hip_pack: { bone: 'pelvis', p: [0, 0.9, -0.03], r: [0, Math.PI / 2, 0], s: [0.95, 0.95, 0.95] },
   // (the field bag at the right hip, its strap over the left shoulder; the assault pack as the other packs)
-  field_bag: { bone: 'pelvis', p: [0.2, 0.8, 0.02], r: [0, -Math.PI / 2, 0], s: [1, 1, 1] },
+  // (its flap outward and its back to the hip, behind the arm: it was a quarter turn out, 2026-12-28)
+  field_bag: { bone: 'pelvis', p: [0.24, 0.83, 0.13], r: [0, -0.6, 0], s: [1, 1, 1] },
   assault_pack: { bone: 'spine_03', p: [0, 0.98, 0.17], r: [0.05, -Math.PI / 2, 0], s: [1, 1, 1], pack: true },
 };
 

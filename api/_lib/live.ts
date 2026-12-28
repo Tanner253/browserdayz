@@ -3,6 +3,7 @@
 // what it has just asked the chain it need not ask again for every caller.
 
 import { Rpc } from './solana.js';
+import { PAYOUTS_PAUSED } from './paused.js';
 import { blobStore } from './store.js';
 import { config, type World } from './payouts.js';
 
@@ -10,7 +11,7 @@ let world: World | undefined;
 
 export function live(): World {
   if (world) return world;
-  const cfg = config();
+  const cfg = { ...config(), paused: PAYOUTS_PAUSED };
   return (world = {
     cfg,
     rpc: new Rpc(cfg.rpc),

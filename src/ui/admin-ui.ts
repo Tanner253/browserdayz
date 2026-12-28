@@ -45,6 +45,7 @@ import { windowMethods } from './admin/window';
 import { partsMethods } from './admin/parts';
 import { playerMethods } from './admin/player';
 import { pagesMethods } from './admin/pages';
+import { worldMethods } from './admin/world';
 
 export interface AdminActions {
   /** an order, as it would be typed (`/kick #12 why`) */
@@ -124,6 +125,11 @@ export interface AdminSelf {
   /** their inventory never fills: what their pockets cannot take goes into the hold (not said by a game from before it: off) */
   bottomless?: boolean;
   creative?: boolean;
+  /** the server's hour, whether an admin has stopped it, and the weather, whether an admin holds it (server/sky.ts) */
+  clock?: string;
+  stopped?: boolean;
+  weather?: string;
+  weatherHeld?: boolean;
   /** it is day in this game alone, whatever the hour */
   night: boolean;
   /** everybody's name is shown where they are */
@@ -145,7 +151,7 @@ export interface AdminSelf {
 }
 
 export type Player = AdminPlayer;
-type View = 'who' | 'entities' | 'server' | 'bans' | 'roles' | 'store' | 'people' | 'reports';
+type View = 'who' | 'world' | 'entities' | 'server' | 'bans' | 'roles' | 'store' | 'people' | 'reports';
 type Sub = 'actions' | 'items' | 'kits' | 'pockets';
 /** where the window stands and how big it is, in pixels of the screen */
 export type Box = { x: number; y: number; w: number; h: number };
@@ -549,6 +555,8 @@ export class AdminUI {
     const p = this.pick(), s = this.self;
     const base = `${this.view}|${this.sub}|${this.target}|${s.role}|${this.sure?.key ?? ''}`;
     if (this.view === 'entities') return `${base}|${this.spawnAt}|${this.spawnBeast}|${JSON.stringify(this.spawnN)}|${JSON.stringify(this.looked ? [this.looked.what, Math.round(this.looked.x), Math.round(this.looked.z), Math.round(this.looked.dist)] : null)}|${JSON.stringify(this.lists.stats ?? {})}`;
+    // (the clock on it runs by itself: worldClock)
+    if (this.view === 'world') return `${base}|${s.stopped}|${s.weather}|${s.weatherHeld}`;
     if (this.view === 'server') return `${base}|${JSON.stringify(this.lists.stats ?? {})}|${this.lists.checks}|${this.lists.players.length}|${!!this.self.top}`;
     if (this.view === 'bans') return `${base}|${JSON.stringify(this.lists.bans)}|${JSON.stringify(this.lists.turned ?? [])}`;
     if (this.view === 'roles') return `${base}|${JSON.stringify(this.lists.roles)}`;
@@ -562,6 +570,7 @@ export class AdminUI {
   }
 
   bodyOf(): HTMLElement[] {
+    if (this.view === 'world' && this.admin) return this.world();
     if (this.view === 'entities' && this.admin) return this.entities();
     if (this.view === 'server') return this.server();
     if (this.view === 'bans') return this.bans();
@@ -702,7 +711,7 @@ export class AdminUI {
       if (n) b.append(el('em', '', n));
       return b;
     };
-    if (this.admin) nav.append(go('entities', 'Entities', 'car', 'Cars, the infected and animals: put them in the world, and take them out of it'));
+    if (this.admin) nav.append(go('world', 'Time and weather', 'sun', 'The hour and the weather, for everybody, and the quick orders'), go('entities', 'Entities', 'car', 'Cars, the infected and animals: put them in the world, and take them out of it'));
     nav.append(go('server', 'Server', 'megaphone', 'A word to everybody, what the server is doing, and the keys'));
     // (everybody who has played, on or not, and the reports from the death screen: the owner, 2026-10-27, "why is there
     // no admin ui for thiis in the panel?")
@@ -728,7 +737,7 @@ export class AdminUI {
     this.drawnHead = key;
     if (this.view !== 'who') {
       const t = el('div', 'adm-head-t');
-      const [ic, title, sub] = this.view === 'entities' ? ['car', 'Entities', 'Cars, the infected and animals: put them in the world, and take them out of it. Everybody sees what is done here.']
+      const [ic, title, sub] = this.view === 'world' ? ['sun', 'Time and weather', 'What is set here is so for everybody at once, until it is put back or the server restarts.'] : this.view === 'entities' ? ['car', 'Entities', 'Cars, the infected and animals: put them in the world, and take them out of it. Everybody sees what is done here.']
         : this.view === 'server' ? ['megaphone', 'The server', 'A word to everybody, what the server is doing, and the keys.'] : this.view === 'store' ? ['coin', 'Store', 'What was bought, checked on chain as it was paid. A payment that came short or late needs a look: pass it, or refund it from the store’s wallet yourself and mark it so.'] : this.view === 'bans' ? ['ban', 'Bans', 'A ban is of the game that was played and of the connection it was played from. It outlasts the server’s restarts.'] : this.view === 'people' ? ['search', 'All players', 'Anybody who has played since the list began, or ever cashed a tag, on or not: found by a name or dev:, and banned by their game.'] : this.view === 'reports' ? ['flag', 'Reports', 'Reports from the death screen, newest first, each with how that death went as the server knew it.'] : ['star', 'Roles', 'A mod can warn, mute, kick and time out. An admin can do everything here.'];
       const text = el('div', 'adm-head-text');
       text.append(el('b', '', title), el('small', '', sub));
@@ -850,12 +859,13 @@ export interface AdminUI {
   kits: Methods<typeof playerMethods>['kits'];
   carried: Methods<typeof playerMethods>['carried'];
   entities: Methods<typeof pagesMethods>['entities'];
+  world: Methods<typeof worldMethods>['world'];
   server: Methods<typeof pagesMethods>['server'];
   people: Methods<typeof pagesMethods>['people'];
   reportsList: Methods<typeof pagesMethods>['reportsList'];
   bans: Methods<typeof pagesMethods>['bans'];
   roles: Methods<typeof pagesMethods>['roles'];
 }
-for (const part of [windowMethods, partsMethods, playerMethods, pagesMethods]) {
+for (const part of [windowMethods, partsMethods, playerMethods, pagesMethods, worldMethods]) {
   for (const [name, d] of Object.entries(Object.getOwnPropertyDescriptors(part))) Object.defineProperty(AdminUI.prototype, name, { ...d, enumerable: false });
 }

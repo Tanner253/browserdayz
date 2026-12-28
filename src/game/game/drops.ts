@@ -600,7 +600,7 @@ export const dropsMethods = {
 
   /** which share of the day it is now */
   hourNow(this: Game) {
-    return this.hourHeld ?? phaseOf(this.hourBase.phase * DAY.length + (performance.now() - this.hourBase.at) / 1000);
+    return this.hourHeld ?? phaseOf(this.hourBase.phase * DAY.length + (this.hourStopped ? 0 : performance.now() - this.hourBase.at) / 1000);
   },
 
   menuCamera(this: Game, now: number) {

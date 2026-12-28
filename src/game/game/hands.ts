@@ -28,6 +28,7 @@ import type { EspKind, HUD } from '../../ui/hud';
 import type { MapPerson } from '../../ui/bigmap';
 import type { AdminSelf, AdminLook } from '../../ui/admin-ui';
 import { type Well, WELL } from '../../sim/wells';
+import { clockAt } from '../../sim/daynight';
 import { Infected } from '../infected';
 import { Beast } from '../animals';
 import { castleUnder } from '../../sim/castle';
@@ -226,7 +227,7 @@ export const handsMethods = {
   },
 
   adminSelf(this: Game): AdminSelf {
-    return { role: this.role, top: this.top, id: this.net?.id ?? 0, ...this.powers, night: this.sight.nightSight, names: this.sight.namesWanted, loot: this.sight.lootWanted, animals: this.sight.animalsWanted, infected: this.sight.infectedWanted, animalsFar: Math.min(this.sight.animalsFar, this.gfx.draw), draw: this.gfx.draw, tint: this.sight.tint, freecam: !!this.sight.freecam, x: Math.round(this.player.pos.x), z: Math.round(this.player.pos.z) };
+    return { role: this.role, top: this.top, id: this.net?.id ?? 0, ...this.powers, night: this.sight.nightSight, names: this.sight.namesWanted, loot: this.sight.lootWanted, animals: this.sight.animalsWanted, infected: this.sight.infectedWanted, animalsFar: Math.min(this.sight.animalsFar, this.gfx.draw), draw: this.gfx.draw, tint: this.sight.tint, freecam: !!this.sight.freecam, x: Math.round(this.player.pos.x), z: Math.round(this.player.pos.z), clock: clockAt(this.hourNow()), stopped: this.hourStopped, weather: this.weather.kind, weatherHeld: !!this.weather.bySaid };
   },
 
   showPowers(this: Game) {

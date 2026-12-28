@@ -8,8 +8,9 @@ import { BODY_GRID, heldIn } from '../src/sim/inventory';
 import { type ItemInstance, ITEMS } from '../src/sim/items';
 import type { NewsKept } from '../src/sim/news';
 import type { Pose } from '../src/net/protocol';
-import { BOOT, CORPSE_LIFETIME, LOCAL_ADMIN, RECORD_LIFETIME, WORLD_REV, boxes, economy, issue, log, news, stashItem, things, world, type Box } from './index';
-import { STASH_GUARD, guardStashes } from './stash-guard';
+import { BOOT, CORPSE_LIFETIME, LOCAL_ADMIN, RECORD_LIFETIME, WORLD_REV, boxes, economy, issue, log, news, stashItem, things, wallsIn, world, type Box } from './index';
+import { carried, rehome, toldOf, type Move } from './rehome';
+import { STASH_GUARD, changedNear, guardStashes } from './stash-guard';
 import { SITE_URL, keepTags, tagTime, takeTags, type TagsKept } from './tags';
 import { HUNTING_TOWERS, WATCHTOWERS } from '../src/sim/watchtowers';
 import { inPokrovCourt } from '../src/sim/towns';
@@ -27,7 +28,7 @@ import { proofs, type Proof } from './proofs';
 import { pinned, type Pin } from './pinned';
 import { elite } from './elite';
 import { plating } from './plates';
-import { keepBases, restoreBases, sightFor } from './build';
+import { inBase, keepBases, landFor, restoreBases, sightFor } from './build';
 import type { KeptBase } from '../src/sim/build/bases';
 import { keepLearned, restoreLearned } from './learn';
 import { keepCamp, restoreCamp } from './camp';
@@ -215,6 +216,8 @@ interface Snapshot {
   camp?: ReturnType<typeof keepCamp>;
   /** the traps on the ground (server/traps.ts) */
   traps?: KeptTrap[];
+  /** the bases a new map had something put through, and where each went (server/rehome.ts) */
+  rehomed?: Moved[];
 }
 
 /** a body as it is kept: where it lies, whose it was, how it fell, what is on it, and the seconds it has left */
@@ -231,9 +234,30 @@ function bodies(): KeptBody[] {
     .map((b) => ({ cid: b.cid, x: b.x, y: b.y, z: b.z, rot: b.rot, name: b.name ?? 'Survivor', v: b.v ?? 0, left: Math.round((b.expires ?? 0) - economy.time), items: b.items, ...(b.pid ? { pid: b.pid } : {}) }));
 }
 
+/** a base's move as it is remembered, for its owners to be told */
+type Moved = Pick<Move, 'id' | 'owner' | 'members' | 'dx' | 'dz' | 'at'>;
+export const REHOMED = { looked: 0, stuck: 0, moved: [] as Moved[], now: null as Move[] | null };
+/** how long those whose base was moved are told so as they come in */
+const TOLD_FOR = 21 * 24 * 3600_000;
+/** what somebody coming in is told of their base, if a new map moved it */
+export const baseNews = (pid: string) => REHOMED.moved.filter((m) => m.owner === pid || m.members.includes(pid)).map(toldOf);
+
+/** The bases the new map stands in moved whole (rehome.ts), once: a later copy of the same save has the same ones moved the same way. */
+function rehoming(snap: Snapshot): Move[] {
+  REHOMED.moved = [...(snap.rehomed ?? []).filter((m) => Date.now() - m.at < TOLD_FOR), ...REHOMED.moved.filter((m) => REHOMED.now?.some((n) => n.id === m.id))];
+  if (snap.rev === WORLD_REV || !snap.bases?.length) return [];
+  if (REHOMED.now) return REHOMED.now;
+  const { bases, moves, stuck, looked } = rehome(snap.bases, landFor(changedNear), Date.now());
+  Object.assign(REHOMED, { looked, stuck: stuck.length, now: moves });
+  REHOMED.moved.push(...moves.map(({ id, owner, members, dx, dz, at }) => ({ id, owner, members, dx, dz, at })));
+  snap.bases = bases;
+  log(`[keep] of ${looked} bases the new map stands in ${moves.length + stuck.length}: ${moves.length} moved whole to open ground${moves.length ? ` (${moves.map((m) => `${m.id} by ${Math.round(Math.hypot(m.dx, m.dz))} m`).join(', ')})` : ''}${stuck.length ? `. !!! NO ROOM FOUND FOR ${stuck.map((q) => `${q.id} (${q.by})`).join(', ')}: left standing where they were` : ''}`);
+  return moves;
+}
+
 /** What a snapshot keeps where a wall or a rock has come to stand since it was written, set clear of it (server/replan.ts). */
 function replanned(snap: Snapshot) {
-  const since = world.kept.since(snap), told = { bodies: 0, things: 0 };
+  const moves = rehoming(snap), since = world.kept.since(snap), told = { bodies: 0, things: 0 };
   if (since.redrawn.size || since.risen) setTimeout(() => {
     log(`[keep] since this was kept: ${since.redrawn.size ? `${[...since.redrawn].join(', ')} redrawn` : 'no house redrawn'}, ${since.risen} rocks come up. ${told.bodies} characters and ${told.things} things stood where something stands now, and are set clear of it`);
     // (what is built stands where it stands: said, so that somebody looks)
@@ -241,12 +265,16 @@ function replanned(snap: Snapshot) {
     if (through) log(`[keep] !!! ${through} bases have a rock come up in them or beside them`);
   }, 0);
   return {
+    /** in a base that went elsewhere: it goes with it */
+    along: (p: Pose) => !!carried(moves, p[0], p[1], p[2]),
     pose: (p: Pose): Pose => {
+      const with_ = carried(moves, p[0], p[1], p[2]);
+      if (with_) return [...with_, ...p.slice(3)] as unknown as Pose;
       const to = since.body(p[0], p[1], p[2]);
       return to ? (told.bodies++, [...to, ...p.slice(3)] as unknown as Pose) : p;
     },
     things: <V>(list: V): V => (Array.isArray(list) ? (list.map((t) => {
-      const to = t && [t.x, t.y, t.z].every(num) ? since.thing(t.x, t.y, t.z) : null;
+      const at = t && [t.x, t.y, t.z].every(num), to = at ? carried(moves, t.x, t.y, t.z) ?? since.thing(t.x, t.y, t.z) : null;
       return to ? (told.things++, { ...t, x: to[0], y: to[1], z: to[2] }) : t;
     }) as V) : list),
   };
@@ -262,7 +290,7 @@ function layBodies(list: KeptBody[] | undefined, moved: boolean): number {
       return it ? [{ ...it, x: s.x, y: s.y, rot: !!s.rot }] : [];
     });
     for (const it of items) issue(it);
-    const y = moved ? world.groundAt(b.x, b.z) : b.y, name = String(b.name ?? 'Survivor').slice(0, 24), v = num(b.v) ? b.v : 0;
+    const y = moved && !inBase(b.x, b.y, b.z) ? world.groundAt(b.x, b.z) : b.y, name = String(b.name ?? 'Survivor').slice(0, 24), v = num(b.v) ? b.v : 0;
     boxes.set(b.cid, { cid: b.cid, kind: 'corpse', w: BODY_GRID[0], h: BODY_GRID[1], items, x: b.x, y, z: b.z, rot: b.rot, emptiedAt: -1, name, v, expires: economy.time + Math.min(CORPSE_LIFETIME, b.left), ...(typeof b.pid === 'string' ? { pid: b.pid.slice(0, 32) } : {}) });
     broadcast({ t: 'corpse@', corpse: { uid: b.cid, x: b.x, y, z: b.z, rot: b.rot, name, v } });
     n++;
@@ -318,7 +346,7 @@ function snapshot(): Snapshot {
   // (no more of them than can be carried: the newest, if it ever came to that)
   const newest = [...chars].sort((a, b) => b[1].leftAt - a[1].leftAt).slice(0, 6000);
   const loose = [...economy.loot.values()].filter((l) => l.keptAt !== undefined).map((l) => ({ item: l.item, x: l.x, y: l.y, z: l.z, rot: l.rot, at: l.keptAt! }));
-  return { rev: WORLD_REV, ...world.kept.written(), wipe: WIPE, traps: keepTraps(), chars: newest, stashes: [...boxes.values()].filter((b) => b.kind === 'stash' && b.buried), loose, news: news.keep(), feedback: feedback.keep(), seen: seen.keep(), roster: roster.keep(), came: came.keep(), reports: reports.keep(), proofs: proofs.keep(), pinned: pinned.keep(), powers: [...POWERS_KEPT], elite: elite.keep(), bodies: bodies(), tags: keepTags(), plates: plating.keep(), bases: keepBases(), learned: keepLearned(), camp: keepCamp() };
+  return { rev: WORLD_REV, ...world.kept.written(), wipe: WIPE, traps: keepTraps(), chars: newest, stashes: [...boxes.values()].filter((b) => b.kind === 'stash' && b.buried), loose, news: news.keep(), feedback: feedback.keep(), seen: seen.keep(), roster: roster.keep(), came: came.keep(), reports: reports.keep(), proofs: proofs.keep(), pinned: pinned.keep(), powers: [...POWERS_KEPT], elite: elite.keep(), bodies: bodies(), tags: keepTags(), plates: plating.keep(), bases: keepBases(), learned: keepLearned(), camp: keepCamp(), rehomed: REHOMED.moved };
 }
 
 /** What is kept is written to the site. @param final this server's last word @returns whether it was */
@@ -409,7 +437,7 @@ function takeInLate(save: KeptFile) {
       if (had && had.leftAt >= r.leftAt) continue;
       const inv = cleanInventory(r.inv);
       for (const it of things(inv)) issue(it);
-      KEPT.chars.set(k, { pose: since.pose(r.pose), inv, vitals: r.vitals, alive: true, leftAt: r.leftAt, ...(remadeUnder(snap.rev, r.pose[0], r.pose[2]) || r.afresh ? { afresh: true } : {}), ...(num(r.tagMs) && r.tagMs > 0 ? { tagMs: r.tagMs } : {}) });
+      KEPT.chars.set(k, { pose: since.pose(r.pose), inv, vitals: r.vitals, alive: true, leftAt: r.leftAt, ...((!since.along(r.pose) && remadeUnder(snap.rev, r.pose[0], r.pose[2])) || r.afresh ? { afresh: true } : {}), ...(num(r.tagMs) && r.tagMs > 0 ? { tagMs: r.tagMs } : {}) });
       chars++;
     } catch {
       /* one that cannot be made sense of is left as this server had them */
@@ -642,6 +670,8 @@ export async function loadKept() {
     }
     if ((snap.wipe ?? '') !== WIPE) KEPT.read = true;
     if ((snap.wipe ?? '') !== WIPE) return open(`what was kept is of the world "${snap.wipe ?? ''}", and this is "${WIPE}": everybody begins afresh`);
+    // (the map's walls first: a base or a stash the new map stands in is found by them, rehome.ts and stash-spot.ts)
+    if (snap.rev !== WORLD_REV) await wallsIn;
     const moved = snap.rev !== WORLD_REV, now = Date.now(), since = replanned(snap);
     STASH_GUARD.older = moved;
     // (which guns are plated, before any gun is read: each is read wearing what the record says)
@@ -657,7 +687,7 @@ export async function loadKept() {
         const inv = cleanInventory(r.inv);
         for (const it of things(inv)) issue(it);
         // (the map has been made again since: what they carried is theirs, where they stood may be inside a wall if it was remade there)
-        KEPT.chars.set(k, { pose: since.pose(r.pose), inv, vitals: r.vitals, alive: true, leftAt: r.leftAt, ...(remadeUnder(snap.rev, r.pose[0], r.pose[2]) || r.afresh ? { afresh: true } : {}), ...(num(r.tagMs) && r.tagMs > 0 ? { tagMs: r.tagMs } : {}) });
+        KEPT.chars.set(k, { pose: since.pose(r.pose), inv, vitals: r.vitals, alive: true, leftAt: r.leftAt, ...((!since.along(r.pose) && remadeUnder(snap.rev, r.pose[0], r.pose[2])) || r.afresh ? { afresh: true } : {}), ...(num(r.tagMs) && r.tagMs > 0 ? { tagMs: r.tagMs } : {}) });
       } catch {
         // (one character that cannot be made sense of is one character lost, not everybody)
         bad++;
@@ -687,7 +717,7 @@ export async function loadKept() {
       const item = cleanItem(l?.item);
       if (!item || ITEMS[item.id]?.category !== 'stash' || economy.loot.has(item.uid) || boxes.has(item.uid) || ![l.x, l.y, l.z, l.rot].every(num)) continue;
       for (const it of things({ slots: { it: item }, containers: [] })) issue(it);
-      economy.drop(item, l.x, moved ? world.groundAt(l.x, l.z) : l.y, l.z, l.rot).keptAt = num(l.at) ? l.at : now;
+      economy.drop(item, l.x, moved && !inBase(l.x, l.y, l.z) ? world.groundAt(l.x, l.z) : l.y, l.z, l.rot).keptAt = num(l.at) ? l.at : now;
       stashes++;
     }
     const laid = layBodies(since.things(snap.bodies), moved);
