@@ -3,6 +3,7 @@
 // On the dev page and in the test copy on 8080 (scripts/local-build.mjs), never in a player's build. Kept in progress/pins
 // (`node scripts/pins.mjs` lists them), and `?view=` on the dev page stands exactly there again, flying, at that hour.
 // ./pins.js and scripts/pin-desk.mjs are copies of HQ/toolbox/webgpu-kit's: a change goes there first.
+import type { WeatherKind } from '../sim/weather';
 import * as THREE from 'three';
 import type { Game } from '../game/game';
 import { pins, type PinView } from './pins.js';
@@ -23,7 +24,7 @@ export function installPins(game: Game) {
       e.setFromQuaternion(c.quaternion, 'YXZ');
       return { x: c.position.x, y: c.position.y, z: c.position.z, yaw: e.y, pitch: e.x, fov: c.fov };
     },
-    also: () => ({ hour: +g.hourNow().toFixed(4) }),
+    also: () => ({ hour: +g.hourNow().toFixed(4), weather: g.weather.kind }),
     about: () => {
       const c = g.s.r.camera.position, near = g.s.world.buildings.map((b: Any, i: number) => ({ b, i, d: Math.hypot(b.x - c.x, b.z - c.z) })).sort((a: Any, b: Any) => a.d - b.d)[0];
       const at = g.adminLook?.(), G = g.gfx;
@@ -44,6 +45,7 @@ export function installPins(game: Game) {
         clearInterval(wait);
         const p = g.player;
         if (also.hour) g.hourHeld = +also.hour;
+        if (also.weather) g.weather.hold(also.weather as WeatherKind);
         p.spawn(v.x, v.y - p.eye, v.z, v.yaw);
         p.setFly(true);
         // (the eye is not quite where the feet say: put right by what is left over once it has come, which is a few frames

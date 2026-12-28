@@ -4,12 +4,12 @@
 import * as THREE from 'three';
 import { audio } from '../core/audio';
 import { clamp, smoothstep } from '../core/noise';
-import { boltAt, KINDS, weatherAt, type Weather, type WeatherKind } from '../sim/weather';
+import { boltAt, KINDS, kindOf, WEATHER, weatherAt, type Weather, type WeatherKind } from '../sim/weather';
 import type { Atmosphere } from '../world/atmosphere';
 import { wind as trees } from '../world/foliage';
 import { Rain, Roofs } from '../world/rain';
 import { snowLift } from '../world/snow';
-import { SNOW } from '../world/worldgen';
+import { SNOW, type World } from '../world/worldgen';
 
 /** where the desert begins, going west: no rain gets over the canyon's rim (metres: the last of it, and none) */
 const DRY = { from: -1960, to: -2140 };
@@ -29,7 +29,7 @@ export class GameWeather {
   readonly now: Weather = { ...KINDS.clear };
   private wasOut = false;
 
-  constructor(private readonly atmo: Atmosphere, scene: THREE.Scene) {
+  constructor(private readonly atmo: Atmosphere, scene: THREE.Scene, private readonly world: World) {
     scene.add(this.rain.group);
     // (a picture asked for on this machine, and a film's take, are the same picture every time: under a clear sky unless told)
     const here = import.meta.env?.DEV || /^(localhost|127\.)/.test(location.hostname), q = new URLSearchParams(location.search), asked = q.get('weather');
@@ -41,7 +41,11 @@ export class GameWeather {
   /** the server's clock, in seconds */
   clock(seconds: number) { this.base = { seconds, at: performance.now() }; }
   get seconds() { return this.base.seconds + (performance.now() - this.base.at) / 1000; }
+  /** what it is, or is turning into */
+  get kind(): WeatherKind { return this.heldKind ?? kindOf(Math.floor(this.seconds / WEATHER.spell)); }
+  private heldKind: WeatherKind | null = null;
   hold(kind: WeatherKind | null) {
+    this.heldKind = kind;
     this.held = kind ? KINDS[kind] : null;
     if (kind) this.wet = KINDS[kind].rain > 0 ? 1 : 0;
   }
@@ -52,7 +56,7 @@ export class GameWeather {
    */
   update(dt: number, camera: THREE.PerspectiveCamera, out: boolean, ground: number, indoors: boolean, tall: number) {
     const t = this.seconds, W = out ? this.held ?? weatherAt(t) : KINDS.clear, eye = camera.position, now = this.now;
-    const east = smoothstep(DRY.to, DRY.from, eye.x), cold = east * smoothstep(SNOW.from - 25, SNOW.from + 5, ground + snowLift(eye.x, eye.z));
+    const east = smoothstep(DRY.to, DRY.from, eye.x), cold = east * smoothstep(SNOW.from - 25, SNOW.from + 5, ground + snowLift(this.world, eye.x, eye.z));
     // (eased, so that a page that has just come in, or an admin's word, does not switch the sky like a lamp)
     const k = out !== this.wasOut ? 1 : 1 - Math.exp(-dt * 1.2);
     now.grey += (W.grey * (0.55 + 0.45 * east) - now.grey) * k;

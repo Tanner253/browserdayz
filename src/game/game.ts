@@ -550,7 +550,7 @@ export class Game {
     this.effects.world(this.s.terrain, world);
     this.fires = new Fires(world, r.scene, this.effects, atmo);
     this.lamps = new Lamps(r.scene);
-    this.weather = new GameWeather(atmo, r.scene);
+    this.weather = new GameWeather(atmo, r.scene, world);
     this.bunker = new BunkerSite(world, atmo, r.scene, this.s.terrain.lid, (o) => r.ready(o).then(() => r.send(o)));
     this.down = new WayDown({
       scene: r.scene, atmo, terrain: this.s.terrain, veg: this.s.veg, bunker: this.bunker,
