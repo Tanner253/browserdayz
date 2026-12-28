@@ -40,6 +40,8 @@ The owner: "keep building polishing optimizing and making zona better", "everyth
 - Guns' flash, smoke, impacts, look (`src/game/gun-look.ts`); screens: menu, HUD, inventory.
 - Rooms are lit by their windows (`src/world/room-light.ts`): each house says its windows (`Buildings.lit`), every lit shader reads the dozen nearest the eye. By day the picture opens up as an eye does when one steps in (`Film.look` in `daylight.ts`).
 - Lamps in one list (`src/core/lamplight.ts`, `light-reach.ts`, `test/lamps-lit.test.ts`): they had gone dark on the branch and are lit again.
+- Sun falls through the woods in patches: whole sprays are left out of the crowns' shade models (`gapped` in `vegetation.ts`).
+- Doors by the kind of house, with real handles; ceilings of limewash; the cathedral and the works hall have insides of their own (`src/world/door-look.ts`, `house/great-rooms.ts`).
 - Shadows start at the foot of a thing (`atmosphere.ts` register: DoubleSide; each map's own normalBias).
 - Arena and battle royale off in one place: `src/core/arcade.ts`.
 - Counted: players by week and month (`server/roster.ts`), how far visitors get and how long their start took (`server/came.ts`, the admin panel's "Where visitors stop").
@@ -51,13 +53,15 @@ The owner: "keep building polishing optimizing and making zona better", "everyth
 - `node scripts/test-changed.mjs`: only the tests a change can touch. `scripts/ship-check.mjs [main]`: what a release needs. `scripts/look-audit.mjs`: every model and picture against real measures. `scripts/dead.ts`, `scripts/plan-check.ts`.
 - `scripts/look/flicker.js`: faces of two paints in one plane, which flicker, building by building (how to run it: its head).
 - `progress/up/views.js`: `in:<type>[:n[:room]]` stands in a room of a building, in the corner opposite its window.
+- `progress/up/tour2.js` and `tour3.js` (`JS=… SERVER=http://127.0.0.1:8080 bash progress/up/look.sh <name>`): every vehicle, wreck, the mine, the infected, in the whole game on the local server.
+- `node progress/up/ask.mjs <port> <code>` asks a page that is stuck what it waits for; `where.mjs <port>` reads what its thread is in.
 - `node scripts/glows.mjs [--mend <model>]`: models drawn white or black by what their files say. `node scripts/far-copy.mjs <id> [tris]`: one far copy. `node progress/up/pairs.mjs <run>`: before beside after, for the changelog.
 
 **Before it is released**
 1. The owner has played it.
-2. Walls baked again (`node scripts/solid-bake.mjs`, dev page up): nearly every building and the desert's boulders.
+2. Walls baked again (`node scripts/solid-bake.mjs`, dev page up) if anything solid has moved since 2026-12-27 19:01: 40 seconds. Start the dev page afresh first if code was saved while it ran (it hands out a second copy of a saved file; the bake says so).
 3. WORLD_REV and LOOT_REV stay as they are (no reset): whoever or whatever now stands in a wall is set beside it (`server/replan.ts`).
-4. `node scripts/lean.mjs`; `node scripts/ship-check.mjs`; changelog entry with pictures; `node scripts/architecture.mjs`.
+4. `node scripts/ship-check.mjs` (it says what of the rest is owed: lean copies, changelog entry, map of the files).
 
 ### What is live, and what is in it
 - **Live:** the server and `main` are `a10fbe27` (2026-11-15, PROTOCOL 81); the site is `e987f62e` (2026-12-15). `battle-royale` is PROTOCOL 82 and not live.
