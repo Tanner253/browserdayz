@@ -117,6 +117,8 @@ const NEW_PLACES: [number, number, number, number][] = [
   [-750, 316, -720, 340],
   [-816, 268, -786, 294],
   [-708, 503, -680, 531],
+  // the building supplies trader, moved out of the city's round
+  [-1042, -440, -1002, -400],
   // the camps of tents: the army's, Kolodets, Kemping, Brod, Lager
   [-274, -40, -204, 60],
   [-3358, -598, -3302, -553],

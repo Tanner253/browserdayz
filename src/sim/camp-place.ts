@@ -12,7 +12,8 @@
  * bare: said here so that the painter of the ground need not lay the camp to know it (held to it by test/camp.test.ts)
  */
 export const TRADER_SPOTS = [
-  { id: 'building', x: -980, z: -40, near: 'the watchtower', recycler: true, yard: [-981, -42.8] },
+  // (it stood by the watchtower at -980, -40 until 2026-12-28, when Priozerny was built round that and the Zona with it)
+  { id: 'building', x: -1022, z: -420, near: 'the rise north of Priozerny', recycler: true, yard: [-1022, -420] },
   { id: 'weapons', x: 140, z: 620, near: "the squatters' house", recycler: true, yard: [139.8, 614.6] },
   { id: 'medical', x: -1620, z: -200, near: 'the hunting tower', yard: [-1617.4, -200.1] },
   { id: 'clothing', x: -1660, z: 220, near: 'the Mokroye road', yard: [-1655, 215.2] },
