@@ -160,7 +160,7 @@ export function fillTown(t: Town, padY: number, net: Net, out: { buildings: Buil
   }
   for (const l of townLamps(t)) {
     const [x, z] = townPoint(t, l.x, l.z);
-    out.props.push({ kind: 'street_lamp_01', x, y: l.up !== undefined ? padY + l.up : under(x, z, l.x, l.z), z, rot: t.rot + l.rot, scale: 1, ...later });
+    out.props.push({ kind: 'lamp_pole', x, y: l.up !== undefined ? padY + l.up : under(x, z, l.x, l.z), z, rot: t.rot + l.rot, scale: 1, ...later });
   }
   out.slabs.push(...placedSlabs(t));
 }
@@ -358,11 +358,6 @@ export function kalatSite(H: Float32Array, net: Net): Place {
   // (and its dry river's bed, the lowest of it, no lower than a little over the sea: there is sea water under the desert's edge)
   const y = Math.max(sum / c - LAND.plain, SEA_LEVEL + 0.6 - LAND.flats + LAND.bed);
   return { x: K.x, z: K.z, rot: K.rot, y: Math.round(y * 10) / 10 };
-}
-/** how much of a spot is Kalat's own land (1 within its banks and the flats, easing out into the desert) */
-export function kalatShare(site: Place, x: number, z: number) {
-  const [lx, lz] = ruinLocal(site, x, 0, z), K = PLAN.kalat;
-  return 1 - smoothstep(K.blend[0], K.blend[1], offTop(lx, lz, OUTLINE));
 }
 /**
  * Kalat's land laid on the net: as it really stands, eased out into the desert about it. Gives back how much of each

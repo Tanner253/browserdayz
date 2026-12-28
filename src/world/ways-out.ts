@@ -65,11 +65,28 @@ export function into(w: Way, p: Instance, b: Box): boolean {
   return false;
 }
 
+/**
+ * The buildings a place could be in or within a metre of, by squares of 32 m, for whoever asks it of every thing on the
+ * map: each was looked for among all the buildings there are, three seconds of the loading screen between them.
+ */
+export function buildingsBy(list: BuildingPlot[]): (x: number, z: number) => BuildingPlot[] {
+  const S = 32, grid = new Map<number, BuildingPlot[]>(), none: BuildingPlot[] = [], key = (i: number, j: number) => (i + 1024) * 4096 + j + 1024;
+  for (const o of list) {
+    const [w, d] = BUILDING_FOOTPRINT[o.type] ?? [0, 0], r = Math.hypot(w, d) / 2 + 1;
+    for (let i = Math.floor((o.x - r) / S); i <= Math.floor((o.x + r) / S); i++) for (let j = Math.floor((o.z - r) / S); j <= Math.floor((o.z + r) / S); j++) {
+      const k = key(i, j), had = grid.get(k);
+      if (had) had.push(o);
+      else grid.set(k, [o]);
+    }
+  }
+  return (x, z) => grid.get(key(Math.floor(x / S), Math.floor(z / S))) ?? none;
+}
+
 /** Slide what stands in a way out clear of it. Returns how many were moved. */
 export function clearWaysOut(world: World, planOf: (plot: BuildingPlot) => Blueprint, boxes: Record<string, Box>, points: LootPoint[]): number {
   const ways: Way[] = [];
   for (const plot of world.buildings) if (plot.type !== 'tower') ways.push(...waysOf(plot, planOf(plot)));
-  const inBuilding = (x: number, z: number, m = -0.05) => world.buildings.some((o) => {
+  const near = buildingsBy(world.buildings), inBuilding = (x: number, z: number, m = -0.05) => near(x, z).some((o) => {
     const [w, d] = BUILDING_FOOTPRINT[o.type] ?? [0, 0], dx = x - o.x, dz = z - o.z;
     if (beyond(dx, dz, w / 2 + m, d / 2 + m)) return false;
     const c = Math.cos(o.rot), s = Math.sin(o.rot);
@@ -143,7 +160,7 @@ export function clearWells(world: World, boxes: Record<string, Box>, points: Loo
   if (!wells.length) return 0;
   const frame = (b: (typeof wells)[number], x: number, z: number): V => { const c = Math.cos(b.rot), s = Math.sin(b.rot), dx = x - b.x, dz = z - b.z; return [dx * c - dz * s, dx * s + dz * c]; };
   const back = (b: (typeof wells)[number], lx: number, lz: number): V => { const c = Math.cos(b.rot), s = Math.sin(b.rot); return [lx * c + lz * s, -lx * s + lz * c]; };
-  const inBuilding = (x: number, z: number) => world.buildings.some((o) => {
+  const near = buildingsBy(world.buildings), inBuilding = (x: number, z: number) => near(x, z).some((o) => {
     const [w, d] = BUILDING_FOOTPRINT[o.type] ?? [0, 0], dx = x - o.x, dz = z - o.z;
     if (beyond(dx, dz, w / 2, d / 2)) return false;
     const c = Math.cos(o.rot), s = Math.sin(o.rot);

@@ -5,12 +5,13 @@
 
 import { playEdge } from '../world/outline';
 import { ZONA_VOID } from '../sim/items';
-import { BUILDING_FOOTPRINT, CELL, SEA_LEVEL, SQUARE_HALF, WORLD_NX, WORLD_NZ, WORLD_X0, WORLD_X1, WORLD_Z0, WORLD_Z1, type World } from '../world/worldgen';
+import { BUILDING_FOOTPRINT, SQUARE_HALF, WORLD_X0, WORLD_X1, WORLD_Z0, WORLD_Z1, type World } from '../world/worldgen';
 import { gasClouds, type GasZone } from '../sim/gas';
 import { HELI } from '../sim/heli';
 import { POLICE_CAR } from '../sim/vehicles';
 import { assets } from '../core/assets';
 import { breathe } from '../core/breathe';
+import { SCALE, cornerLand, landAhead } from './map-land';
 import { bookmark, bookmarkRev, distanceText, drawLabel, drawPin } from './bookmark';
 
 /**
@@ -94,8 +95,6 @@ export function vehicleMark(g: CanvasRenderingContext2D, qx: number, qz: number,
   g.fill();
 }
 
-/** pixels of the drawn map per metre of world */
-const SCALE = 1;
 /** metres across shown in the corner */
 const SPAN = 260;
 /** seconds a tag carrier's mark stays on the map */
@@ -103,12 +102,10 @@ const PING_LIFE = 12;
 
 export class Minimap {
   root: HTMLDivElement;
-  big = false;
   private base: HTMLCanvasElement;
   private view: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
-  private last = { x: 1e9, z: 1e9, yaw: 9, big: false, pin: -1 };
-  private world: World;
+  private last = { x: 1e9, z: 1e9, yaw: 9, pin: -1 };
   /** where tag carriers were last seen, and when (seconds, performance clock) */
   private pings: { x: number; z: number; at: number }[] = [];
   /** when this player was last shown to everyone else */
@@ -126,7 +123,6 @@ export class Minimap {
   private pinOff: HTMLElement;
 
   constructor(world: World) {
-    this.world = world;
     this.gases = gasClouds(world);
     // (painted as soon as the menu is up, a few rows of it a frame: a second and a half of the loading screen, for a corner
     // of the game nobody sees before they are in it)
@@ -190,60 +186,17 @@ export class Minimap {
   private async draw(world: World, c: HTMLCanvasElement) {
     const NW = c.width, NH = c.height;
     const g = c.getContext('2d')!;
-    // the ground: lighter where it is high, shaded on the slopes that face away from the light; the sea blue, darker
-    // where it is deeper
-    const img = g.createImageData(NW, NH);
-    const H = world.heights, per = SCALE * CELL;
-    const at = (px: number, py: number) => {
-      const gx = Math.min(WORLD_NX - 1, Math.max(0, Math.round(px / per))), gz = Math.min(WORLD_NZ - 1, Math.max(0, Math.round(py / per)));
-      return H[gz * WORLD_NX + gx];
-    };
-    // (how high and low the ground goes, read over the square, so that its colours are what they were before the
-    // world grew west)
-    let lo = 1e9, hi = -1e9;
-    const ox = (-SQUARE_HALF - WORLD_X0) / CELL, oz = (-SQUARE_HALF - WORLD_Z0) / CELL, side = (2 * SQUARE_HALF) / CELL + 1;
-    for (let i = 0; i < side * side; i += 7) {
-      const h = H[(oz + Math.floor(i / side)) * WORLD_NX + ox + (i % side)];
-      lo = Math.min(lo, h);
-      hi = Math.max(hi, h);
-    }
-    const px = img.data;
+    // (its land is laid by a worker, where one can be; or here, eight milliseconds of a frame of its own, and not a share of the
+    // few that all goes on behind the menu with: that was most of a minute on a busy computer, and whoever went straight in had
+    // an empty corner)
+    const laid = await landAhead(world, { corner: [NW, NH] }), img = laid ? new ImageData(laid, NW, NH) : g.createImageData(NW, NH);
     let since = performance.now();
-    for (let y = 0; y < NH; y++) {
-      // (eight milliseconds of a frame of its own, and not a share of the few that all goes on behind the menu with: that was
-      // most of a minute on a busy computer, and whoever went straight in had an empty corner)
-      if (performance.now() - since > 8) {
+    if (!laid)
+      for (const _row of cornerLand(NW, NH, world, img.data)) {
+        if (performance.now() - since < 8) continue;
         await new Promise((next) => (document.hidden ? setTimeout(next, 0) : requestAnimationFrame(next)));
         since = performance.now();
       }
-      for (let x = 0; x < NW; x++) {
-        const h = at(x, y);
-        const i = (y * NW + x) * 4;
-        if (h < SEA_LEVEL) {
-          const deep = clamp((SEA_LEVEL - h) / 25, 0, 1);
-          px[i] = 64 - deep * 34;
-          px[i + 1] = 104 - deep * 44;
-          px[i + 2] = 118 - deep * 30;
-          px[i + 3] = 255;
-          continue;
-        }
-        const k = clamp((h - lo) / Math.max(1, hi - lo), 0, 1);
-        const shade = clamp(0.5 + (at(x + 2, y + 2) - at(x - 2, y - 2)) * -0.06, 0.25, 0.85);
-        // (the desert of the west sand-coloured, its rock red: World.sand)
-        const sand = world.sand ? world.sand[(Math.min(WORLD_NZ - 1, Math.max(0, Math.round(y / per))) * WORLD_NX + Math.min(WORLD_NX - 1, Math.max(0, Math.round(x / per)))) * 4] / 255 : 0;
-        const lit = 0.55 + shade * 0.8;
-        // (in the big map's colours, 2026-10-17: deep green country, olive up the hills, golden sand, the canyon's red
-        // where the desert is steep, snow on the peaks)
-        const steep = Math.abs(at(x + 1, y) - at(x - 1, y)) + Math.abs(at(x, y + 1) - at(x, y - 1));
-        let r = (74 + k * 58) * (1 - sand) + 214 * sand, gg = (118 + k * 22) * (1 - sand) + 172 * sand, b = (50 + k * 26) * (1 - sand) + 104 * sand;
-        if (sand > 0.3 && steep > 6 * per) [r, gg, b] = [r + (168 - r) * 0.7, gg + (80 - gg) * 0.7, b + (48 - b) * 0.7];
-        if (h > 132) [r, gg, b] = [r + (234 - r) * clamp((h - 132) / 12, 0, 1), gg + (237 - gg) * clamp((h - 132) / 12, 0, 1), b + (240 - b) * clamp((h - 132) / 12, 0, 1)];
-        px[i] = r * lit;
-        px[i + 1] = gg * lit;
-        px[i + 2] = b * lit;
-        px[i + 3] = 255;
-      }
-    }
     g.putImageData(img, 0, 0);
     const X = (wx: number) => (wx - WORLD_X0) * SCALE, Y = (wz: number) => (wz - WORLD_Z0) * SCALE;
     // forest
@@ -320,7 +273,7 @@ export class Minimap {
   private resize() {
     // (as many dots as it is drawn over: the page is zoomed on a big screen, and it was a small picture blown up there)
     const zoom = Number(document.documentElement.style.getPropertyValue('--ui-zoom')) || 1;
-    const css = this.big ? Math.round(Math.min(window.innerHeight, window.innerWidth) * 0.78) : 176 * zoom;
+    const css = 176 * zoom;
     const px = Math.min(1400, Math.round(css * Math.min(2, window.devicePixelRatio || 1)));
     this.half = 0;
     this.pointed = '';
@@ -381,20 +334,19 @@ export class Minimap {
     const live = this.pings.length > 0 || now - this.marked < PING_LIFE + 0.2;
     this.root.classList.toggle('marked', now - this.marked < PING_LIFE);
     // redrawn only when something on it has moved a pixel's worth (or a mark is pulsing)
-    if (!live && Math.abs(l.x - x) < 0.35 && Math.abs(l.z - z) < 0.35 && Math.abs(l.yaw - yaw) < 0.012 && l.big === this.big && l.pin === bookmarkRev()) return;
+    if (!live && Math.abs(l.x - x) < 0.35 && Math.abs(l.z - z) < 0.35 && Math.abs(l.yaw - yaw) < 0.012 && l.pin === bookmarkRev()) return;
     // (and no more than thirty times a second: flying or turning it was drawn and sent to the card every frame, 2026-10-18)
-    if (l.big === this.big && now - this.drawnAt < 1 / 30) return;
+    if (now - this.drawnAt < 1 / 30) return;
     this.drawnAt = now;
     l.x = x;
     l.z = z;
     l.yaw = yaw;
-    l.big = this.big;
     l.pin = bookmarkRev();
     const g = this.ctx, W = this.view.width;
-    const span = this.big ? Math.max(WORLD_X1 - WORLD_X0, WORLD_Z1 - WORLD_Z0) : SPAN;
+    const span = SPAN;
     const k = W / span;
-    // the middle of the picture: you, or (opened large) the middle of the map
-    const cx = this.big ? (WORLD_X0 + WORLD_X1) / 2 : x, cz = this.big ? (WORLD_Z0 + WORLD_Z1) / 2 : z;
+    // the middle of the picture: you
+    const cx = x, cz = z;
     // (what is beyond the map's edge: the grey of the mountains that close it, not black. The fort stands sixty
     // metres from the east edge, and half of this was a black hole there.)
     g.fillStyle = '#6b685d';
@@ -417,40 +369,20 @@ export class Minimap {
         g.strokeStyle = 'rgba(218, 236, 98, 0.92)';
         g.stroke();
         g.restore();
-        if (this.big) {
-          g.font = `700 ${Math.round(W / 66)}px 'Barlow Condensed', 'Bahnschrift', sans-serif`;
-          g.textAlign = 'center';
-          g.fillStyle = 'rgba(0, 0, 0, 0.7)';
-          g.fillText('GAS · MASK NEEDED', qx + 1, qz + W / 38 + 1);
-          g.fillStyle = '#e4f07a';
-          g.fillText('GAS · MASK NEEDED', qx, qz + W / 38);
-        }
-      }
-    }
-    if (this.big) {
-      // the places, by name
-      g.font = `600 ${Math.round(W / 58)}px 'Barlow Condensed', 'Bahnschrift', sans-serif`;
-      g.textAlign = 'center';
-      for (const p of this.world.pois) {
-        const lx = (p.x + span / 2) * k, lz = (p.z + span / 2) * k;
-        g.fillStyle = 'rgba(0, 0, 0, 0.65)';
-        g.fillText(p.name.toUpperCase(), lx + 1, lz - W / 70 + 1);
-        g.fillStyle = '#f1e7c8';
-        g.fillText(p.name.toUpperCase(), lx, lz - W / 70);
       }
     }
     // vehicles nobody is in (vehicleMark)
     for (const j of this.jeeps) {
       const qx = (j.x - cx + span / 2) * k, qz = (j.z - cz + span / 2) * k;
       if (qx < 0 || qz < 0 || qx > W || qz > W) continue;
-      const h = this.big ? W / 150 : W / 32;
+      const h = W / 32;
       vehicleMark(g, qx, qz, h, j.k, 'rgba(0, 0, 0, 0.9)', Math.max(1.2, h * 0.3));
     }
     // a well: a drop of water
     for (const t of this.wells) {
       const qx = (t.x - cx + span / 2) * k, qz = (t.z - cz + span / 2) * k;
       if (qx < 0 || qz < 0 || qx > W || qz > W) continue;
-      const r = this.big ? W / 110 : W / 26;
+      const r = W / 26;
       g.beginPath();
       g.moveTo(qx, qz - r * 1.5);
       g.bezierCurveTo(qx + r * 1.3, qz - r * 0.1, qx + r, qz + r, qx, qz + r);
@@ -461,29 +393,27 @@ export class Minimap {
       g.strokeStyle = 'rgba(0, 0, 0, 0.9)';
       g.stroke();
     }
-    // the traders: a coin of the colour of what each sells, with its letter; in the corner view one off the edge sits on the rim
+    // the traders: a coin of the colour of what each sells, with its letter; one off the edge sits on the rim
     for (const t of this.traders) {
       let qx = (t.x - cx + span / 2) * k, qz = (t.z - cz + span / 2) * k;
-      const r = this.big ? W / 70 : W / 16;
+      const r = W / 16;
       if (qx < 0 || qz < 0 || qx > W || qz > W) {
-        if (this.big || Math.hypot(t.x - cx, t.z - cz) > span * 1.6) continue;
+        if (Math.hypot(t.x - cx, t.z - cz) > span * 1.6) continue;
         qx = Math.max(r, Math.min(W - r, qx));
         qz = Math.max(r, Math.min(W - r, qz));
       }
       traderCoin(g, qx, qz, r, t);
     }
-    // supply drops: a crate, there as long as the drop is; in the corner view one off the edge sits on the rim
+    // supply drops: a crate, there as long as the drop is; one off the edge sits on the rim
     for (const d of this.drops) {
       let qx = (d.x - cx + span / 2) * k, qz = (d.z - cz + span / 2) * k;
-      const r0 = this.big ? W / 80 : W / 19;
+      const r0 = W / 19;
       let off = false;
-      if (!this.big) {
-        const dx = qx - W / 2, dz = qz - W / 2, dist = Math.hypot(dx, dz), rim = W / 2 - r0 * 1.2;
-        if (dist > rim) {
-          qx = W / 2 + (dx / dist) * rim;
-          qz = W / 2 + (dz / dist) * rim;
-          off = true;
-        }
+      const dx = qx - W / 2, dz = qz - W / 2, dist = Math.hypot(dx, dz), rim = W / 2 - r0 * 1.2;
+      if (dist > rim) {
+        qx = W / 2 + (dx / dist) * rim;
+        qz = W / 2 + (dz / dist) * rim;
+        off = true;
       }
       const h = r0 * (off ? 0.6 : 0.8);
       g.fillStyle = '#ffb347';
@@ -507,7 +437,7 @@ export class Minimap {
     for (const q of this.people) {
       const qx = (q.x - cx + span / 2) * k, qz = (q.z - cz + span / 2) * k;
       if (qx < 0 || qz < 0 || qx > W || qz > W) continue;
-      const r = this.big ? W / 140 : W / 40;
+      const r = W / 40;
       g.beginPath();
       g.arc(qx, qz, r, 0, Math.PI * 2);
       g.fillStyle = q.dead ? '#8a8a82' : q.mate ? '#86d46f' : '#4f8fff';
@@ -515,29 +445,19 @@ export class Minimap {
       g.lineWidth = Math.max(1, r * 0.35);
       g.strokeStyle = 'rgba(0, 0, 0, 0.9)';
       g.stroke();
-      if (this.big) {
-        g.font = `600 ${Math.round(W / 75)}px 'Barlow Condensed', 'Bahnschrift', sans-serif`;
-        g.textAlign = 'center';
-        g.fillStyle = 'rgba(0, 0, 0, 0.7)';
-        g.fillText(q.name, qx + 1, qz - r * 1.6 + 1);
-        g.fillStyle = '#dfe8ff';
-        g.fillText(q.name, qx, qz - r * 1.6);
-      }
     }
-    // tag carriers: a ring that beats, fading out; in the corner view one off the edge sits on the rim
+    // tag carriers: a ring that beats, fading out; one off the edge sits on the rim
     for (const p of this.pings) {
       const age = now - p.at;
       const fade = Math.min(1, age / 0.25) * (1 - smooth((age - (PING_LIFE - 3)) / 3));
       let qx = (p.x - cx + span / 2) * k, qz = (p.z - cz + span / 2) * k;
-      const r0 = this.big ? W / 90 : W / 22;
+      const r0 = W / 22;
       let off = false;
-      if (!this.big) {
-        const dx = qx - W / 2, dz = qz - W / 2, d = Math.hypot(dx, dz), rim = W / 2 - r0 * 1.3;
-        if (d > rim) {
-          qx = W / 2 + (dx / d) * rim;
-          qz = W / 2 + (dz / d) * rim;
-          off = true;
-        }
+      const dx = qx - W / 2, dz = qz - W / 2, d = Math.hypot(dx, dz), rim = W / 2 - r0 * 1.3;
+      if (d > rim) {
+        qx = W / 2 + (dx / d) * rim;
+        qz = W / 2 + (dz / d) * rim;
+        off = true;
       }
       const beat = (age * 1.4) % 1;
       g.lineWidth = Math.max(1.5, r0 * 0.28);
@@ -558,10 +478,10 @@ export class Minimap {
     const pin = bookmark();
     let out = false;
     if (pin) {
-      const qx = (pin.x - cx + span / 2) * k, qz = (pin.z - cz + span / 2) * k, r = this.big ? W / 110 : W / 30;
-      const far = distanceText(Math.hypot(pin.x - x, pin.z - z)), fs = this.big ? W / 70 : W / 13;
+      const qx = (pin.x - cx + span / 2) * k, qz = (pin.z - cz + span / 2) * k, r = W / 30;
+      const far = distanceText(Math.hypot(pin.x - x, pin.z - z)), fs = W / 13;
       // (out of view is when the pin's head would touch the ring, which stands above the place it marks)
-      out = !this.big && Math.hypot(qx - W / 2, qz - r * 1.9 - W / 2) > W / 2 - r * 1.4;
+      out = Math.hypot(qx - W / 2, qz - r * 1.9 - W / 2) > W / 2 - r * 1.4;
       if (out) this.pointTo(qx - W / 2, qz - W / 2, far);
       else {
         drawPin(g, qx, qz, r, { fill: '#ffd35a', edge: 'rgba(0, 0, 0, 0.85)' });
@@ -570,7 +490,7 @@ export class Minimap {
     }
     this.pinOff.hidden = !out;
     // you: an arrow pointing the way you face
-    const s = this.big ? W / 70 : W / 13;
+    const s = W / 13;
     g.save();
     g.translate(px, pz);
     g.rotate(-yaw);

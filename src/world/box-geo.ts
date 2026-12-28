@@ -49,3 +49,38 @@ export function boxGeo(x0: number, x1: number, y0: number, y1: number, z0: numbe
   g.userData.box = [Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)];
   return g;
 }
+
+/**
+ * Pieces laid one after another as one shape with every triangle's corners its own: what `toNonIndexed` for each and
+ * `mergeGeometries` of them all give, written once and not three times over. Null where there is nothing, or the pieces
+ * do not hold the same. @param bare only where its points are (for a shadow)
+ */
+export function laidOut(pieces: THREE.BufferGeometry[], bare = false): THREE.BufferGeometry | null {
+  if (!pieces.length) return null;
+  const names = bare ? ['position'] : Object.keys(pieces[0].attributes), out = new THREE.BufferGeometry();
+  let n = 0;
+  for (const p of pieces) n += p.index ? p.index.count : p.getAttribute('position').count;
+  if (!n) return null;
+  for (const name of names) {
+    const first = pieces[0].getAttribute(name) as THREE.BufferAttribute, S = first.itemSize;
+    const into = new (first.array.constructor as new (n: number) => Float32Array<ArrayBuffer>)(n * S);
+    let o = 0;
+    for (const p of pieces) {
+      const a = p.getAttribute(name) as THREE.BufferAttribute | undefined;
+      if (!a || a.itemSize !== S || a.normalized !== first.normalized || a.array.constructor !== first.array.constructor || (!bare && Object.keys(p.attributes).length !== names.length)) {
+        console.error(`pieces that do not hold the same (${name})`);
+        return null;
+      }
+      const src = a.array, ix = p.index?.array;
+      if (!ix) {
+        into.set(src, o);
+        o += src.length;
+      } else for (let i = 0; i < ix.length; i++) {
+        const k = ix[i] * S;
+        for (let c = 0; c < S; c++) into[o++] = src[k + c];
+      }
+    }
+    out.setAttribute(name, new THREE.BufferAttribute(into, S, first.normalized));
+  }
+  return out;
+}

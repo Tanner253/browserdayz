@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import { NodeIO, type Node } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
-import { SEAT, footOf, footOver, groundLine, seat, seatKind, type Foot, type Seating } from '../src/world/seat';
+import { SEAT, footOf, footOver, groundLine, seat, seatKind, seatedPoint, type Foot, type Seating } from '../src/world/seat';
 import { generateWorld, heightAt, slopeAt, type Instance } from '../src/world/worldgen';
 
 await MeshoptDecoder.ready;
@@ -52,6 +52,7 @@ interface Row { n: number; wasOver: number; /** by more than a hand */ wasHand: 
 const rows = new Map<string, Row>();
 const feet = new Map<string, { foot: Foot; how: Seating }>();
 let levelTrees = 0;
+const stacked: Instance[] = [];
 async function count(list: Instance[], footFor: (kind: string) => Promise<{ foot: Foot; how: Seating } | null>, label: (kind: string) => string) {
   for (const it of list) {
     if (!feet.has(it.kind)) {
@@ -61,6 +62,8 @@ async function count(list: Instance[], footFor: (kind: string) => Promise<{ foot
     }
     const { foot, how } = feet.get(it.kind)!;
     const lean = seat(ground, it, foot, how);
+    // (a boulder of the desert's ridges that lies on others: src/world/worldgen/rock-heaps.ts)
+    if (!lean && it.kind.startsWith('namaqualand') && it.y > ground(it.x, it.z)) { stacked.push(it); continue; }
     assert.ok(lean, `a ${it.kind} at ${it.x.toFixed(0)}, ${it.z.toFixed(0)} is not on the ground: ${(it.y - ground(it.x, it.z)).toFixed(2)} m off it`);
     const was = footOver(ground, it, foot), now = footOver(ground, it, foot, lean);
     const r = rows.get(label(it.kind)) ?? { n: 0, wasOver: 0, wasHand: 0, wasWorst: -Infinity, over: 0, worst: -Infinity, steepest: 0, deepest: 0, moved: 0 };
@@ -99,6 +102,28 @@ const propFoot = async (kind: string) => {
 const named = (kind: string) => (kind.startsWith('boulder') ? 'boulder' : kind.startsWith('rock') ? 'rock' : kind.startsWith('tree_stump') ? 'stump' : 'fallen trunk');
 await count(world.rocks, propFoot, named);
 await count(world.props, propFoot, named);
+
+// a boulder that lies on others does: some of its underside, as it is drawn, is on what is drawn under it, by the quarter metre
+{
+  const shape = new Map<string, [number, number, number][]>(), key = (x: number, z: number) => Math.round(x * 4) * 1e5 + Math.round(z * 4);
+  for (const kind of new Set(stacked.concat(world.rocks.filter((r) => r.kind.startsWith('namaqualand'))).map((r) => r.kind))) {
+    const flat = await points('public/' + manifest.models[kind].url, {});
+    footOfProp(flat); // (stood by its middle on its lowest point, in place)
+    shape.set(kind, Array.from({ length: flat.length / 3 }, (_, i) => [flat[i * 3], flat[i * 3 + 1], flat[i * 3 + 2]]));
+  }
+  const drawn = (it: Instance) => {
+    const l = seat(ground, it, feet.get(it.kind)!.foot, SEAT.rock) ?? [0, 0, it.y];
+    return shape.get(it.kind)!.map((p) => { const q = seatedPoint(p, it.rot, it.scale, l[0], l[1]); return [it.x + q[0], l[2] + q[1], it.z + q[2]]; });
+  };
+  for (const it of stacked) {
+    const top = new Map<number, number>(), under = new Map<number, number>();
+    for (const o of world.rocks) if (o !== it && shape.has(o.kind) && Math.hypot(o.x - it.x, o.z - it.z) < 9) for (const [x, y, z] of drawn(o)) top.set(key(x, z), Math.max(top.get(key(x, z)) ?? -Infinity, y));
+    for (const [x, y, z] of drawn(it)) under.set(key(x, z), Math.min(under.get(key(x, z)) ?? Infinity, y));
+    const gap = Math.min(...[...under].map(([k, y]) => y - (top.get(k) ?? -Infinity)));
+    assert.ok(gap <= 0.02, `a ${it.kind} at ${it.x.toFixed(0)}, ${it.z.toFixed(0)} lies on nothing: ${gap.toFixed(2)} m over what is under it`);
+  }
+  console.log(`${stacked.length} boulders lie on others, and none on nothing`);
+}
 
 // the plan is as it was: seating a thing is how it is drawn and collided, and moves nothing in the world
 assert.deepEqual({ trees: world.trees.length, rocks: world.rocks.length, props: world.props.length, sum: [world.trees, world.rocks, world.props].flat().reduce((s, t) => s + t.x * 3 + t.y * 5 + t.z * 7, 0) }, before, 'seating a thing moved it in the plan');

@@ -379,7 +379,7 @@ function drain(j: HouseJob, r: Run, variant: number) {
       g.pipe(0,-0.023,0,0,0.023,0,0.058);
       g.block(0,0,-0.082,0.072,0.038,0.108);
     });
-  part(j,'roof_iron','shoe',turned(x,ankle,wallZ,rot),60,g => {
+  part(j,'cold_steel','shoe',turned(x,ankle,wallZ,rot),60,g => {
     g.pipe(0,0.118,0,0,-0.038,0,0.055);
     g.pipe(0,0,0,0,-0.157,0.218,0.054,9,0.062);
     g.pipe(0,-0.141,0.195,0,-0.16,0.224,0.071,9);

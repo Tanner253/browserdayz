@@ -8,9 +8,10 @@ import { TOUCH } from '../../core/device';
 import { playEdge } from '../../world/outline';
 import { ZONA_VOID } from '../../sim/items';
 import { swampShore } from '../../world/worldgen/west-water';
-import { SQUARE_HALF, WORLD_X0, WORLD_Z0, WORLD_Z1, WORLD_NX, CELL, SEA_LEVEL, BUILDING_FOOTPRINT } from '../../world/worldgen';
+import { SQUARE_HALF, WORLD_X0, WORLD_Z0, WORLD_Z1, BUILDING_FOOTPRINT } from '../../world/worldgen';
 import type { MenuSpot } from '../hud';
-import { CONTOUR, GRID, NO_TAGS, PAPER, REGIONS, SNOW_ON, colName, mix, vnoise, type Area, type Sheet, type BigMap } from '../bigmap';
+import { landAhead, sheetLand, type Area, type Land } from '../map-land';
+import { GRID, NO_TAGS, REGIONS, colName, type Sheet, type BigMap } from '../bigmap';
 
 export const sheetMethods = {
   hold(this: BigMap, s: MenuSpot | null) {
@@ -24,9 +25,12 @@ export const sheetMethods = {
    * the first time M was pressed, it was a quarter of a second in which nothing moved (257 and 284 ms measured).
    */
   ahead(this: BigMap) {
-    if (this.sheet || this.press) return;
-    const press = (this.press = this.printing());
+    if (this.sheet || this.press || this.sent) return;
+    this.sent = true;
     void (async () => {
+      const land = await Promise.all(this.areas().map((area) => landAhead(this.world, { area })));
+      if (this.sheet) return;
+      const press = (this.press = this.printing(land));
       for (;;) {
         await breathe();
         // (opened before it was done: it was finished there and then, in `print`)
@@ -54,93 +58,33 @@ export const sheetMethods = {
    * The square at the sheet's own fineness, as it was printed before the world grew west; and the ground west of it
    * (ground only, as yet: 2026-10-16) at half that, which is half the memory again and not a third of it.
    */
-  *printing(this: BigMap): Generator<void, Sheet[]> {
-    const square = yield* this.printed({ x0: -SQUARE_HALF, z0: -SQUARE_HALF, x1: SQUARE_HALF, z1: SQUARE_HALF, S: this.S });
-    const west = yield* this.printed({ x0: WORLD_X0, z0: WORLD_Z0, x1: -SQUARE_HALF, z1: WORLD_Z1, S: this.S / 2 });
+  *printing(this: BigMap, land: (Land | null)[] = []): Generator<void, Sheet[]> {
+    const [s, w] = this.areas();
+    const square = yield* this.printed(s, land[0]);
+    const west = yield* this.printed(w, land[1]);
     return [west, square];
   },
+  areas(this: BigMap): Area[] {
+    return [
+      { x0: -SQUARE_HALF, z0: -SQUARE_HALF, x1: SQUARE_HALF, z1: SQUARE_HALF, S: this.S },
+      { x0: WORLD_X0, z0: WORLD_Z0, x1: -SQUARE_HALF, z1: WORLD_Z1, S: this.S / 2 },
+    ];
+  },
 
-  *printed(this: BigMap, a: Area): Generator<void, Sheet> {
+  *printed(this: BigMap, a: Area, land?: Land | null): Generator<void, Sheet> {
     const world = this.world, S = a.S, NW = Math.round((a.x1 - a.x0) * S), NH = Math.round((a.z1 - a.z0) * S);
     const c = document.createElement('canvas');
     c.width = NW;
     c.height = NH;
     const g = c.getContext('2d')!;
-    const img = g.createImageData(NW, NH), D = img.data;
-    // (the samples of the world's net the part covers: `nx` across from column `ox`, `nz` down from row `oz`)
-    const H = world.heights, R = WORLD_NX, ox = (a.x0 - WORLD_X0) / CELL, oz = (a.z0 - WORLD_Z0) / CELL, nx = (a.x1 - a.x0) / CELL + 1, nz = (a.z1 - a.z0) / CELL + 1;
-    // (how high and low the ground goes, read over the square as it always was, so that every part is coloured alike)
-    let lo = 1e9, hi = -1e9;
-    const side = (2 * SQUARE_HALF) / CELL + 1, sx0 = (-SQUARE_HALF - WORLD_X0) / CELL, sz0 = (-SQUARE_HALF - WORLD_Z0) / CELL;
-    for (let i = 0; i < side * side; i += 5) {
-      const h = H[(sz0 + Math.floor(i / side)) * R + sx0 + (i % side)];
-      lo = Math.min(lo, h);
-      hi = Math.max(hi, h);
-    }
-    // the ground's height under every point of a row of the sheet
-    const row = (py: number, out: Float32Array) => {
-      const fz = (Math.min(NH - 1, py) / (NH - 1)) * (nz - 1), z0 = Math.min(nz - 2, fz | 0), tz = fz - z0;
-      for (let px = 0; px <= NW; px++) {
-        const fx = (Math.min(NW - 1, px) / (NW - 1)) * (nx - 1), x0 = Math.min(nx - 2, fx | 0), tx = fx - x0, i = (oz + z0) * R + ox + x0;
-        out[px] = (H[i] * (1 - tx) + H[i + 1] * tx) * (1 - tz) + (H[i + R] * (1 - tx) + H[i + R + 1] * tx) * tz;
-      }
-    };
-    let prev = new Float32Array(NW + 1), cur = new Float32Array(NW + 1), next = new Float32Array(NW + 1);
-    const sand = world.sand;
-    row(0, cur);
-    prev.set(cur);
-    for (let y = 0; y < NH; y++) {
-      row(y + 1, next);
-      const wz = a.z0 + (y + 0.5) / S;
-      for (let x = 0; x < NW; x++) {
-        const h = cur[x], wx = a.x0 + (x + 0.5) / S;
-        // how steep, metres in a metre, across and down the sheet
-        const dx = (cur[x + 1] - cur[x > 0 ? x - 1 : 0]) * 0.5 * S, dz = (next[x] - prev[x]) * 0.5 * S;
-        // The light: from the north-west and high, on ground made 2.6 times as steep as it is, so that the valley's low
-        // hills read as well as the ridge and the dunes (the owner's picture: the land stands up off the sheet).
-        const ux = -dx * 2.6, uz = -dz * 2.6, lam = Math.max(0, (-0.58 * ux + 0.67 - 0.58 * uz) / Math.hypot(ux, 1, uz));
-        const lit = Math.min(1.28, Math.max(0.42, 0.32 + lam * 1.0));
-        const steep = Math.hypot(dx, dz), k = (h - lo) / Math.max(1, hi - lo);
-        const si = sand ? ((oz + Math.round((Math.min(NH - 1, y) / (NH - 1)) * (nz - 1))) * R + ox + Math.round((x / (NW - 1)) * (nx - 1))) * 4 : -1;
-        const desert = si >= 0 ? sand![si] / 255 : 0;
-        const n1 = vnoise(wx, wz, 90), n2 = vnoise(wx + 913, wz - 377, 23);
-        // the country: lush low down and in the wet, olive and drier up the hills, in patches as fields and meadows are
-        let c = mix(mix(PAPER.lush, PAPER.dry, Math.min(1, Math.max(0, k * 1.1 + (n1 - 0.5) * 0.7))), PAPER.field, n2 > 0.72 ? (n2 - 0.72) * 2 : 0);
-        c = mix(c, mix(PAPER.sand, PAPER.dune, n1), desert);
-        // rock where it is steep: the desert's and the canyon's red, in beds a metre or so thick; elsewhere grey stone
-        if (steep > 0.7) {
-          const band = 0.94 + 0.07 * Math.sin(h * 0.85 + n2 * 2.4);
-          c = mix(c, desert > 0.3 ? PAPER.red.map((v) => v * band) : PAPER.stone, Math.min(1, (steep - 0.7) * 1.4));
-        }
-        if (h > SNOW_ON) c = mix(c, PAPER.snow, Math.min(1, (h - SNOW_ON) / 12));
-        let shade = lit * (0.94 + k * 0.1);
-        // the sea: deeper further out, and no light or shade on it
-        if (h < SEA_LEVEL) {
-          c = mix(PAPER.shallow, PAPER.deep, Math.min(1, (SEA_LEVEL - h) / 10));
-          shade = 1;
-        }
-        let r = c[0] * shade, gr = c[1] * shade, bl = c[2] * shade;
-        // a contour every twenty-five metres, faint: the light and shade say the rest
-        const a0 = Math.floor(h / CONTOUR), ar = Math.floor(cur[x + 1] / CONTOUR), ad = Math.floor(next[x] / CONTOUR);
-        if (h >= SEA_LEVEL && steep < 0.45 && (a0 !== ar || a0 !== ad)) {
-          r += (40 - r) * 0.22;
-          gr += (32 - gr) * 0.22;
-          bl += (20 - bl) * 0.22;
-        }
-        const i = (y * NW + x) * 4;
-        D[i] = r;
-        D[i + 1] = gr;
-        D[i + 2] = bl;
-        D[i + 3] = 255;
-      }
-      const t = prev;
-      prev = cur;
-      cur = next;
-      next = t;
-      // (a strip of sixteen rows put down, and a pause)
-      if ((y & 15) === 15 || y === NH - 1) {
-        const from = y - (y & 15);
-        g.putImageData(img, 0, 0, 0, from, NW, y - from + 1);
+    // (its land is laid by a worker while the menu is up, where one can be: see map-land.ts)
+    if (land) {
+      g.putImageData(new ImageData(land, NW, NH), 0, 0);
+      yield;
+    } else {
+      const img = g.createImageData(NW, NH);
+      for (const [from, rows] of sheetLand(a, world, img.data)) {
+        g.putImageData(img, 0, 0, 0, from, NW, rows);
         yield;
       }
     }

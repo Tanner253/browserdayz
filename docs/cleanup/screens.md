@@ -10,5 +10,5 @@ Deleted as they were replaced (nothing left to do):
 
 Still there:
 
-- [ ] `Minimap.big` (`src/ui/minimap.ts`): the corner map opened large | the big map (`bigmap.ts`) | nothing sets it: `grep -rn "minimap.big"`
+- [x] (deleted 2026-12-27) `Minimap.big` (`src/ui/minimap.ts`): the corner map opened large | the big map (`bigmap.ts`) | nothing sets it: `grep -rn "minimap.big"`
 - [ ] The veil's blur in `src/ui/doll.ts` (`--veil-blur`, `--veil-sat`), 0 and 1 from both sheets now | the plain veil | the figure in the inventory and in Emotes still stands behind its hole

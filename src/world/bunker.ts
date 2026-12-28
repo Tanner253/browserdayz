@@ -1182,13 +1182,6 @@ export class BunkerSite {
     } else if (this.place) this.onMove(open);
   }
 
-  /** Where the middle of the way down to the second level is, in the world (it is shut, and says why to whoever looks at it). */
-  sealedAt(out: THREE.Vector3): THREE.Vector3 | null {
-    if (!this.place) return null;
-    const [x, y, z] = bunkerAt(this.place, 0, BUNKER.hall.back, levelY() + 1.2);
-    return out.set(x, y, z);
-  }
-
   /** Where the middle of the door is, in the world: what a keycard is held up to. */
   doorAt(out: THREE.Vector3): THREE.Vector3 | null {
     if (!this.place) return null;

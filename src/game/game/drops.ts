@@ -6,6 +6,7 @@ import { inMine } from '../../sim/mine';
 import * as THREE from 'three';
 import { fullIfWanted } from '../../core/leave';
 import { physics, SOLID_GROUPS } from '../../core/physics';
+import { rush } from '../../core/breathe';
 import { assets } from '../../core/assets';
 import { audio } from '../../core/audio';
 import { heightAt } from '../../world/worldgen';
@@ -368,6 +369,8 @@ export const dropsMethods = {
     if (!this.started && !this.isLoaded) {
       this.wantIn = true;
       this.hud.showStart(true, false, this.readyText);
+      // (somebody is waiting on it now: it is no longer done a few milliseconds of a frame at a time, until the way is open)
+      rush(true);
       return;
     }
     document.title = this.title;
@@ -439,10 +442,10 @@ export const dropsMethods = {
     // maps out to 18 m, or 26 on high: more than the things themselves near the police station.)
     this.loot.shadowDist = 8;
     // reach of the full-detail trees, and blades of grass per patch (high: the trees' full copies to three quarters of
-    // their built reach, 1.46 ms and 330k triangles less in the worst wood; and five blades in ten, see grass.ts, medium
-    // no thicker. Chosen by the owner from side-by-sides, 2026-10-21: "people complain about lag in the foreests maybe
-    // trees could use a tone down too")
-    const [detail, density] = { low: [0.45, 0.4], medium: [0.7, 0.5], high: [0.75, 0.5] }[g.foliage];
+    // their built reach, 1.46 ms and 330k triangles less in the worst wood; and five blades in ten. Chosen by the
+    // owner from side-by-sides, 2026-10-21: "people complain about lag in the foreests maybe trees could use a tone down
+    // too". Medium has four in ten and low a quarter, each blade so much wider: see grass.ts)
+    const [detail, density] = { low: [0.45, 0.24], medium: [0.7, 0.42], high: [0.75, 0.5] }[g.foliage];
     veg.setDetail(detail);
     grass.setDensity(density);
     strewn?.setDensity({ low: 0.35, medium: 0.7, high: 1 }[g.foliage]);
@@ -594,8 +597,9 @@ export const dropsMethods = {
     // (its scenes are played among what stands about the world)
     void this.s.veg.rest.then(() => this.menu.load());
     // (the map's sheet printed behind the menu: printed during the loading screen it was a tenth of what the page did there,
-    // for a map nobody opens before they are in. The owner, 2026-11-08: "people click off of the game before it even loads")
-    this.map.ahead();
+    // for a map nobody opens before they are in. The owner, 2026-11-08: "people click off of the game before it even loads".
+    // And once the way in is open, which stood waiting its turn with it)
+    void this.s.veg.rest.then(() => this.map.ahead());
   },
 
   start(this: Game) {
