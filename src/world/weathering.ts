@@ -78,7 +78,9 @@ const ROWS = /* glsl */ `
 {
   vec2 rowDx = dFdx(vMapUv), rowDy = dFdy(vMapUv);
   if (uWearRows.x > 0.0) {
-    float row = floor((uWearRows.z > 0.5 ? vMapUv.x : vMapUv.y) * uWearRows.x + uWearRows.y), of = vHouse.x * 31.0;
+    // (the house's number is whole again before it is thrown dice with: carried from a wall's corners it is out in its last
+    // place from dot to dot, the dice made that another board, and every gap between two was a row of black specks)
+    float row = floor((uWearRows.z > 0.5 ? vMapUv.x : vMapUv.y) * uWearRows.x + uWearRows.y), of = floor(vHouse.x * 255.0 + 0.5) * 0.12157;
     if (uWearRows.w > 0.5) {
       wearShift = vec2(floor(wearDie(row, of) * 5.0) / 5.0, 2.0 * floor(wearDie(row, of + 3.0) * uWearRows.x * 0.5) / uWearRows.x);
     } else {
