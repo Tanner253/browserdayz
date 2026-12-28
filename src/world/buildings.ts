@@ -28,8 +28,8 @@ import { CRATE_KINDS, SEARCHED_KINDS, markInside } from '../sim/storage';
 import { aditPlaces, benchAt, inPassages } from '../sim/rudnik-works';
 import { frameToWorld, planBasements, type RoomKind } from '../sim/basements';
 import { buildBasement, roomVolume, type Kit } from './basement-build';
-import { ballOf, boxGeo, laidOut } from './box-geo';
-import { WallLay } from './wall-lay';
+import { ballOf, boxGeo } from './box-geo';
+import { shadesJoined, WallLay } from './wall-lay';
 import { beyond, buildingsBy, clearWaysOut, clearWells } from './ways-out';
 import { cullBatch, letGoOnPhone, wallsFirst } from './batch-cull';
 import { TOUCH } from '../core/device';
@@ -2883,11 +2883,9 @@ export class Buildings {
     // One shape for the sun's shadow maps, as in mergeWalls: a shadow map takes no notice of paint.
     const casters = new Map<string, { side: THREE.Side; shadowSide: THREE.Side | null; parts: Map<string, THREE.BufferGeometry[]> }>();
     for (const [key, bins] of this.lay!.paints) {
-      const mat = this.material(key), parts = new Map([...bins].map(([who, b]) => [who, [b.shape()]]));
+      const mat = this.material(key);
       const casts = key !== 'glass' && !mat.transparent && !(mat.alphaTest > 0);
-      // (where its points are, laid out already: the shadow's shape is made of these and not of the pieces over again)
-      const laid = new Map<string, THREE.BufferGeometry>();
-      const mesh = this.batch(parts, mat, false, casts ? laid : undefined);
+      const mesh = this.batch([...bins.values()].map((b) => b.shape()), mat);
       if (!mesh) continue;
       mesh.castShadow = key !== 'glass' && !casts;
       mesh.receiveShadow = true;
@@ -2898,13 +2896,13 @@ export class Buildings {
       const k = `${mat.side}|${mat.shadowSide}`;
       if (!casters.has(k)) casters.set(k, { side: mat.side, shadowSide: mat.shadowSide, parts: new Map() });
       const c = casters.get(k)!;
-      for (const [who, points] of laid) {
+      for (const [who, b] of bins) {
         if (!c.parts.has(who)) c.parts.set(who, []);
-        c.parts.get(who)!.push(points);
+        c.parts.get(who)!.push(b.shade());
       }
     }
     for (const c of casters.values()) {
-      const caster = this.batch(c.parts, wallsFirst(c.side, c.shadowSide ?? THREE.DoubleSide), true);
+      const caster = this.batch([...c.parts.values()].map(shadesJoined), wallsFirst(c.side, c.shadowSide ?? THREE.DoubleSide), true);
       if (!caster) continue;
       caster.castShadow = true;
       caster.receiveShadow = false;
@@ -2919,17 +2917,11 @@ export class Buildings {
     }
   }
 
-  /** One BatchedMesh of parts (each a list of pieces in the world's frame), each part kept in `far`. @param bare only where its points are (for a shadow) @param points given each part's points as they were laid out */
-  private batch(parts: Map<string, THREE.BufferGeometry[]>, mat: THREE.Material, bare = false, points?: Map<string, THREE.BufferGeometry>): THREE.BatchedMesh | null {
-    const made: THREE.BufferGeometry[] = [];
-    for (const [who, pieces] of parts) {
-      const g = laidOut(pieces, bare);
-      if (!g) continue;
-      made.push(g);
-      points?.set(who, new THREE.BufferGeometry().setAttribute('position', g.getAttribute('position')));
-    }
+  /** One BatchedMesh of parts, each in the world's frame and kept in `far`. @param bare the shadows' shape: only where its points are */
+  private batch(made: THREE.BufferGeometry[], mat: THREE.Material, bare = false): THREE.BatchedMesh | null {
+    made = made.filter((g) => g.index!.count);
     if (!made.length) return null;
-    const mesh = new THREE.BatchedMesh(made.length, made.reduce((n, g) => n + g.getAttribute('position').count, 0), 0, mat);
+    const mesh = new THREE.BatchedMesh(made.length, made.reduce((n, g) => n + g.getAttribute('position').count, 0), made.reduce((n, g) => n + g.index!.count, 0), mat);
     for (const g of made) {
       const s = ballOf(g), id = mesh.addInstance(mesh.addGeometry(g));
       this.far.push({ show: (on) => mesh.setVisibleAt(id, on), shown: true, x: s.center.x, z: s.center.z, r: s.radius });

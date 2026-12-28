@@ -11,19 +11,37 @@ import { wearPiece, WEAR_SPAN, type WearFace, type WearHouse } from './wear-data
 const f32 = Math.fround, i8 = (v: number) => Math.round(v * 127) & 255;
 const put = (v: number) => Math.round(Math.max(-1, Math.min(1, v / WEAR_SPAN)) * 32767);
 
-/** what one building has of one paint: every triangle's corners its own, each list twice as long whenever it is full */
+/**
+ * What one building has of one paint: its corners, and which of them each triangle names; each list twice as long whenever
+ * it is full. A box is 24 corners and 36 names, and in the shadows' shape, which asks where and nothing else, 8 corners.
+ * (Until 2026-12-28 every triangle had its corners to itself: 1728 bytes a box where these are 1248, and with the towns
+ * grown the buildings were 120 MB more on a phone's card than in October. The card works a shared corner out once, too.)
+ */
 class Bin {
   n = 0;
-  private room = 288;
+  m = 0;
+  private room = 192;
+  private names = 288;
+  ix = new Uint32Array(this.names);
+  /** the shadows' shape: how many corners, how many names, and the two lists */
+  sn = 0;
+  sm = 0;
+  spos = new Float32Array(192);
+  six = new Uint32Array(288);
   pos = new Float32Array(this.room * 3);
   nor = new Uint32Array(this.room);
   uv = new Float32Array(this.room * 2);
   wear = new Uint32Array(this.room * 2);
   of = new Uint32Array(this.room);
-  want(more: number) {
-    if (this.n + more <= this.room) return;
-    while (this.n + more > this.room) this.room *= 2;
-    const wider = <T extends Float32Array | Uint32Array>(a: T, size: number) => { const b = new (a.constructor as new (n: number) => T)(this.room * size); b.set(a); return b; };
+  /** room for so many more corners and names, and so many corners in the shadows' shape (as many names there) */
+  want(corners: number, names: number, shade: number) {
+    const wide = <T extends Float32Array | Uint32Array>(a: T, n: number) => { const b = new (a.constructor as new (n: number) => T)(n); b.set(a); return b; };
+    while (this.m + names > this.names) this.ix = wide(this.ix, (this.names *= 2));
+    while ((this.sn + shade) * 3 > this.spos.length) this.spos = wide(this.spos, this.spos.length * 2);
+    while (this.sm + names > this.six.length) this.six = wide(this.six, this.six.length * 2);
+    if (this.n + corners <= this.room) return;
+    while (this.n + corners > this.room) this.room *= 2;
+    const wider = <T extends Float32Array | Uint32Array>(a: T, size: number) => wide(a, this.room * size);
     this.pos = wider(this.pos, 3);
     this.nor = wider(this.nor, 1);
     this.uv = wider(this.uv, 2);
@@ -38,7 +56,12 @@ class Bin {
     g.setAttribute('uv', new THREE.BufferAttribute(this.uv.subarray(0, n * 2), 2));
     g.setAttribute('aWear', new THREE.BufferAttribute(new Int16Array(this.wear.buffer, 0, n * 4), 4, true));
     g.setAttribute('aHouse', new THREE.BufferAttribute(new Uint8Array(this.of.buffer, 0, n * 4), 4, true));
-    return g;
+    return g.setIndex(new THREE.BufferAttribute(this.ix.subarray(0, this.m), 1));
+  }
+  /** the same for the sun's shadow maps: only where its corners are */
+  shade() {
+    const g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(this.spos.subarray(0, this.sn * 3), 3));
+    return g.setIndex(new THREE.BufferAttribute(this.six.subarray(0, this.sm), 1));
   }
 }
 
@@ -96,13 +119,18 @@ export class WallLay<Key extends string> {
       TOP[c] = put(face.height - UP[c]);
     }
     const b = this.bin(key, owner, (lx + hx) * 0.5, (lz + hz) * 0.5);
-    b.want(36);
+    b.want(24, 36, 8);
     const width = Math.abs(x1 - x0), height = Math.abs(y1 - y0), depth = Math.abs(z1 - z0);
     const tone = house ? Math.max(1, Math.round(house.tone * 255)) : 0, third = 1 / 3, half = face ? put(face.length / 2) & 65535 : 0;
     turn.getNormalMatrix(frame);
     const { pos, nor, uv, wear, of } = b;
+    b.spos.set(C, b.sn * 3);
     let o = b.n;
     for (let s = 0; s < 6; s++) {
+      for (let i = 0; i < 6; i++) {
+        b.six[b.sm++] = b.sn + EIGHT[s * 4 + TWO[i]];
+        b.ix[b.m++] = o + TWO[i];
+      }
       way.set(FACES[s * 3], FACES[s * 3 + 1], FACES[s * 3 + 2]).applyNormalMatrix(turn);
       const nx = f32(way.x), ny = f32(way.y), nz = f32(way.z), facing = (i8(nx) | (i8(ny) << 8) | (i8(nz) << 16)) >>> 0;
       let told = false, outer = false;
@@ -127,8 +155,8 @@ export class WallLay<Key extends string> {
         }
       }
       const flip = lay === 2 || (lay === 1 && (s < 2 ? depth > height : s < 4 ? width > depth : width > height));
-      for (let i = 0; i < 6; i++, o++) {
-        const at = TWO[i], c = EIGHT[s * 4 + at];
+      for (let at = 0; at < 4; at++, o++) {
+        const c = EIGHT[s * 4 + at];
         pos[o * 3] = C[c * 3];
         pos[o * 3 + 1] = C[c * 3 + 1];
         pos[o * 3 + 2] = C[c * 3 + 2];
@@ -152,22 +180,27 @@ export class WallLay<Key extends string> {
       }
     }
     b.n = o;
+    b.sn += 8;
   }
 
   /** Any other piece: its weather put on it, `lay` told of it, and its corners written after the rest. */
   piece(key: Key, owner: number, g: THREE.BufferGeometry, house: WearHouse | null, face: WearFace | null, lay: (g: THREE.BufferGeometry) => void) {
     wearPiece(g, house, face);
     lay(g);
-    const P = g.getAttribute('position'), U = g.getAttribute('uv'), ix = g.index?.array, n = ix ? ix.length : P.count;
+    const P = g.getAttribute('position'), U = g.getAttribute('uv'), ix = g.index?.array, n = P.count, names = ix ? ix.length : n;
     if (owner < 0) box.setFromBufferAttribute(P as THREE.BufferAttribute).getCenter(mid);
     const b = this.bin(key, owner, mid.x, mid.z), word = (name: string) => { const a = g.getAttribute(name).array; return new Uint32Array(a.buffer, a.byteOffset, a.byteLength >> 2); };
     const N = word('normal'), W = word('aWear'), H = word('aHouse');
-    b.want(n);
-    for (let i = 0, o = b.n; i < n; i++, o++) {
+    b.want(n, names, n);
+    for (let i = 0; i < names; i++) {
       const k = ix ? ix[i] : i;
-      b.pos[o * 3] = P.getX(k);
-      b.pos[o * 3 + 1] = P.getY(k);
-      b.pos[o * 3 + 2] = P.getZ(k);
+      b.ix[b.m++] = b.n + k;
+      b.six[b.sm++] = b.sn + k;
+    }
+    for (let k = 0, o = b.n, s = b.sn * 3; k < n; k++, o++) {
+      b.spos[s++] = b.pos[o * 3] = P.getX(k);
+      b.spos[s++] = b.pos[o * 3 + 1] = P.getY(k);
+      b.spos[s++] = b.pos[o * 3 + 2] = P.getZ(k);
       b.nor[o] = N[k];
       b.uv[o * 2] = U.getX(k);
       b.uv[o * 2 + 1] = U.getY(k);
@@ -176,7 +209,27 @@ export class WallLay<Key extends string> {
       b.of[o] = H[k];
     }
     b.n += n;
+    b.sn += n;
   }
+}
+
+/** a building's shadow shapes, one for each of its paints, as one: a shadow map takes no notice of paint */
+export function shadesJoined(pieces: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  if (pieces.length === 1) return pieces[0];
+  let n = 0, m = 0;
+  for (const g of pieces) {
+    n += g.getAttribute('position').count;
+    m += g.index!.count;
+  }
+  const pos = new Float32Array(n * 3), ix = new Uint32Array(m);
+  let o = 0, i = 0;
+  for (const g of pieces) {
+    const from = g.index!.array, p = g.getAttribute('position');
+    for (let k = 0; k < from.length; k++) ix[i++] = o + from[k];
+    pos.set(p.array, o * 3);
+    o += p.count;
+  }
+  return new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pos, 3)).setIndex(new THREE.BufferAttribute(ix, 1));
 }
 
 /** a joined shape's parts, each where it is put: what packing, moving, joining and packing again made of them, at once */
