@@ -177,8 +177,8 @@ const WALL = /* glsl */ `
       if (over > 0.7 && porous > 0.9) {
         // (what came through the roof: tea-brown within, a dark tide line where each wetting stopped, and paint let go of there)
         float leak = stain.r + 0.10 * (stain.b - 0.5) + 0.05 * (fleck - 0.5);
-        float pool = smoothstep(0.555, 0.575, leak), tide = pool * (1.0 - smoothstep(0.58, 0.625, leak)), again = smoothstep(0.655, 0.665, leak) * (1.0 - smoothstep(0.67, 0.70, leak));
-        c *= 1.0 - vec3(0.10, 0.19, 0.34) * pool * (0.55 + 0.45 * age) - vec3(0.17, 0.23, 0.27) * max(tide, again);
+        float pool = smoothstep(0.55, 0.59, leak), tide = pool * (1.0 - smoothstep(0.585, 0.645, leak)), again = smoothstep(0.65, 0.672, leak) * (1.0 - smoothstep(0.672, 0.72, leak));
+        c *= 1.0 - vec3(0.08, 0.15, 0.27) * pool * (0.55 + 0.45 * age) - vec3(0.12, 0.16, 0.19) * max(tide, 0.8 * again);
         float flake = pool * smoothstep(0.60, 0.66, fleck + 0.10 * pit);
         c = mix(c, vec3(0.155, 0.135, 0.108), 0.62 * flake);
       }
