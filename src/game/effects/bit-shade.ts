@@ -118,7 +118,7 @@ export const bitFragment = (additive: boolean) => /* glsl */ `
       lit = mix(vec3(0.31, 0.35, 0.42), vec3(1.46, 1.31, 1.12), smoothstep(-0.12, 0.09, side));
     } else if (vKind.x > 0.5 && abs(vKind.w - 1.0) > 0.1) {
       float jet = step(2.5, vKind.w);
-      vec2 q = p * mix(vec2(2.31, 1.89), vec2(4.8, 1.35), jet);
+      vec2 q = p * mix(vec2(2.31, 1.89), vec2(2.7, 1.3), jet);
       q += vec2(vKind.w * 31.7, vKind.z * 0.2 - age * 1.82);
       float roll = dustRoll(q);
       // (small on the picture, its grit and its tears are a stipple a pixel or two wide: a strike fifty metres off was an
@@ -135,7 +135,7 @@ export const bitFragment = (additive: boolean) => /* glsl */ `
       float gaps = smoothstep(-0.25, 0.44, mix(d * 0.48, 0.2 + d * 0.08, jet) + roll + tear * 0.58 - 0.32 * age);
       float streaks = smoothstep(-0.21, 0.27, tear + roll * 0.66);
       float density = (body + lip * 0.23) * (0.19 + gaps * 0.81);
-      density *= mix(1.0, (0.62 + 0.62 * streaks) * (1.0 - 0.75 * smoothstep(-0.1, 0.95, p.y)), jet);
+      density *= mix(1.0, (0.74 + 0.4 * streaks) * (1.0 - 0.75 * smoothstep(-0.1, 0.95, p.y)), jet);
       float edge = 1.0 - smoothstep(0.69, 0.995, max(abs(p.x), abs(p.y)));
       float veil = 1.0 - 0.65 * smoothstep(0.15, 0.68, age);
       a = min(0.94, vColor.a * density * edge * veil * (1.0 - 0.35 * age));
