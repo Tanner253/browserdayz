@@ -105,7 +105,7 @@ export function runOf(cop, prefix = '', onTheSpot = true, loop = false) {
   // still for that frame and leapt the next, once in every stride of every walk and run. Its last key is in some the
   // first again and in some the one before it: how much of a frame lies between the two is read from how far apart
   // they are, against how fast the keys beside them go)
-  let from = 0, last = Infinity, along = null;
+  let from = 0, last = Infinity, along = null, open = 0;
   if (loop) {
     let gap = 0, beside = 0;
     from = Infinity;
@@ -119,7 +119,9 @@ export function runOf(cop, prefix = '', onTheSpot = true, loop = false) {
       beside += (q(n - 2).angleTo(q(n - 1)) + q(0).angleTo(q(1))) / 2;
     }
     const u = gap / Math.max(1e-6, beside);
-    dur = last - from + (u < 0.15 ? 0 : Math.min(1, u)) / FPS;
+    // (how many frames' worth its end is from its beginning: past one, it does not come round, see mocap-pose.mjs close)
+    open = u;
+    dur = last - from + (u < 0.15 || u > 1.5 ? 0 : Math.min(1, u)) / FPS;
     // (and the hips go on across it as far as the round has taken them; one drawn on the spot comes back to where it began)
     const tr = tracks.get(`${hips}:translation`), a = new THREE.Vector3(...tr.v.subarray(0, 3)), b = new THREE.Vector3(...tr.v.subarray(tr.v.length - 3)), went = b.clone().sub(a);
     along = { a: a.clone(), b, on: went.length() > 0.1 * new THREE.Vector3(...tr.v.subarray(0, 3)).length() ? went.multiplyScalar(dur / (last - from)) : went.set(0, 0, 0) };
@@ -156,7 +158,7 @@ export function runOf(cop, prefix = '', onTheSpot = true, loop = false) {
     m.z -= mean.z;
   }
   // (`where`: every joint's place, frame by frame, as the file has it: what the feet do on the ground is read from it)
-  return { rig, dur, frames, turned, moved, hipsHigh: hipsAt.y, travel, where };
+  return { rig, dur, frames, open, turned, moved, hipsHigh: hipsAt.y, travel, where };
 }
 
 const ID = new THREE.Quaternion();

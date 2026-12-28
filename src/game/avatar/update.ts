@@ -8,7 +8,7 @@ import { slashAt } from '../held-mocap';
 import { MOCAP_HANDS } from '../mocap-switch';
 import type { HandGrip } from '../arms';
 import { POSE, type Clip, CLIPS, type Stride, STRIDES, SIT, PRONE, type Stance } from './pose';
-import { CLAW, CLAW_HIT, CUT, FP_BACK, HANG, HOLD_GONE, RAISE, READY, READY_CLAW, SHOULDER, SICK_GAIT, THUMB_SEEN, UP, _X, _Z, _a, _aimQ, _b, _euler, _fwd, _head, _k1, _k2, _k3, _k4, _k5, _k6, _k7, _k8, _kq, _kr, _m1, _q1, _q2, _qa, _qb, _right, _slide, _v1, _v2, _w, settle, strikeAt, strikeShare, wrap, Avatar, type ArmRig } from '../avatar';
+import { CLAW, CLAW_HIT, CUT, FP_BACK, HANG, HOLD_GONE, RAISE, READY, READY_CLAW, SHOULDER, SICK_GAIT, THUMB_SEEN, UP, _X, _Z, _a, _aimQ, _b, _euler, _fwd, _head, _k1, _k2, _k3, _k4, _k5, _k6, _k7, _k8, _kq, _kr, _m1, _q1, _q2, _qa, _qb, _right, _slide, _v1, _v2, _w, settle, strikeAt, strikeShare, wrap, Avatar, type ArmRig, type Eased } from '../avatar';
 
 const _way = new THREE.Vector3();
 
@@ -20,6 +20,17 @@ const FP_UPRIGHT = 0.06;
 const _floor = { low: 0, toes: 0 };
 
 export const updateMethods = {
+  /**
+   * One of the body's amounts eased toward `to`, starting from rest as well as coming to it: an ease toward an ease. Eased
+   * once, it set off at its fastest, a gun came down a quarter of the way in the first frame, a crouch a sixth, and every
+   * start of anything was a jolt. (It gets there as soon as the one ease at `rate` a second did.)
+   */
+  toward(this: Avatar, what: Eased, to: number, rate: number, dt: number) {
+    const k = 1 - Math.exp(-1.8 * rate * dt), lead = (this.leads[what] ?? this[what]) + (to - (this.leads[what] ?? this[what])) * k;
+    this.leads[what] = lead;
+    this[what] += (lead - this[what]) * k;
+  },
+
   /** the feet held to the ground (see feet.ts), while standing on it is what the body is doing */
   stand(this: Avatar, dt: number, pos: THREE.Vector3, velocity: THREE.Vector3, firstPerson: boolean, w: Record<Clip, number>) {
     const feet = this.feet, pelvis = this.joints.pelvis, off = pos.distanceToSquared(Avatar.eye);
@@ -69,8 +80,8 @@ export const updateMethods = {
       if (this.move.t >= Math.min(this.move.dur, this.move.stop ?? Infinity) || dead) this.move = null;
     }
     const mv = this.move;
-    this.danceT += ((this.hold === 'dance' && !dead ? 1 : 0) - this.danceT) * ease(7);
-    this.groundT += ((this.hold === 'sit' && !dead ? 1 : 0) - this.groundT) * ease(5);
+    this.toward('danceT', this.hold === 'dance' && !dead ? 1 : 0, 7, dt);
+    this.toward('groundT', this.hold === 'sit' && !dead ? 1 : 0, 5, dt);
     // Lying down is the movement made for it, at its own pace, from a crouch: from standing too (the owner, 2026-10-14:
     // "we should play the crouch to prone even if proning from standing"); getting up is the same, back. Moving the
     // while, it is hurried, so that a body is never drawn kneeling where the player already crawls or runs. `proneT`
@@ -78,17 +89,17 @@ export const updateMethods = {
     const lieEnd = this.dur.proneDown - 1e-3;
     if (!dead) this.lieT = this.prone ? Math.min(lieEnd, this.lieT + dt * (speedNow > 0.3 ? 2 : 1)) : Math.max(0, this.lieT - dt * (speedNow > 1 ? 3 : POSE.rise));
     this.proneT = dead ? this.proneT - this.proneT * ease(6) : THREE.MathUtils.smoothstep(this.lieT, POSE.lie[0], POSE.lie[1]);
-    this.crawlK += ((this.prone && !dead && this.lieT >= lieEnd && speedNow > 0.15 ? 1 : 0) - this.crawlK) * ease(8);
-    this.handsT += ((this.hold === 'surrender' && !dead ? 1 : 0) - this.handsT) * ease(9);
+    this.toward('crawlK', this.prone && !dead && this.lieT >= lieEnd && speedNow > 0.15 ? 1 : 0, 8, dt);
+    this.toward('handsT', this.hold === 'surrender' && !dead ? 1 : 0, 9, dt);
     // eating, drinking, dressing a wound, waving, dancing: whatever was in the hands is put away for it
-    this.seatT += ((this.seated && !dead ? 1 : 0) - this.seatT) * ease(9);
+    this.toward('seatT', this.seated && !dead ? 1 : 0, 9, dt);
     // (and sat in a jeep it is slung)
     const using = (!!ges && ges.kind !== 'bolt' && ges.kind !== 'reload' && ges.kind !== 'check' && ges.kind !== 'saw' && ges.kind !== 'arm') || !!mv || this.danceT > 0.25 || this.handsT > 0.25 || this.seatT > 0.25 || this.groundT > 0.25;
     // (the hands come off a gun and go back onto it over a fifth of a second, and one gun is lowered before the next is taken up)
     const busy = (!!ges && ges.kind !== 'bolt' && ges.kind !== 'reload' && ges.kind !== 'check') || !!mv || this.hold !== null || this.seated;
     const wantHold = !!this.held && !busy && !dead && !this.nextHeld;
-    if (!this.placed) this.holdT = wantHold ? 1 : 0;
-    else this.holdT += ((wantHold ? 1 : 0) - this.holdT) * ease(wantHold ? 11 : dead ? 26 : 16);
+    if (!this.placed) this.holdT = this.leads.holdT = wantHold ? 1 : 0;
+    else this.toward('holdT', wantHold ? 1 : 0, wantHold ? 11 : dead ? 13 : 16, dt);
     if (this.nextHeld && this.holdT <= HOLD_GONE) {
       const n = this.nextHeld;
       this.nextHeld = null;
@@ -101,7 +112,7 @@ export const updateMethods = {
     // fists come up for a punch and stay up a while after it; and on guard they are up, with whatever is in them
     this.fistsHold = Math.max(0, this.fistsHold - dt);
     const fists = ((this.fistsHold > 0 && !this.inHand) || (this.guarding && this.strikeT < 0)) && !dead && !armed && !using;
-    this.fistsT += ((fists ? 1 : 0) - this.fistsT) * ease(fists ? 14 : 6);
+    this.toward('fistsT', fists ? 1 : 0, fists ? 14 : 6, dt);
     if (!fists) this.punchT = -1;
     // face the movement direction when going unarmed, else the look direction (a punch goes where the eyes do)
     const free = !firstPerson && !armed && !fists;
@@ -129,9 +140,9 @@ export const updateMethods = {
 
     // (down over a log to saw it, as DayZ goes down for work on the ground: stood, the hands stopped at the belt, an arm's
     // length short of it)
-    this.crouchT += (((crouched || ges?.kind === 'saw') && !dead ? 1 : 0) - this.crouchT) * ease(10);
-    this.airT += ((grounded || dead ? 0 : 1) - this.airT) * ease(9);
-    this.moveT += (THREE.MathUtils.smoothstep(speed, 0.12, 0.8) - this.moveT) * ease(14);
+    this.toward('crouchT', (crouched || ges?.kind === 'saw') && !dead ? 1 : 0, 10, dt);
+    this.toward('airT', grounded || dead ? 0 : 1, 9, dt);
+    this.toward('moveT', THREE.MathUtils.smoothstep(speed, 0.12, 0.8), 14, dt);
     // (killed lying down, a body is down already: it does not stand up to fall)
     if (dead && this.downT === 0 && this.proneT > 0.5) {
       this.deathClip = 'deathFront';
@@ -141,7 +152,7 @@ export const updateMethods = {
     else this.downT = 0;
 
     // --- how much of each clip
-    const down = dead ? Math.min(1, this.downT / 0.15) : 0;
+    const down = dead ? THREE.MathUtils.smoothstep(this.downT, 0, 0.24) : 0;
     // coming down from a jump or a drop, the knees give for a moment: a dip into the crouch
     const inAir = !grounded && !dead;
     if (this.wasAir && !inAir && this.airT > 0.45) {
@@ -162,7 +173,7 @@ export const updateMethods = {
     if (this.landT >= 0) {
       this.landT += dt;
       if (this.landT > POSE.landing[1] || inAir) this.landT = -1;
-      else land = POSE.landing[0] * this.landK * (1 - THREE.MathUtils.smoothstep(this.landT, POSE.landing[1] * 0.3, POSE.landing[1])) * (1 - down);
+      else land = POSE.landing[0] * this.landK * THREE.MathUtils.smoothstep(this.landT, 0, 0.07) * (1 - THREE.MathUtils.smoothstep(this.landT, POSE.landing[1] * 0.3, POSE.landing[1])) * (1 - down);
     }
     const bent = this.crouchT;
     const feet = (1 - this.airT) * (1 - down) * (1 - land);
@@ -171,7 +182,7 @@ export const updateMethods = {
     const air = this.airT * (1 - down) * (1 - land);
     const push = this.jumpT >= 0 ? 1 - THREE.MathUtils.smoothstep(this.jumpT, POSE.jump[1] * 0.4, POSE.jump[1]) : 0;
     const move = this.moveT;
-    const runK = this.sick ? THREE.MathUtils.smoothstep(speed, SICK_GAIT.from, SICK_GAIT.to) : THREE.MathUtils.clamp((speed - POSE.walkTop) / (POSE.pace.run - POSE.walkTop), 0, 1);
+    const runK = this.sick ? (this.sickK += (THREE.MathUtils.smoothstep(speed, SICK_GAIT.from, SICK_GAIT.to) - this.sickK) * ease(9)) : THREE.MathUtils.clamp((speed - POSE.walkTop) / (POSE.pace.run - POSE.walkTop), 0, 1);
     if (this.sick) this.sickRun += dt * THREE.MathUtils.clamp(speed / (this.zombieMoves?.paces.run ?? 1), SICK_GAIT.give[0], SICK_GAIT.give[1]);
     let hit = 0;
     const hitLen = this.dur[this.hitClip];
@@ -420,7 +431,7 @@ export const updateMethods = {
     // (and what is being used is in it only while it is used)
     if (this.used) this.used.fist.visible = !dead && !!ges && (ges.kind === 'eat' || ges.kind === 'drink' || ges.kind === 'bandage') && ges.t < Math.min(ges.dur, ges.stop ?? Infinity) - 0.1;
     this.heldPivot.rotation.set(pitch, -this.twist, 0);
-    this.aimT += ((aiming && !dead ? 1 : 0) - this.aimT) * ease(12);
+    this.toward('aimT', aiming && !dead ? 1 : 0, 12, dt);
     this.carryT += (THREE.MathUtils.smoothstep(speed, 2.6, 3.6) * (1 - this.aimT) - this.carryT) * ease(7);
     const carry = this.carryT * (1 - this.aimT);
 
@@ -800,7 +811,7 @@ export const updateMethods = {
       this.stand(dt, pos, velocity, false, w);
     }
     // (on a broken leg: how much of a limp the steps are, see Gait)
-    this.limpT += ((this.limping && !dead ? 1 : 0) - this.limpT) * ease(5);
+    this.toward('limpT', this.limping && !dead ? 1 : 0, 5, dt);
     // (a thumb is not seen from across the street, nor on the body the eye is in)
     if (!firstPerson && this.root.position.distanceToSquared(Avatar.eye) < THUMB_SEEN * THUMB_SEEN) {
       if (this.armR) this.thumb(this.armR);

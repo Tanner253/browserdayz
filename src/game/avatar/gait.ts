@@ -93,6 +93,9 @@ export class Gait {
   /** each gait's turn of the hips, and how much of the body it had, this update */
   private turns = 0;
   private turnW = 0;
+  /** how much of a jog the standing steps are, and how much of that flat out (eased) */
+  private jogK = 0;
+  private flatK = 0;
   /** a gait run its nearest way: which way that is now, and how much of each way is still in it (eased across a change) */
   private near = new Map<GaitName, { at: Way; k: Map<Way, number> }>();
   /** a gait turned to a side: whether it is stepping back, and how much of it is (eased across a change) */
@@ -195,7 +198,12 @@ export class Gait {
     if (speed > WAY.moving) this.way += wrap(-rel - this.way) * ease;
     const at = this.way;
     // standing: a walk (empty handed or behind a gun, or a limp), a jog, flat out
-    const jog = THREE.MathUtils.smoothstep(speed, 2.2, 3.0) * (1 - limp), flat = THREE.MathUtils.smoothstep(speed, 5.0, 5.8);
+    // (from one to the next in time, not by the pace alone: a body pulling up from a jog went through the paces between in
+    // two frames, and changed its whole carriage in them. Not one that was standing: it sets off as it means to go on)
+    const mix = this.share < 0.05 ? 1 : 1 - Math.exp(-9 * dt);
+    this.jogK += (THREE.MathUtils.smoothstep(speed, 2.2, 3.0) - this.jogK) * mix;
+    this.flatK += (THREE.MathUtils.smoothstep(speed, 5.0, 5.8) - this.flatK) * mix;
+    const jog = this.jogK * (1 - limp), flat = this.flatK;
     const walk = stand * (1 - jog);
     this.ways('limp', at, walk * limp, dt);
     this.ways('walk', at, walk * (1 - limp) * (1 - gun), dt);

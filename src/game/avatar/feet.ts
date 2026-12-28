@@ -27,6 +27,8 @@ const HOLD = {
   drop: 0.12, slope: 0.15,
   /** as near straight as a leg is stretched (of its length): from here it gives less and less, never all of it, so that a knee does not snap straight */
   straight: 0.965, give: 0.03,
+  /** how long a foot let go of takes to be its movement's again, seconds */
+  leaves: 0.08,
   /** past this from its own height the ground under a foot is another floor's, metres */
   reach: 0.45,
 };
@@ -35,6 +37,8 @@ interface Foot {
   /** held where it came down; `slip`: it could not be, and is let go of until it is next lifted */
   on: boolean;
   slip: boolean;
+  /** how much of its hold is left since it was let go of, 1 to 0 */
+  kept: number;
   /** how far it is from where its movement has it: over the ground, and turned */
   x: number;
   z: number;
@@ -100,13 +104,13 @@ export class Feet {
   private fresh = true;
   private born = false;
   private last = new THREE.Vector3();
-  private feet: Foot[] = [0, 1].map(() => ({ on: false, slip: false, x: 0, z: 0, turn: 0, step: -1, takes: HOLD.takes, from: [0, 0, 0], at: 1, was: [0, 0, 0, 0, 0], land: 0, g: 0, tip: 0 }));
+  private feet: Foot[] = [0, 1].map(() => ({ on: false, slip: false, kept: 0, x: 0, z: 0, turn: 0, step: -1, takes: HOLD.takes, from: [0, 0, 0], at: 1, was: [0, 0, 0, 0, 0], land: 0, g: 0, tip: 0 }));
 
   /** begun afresh: the body is somewhere else, or was doing something its feet had no part in */
   reset() {
     this.fresh = true;
     this.k = this.drop = this.low = this.toes = this.still = 0;
-    for (const f of this.feet) (f.on = f.slip = false), (f.x = f.z = f.turn = f.g = f.tip = 0), (f.step = -1);
+    for (const f of this.feet) (f.on = f.slip = false), (f.x = f.z = f.turn = f.g = f.tip = f.kept = 0), (f.step = -1);
   }
 
   step(legs: Leg[], pelvis: THREE.Object3D, o: Going) {
@@ -172,8 +176,10 @@ export class Feet {
         if (!near) F.slip = false;
         // (a foot swinging forward low over the ground is not one standing on it: it goes faster than the body does)
         if (!F.on && near && !F.slip && (!going || pace < 0.6 * speed + 0.35)) F.on = true;
-        else if (F.on && !near) F.on = false;
+        // (nor is one its movement is swinging on, however low: setting off, it was held until it was half a metre behind)
+        else if (F.on && (!near || (going && pace > 1.1 * speed + 0.8))) F.on = false;
         if (F.on) {
+          F.kept = 1;
           F.x -= mx;
           F.z -= mz;
           F.turn = THREE.MathUtils.clamp(wrap(F.turn - mt), -1.2, 1.2);
@@ -190,10 +196,12 @@ export class Feet {
             }
           }
         } else {
-          const ease = Math.exp(-(9 + 1.2 * speed) * dt);
-          F.x *= ease;
-          F.z *= ease;
-          F.turn *= ease;
+          // (let go of over a moment: it comes up to the pace its movement has it at, and only then is brought back to it)
+          F.kept = Math.max(0, F.kept - dt / HOLD.leaves);
+          const ease = Math.exp(-(9 + 1.2 * speed) * (1 - F.kept) * dt);
+          F.x = (F.x - mx * F.kept) * ease;
+          F.z = (F.z - mz * F.kept) * ease;
+          F.turn = (F.turn - mt * F.kept) * ease;
         }
       }
       // where the foot goes: the point it stands on where it is held, the rest of the foot about that
@@ -269,10 +277,17 @@ function reachTo(L: Leg, to: THREE.Vector3, turn: THREE.Quaternion) {
   _d.copy(_f).sub(_h).normalize();
   _s.copy(_k).sub(_h).addScaledVector(_side.copy(L.pad ?? _side.set(0, 0, 0)).sub(L.heel ?? _side).transformDirection(L.foot.matrixWorld), 0.03);
   _s.addScaledVector(_d, -_s.dot(_d));
-  _s.applyQuaternion(_q.setFromUnitVectors(_d, _a.copy(to).sub(_h).normalize()));
+  _q.setFromUnitVectors(_d, _a.copy(to).sub(_h).normalize());
   _d.copy(_a);
+  _s.applyQuaternion(_q);
   if (_s.lengthSq() < 1e-8) return;
   _s.normalize();
+  // (the whole leg swung to where the foot goes, as it is, and only then bent more or less at the knee: turned bone by
+  // bone, the knee was twisted off its hinge)
+  _k.sub(_h).applyQuaternion(_q).add(_h);
+  L.thigh.getWorldQuaternion(_q2).premultiply(_q);
+  L.thigh.quaternion.copy(L.thigh.parent!.getWorldQuaternion(_q3).invert().multiply(_q2));
+  L.thigh.updateWorldMatrix(false, false);
   const x = (la * la - lb * lb + d * d) / (2 * d), h = Math.sqrt(Math.max(0, la * la - x * x));
   const knee = _n.copy(_h).addScaledVector(_d, x).addScaledVector(_s, h);
   swing(L.thigh, _side.copy(_k).sub(_h), knee.sub(_h));

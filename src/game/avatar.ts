@@ -108,7 +108,7 @@ export function strikeAt(u: number, hit = 0.35): number {
 }
 
 /** how much of the body is given over to it: taken up quickly at the start, handed back over the last quarter */
-export const strikeShare = (u: number) => THREE.MathUtils.smoothstep(u, 0, 0.1) * (1 - THREE.MathUtils.smoothstep(u, 0.74, 1));
+export const strikeShare = (u: number) => THREE.MathUtils.smoothstep(u, 0, 0.18) * (1 - THREE.MathUtils.smoothstep(u, 0.74, 1));
 
 /** how much of a clip laid over the body each bone takes: all of it from the chest out, less at the waist and the head, none below the waist (unless the legs are given over too) */
 export const LAID: [RegExp, number][] = [
@@ -167,6 +167,9 @@ export const RAISE = {
  * a hammer hung across the hips pointing in (the navigator's sweep, 2026-10-25). The grip on it is production's.
  */
 export const HANG = [0.32, -0.92, 0.22] as [number, number, number];
+
+/** the amounts of a body eased from rest to rest (see `toward` in avatar/update.ts) */
+export type Eased = 'danceT' | 'groundT' | 'crawlK' | 'handsT' | 'seatT' | 'fistsT' | 'crouchT' | 'airT' | 'moveT' | 'aimT' | 'limpT' | 'holdT';
 
 export interface ArmRig {
   arm: THREE.Bone;
@@ -490,6 +493,10 @@ export class Avatar {
    * the belt and coming up from it. (They left it and found it in a single frame: half a metre in one step.)
    */
   holdT = 0;
+  /** what each of the eased amounts is on its way to (see `toward`) */
+  leads: Partial<Record<Eased, number>> = {};
+  /** how much of an infected's going is its run, eased */
+  sickK = 0;
   /** what is to be in the hands once what is in them now has been lowered */
   nextHeld: { obj: THREE.Object3D | null; grips: Grips | null; kind: 'rifle' | 'pistol' | 'auto' | 'melee' } | null = null;
   /** a one-handed weapon in the right fist */
@@ -657,6 +664,7 @@ export interface Avatar {
   make: Methods<typeof makeMethods>['make'];
   veil: Methods<typeof makeMethods>['veil'];
   stand: Methods<typeof updateMethods>['stand'];
+  toward: Methods<typeof updateMethods>['toward'];
   setLook: Methods<typeof makeMethods>['setLook'];
   makeArm: Methods<typeof makeMethods>['makeArm'];
   proportion: Methods<typeof dressMethods>['proportion'];
