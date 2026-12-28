@@ -38,7 +38,7 @@ const WASH = ['sheet', 'shirt', 'trousers', 'towel', 'sheet2', 'shirt2'];
 
 /** @param B the building's frame in the world */
 export function cityDress(job: HouseJob, faces: Face[], B: THREE.Matrix4) {
-  const roll = dice(job.seed ^ 0x51a7), flats = /^(brick_|tower_)/.test(job.type), tower = job.type.startsWith('tower_'), plaster = /^(plaster_|church_)/.test(job.ext) && !tower, roof = job.deck ?? job.H, turn = Math.atan2(B.elements[8], B.elements[10]);
+  const roll = dice(job.seed ^ 0x51a7), flats = /^(brick_|tower_)/.test(job.type), tower = job.type.startsWith('tower_'), plaster = /^(plaster_|church_)/.test(job.ext) && !tower, roof = job.deck ?? job.H, /* (the top of its face: no stain runs up past it into the air) */ rim = roof + (job.deck === null ? 0 : Math.min(0.5, job.rim.h)), turn = Math.atan2(B.elements[8], B.elements[10]);
   if (job.type === 'plant_hall') return;
   for (const f of faces) {
     if (f.against || (job.type === 'culture_front' && f.side === 'back')) continue;
@@ -50,12 +50,12 @@ export function cityDress(job: HouseJob, faces: Face[], B: THREE.Matrix4) {
       if (x === null) continue;
       const g = foot(x), broken = roll() < 0.24 ? g + 1.6 + roll() * 1.6 : g + 0.16, H = roof - 0.12;
       pipe(job, f, x, broken, H);
-      if (roll() < 0.8) mark(M, x - 0.42, x + 0.42, Math.max(g, broken - 1.6), Math.max(g, broken - 1.6) + 4.6 + roll() * 2, 'tall', 0.9, 0.006);
+      if (roll() < 0.8) mark(M, x - 0.42, x + 0.42, Math.max(g, broken - 1.6), Math.min(rim, Math.max(g, broken - 1.6) + 4.6 + roll() * 2), 'tall', 0.9, 0.006);
     }
     // ---- the damp under the parapet, in stretches
     for (let x = -f.L / 2 + 0.3; x < f.L / 2 - 1.4;) {
       const w = Math.min(2.4 + roll() * 3.4, f.L / 2 - 0.2 - x);
-      if (roll() < 0.62) mark(M, x, x + w, roof - 1.1 - roll() * 1.9, roof + (job.deck === null ? 0 : 0.5), roll() < 0.5 ? 'damp0' : 'damp1', 0.6 + 0.4 * roll(), 0.008);
+      if (roll() < 0.62) mark(M, x, x + w, roof - 1.1 - roll() * 1.9, rim, roll() < 0.5 ? 'damp0' : 'damp1', 0.6 + 0.4 * roll(), 0.008);
       x += w + roll() * 1.6;
     }
     // ---- what has run down under each window, and a burnt flat's smoke over it

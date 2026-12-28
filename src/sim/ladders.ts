@@ -1,4 +1,5 @@
-// The ladders that are part of the map and of nobody's base, and the two tall chimneys one of them goes up. The owner, on a
+// The ladders that are part of the map and of nobody's base: up the wall of a building to its roof (RoofLadder), and up the
+// two tall chimneys. The owner, on a
 // note pinned to Priozerny's chimney (2026-12-28): "make this ladder usable and climable so you can snipe form the top". Where
 // a chimney's ladder runs and how high its gallery is are said here once: the page draws them (src/world/stack-gallery.ts) and
 // hangs a body on them (src/game/building/ladders.ts), the server knows by them that whoever is up there stands on something.
@@ -15,6 +16,18 @@ export interface Rungs { x: number; z: number; nx: number; nz: number; y0: numbe
 
 /** how far in from its foot a ladder's line is at a height */
 export const leant = (l: Rungs, y: number) => (l.lean ? l.lean * Math.max(0, Math.min(1, (y - l.y0) / (l.y1 - l.y0))) : 0);
+
+/** A ladder up the outside of a building to its roof: which wall, where along it (the building's own measure), how far out from the wall its foot stands (more where something runs along the wall's own foot) */
+export interface RoofLadder { side: 'front' | 'back' | 'left' | 'right'; at: number; out?: number }
+/** how far from the wall one is at its top: near enough that a step forward off it is a step onto the roof */
+const ROOF_OUT = 0.2;
+
+/** where one of them runs, on a building so placed, its roof so high (in the world) */
+export function roofLadder(p: { x: number; z: number; rot: number }, half: readonly [number, number], l: RoofLadder, roof: number, ground: (x: number, z: number) => number): Rungs {
+  const c = Math.cos(p.rot), s = Math.sin(p.rot), end = l.side === 'left' || l.side === 'right', way = l.side === 'front' || l.side === 'right' ? 1 : -1, out = l.out ?? ROOF_OUT;
+  const lx = end ? way * (half[0] + out) : l.at, lz = end ? l.at : way * (half[1] + out), x = p.x + lx * c + lz * s, z = p.z - lx * s + lz * c;
+  return { x, z, nx: way * (end ? c : s), nz: way * (end ? -s : c), y0: ground(x, z), y1: roof, lean: out - ROOF_OUT };
+}
 
 export interface TallStack {
   /** its middle, the ground there, the way its ladder faces (its +z toward (sin, cos)) */

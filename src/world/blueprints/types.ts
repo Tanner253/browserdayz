@@ -1,6 +1,7 @@
 // What a plan of a building is made of: the openings in its walls, the walls, the floors over the ground one, stairs,
 // what stands in it (`Blueprint`), and the makers of openings. buildings.ts builds what these say (`planBuilding`).
 import type { Surface } from '../../core/physics';
+import type { RoofLadder } from '../../sim/ladders';
 
 /** (`Gas` is not a kind of building: it is whatever stands under the gas, whatever else it is. See src/sim/gas.ts.) */
 // (2026-10-13: "a specific type of loot is in specific types of buildings". A building that is FOR something is of
@@ -198,6 +199,8 @@ export interface Blueprint {
   joined?: Side[];
   /** stairs of steel outside it (see Escape) */
   escapes?: Escape[];
+  /** and ladders up its walls to the roof (src/sim/ladders.ts); where one comes up, the wall round the roof is left out (Deck.open) */
+  ladders?: RoofLadder[];
   ext: MatKey;
   int: MatKey;
   floor: MatKey;

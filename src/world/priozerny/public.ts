@@ -284,7 +284,8 @@ export function gymPlan(): Blueprint {
       ...[-1, 1].flatMap((s) => [box('trim_white', s > 0 ? X - 0.5 : -X + 0.42, s > 0 ? X - 0.42 : -X + 0.5, 2.9, 3.95, -0.9, 0.9), box('steel', s > 0 ? X - 0.95 : -X + 0.5, s > 0 ? X - 0.5 : -X + 0.95, 3.02, 3.05, -0.22, 0.22, { soft: true }), box('steel', s > 0 ? X - 0.42 : -X, s > 0 ? X : -X + 0.42, 3.4, 3.46, -0.03, 0.03, { soft: true })]),
       ...[-6, 0, 6].map((x) => lamp(H, x, 0)), box('planks', -X, -X + 0.14, 0, 2.4, 2.4, 5.6, { soft: true }),
     ] }],
-    deck: { parapet: 0.5, h: 2, walls: [], roofs: [], boxes: [], furniture: [], loot: [[0, 0.05, 0]] },
+    ladders: [{ side: 'right', at: 4.25 }],
+    deck: { parapet: 0.5, h: 2, walls: [], roofs: [], boxes: [], furniture: [], open: [{ side: 'right', a: 3.75, b: 4.75 }], loot: [[0, 0.05, 0]] },
     dress: { plinth: { h: 0.7, key: 'plinth' }, bands: 'trim', trim: 'trim', piers: { back: [-9.7, -5.4, -1.8, 1.8, 5.4, 9.7], w: 0.44, key: 'brick_white' } }, usage: ['Town'],
   };
 }

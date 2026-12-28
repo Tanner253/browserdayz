@@ -143,8 +143,10 @@ export interface HouseJob {
   over: [number, number];
   /** a gable end that stands against a neighbour's: nothing may stand out of it */
   against: [boolean, boolean];
-  /** a flat roof that is walked on: its height, and that of the wall round it */
+  /** a flat roof that is walked on: its height */
   deck: number | null;
+  /** the wall round it: how high over it, and the stretches of a side left open (a stair's or a ladder's way onto the roof) */
+  rim: { h: number; open: { side: Hole['side']; a: number; b: number }[] };
   holes: Hole[];
   /** the foot of each storey's outside walls, from the ground up, over the floor (their picture is laid anew from each) */
   storeys: number[];

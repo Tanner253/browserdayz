@@ -907,7 +907,7 @@ export class Game {
     });
     if (this.down.bolt) this.build.ladders.fixed.push(...this.down.bolt.lines);
     if (this.bunker.works) this.build.ladders.fixed.push(...this.bunker.works.ladders);
-    this.build.ladders.fixed.push(this.down.kupol.ladder, this.down.pumps.ladder, ...tallStacks(world, (x, z) => heightAt(world.heights, x, z)).map((s) => s.ladder));
+    this.build.ladders.fixed.push(this.down.kupol.ladder, this.down.pumps.ladder, ...buildings.ladders, ...tallStacks(world, (x, z) => heightAt(world.heights, x, z)).map((s) => s.ladder));
     this.forges = new ForgeView({
       scene: r.scene,
       online: () => this.online,
