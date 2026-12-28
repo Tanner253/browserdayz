@@ -179,7 +179,7 @@ export const POSE = {
      *            cheek that is behind a steel plate: it goes under the plate's lower edge and the sights stand in
      *            front of the plate, as high as that lets them (see `faceGear`).
      */
-    cheek: { eye: [0.032, 1.64, -0.075] as [number, number, number], x: 0, jaw: 0.05, plate: 0.1, beside: 0.025, front: 0.09, slope: 0.5, tilt: 0.35, body: 0.3, nod: 0.12, crane: [0.03, 0.04] as [number, number], drop: 0.07, shrug: 0.18, lean: 0.09, visored: 0.4 },
+    cheek: { eye: [0.029, 1.66, -0.09] as [number, number, number], x: 0, jaw: 0.05, plate: 0.1, beside: 0.025, front: 0.09, slope: 0.5, tilt: 0.35, body: 0.3, nod: 0.12, crane: [0.03, 0.04] as [number, number], drop: 0.07, shrug: 0.18, lean: 0.09, visored: 0.4 },
     /** aimed, the chest is turned this far off the aim (less than at the ready: the right shoulder comes round to the gun), the left shoulder comes this far forward, and the right this far */
     bladeAim: 0.6,
     // (Half what they were, 0.75 and 0.6, 2026-11-11: 43 and 34 degrees of collarbone is past what a shoulder blade
