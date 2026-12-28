@@ -244,7 +244,7 @@ export const makeMethods = {
     this.root.add(this.slung);
     this.root.updateMatrixWorld(true);
     // where the bones that carry gear are while the body stands at rest
-    for (const name of ['Head', 'spine_03', 'pelvis']) {
+    for (const name of ['Head', 'spine_03', 'pelvis', 'spine_02', 'clavicle_l', 'clavicle_r']) {
       const b = bone(name);
       if (b) this.gearRest.set(name, { bone: b, inv: b.matrixWorld.clone().invert() });
     }

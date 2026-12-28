@@ -88,7 +88,8 @@ export const GEAR: Record<string, Worn> = {
   // (The raw models as they came, only turned, sized and placed: the owner, 2026-12-28, "just using the raw models i
   // already have in the repo". For a day they were bent to the body, which crumpled their straps and lost the camouflage.
   // The figures are measured on the man and the woman, the least air that lets nothing through: progress/up/gear-fit.js.)
-  chest_rig: { bone: 'spine_03', p: [0, 1.015, 0.03], r: [-0.085, Math.PI, 0], s: [0.968, 0.9, 1.448] },
+  // (the rig a size smaller and up on the chest, its straps nearer the neck: it hung on the belly, "maybe the rig is too large?", 2026-12-28)
+  chest_rig: { bone: 'spine_03', p: [0, 1.085, 0.008], r: [-0.085, Math.PI, 0], s: [0.87, 0.765, 1.22] },
   armor_vest: { bone: 'spine_03', p: [0, 1.03, -0.008], r: [0.09, Math.PI, 0], s: [1.05, 0.9, 1.22] },
   heavy_armor: { bone: 'spine_03', p: [0, 0.963, 0.07], r: [-0.18, Math.PI, 0], s: [1.154, 1.047, 1.586] },
   life_vest: { bone: 'spine_03', p: [0, 0.965, 0.013], r: [-0.08, Math.PI / 2, 0], s: [1.43, 1.0, 1.057] },

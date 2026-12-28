@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { POSE } from './pose';
 import { WORN, GEAR, hangFit, placeWorn } from './gear';
+import { bend, rebend } from './bend';
 import { _k6, _m1, _m2, Avatar } from '../avatar';
 import { Floors, underFoot } from './feet';
 import { proportion, type BodyFit, type Bulk, type Lengths } from '../survivors';
@@ -37,7 +38,10 @@ export const dressMethods = {
   /** how far what is worn stands off the body (Wardrobe): what is hung over it hung again, that much further out */
   setBulk(this: Avatar, bulk: Bulk) {
     this.wornBulk = bulk;
-    for (const p of this.gearPlaced) p.holder.matrix.copy(p.rest.inv).multiply(this.gearFit(p.g, p.rest.inv)).multiply(p.m);
+    for (const p of this.gearPlaced) {
+      p.holder.matrix.copy(p.rest.inv).multiply(this.gearFit(p.g, p.rest.inv)).multiply(p.m);
+      rebend(p.holder, p.rest.inv);
+    }
   },
 
   /**
@@ -55,7 +59,10 @@ export const dressMethods = {
     this.feet?.reset();
     // (and what is hung on the head and the chest hung by this body's own: see gearFit)
     this.bodyFit = fit;
-    for (const p of this.gearPlaced) p.holder.matrix.copy(p.rest.inv).multiply(this.gearFit(p.g, p.rest.inv)).multiply(p.m);
+    for (const p of this.gearPlaced) {
+      p.holder.matrix.copy(p.rest.inv).multiply(this.gearFit(p.g, p.rest.inv)).multiply(p.m);
+      rebend(p.holder, p.rest.inv);
+    }
     // (and as tall as that survivor stands: the whole body drawn bigger or smaller, so that the clips' hips still stand
     // its feet on the ground; what is in its hands keeps its own size, see Avatar.hold)
     this.stature = (scale ?? BODY_SCALE) / BODY_SCALE;
@@ -134,6 +141,7 @@ export const dressMethods = {
       holder.add(obj);
       if (g.bone === 'spine_03' && !g.pack) chest.push({ obj, rest: _m1.clone() });
       rest.bone.add(holder);
+      if (g.bone === 'spine_03' && !g.pack) bend(id, holder, this.gearRest);
       this.gearObjs.push(holder);
       // (what is slung rides on the pack's own back, whichever pack: a flat 20 cm left a gun hanging in the air behind a small one)
       if (g.pack) this.packOut = Math.max(0, shownBox(obj).applyMatrix4(this.gearFit(g, rest.inv).multiply(_m1)).max.z - SLUNG_AT - ON_BACK);
