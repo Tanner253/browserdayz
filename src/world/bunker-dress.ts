@@ -23,7 +23,7 @@ const T: Record<string, Thing> = {
   mop: { id: 'mop_bucket', w: 0.8, d: 0.62, off: 0.42, turn: 0 },
   gen: { id: 'portable_generator', w: 0.82, d: 0.56, off: 0.4, turn: 0, solid: true, tall: 0.58 },
   medcab: { id: 'med_cabinet', w: 1.25, d: 0.54, off: 0.3, turn: 0, solid: true, tall: 1.97 },
-  sink: { id: 'med_sink', w: 0.57, d: 0.7, off: 0.38, turn: 0, solid: true, tall: 0.93 },
+  sink: { id: 'med_sink', w: 0.57, d: 0.7, off: 0.38, turn: -Math.PI / 2, solid: true, tall: 0.93 },
   vent: { id: 'ventilator', w: 0.63, d: 0.63, off: 0.4, turn: 0, solid: true, tall: 1.39 },
   cart: { id: 'computer_cart', w: 0.57, d: 0.79, off: 0.45, turn: 0 },
   medbox: { id: 'medical_box', w: 0.53, d: 0.35, off: 0.3, turn: 0 },

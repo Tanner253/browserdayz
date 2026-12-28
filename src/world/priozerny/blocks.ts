@@ -167,7 +167,7 @@ export function blockPlan(o: BlockOf): Blueprint {
     w: W, d: o.deep, h: ROOM, ext: o.ext, int: 'int_plaster', floor: o.shops ? 'floor_quarry' : 'floor_lino', roof: 'bitumen', roofType: 'flat',
     walls: ground!.walls, furniture: ground!.f.furniture, loot: ground!.f.loot, levels, wells, deck, fittings: fits,
     dress: { plinth: { h: 0.6, key: 'plinth' }, trim: o.trim, bands: o.trim, dado: { int_painted: 'office_dado', tile_wall: 'tile_dado' } },
-    ...(o.shops ? { sign: { x: 0, y: 2.62, ...o.shops } } : {}),
+    ...(o.shops ? { sign: { x: 0, y: 2.67, out: 0.02, ...o.shops } } : {}),
     usage: o.shops ? ['Shop'] : ['Town'],
   };
 }

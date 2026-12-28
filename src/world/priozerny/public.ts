@@ -140,7 +140,7 @@ export function postPlan(): Blueprint {
     ], u)],
     deck: { parapet: 0.8, h: head.h, walls: head.walls, roofs: head.roofs, boxes: [...head.boxes, { key: 'steel', x0: -5.04, x1: -4.96, y0: 0, y1: 7, z0: -0.04, z1: 0.04 }, { key: 'steel', x0: -5.7, x1: -4.3, y0: 5.2, y1: 5.24, z0: -0.02, z1: 0.02, soft: true }, { key: 'steel', x0: -5.5, x1: -4.5, y0: 6.2, y1: 6.24, z0: -0.02, z1: 0.02, soft: true }], furniture: [], loot: [[-2, 0.05, 1.5]] },
     fittings: [{ level: 0, list: [...porch(1.2, HD, 3.2, 2.75, 1.7), lamp(3, -4, 2.6), lamp(3, 2, 2.6), lamp(3, -4, -3)] }, { level: 1, list: [lamp(2.9, -4, 0), lamp(2.9, 3, 2.6)] }],
-    sign: { x: -4.4, y: 3.05, size: 1.25, text: 'ПОЧТА · ТЕЛЕГРАФ', sub: 'POST OFFICE', board: '#2b4a7c', ink: '#eef0f2' },
+    sign: { x: -4.4, y: 3.05, out: 0.055, size: 1.25, text: 'ПОЧТА · ТЕЛЕГРАФ', sub: 'POST OFFICE', board: '#2b4a7c', ink: '#eef0f2' },
     dress: { plinth: { h: 0.6, key: 'plinth' }, bands: 'trim_white', trim: 'trim_white', dado: { office_wall: 'office_dado', int_painted: 'office_dado' } },
     usage: ['Town'],
   };
@@ -172,7 +172,7 @@ export function militiaPlan(): Blueprint {
     ], u)],
     deck: { parapet: 0.9, h: head.h, walls: head.walls, roofs: head.roofs, boxes: head.boxes, furniture: [], loot: [[2, 0.05, 1]], usage: ['Police'] },
     fittings: [{ level: 0, list: [...porch(0.75, HD, 2.6, 2.5, 1.4), lamp(2.8, 1.4, 2)] }, { level: 1, list: [lamp(2.8, 0, 2.2)] }],
-    sign: { x: 3.6, y: 2.68, size: 1.1, text: 'МИЛИЦИЯ', sub: 'MILITIA', board: '#23365c', ink: '#eef0f2' },
+    sign: { x: 3.6, y: 2.68, out: 0.025, size: 1.1, text: 'МИЛИЦИЯ', sub: 'MILITIA', board: '#23365c', ink: '#eef0f2' },
     dress: { plinth: { h: 0.6, key: 'plinth' }, bands: 'trim', trim: 'trim', dado: { office_wall: 'office_dado', cell_wall: 'cell_dado', int_painted: 'office_dado' } },
     usage: ['Police'],
   };
@@ -214,7 +214,7 @@ export function clinicPlan(): Blueprint {
     ], u)],
     deck: { parapet: 0.8, h: head.h, walls: head.walls, roofs: head.roofs, boxes: head.boxes, furniture: [], loot: [[-4, 0.05, 0.6]] },
     fittings: [{ level: 0, list: [...porch(0, HD, 4.4, 2.75, 2.6), ...XS.map((x) => lamp(2.9, x, -0.2))] }, { level: 1, list: XS.map((x) => lamp(2.8, x, -0.2)) }],
-    sign: { x: -6, y: 3.0, size: 1.3, text: 'ПОЛИКЛИНИКА', sub: 'CLINIC', board: '#e4e0d4', ink: '#8c1f1f' },
+    sign: { x: -6, y: 3.0, out: 0.055, size: 1.3, text: 'ПОЛИКЛИНИКА', sub: 'CLINIC', board: '#e4e0d4', ink: '#8c1f1f' },
     dress: { plinth: { h: 0.6, key: 'plinth' }, bands: 'trim_white', trim: 'trim_white', dado: { ward_wall: 'ward_dado', tile_wall: 'tile_dado', office_wall: 'office_dado', int_painted: 'office_dado' } },
     usage: ['Medic'],
   };
@@ -263,7 +263,7 @@ export function schoolPlan(): Blueprint {
     walls: floors[0].walls, furniture: floors[0].f.furniture, loot: floors[0].f.loot, levels: floors.slice(1).map((q) => level(H, 'office_wall', 'floor_wood', q.walls, q.f)), wells,
     deck: { parapet: 0.8, h: heads[0].h, walls: heads.flatMap((q) => q.walls), roofs: heads.flatMap((q) => q.roofs), boxes: heads.flatMap((q) => q.boxes), furniture: [], loot: [[0, 0.05, 2], [-8, 0.05, -2]] },
     fittings: floors.map((q, k) => ({ level: k, list: k ? q.fits : [...q.fits, ...porch(-4.6, HD, 5, 2.85, 2.2)] })),
-    sign: { x: -4.6, y: 3.42, size: 1.5, text: 'ШКОЛА № 2', sub: 'SCHOOL', board: '#7a2622', ink: '#f0ead8' },
+    sign: { x: -3.9, y: 3.59, out: 0.055, size: 1.4, text: 'ШКОЛА № 2', sub: 'SCHOOL', board: '#7a2622', ink: '#f0ead8' },
     dress: { plinth: { h: 0.7, key: 'plinth' }, bands: 'trim', trim: 'trim', dado: { office_wall: 'office_dado', int_painted: 'office_dado' } },
     usage: ['Town'],
   };

@@ -170,7 +170,8 @@ export function marketPlan(): Blueprint {
     ],
     furniture: g.furniture, loot: g.loot,
     fittings: [{ level: 0, list: [...list, ...porch(0, HD, 6, 3.2, 2.0), ...[-9, -3, 3, 9].flatMap((x) => [lamp(H, x, 2.4), lamp(H, x, -5)])] }],
-    sign: { x: 0, y: 3.95, size: 2.0, out: 0.05, text: 'РЫНОК', sub: 'MARKET', board: '#2f4a33', ink: '#efe7d2' },
+    // (its board stands on the roof's edge: under the eaves there is no room for one)
+    sign: { x: 0, y: 5.16, size: 2.0, out: 0.14, text: 'РЫНОК', sub: 'MARKET', board: '#2f4a33', ink: '#efe7d2' },
     dress: { plinth: { h: 0.7, key: 'plinth' }, bands: 'trim_white', trim: 'trim_white', piers: { front: [-12.7, -9.6, -6.8, -3.6, 3.6, 6.8, 9.6, 12.7], back: [-12.7, -3, 3, 12.7], w: 0.4, key: 'trim_white' }, dado: { tile_wall: 'tile_dado' } },
     usage: ['Shop'],
   };
@@ -207,9 +208,14 @@ export function busPlan(): Blueprint {
       // (its floor carried back along the end wall to the foot of the steps from the market: there was a pit a pace long between them)
       box('concrete', -13.4, -HW, -1.4, -0.062, 3.2, HD), ...[-7, 0, 7].flatMap((x) => [lamp(H, x, 2), lamp(H, x, -3.4)]),
     ] }],
+<<<<<<< HEAD
     ladders: [{ side: 'back', at: 5.2 }],
     deck: { parapet: 0.5, h: 2, walls: [], roofs: [], furniture: [], open: [{ side: 'back', a: 4.7, b: 5.7 }], loot: [[3, 0.05, 0]], boxes: [box('steel', -6, -4.6, 0, 1, -2.6, -1.4), box('steel', 6, 7.4, 0, 1, -2.6, -1.4)] as Deck['boxes'] },
     sign: { x: 0, y: 3.96, out: 0.02, size: 2.1, text: 'АВТОВОКЗАЛ', sub: 'BUS STATION', board: '#23365c', ink: '#efe7d2' },
+=======
+    deck: { parapet: 0.5, h: 2, walls: [], roofs: [], furniture: [], loot: [[3, 0.05, 0]], boxes: [box('steel', -6, -4.6, 0, 1, -2.6, -1.4), box('steel', 6, 7.4, 0, 1, -2.6, -1.4)] as Deck['boxes'] },
+    sign: { x: -1.4, y: 3.91, out: 0.075, size: 1.45, text: 'АВТОВОКЗАЛ', sub: 'BUS STATION', board: '#23365c', ink: '#efe7d2' },
+>>>>>>> lane/faces
     dress: { plinth: { h: 0.35, key: 'plinth' }, bands: 'trim_white' }, usage: ['Shop'],
   };
 }
@@ -238,6 +244,6 @@ export function boatPlan(): Blueprint {
       { side: 'front', ext, int: 'planks', openings: [win(-5.4, -3.6, 0.7, 2.2), win(-3.3, -1.5, 0.7, 2.2), door(-1.2, -0.3), win(0, 1.8, 0.7, 2.2), win(2.4, 4.2, 0.7, 2.2)] }, { side: 'back', ext, int: 'planks', openings: [win(-3.4, -2.0)] },
       { side: 'left', ext, int: 'planks', openings: [win(-2.8, -1.0, 0.7, 2.2), win(0.2, 2.0, 0.7, 2.2)] }, { side: 'right', ext, int: 'planks', openings: [win(1.2, 2.6)] },
     ] }],
-    fittings: [{ level: 1, list }], sign: { x: -1.5, y: 5.02, size: 1.4, text: 'ЛОДОЧНАЯ СТАНЦИЯ', sub: 'BOAT STATION', board: '#e8e4d8', ink: '#23466e' }, usage: ['Town', 'Village'],
+    fittings: [{ level: 1, list }], sign: { x: -1.5, y: 5.94, out: 0.04, size: 1.4, text: 'ЛОДОЧНАЯ СТАНЦИЯ', sub: 'BOAT STATION', board: '#e8e4d8', ink: '#23466e' }, usage: ['Town', 'Village'],
   };
 }

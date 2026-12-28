@@ -16,7 +16,7 @@ import { antiFirefly, type Atmosphere } from './atmosphere';
 import { hungThings } from './house/hung';
 import { foliagePatch, setLodFade, wind } from './foliage';
 import { blendPatch } from './rock-blend';
-import { SEAT, footOf, groundLine, seat, seatKind } from './seat';
+import { LAID, SEAT, footFor, footOf, groundLine, rest, seat, seatKind } from './seat';
 import { heightAt, onWorld, type Instance, type World } from './worldgen';
 import { LodSet, footY, sets as lodSets, turnOf } from './lod-set';
 import { HANDOVER, Impostors } from './tree-cards';
@@ -135,28 +135,6 @@ const SOLID_DEPTH: Record<string, [number, number]> = { body_lockers: [-1.5, 0.4
 const _turn = new THREE.Quaternion();
 /** degrees the view the far trees and the cards are kept for reaches past the eye's on each side (see Vegetation.update) */
 const VIEW_SPARE = 10;
-/**
- * What stands on wheels lies to the ground under them. (Set down level on a slope a car had one end in the
- * bank and a wheel at the other a foot in the air: four of the eleven that stand out of doors.)
- */
-const ON_ITS_WHEELS = new Set(['covered_car']);
-
-/** how a thing `hx` by `hz` (half its width and length, its own measure) lies on the ground at its four sides */
-function leanOn(world: World, it: Instance, hx: number, hz: number): [number, number, number] | undefined {
-  // (only what was put on the ground: a car on a floor stays as the floor is)
-  if (Math.abs(it.y - heightAt(world.heights, it.x, it.z)) > 0.05) return undefined;
-  const c = Math.cos(it.rot), s = Math.sin(it.rot);
-  const at = (lx: number, lz: number) => heightAt(world.heights, it.x + lx * c + lz * s, it.z - lx * s + lz * c);
-  const wx = hx * it.scale * 0.8, wz = hz * it.scale * 0.8;
-  const f = at(0, wz), b = at(0, -wz), l = at(-wx, 0), r = at(wx, 0);
-  const nose = -Math.atan2(f - b, 2 * wz), roll = Math.atan2(r - l, 2 * wx);
-  // Ground is not a plane: laid to its four sides, one wheel may still be a hand's breadth clear of a hollow. It
-  // is let down until the highest of the four is on the ground (the others are then a little in it, as a weight is).
-  let y = (f + b + l + r) / 4, clear = 0;
-  for (const [cx, cz] of [[wx, wz * 0.78], [wx, -wz * 0.78], [-wx, wz * 0.78], [-wx, -wz * 0.78]]) clear = Math.max(clear, y + cx * Math.sin(roll) - cz * Math.sin(nose) - at(cx, cz));
-  y -= clear;
-  return [nose, roll, y];
-}
 /** every point of a thing's pieces, one after another: what its foot is told from (src/world/seat.ts) */
 function pointsOf(parts: { geometry: THREE.BufferGeometry }[]): Float32Array {
   const all = parts.map((p) => p.geometry.getAttribute('position').array as Float32Array);
@@ -420,11 +398,12 @@ export class Vegetation {
           // (how far under its own ground line the model goes: what it was made to have in the earth)
           const asMade = boundsOf(p0), own = Math.max(0, -asMade.min.y), middle = asMade.getCenter(new THREE.Vector3());
           if (this.begun) await breathe();
-          const box = groundParts(p0);
+          const box = groundParts(p0, LAID[id]);
           if (POST[id]) p0.forEach((p) => p.geometry.translate(middle.x, 0, middle.z));
           const p1 = far;
           if (p1) {
             // align LOD1 to the same origin as LOD0
+            if (LAID[id]) groundParts(p1, LAID[id]);
             const b1 = new THREE.Box3();
             p1.forEach((p) => { p.geometry.computeBoundingBox(); b1.union(p.geometry.boundingBox!); });
             const c1 = b1.getCenter(new THREE.Vector3());
@@ -436,14 +415,15 @@ export class Vegetation {
           // (and the desert's scanned rocks: coast-kit's Namaqualand boulders and cliffs, progress/map3/kit/hookup.md)
           const isRock = id.startsWith('rock') || id.startsWith('boulder') || id.startsWith('namaqualand') || id.startsWith('mountainside');
           const isFern = id.startsWith('fern') || id.startsWith('dry_branches');
-          if (ON_ITS_WHEELS.has(id)) for (const it of instances) it.lean = leanOn(this.world, it, size.x / 2, size.z / 2);
           // SEATED IN THE GROUND (src/world/seat.ts): a stone, a stump and a fallen trunk are laid to the ground under
           // them, let down until all of their foot is in it and sunk by what is their kind's own. ("the tree stumps
           // all around the castle look terrible and dont blend in with the ground at all. Same with some of the
           // boulders around.") What stops a body at each, below, is turned and let down with it.
           if (this.begun) await breathe();
-          const how = seatKind(id), foot = how ? footOf(pointsOf(p0), own) : null;
-          if (how && foot) for (const it of instances) it.lean = seat(ground, it, foot, SEAT[how]);
+          const how = seatKind(id), foot = footFor(id, pointsOf(p0), LAID[id] ? 0 : own);
+          if (how) for (const it of instances) it.lean = seat(ground, it, foot, SEAT[how]);
+          // (and a wreck, a bench, a block of concrete, out of doors: each foot of it on the ground)
+          else for (const it of instances) it.lean ??= rest(ground, (x, z) => heightAt(this.world.heights, x, z), it, foot);
           const set = new LodSet(id === BED ? instances.filter((it) => !beds.bare.has(it)) : instances, { cullRadius: Math.max(size.x, size.y, size.z), shadowRadius: 20 }, kind);
           // (drawn a paint at a time, not a piece at a time: see joinByPaint. What it is solid as, below, is still its pieces.)
           const desertRock = id.startsWith('namaqualand') || id.startsWith('mountainside');
@@ -472,7 +452,7 @@ export class Vegetation {
               // the world: many of those are indoors, and a bed is not snowed on.)
               // (And on whatever is seated in the ground, a stump and a fallen trunk with the rocks: they lie out
               // of doors and nowhere else. Those are painted where they meet the ground too: see `foot` there.)
-              const fp = foliagePatch(isFern ? { height: 1, sway: 0.05, flutter: 0.01, translucency: 0.25, sunDir: this.atmo.sunDir, sunColor: this.atmo.sunColor, snow: 'leaf' } : how && foot && !blend ? { snow: 'solid', icyRock: how === 'rock', foot: [groundLine(foot, SEAT[how]), SEAT[how].drift] } : blend ? {} : { wear: id });
+              const fp = foliagePatch(isFern ? { height: 1, sway: 0.05, flutter: 0.01, translucency: 0.25, sunDir: this.atmo.sunDir, sunColor: this.atmo.sunColor, snow: 'leaf' } : how && !blend ? { snow: 'solid', icyRock: how === 'rock', foot: [groundLine(foot, SEAT[how]), SEAT[how].drift] } : blend ? {} : { wear: id });
               setLodFade(fp.lod, fadeIn, fadeOut);
               if (blend) this.atmo.register(m, (sh) => { fp.patch(sh); blend.patch(sh); }, `prop+${blend.key}`);
               else this.atmo.register(m, fp.patch, `${isFern ? 'fern' : how ? 'rock' : 'prop'}`);
@@ -536,7 +516,7 @@ export class Vegetation {
               const low = id === 'old_bed_frame' ? (BED_TOP * it.scale) / 2 : hy;
               const deep = SOLID_DEPTH[id], dz = deep ? ((deep[0] + deep[1]) / 2) * it.scale : 0, half = deep ? ((deep[1] - deep[0]) / 2) * it.scale : hz * shrink;
               // (what is seated in the ground stops a body where it is drawn: laid over and let down as it is)
-              const up = (how || it.tipped) && it.lean ? new THREE.Vector3(0, low, 0).applyQuaternion(turnOf(it)) : null;
+              const up = it.lean ? new THREE.Vector3(0, low, 0).applyQuaternion(turnOf(it)) : null;
               const col = up
                 ? physics.addStaticQuat(physics.R.ColliderDesc.cuboid(hx * shrink, low, half), surface, { x: it.x + up.x, y: it.lean![2] + up.y, z: it.z + up.z }, turnOf(it))
                 : physics.addStatic(physics.R.ColliderDesc.cuboid(hx * shrink, low, half), surface, { x: it.x + Math.sin(it.rot) * dz, y: it.y + low, z: it.z + Math.cos(it.rot) * dz }, it.rot, drum);

@@ -102,7 +102,7 @@ export function hallPlan(w: number, d: number): Blueprint {
     w, d, h: H0, ext, int: 'office_wall', floor: 'floor_terrazzo', roof: 'roof_green_paint', roofType: 'gable', walls: g.walls, furniture: g.f.furniture, loot: g.f.loot,
     levels: [levelOf(u, H1, 'floor_wood', ARMY)], wells: [well], fittings: [{ level: 0, list: [...g.list, ...c] }, { level: 1, list: [...u.list, ...rail, ...over] }],
     dress: { plinth: { h: 0.7, key: 'plinth' }, trim: 'trim_white', bands: 'trim_white', piers: { front: [-10.2, -7.7, -5.15, 5.15, 7.7, 10.2], back: [-10.2, -5.15, 5.15, 10.2], w: 0.5, key: 'trim_white' }, dado: { office_wall: 'office_dado' } },
-    sign: { x: 0, y: H0 + 0.2 + H1 + 0.55, text: 'ГОРСОВЕТ', sub: 'TOWN HALL', board: '#5a1f1c', ink: '#e8dcc0', out: 0.1, size: 1.5 }, usage: ARMY,
+    sign: { x: 0, y: H0 + 0.2 + H1 + 0.65, text: 'ГОРСОВЕТ', sub: 'TOWN HALL', board: '#5a1f1c', ink: '#e8dcc0', out: 0.1, size: 1.5 }, usage: ARMY,
   };
 }
 
@@ -152,7 +152,7 @@ export function hotelPlan(w: number, d: number): Blueprint {
     w, d, h: H, ext, int: 'int_plaster', floor: 'floor_terrazzo', roof: 'roof_iron_red', roofType: 'gable', walls: floors[0].walls, furniture: floors[0].f.furniture, loot: floors[0].f.loot,
     levels: [levelOf(floors[1], H, 'floor_wood'), levelOf(floors[2], H, 'floor_wood', ARMY)], wells: [well], fittings: floors.map((q, level) => ({ level, list: q.list })),
     dress: { plinth: { h: 0.6, key: 'plinth' }, trim: 'kam_dust', bands: 'kam_dust', piers: { front: [-9.75, -5.88, 5.88, 9.75], w: 0.42, key: 'kam_dust' } },
-    sign: { x: -4.9, y: 5.75, text: 'ГОСТИНИЦА «ГОРНЯК»', sub: 'HOTEL «THE MINER»', board: '#20303a', ink: '#e6dcc4', out: 0.08, size: 1.5 }, usage: ['Town'],
+    sign: { x: -4.6, y: 5.75, text: 'ГОСТИНИЦА «ГОРНЯК»', sub: 'HOTEL «THE MINER»', board: '#20303a', ink: '#e6dcc4', out: 0.08, size: 1.5 }, usage: ['Town'],
   };
 }
 
@@ -218,9 +218,10 @@ export function navePlan(w: number, d: number): Blueprint {
   st.left('Chandelier_03', 0.95, 0, 0.3, { y: 2.95, scale: 1.45 });
   return { w, d, h: 5.6, ext, int: lime, floor: 'floor_wood', roof: 'roof_green_paint', roofType: 'gable', walls: st.walls, furniture: st.f.furniture, loot: st.f.loot, fittings: [{ level: 0, list: st.list }], dress: { plinth: { h: 0.6, key: 'plinth' }, dado: { kam_cream: 'kam_blue' }, bands: 'trim_white', trim: 'trim_white', piers: { front: [-6, -3, 0, 2.8, 5.9], back: [-6, -3, 0, 2.8, 5.9], w: 0.4, key: 'trim_white' } }, usage: ['Town'] };
 }
+// (the way from it into the church is an open one: the door is in the church's own wall, and there were two in one doorway)
 export function belfryPlan(w: number): Blueprint {
   const hw = w / 2, z0 = -hw + 0.2, H = 2.9, ext: MatKey = 'lime_brick', well = { x0: -hw + 0.2, x1: -hw + 2.9, land: z0 + 3.7, far: z0, upTo: 4 }, levels: Level[] = [], slit = win(-0.35, 0.35, 0.95, 2.1);
-  const g = new Storey(w, w).outer('front', ext, [door(-0.75, 0.75, 2.5)]).outer('back', ext, [{ ...door(-0.75 + 1.4, 0.75 + 1.4, 2.6), join: true }]).outer('left', ext, []).outer('right', ext, [slit]).floor([1.9, 1.8]);
+  const g = new Storey(w, w).outer('front', ext, [door(-0.75, 0.75, 2.5)]).outer('back', ext, [{ ...gap(-0.75 + 1.4, 0.75 + 1.4, 2.6), join: true }]).outer('left', ext, []).outer('right', ext, [slit]).floor([1.9, 1.8]);
   // (each slit clear of the stair in its corner, and none where the nave's roof stands against it)
   const slits = (n: number) => ({ front: [slit], right: [slit], left: [win(1.55, 2.25, 0.95, 2.1)], back: n > 2 ? [win(1.05, 1.75, 0.95, 2.1)] : [] });
   for (let n = 1; n <= 4; n++) {

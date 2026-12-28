@@ -33,7 +33,7 @@ export function roomLook(things: string[], homely: boolean, wooden: boolean, dic
   return { wall: wooden && dice[0] < 0.7 ? 'planks' : 'int_whole' };
 }
 
-export function insides(job: HouseJob, faces: RoomFace[], wood: MatKey, cove: MatKey | null, storeys: { y: number; h: number }[], beams: boolean) {
+export function insides(job: HouseJob, faces: RoomFace[], wood: MatKey, cove: MatKey | null, storeys: { y: number; h: number; holes: { x0: number; x1: number; z0: number; z1: number }[] }[], beams: boolean) {
   const tile = job.tile(wood);
   for (const f of faces) {
     const far = 45, sig = `${n(f.L)}x${n(f.h)}|${f.cuts.map((c) => [c.x0, c.x1, c.y0, c.y1].map(n).join()).join(';')}`;
@@ -121,12 +121,17 @@ export function insides(job: HouseJob, faces: RoomFace[], wood: MatKey, cove: Ma
   if (beams) for (const st of storeys) {
     const count = Math.max(2, Math.round((job.w - 0.4) / 1.25)), t = job.tile('planks');
     job.part({
-      paint: 'planks', shape: `beams|${n(job.w)}x${n(job.d)}|${count}`, at: at(0, st.y + st.h, 0), far: 45,
+      paint: 'planks', shape: `beams|${n(job.w)}x${n(job.d)}|${count}|${st.holes.map((o) => [o.x0, o.x1, o.z0, o.z1].map(n).join()).join(';')}`, at: at(0, st.y + st.h, 0), far: 45,
       make: () => {
         const s = new Shape(), z = job.d / 2 - 0.2;
         for (let k = 0; k < count; k++) {
           const x = -job.w / 2 + 0.2 + ((job.w - 0.4) * (k + 0.5)) / count;
-          s.box(x - 0.07, x + 0.07, -0.15, -0.0005, -z, z, t, { not: 'zZY', along: 'z', shift: [k * 0.27, k * 0.4] });
+          // (over a stair's hole there is no ceiling to hold up: they ran on across it)
+          let from = -z;
+          for (const o of [...st.holes.filter((q) => x + 0.07 > q.x0 && x - 0.07 < q.x1).sort((p, q) => p.z0 - q.z0), { z0: z, z1: z }]) {
+            if (o.z0 - from > 0.12) s.box(x - 0.07, x + 0.07, -0.15, -0.0005, from, o.z0, t, { not: `Y${from === -z ? 'z' : ''}${o.z0 === z ? 'Z' : ''}`, along: 'z', shift: [k * 0.27, k * 0.4] });
+            from = Math.max(from, o.z1);
+          }
         }
         return s.made();
       },

@@ -99,13 +99,24 @@ export function headRoom(f: Frame, side: -1 | 1, parapet: number, ext: MatKey, H
 
 const boarded = (o: Opening, on: boolean): Opening => (on ? { ...o, boards: true } : o);
 
+/**
+ * Where a shop's board goes: within the painted board along over its window (`shopFront`: 2.42 to 2.95 up, 10 cm out,
+ * a ledge on it), and beside a balcony that stands over it, on the side with more room.
+ */
+function boardOver(s: HouseSpec, w: number, R: number, X: (a: number) => number): { x: number; y: number; size: number } {
+  const from = 3.12, to = w - (s.dress?.piers ? 0.46 : 0.26), nF = R > 6.4 ? 3 : 2, bal = s.bal?.find((q) => q[0] === (s.feet ? 3 : 1));
+  const c = bal ? 3.1 + ((R - 0.1) * (bal[1] + 0.5)) / nF : 0, [a, b] = !bal ? [from, to] : c - from > to - c ? [from, c - 1.1] : [c + 1.1, to];
+  const size = Math.min(0.8, (b - a) / 2.6), half = size * 1.3;
+  return { x: X(Math.min(Math.max((from + to) / 2, a + half), b - half)), y: 0, size };
+}
+
 export function housePlan(w: number, d: number, s: HouseSpec): Blueprint {
   const f = frameOf(w, d, s.hall, s.feet ? 3.75 : 4), { hd, z0, z1, land, X, span } = f, R = w - 3.2;
   const deep = z1 - (land + 1.25) > 2.3, zA = s.cut === 'shallow' || !deep ? land - 0.7 : land + 1.15, H = (n: number) => (n === 0 ? s.h0 : s.h);
   const nF = R > 6.4 ? 3 : 2, nB = R > 6 ? 2 : 1, wF = (k: number, half = 0.55) => span(3.1 + ((R - 0.1) * (k + 0.5)) / nF - half, 3.1 + ((R - 0.1) * (k + 0.5)) / nF + half), wB = (k: number, half = 0.5) => span(3.1 + ((R - 0.1) * (k + 0.5)) / nB - half, 3.1 + ((R - 0.1) * (k + 0.5)) / nB + half);
   const wells: Well[] = [{ x0: span(0.2, 2.8)[0], x1: span(0.2, 2.8)[1], land, far: z0, upTo: s.up + (s.lid === 'deck' ? 1 : 0) }];
   const far = s.hall < 0 ? 'right' : 'left', near = s.hall < 0 ? 'left' : 'right', paint = (n: number, k: number): MatKey => pick(['int_plaster', 'int_painted', 'int_plaster'] as MatKey[], s.seed + n, k);
-  const floors: { st: Storey; h: number; usage?: Usage[] }[] = [], sign = s.shop ? { x: (span(3.1, w - 0.2)[0] + span(3.1, w - 0.2)[1]) / 2, y: 0, text: s.shop.text, sub: s.shop.sub, board: s.shop.board, ink: s.shop.ink, out: 0.03, size: 1.15 } : undefined;
+  const floors: { st: Storey; h: number; usage?: Usage[] }[] = [], sign = s.shop ? { ...boardOver(s, w, R, X), text: s.shop.text, sub: s.shop.sub, board: s.shop.board, ink: s.shop.ink, out: /brick/.test(s.ext) ? 0.05 : 0.085 } : undefined;
   const street = s.feet ? 2 : 0;
   /** a wall along the house, its face to the stair's side and its other */
   const long = (st: Storey, x: number, a: number, b: number, ops: Opening[], hallward: MatKey, away: MatKey) => (s.hall < 0 ? st.along(x, a, b, ops, hallward, away) : st.along(x, a, b, ops, away, hallward));
@@ -204,7 +215,7 @@ export function housePlan(w: number, d: number, s: HouseSpec): Blueprint {
     walls: g.st.walls, furniture: g.st.f.furniture, loot: g.st.f.loot, levels, wells, ...(deck ? { deck } : {}),
     fittings: floors.map((q, level) => ({ level, list: q.st.list })),
     ...(dr ? { dress: { plinth: { h: 0.5, key: dr.plinth ?? 'plinth' }, trim: dr.trim, ...(dr.bands ? { bands: dr.bands } : {}), ...(dr.cope ? { cope: dr.cope } : {}), ...(dr.piers ? { piers: { front: [-w / 2 + 0.22, w / 2 - 0.22], w: 0.4, key: dr.trim } } : {}) } } : {}),
-    ...(sign ? { sign: { ...sign, y: base + 2.7 } } : {}),
+    ...(sign ? { sign: { ...sign, y: base + 2.68 } } : {}),
     usage: s.shop && !street ? s.shop.usage : s.usage ?? ['Town'],
   };
 }

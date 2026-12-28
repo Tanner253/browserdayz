@@ -70,7 +70,7 @@ export const STRONG: Box = { r0: -29, r1: -22, f0: 4, f1: 10 };
 const lab = (r0: number, r1: number, f0: number, f1: number, v: number): Things[] => {
   const c = (r0 + r1) / 2, m = (f0 + f1) / 2, out: Things[] = [];
   for (let k = 0; k < 4; k++) out.push({ id: 'lab_counter', r: r0 + 1.5 + k * 2.3, f: f0 + 0.5, rot: 0, on: [0.89], solid: true });
-  out.push({ id: 'med_sink', r: r1 - 2.4, f: f0 + 0.5, rot: 0, solid: true }, { id: 'med_cabinet', r: r1 - 0.5, f: f0 + 1.6, rot: -Q, solid: true }, { id: 'med_cabinet', r: r1 - 0.5, f: f0 + 3, rot: -Q, solid: true });
+  out.push({ id: 'med_sink', r: r1 - 2.4, f: f0 + 0.4, rot: -Q, solid: true }, { id: 'med_cabinet', r: r1 - 0.5, f: f0 + 1.6, rot: -Q, solid: true }, { id: 'med_cabinet', r: r1 - 0.5, f: f0 + 3, rot: -Q, solid: true });
   out.push({ id: 'steel_table', r: c - 1.4, f: m + 0.2, rot: 0, on: [0.79], solid: true }, { id: 'surgical_trolley', r: c - 0.1, f: m + 1, rot: 1 + v });
   if (v === 0) out.push({ id: 'steel_table', r: c + 1.6, f: m + 0.2, rot: 0, on: [0.79], solid: true }, { id: 'computer_cart', r: c + 3, f: m - 1, rot: 2.4 }, { id: 'xray_viewer', r: r0 + 0.27, f: m, rot: Q, y: 1.2 });
   if (v === 1) out.push({ id: 'research_table', r: c + 2, f: m, rot: Q, solid: true }, { id: 'ventilator', r: c + 3.6, f: m + 2, rot: 0.6 }, { id: 'surgical_lamp', r: c - 1.4, f: m + 0.2, rot: 0, y: 1.05 });

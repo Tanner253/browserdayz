@@ -150,7 +150,9 @@ export function boundsOf(parts: MeshPart[]): THREE.Box3 {
 }
 
 /** Recentres parts so the bounding box sits on y=0 and is centred in xz. */
-export function groundParts(parts: MeshPart[]): THREE.Box3 {
+export function groundParts(parts: MeshPart[], laid?: [number, number]): THREE.Box3 {
+  // (turned first as it is to lie: LAID in src/world/seat.ts)
+  if (laid) for (const p of parts) p.geometry.applyMatrix4(new THREE.Matrix4().makeRotationZ(laid[1]).multiply(new THREE.Matrix4().makeRotationX(laid[0])));
   const b = boundsOf(parts);
   const c = b.getCenter(new THREE.Vector3());
   const t = new THREE.Matrix4().makeTranslation(-c.x, -b.min.y, -c.z);

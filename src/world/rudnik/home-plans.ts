@@ -154,7 +154,7 @@ export function merchantMinePlan(): Blueprint {
       { key: 'trim', x0: 5.86, x1: 6.0, y0: 2.6, y1: 4.5, z0: HD + 0.44, z1: HD + 0.62 },
       ...gallery(-HW, HW, HD, HD + 2.0, { foot: -1.2, roof: 2.5, ways: [[-1.4, 1.4], [HW - 1.2, HW]], posts: [-5.92, -3.6, -1.4, 1.4, 3.6, 5.92], ends: 'left' }),
     ] }],
-    sign: { x: 0, y: 3.55, text: 'ГОРНЯК', sub: 'ПРОДУКТЫ', out: 0.54, size: 1.7 },
+    sign: { x: 0, y: 3.55, text: 'ГОРНЯК', sub: 'ПРОДУКТЫ', out: 0.57, size: 1.7 },
     usage: ['Shop'],
   };
 }
@@ -185,7 +185,7 @@ export function clubMinePlan(): Blueprint {
       { key: 'planks', x0: S - 0.42, x1: S - 0.06, y0: 0, y1: 0.4, z0: 3.4, z1: 4.6 }, { key: 'planks', x0: S - 0.78, x1: S - 0.42, y0: 0, y1: 0.2, z0: 3.4, z1: 4.6 },
       { key: 'trim_white', x0: S, x1: S + 0.22, y0: 0.62, y1: 3.98, z0: -HD + 0.21, z1: -3.1 }, { key: 'trim_white', x0: S, x1: S + 0.22, y0: 3.2, y1: 3.98, z0: -3.1, z1: 3.1 }, { key: 'trim_white', x0: S, x1: S + 0.22, y0: 0.62, y1: 3.98, z0: 3.1, z1: 3.3 },
     ] }],
-    sign: { x: -0.2, y: 3.3, text: 'КЛУБ', sub: 'ШАХТЁР', size: 1.5 },
+    sign: { x: 3.8, y: 3.05, text: 'КЛУБ', sub: 'ШАХТЁР', out: 0.065, size: 1.5 },
     usage: ['Town'],
   };
 }
@@ -206,7 +206,7 @@ export function tavernRoadPlan(): Blueprint {
     ],
     furniture: g.furniture, loot: g.loot,
     fittings: [{ level: 0, list: [{ key: 'tile_dado', x0: -5.4, x1: -2.2, y0: 0, y1: 1.0, z0: 0.5, z1: 1.0 }, { key: 'steel', x0: -5.5, x1: -2.1, y0: 1.0, y1: 1.04, z0: 0.42, z1: 1.08, soft: true }] }],
-    sign: { x: 0, y: 2.62, text: 'СТОЛОВАЯ', sub: 'ГОРЯЧИЕ ОБЕДЫ', size: 1.4 },
+    sign: { x: 0, y: 3.62, text: 'СТОЛОВАЯ', sub: 'ГОРЯЧИЕ ОБЕДЫ', out: 0.03, size: 1.4 },
     usage: ['Shop'],
   };
 }
@@ -256,7 +256,7 @@ export function barracksMinePlan(): Blueprint {
     },
     // (its foot at the left end is where the outside stair comes up: src/world/rudnik/ways.ts)
     fittings: [{ level: 1, list: gallery(-HW, HW, HD, HD + 1.8, { foot: -3.6, roof: 2.38, posts: [-8.92, -5.9, -2.95, 0, 2.95, 5.9, 8.92], ends: 'right' }) }],
-    sign: { x: -0.4, y: 2.45, text: 'ОБЩЕЖИТИЕ', sub: '№ 2' },
+    sign: { x: -0.4, y: 2.45, text: 'ОБЩЕЖИТИЕ', sub: '№ 2', out: 0.09 },
     usage: ['Town'],
   };
 }
@@ -277,7 +277,7 @@ export function houseBanyaPlan(): Blueprint {
     furniture: g.furniture, loot: g.loot,
     // (the shelves of the steam room, one over the other)
     fittings: [{ level: 0, list: [{ key: B, x0: 2.2, x1: 4.3, y0: 0.42, y1: 0.48, z0: -2.8, z1: -1.0 }, { key: B, x0: 2.2, x1: 4.3, y0: 0.9, y1: 0.96, z0: -2.8, z1: -1.9 }, { key: 'trim', x0: 2.2, x1: 4.3, y0: 0, y1: 0.42, z0: -1.08, z1: -1.0 }] }],
-    sign: { x: -2.9, y: 2.3, text: 'БАНЯ', sub: 'ЖЕН. ВТ  МУЖ. СБ', size: 0.9, board: '#5b4a33' },
+    sign: { x: -1.2, y: 1.76, text: 'БАНЯ', sub: 'ЖЕН. ВТ  МУЖ. СБ', size: 0.9, board: '#5b4a33' },
     usage: ['Village'],
   };
 }
@@ -307,7 +307,7 @@ export function officeMinePlan(): Blueprint {
       ],
     },
     fittings: [{ level: 1, list: gallery(-1.7, 1.7, HD, HD + 1.4, { foot: -3.4, posts: [-1.6, 1.6] }) }],
-    sign: { x: 0, y: 2.62, text: 'ПОССОВЕТ', sub: 'ПОЧТА  ТЕЛЕГРАФ', size: 1.15 },
+    sign: { x: 0, y: 2.57, text: 'ПОССОВЕТ', sub: 'ПОЧТА  ТЕЛЕГРАФ', size: 0.98 },
     usage: ['Town'],
   };
 }

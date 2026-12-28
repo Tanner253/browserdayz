@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import { NodeIO, type Node } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
-import { SEAT, footOf, footOver, groundLine, seat, seatKind, seatedPoint, type Foot, type Seating } from '../src/world/seat';
+import { LAID, SEAT, footFor, footOf, footOver, groundLine, rest, seat, seatKind, seatedPoint, type Foot, type Seating } from '../src/world/seat';
 import { generateWorld, heightAt, slopeAt, type Instance } from '../src/world/worldgen';
 
 await MeshoptDecoder.ready;
@@ -37,11 +37,19 @@ async function points(file: string, pick: { named?: string; nth?: number }): Pro
   return out;
 }
 /** a thing's foot as the game has it: stood on its lowest point, its middle over the origin (`groundParts`), what was under its own ground line told */
-function footOfProp(pts: number[]): Foot {
+function footOfProp(pts: number[], id: string): Foot {
+  // (turned first as it is to lie: a bent trunk)
+  const laid = LAID[id];
+  if (laid) for (let i = 0; i < pts.length; i += 3) {
+    const c = Math.cos(laid[0]), s = Math.sin(laid[0]), k = Math.cos(laid[1]), l = Math.sin(laid[1]), x = pts[i], y = pts[i + 1] * c - pts[i + 2] * s;
+    pts[i + 2] = pts[i + 1] * s + pts[i + 2] * c;
+    pts[i] = x * k - y * l;
+    pts[i + 1] = x * l + y * k;
+  }
   let lx = Infinity, hx = -Infinity, ly = Infinity, lz = Infinity, hz = -Infinity;
   for (let i = 0; i < pts.length; i += 3) { lx = Math.min(lx, pts[i]); hx = Math.max(hx, pts[i]); ly = Math.min(ly, pts[i + 1]); lz = Math.min(lz, pts[i + 2]); hz = Math.max(hz, pts[i + 2]); }
   for (let i = 0; i < pts.length; i += 3) { pts[i] -= (lx + hx) / 2; pts[i + 1] -= ly; pts[i + 2] -= (lz + hz) / 2; }
-  return footOf(pts, Math.max(0, -ly));
+  return footFor(id, pts, laid ? 0 : Math.max(0, -ly));
 }
 
 const world = generateWorld();
@@ -64,8 +72,6 @@ async function count(list: Instance[], footFor: (kind: string) => Promise<{ foot
     const lean = seat(ground, it, foot, how);
     // (a boulder of the desert's ridges that lies on others: src/world/worldgen/rock-heaps.ts)
     if (!lean && it.kind.startsWith('namaqualand') && it.y > ground(it.x, it.z)) { stacked.push(it); continue; }
-    // (the one stack at the lip of a terrace in Rudnogorsk: it stands on the terrace, its middle just over the drop)
-    if (!lean && it.kind === 'firewood_stack' && Math.hypot(it.x + 1955.4, it.z + 388.8) < 1) continue;
     assert.ok(lean, `a ${it.kind} at ${it.x.toFixed(0)}, ${it.z.toFixed(0)} is not on the ground: ${(it.y - ground(it.x, it.z)).toFixed(2)} m off it`);
     const was = footOver(ground, it, foot), now = footOver(ground, it, foot, lean);
     const r = rows.get(label(it.kind)) ?? { n: 0, wasOver: 0, wasHand: 0, wasWorst: -Infinity, over: 0, worst: -Infinity, steepest: 0, deepest: 0, moved: 0 };
@@ -100,9 +106,9 @@ await count(world.trees, async (kind) => ({ foot: footOf(await points('public/' 
 const propFoot = async (kind: string) => {
   const id = kind.split(/[#@]/)[0], how = seatKind(id);
   if (!how) return null;
-  return { foot: footOfProp(await points('public/' + manifest.models[id].url, kind.includes('#') ? { nth: Number(kind.split('#')[1]) } : {})), how: SEAT[how] };
+  return { foot: footOfProp(await points('public/' + manifest.models[id].url, kind.includes('#') ? { nth: Number(kind.split('#')[1]) } : {}), id), how: SEAT[how] };
 };
-const named = (kind: string) => (kind.startsWith('boulder') ? 'boulder' : kind.startsWith('rock') ? 'rock' : kind.startsWith('tree_stump') ? 'stump' : 'fallen trunk');
+const named = (kind: string) => (kind.startsWith('boulder') ? 'boulder' : kind.startsWith('rock') ? 'rock' : kind.startsWith('tree_stump') ? 'stump' : kind.startsWith('dry_branches') ? 'branch' : kind.endsWith('_stack') || kind === 'log_pile' ? 'stack' : 'fallen trunk');
 await count(world.rocks, propFoot, named);
 await count(world.props, propFoot, named);
 
@@ -111,7 +117,7 @@ await count(world.props, propFoot, named);
   const shape = new Map<string, [number, number, number][]>(), key = (x: number, z: number) => Math.round(x * 4) * 1e5 + Math.round(z * 4);
   for (const kind of new Set(stacked.concat(world.rocks.filter((r) => r.kind.startsWith('namaqualand'))).map((r) => r.kind))) {
     const flat = await points('public/' + manifest.models[kind].url, {});
-    footOfProp(flat); // (stood by its middle on its lowest point, in place)
+    footOfProp(flat, kind); // (stood by its middle on its lowest point, in place)
     shape.set(kind, Array.from({ length: flat.length / 3 }, (_, i) => [flat[i * 3], flat[i * 3 + 1], flat[i * 3 + 2]]));
   }
   const drawn = (it: Instance) => {
@@ -126,6 +132,22 @@ await count(world.props, propFoot, named);
     assert.ok(gap <= 0.02, `a ${it.kind} at ${it.x.toFixed(0)}, ${it.z.toFixed(0)} lies on nothing: ${gap.toFixed(2)} m over what is under it`);
   }
   console.log(`${stacked.length} boulders lie on others, and none on nothing`);
+}
+
+// what stands on its own feet or wheels out of doors (a wreck, a bench, a block of concrete) has each of them on the ground
+{
+  const plan = (x: number, z: number) => heightAt(world.heights, x, z), own = new Map<string, Foot>();
+  let n = 0;
+  for (const it of world.props) {
+    if (it.lean || it.kind.includes('@') || !rest(ground, plan, it, { rim: [], hx: 1, hz: 1, h: 1, own: 0 })) continue;
+    if (!own.has(it.kind)) own.set(it.kind, footOfProp(await points('public/' + manifest.models[it.kind].url, {}), it.kind));
+    const foot = own.get(it.kind)!, lean = rest(ground, plan, it, foot)!, stands = { ...foot, rim: foot.rim.filter((p) => p[1] < 0.07) };
+    const over = footOver(ground, it, stands, lean) - Math.max(0, it.y - plan(it.x, it.z));
+    assert.ok(over < 0.001, `a ${it.kind} at ${it.x.toFixed(1)}, ${it.z.toFixed(1)} has a foot ${over.toFixed(3)} m in the air`);
+    n++;
+  }
+  assert.ok(n > 150, `only ${n} wrecks, benches and blocks were counted`);
+  console.log(`${n} wrecks, benches and blocks stand on all their feet`);
 }
 
 // the plan is as it was: seating a thing is how it is drawn and collided, and moves nothing in the world
