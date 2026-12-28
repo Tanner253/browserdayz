@@ -3033,6 +3033,8 @@ export class Weapons {
     for (const piece of c.children) piece.visible = piece.name === 'irons' ? !optic : FLIP_AT[id]?.leaves && /^sight[FR]$/.test(piece.name) ? optic : piece.name === 'rail' ? optic : EXTRA[piece.name] ? mods.includes(EXTRA[piece.name]) : ITEMS[piece.name]?.attach || ITEMS[piece.name]?.mag ? mods.includes(piece.name) : pieceShown(id, piece.name, mods);
     // (what is put away on it is never shown on this copy: readied and kept on the card by what is shown, see walkShown)
     c.userData.onlyShown = true;
+    // (which magazine is in it, if any: the hands close on that too, see avatar/grasp.ts)
+    c.userData.mag = mods.find((x) => ITEMS[x]?.mag) ?? '';
     return c;
   }
 
