@@ -4,7 +4,7 @@
 // (`world.water`, carved by the world's generator); these are the shapes it says them in.
 //
 // In the water, as in DayZ: the shallows slow a walker the deeper they go (to under half at the waist), and deep water
-// is not gone into (it stops a body as the beach's barrier does: no swimming until the ocean's own update).
+// is swum (SWIM, src/game/swim.ts; 2026-12-28). The sea is not: the beach's barrier stands.
 
 /** A lake: the shore as a closed outline (x, z, the way round does not matter), and the height of its water. */
 export interface Lake {
@@ -85,7 +85,7 @@ export const WADE = {
   /** at the waist a walker goes at this share of its pace on land */
   slowest: 0.45,
   waist: 0.95,
-  /** deeper than this it is not walked into: a body stops at its edge */
+  /** deeper than this the feet leave the bed, and it is swum */
   deep: 1.25,
   /** a river's pace: at the least, and how much faster for each metre it falls in a hundred */
   pace: [0.35, 0.55] as [number, number],
@@ -100,8 +100,38 @@ export function wading(depth: number): number {
   return 1 - (1 - WADE.slowest) * t * (2 - t);
 }
 
-/** Whether water this deep stops a walker at its edge. */
+/** Whether water this deep is over a walker's depth. */
 export const tooDeep = (depth: number) => depth > WADE.deep;
+
+/** Swimming: metres, seconds, metres a second, and breath out of the hundred there is. */
+export const SWIM = {
+  /** how far below the surface the feet of a floating body hang: its eyes a hand over the water */
+  hang: 1.44,
+  /** the feet find the bed again in water this deep */
+  stands: 1.12,
+  pace: 1.1,
+  fast: 1.75,
+  /** the share of a river's pace it carries a swimmer at */
+  carried: 0.75,
+  /** out of breath, how much lower the body hangs: the head under */
+  sinks: 0.4,
+  /** how long a head under water holds its breath, and what each second past it costs */
+  air: 9,
+  drowns: 9,
+  /** pulled out by the arms onto what stands no more than this over the water, and the breath it takes */
+  reach: 1.05,
+  pull: 12,
+  /** breath a second: a stroke, a quick one; back again lying still; and for every kilo past `light`, moving or not */
+  cost: 1.1, quick: 8, rest: 5, light: 12, kilo: 0.16,
+};
+
+/** The breath a second of swimming takes with this much carried; less than nothing where it comes back. */
+export function strokeCost(kg: number, going: boolean, fast: boolean): number {
+  return (fast ? SWIM.quick : going ? SWIM.cost : -SWIM.rest) + Math.max(0, kg - SWIM.light) * SWIM.kilo;
+}
+
+/** How high a body in water this deep stands or floats over the bed: for whoever has to say what holds it up. */
+export const floats = (depth: number) => Math.max(0, depth - SWIM.hang);
 
 /** Whether a point is inside an outline (by the crossings of a line from it). */
 export function inside(outline: [number, number][], x: number, z: number): boolean {

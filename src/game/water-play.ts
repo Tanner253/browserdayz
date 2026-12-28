@@ -10,7 +10,8 @@
 import * as THREE from 'three';
 import { Ripples, RIPPLE } from '../world/ripples';
 import { SEA_LEVEL } from '../world/worldgen';
-import { waterAt, type WaterHere, type Waters } from '../sim/water';
+import { SWIM, WADE, waterAt, type WaterHere, type Waters } from '../sim/water';
+import type { ItemInstance } from '../sim/items';
 import type { Game } from './game';
 
 /** how near the eye a thing has to be for its wake to be made: the field's own half width */
@@ -27,9 +28,20 @@ export class WaterPlay {
   private at = new THREE.Vector3();
   /** how long the player's legs go on dripping (seconds) */
   private drips = 0;
+  /** what was in the hands when the water took their owner off their feet: in them again on the way out */
+  private had: ItemInstance | null = null;
+  private told = 0;
+  /** the water over the eyes */
+  private veil: HTMLElement | null = null;
 
   constructor(private g: Game, private waters: Waters | null, private ground: (x: number, z: number) => number) {
     g.water = this;
+    g.player.swim.onChange = (on) => this.swims(on);
+    g.player.swim.onUnder = (under) => {
+      if (under && !this.veil) document.querySelector('#hud')?.before((this.veil = Object.assign(document.createElement('div'), { className: 'under-water' })));
+      this.veil?.classList.toggle('on', under);
+      if (under) g.hud.note(g.player.outOfBreath ? 'You are out of breath and going under: lie still, or drop what weighs you down' : 'Your head is under water', 'warn');
+    };
   }
 
   /** The water over a point, the sea among it: its surface, and how deep. */
@@ -38,6 +50,27 @@ export class WaterPlay {
     if (w || x > -3560) return w;
     const depth = SEA_LEVEL - this.ground(x, z);
     return depth > 0 ? { surface: SEA_LEVEL, depth, flow: [0, 0, 0], kind: 'lake' } : null;
+  }
+
+  /** Whether somebody whose feet are there is deeper in than anybody wades: swimming. */
+  afloat(pos: THREE.Vector3) {
+    const w = this.waters && waterAt(this.waters, pos.x, pos.z, this.ground);
+    return !!w && w.depth > SWIM.stands && w.surface - pos.y > WADE.deep - 0.05;
+  }
+
+  /** The player's feet have left the bed, or found it again: the hands emptied for it, and what was in them taken up after. */
+  private swims(on: boolean) {
+    const g = this.g;
+    if (on) {
+      this.had = g.inv.held() ?? null;
+      if (this.had && !g.player.dead) g.emptyHands();
+      if (performance.now() - this.told > 240000) g.hud.note('Swimming: Shift is faster, Space pulls you out onto a bank or a jetty. What you carry tires you', 'info');
+      this.told = performance.now();
+    } else {
+      const it = this.had;
+      this.had = null;
+      if (it && !g.player.dead && !g.inv.held() && [...g.inv.carried()].includes(it)) g.takeUp(it);
+    }
   }
 
   /** How far above its still level the water stands at a point now, metres: what floats on it rides on this. */
