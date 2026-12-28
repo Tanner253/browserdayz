@@ -2864,10 +2864,13 @@ export class Weapons {
             left: { pos: PISTOL_HOLD.left.clone().add(SEAT_ON[o.item] ?? NO_SEAT).add(new THREE.Vector3(0, 0, APART_ON[o.item]?.[1] ?? 0)), fingers: new THREE.Vector3(0.85, -0.2, 0.35), palm: new THREE.Vector3(0, 0.4, 1), curl: PISTOL_HOLD.curl.left, thumb: 1.2 },
           },
     };
+    // (how long its reload takes, as startReload has it: whoever sees it loaded knows by that which of the two it is)
+    if (m.grips && rig.has('reload')) m.grips.takes = [rig.seconds('reload') * (o.kind === 'pistol' ? 0.92 : 1), o.kind !== 'rifle' && rig.has('reloadEmpty') ? rig.seconds('reloadEmpty') * (o.kind === 'pistol' ? 0.92 : 1) : 0];
     // (a pair: each fist round its own gun's grip, the left the right's mirror; see AKIMBO_GAP)
     if (ITEMS[o.item].weapon?.akimbo && m.grips?.right) {
       const r = m.grips.right, half = AKIMBO_GAP / 2;
       m.grips = {
+        pair: true,
         right: { ...r, pos: r.pos.clone().setZ(r.pos.z + half) },
         left: { ...r, pos: r.pos.clone().setZ(2 * mouth.z - r.pos.z - half), fingers: r.fingers.clone().setZ(-r.fingers.z), palm: r.palm.clone().setZ(-r.palm.z) },
         // (out in front, pointing ahead, not a pistol's low ready with the muzzle at the ground: at the waist, and at the chest aimed)

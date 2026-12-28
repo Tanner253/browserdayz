@@ -76,6 +76,9 @@ const PACE = TABLE as Paces;
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
+/** where in a run the legs are furthest apart, a moment before the right heel comes down (and half a turn on, the left) */
+const WIDE = 0.42;
+
 export class Gait {
   /** where in the stride the legs are, 0..1: 0 the left heel coming down, about a half the right */
   phase = Math.random();
@@ -190,8 +193,9 @@ export class Gait {
    * @param stand how much of the body is standing and on the move; `crouch` crouched and on the move (the old clips'
    *   walk + run, and crouched walk, with everything that takes from them taken)
    * @param gun how far a gun is up in the hands, 0..1; `limp` how much of a broken leg
+   * @param leap off the ground at a run: the stride goes on to its widest and is held there until the foot comes down on it
    */
-  step(dt: number, speed: number, rel: number, stand: number, crouch: number, gun: number, limp: number) {
+  step(dt: number, speed: number, rel: number, stand: number, crouch: number, gun: number, limp: number, leap = false) {
     this.w.clear();
     this.turns = this.turnW = 0;
     const ease = 1 - Math.exp(-WAY.follow * dt);
@@ -232,10 +236,11 @@ export class Gait {
       // the difference shared out between the steps' length and their number (to the root of it each, within what a
       // stride stretches to), so that a body twice the captured pace takes steps half as long again and as many more
       this.warp = THREE.MathUtils.clamp(Math.sqrt(Math.max(0.05, speed) / pace), 0.8, 1.42);
-      this.phase = (this.phase + (dt * speed) / (len * this.warp)) % 1;
+      const on = (dt * speed) / (len * this.warp);
+      this.phase = (this.phase + (leap ? Math.max(0, Math.min(on, Math.ceil((this.phase - WIDE) * 2 - 0.01) / 2 + WIDE - this.phase)) : on)) % 1;
     } else this.warp = 1;
     // (the left heel at 0, the right about a half: a foot is down each time a half is passed)
-    this.footfall = w > 0.35 && speed > 0.5 && Math.floor(this.phase * 2) !== Math.floor(was * 2);
+    this.footfall = !leap && w > 0.35 && speed > 0.5 && Math.floor(this.phase * 2) !== Math.floor(was * 2);
     for (const [n, a] of this.acts) {
       a.setEffectiveWeight(this.w.get(n) ?? 0);
       a.time = this.phase * a.getClip().duration;

@@ -6,15 +6,16 @@ import * as THREE from 'three';
 import { type Grips, type HandGrip, type Curl, bent } from '../arms';
 import type { Held } from '../in-fist';
 import { POSE } from './pose';
-import { BODY_SCALE, EAGER, GUN_ELBOW, HOLD_GONE, THUMB_BESIDE, UP, _a, _b, _ca, _ch, _cq, _cq2, _k1, _k2, _k3, _k4, _k5, _kq, _m1, _m2, _q1, _q2, _q3, _qa, _qb, buttOf, settle, Avatar, type ArmRig } from '../avatar';
+import { palmTurn, worksOf } from './loading';
+import { BODY_SCALE, EAGER, GUN_ELBOW, THUMB_BESIDE, UP, _a, _b, _ca, _ch, _cq, _cq2, _k1, _k2, _k3, _k4, _k5, _kq, _m1, _m2, _q1, _q2, _q3, _qa, _qb, buttOf, settle, Avatar, type ArmRig } from '../avatar';
 
 export const handsMethods = {
   /** @param now at once, already in the hands: for a scene that is cut to, where nobody sees it taken up */
   setHeld(this: Avatar, obj: THREE.Object3D | null, grips: Grips | null, kind: 'rifle' | 'pistol' | 'auto' | 'melee' = 'rifle', now = false) {
-    // A gun in two hands is not changed for another thing in one frame: it is lowered first (update() does
-    // that, and then takes this up). Only where it could be seen: a body not yet placed, or not drawn, has it at once.
-    if (now) this.holdT = this.leads.holdT = obj && grips && kind !== 'melee' ? 1 : 0;
-    else if (this.held && this.placed && this.root.visible && this.holdT > HOLD_GONE) {
+    // Nothing is changed for another thing in one frame: it is put where it is kept, and the next taken from where
+    // that is (stow.ts). Only where it could be seen: a body not yet placed, or not drawn, has it at once.
+    if (now) (this.holdT = this.leads.holdT = obj && grips && kind !== 'melee' ? 1 : 0), (this.grabT = 0);
+    else if ((this.held || this.inHand || (obj && grips)) && this.placed && this.root.visible) {
       this.nextHeld = { obj, grips, kind };
       return;
     }
@@ -51,7 +52,7 @@ export const handsMethods = {
     // (a long gun is held by its butt: one with a way of its own of being stood with has no stock, and is held by where the butt of one would be)
     const b = kind !== 'pistol' ? buttOf(obj) : null;
     const butt = b && grips.stand ? b.at.clone().setX(b.at.x - POSE.hold.stockless / obj.scale.x) : (b?.at ?? null);
-    this.held = { obj, grips, long: kind !== 'pistol', base: obj.quaternion.clone(), butt, sight: b ? [b.half * obj.scale.y, b.rise * obj.scale.y] : [0.045, 0.095] };
+    this.held = { obj, grips, long: kind !== 'pistol', kind, works: worksOf(obj), base: obj.quaternion.clone(), butt, sight: b ? [b.half * obj.scale.y, b.rise * obj.scale.y] : [0.045, 0.095] };
   },
 
   /**
@@ -150,6 +151,7 @@ export const handsMethods = {
     const e = _k4.copy(mine ? (stock ? GUN_ELBOW.stockR : pistol ? GUN_ELBOW.pistolR : GUN_ELBOW.r) : stock ? GUN_ELBOW.stockL : pistol ? GUN_ELBOW.pistolL : GUN_ELBOW.l);
     // (a long gun carried at a run is across a square chest: the elbows as they are for a gun out in front)
     if (stock) e.lerp(mine ? GUN_ELBOW.aimR : GUN_ELBOW.aimL, this.aimT * (1 - this.proneT)).lerp(mine ? GUN_ELBOW.r : GUN_ELBOW.l, this.carryT);
+    if (grip.bend) e.lerp(grip.bend.to, grip.bend.k);
     const up = this.joints.neck && this.spine[0] ? this.joints.neck.getWorldPosition(_k5).sub(this.spine[0].getWorldPosition(_k2)).normalize().lerp(UP, this.proneT).normalize() : _k5.copy(UP);
     const out = this.armR && this.armL ? this.armR.arm.getWorldPosition(_k1).sub(this.armL.arm.getWorldPosition(_k2)) : _k1.set(1, 0, 0).applyQuaternion(aimQ);
     out.addScaledVector(up, -out.dot(up)).normalize();
@@ -178,13 +180,7 @@ export const handsMethods = {
     const E = r.fore.getWorldPosition(new THREE.Vector3());
     this.aim(r.fore, r.hand.getWorldPosition(new THREE.Vector3()), handPos, E);
     // palm / finger orientation: map the hand's local frame onto the grip frame
-    F.normalize();
-    N.sub(F.clone().multiplyScalar(N.dot(F))).normalize();
-    const Lf = r.fingersLocal;
-    const Lp = r.palmLocal.clone().sub(Lf.clone().multiplyScalar(r.palmLocal.dot(Lf))).normalize();
-    _m1.makeBasis(Lf, Lp, new THREE.Vector3().crossVectors(Lf, Lp));
-    _m2.makeBasis(F, N, new THREE.Vector3().crossVectors(F, N));
-    const handWorld = new THREE.Quaternion().setFromRotationMatrix(_m2.multiply(_m1.transpose()));
+    const handWorld = palmTurn(r, F, N, new THREE.Quaternion());
     this.setWorldQuat(r.hand, handWorld);
     if (before) {
       [r.arm, r.fore, r.hand].forEach((b, i) => {

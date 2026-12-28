@@ -908,8 +908,9 @@ export const onlineMethods = {
   slingOn(this: Game, id: number, list: [string, string[]][]) {
     const key = JSON.stringify(list), r = this.remotes.get(id);
     if (!r) return;
+    const was = r.slungAs, late = list.findIndex((it) => !was.includes(JSON.stringify(it)));
     r.slungAs = key;
-    const put = () => void (this.remotes.get(id) === r && r.slungAs === key && r.avatar.setSlung(this.weapons.slungOf(list)));
+    const put = () => void (this.remotes.get(id) === r && r.slungAs === key && r.avatar.setSlung(this.weapons.slungOf(list), late));
     const wants = list.map(([w]) => w).filter((w) => this.weapons.unbuilt(w));
     if (wants.length) void this.weapons.need(wants).then(put);
     else put();

@@ -224,6 +224,7 @@ export const makeMethods = {
         if (leg) {
           const f = _v1.setFromMatrixPosition(_m1.copy(toFoot).invert()).clone(), b = _v2.setFromMatrixPosition(_m1.copy(sk.boneInverses[bi]).invert()).clone(), sole = f.y - low * per;
           leg.pad = new THREE.Vector3(b.x, sole, b.z).applyMatrix4(toFoot);
+          leg.up = new THREE.Vector3(0, 1, 0).applyQuaternion(_q1.copy(made).invert());
           leg.heel = new THREE.Vector3(f.x + (f.x - b.x) * 0.3, sole, f.z + (f.z - b.z) * 0.3).applyMatrix4(toFoot);
         }
         if (file !== 'survivor') this.soles.push({ foot, ball, high: low * foot.getWorldScale(_v1).y, down: 1, made, toe: made.clone().invert().multiply(toes) });
