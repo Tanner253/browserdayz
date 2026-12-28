@@ -43,6 +43,22 @@ async function even(picture, by) {
   return sharp(data, { raw: info });
 }
 
+/**
+ * A mark in a picture laid over with another piece of the same picture, its edges melted in: one hole in a wall came round
+ * every metre and a half of it. `at` is the mark's box and `from` the other piece's corner, in parts of the picture.
+ */
+async function mend(picture, marks) {
+  const { data, info } = await picture.removeAlpha().raw().toBuffer({ resolveWithObject: true }), { width: w, height: h } = info, was = Buffer.from(data);
+  for (const { at: [x0, y0, x1, y1], from: [fx, fy] } of marks) {
+    const X0 = Math.round(x0 * w), Y0 = Math.round(y0 * h), W = Math.round((x1 - x0) * w), H = Math.round((y1 - y0) * h), FX = Math.round(fx * w), FY = Math.round(fy * h), soft = w * 0.008;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const k = Math.min(1, Math.min(i, j, W - 1 - i, H - 1 - j) / soft), to = (((Y0 + j) % h) * w + ((X0 + i) % w)) * 3, of = (((FY + j) % h) * w + ((FX + i) % w)) * 3;
+      for (let c = 0; c < 3; c++) data[to + c] = Math.round(was[to + c] * (1 - k) + was[of + c] * k);
+    }
+  }
+  return sharp(data, { raw: info });
+}
+
 const manifestFile = path.join(OUT, 'manifest.json');
 const manifest = JSON.parse(await fs.readFile(manifestFile, 'utf8'));
 const named = process.argv.slice(2).filter((a) => !a.startsWith('--'));
@@ -68,7 +84,7 @@ for (const id of ids) {
     }
     const dest = path.join(OUT, 'tex', `${id}_${slot}.webp`);
     if (FORCE || !(await exists(dest))) {
-      const made = sharp(await fs.readFile(raw)).resize(cfg.tex, cfg.tex, { fit: 'inside' });
+      const sized = sharp(await fs.readFile(raw)).resize(cfg.tex, cfg.tex, { fit: 'inside' }), made = cfg.mend ? await mend(sized, cfg.mend) : sized;
       await (slot === 'diff' && cfg.even ? await even(made, cfg.even) : made).webp({ quality: slot === 'diff' ? 86 : 92, effort: 5 }).toFile(dest);
     }
     out[slot] = `assets/tex/${id}_${slot}.webp`;

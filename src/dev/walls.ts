@@ -108,10 +108,14 @@ async function main() {
       ruins?.update(cam.position);
       atmo.update();
       terrain.update(cam);
+      if (i === 5) (r.renderer.info.autoReset = false), r.renderer.info.reset();
       r.render(1 / 60);
       await new Promise((k) => setTimeout(k, i < 3 ? 250 : 20));
     }
-    return `${name} ${Math.round(performance.now() - t0)} ms, ${r.renderer.info.programs?.length} programs`;
+    // (what the last frame asked of the card, its shadows and all)
+    const { calls, triangles } = r.renderer.info.render;
+    r.renderer.info.autoReset = true;
+    return `${name} ${Math.round(performance.now() - t0)} ms, ${r.renderer.info.programs?.length} programs, ${calls} draws, ${(triangles / 1e6).toFixed(2)} M triangles`;
   };
   // (rays meet nothing until the solids have been stepped once: insideOf feels its way by them)
   physics.world.step();

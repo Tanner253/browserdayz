@@ -41,7 +41,8 @@ export const TEXTURES = {
   rock_wall_10: { res: '2k', tex: 2048 },
   // architecture
   worn_mossy_plasterwall: { res: '2k', tex: 1024 },
-  red_brick_plaster_patch_02: { res: '2k', tex: 1024 },
+  // (a brick gone from it, and a dark hole in its place)
+  red_brick_plaster_patch_02: { res: '2k', tex: 1024, even: 0.45, mend: [{ at: [0.785, 0.618, 0.968, 0.7], from: [0.785, 0.7215] }] },
   // (`even`: its broad light and dark patches taken down so much, its grain kept: scripts/textures.mjs)
   weathered_plank_siding: { res: '2k', tex: 1024, even: 0.55 },
   weathered_planks: { res: '2k', tex: 1024 },
