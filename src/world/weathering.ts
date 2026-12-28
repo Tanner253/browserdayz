@@ -166,8 +166,8 @@ const WALL = /* glsl */ `
         // (its shade has the whole sky's blue in it: the earth is warm enough to be seen through that)
         c = mix(c, vec3(0.205, 0.146, 0.088) * (0.58 + 0.84 * fleck), 0.16 + 0.42 * stain.b * (1.0 - 0.5 * traffic));
         // (and oil: old, soaked in, a dull shine on it)
-        float oil = smoothstep(0.60, 0.66, stain.r + 0.14 * (fleck - 0.5));
-        c *= 1.0 - vec3(0.60, 0.62, 0.62) * oil;
+        float oil = smoothstep(0.60, 0.76, stain.r + 0.42 * (fleck - 0.5));
+        c *= 1.0 - vec3(0.52, 0.54, 0.54) * oil;
         roughnessFactor = mix(roughnessFactor, 0.36, 0.7 * oil);
       }
       roughnessFactor = mix(roughnessFactor, 0.48, traffic * 0.61);
