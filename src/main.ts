@@ -375,7 +375,11 @@ async function boot() {
   void outcrops.build().then(() => ready(outcrops.group));
   zonaOnly.push(outcrops.group);
   // (what the weather on everything built goes by: how high the ground is, and what it is made of)
-  if (terrain.ground) setLand(terrain.heightTex, terrain.ground.top);
+  if (terrain.ground) {
+    setLand(terrain.heightTex, terrain.ground.top);
+    const tall = (kind: string) => assets.trees[kind]?.height ?? 8;
+    atmo.farCountry({ heights: world.surface, top: terrain.ground.top, means: terrain.means, trees: Float32Array.from(world.trees.flatMap((t) => [t.x, t.z, tall(t.kind) * t.scale])), houses: Float32Array.from(world.buildings.flatMap((b) => [b.x, b.z])), water: world.water });
+  }
   await frame();
   const veg = new Vegetation(world, atmo, terrain.heightTex);
   await veg.build(r.renderer, r.scene);
