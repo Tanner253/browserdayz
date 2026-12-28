@@ -101,7 +101,7 @@ const BULK = 0.05;
 const BARE: Record<string, { hides: Region[]; shrinks?: Region[] }> = { ghillie_hood: { hides: ['hair', 'scalp'] }, gasmask: { hides: ['hair', 'scalp'], shrinks: ['face'] } };
 export const bareWorn = (id: string): Worn | null => (BARE[id] ? { model: '', hides: hides(BARE[id].hides), shrinks: hides(BARE[id].shrinks ?? []) } : null);
 /** the parts of the trousers that a top long enough lies over */
-const WAIST = hides(['belly', 'hips', 'thigh']);
+const WAIST = hides(['belly', 'hips', 'thigh']), HIPS = hides(['hips']), THIGH = hides(['thigh']), SHOULDER = hides(['shoulder']);
 /** worn over the clothes: a vest, or a suit over everything (the ghillie: a top that covers the shins too) */
 const suitOf = (id: string) => ITEMS[id]?.slot === 'top' && !!ITEMS[id]?.dress?.hides.includes('shin');
 const outer = (id: string) => ITEMS[id]?.slot === 'vest' || ITEMS[id]?.slot === 'back' || suitOf(id);
@@ -145,8 +145,7 @@ export function sortWorn(keys: string[]): { worn: Worn[]; gear: string[] } {
   // (Trousers and no top: the body's hips drawn, a little in, not hidden, 2026-11-11. The body's own grey shirt is what
   // is worn over the waist then, and hidden under the trousers there was a gap to the air between its hem and their
   // waistband, which the shirt's hem on the trousers had covered before it was cut away by its colour. Under a top
-  // they stay hidden: drawn, the grey of them showed through every jacket's hem.)
-  const HIPS = hides(['hips']);
+  // they are the top's lining (Hidden.line): drawn as they are, the grey of them showed through every jacket's hem.)
   if (!coat) for (const w of legs) if (w.hides & HIPS) (w.hides &= ~HIPS), (w.shrinks = (w.shrinks ?? 0) | HIPS);
   // (Under a shirt worn over the body's own, the shirt hem that is part of the trousers' shape drawn in under its tail,
   // 2026-11-11: it stood out over the T-shirt's tail from behind, the shirt through it in white blots. Cut away, the
@@ -324,12 +323,17 @@ function backPatch(shader: Shader, by: number) {
 }
 
 function regionPatch(shader: Shader, hide: Hidden) {
-  Object.assign(shader.uniforms, { uHide: hide.hide, uShrink: hide.shrink, uShrinkBy: hide.by, uTuck: hide.tuck ?? { value: 0 }, uTuckBy: hide.tuckBy ?? { value: 0 }, uTuckAt: hide.tuckAt ?? { value: 0 }, uTuckCut: hide.tuckCut ?? { value: 0 }, uShirt: hide.shirt ?? { value: new THREE.Vector4(0, 0, 0, 0) }, uShirtLight: hide.shirtLight ?? { value: 0.25 }, uHeadBone: hide.head ?? { value: -1 }, uBand: hide.band ?? { value: 0 } });
+  Object.assign(shader.uniforms, { uHide: hide.hide, uShrink: hide.shrink, uShrinkBy: hide.by, uTuck: hide.tuck ?? { value: 0 }, uTuckBy: hide.tuckBy ?? { value: 0 }, uTuckAt: hide.tuckAt ?? { value: 0 }, uTuckCut: hide.tuckCut ?? { value: 0 }, uShirt: hide.shirt ?? { value: new THREE.Vector4(0, 0, 0, 0) }, uShirtLight: hide.shirtLight ?? { value: 0.25 }, uHeadBone: hide.head ?? { value: -1 }, uLine: hide.line ?? { value: 0 }, uLineBy: hide.lineBy ?? { value: 0 }, uLineTint: hide.lineTint ?? { value: NO_LINING }, uBand: hide.band ?? { value: 0 } });
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nattribute float _region;\nattribute float _hem;\nattribute float _band;\nuniform float uBand;\nvarying float vHem;\nvarying float vHead;\nvarying float vHidden;\nuniform int uHide;\nuniform int uShrink;\nuniform float uShrinkBy;\nuniform int uTuck;\nuniform float uTuckBy;\nuniform float uTuckAt;\nuniform float uHeadBone;')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHidden = float((uHide >> int(_region + 0.5)) & 1);\nvHem = _hem;\ntransformed -= normalize(normal) * uBand * _band;\nvHead = 0.0;\n#ifdef USE_SKINNING\nvHead = dot(skinWeight, vec4(equal(skinIndex, vec4(uHeadBone))));\n#endif\nif (((uShrink >> int(_region + 0.5)) & 1) != 0) transformed -= normalize(normal) * uShrinkBy;\nif (uTuck != 0) transformed -= normalize(normal) * uTuckBy * (1.0 - smoothstep(uTuckAt - 0.04, uTuckAt, _hem));');
+    .replace('#include <common>', '#include <common>\nattribute float _region;\nattribute float _hem;\nattribute float _band;\nuniform float uBand;\nvarying float vHem;\nvarying float vHead;\nvarying float vHidden;\nvarying float vLined;\nvarying float vLineY;\nuniform int uLine;\nuniform float uLineBy;\nuniform int uHide;\nuniform int uShrink;\nuniform float uShrinkBy;\nuniform int uTuck;\nuniform float uTuckBy;\nuniform float uTuckAt;\nuniform float uHeadBone;')
+    // (down to a waistband alone, in the body's own measure, 0 half way up it: lower, the shorts stood out before loose
+    // trousers from the side.)
+    // (the lining further from the eye than it is, where it is on the screen: behind the cloth it lines, however the two bend;
+    // and what is worn under something a little so: a jeans' hip came out through the side of a short jacket)
+    .replace('#include <project_vertex>', '#include <project_vertex>\nfloat behind = vLined > 0.5 ? (_region > 5.5 && _region < 9.5 ? 0.06 : 0.12) : float((uShrink >> int(_region + 0.5)) & 1) * 0.045;\nif (behind > 0.0) { mvPosition.xyz *= 1.0 + behind / length(mvPosition.xyz); gl_Position = projectionMatrix * mvPosition; }')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHidden = float((uHide >> int(_region + 0.5)) & 1);\nvLined = float((uLine >> int(_region + 0.5)) & 1);\nvLineY = _region > 5.5 && _region < 9.5 ? 1.0 : position.y;\nvHem = _hem;\ntransformed -= normalize(normal) * uBand * _band;\nvHead = 0.0;\n#ifdef USE_SKINNING\nvHead = dot(skinWeight, vec4(equal(skinIndex, vec4(uHeadBone))));\n#endif\nif (vLined > 0.5) transformed -= normalize(normal) * uLineBy * (_region > 5.5 ? 0.5 : 1.0);\nelse if (((uShrink >> int(_region + 0.5)) & 1) != 0) transformed -= normalize(normal) * uShrinkBy;\nif (uTuck != 0) transformed -= normalize(normal) * uTuckBy * (1.0 - smoothstep(uTuckAt - 0.04, uTuckAt, _hem));');
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nuniform int uHide;\nuniform float uTuckAt;\nuniform float uTuckCut;\nuniform vec4 uShirt;\nuniform float uShirtLight;\nuniform float uHeadBone;\nvarying float vHem;\nvarying float vHead;\nvarying float vHidden;')
+    .replace('#include <common>', '#include <common>\nuniform int uHide;\nuniform float uTuckAt;\nuniform float uTuckCut;\nuniform vec4 uShirt;\nuniform float uShirtLight;\nuniform float uHeadBone;\nvarying float vHem;\nvarying float vHead;\nvarying float vHidden;\nvarying float vLined;\nvarying float vLineY;\nuniform vec4 uLineTint;')
     // (The body's own shirt in the colour of the shirt worn over it, fold for fold: what is grey, with no colour to
     // speak of as skin has (a third of the way to a colour, where skin is half way and more), and lighter than the
     // shorts. Wherever it is on the body but on the head, by the bone that carries it and not by the part it is marked
@@ -343,12 +347,13 @@ function regionPatch(shader: Shader, hide: Hidden) {
         float most = max(own.r, max(own.g, own.b)), least = min(own.r, min(own.g, own.b)), lit = dot(own, vec3(0.2126, 0.7152, 0.0722));
         float cloth = (1.0 - smoothstep(0.28, 0.38, (most - least) / max(most, 0.001))) * smoothstep(0.35 * uShirtLight, 0.5 * uShirtLight, lit);
         diffuseColor.rgb = mix(own, uShirt.rgb * min(1.5, lit / uShirtLight), cloth);
-      }`,
+      }
+      if (vLined > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, uLineTint.rgb, uLineTint.a);`,
     )
     // (Hidden by the pixel, half way between a hidden point and a shown one, not by the triangle: a flat region is the
     // triangle's last point's, and Meshy's long triangles from the nape down the back, last point on the hair or the
     // face, stood whole through every jacket as grey wedges, 2026-11-11, the owner: "theres tering and sdtratching all over".)
-    .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vHidden > 0.5) discard;\nif (uTuckCut > 0.0 && vHem < uTuckAt - uTuckCut) discard;');
+    .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vHidden > 0.5 || (vLined > 0.5 && vLineY < 0.06)) discard;\nif (uTuckCut > 0.0 && vHem < uTuckAt - uTuckCut) discard;');
 }
 
 /**
@@ -382,7 +387,24 @@ interface Hidden {
   head?: { value: number };
   /** trousers' shirt hem drawn in this far, in the garment's own units (see Worn.band) */
   band?: { value: number };
+  /**
+   * The parts under a top or a vest drawn all the same, as its lining: well in from the skin and in the top's colour in
+   * shade (`lineTint`; a: 0 for the body's own paint, under a vest and no top). Not drawn at all, whatever was open in
+   * the cloth (a slit up a flannel's sleeve, a hem short of a pair of jeans' waist, a collar behind) was open to the sky
+   * through the wearer. What pokes through a tight sleeve now is the sleeve's own colour.
+   */
+  line?: { value: number };
+  lineBy?: { value: number };
+  lineTint?: { value: THREE.Vector4 };
 }
+const NO_LINING = new THREE.Vector4(0, 0, 0, 0);
+/** the parts lined; how far in, metres (half as far on the arms: they are thin); and how dark against the cloth */
+const LINED = hides(['chest', 'belly', 'hips', 'shoulder', 'upperArm', 'forearm', 'thigh']), LINE = 0.018, LINE_SHADE = 0.42;
+/** each top's colour where it is in no other, and each camouflage's on the whole (sRGB: the middle of their pictures) */
+const CLOTH: Record<string, number> = {
+  m65: 0x52593f, tshirt: 0xe0dfdb, tracksuit_jacket: 0x262b4a, flannel: 0x4e1923, hoodie: 0xa7a7a9, leather_jacket: 0x47342f, telogreika: 0x3f3f3f, parka: 0x474832, tactical_jacket: 0x6f6f6f, combat_shirt: 0x787675, smock: 0x9c9d9a, ghillie_suit: 0x5f5a36,
+  autumn: 0x946f48, desert: 0xae997a, forest: 0x413d2a, snow: 0xc5c8c8, woodland: 0x514632,
+};
 /** how light each body's own shirt is, at the middle of it (linear): node scripts/base-colours.mjs */
 const SHIRT_LIGHT = [0.27, 0.24, 0.36, 0.26];
 const _c = new THREE.Color();
@@ -504,7 +526,9 @@ export class Wardrobe {
   /** the body's own shape, once one is on: wounds are measured in its space (see Avatar.wound) */
   skin: THREE.SkinnedMesh | null = null;
   /** which of its parts are under what is worn, not drawn or drawn in a little (see regionPatch) */
-  private hide: Hidden = { hide: { value: 0 }, shrink: { value: 0 }, by: { value: 0 }, shirt: { value: new THREE.Vector4(0, 0, 0, 0) }, shirtLight: { value: 0.25 }, head: { value: -1 } };
+  private hide: Hidden = { hide: { value: 0 }, shrink: { value: 0 }, by: { value: 0 }, shirt: { value: new THREE.Vector4(0, 0, 0, 0) }, shirtLight: { value: 0.25 }, head: { value: -1 }, line: { value: 0 }, lineBy: { value: 0 }, lineTint: { value: new THREE.Vector4(0, 0, 0, 0) } };
+  /** the same in the first-person copy, where what is under the clothes is not drawn: the eye is inside its collar */
+  private hideFp: Hidden = { ...this.hide, hide: { value: 0 }, line: { value: 0 } };
   /** what is worn over the skin (see setWorn), as asked for and as drawn */
   private worn: Worn[] = [];
   private wornKey = '[]';
@@ -565,8 +589,10 @@ export class Wardrobe {
     for (const s of this.wornShapes) s.removeFromParent();
     this.wornShapes = [];
     this.wornShown = now;
-    this.hide.hide.value = this.hide.shrink.value = 0;
+    this.hide.hide.value = this.hide.shrink.value = this.hide.line!.value = this.hideFp.hide.value = 0;
     this.hide.shirt!.value.set(0, 0, 0, 0);
+    this.hide.lineTint!.value.set(0, 0, 0, 0);
+    let lined = 0, vest = false;
     const skin = this.skin, bulk: Bulk = {};
     // (the top of what is worn on the foot, for the trouser legs tucked into it: a boot's shaft, or a shoe's collar, which
     // on trainers is under the ankle's joint, 2026-11-11: tucked above it, a jeans hem pinched at the heel)
@@ -586,6 +612,13 @@ export class Wardrobe {
       this.hide.hide.value |= w.hides;
       this.hide.shrink.value |= w.shrinks ?? 0;
       if (!gltf) return;
+      const slot = ITEMS[w.id ?? '']?.slot;
+      if (slot === 'top' || slot === 'vest') lined |= w.hides | HIPS | THIGH;
+      if (slot === 'vest') (lined |= SHOULDER), (vest = true);
+      if (slot === 'top') {
+        _c.set(w.tint ?? CLOTH[w.camo ?? w.model] ?? 0x3a3a3a).multiplyScalar(LINE_SHADE);
+        this.hide.lineTint!.value.set(_c.r, _c.g, _c.b, 1);
+      }
       gltf.scene.traverse((o) => {
         const s = o as THREE.SkinnedMesh;
         if (!s.isSkinnedMesh) return;
@@ -641,6 +674,10 @@ export class Wardrobe {
         }
       });
     });
+    this.hideFp.hide.value = this.hide.hide.value;
+    // (and under a vest and no top the shoulders, in from its armholes)
+    this.hide.line!.value = (this.hide.hide.value & lined & LINED) | (vest && !this.hide.lineTint!.value.w ? SHOULDER : 0);
+    this.hide.hide.value &= ~this.hide.line!.value;
     if (this.wornShapes.length) f.dressed(this.wornShapes);
     f.bulk?.(bulk);
   }
@@ -664,16 +701,20 @@ export class Wardrobe {
     if (!src.length) return void this.dress();
     for (const s of src) {
       // its own paint, stained where this survivor is hurt (measured in its own shape's space: see `rest`)
-      const mat = (s.material as THREE.MeshStandardMaterial).clone();
       const at = new THREE.Matrix4();
-      f.atmo.register(
-        mat,
-        (shader) => {
-          stainPatch(shader, f.uniforms, at, true);
-          regionPatch(shader, this.hide);
-        },
-        'survivor-body',
-      );
+      const paint = (hide: Hidden) => {
+        const mat = (s.material as THREE.MeshStandardMaterial).clone();
+        f.atmo.register(
+          mat,
+          (shader) => {
+            stainPatch(shader, f.uniforms, at, true);
+            regionPatch(shader, hide);
+          },
+          'survivor-body',
+        );
+        return mat;
+      };
+      const mat = paint(this.hide);
       const m = onto(s, f.bones, mat);
       m.castShadow = m.receiveShadow = true;
       m.intersectsFrustum = f.inSight;
@@ -682,10 +723,11 @@ export class Wardrobe {
       this.shapes.push(m);
       this.skin ??= m;
       this.hide.by.value = SHRINK / unitOf(m);
+      this.hide.lineBy!.value = LINE / unitOf(m);
       this.hide.head!.value = m.skeleton.bones.findIndex((b) => b.name === 'Head');
       at.identity();
       if (f.fpBones && f.fpInto) {
-        const fp = onto(s, f.fpBones, mat);
+        const fp = onto(s, f.fpBones, paint(this.hideFp));
         fp.castShadow = false;
         fp.receiveShadow = true;
         fp.frustumCulled = false;

@@ -27,6 +27,9 @@ import { Avatar } from '../game/avatar';
 import { lookFor } from '../game/look';
 import { sortWorn } from '../game/survivors';
 import { ItemModels } from '../game/loot';
+import { Lamps } from '../game/lamps';
+import { MODES, stagePoser } from '../game/animals';
+import { registerCoat } from '../game/animal-look';
 import { GEAR, GEAR_SHOWN } from '../game/avatar/gear';
 import { bodyOf, drawFar, type InfectedKind } from '../game/infected-kinds';
 import { infectedMoves } from '../game/infected-moves';
@@ -78,13 +81,16 @@ const fx = new Effects(r.scene, atmo);
 (fx as unknown as { groundKind: (x: number, z: number) => string }).groundKind = (x, z) => (x < -7 && x > -21 && z > -15 && z < -1 ? 'grass' : 'sand');
 const weapons = new Weapons(r.vmScene, r.vmCamera, atmo, player, inv, fx);
 weapons.mainCam = r.camera;
+weapons.itemModels = new ItemModels(atmo);
 await weapons.needAll();
 weapons.dressLight();
 weapons.setLook(lookFor('Sable'));
 /** the world's own hour (0 night .. 1 day; low: how near the ground the sun is said to be) */
 let bodies: Avatar[] = [], manual = false;
 const sixtieth = 1 / 60;
+const lamps = new Lamps(r.scene);
 r.scene.onBeforeRender = (_r, _s, cam) => sayLamps(cam.position);
+let torch: [THREE.Vector3, THREE.Vector3] | null = null;
 const step = (n = 1, dt = sixtieth, each?: (k: number) => void) => {
   for (let k = 0; k < n; k++) {
     each?.(k);
@@ -109,10 +115,13 @@ const step = (n = 1, dt = sixtieth, each?: (k: number) => void) => {
   }
 };
 const draw = () => {
+  if (torch) lamps.beam(torch[0], torch[1], 1.5, 0.85, 0);
+  lamps.update(r.camera, sixtieth);
   atmo.update();
-  r.vmScene.visible = !bodies.length || manual;
+  r.vmScene.visible = !(bodies.length || beasts.length) || manual;
   r.render(sixtieth);
 };
+const beasts: THREE.Object3D[] = [];
 const wait = (ms: number) => new Promise((res) => setTimeout(res, ms));
 
 const SPOT: Record<string, [number, number, number, number]> = { sun: [0, 0, 0.35, -0.06], shade: [10, -8.6, 0.2, -0.05], roof: [0, 20.5, 2.6, -0.04], wall: [9.6, -2.6, 0, -0.02], grass: [-12, -4, 0, -0.45], sand: [0, 0, 0.3, -0.45], away: [0, 0, 0.35 + Math.PI, -0.06] };
@@ -150,13 +159,14 @@ const B = {
   clear() {
     for (const b of bodies) b.dispose();
     bodies = [];
+    for (const b of beasts.splice(0)) b.removeFromParent();
   },
   /** survivors in a row 5 m in front of the origin, facing +z: [clothes and gear], the gun each holds, and which body */
-  async people(list: { wear: string[]; gun?: string; body?: number; crouch?: boolean; aim?: boolean }[], gap = 1.2, z = -5) {
+  async people(list: { wear: string[]; gun?: string; body?: number; crouch?: boolean; aim?: boolean; walk?: number; yaw?: number }[], gap = 1.2, z = -5) {
     B.clear();
     const models = new ItemModels(atmo);
     for (const [i, s] of list.entries()) {
-      const a = new Avatar();
+      const a = new Avatar() as Avatar & { pose: (yaw?: number, walk?: number, n?: number) => void };
       await a.load(atmo, 0, false, lookFor('bandit ' + i));
       a.wardrobe.setBody(s.body ?? i);
       await a.wardrobe.ready();
@@ -172,7 +182,11 @@ const B = {
         if (obj && grips) a.setHeld(obj, grips, ITEMS[s.gun].weapon!.kind, true);
       }
       const at = new THREE.Vector3((i - (list.length - 1) / 2) * gap, 0, z), still = new THREE.Vector3();
-      for (let k = 0; k < 90; k++) a.update(sixtieth, at, still, Math.PI, !!s.crouch, false, false, 0, true, !!s.aim);
+      a.pose = (yaw = s.yaw ?? 0, walk = s.walk ?? 0, n = 90) => {
+        still.set(Math.sin(yaw) * walk, 0, Math.cos(yaw) * walk);
+        for (let k = 0; k < n; k++) a.update(sixtieth, at, still, Math.PI + yaw, !!s.crouch, false, false, 0, true, !!s.aim);
+      };
+      a.pose();
       bodies.push(a);
     }
   },
@@ -194,6 +208,38 @@ const B = {
       for (let k = 0; k < 60; k++) a.update(sixtieth, at, still, Math.PI, false, false, false, 0, true, false);
       bodies.push(a);
     }
+  },
+  /** a flashlight from there, to there (none: put out) */
+  torch(from?: [number, number, number], to?: [number, number, number]) {
+    torch = from && to ? [new THREE.Vector3(...from), new THREE.Vector3(...to).sub(new THREE.Vector3(...from))] : null;
+  },
+  /** animals in a row, each [kind, what it does, seconds into it, which way it faces] */
+  async animals(list: [string, string, number, number][], gap = 2.6, z = -5) {
+    B.clear();
+    for (const [i, [kind, mode, at, yaw]] of list.entries()) {
+      const p = await stagePoser(kind);
+      if (!p) continue;
+      p.pose(MODES[mode] ?? 0, at);
+      p.root.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh) (m.castShadow = m.receiveShadow = true), (m.frustumCulled = false), registerCoat(atmo, m.material as THREE.Material);
+      });
+      p.root.position.set((i - (list.length - 1) / 2) * gap, 0, z);
+      p.root.rotation.y = yaw;
+      r.scene.add(p.root);
+      beasts.push(p.root);
+    }
+  },
+  /** where an animal's head is */
+  headOf(i: number): [number, number, number] | null {
+    let at: THREE.Object3D | null = null;
+    beasts[i]?.updateMatrixWorld(true);
+    beasts[i]?.traverse((o) => void (!at && /head/i.test(o.name) && (o as THREE.Bone).isBone && (at = o)));
+    return at ? (new THREE.Vector3().setFromMatrixPosition((at as THREE.Object3D).matrixWorld).toArray() as [number, number, number]) : null;
+  },
+  /** everybody stood turned `yaw`, walking at `walk` m/s on the spot, `n` sixtieths on */
+  pose(yaw: number, walk = 0, n = 60) {
+    for (const b of bodies) (b as unknown as { pose?: (y: number, w: number, n: number) => void }).pose?.(yaw, walk, n);
   },
   /** the eye put anywhere, the hands put away */
   eye(from: [number, number, number], to: [number, number, number], fov = 40) {

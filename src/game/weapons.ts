@@ -884,7 +884,7 @@ const MELEE_STYLE: Record<string, MeleeStyle> = (() => {
   // (crafting's: the stone hatchet in one hand as the hatchet is; the bone knife as the combat knife, at its bound grip; the
   // sledgehammer in both hands as the bat)
   styles.stone_hatchet = styles.hatchet;
-  styles.bone_knife = { ...styles.knife, grip: 0.045 };
+  styles.bone_knife = { ...styles.knife, idle: { p: [0.16, -0.13, -0.42], tip: [-0.3, 0.74, -0.6], edge: [-0.2, -0.65, -0.73] }, grip: 0.062 };
   styles.sledgehammer = { ...styles.bat, grip: 0.22 };
   // (the fishing rods, src/game/fishing.ts: carried up and ahead in both hands, the right at the reel; a cast is the one
   // stroke of it, drawn back over the shoulder and sent forward to stop high, the line let go as it comes through)
@@ -2074,6 +2074,8 @@ export class Weapons {
         if (longAxis === 'x') {
           mesh.position.set(-box.min.x, -c.y, -c.z);
         }
+        // (stood on its butt: by its middle, half the bone knife was under the fist and only its point over it)
+        if (id === 'bone_knife') mesh.position.set(-c.x, -c.y, -box.min.z);
         body.add(mesh);
       }
       const rod = RodInHand.of(id) ? new RodInHand(id, body.children as THREE.Mesh[], box.min.y) : undefined;
@@ -4005,7 +4007,8 @@ export class Weapons {
         obj.traverse((o) => {
           const mesh = o as THREE.Mesh;
           if (mesh.isMesh) {
-            mesh.material = plainMaterial(mesh.material as THREE.Material);
+            // (in the guns' own paint and light, and with no shader of its own to be made ready as the first tin is opened)
+            mesh.material = gunLook(plainMaterial(mesh.material as THREE.Material), 'thing');
             mesh.castShadow = false;
           }
         });

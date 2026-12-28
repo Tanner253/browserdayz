@@ -95,7 +95,7 @@ export function strike(spawn: (b: Bit) => void, what: string, at: THREE.Vector3,
   for (let i = 0; i < 4; i++) {
     const speed = k.speed * (4.4 - i * 0.85 + (r() - 0.5) * 1.3);
     spawn({
-      p: origin, v: spray(i, speed, speed * (0.05 + (k.runs ? 0.3 : 0.17) * i * (0.6 + r() * 0.7))), max: 0.15 + r() * 0.09,
+      p: origin, v: spray(k.runs ? r() * 1.1 : i, speed, speed * (0.05 + (k.runs ? 0.22 * r() : 0.17) * i * (0.6 + r() * 0.7))), max: 0.15 + r() * 0.09,
       size: (0.058 + 0.034 * r()) * big, grow: k.wide * 0.34 * big, color: colour(soil ? 0.5 : i ? 0.8 : 1.02),
       alpha: Math.min(1, k.thick * (i ? 0.62 : 0.9)), drag: 11.5, drawn: 'dust', shutter: 0.03, long: 2.55 + r() * 0.6,
     });
@@ -104,15 +104,23 @@ export function strike(spawn: (b: Bit) => void, what: string, at: THREE.Vector3,
   for (let i = 0; i < k.puffs; i++) {
     const t = (i + r() * 0.55) / k.puffs;
     const speed = k.speed * (0.34 + 1.53 * t);
-    const spread = speed * (0.18 + 0.48 * r()) * (k.runs ? 1.54 : 1);
+    // (off a wall, looked at along the shot, five alike and evenly round were a flower: there each goes its own way and
+    // far or hardly at all, is big or small, and is not drawn out along its way)
+    const own = k.runs ? 0.55 + 0.95 * r() : 1;
+    const spread = speed * (k.runs ? 0.06 + 0.95 * r() * r() : 0.18 + 0.48 * r());
     spawn({
-      p: origin, v: spray(i + 1, speed, spread), max: k.hang * (0.76 + 0.35 * r()),
-      size: (0.1 - 0.045 * t) * big, grow: k.wide * (0.62 + 0.52 * t + 0.22 * r()) * big,
+      p: origin, v: spray(k.runs ? i + 1.6 * r() : i + 1, speed, spread), max: k.hang * (0.76 + 0.35 * r()),
+      size: (0.1 - 0.045 * t) * big * own, grow: k.wide * (0.62 + 0.52 * t + 0.22 * r()) * big * own,
       color: colour((soil ? 0.29 : 0.65) + 0.52 * t), alpha: k.thick * (1.13 - 0.43 * t) * (what === 'metal' ? 1.35 : 1),
       gravity: what === 'water' ? 7 : k.ground ? 0.57 : 0.24, drag: what === 'water' ? 2.6 : 5.1, soft: 0.012 + 0.06 * t,
-      drawn: 'dust', shutter: 0.058, long: 1.18 + 0.57 * r(), wind: 0.82 + r() * 0.18,
+      drawn: 'dust', shutter: k.runs ? 0.02 : 0.058, long: k.runs ? 1 + 0.25 * r() : 1.18 + 0.57 * r(), wind: 0.82 + r() * 0.18,
     });
   }
+  // (and one cloud in the middle of them that they are the edge of)
+  if (k.runs) spawn({
+    p: origin, v: spray(r() * 3, k.speed * 0.5, 0.12), max: k.hang * 0.85, size: 0.12 * big, grow: k.wide * 1.05 * big,
+    color: colour(0.86), alpha: k.thick * 0.9, gravity: 0.2, drag: 5, soft: 0.05, drawn: 'dust', wind: 0.9,
+  });
   if (k.ground) for (let i = 0; i < 4; i++) {
     const v = spray(i, 0, 1.05 + r() * 1.56);
     // With level travel the shader knows the contact height without a depth read.
