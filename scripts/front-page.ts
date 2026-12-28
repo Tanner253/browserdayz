@@ -9,8 +9,8 @@ import type { Plugin } from 'vite';
 const read = (f: string) => fs.readFileSync(path.resolve('src/front', f), 'utf8');
 /** a script without the lines that are only said to us */
 const bare = (js: string) => js.replace(/^\s*\/\/.*\n/gm, '');
-/** the game's tags, as the dev page has them and as a build writes them */
-const GAME = /[ \t]*<script type="module"[^>]*src="\/(?:src\/main\.ts|assets\/[^"]+)"[^>]*><\/script>\n?|[ \t]*<link rel="modulepreload"[^>]*>\n?|[ \t]*<link rel="stylesheet"[^>]*href="\/assets\/[^>]*>\n?/g;
+/** the game's tags, as the dev page has them (with the hour after them once a file has been saved) and as a build writes them */
+const GAME = /[ \t]*<script type="module"[^>]*src="\/(?:src\/main\.ts(?:\?[^"]*)?|assets\/[^"]+)"[^>]*><\/script>\n?|[ \t]*<link rel="modulepreload"[^>]*>\n?|[ \t]*<link rel="stylesheet"[^>]*href="\/assets\/[^>]*>\n?/g;
 
 /** where a computer's packed copies of the models are (leanOf in src/core/assets.ts, which chooses by the same rule) */
 const LEAN = 'assets/lean/512-256';

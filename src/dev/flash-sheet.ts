@@ -8,7 +8,9 @@ import type { Bench } from './gunbench';
 /** which sixtieths after the shot are drawn */
 const AT = [0, 1, 2, 3, 5, 9];
 
-export async function flashSheet(id: string, W: number, H: number, where = 'sun'): Promise<string> {
+/** @param what the gun, and what is on it: `ar15+suppressor` @param where a place of the page's, and `night` after a comma */
+export async function flashSheet(what: string, W: number, H: number, where = 'sun'): Promise<string> {
+  const [id, ...mods] = what.split('+'), [place, hour] = where.split(','), hushed = mods.includes('suppressor');
   const b = (window as unknown as { B: Bench }).B, w = b.weapons as unknown as Record<string, any>;
   const c = document.createElement('canvas'), g = c.getContext('2d')!;
   c.width = W * AT.length;
@@ -23,15 +25,16 @@ export async function flashSheet(id: string, W: number, H: number, where = 'sun'
     g.font = '13px sans-serif';
     g.fillText(label, col * W + 6, row * H + 16);
   };
-  b.place(where);
+  b.hour(hour === 'night' ? 0 : 1, 0);
+  b.place(place);
   const [mag, loaded] = LOAD[id] ?? [null, 5];
-  await b.hold(id, { ...(mag ? { mag } : {}), loaded });
+  await b.hold(id, { ...(mag ? { mag } : {}), loaded, mods });
   b.step(60);
   b.key('Mouse0', true);
   for (let f = 0, k = 0; k < AT.length; f++) {
     b.step(1);
     if (f === 0) b.key('Mouse0', false);
-    if (f === AT[k]) put(k++, 0, `${id}, own, ${f}/60 s`);
+    if (f === AT[k]) put(k++, 0, `${what}, own, ${f}/60 s`);
   }
   await b.hold(null);
   b.step(90);
@@ -45,7 +48,7 @@ export async function flashSheet(id: string, W: number, H: number, where = 'sun'
     const pos = eye.clone().addScaledVector(ahead, 2.6).addScaledVector(right, row === 2 ? -0.3 : 0);
     const dir = ahead.clone().multiplyScalar(-Math.cos(turn)).addScaledVector(right, Math.sin(turn)).normalize();
     for (let f = 0, k = 0; k < AT.length; f++) {
-      if (f === 0) w.remoteShot(pos.clone().addScaledVector(dir, -0.6), dir, id, false, { pos, dir }, {});
+      if (f === 0) w.remoteShot(pos.clone().addScaledVector(dir, -0.6), dir, id, hushed, { pos, dir }, {});
       b.step(1);
       if (f === AT[k]) put(k++, row, `${row === 1 ? 'at the eye' : 'across'}, ${f}/60 s`);
     }
