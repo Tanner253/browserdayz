@@ -187,7 +187,8 @@ export const updateMethods = {
     // --- how much of each clip
     const down = dead ? THREE.MathUtils.smoothstep(this.downT, 0, 0.32) : 0;
     // coming down from a jump or a drop, the knees give for a moment: a dip into the crouch
-    const inAir = !grounded && !dead;
+    // (hung on a ladder is not in the air: stepping off its top was a landing, knees and all)
+    const inAir = !grounded && !dead && !this.climb;
     if (this.wasAir && !inAir && this.airT > 0.45) {
       this.landT = 0;
       // a hop barely bends the knees; a drop from a roof folds the body right down
