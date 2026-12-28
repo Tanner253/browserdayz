@@ -559,7 +559,12 @@ float iceGlint = 0.0, snowCover = 0.0;
       float sheet = smoothstep(0.32, 0.70, macro.g + 0.34 * (macro2.a - 0.5));
       float crest = smoothstep(0.49, 0.81, roll.a + 0.34 * (roll.r - 0.5));
       float ridge = sheet * crest * (1.0 - 0.86 * max(bank, scourNose));
-      driftHeight = visible * (0.105 * ridge + 0.25 * bank - 0.045 * scourNose);
+      // (Its slope over a third of a metre. From one pixel to the next the picture's own 256 steps showed: a weave of dots.)
+      vec4 rollA = textureLod(tMacro, (along + vec2(0.3, 0.0)) * scale + bend, 1.65), rollB = textureLod(tMacro, (along + vec2(0.0, 0.3)) * scale + bend, 1.65);
+      vec2 rise = smoothstep(vec2(0.49), vec2(0.81), vec2(rollA.a + 0.34 * (rollA.r - 0.5), rollB.a + 0.34 * (rollB.r - 0.5))) - crest;
+      rise *= visible * 0.35 * sheet * (1.0 - 0.86 * max(bank, scourNose));
+      snowLean.xz -= (wind * rise.x + crossWind * rise.y) * inversesqrt(1.0 + 5.0 * dot(rise, rise));
+      driftHeight = visible * smoothstep(0.012, 0.04, abs(wx.y) + abs(wy.y)) * (0.25 * bank - 0.045 * scourNose);
       hollow += visible * sheet * (1.0 - crest) * 0.31;
       snow *= 1.0 + 0.085 * visible * ridge + 0.08 * bank - 0.065 * scourNose;
     }
@@ -574,7 +579,7 @@ float iceGlint = 0.0, snowCover = 0.0;
       hollow += close * clamp((0.55 - sn.a) * 3.2 - frostGrain, 0.0, 0.07);
       // Both slopes of snow_02 centre at 148/255. Remove that tilt before limiting the deepest cuts.
       vec2 crystal = (sn.rg - 0.58) * vec2(2.0, -2.0);
-      snowLean.xz = crystal * (close * mix(0.16, 0.82, whole) * inversesqrt(1.0 + 17.0 * dot(crystal, crystal)));
+      snowLean.xz += crystal * (close * mix(0.16, 0.82, whole) * inversesqrt(1.0 + 17.0 * dot(crystal, crystal)));
       // A few exposed facets flash as the eye moves. Only direct light sees this term.
       vec3 eye = (cameraPosition - vTerrainPos) / max(camDist, 0.01);
       float flash = abs(dot(crystal, vec2(2.7, 4.1)) + dot(eye.xz, vec2(0.73, -0.59)));

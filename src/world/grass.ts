@@ -110,14 +110,22 @@ export class Grass {
   readonly radius = 50;
   private heights: Float32Array;
   private density = { value: 1 };
+  /**
+   * How wide the thinnest a blade may be is, as a share of the view's half height: a dot and a little, or two thirds of
+   * one where the dots are taken four to one. Thinner, it is struck in one row and missed in the next: a string of
+   * beads that shimmers as it sways (seen 2026-12-27, at the settings a new player has).
+   */
+  private dot = { value: 0.002 };
   private soil: THREE.DataTexture | null = null;
 
   /** the swamp's reed map (World.reeds), as the blades read it: grown tall where it says (see GRASS_BEGIN) */
   private reedTex: THREE.DataTexture;
   private reedBox: THREE.Vector4;
 
-  constructor(private terrain: Terrain, private atmo: Atmosphere, heights: Float32Array, reeds?: Reeds) {
+  /** @param lie how high it stands and how damp, place by place (src/world/sward.ts); none: all alike */
+  constructor(private terrain: Terrain, private atmo: Atmosphere, heights: Float32Array, reeds?: Reeds, private lie = new THREE.DataTexture(new Uint8Array([128, 0]), 1, 1, THREE.RGFormat)) {
     this.heights = heights;
+    if (lie.image.width === 1) lie.needsUpdate = true;
     const r = reeds ?? { x0: 0, z0: 0, cell: 1, nx: 1, nz: 1, data: new Uint8Array(1) };
     this.reedTex = new THREE.DataTexture(r.data, r.nx, r.nz, THREE.RedFormat);
     this.reedTex.magFilter = this.reedTex.minFilter = THREE.LinearFilter;
@@ -153,6 +161,10 @@ export class Grass {
       mesh.receiveShadow = true;
       mesh.matrixAutoUpdate = false;
       mesh.name = `grass:${this.levels.length}`;
+      mesh.onBeforeRender = (r) => {
+        const to = r.getRenderTarget();
+        this.dot.value = (to?.samples ? 1.3 : 2.3) / (to?.height ?? r.domElement.height);
+      };
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       scene.add(mesh);
       this.levels.push({ mesh, maxDist, count: 0, frac, per: near ? NEAR_INDEX.length : 3 });
@@ -180,6 +192,8 @@ export class Grass {
       ...worldUniforms(),
       uRadius: { value: this.radius },
       uDensity: this.density,
+      uDot: this.dot,
+      tLie: { value: this.lie },
     };
     this.atmo.register(
       mat,
@@ -297,6 +311,9 @@ const GRASS_VERT_PARS = /* glsl */ `
 attribute vec4 aBlade;
 attribute vec4 aTuft;
 uniform float uDensity;
+uniform float uDot;
+// (how high it stands, and how damp the place: src/world/sward.ts)
+uniform sampler2D tLie;
 uniform sampler2D tHeight;
 uniform sampler2D tGrass;
 uniform sampler2D tSoil;
@@ -308,6 +325,7 @@ uniform vec4 uReedBox;
 uniform vec4 uWorld;
 uniform vec2 uWorldRes;
 #define GRASS_CELL ${CELL.toFixed(1)}
+#define GRASS_FOOT 2.0
 uniform float uRadius;
 uniform float uTime;
 uniform vec3 uWindDir;
@@ -384,16 +402,19 @@ vec3 transformed;
   }
   vec3 macro = texture2D(tMacro, wp / 190.0).rgb;
   vec3 fine = texture2D(tMacro, wp / 37.0).rgb;
-  float dry = smoothstep(0.24, 0.83, macro.r);
-  float lush = smoothstep(0.27, 0.73, macro.g * 0.66 + fine.g * 0.34);
+  vec2 lie = texture2D(tLie, uvW).rg;
+  float dry = smoothstep(0.24, 0.83, macro.r) * (1.0 - 0.7 * lie.g);
+  // (broad patches, ten to sixty metres across, of taller and of shorter)
+  float lush = smoothstep(0.33, 0.66, macro.g * 0.6 + fine.g * 0.4);
   // (a head of seed on a stalk no wider than a dot is a speck in the air: none far off)
   float seed = step(0.45, family) * step(0.95, r1) * (1.0 - wood) * step(dist, 17.0 + 9.0 * r2);
   float dead = step(r1, 0.1 + 0.2 * dry);
   float stem = seed;
   // (the outer blades of a clump are its shortest, and lie out over its neighbours' feet)
-  float tall = (0.19 + 0.2 * vigour * vigour + 0.08 * r2) * (0.62 + 0.52 * lush) * (1.0 - 0.32 * outer * outer);
-  float hgt = mix(tall, 0.32 + 0.16 * vigour, seed) * mix(0.6, 1.0, smoothstep(0.05, 0.5, density)) * (1.0 - 0.25 * wood);
-  float wid = (0.0068 + 0.0046 * vigour) * (0.8 + 0.4 * r1);
+  float tall = (0.19 + 0.2 * vigour * vigour + 0.08 * r2) * mix(0.62, 1.32, lush) * (1.0 - 0.32 * outer * outer);
+  // (and never so high that somebody lying in it is hidden)
+  float hgt = min(mix(tall, 0.32 + 0.16 * vigour, seed) * mix(0.6, 1.0, smoothstep(0.05, 0.5, density)) * (1.0 - 0.25 * wood) * lie.r * 2.0, 0.42 + 0.06 * r2);
+  float wid = (0.0068 + 0.0046 * vigour) * (0.8 + 0.4 * r1) * max(1.0, 2.3 - 2.6 * uDensity);
   if (marsh) {
     stem = cattail;
     hgt = (0.85 + 0.8 * r1 + 0.45 * cattail) * (0.65 + 0.35 * reed);
@@ -408,8 +429,9 @@ vec3 transformed;
       pressed = max(pressed, 1.0 - smoothstep(q.w * 0.55, q.w, length(wp - q.xz)));
   }
   hgt *= (1.0 - 0.8 * pressed) * fade * (marsh ? 1.0 - smoothstep(0.72 * uRadius, uRadius, dist) : edge);
-  // (never thinner than a pixel, or a far blade is there in one frame and gone in the next)
-  wid = max(wid * (1.0 + (feet + 1.3 * first + 1.2 * last) * (marsh ? 0.3 : 1.0)), dist * (marsh ? 0.0011 : 0.0015)) * fade;
+  float dotW = min(dist * uDot / projectionMatrix[1][1], 0.06);
+  // (far off it is one sliver, a dot wide half way up)
+  wid = max(wid * (1.0 + (feet + 1.3 * first + 1.2 * last) * (marsh ? 0.3 : 1.0)), dotW * GRASS_FOOT) * fade;
   float t = position.y;
   if (stem > 0.5 && t > 0.0 && t < 1.0) t = t < 0.6 ? 0.7 : 0.86;
   float ang = 6.2831853 * fract(vigour + r2 * 2.31 + r1 * 0.37);
@@ -433,8 +455,16 @@ vec3 transformed;
   float taper = mix(1.0 - 0.78 * t, 1.0 - 0.85 * t * t, float(marsh));
   float width = wid * mix(taper, 1.0 + head * (marsh ? 1.72 : 0.9), stem);
   vec2 arc = lean * (0.77 * hgt * t * t);
-  vec2 xz = wp + arc + width * (side * position.x + dir * position.z);
-  gWorld = vec3(xz.x, baseY + hgt * t * (1.0 - curl * t * t), xz.y);
+  gWorld = vec3(wp.x + arc.x, baseY + hgt * t * (1.0 - curl * t * t), wp.y + arc.y);
+  // A blade as thin as that is turned to the eye, whichever way it grows, and has its width across its own stem.
+  vec3 broad = vec3(side.x, 0.0, side.y);
+  float thin = 1.0 - smoothstep(1.5, 4.0, width / dotW);
+  if (thin > 0.0) {
+    vec3 over = cross(vec3(1.54 * t * lean.x, 1.0 - 3.0 * curl * t * t, 1.54 * t * lean.y), cameraPosition - gWorld);
+    over *= (dot(over, broad) < 0.0 ? -1.0 : 1.0) / max(length(over), 0.0001);
+    broad = normalize(mix(broad, over, thin));
+  }
+  gWorld += broad * (position.x * max(width, dotW * fade));
   transformed = gWorld;
   // The folded faces turn differently into a low sun. The tip follows the tangent to the bent stem.
   vec2 face = dir + side * (position.x * 0.86);
@@ -443,8 +473,9 @@ vec3 transformed;
   vGrassFar = farK;
   // Its colour is the ground's own, a little greener where it grows and paler where it is cured.
   vec3 soil = floorAt.rgb * 0.5 * (1.0 + 0.26 * (macro.g - 0.5) + 0.16 * (fine.b - 0.5)) * mix(vec3(0.92, 0.96, 0.88), vec3(1.1, 1.05, 0.98), dry);
-  float cured = smoothstep(0.34, 0.92, 0.46 * dry + 0.34 * lot + 0.2 * fine.g);
+  float cured = smoothstep(0.34, 0.92, 0.46 * dry + 0.34 * lot + 0.2 * fine.g + 0.12 * (0.5 - lush) - 0.34 * lie.g);
   vec3 bladeCol = soil * mix(vec3(0.84, 1.06, 0.72), vec3(1.2, 1.12, 0.94), cured) * (0.86 + 0.28 * r2);
+  bladeCol *= mix(vec3(1.0), vec3(0.82, 1.03, 0.7), lie.g);
   bladeCol = mix(bladeCol, soil * vec3(1.45, 1.24, 0.98), dead);
   bladeCol = mix(bladeCol, vec3(0.27, 0.224, 0.132), head);
   if (marsh) {
