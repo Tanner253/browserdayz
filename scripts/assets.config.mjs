@@ -787,6 +787,8 @@ export const LOCAL_MODELS = {
   // over the fibre, 224 on the objective's glass and 255 everywhere else. Cut at a half, the lid is gone and the red
   // fibre shows as it does through a clear lid; the glass is solid and dark. Drawn solid whole, the lid hid the fibre.
   // Its pictures at 1024 as the heaviest guns' are: 71,000 triangles, where the other sights are 2,000 to 30,000.)
+  // (its panes parted from it first: scripts/acog-glass.mjs)
+  acog_sight: { dir: '../incoming/acog', file: 'acog.glb', rot: [0, Math.PI, 0], scale: 1, tex: 1024, solid: 0.5, tags: ['loot', 'attachment'], changes: 'Turned to look along +x and stood on the ground about its own middle, at the size it came; its one material, which came see-through, is cut out where its colour picture is clear (the lid over its fibre) and drawn solid everywhere else, but for its two panes of glass, which are given a dark glass of their own; textures re-encoded as WebP at no more than 1024 a side; geometry compressed.' },
   // (The M1: its shell, the band round it and the four cartridges tucked into the band; its chin straps and their
   // buckle hang a hand below the rim and are left off, as nothing holds them to a chin. Its brow is toward +z as it
   // comes: turned round. Its biggest picture is 1024.)

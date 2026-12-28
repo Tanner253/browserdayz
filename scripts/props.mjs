@@ -300,7 +300,8 @@ export async function processProp(id, cfg, { io, SRC, OUT, FORCE, exists, countT
   let meta;
   if (!FORCE && (await exists(dest)) && (await exists(metaPath))) {
     meta = JSON.parse(await fs.readFile(metaPath, 'utf8'));
-    if (meta.stamp !== stamp) meta = undefined;
+    // (or its source made again since, as one parted or painted here is)
+    if (meta.stamp !== stamp || (await fs.stat(gltfPath)).mtimeMs > (await fs.stat(dest)).mtimeMs) meta = undefined;
   }
   if (!meta) {
     const doc = await io.read(gltfPath);

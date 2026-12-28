@@ -242,6 +242,15 @@ export const PART_ITEMS: ItemDef[] = [
     loot: { pair: 'ACOGOptic_6x', at: [0, 0, 0, 3, 2], restock: 1800, usage: ARMY },
     worth: 34,
   },
+  // (DayZ's own middle sight, between the holographic one and the scopes that turn, 2026-12-27: on the guns with a rail
+  // along their top.)
+  {
+    id: 'acog', name: 'ACOG Scope', model: 'acog_sight', w: 2, h: 1, weight: 0.4, category: 'attachment',
+    desc: 'A small rugged scope of one power, four times. A lit red chevron to aim with, its tip where the sights are set, and a ladder of marks under it to hold over with. Clamps to the rail of the AR-15, the MPA30, the Scorpion, the MP7A1, the VSSK, the L96 and the Barrett.',
+    attach: { fits: ['ar15', 'mpa', 'scorpion', 'mp7a1', 'vssk', 'sniper50', 'barrett'], slot: 'optic', ergo: -2 },
+    loot: { pair: 'ACOGOptic', at: [0, 0, 1, 3, 2], restock: 1800, usage: ARMY },
+    worth: 26,
+  },
   {
     id: 'mac10_suppressor', name: 'MAC-10 Suppressors', model: 'dualmac', nodeRe: '^silencer', w: 3, h: 1, weight: 0.5, category: 'attachment',
     desc: 'A pair of suppressors for the Dual MAC-10s, and no other gun takes them. Both guns much quieter, no flash.',

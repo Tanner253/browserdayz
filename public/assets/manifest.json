@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-28T05:32:28.076Z",
+ "generated": "2026-12-28T05:46:00.584Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -15202,6 +15202,27 @@
    "hi": "assets/models/hi/sledgehammer_wood.glb",
    "hiBytes": 1176160,
    "hiCard": 64
+  },
+  "acog_sight": {
+   "url": "assets/models/acog_sight.glb",
+   "tags": [
+    "loot",
+    "attachment"
+   ],
+   "bytes": 881948,
+   "srcTris": 71178,
+   "tris": 71178,
+   "min": [
+    -0.0716,
+    0,
+    -0.0242
+   ],
+   "max": [
+    0.0716,
+    0.0671,
+    0.0242
+   ],
+   "lods": []
   }
  }
 }

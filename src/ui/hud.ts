@@ -332,6 +332,15 @@ export class HUD {
             <rect x="-3" y="7.7" width="6" height="0.6"/><rect x="-2.5" y="13.7" width="5" height="0.6"/><rect x="-2" y="19.7" width="4" height="0.6"/><rect x="-1.5" y="25.7" width="3" height="0.6"/>
             <circle r="1.3" fill="#e0301c"/>
           </g>
+          <!-- the ACOG's: a lit chevron whose tip is where the sights are set, over a ladder to hold over with, its rungs
+               5 mrad apart from the tip on, the first at ten (a mrad is 0.865 here: four times over a view 62 degrees high,
+               half of which is 129.9 of these). Numbered for one gun's fall they were read wrong on the next, and the
+               AR-15's, 300 to 600 metres, all lay within the chevron -->
+          <g class="ret ret-acog" fill="#0c0b0a">
+            <rect x="-0.2" y="6.6" width="0.4" height="15.25"/>
+            <rect x="-3.6" y="8.4" width="7.2" height="0.5"/><rect x="-2.9" y="12.72" width="5.8" height="0.5"/><rect x="-2.2" y="17.04" width="4.4" height="0.5"/><rect x="-1.5" y="21.35" width="3" height="0.5"/>
+            <path d="M -4.1 5.2 L 0 0 L 4.1 5.2 L 2.55 5.2 L 0 1.95 L -2.55 5.2 Z" fill="#ff2a14" stroke="#5a0a04" stroke-width="0.18"/>
+          </g>
         </svg>
         <div class="scope-read"><b class="sr-range"></b><span class="sr-zoom"></span></div>
         <div class="scope-breath"><i></i><span></span></div>
