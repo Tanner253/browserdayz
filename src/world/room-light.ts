@@ -1,0 +1,128 @@
+// A ROOM IS LIT BY ITS WINDOWS (2026-12-27). Every wall, floor and ceiling indoors took the whole sky's light, as if the
+// roof were off: a room was one even grey from the window to the far corner, and looked like a drawing of a room. Here the
+// sky's share is what comes in: most beside a window, less the further in and the more turned away, little in a room with
+// none. The house the eye is in (or nearest to) says its windows, the dozen nearest the eye, and every lit shader reads
+// them in one short loop, as it does the lamps (src/core/lamplight.ts): out of doors that loop is one comparison.
+
+import * as THREE from 'three';
+
+/** the most that are worked out at once: a floor of the hospital has more, and those are the far ones */
+const MOST = 12;
+
+/** a hole the day comes in at, in its house's own frame */
+export interface WindowLight {
+  x: number; y: number; z: number;
+  /** which way is into the room: 0 +x, 1 -x, 2 +z, 3 -z */
+  way: 0 | 1 | 2 | 3;
+  /** square metres of open sky it is worth */
+  area: number;
+  /** the room it is a window of */
+  x0: number; z0: number; x1: number; z1: number; y0: number; y1: number;
+}
+export interface LitHouse {
+  x: number; y: number; z: number; rot: number;
+  hw: number; hd: number; y0: number; y1: number;
+  windows: WindowLight[];
+}
+
+const list = new Float32Array(MOST * 12);
+export const roomUniforms = {
+  /** how many windows are said, or -1: no house near */
+  uWindows: { value: -1 },
+  uWindow: { value: list },
+  uHouseAt: { value: new THREE.Vector4() },
+  uHouseTurn: { value: new THREE.Vector4(1, 0, 0, 0) },
+  uHouseTop: { value: 0 },
+};
+
+export const ROOM_PARS = /* glsl */ `
+uniform float uWindows;
+uniform vec4 uWindow[ ${MOST * 3} ];
+uniform vec4 uHouseAt;
+uniform vec4 uHouseTurn;
+uniform float uHouseTop;
+`;
+
+/** laid after the sky's light is read (three's lights_fragment_maps): what of it comes to this point of a room */
+export const ROOM_LIGHT = /* glsl */ `
+#if defined( RE_IndirectDiffuse ) && defined( LAMPS_IN_LIST )
+	if ( uWindows > -0.5 ) {
+		// (into the house's own frame: its foot, its turn)
+		vec3 roomAt = cameraPosition + geometryPosition * mat3( viewMatrix ) - uHouseAt.xyz;
+		roomAt = vec3( roomAt.x * uHouseTurn.x - roomAt.z * uHouseTurn.y, roomAt.y, roomAt.x * uHouseTurn.y + roomAt.z * uHouseTurn.x );
+		if ( abs( roomAt.x ) < uHouseTurn.z && abs( roomAt.z ) < uHouseTurn.w && roomAt.y > -0.3 && roomAt.y < uHouseTop ) {
+			vec3 roomN = geometryNormal * mat3( viewMatrix );
+			roomN = vec3( roomN.x * uHouseTurn.x - roomN.z * uHouseTurn.y, roomN.y, roomN.x * uHouseTurn.y + roomN.z * uHouseTurn.x );
+			float roomIn = 0.0, roomAll = 0.0;
+			for ( int k = 0; k < ${MOST}; k ++ ) {
+				if ( float( k ) >= uWindows ) break;
+				vec4 a = uWindow[ k * 3 ], b = uWindow[ k * 3 + 1 ], c = uWindow[ k * 3 + 2 ];
+				if ( roomAt.y < b.z - 0.3 || roomAt.y > b.w + 0.3 ) continue;
+				// (through a doorway a little of the next room's day comes on)
+				vec2 over = max( c.xy - roomAt.xz, roomAt.xz - c.zw );
+				float share = mix( 1.0, 0.16, clamp( ( max( over.x, over.y ) - 0.06 ) * 3.0, 0.0, 1.0 ) );
+				vec3 to = a.xyz - roomAt;
+				float r2 = max( dot( to, to ), 0.04 );
+				to *= inversesqrt( r2 );
+				float out1 = b.x < 1.5 ? ( 2.0 * b.x - 1.0 ) * to.x : ( 2.0 * b.x - 5.0 ) * to.z;
+				roomIn += share * a.w * max( out1, 0.0 ) * max( dot( roomN, to ) * 0.8 + 0.2, 0.0 ) / ( 3.14 * r2 + a.w );
+				roomAll += share * b.y;
+			}
+			// (what the walls throw on from one to another is even; what comes straight from the glass is not)
+			float roomSky = mix( 1.0, 0.2 + 0.24 * ( 1.0 - exp( - roomAll * 9.0 ) ) + 1.15 * ( 1.0 - exp( - roomIn * 4.6 ) ), uHouseAt.w );
+			iblIrradiance *= roomSky;
+			irradiance *= roomSky;
+			#if defined( RE_IndirectSpecular )
+				radiance *= min( roomSky, 1.0 );
+				clearcoatRadiance *= min( roomSky, 1.0 );
+			#endif
+		}
+	}
+#endif
+`;
+
+const REACH = 14;
+let houses: LitHouse[] = [];
+/** The houses there are to be lit. */
+export function lightHouses(all: LitHouse[]) {
+  // (a tent, whose cloth lets the day through, and a house that is one model whose windows nobody listed, stay as lit as they were)
+  houses = all.filter((h) => h.windows.length);
+}
+
+/** how far a place is from a house's walls: 0 inside them */
+function away(h: LitHouse, x: number, y: number, z: number) {
+  const dx = x - h.x, dz = z - h.z, c = Math.cos(h.rot), s = Math.sin(h.rot);
+  const u = Math.abs(dx * c - dz * s) - h.hw, v = Math.abs(dx * s + dz * c) - h.hd, w = Math.max(h.y + h.y0 - y, y - h.y - h.y1);
+  return Math.hypot(Math.max(u, 0), Math.max(v, 0), Math.max(w, 0));
+}
+
+const near: { w: WindowLight; d: number }[] = [];
+/** The list written afresh, for a picture taken from `eye` (beside the lamps': src/game/lamps.ts). */
+export function sayRooms(eye: THREE.Vector3) {
+  let best: LitHouse | null = null, how = REACH;
+  for (const h of houses) {
+    if (Math.abs(h.x - eye.x) > 60 || Math.abs(h.z - eye.z) > 60) continue;
+    const d = away(h, eye.x, eye.y, eye.z);
+    if (d < how) (how = d), (best = h);
+  }
+  const u = roomUniforms;
+  if (!best) return void (u.uWindows.value = -1);
+  const h = best, c = Math.cos(h.rot), s = Math.sin(h.rot);
+  // (from outside it comes on as one walks up to it, so that no window is seen to darken)
+  u.uHouseAt.value.set(h.x, h.y, h.z, 1 - THREE.MathUtils.smoothstep(how, REACH * 0.55, REACH));
+  u.uHouseTurn.value.set(c, s, h.hw, h.hd);
+  u.uHouseTop.value = h.y1;
+  const dx = eye.x - h.x, dz = eye.z - h.z, ex = dx * c - dz * s, ey = eye.y - h.y, ez = dx * s + dz * c;
+  near.length = 0;
+  for (const w of h.windows) near.push({ w, d: Math.hypot(w.x - ex, (w.y - ey) * 3, w.z - ez) });
+  near.sort((a, b) => a.d - b.d);
+  // (the last of the dozen fade before they are left out, or the light would jump as one walks)
+  const edge = near.length > MOST ? near[MOST].d : Infinity, n = Math.min(MOST, near.length);
+  for (let k = 0; k < n; k++) {
+    const { w, d } = near[k], o = k * 12, on = edge === Infinity ? 1 : THREE.MathUtils.clamp((edge - d) / 3, 0, 1), room = Math.max(4, (w.x1 - w.x0) * (w.z1 - w.z0));
+    list[o] = w.x; list[o + 1] = w.y; list[o + 2] = w.z; list[o + 3] = w.area * on;
+    list[o + 4] = w.way; list[o + 5] = (w.area / room) * on; list[o + 6] = w.y0; list[o + 7] = w.y1;
+    list[o + 8] = w.x0; list[o + 9] = w.z0; list[o + 10] = w.x1; list[o + 11] = w.z1;
+  }
+  u.uWindows.value = n;
+}

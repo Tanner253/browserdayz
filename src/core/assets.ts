@@ -721,7 +721,10 @@ export class Assets {
   /** a model whose pictures are read again after they have been drawn with (one that is repainted for another thing made of it): they are not let go of */
   keepPictures(id: string) {
     const e = this.manifest.models[id];
-    if (e) this.kept.add(e.url);
+    if (!e) return;
+    this.kept.add(e.url);
+    // (and its far copy's: that one came packed, could not be read, and the coloured passes were not made at all)
+    for (const l of e.lods ?? []) this.kept.add(l.url);
   }
   private kept = new Set<string>();
 

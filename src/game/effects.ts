@@ -213,6 +213,7 @@ export class Effects {
       m.frustumCulled = false;
       m.count = 0;
       m.renderOrder = 5;
+      m.name = additive ? 'bits, bright' : 'bits';
       const attr = new THREE.InstancedBufferAttribute(new Float32Array(MAX_P * 4), 4);
       attr.setUsage(THREE.DynamicDrawUsage);
       const look = new THREE.InstancedBufferAttribute(new Float32Array(MAX_P * 4), 4);
@@ -254,6 +255,7 @@ export class Effects {
       mesh.frustumCulled = false;
       mesh.receiveShadow = true;
       mesh.renderOrder = 3;
+      mesh.name = `holes: ${kind}`;
       scene.add(mesh);
       this.decals.set(kind, { mesh, idx: 0 });
       this.decalMats.set(kind, dmat);
@@ -294,6 +296,7 @@ export class Effects {
       this.blood.frustumCulled = false;
       this.blood.receiveShadow = true;
       this.blood.renderOrder = 3;
+      this.blood.name = 'blood';
       scene.add(this.blood);
     }
 

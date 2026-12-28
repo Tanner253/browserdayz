@@ -15,6 +15,7 @@
 
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
+import type { Resting } from '../core/tiny';
 import { physics, groups, G_PLAYER, G_WORLD, SOLID_GROUPS, type Surface } from '../core/physics';
 import { JEEP, RIDE_HEIGHT, type VState } from '../sim/vehicles';
 
@@ -595,6 +596,8 @@ export class Jeep {
     }
     // (at rest: no wheel a tenth of a millimetre from where it is going)
     if (stood && dt > 0) this.settled = ask && moved > 1e-4 ? 0 : this.settled + 1;
+    // (and its fourteen parts are not asked where they are but on the frames its wheels are)
+    (this.root as Resting).rests = stood && this.settled > 3 && this.settled % 32 !== 1;
   }
 
   /** a point given in its own frame (x to its right, y up, z back), as it is drawn */
