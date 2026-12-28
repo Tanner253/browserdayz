@@ -52,6 +52,7 @@ const ok = (name: string, fn: () => void) => {
 // compared place by place, before and after, with assets-src/_wf/me/loot-points.ts. None was added or renumbered.)
 import { JEEP } from '../src/sim/vehicles';
 import { HUNTING_TOWERS, WATCHTOWERS } from '../src/sim/watchtowers';
+import { KAM_SIZE, isKam } from '../src/sim/kamenka-sizes';
 // (2026-10-12, with the village fenced off (see VILLAGE_FENCE), off the map as it was live that day. They were: 190604
 // cells, 3515396887; all 72 buildings, 2448790248; 9494 trees, 1630127803; all 675 loot points, 2826555666.)
 // (2026-10-13, with the hillside behind the bunker fenced off as well (BUNKER_FENCE), off the map as it was live that
@@ -438,18 +439,15 @@ ok('the east country: a town out of the valley by the road, two places far out, 
   const built = world.buildings.filter((b) => !inOld(b.x, b.z) && b.x > -half && Math.hypot(b.x - TRADE_AT.x, b.z - TRADE_AT.z) > 60);
   assert.ok(built.length >= 18, `${built.length} buildings out there`);
   for (const b of built) assert.ok(Math.abs(b.x) < half - 20 && Math.abs(b.z) < half - 20, `${b.id} is off the ground`);
-  // every one of the downloaded buildings is used: the brick block four times in the town, the plank house far out, the long hut at both
   const of = (type: string, x: number, z: number, r: number) => built.filter((b) => b.type === type && Math.hypot(b.x - x, b.z - z) < r).length;
-  // (and they are most of the town: the owner's word for it is that they dominate it)
-  assert.equal(of('townhouse', town.x, town.z, 110), 8);
-  assert.equal(of('hut', town.x, town.z, 110), 4);
-  assert.equal(of('shanty', town.x, town.z, 110), 3);
+  // (the town built again, 2026-12-28, the owner: "lot of building reuse here ... work in some new building layouts": each of its own houses stands once, and of the old copied ones none)
+  for (const type of Object.keys(KAM_SIZE)) assert.equal(of(type, town.x, town.z, 110), 1, `${type} does not stand once`);
+  for (const type of ['townhouse', 'hut', 'shanty', 'police', 'clinic', 'store', 'garage']) assert.equal(of(type, town.x, town.z, 110), 0, `one of the old ${type}s is left`);
   const inTown = built.filter((b) => Math.hypot(b.x - town.x, b.z - town.z) < 110);
-  assert.ok(inTown.length >= 24 && inTown.filter((b) => ['townhouse', 'hut', 'shanty'].includes(b.type)).length * 2 > inTown.length, 'the new buildings are not most of the town');
+  assert.ok(inTown.length >= 38, `${inTown.length} buildings in the town`);
   const squat = OUTLYING.find((o) => o.kind === 'squat')!, camp = OUTLYING.find((o) => o.kind === 'camp')!;
   assert.equal(of('shanty', squat.x, squat.z, 30), 1);
   assert.equal(of('hut', camp.x, camp.z, 40), 2);
-  for (const type of ['police', 'clinic', 'store', 'garage']) assert.equal(of(type, town.x, town.z, 110), 1, `the town has no ${type}`);
   // nothing stands in anything else, and each stands on its floor
   for (const b of built) {
     // (neither's ground plan reaches into the other's: tried at the corners and the middles of the sides of each)
@@ -457,13 +455,17 @@ ok('the east country: a town out of the valley by the road, two places far out, 
       if (o === b) continue;
       // (the hospital is three buildings stood against one another: its main block, its wing and the block before its doors)
       if (b.type.startsWith('hospital') && o.type.startsWith('hospital')) continue;
+      // (Kamenka's stand wall to wall: touching, and none in another)
+      const row = isKam(b.type) && isKam(o.type) ? -0.12 : 0.5;
       const [ow, od] = BUILDING_FOOTPRINT[o.type], [bw, bd] = BUILDING_FOOTPRINT[b.type], oc = Math.cos(o.rot), os = Math.sin(o.rot), bc = Math.cos(b.rot), bs = Math.sin(b.rot);
       for (const [fx, fz] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1], [0, 0]]) {
         const lx = (fx * bw) / 2, lz = (fz * bd) / 2;
         const wx = b.x + lx * bc + lz * bs - o.x, wz = b.z - lx * bs + lz * bc - o.z;
-        assert.ok(Math.abs(wx * oc - wz * os) > ow / 2 + 0.5 || Math.abs(wx * os + wz * oc) > od / 2 + 0.5, `${b.id} stands in ${o.id}`);
+        assert.ok(Math.abs(wx * oc - wz * os) > ow / 2 + row || Math.abs(wx * os + wz * oc) > od / 2 + row, `${b.id} stands in ${o.id}`);
       }
     }
+    // (and Kamenka's between its two levels, on masonry: test/kamenka.test.ts)
+    if (isKam(b.type)) continue;
     const [w, d] = BUILDING_FOOTPRINT[b.type], c = Math.cos(b.rot), sn = Math.sin(b.rot);
     for (const [lx, lz] of [[w / 2 + 1.5, 0], [-w / 2 - 1.5, 0], [0, d / 2 + 1.5], [0, -d / 2 - 1.5]]) {
       const g = ground(b.x + lx * c + lz * sn, b.z - lx * sn + lz * c);
@@ -500,7 +502,8 @@ ok('the east country: a town out of the valley by the road, two places far out, 
     }
     return false;
   };
-  for (const b of built) assert.ok(!onRoad(b.x, b.z, Math.min(...BUILDING_FOOTPRINT[b.type]) / 2 + 3.2), `${b.id} stands in the road`);
+  // (but the one the road goes through)
+  for (const b of built) if (b.type !== 'kam_gate') assert.ok(!onRoad(b.x, b.z, Math.min(...BUILDING_FOOTPRINT[b.type]) / 2 + 3.2), `${b.id} stands in the road`);
   // (on the square: the woods of the west, past it since 2026-10-16, are west.test.ts's)
   const planted = world.trees.filter((t) => !inOld(t.x, t.z) && t.x >= -half);
   assert.ok(planted.length > 5000 && planted.length < 15000, `${planted.length} trees out there`);

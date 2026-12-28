@@ -78,13 +78,13 @@ const LONE: [KamType, number, number, number, { floor?: number }?][] = [
 ];
 for (const [type, u, v, turn, o] of LONE) plots.push(seated(type, KAM_SIZE[type][0], KAM_SIZE[type][1], u, v, turn, o));
 /** and the timber houses at the town's edges, of the kinds the other towns' are */
-const OLD: [string, number, number, number, number, number][] = [
+const OLD: [string, number, number, number, number, number, number?][] = [
   ['izba', 8, 6.5, -13.4, -79.6, Math.PI / 2 - 0.1], ['izba_two', 9, 8, 14.6, -79, -Math.PI / 2 + 0.05], ['izba', 8, 6.5, 15.5, 74.5, -Math.PI / 2 + 0.2],
-  ['izba_two', 9, 8, -48.5, 50, Math.PI / 2 + 0.35], ['izba', 8, 6.5, -38.5, 65.5, Math.PI / 2 + 0.6],
+  ['izba_two', 9, 8, -49.2, 48.4, Math.PI / 2 + 0.35, 0.06], ['izba', 8, 6.5, -38.5, 65.5, Math.PI / 2 + 0.6],
   // (and out in the gardens behind the road's east side)
   ['izba', 8, 6.5, 33, -57, 0.15], ['izba_two', 9, 8, 31, 58, Math.PI - 0.2],
 ];
-for (const [type, w, d, u, v, turn] of OLD) plots.push(seated(type, w, d, u, v, turn));
+for (const [type, w, d, u, v, turn, step] of OLD) plots.push(seated(type, w, d, u, v, turn, { step }));
 
 /** the hospital's sheds and barn, which were of the old town's buildings, stay where they were in the list */
 export const STAYS = ['shed_113', 'shed_114', 'barn_115'];

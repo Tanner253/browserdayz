@@ -23,10 +23,10 @@ export const LIMES: P2[] = [[-55, 13], [-41.4, 13.2], [-54.4, -12.9], [-42.4, -1
 export const KAM_TREES: [string, number, number, number][] = [
   ...LIMES.map(([u, v], k): [string, number, number, number] => ['ash_a', u, v, 0.5 + 0.05 * k]),
   // the yards' and the gardens'
-  ['birch_a', 23.4, -44.6, 0.85], ['birch_b', 22.8, -12.6, 0.8], ['ash_a', 22.6, 30.4, 0.62], ['birch_b', 23.2, 73.6, 0.9], ['birch_a', -24.6, 50.4, 0.75], ['ash_a', -22.6, 60.6, 0.6], ['birch_b', -15.4, -53, 0.8],
+  ['birch_a', 23.4, -44.6, 0.85], ['birch_b', 22.8, -12.6, 0.8], ['ash_a', 22.6, 30.4, 0.62], ['birch_b', 23.2, 73.6, 0.9], ['birch_a', -24.6, 50.4, 0.75], ['ash_a', -29.4, 62.6, 0.6], ['birch_b', -14.4, -52.2, 0.8],
   ['birch_a', -50.6, -36.4, 0.85], ['birch_b', -47.6, -47, 0.9], ['ash_a', -53, 38.4, 0.65], ['birch_a', -74.6, 13.8, 0.8], ['birch_b', -72.4, -14.4, 0.85], ['ash_a', 36.6, -52.4, 0.55], ['birch_a', 38.4, 61, 0.8],
-  ['bush_a', 19.8, -39.4, 1], ['bush_b', 20.6, -27.6, 0.9], ['bush_a', 17.4, 0.8, 0.9], ['bush_b', 15.4, 27.6, 1], ['bush_a', 13, 50.6, 0.9], ['bush_a', -21.6, 37, 0.9], ['bush_b', -20.8, 56.6, 1], ['bush_a', -13.6, -31, 0.8],
-  ['bush_b', -44.8, -27.6, 0.9], ['bush_a', -63, 22.6, 1], ['bush_b', -62.8, -18.8, 1], ['bush_a', -46.8, 45.4, 0.9], ['bush_a', 24.6, 6.4, 0.8],
+  ['bush_a', 19.8, -39.4, 1], ['bush_b', 20.6, -27.6, 0.9], ['bush_a', 17.4, 0.8, 0.9], ['bush_b', 15.4, 27.6, 1], ['bush_a', 24.8, 47.6, 0.9], ['bush_a', -21.6, 37, 0.9], ['bush_b', -20.8, 56.6, 1], ['bush_a', -13.6, -31, 0.8],
+  ['bush_b', -44.8, -27.6, 0.9], ['bush_a', -63, 22.6, 1], ['bush_b', -62.8, -18.8, 1], ['bush_a', -55.4, 44, 0.9], ['bush_a', 24.6, 6.4, 0.8],
 ];
 /**
  * What of the old town's street is told by how many of its kind come before it on the map: three drums, a fire's ring and
@@ -88,11 +88,11 @@ export function kamThings(): KamThing[] {
   // the police's forecourt
   by('kam_police', 4.4, 6.6, 'concrete_road_barrier', 0.1, { up: 0.02 }); by('kam_police', -4.6, 6.4, 'sandbag_wall', 0); by('kam_police', 2.5, 6.6, 'concrete_road_barrier', -0.15);
   // the works': cars, a tractor nobody mended, iron
-  by('kam_works', -4.4, 7, 'covered_car', 0.2); by('kam_works', 8.6, 1.5, 'tractor_wreck', 1.9); by('kam_works', 5.1, 5.5, 'old_tyre', 0); by('kam_works', 5.2, 6.2, 'old_tyre', 1); by('kam_works', -4, -6.6, 'timber_stack', Q); by('kam_works', 3.4, -6.2, 'junk_heap', Q);
+  by('kam_works', -4.4, 7, 'covered_car', 0.2); by('kam_works', -9.6, 1.5, 'tractor_wreck', 1.9); by('kam_works', 5.1, 5.5, 'old_tyre', 0); by('kam_works', 5.2, 6.2, 'old_tyre', 1); by('kam_works', -4, -6.6, 'timber_stack', Q); by('kam_works', 3.4, -6.2, 'junk_heap', Q);
 
   // ---- the yards behind the west row, up to the feet of the upper street's houses
   put('firewood_stack', -20.05, 15.6, 0); by('kam_grocer', 3.2, -5.2, 'metal_trash_can', 0); by('kam_arch', -4.6, -5, 'barrel_03', 0); by('kam_arch', -4.0, -5.1, 'barrel_03', 1);
-  put('junk_heap', -17.2, -13, 0.4); put('painted_wooden_bench', -20.35, -1.6, Q); put('painted_wooden_table', -18.6, 9.4, 0.1); put('painted_wooden_stool', -19.4, 10.6, 0); junk(-19.4, 22.6, 4); put('wooden_ladder', -20.3, 27, Q);
+  put('junk_heap', -17.2, -13, 0.4); put('painted_wooden_bench', -20.35, -1.6, Q); put('painted_wooden_table', -18.6, 9.4, 0.1); put('painted_wooden_stool', -19.4, 10.6, 0); junk(-16.4, 29.3, 4); put('wooden_ladder', -20.3, 27, Q);
   by('kam_tailor', -1.4, -5.3, 'firewood_stack', Q); by('kam_lodging', 2, -5.9, 'covered_car', Q + 0.1); by('kam_baker', 1.4, -5.3, 'firewood_stack', Q); by('kam_baker', -3.4, -5, 'metal_trash_can', 0);
   by('kam_teacher', 1.2, -5, 'firewood_stack', Q); by('kam_burnt', 2, -5.6, 'junk_heap', 1.2); by('kam_teacher', -3.6, -5.6, 'Television_01', 2);
   // ---- behind the east one, to the hospital's fence
@@ -105,7 +105,7 @@ export function kamThings(): KamThing[] {
   fence('fence_white', [9.2, 69.4], [8.2, 80.4], [2]); fence('fence_grey', [8.2, 80.4], [20, 82.2], [4]);
   fence('fence_grey', [27, -63.4], [40, -61.6], [2]); fence('fence_grey', [40, -61.6], [38.6, -49.6]); fence('fence_white', [38.6, -49.6], [26.6, -51.4], [3]); fence('fence_grey', [25.4, 52.4], [25, 64.6], [1]); fence('fence_white', [25, 64.6], [38, 66.6], [3]); fence('fence_grey', [38, 66.6], [39, 54]);
   put('firewood_stack', 38.1, -56.6, 0.15); put('firewood_stack', 36.8, 57.4, 0.1); put('firewood_stack', -19.4, -79.4, 0.1); put('firewood_stack', 21, 75.4, 0.2); put('firewood_stack', -54.6, 47.8, -0.35); put('firewood_stack', -44.4, 68, -0.6);
-  for (let k = 0; k < 9; k++) put('pumpkin', 29.6 + (k % 3) * 1.4, -62 + Math.floor(k / 3) * 1.1 + die(k, 4) * 0.4, k);
-  put('Barrel_01', 20.4, -60.6, 0); put('covered_car', -44.2, 57.6, -0.4); put('timber_stack', 24.4, 39.4, 0.1); put('log_pile', 24.4, 70.6, 1.2);
+  for (let k = 0; k < 9; k++) put('pumpkin', 29.6 + (k % 3) * 1.4, -62.7 + Math.floor(k / 3) * 0.7 + die(k, 4) * 0.3, k);
+  put('Barrel_01', 24.4, -62.6, 0); put('covered_car', -44.2, 57.6, -0.4); put('timber_stack', 24.4, 39.4, 0.1); put('log_pile', 24.4, 70.6, 1.2);
   return out;
 }

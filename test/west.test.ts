@@ -30,7 +30,10 @@ const WAS_T = { x: 200, z: -40 }, KEEP = 200;
 // prints were taken again then, the ground having moved within 10.2 m of a tower and nowhere else, and the paint
 // along the trails up to the watchtowers)
 const TOWERS = [...WATCHTOWERS, ...HUNTING_TOWERS];
-const east = (p: { x: number; z: number }) => p.x > 0 && p.x <= HALF && Math.abs(p.z) <= HALF && Math.hypot(p.x - WAS_B.x, p.z - WAS_B.z) > KEEP && !TOWERS.some((t) => Math.hypot(p.x - t.x, p.z - t.z) < 14);
+// (nor Kamenka, built again on two levels, 2026-12-28: 145 m round its middle, as far as src/world/worldgen/kamenka.ts
+// lays anything. The prints were taken again then off the map before it, 0124da34, with the same ground left out)
+const KAMENKA = { x: 625, z: 365, r: 145 }, kamenka = (x: number, z: number) => Math.hypot(x - KAMENKA.x, z - KAMENKA.z) < KAMENKA.r;
+const east = (p: { x: number; z: number }) => p.x > 0 && !kamenka(p.x, p.z) && p.x <= HALF && Math.abs(p.z) <= HALF && Math.hypot(p.x - WAS_B.x, p.z - WAS_B.z) > KEEP && !TOWERS.some((t) => Math.hypot(p.x - t.x, p.z - t.z) < 14);
 function half<T extends Float32Array | Uint8Array>(a: T, per = 1): T {
   const out = new (a.constructor as new (n: number) => T)((SQ - 384) * SQ * per);
   for (let iz = 0; iz < SQ; iz++) for (let ix = 385; ix < SQ; ix++) {
@@ -45,7 +48,7 @@ const print = (v: ArrayBufferView | unknown) => {
   else h.update(JSON.stringify(v));
   return h.digest('hex').slice(0, 16);
 };
-const roadsEast = (w: World) => [w.road, ...w.roads].map((r) => { const o: number[] = []; for (let i = 0; i < r.points.length; i += 3) if (r.points[i] > 0) o.push(r.points[i], r.points[i + 1], r.points[i + 2]); return o; }).filter((o) => o.length);
+const roadsEast = (w: World) => [w.road, ...w.roads].map((r) => { const o: number[] = []; for (let i = 0; i < r.points.length; i += 3) if (r.points[i] > 0 && !kamenka(r.points[i], r.points[i + 2])) o.push(r.points[i], r.points[i + 1], r.points[i + 2]); return o; }).filter((o) => o.length);
 
 const t0 = performance.now();
 const world: World = generateWorld();
@@ -75,8 +78,8 @@ const ok = (what: string) => { checks++; console.log(`  ok  ${what}`); };
 // (but for the trees shrunk to nothing from the Kupol's yard and its siding, 2026-10-31: src/world/worldgen/generate.ts, they keep their numbers; and the
 // Kupol's own things and buildings, which were added to the end of each list; and its siding's track and wagon, gone with the rides, 2026-11-01. Its ground, paint and grass are to the byte what they were)
 const WAS = {
-  heights: 'e84eb63aae84e4a6', surface: '2d94c0e4a0819aa7', splat: 'cb750f3f74b54a53', grass: '2fca3323401c0679', trees: '9fbaeed794168a1f', rocks: 'd9d17dfd2558a623',
-  props: '2acb3c86a3b814ef', buildings: 'f60e4e0fc630285c', spawns: 'a8a476dff69fa1c0', roads: 'a502efb5b853d34f', rest: '098dc706427e6dcd',
+  heights: '14427a3f3d11934c', surface: '8ee69bea0cd56483', splat: '923477a037360be9', grass: '4b1b8689cbae223d', trees: 'd269e052fd23c1f6', rocks: 'bcd491c1f1364858',
+  props: 'e28107ba829ff432', buildings: '7ab849ccd049b116', spawns: 'a8a476dff69fa1c0', roads: '95da58638ea3b21c', rest: 'fe19584da53b1ed2',
 };
 for (const [k, v] of Object.entries(WAS)) assert.equal(prints[k as keyof typeof prints], v, `the east's ${k} are not what they were`);
 ok(`the east of today's map as it was, to the byte (but within ${KEEP} m of where the bunker was): its ground, paint and grass, ${world.trees.filter(east).length} trees, ${world.rocks.filter(east).length} rocks, ${world.props.filter(east).length} props, ${world.buildings.filter(east).length} buildings, the roads, the fort, Kamenka (made in ${made.toFixed(0)} ms)`);
