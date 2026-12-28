@@ -33,6 +33,8 @@ type Job = {
   src: THREE.Texture;
   dst: THREE.Texture | null;
   y: number;
+  /** which layer of an array it is, where it goes into one */
+  z: number;
   anisotropy: number;
   wanted: () => boolean;
   done: (t: THREE.Texture | null) => void;
@@ -44,7 +46,7 @@ export class Strips {
   /** the milliseconds a pixel has been taking of late: how many rows make a strip */
   private cost = 3e-6;
   private box = new THREE.Box2();
-  private at = new THREE.Vector2();
+  private at = new THREE.Vector3();
   /** for whoever measures: pictures and strips sent, the time in them, the longest strip and the longest frame's worth */
   readonly stats = { pictures: 0, strips: 0, ms: 0, worstStrip: 0, worstFrame: 0 };
 
@@ -63,12 +65,31 @@ export class Strips {
    */
   put(src: THREE.Texture, anisotropy: number, wanted: () => boolean): Promise<THREE.Texture | null> {
     return new Promise((done) => {
-      this.jobs.push({ src, dst: null, y: 0, anisotropy, wanted, done });
-      if (!this.ticking) {
-        this.ticking = true;
-        requestAnimationFrame(this.tick);
-      }
+      this.send({ src, dst: null, y: 0, z: 0, anisotropy, wanted, done });
     });
+  }
+
+  private send(j: Job) {
+    this.jobs.push(j);
+    if (this.ticking) return;
+    this.ticking = true;
+    requestAnimationFrame(this.tick);
+  }
+
+  /** room made on the card for an array of pictures, to be filled a layer at a time (`layer`) */
+  room(t: THREE.DataArrayTexture) {
+    t.source.dataReady = false;
+    t.needsUpdate = true;
+    this.gl.initTexture(t);
+    // (its smaller copies are made when the last of it is there)
+    t.generateMipmaps = false;
+  }
+
+  /** @param last nothing of the array is to come after it: the smaller copies of all of it are made */
+  layer(into: THREE.DataArrayTexture, z: number, data: Uint8Array, last: boolean): Promise<void> {
+    const side = into.image.width, src = new THREE.DataTexture(data as Uint8Array<ArrayBuffer>, side, side, THREE.RGBAFormat);
+    src.generateMipmaps = last;
+    return new Promise((done) => this.send({ src, dst: into, y: 0, z, anisotropy: into.anisotropy, wanted: () => true, done: () => done() }));
   }
 
   private blank(src: THREE.Texture, anisotropy: number) {
@@ -126,13 +147,14 @@ export class Strips {
         spent = performance.now() - t0;
         continue;
       }
-      const rows = Math.max(4, Math.min(img.height - j.y, Math.floor(Math.min(STRIP_MS, budget - spent) / (this.cost * img.width))));
+      // (never past the last row: with three left and four asked for the card took none of them, and a picture's edge stayed black)
+      const rows = Math.min(img.height - j.y, Math.max(4, Math.floor(Math.min(STRIP_MS, budget - spent) / (this.cost * img.width))));
       const last = j.y + rows >= img.height;
       if (last) j.dst.generateMipmaps = j.src.generateMipmaps;
       this.box.min.set(0, j.y);
       this.box.max.set(img.width, j.y + rows);
       const s0 = performance.now();
-      this.gl.copyTextureToTexture(j.src, j.dst, this.box, this.at.set(0, j.y));
+      this.gl.copyTextureToTexture(j.src, j.dst, this.box, this.at.set(0, j.y, j.z));
       const now = performance.now(), ms = now - s0;
       // (a strip that ran long is believed at once, one that ran short a little at a time)
       const per = ms / (rows * img.width);

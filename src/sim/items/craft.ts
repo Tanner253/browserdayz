@@ -98,7 +98,7 @@ export const CRAFT_ITEMS: ItemDef[] = [
     melee: { damage: 20, range: 1.4, rate: 0.45 },
   },
   // (plan-base-economy, change 4: "Sledgehammer: breaks scrap twice as fast; the slow raid tool")
-  { id: 'sledgehammer', name: 'Sledgehammer', model: 'sledgehammer_slim', w: 2, h: 6, weight: 4.5, category: 'melee', slot: 'long',
+  { id: 'sledgehammer', name: 'Sledgehammer', model: 'sledgehammer_wood', w: 2, h: 6, weight: 4.5, category: 'melee', slot: 'long',
     desc: 'A heavy hammer swung in both hands. It knocks scrap off a wreck twice as fast as a hammer, and breaks down a wall, slowly.',
     melee: { damage: 70, range: 2.1, rate: 1.35 },
     worth: 6,

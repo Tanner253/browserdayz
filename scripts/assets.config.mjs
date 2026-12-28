@@ -678,6 +678,7 @@ export const LOCAL_MODELS = {
     tags: ['loot'],
     changes: 'Only the syringe is used, taken off its skeleton as it is held at rest and scaled to metres: the arms that came with it and its animation are left out. Textures re-encoded as WebP; geometry compressed.',
   },
+  // (brought in again, its canvas is lost: run scripts/jeep-canvas.mjs after, then lean.mjs and lean-ktx.mjs for it)
   uaz_469: {
     kind: 'vehicle',
     file: 'scene.gltf',
@@ -691,7 +692,7 @@ export const LOCAL_MODELS = {
       url: 'https://skfb.ly/6x8RE',
       author: 'Yo.Ri',
       line: '"Uaz-469" (https://skfb.ly/6x8RE) by Yo.Ri is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).',
-      changes: 'Scaled to metres and turned to face the way the game drives; each wheel re-centred on its own middle; textures re-encoded as WebP; geometry compressed.',
+      changes: 'Scaled to metres and turned to face the way the game drives; each wheel re-centred on its own middle; textures re-encoded as WebP; geometry compressed. The two halves of the body brought together at the middle, where they lay through one another; the canvas top painted afresh, its left half on a piece of the picture of its own (scripts/jeep-canvas.mjs).',
     },
   },
   // The police car (2026-10-10): the second car, a road car. It came 6.7 long, nose toward +z, a quarter of a
@@ -894,26 +895,35 @@ export const LOCAL_MODELS = {
     credit: { name: 'Hatchet', author: 'ZONA (Higgsfield, Tripo H3.1 image to 3D)', url: 'https://higgsfield.ai', line: '"Hatchet" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms' },
   },
   melee_machete: {
-    dir: '../incoming/higgsfield/melee', file: 'melee_machete_sized.glb', size: 0.6, rot: [-Math.PI / 2, 0, 0], tex: 1024, tags: ['loot'],
-    changes: 'Stood head up, 60 cm long as made; textures re-encoded as WebP at 1024 (they came at 2048 and more); geometry compressed.',
+    dir: '../incoming/higgsfield/melee', file: 'melee_machete_sized.glb', size: 0.6, rot: [-Math.PI / 2, 0, 0], squash: [0.5, 1, 1], tex: 1024, tags: ['loot'],
+    changes: 'Stood head up, 60 cm long as made, its handle and blade pressed to half their thickness, as a real one\'s are; textures re-encoded as WebP at 1024 (they came at 2048 and more); geometry compressed.',
     credit: { name: 'Machete', author: 'ZONA (Higgsfield, Tripo H3.1 image to 3D)', url: 'https://higgsfield.ai', line: '"Machete" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms' },
   },
-  melee_crowbar: {
-    // (made again from four views, Meshy multi-image to 3D: the one-picture Tripo copy's claw was melted, close up)
-    dir: '../incoming/higgsfield/melee', file: 'melee_crowbar_mv_sized.glb', size: 0.6, rot: [0, 0, -Math.PI / 2], tex: 1024, tags: ['loot'],
-    changes: 'Stood head up, 60 cm long as made; textures re-encoded as WebP at 1024 (they came at 2048 and more); geometry compressed.',
-    credit: { name: 'Crowbar', author: 'ZONA (Higgsfield, Meshy multi-image to 3D)', url: 'https://higgsfield.ai', line: '"Crowbar" made for ZONA with Higgsfield (gpt_image_2_5 views and Meshy multi-image to 3D), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms' },
-  },
   melee_bat: {
-    dir: '../incoming/higgsfield/melee', file: 'melee_bat_sized.glb', size: 0.84, rot: [Math.PI / 2, 0, 0], tex: 1024, tags: ['loot'],
-    changes: 'Stood head up, 84 cm long as made; textures re-encoded as WebP at 1024 (they came at 2048 and more); geometry compressed.',
+    dir: '../incoming/higgsfield/melee', file: 'melee_bat_sized.glb', size: 0.84, rot: [Math.PI / 2, 0, 0], squash: [0.6, 1, 0.6], tex: 1024, tags: ['loot'],
+    changes: 'Stood head up, 84 cm long as made, pressed to a real one\'s 68 mm across the barrel (it came 114); textures re-encoded as WebP at 1024 (they came at 2048 and more); geometry compressed.',
     credit: { name: 'Baseball bat', author: 'ZONA (Higgsfield, Tripo H3.1 image to 3D)', url: 'https://higgsfield.ai', line: '"Baseball bat" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms' },
   },
-  melee_shovel: {
-    dir: '../incoming/higgsfield/melee', file: 'melee_shovel_sized.glb', size: 0.95, rot: [-Math.PI / 2, 0, 0], tex: 1024, tags: ['loot'],
-    changes: 'Stood head up, 95 cm long as made; textures re-encoded as WebP at 1024 (they came at 2048 and more); geometry compressed.',
-    credit: { name: 'Shovel', author: 'ZONA (Higgsfield, Tripo H3.1 image to 3D)', url: 'https://higgsfield.ai', line: '"Shovel" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms' },
-  },
+  // The long tools (2026-12-27; the owner: "the pickaxe is comically large i think for the player. we need to clean or replace
+  // items that dont look liek they fit in our game well"). It was 90 cm long, as a real one is, and twice a real one's
+  // thickness all along: a shaft of 65 to 80 mm where a hand closes round 35, a head 23 cm deep. All the made ones were
+  // so (progress/up/props/tools.jpg): Poly Haven's scans of real ones in their place, at the sizes they were scanned at but
+  // for the pickaxe (1.12 m, a railwayman's: 90 cm here) and the axe (70 cm: 80 here). Stood head up, the head along z.
+  ...Object.fromEntries(
+    [
+      ['pickaxe', 'picke_dirty_01', 'Picke Dirty 01', 'Dennis Halbeck', { size: 0.9, rot: [0, Math.PI / 2, 0] }, '90 cm long'],
+      ['felling_axe', 'wooden_axe_02', 'Wooden Axe 02', 'Ulan Cabanilla', { size: 0.8 }, '80 cm long'],
+      ['hand_saw', 'handsaw_wood', 'Handsaw Wood', 'Konrad Szałankiewicz', { scale: 1 }, '63 cm long as scanned'],
+      ['melee_crowbar', 'crowbar_01', 'Crowbar 01', 'Alexander Otterbeck', { size: 0.6 }, '60 cm long'],
+      ['melee_shovel', 'rusted_spade_01', 'Rusted Spade 01', 'Blemonade', { scale: 1, rot: [Math.PI, 0, 0] }, '1.1 m long as scanned'],
+      // (its head on the pickaxe's wood: scripts/sledge.mjs)
+      ['sledgehammer_wood', null, 'Sledgehammer 01; Picke Dirty 01', 'Dylan Guzman; Dennis Halbeck', { scale: 1, rot: [0, Math.PI / 2, 0] }, '90 cm long, the first\'s head on the second\'s wooden shaft (scripts/sledge.mjs)'],
+    ].map(([id, from, name, author, more, size]) => [id, {
+      dir: `../incoming/polyhaven${from ? `/${from}` : ''}`, file: from ? `${from}_2k.gltf` : 'sledgehammer_wood.glb', ...more, tex: 2048, tags: ['loot'],
+      changes: `Stood head up, ${size}; textures re-encoded as WebP at the 2048 they came; geometry compressed.`,
+      credit: { name, author, url: `https://polyhaven.com/a/${from ?? 'sledgehammer_01'}`, line: `${(from ? [[name, from]] : [['Sledgehammer 01', 'sledgehammer_01'], ['Picke Dirty 01', 'picke_dirty_01']]).map(([n, a]) => `"${n}" (https://polyhaven.com/a/${a})`).join(' and ')} by ${author} (Poly Haven): CC0` },
+    }]),
+  ),
   // The helicopter a player flies (2026-10-14: "a new helicopter for users to use"). Unpack
   // assets-src/md-500_defender_helicopter.zip into assets-src/models/md-500_defender_helicopter/. Its rotors are
   // pieces of their own (`md500_rotor`, `md500_tail`), each with its origin on its hub, so the game turns them. It
@@ -1191,13 +1201,8 @@ export const LOCAL_MODELS = {
     changes: 'Made at its true size; textures capped at 1024; geometry compressed.',
     credit: { name: 'Card reader', author: 'ZONA (Higgsfield, Tripo text-to-3D)', url: 'https://higgsfield.ai', line: '"Card reader" made for ZONA with Higgsfield (Tripo text-to-3D), 2026-10-31, for the game.' },
   },
-  // (made for crafting in Higgsfield, 2026-10-25, sized at intake by progress/tools/intake.mjs: a slim sledgehammer, a coil of
-  // hemp rope and a bundle of rags, in place of the downloads judged too thick, untextured and whole clothes)
-  sledgehammer_slim: {
-    dir: '../incoming/higgsfield', file: 'sledgehammer_slim_sized.glb', rot: [0, 0, -0.1822], scale: 1, tex: 1024, tags: ['loot'],
-    changes: 'Stood straight up its handle, at its true length of 0.9 m, about its own middle; textures at 1024; geometry compressed.',
-    credit: { name: 'Sledgehammer', author: 'ZONA (Higgsfield, Tripo text-to-3D)', url: 'https://higgsfield.ai', line: '"Sledgehammer" made for ZONA with Higgsfield (Tripo text-to-3D), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms' },
-  },
+  // (made for crafting in Higgsfield, 2026-10-25, sized at intake by progress/tools/intake.mjs: a coil of hemp rope and a
+  // bundle of rags, in place of the downloads judged untextured and whole clothes)
   rope_coil_hemp: {
     dir: '../incoming/higgsfield', file: 'rope_coil_hemp_sized.glb', scale: 1, tex: 1024, tags: ['loot'],
     changes: 'Stood on the ground about its own middle, 30 cm across; textures at 1024; geometry compressed.',
@@ -1259,24 +1264,22 @@ export const LOCAL_MODELS = {
   // Base building's things (2026-10-25), made in Higgsfield in place of the stand-ins (the owner: "all of thes eitems
   // look terrible and need models done in higgsfield ... they all look extremely low quality"). Each came at its real
   // size, foot on the ground, centred (the navigator's *_sized.glb), 1.6 to 3.3 thousand triangles: put in
-  // assets-src/models/higgsfield_items/ (a worktree's own assets-src: `node scripts/packs.mjs <id>` reads it).
+  // assets-src/incoming/higgsfield/items/.
   ...Object.fromEntries(
     [
-      ['log', 'Birch log'], ['stone', 'Stones'], ['nails', 'Box of nails'], ['sheet_metal', 'Sheet metal'], ['felling_axe', 'Felling axe'],
-      ['hammer', 'Claw hammer'], ['pickaxe', 'Pickaxe'], ['torch', 'Torch'], ['code_lock', 'Code lock'], ['sleeping_bag', 'Sleeping bag'],
+      ['log', 'Birch log'], ['stone', 'Stones'], ['nails', 'Box of nails'], ['sheet_metal', 'Sheet metal'],
+      ['hammer', 'Claw hammer'], ['torch', 'Torch'], ['code_lock', 'Code lock'], ['sleeping_bag', 'Sleeping bag'],
       // (and those made again: the saw twice, its blade first as short as its handle, a padlock made a lock box as
       // Rust's, the key, the plan a clipboard, the planks a bundle)
-      ['hand_saw', 'Panel saw'], ['key_lock', 'Key lock', 'key_lock2'], ['key', 'Key', 'key2'], ['building_plan', 'Building plan', 'building_plan2'], ['planks', 'Planks', 'planks3'],
+      ['key_lock', 'Key lock', 'key_lock2'], ['key', 'Key', 'key2'], ['building_plan', 'Building plan', 'building_plan2'], ['planks', 'Planks', 'planks3'],
     ].map(([id, name, file = id]) => [id, {
-      dir: 'higgsfield_items', file: `${file}_sized.glb`, scale: 1, tex: 1024, tags: ['loot'],
-      // (the tools came leaning, their handles 41 to 50 degrees off upright: stood up, head uppermost, as the
-      // hatchet's is, which the hands' hold of a thing to hit with goes by; and made their true length along it. The
-      // clipboard came stood on its edge, its sketch to +x: laid face up. The saw, made a third time (the owner,
-      // 2026-10-25: "the handsaw looks so short"), came at no size and 17 degrees off level: laid level, its handle
-      // to -z where the hands hold it by the butt, and made a panel saw's length; its blade came polished as a mirror, which drew near black with no bright sky in it ("this
-      // does not look good"): two fifths as much metal, so its grey steel shows)
-      ...({ felling_axe: { rot: [0.714, 0, 0], size: 0.8, squash: [0.7, 1, 0.62] }, hammer: { rot: [-0.577, 0, -0.148], size: 0.33 }, pickaxe: { rot: [0.834, 0, -0.298], size: 0.9 }, building_plan: { rot: [0, 0, Math.PI / 2] }, hand_saw: { file: 'hand_saw3.glb', size: 0.62, rot: [-0.3005, Math.PI, 0], metalBy: 0.4 } }[id] ?? {}),
-      ...(['felling_axe', 'hammer', 'pickaxe', 'hand_saw'].includes(id) ? { scale: undefined } : {}),
+      dir: '../incoming/higgsfield/items', file: `${file}_sized.glb`, scale: 1, tex: 1024, tags: ['loot'],
+      // (the hammer came leaning, its handle 41 degrees off upright: stood up, head uppermost, as the hatchet's is, which the
+      // hands' hold of a thing to hit with goes by; it and the torch were made half as thick again as real ones, and are
+      // pressed to a real one's 41 mm of head and 41 mm of stick, 2026-12-27. The clipboard came stood on its edge, its
+      // sketch to +x: laid face up)
+      ...({ hammer: { rot: [-0.577, 0, -0.148], size: 0.33, squash: [0.76, 1, 0.8] }, torch: { squash: [0.74, 1, 0.74] }, building_plan: { rot: [0, 0, Math.PI / 2] } }[id] ?? {}),
+      ...(id === 'hammer' ? { scale: undefined } : {}),
       changes: 'Kept at the real size it was made to, stood on the ground about its own middle; textures re-encoded as WebP at 1024; geometry compressed.',
       credit: { name, author: 'ZONA (Higgsfield text-to-3D)', url: 'https://higgsfield.ai', line: `"${name}" made for ZONA with Higgsfield (text-to-3D), 2026-10-25, on the owner’s account: commercial use under Higgsfield’s terms` },
     }]),

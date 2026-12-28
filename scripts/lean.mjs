@@ -13,6 +13,7 @@
 // so a model that is changed and not run through this again is loaded whole, never with an old copy.
 //
 //   node scripts/lean.mjs [--force]      after a model is brought in or changed (packs.mjs, tier-now.mjs, lods.mjs)
+//   node scripts/lean.mjs uaz_469 [...]  those models alone (and their lighter copies): seconds, where the whole set is minutes
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -32,6 +33,9 @@ const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'u
 /** what a phone draws far (`far` in assets.ts): the manifest's models and their lighter copies */
 const phoneFar = new Set(Object.values(manifest.models).flatMap((e) => [e.url, ...e.lods.map((l) => l.url)]));
 const force = process.argv.includes('--force');
+const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+/** is this file one of those named: the model itself, or its lighter copy (`<id>_lod1`), by whatever version */
+const wanted = (file) => !only.length || only.includes(path.basename(file).split('.')[0].replace(/_lod\d+$/, ''));
 
 /** the version the build gives a file (vite.config.ts, assetVersions) */
 const version = (bytes) => createHash('sha1').update(bytes).digest('hex').slice(0, 10);
@@ -176,6 +180,7 @@ const walk = (dir) => {
   }
 };
 walk(ROOT);
+if (only.length) files.splice(0, files.length, ...files.filter(wanted));
 for (const out of OUTS) fs.mkdirSync(out, { recursive: true });
 
 const page = await chrome();
@@ -248,7 +253,7 @@ const sweep = (dir) => {
   for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
     const file = path.join(dir, f.name);
     if (f.isDirectory()) sweep(file);
-    else if (!made.has(path.resolve(file))) {
+    else if (wanted(file) && !made.has(path.resolve(file))) {
       fs.rmSync(file);
       stale++;
     }

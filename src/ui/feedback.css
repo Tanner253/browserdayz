@@ -1,0 +1,25 @@
+/* ------------------------------------------------ feedback and support, over the menu (src/ui/feedback.ts) */
+#say { position: fixed; inset: 0; z-index: 91; display: grid; place-items: center; overflow: auto; padding: 24px 16px; background: rgba(var(--dark-rgb), 0.82); color: var(--ink); font-family: var(--font); }
+.say-in { width: min(560px, 100%); box-sizing: border-box; background: var(--panel-solid); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 22px 20px; display: flex; flex-direction: column; gap: 14px; zoom: max(1, var(--ui-zoom, 1)); }
+.say-in header { display: flex; align-items: center; }
+.say-in header b, .say-done b { font-size: var(--t6); font-weight: 700; letter-spacing: var(--ls1); }
+.say-in button, .say-in a { font: inherit; cursor: pointer; }
+.say-x { margin-left: auto; width: 36px; height: 36px; margin-right: -10px; border: 0; background: none; color: var(--ink); font-size: var(--t7) !important; line-height: 1; }
+.say-in p { margin: 0; color: var(--ink-dim); font-size: var(--t4); line-height: 1.4; }
+.say-kinds { display: flex; flex-wrap: wrap; gap: 8px; }
+.say-kinds button { padding: 7px 12px 8px; font-size: var(--t3); color: var(--ink-dim); background: var(--fill); border: 1px solid var(--line-2); border-radius: var(--radius); }
+.say-kinds button:hover { color: var(--ink); }
+.say-kinds button.on { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+.say-in textarea, .say-in input { box-sizing: border-box; width: 100%; padding: 10px 12px; font: 400 16px/1.4 var(--font); color: var(--ink); background: rgba(0, 0, 0, 0.3); border: 1px solid var(--line-2); border-radius: var(--radius); resize: vertical; }
+.say-in textarea:focus, .say-in input:focus, .say-in button:focus-visible, .say-in a:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.say-in footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.say-in small { font-size: var(--t2); line-height: 1.35; color: var(--ink-dim); }
+.say-in small.bad { color: var(--danger); }
+.say-go { flex: none; padding: 10px 24px 11px; font-size: var(--t4); font-weight: 700 !important; color: var(--on-accent) !important; background: var(--accent); border: 0; border-radius: var(--radius); text-align: center; text-decoration: none; }
+.say-go:hover { filter: brightness(1.08); }
+.say-go:disabled, .say-go.off { opacity: 0.5; cursor: default; }
+.say-pay { display: grid; }
+.say-other { flex: none; padding: 6px 0; color: var(--ink-dim); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; font-size: var(--t3) !important; }
+.say-other:hover { color: var(--ink); }
+.say-done { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 8px 0 2px; }
+@media (max-width: 480px) { .say-in footer { flex-direction: column; align-items: stretch; } }

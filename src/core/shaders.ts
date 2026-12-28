@@ -20,8 +20,9 @@ const ASK_MS = 2;
  * that nothing is seen to come late.)
  *
  * Only what is drawn in the scenes given: the passes over the picture and the pictures made once (the sky's light, the
- * far trees) are nothing without their shader and are waited for as three does. The sun's shadows too: their few
- * shaders are short, and a shadow map with a thing left out of it may be kept.
+ * far trees) are nothing without their shader and are waited for as three does. The sun's shadows of those scenes the
+ * same way as the scenes (they were waited for: 20 to 226 ms of a still page for each new sort of thing's, and all of
+ * them in the first frame of a start), and as a shadow map is kept, one with a thing left out is drawn again next frame.
  */
 export class Shaders {
   /** the shaders that were wanted in the frame before and were not to be had */
@@ -34,8 +35,22 @@ export class Shaders {
   private spent = 0;
   private asking = 0;
 
+  /** the shadows of the game's own scenes are being drawn, and whether anything was left out of them */
+  private shades = false;
+  private owed = false;
+
   constructor(gl: THREE.WebGLRenderer, private scenes: THREE.Object3D[]) {
     (gl as unknown as { mayDraw: Shaders['mayDraw'] }).mayDraw = this.mayDraw;
+    const maps = gl.shadowMap as unknown as { render(lights: THREE.DirectionalLight[], scene: THREE.Object3D, camera: THREE.Camera): void }, draw = maps.render;
+    maps.render = (lights, scene, camera) => {
+      if (!scenes.includes(scene)) return draw.call(maps, lights, scene, camera);
+      const now = lights.filter((l) => l.shadow && (l.shadow.autoUpdate || l.shadow.needsUpdate));
+      this.shades = true;
+      this.owed = false;
+      draw.call(maps, lights, scene, camera);
+      this.shades = false;
+      if (this.owed) for (const l of now) l.shadow.needsUpdate = true;
+    };
   }
 
   /** a new frame of the game */
@@ -58,10 +73,10 @@ export class Shaders {
   }
 
   private mayDraw = (p: Program, scene: THREE.Object3D): boolean => {
-    if (!this.scenes.includes(scene)) return (p.used = true);
-    if (this.refused.has(p)) return false;
-    if (this.asking > ASK_MS || (this.spent > FIRST_MS && !this.unhurried) || !this.made(p)) {
+    if (!this.shades && !this.scenes.includes(scene)) return (p.used = true);
+    if (this.refused.has(p) || this.asking > ASK_MS || (this.spent > FIRST_MS && !this.unhurried) || !this.made(p)) {
       this.refused.add(p);
+      this.owed = true;
       return false;
     }
     const t = performance.now();

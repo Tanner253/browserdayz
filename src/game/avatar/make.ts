@@ -14,7 +14,7 @@ import { CLIPS } from './pose';
 import { Feet, Floors } from './feet';
 import { Gait, moveClips } from './gait';
 import { Deeds, MOCAP, MOVES } from './deeds';
-import { AVATAR_LAYER, SLUNG_FROM, BODY_REACH, BODY_SCALE, CLEAN, FP_BODY_LAYER, FP_HIDDEN, LAID, SOLE_UNDER, WOUND_BONES, _m1, _q1, _v1, _v2, _v3, shareSkeleton, unread, Avatar, type ArmRig } from '../avatar';
+import { AVATAR_LAYER, BODY_REACH, BODY_SCALE, CLEAN, FP_BODY_LAYER, FP_HIDDEN, LAID, SOLE_UNDER, WOUND_BONES, _m1, _q1, _v1, _v2, _v3, shareSkeleton, unread, Avatar, type ArmRig } from '../avatar';
 
 /** (the wounds those paints show: none; see CLEAN) */
 let CLEAN_U: InfectedUniforms | null = null;
@@ -236,7 +236,7 @@ export const makeMethods = {
     this.collarR = bone('clavicle_r');
     // a shouldered weapon rides on the upper back: placed where it should be on the standing
     // body, then handed to the spine so it follows every lean and step
-    this.slung.position.copy(SLUNG_FROM);
+    this.slung.position.set(0, 1.3, 0.16);
     this.root.add(this.slung);
     this.root.updateMatrixWorld(true);
     // where the bones that carry gear are while the body stands at rest

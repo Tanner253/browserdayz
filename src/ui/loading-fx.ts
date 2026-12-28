@@ -6,6 +6,7 @@
 // snow falling at three depths that lean with the mark, mist along the bottom, frost on the letters (src/ui/loading-
 // frost.ts) blooming where a click lands, and icicles dripping now and then. Nothing here runs once the screen has gone.
 
+import { TOUCH } from '../core/device';
 import { Frost, rng } from './loading-frost';
 
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -23,25 +24,64 @@ const DEPTHS = [
 /** icicles that drip, the longest */
 const DRIPS = 3;
 
-/** the snow and the mist, behind everything else on the screen; each flake its own small layer the compositor moves */
-function weather(root: HTMLElement) {
+/** one flake: where across the screen (%), its size and how solid, the seconds it falls in and those it sways in, begun `d` seconds ago (below nothing), how far it sways and drifts (px) */
+export type Flake = { left: number; size: number; op: number; t: number; d: number; w: number; s: number; x: number; blur: number; lean: number };
+type Snow = { lean(dx: number, dy: number): void; on(on: boolean): void; size(): void };
+
+function flakes(): Flake[] {
+  const R = rng(11), area = (innerWidth * innerHeight) / 1e6;
+  return DEPTHS.flatMap((d) =>
+    Array.from({ length: Math.min(d.most, Math.round(d.per * area)) }, () => {
+      const size = d.size[0] + R() * (d.size[1] - d.size[0]), t = d.fall[0] + R() * (d.fall[1] - d.fall[0]);
+      // (started somewhere along its fall, so the screen opens already snowing)
+      return { size, t, left: R() * 104 - 2, op: d.op * (0.6 + R() * 0.4), d: -R() * t, w: 3 + R() * 3, s: 6 + R() * 14, x: (R() - 0.65) * 60, blur: d.blur, lean: d.lean };
+    }),
+  );
+}
+
+/** the snow drawn by a thread of its own (loading-snow.worker.ts); nothing, where that cannot be had */
+function drawnSnow(snow: HTMLElement): Snow | null {
+  if (REDUCED || TOUCH || typeof OffscreenCanvas === 'undefined' || !HTMLCanvasElement.prototype.transferControlToOffscreen) return null;
+  try {
+    const worker = new Worker(new URL('./loading-snow.worker.ts', import.meta.url), { type: 'module' });
+    const el = snow.appendChild(document.createElement('canvas')), canvas = el.transferControlToOffscreen();
+    el.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
+    const big = () => ({ w: innerWidth, h: innerHeight, dpr: Math.min(2, devicePixelRatio || 1) });
+    worker.postMessage({ canvas, flakes: flakes(), ...big(), on: true }, [canvas]);
+    return { lean: (dx, dy) => worker.postMessage({ lean: [dx, dy] }), on: (on) => worker.postMessage({ on }), size: () => worker.postMessage(big()) };
+  } catch {
+    return null;
+  }
+}
+
+/** or each flake its own small layer the compositor moves */
+function laidSnow(snow: HTMLElement): Snow {
+  const layers = new Map<number, HTMLElement>();
+  for (const q of flakes()) {
+    let layer = layers.get(q.lean);
+    if (!layer) {
+      layers.set(q.lean, (layer = snow.appendChild(document.createElement('div'))));
+      layer.className = 'ls';
+    }
+    layer.appendChild(document.createElement('i')).style.cssText = `left:${f1(q.left)}%;width:${f1(q.size)}px;height:${f1(q.size)}px;opacity:${q.op.toFixed(2)};--t:${f1(q.t)}s;--d:${f1(q.d)}s;--w:${f1(q.w)}s;--s:${f1(q.s)}px;--x:${f1(q.x)}px${q.blur ? `;filter:blur(${q.blur}px)` : ''}`;
+  }
+  return {
+    lean: (dx, dy) => {
+      for (const [d, el] of layers) el.style.translate = `${(dx * d).toFixed(1)}px ${(dy * d * 0.5).toFixed(1)}px`;
+    },
+    on: () => {},
+    size: () => {},
+  };
+}
+
+/** the snow and the mist, behind everything else on the screen */
+function weather(root: HTMLElement): Snow {
   const snow = document.createElement('div'), fog = document.createElement('div');
   snow.className = 'load-snow';
   fog.className = 'load-fog';
   fog.innerHTML = '<i></i><i></i>';
-  const R = rng(11), area = (innerWidth * innerHeight) / 1e6;
-  const layers = DEPTHS.map((d) => {
-    const layer = snow.appendChild(document.createElement('div'));
-    layer.className = 'ls';
-    for (let k = 0, n = Math.min(d.most, Math.round(d.per * area)); k < n; k++) {
-      const f = layer.appendChild(document.createElement('i')), s = d.size[0] + R() * (d.size[1] - d.size[0]), t = d.fall[0] + R() * (d.fall[1] - d.fall[0]);
-      // (started somewhere along its fall, so the screen opens already snowing)
-      f.style.cssText = `left:${f1(R() * 104 - 2)}%;width:${f1(s)}px;height:${f1(s)}px;opacity:${(d.op * (0.6 + R() * 0.4)).toFixed(2)};--t:${f1(t)}s;--d:${f1(-R() * t)}s;--w:${f1(3 + R() * 3)}s;--s:${f1(6 + R() * 14)}px;--x:${f1((R() - 0.65) * 60)}px${d.blur ? `;filter:blur(${d.blur}px)` : ''}`;
-    }
-    return [layer, d.lean] as const;
-  });
   root.prepend(snow, fog);
-  return layers;
+  return drawnSnow(snow) ?? laidSnow(snow);
 }
 
 export function loadingFx(root: HTMLElement) {
@@ -116,7 +156,7 @@ export function loadingFx(root: HTMLElement) {
       const dx = clamp((px - mid.x) / (innerWidth / 2), -1, 1), dy = clamp((py - mid.y) / (innerHeight / 2), -1, 1);
       mark.style.rotate = `${(dx * 6).toFixed(2)}deg`;
       for (const [el, d] of depth) el.style.translate = `${(dx * d).toFixed(1)}px ${(dy * d * 0.7).toFixed(1)}px`;
-      for (const [el, d] of snow) el.style.translate = `${(dx * d).toFixed(1)}px ${(dy * d * 0.5).toFixed(1)}px`;
+      snow.lean(dx, dy);
     });
   };
   const home = () => lean(mid.x, mid.y);
@@ -140,6 +180,7 @@ export function loadingFx(root: HTMLElement) {
   };
   let pending = 0;
   const onResize = () => {
+    snow.size();
     cancelAnimationFrame(pending);
     pending = requestAnimationFrame(relayout);
   };
@@ -150,6 +191,7 @@ export function loadingFx(root: HTMLElement) {
   const attach = () => {
     if (on) return;
     on = true;
+    snow.on(true);
     addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('mouseout', onOut);
     root.addEventListener('pointerdown', onDown);
@@ -160,6 +202,7 @@ export function loadingFx(root: HTMLElement) {
   const detach = () => {
     if (!on) return;
     on = false;
+    snow.on(false);
     removeEventListener('pointermove', onMove);
     document.removeEventListener('mouseout', onOut);
     root.removeEventListener('pointerdown', onDown);
