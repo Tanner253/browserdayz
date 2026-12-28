@@ -108,6 +108,8 @@ export const pause = (ms: number) => new Promise<void>((done) => setTimeout(done
 const NEW_PLACES: [number, number, number, number][] = [
   // Priozerny, on the lake
   [-1190, -350, -890, 170],
+  // Rudnogorsk and its mine, on both rims of the canyon
+  [-2110, -640, -1860, -180],
 ];
 
 /**

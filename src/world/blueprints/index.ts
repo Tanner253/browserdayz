@@ -4,6 +4,7 @@ import type { RNG } from '../../core/noise';
 import { SUNK_DEPTH, WET_DEPTH } from '../../sim/mokroye';
 import { flatsPlan, hospitalLobbyPlan, hospitalPlan, hospitalWingPlan, policeCellsPlan, policeGaragePlan, policeHqPlan } from '../big-buildings';
 import { flooded, painted } from '../mokroye-plans';
+import { rudnikPlan } from '../rudnik/plans';
 import * as ozerki from '../ozerki-plans';
 import { isCity } from '../../sim/priozerny-sizes';
 import { cityPlan } from '../priozerny/plans';
@@ -74,8 +75,11 @@ export function blueprint(type: BuildingPlot['type'], rng: RNG): Blueprint {
     case 'garage': return garagePlan(rng);
     case 'house_two': return houseTwoPlan(ext, rng);
     case 'blockhouse': return blockhousePlan();
+    case 'tower':
     case 'guardpost':
-    default:
       return guardpostPlan();
+    default:
+      // (the mining town's: src/world/rudnik/)
+      return rudnikPlan(type, () => rng.next());
   }
 }

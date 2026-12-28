@@ -49,7 +49,7 @@ async function main(): Promise<void> {
   rmSync(base, { recursive: true, force: true });
   mkdirSync(base, { recursive: true });
   // (the base's code as it is in git, unpacked beside this tree's node_modules, as scripts/stash-guard.ts does)
-  execFileSync('git', ['archive', '-o', '.stash-base-num.tar', ref, 'src', 'server', 'package.json', 'tsconfig.json'], { cwd: top });
+  execFileSync('git', ['archive', '-o', '.stash-base-num.tar', ref, 'src', 'server', 'api', 'package.json', 'tsconfig.json'], { cwd: top });
   execFileSync('tar', ['-xf', '.stash-base-num.tar', '-C', '.stash-base-num'], { cwd: top });
   rmSync(path.join(top, '.stash-base-num.tar'), { force: true });
   mkdirSync(path.join(base, 'scripts'), { recursive: true });
@@ -61,7 +61,7 @@ async function main(): Promise<void> {
     run(base, 'old');
     run(top, 'new');
   } finally {
-    rmSync(base, { recursive: true, force: true });
+    rmSync(base, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
   }
   const a = JSON.parse(readFileSync(out('old'), 'utf8')) as Print, b = JSON.parse(readFileSync(out('new'), 'utf8')) as Print;
   if (!args.includes('--keep')) rmSync(out('old'), { force: true });
