@@ -213,6 +213,9 @@ float landSeen(vec3 d, float px, out vec3 c) {
   if (at.r < 0.0) c = mix(vec3(0.016, 0.034, 0.04) * (uLandSun + uLandSky), air, 0.5);
   else c = at.rgb * (uLandSky * (0.55 + 0.45 * N.y) + uLandSun * max(dot(N, uSun), 0.0));
   float amt = atmoFogAmount(o, d, t);
+  // (miles off the haze is one veil over all of it. By how low a thing lies, as nearer, it hid the sea and the foot of the
+  // mesas beyond it and left their tops clear: they hung in the sky)
+  amt = mix(amt, 1.0 - exp(-t * 0.00036), 0.85 * smoothstep(1200.0, 3400.0, t));
   c = mix(c, air, clamp(amt + amt * (1.0 - amt) * vec3(-0.13, 0.0, 0.16), 0.0, 1.0));
   return cover;
 }`;
