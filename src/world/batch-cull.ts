@@ -88,3 +88,18 @@ export function cullBatch(mesh: THREE.BatchedMesh, shadowOnly = false) {
   };
   mesh.onBeforeShadow = (_renderer, _object, _camera, shadowCamera, geometry) => fill(shadowCamera, geometry);
 }
+
+/**
+ * One mesh made of the same small thing at places all over the map (the wells: eight paints, each drawn in every view and
+ * again in each of the sun's maps wherever anybody stood, 17 of the meadow's 325 draws, 2026-12-27): left out of a drawing
+ * that has none of the places in it.
+ * @param spots a ball about each place @param far in the view, none further off than this counts, metres
+ */
+export function cullSpots(mesh: THREE.Mesh, spots: THREE.Sphere[], far: number, shadow: { has(f: THREE.Frustum): boolean }) {
+  mesh.intersectsFrustum = (f: THREE.Frustum) => {
+    // (how deep in the view a place is, by the frustum's near face; a shadow map's own faces are bound enough)
+    const deep = shadow.has(f) ? Infinity : far, near = f.planes[5];
+    for (const s of spots) if (f.intersectsSphere(s) && near.distanceToPoint(s.center) - s.radius < deep) return true;
+    return false;
+  };
+}
