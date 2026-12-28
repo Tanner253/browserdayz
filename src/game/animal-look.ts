@@ -66,7 +66,7 @@ float coatNoise(vec3 p) {
     // (locks a hand long and a finger wide, lying back along the body and a little down it; hairs in them close to)
     vec3 lie = uCoatAlong * 0.13 + vec3(0.0, 0.16, 0.0);
     vec3 q = vCoat * (vec3(1.0) - abs(uCoatAlong) * 0.86) + lie * dot(vCoat, uCoatAlong);
-    float locks = coatNoise(q * 62.0) - 0.5, hairs = 0.0;
+    float locks = coatNear > 0.0 ? coatNoise(q * 62.0) - 0.5 : 0.0, hairs = 0.0;
     float see = 1.0 - smoothstep(0.0012, 0.0046, coatPx);
     if (see > 0.0) hairs = (coatNoise(q * 330.0) - 0.5) * see;
     coatHair = (locks * (1.0 - smoothstep(0.004, 0.014, coatPx)) * 0.75 + hairs * 1.1) * coatNear;
