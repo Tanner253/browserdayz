@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { rolldown } from 'rolldown';
 import { defineConfig, type Plugin } from 'vite';
+import { frontPage } from './scripts/front-page.ts';
 import { iconPack } from './scripts/icon-pack.ts';
 import { oneGame } from './scripts/one-game.ts';
 import { oneShaderBothSides } from './scripts/one-shader.ts';
@@ -133,6 +134,8 @@ export default defineConfig({
   define: { __BUILT__: JSON.stringify(new Date().toISOString()), __PINS__: JSON.stringify(process.env.VITE_PINS === '1') },
   plugins: [
     oneGame(),
+    // (what is seen at the bare address, before PLAY)
+    frontPage(),
     iconPack(),
     oneShaderBothSides(),
     // (the physics' engine shipped as a file of its own, not written into the script: cached compiled by the browser)
