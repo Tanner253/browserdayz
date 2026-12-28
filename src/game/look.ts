@@ -233,6 +233,9 @@ export function infectedPatch(shader: Shader, u: InfectedUniforms, rest = new TH
   float dyed = 1.0 - smoothstep(0.42, 0.72, dot(was, vec3(0.299, 0.587, 0.114)));
   vec3 upper = mix(was, max(uUpper * was, 0.0), dyed), lower = mix(was, max(uLower * was, 0.0), dyed);
   float lum = dot(was, vec3(0.299, 0.587, 0.114));
+  // (Skin seen at an open collar or through a tear counts as the cloth about it, and turned with its dye was lilac: what
+  // was warm and light is kept from going violet, and is ashen.)
+  upper.g = max(upper.g, min(upper.r, upper.b) * 0.96 * smoothstep(1.1, 1.3, was.r / max(was.b, 0.01)) * smoothstep(0.06, 0.16, lum));
   // (Dead: most of the red gone out of the skin before its cast is laid on, blotched where the blood has settled in it,
   // each body's in places of its own, and the veins showing. It was one hue laid over living skin, and one in five of
   // them came out violet, 2026-12-27.)
