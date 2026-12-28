@@ -177,10 +177,14 @@ ok('pistols from the second step on, most of them where guns were kept; a submac
     assert.ok(on('mosin', 3) >= 1 && on('mosin', 3) <= 3, `${on('mosin', 3)} sniper rifles in Kamenka`);
     // (four since 2026-10-25, five before: the gas's clothes joined its pool, and a full step cuts every sort a little, the
     // owner's word: "adding clothing just means each thing there comes up a little less often")
-    assert.ok(on('mosin', 4) >= 4 && on('mosin', 4) >= on('mosin', 3) * 2, `${on('mosin', 4)} sniper rifles under the gas, ${on('mosin', 3)} in Kamenka`);
+    // (three at the least, and far more than Kamenka's over the three stockings together, since the town was built again, 2026-12-28: a stocking's
+    // dice fall otherwise with other places on the list; over sixteen of them there are 4.1 under the gas, and were 4.2)
+    assert.ok(on('mosin', 4) >= 3, `${on('mosin', 4)} sniper rifles under the gas`);
     // (under the gas every place is spoken for, some forty things more wanted than there are places: a scope or two short)
     assert.ok(on('pu_scope', 4) >= 3 && on('pu_scope', 1) + on('pu_scope', 2) === 0, `${[1, 2, 3, 4, 5].map((t) => on('pu_scope', t as Tier))} scopes`);
   }
+  const rifles = (t: Tier) => worlds.reduce((s, w) => s + w.on('mosin', t), 0);
+  assert.ok(rifles(4) >= rifles(3) * 1.6, `${rifles(4)} sniper rifles under the gas over three stockings, ${rifles(3)} in Kamenka`);
 });
 
 ok('Kamenka is the submachine gun\'s; one AK and one AR-15 in the whole town, seldom with a magazine, and a long time coming back; the rifles are the gas\'s', () => {

@@ -3,6 +3,7 @@
 
 import { clamp, smoothstep } from '../../core/noise';
 import { BUNKER, type Place, bunkerAt } from '../../sim/bunker';
+import { KAM_SIZE, type KamType } from '../../sim/kamenka-sizes';
 import { CITY_SIZE, type CityType } from '../../sim/priozerny-sizes';
 import { PLAN, westZona } from './west-plan';
 import { BUNKER_WAS, EXPANSION, LOOP, MOUNTAIN, PASS, PLAY_RADIUS, TOWN, WORLD_SEED, eastRoad } from './places';
@@ -382,6 +383,8 @@ export type BuildingType = 'house_small' | 'house_brick' | 'barn' | 'shed' | 'ca
   | 'izba_wet' | 'barn_sunk'
   // (the mining town's: src/world/rudnik/)
   | RudnikType
+  // (Kamenka's own, each of them once: src/world/kamenka/)
+  | KamType
   // (the city on the lake's own: src/world/priozerny/)
   | CityType;
 
@@ -439,6 +442,7 @@ export const BUILDING_FOOTPRINT: Record<BuildingType, [number, number]> = {
   works_office: [18, 12],
   zavod_flats: [24, 9],
   ...RUDNIK_FOOTPRINT,
+  ...(KAM_SIZE as Record<KamType, readonly [number, number]> as Record<KamType, [number, number]>),
   ...(CITY_SIZE as Record<CityType, readonly [number, number]> as Record<CityType, [number, number]>),
 };
 

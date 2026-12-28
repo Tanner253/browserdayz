@@ -456,6 +456,21 @@
    "diff": "assets/tex/cracked_concrete_diff.webp",
    "nor": "assets/tex/cracked_concrete_nor.webp",
    "arm": "assets/tex/cracked_concrete_arm.webp"
+  },
+  "cobblestone_floor_08": {
+   "diff": "assets/tex/cobblestone_floor_08_diff.webp",
+   "nor": "assets/tex/cobblestone_floor_08_nor.webp",
+   "arm": "assets/tex/cobblestone_floor_08_arm.webp"
+  },
+  "floor_pattern_02": {
+   "diff": "assets/tex/floor_pattern_02_diff.webp",
+   "nor": "assets/tex/floor_pattern_02_nor.webp",
+   "arm": "assets/tex/floor_pattern_02_arm.webp"
+  },
+  "wall_bricks_plaster": {
+   "diff": "assets/tex/wall_bricks_plaster_diff.webp",
+   "nor": "assets/tex/wall_bricks_plaster_nor.webp",
+   "arm": "assets/tex/wall_bricks_plaster_arm.webp"
   }
  },
  "models": {

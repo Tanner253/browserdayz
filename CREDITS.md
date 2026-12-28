@@ -646,6 +646,7 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | texture | [Clay Roof Tiles 02](https://polyhaven.com/a/clay_roof_tiles_02) | Amal Kumar |
 | texture | [Cliff Side](https://polyhaven.com/a/cliff_side) | James Ray Cock, Jenelle van Heerden, Dario Barresi |
 | texture | [Coast Sand 01](https://polyhaven.com/a/coast_sand_01) | Rob Tuytel |
+| texture | [Cobblestone Floor 08](https://polyhaven.com/a/cobblestone_floor_08) | Rob Tuytel |
 | texture | [Concrete Block Wall 02](https://polyhaven.com/a/concrete_block_wall_02) | Charlotte Baglioni |
 | texture | [Concrete Block Wall](https://polyhaven.com/a/concrete_block_wall) | Charlotte Baglioni |
 | texture | [Concrete Debris](https://polyhaven.com/a/concrete_debris) | Amal Kumar |
@@ -666,6 +667,7 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | texture | [Dry Decay Leaves](https://polyhaven.com/a/dry_decay_leaves) | Amal Kumar |
 | texture | [Dry Ground Rocks](https://polyhaven.com/a/dry_ground_rocks) | Rob Tuytel |
 | texture | [Dry Mud Field 001](https://polyhaven.com/a/dry_mud_field_001) | Rob Tuytel, Rico Cilliers |
+| texture | [Floor Pattern 02](https://polyhaven.com/a/floor_pattern_02) | Rob Tuytel |
 | texture | [Floral Jacquard](https://polyhaven.com/a/floral_jacquard) | colormass, Rico Cilliers |
 | texture | [Forest Ground 01](https://polyhaven.com/a/forrest_ground_01) | Rob Tuytel |
 | texture | [Forest Ground 03](https://polyhaven.com/a/forrest_ground_03) | Rob Tuytel |
@@ -709,6 +711,7 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | texture | [Sparse Grass](https://polyhaven.com/a/sparse_grass) | Amal Kumar |
 | texture | [Square Tiled Wall](https://polyhaven.com/a/square_tiled_wall) | Charlotte Baglioni |
 | texture | [Terrazzo Tiles](https://polyhaven.com/a/terrazzo_tiles) | Amal Kumar |
+| texture | [Wall Bricks Plaster](https://polyhaven.com/a/wall_bricks_plaster) | Rob Tuytel |
 | texture | [Weathered Brown Planks](https://polyhaven.com/a/weathered_brown_planks) | Dimitrios Savva, Rico Cilliers |
 | texture | [Weathered Plank Siding](https://polyhaven.com/a/weathered_plank_siding) | Dimitrios Savva |
 | texture | [Weathered Planks](https://polyhaven.com/a/weathered_planks) | Dario Barresi, Dimitrios Savva |
