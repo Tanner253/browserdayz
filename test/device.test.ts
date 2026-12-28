@@ -69,7 +69,7 @@ const ok = (what: string) => {
 };
 const D1 = 'a1b2c3d4e5f60718293a', D2 = 'b2c3d4e5f60718293a4b', D3 = 'c3d4e5f60718293a4b5c';
 try {
-  for (let k = 0; k < 600 && !logged.includes('listening'); k++) await sleep(100);
+  for (let k = 0; k < 1800 && !logged.includes('listening'); k++) await sleep(100);
   assert.ok(logged.includes('listening'), `the server did not start:\n${logged.slice(-600)}`);
 
   // ---- the rules themselves

@@ -5,14 +5,13 @@
 // piece stands in the ground and not on it, and no hard line runs round its foot. Shared: the pass's walls and cave
 // mouths (src/world/caves.ts), the canyon country's outcrops (src/world/outcrops.ts), the world's boulders.
 //
-//   rockBlend(atmo, terrain.heightTex, material)           // instead of atmo.register(material)
-//   rockBlend(atmo, terrain.heightTex, material, 'dune')   // a piece on sand: the level ground is the dunes' picture
-//   const b = blendPatch(terrain.heightTex, 'dune')        // or laid after a patch of one's own (one patch a material):
+//   const b = blendPatch(terrain.heightTex, 'dune')        // 'dune': on sand, the level ground is the dunes' picture
+//   atmo.register(material, b.patch, b.key)                // or laid after a patch of one's own (one patch a material):
 //   atmo.register(material, (sh) => { mine(sh); b.patch(sh); }, `mine+${b.key}`)
 
 import * as THREE from 'three';
 import { assets } from '../core/assets';
-import type { Atmosphere, ShaderPatch } from './atmosphere';
+import type { ShaderPatch } from './atmosphere';
 import { CANYON_BEDS_GLSL, canyonBedsUniforms } from './canyon-beds';
 import { KINDS, paintKind } from './ground';
 import { worldUniforms } from './terrain';
@@ -61,13 +60,6 @@ export interface BlendHole {
   hx: number;
   hz: number;
   floor: number;
-}
-
-/** A rock's material made to fade into the ground where it meets it (see the head of this file). Returns it. */
-export function rockBlend(atmo: Atmosphere, heightTex: THREE.Texture, mat: THREE.MeshStandardMaterial, flat: Flat = 'grit', holes: BlendHole[] = []) {
-  const b = blendPatch(heightTex, flat, holes);
-  atmo.register(mat, b.patch, b.key);
-  return mat;
 }
 
 /** The fade as a patch of its own and the key its programs are kept by, to be laid after another patch (see the head of this file). */

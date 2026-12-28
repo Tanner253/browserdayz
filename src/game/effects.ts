@@ -347,13 +347,16 @@ export class Effects {
     pt.spin = chip ? (Math.random() - 0.5) * 34 : puff ? (Math.random() - 0.5) * (pt.drawn === 'dust' ? 1.8 : 0.7) : 0;
   };
 
-  /** a round into the world at a point: whether water over it took it (the water's own to say, src/game/water-play.ts) */
-  onWater: (point: THREE.Vector3) => boolean = () => false;
+  /** a round into the world at a point: how high the water stands that took it there, or null (the water's own to say, src/game/water-play.ts) */
+  onWater: (point: THREE.Vector3) => number | null = () => null;
 
   /** attachTo: moving objects (doors) get their holes parented so they move with them */
   impact(surface: Surface | string, point: THREE.Vector3, normal: THREE.Vector3, decal = true, attachTo?: THREE.Object3D) {
     // (into the water, and not the bed under it: src/game/water-play.ts)
-    if (this.onWater(point)) return;
+    // (its rings and its fine drops are the water's; the column of it is a strike like any other: at ten metres the drops
+    // alone were each less than a pixel, and nothing was seen)
+    const wet = this.onWater(point);
+    if (wet !== null) return strike(this.spawn, 'water', new THREE.Vector3(point.x, wet, point.z), new THREE.Vector3(0, 1, 0), point.distanceTo(this.eye));
     const n = normal.clone().normalize();
     if (surface === 'flesh') {
       // called with a bare surface and no bullet direction: a burst straight off the body

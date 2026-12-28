@@ -15,6 +15,8 @@ import { ts } from './ts5';
 
 interface Mod { name: string; about?: string; from: number; to: number }
 interface Plan { file: string; class: string; dir: string; tsconfig?: string; modules: Mod[] }
+/** the day of the cut, said at the head of each part */
+const TODAY = new Date().toLocaleDateString('sv');
 const plan = JSON.parse(readFileSync(process.argv[2], 'utf8')) as Plan;
 const write = process.argv.includes('--write');
 const root = process.cwd();
@@ -123,7 +125,7 @@ const objName = (mod: string) => mod.replace(/-(\w)/g, (_, c) => c.toUpperCase()
 const outputs = new Map<string, string>();
 const original = path.basename(plan.file);
 for (const x of uniqMods) {
-  const lines = [`// ${x.about ?? x.name}`, `// (Methods of ${plan.class} cut out of ${original} whole on 2026-10-14, so that they can be read and worked on alone: put back on`, `// ${plan.class}.prototype as the file loads. Nothing in them was changed but \`this: ${plan.class}\` said as the first parameter.)`, ''];
+  const lines = [`// ${x.about ?? x.name}`, `// (Methods of ${plan.class} cut out of ${original} whole on ${TODAY}, so that they can be read and worked on alone: put back on`, `// ${plan.class}.prototype as the file loads. Nothing in them was changed but \`this: ${plan.class}\` said as the first parameter.)`, ''];
   for (const d of importDecls) {
     const spec = (d.moduleSpecifier as ts.StringLiteral).text;
     const mine = [...extNeeds.get(x.name)!].map(([sym, value]) => ({ i: imports.get(sym)!, value })).filter((q) => q.i.decl === d);
@@ -174,6 +176,8 @@ for (const x of uniqMods) {
       while (text[e] === ' ') e++;
       cuts.push([k.getStart(sf), e, '']);
     }
+    // (a field said in the constructor's own brackets is one only by that word: it is made public, not left bare)
+    if (ts.isConstructorDeclaration(m)) for (const q of m.parameters) for (const k of ts.getModifiers(q) ?? []) if (k.kind === ts.SyntaxKind.PrivateKeyword || k.kind === ts.SyntaxKind.ProtectedKeyword) cuts.push([k.getStart(sf), k.getEnd(), 'public']);
   }
   for (const s of exportTop) {
     const mods = ts.canHaveModifiers(s) ? ts.getModifiers(s) ?? [] : [];
@@ -215,12 +219,13 @@ for (const x of uniqMods) {
   }
   // (the imports of the methods, after the file's own; and the interface and the putting back, after the class)
   const lastImport = importDecls[importDecls.length - 1].getEnd();
-  const imps = uniqMods.map((x) => `import { ${objName(x.name)} } from './${path.basename(plan.dir)}/${x.name}';`).join(eol);
+  const at = path.relative(path.dirname(fileAbs), path.resolve(root, plan.dir)).split(path.sep).join('/'), beside = at ? `./${at}/` : './'; // (the parts may be beside an index.ts)
+  const imps = uniqMods.map((x) => `import { ${objName(x.name)} } from '${beside}${x.name}';`).join(eol);
   cuts.push([lastImport, lastImport, eol + imps]);
   const after = [
     '',
     `// The methods that live in ${path.basename(plan.dir)}/ (see each file there): TypeScript is told of them here, and they are put back on`,
-    `// the class as it had them, not enumerable. (Cut out on 2026-10-14 so that ${original} can be read in pieces.)`,
+    `// the class as it had them, not enumerable. (Cut out on ${TODAY} so that ${original} can be read in pieces.)`,
     `type Methods<T> = { [K in keyof T]: T[K] extends (this: ${plan.class}, ...a: infer A) => infer R ? (...a: A) => R : never };`,
     // (each by name: an interface may not extend a type made of methods that themselves name the class)
     `export interface ${plan.class} {`,

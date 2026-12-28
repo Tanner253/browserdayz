@@ -49,8 +49,6 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Changes made: Scaled to metres and stood on the ground; textures re-encoded as WebP; geometry compressed.
 - This work is based on "Textured Building with Interior" (https://sketchfab.com/3d-models/textured-building-with-interior-8308fcecc38b466f90076af215c52c8e) by Lodgelus (https://sketchfab.com/lodgelus) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: Stood on the ground about its own middle; its colour and its relief re-encoded as WebP at no more than 2048 a side, its other maps left out; geometry compressed.
-- This work is based on "Old barrack from DayZ" (https://sketchfab.com/3d-models/old-barrack-from-dayz-9419706c98c94dfb83d7d3e19f7a6a37) by Shotkey (https://sketchfab.com/shotkey) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-  Changes made: Stood on the ground about its own middle; the boards its windows and its door were painted on taken out (ten windows and a door: 22 triangles); its texture re-encoded as WebP at 2048; geometry compressed.
 - This work is based on "Shovel Low-poly" (https://sketchfab.com/3d-models/shovel-low-poly-a402ec2c06d04bd09b301c2a76d2f630) by MaX3Dd (https://sketchfab.com/MaX3Dd) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: Stood upright on its handle about its own middle; textures re-encoded as WebP at the size they came; geometry compressed.
 - This work is based on "Tent_Military" (https://sketchfab.com/3d-models/tent-military-e06d68ead08a4c44bfd5f826ecca4987) by Mehdi Shahsavan (https://sketchfab.com/ahmagh2e) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
@@ -394,6 +392,8 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Changes made: Scaled to 10 cm across; textures re-encoded as WebP at 512; geometry compressed.
 - "Fishing float" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms
   Changes made: Scaled to 13 cm tall; textures re-encoded as WebP at 512; geometry compressed.
+- "Modular Electricity Poles" (https://polyhaven.com/a/modular_electricity_poles) and "Hanging Industrial Lamp" (https://polyhaven.com/a/hanging_industrial_lamp) by Poly Haven: CC0
+  Changes made: Parts of the two sets put together on one sheet of pictures (scripts/lamp-pole.mjs), the lamp without its chain; brought down to about 5,000 triangles; textures re-encoded as WebP; geometry compressed.
 - "Uaz-469" (https://skfb.ly/6x8RE) by Yo.Ri is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
   Changes made: Scaled to metres and turned to face the way the game drives; each wheel re-centred on its own middle; textures re-encoded as WebP; geometry compressed.
 - This work is based on "Crouch To Prone" (https://sketchfab.com/3d-models/crouch-to-prone-2f89619f6b994a61a7fa68be73085913) by TarkovMarck (https://sketchfab.com/Marck_TK) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
@@ -412,8 +412,6 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Changes made: Its frame, taken apart from its leaf; scaled to the doorway and stood on the ground; textures re-encoded as WebP; geometry compressed. Its leaf, taken apart from its frame and turned shut; scaled to the doorway and stood on the ground; textures re-encoded as WebP; geometry compressed.
 - This work is based on "Tactical FIRST AID KIT" (https://sketchfab.com/3d-models/tactical-first-aid-kit-011c33c121284bc88bb765a85511dae1) by Ruslan Koschey (https://sketchfab.com/ruskoschey) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: Stood straight on the ground about its own middle and scaled to a pouch twenty centimetres tall; textures re-encoded as WebP at the size they came; geometry compressed.
-- This work is based on "ACOG Scope" (https://sketchfab.com/3d-models/acog-scope-286f48a9123c4f05be81147c85f8d0d7) by GC_3D_ART (https://sketchfab.com/GC_3D_ART) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-  Changes made: Turned to look along +x and stood on the ground about its own middle, at the size it came; its one material, which came see-through, is cut out where its colour picture is clear (the lid over its fibre) and drawn solid everywhere else; textures re-encoded as WebP at no more than 1024 a side; geometry compressed.
 - This work is based on "M1 Helmet" (https://sketchfab.com/3d-models/m1-helmet-6d7929b10c994db0b6b39e35b379bfbd) by Melvin Stubbe (https://sketchfab.com/MelvinEbbuts) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: Its shell, its band and the cartridges in the band, without its chin straps: turned to face -z and stood on the ground about its own middle, at the size it came; its materials put from specular and gloss into metal and roughness; textures re-encoded as WebP at the size they came; geometry compressed.
 - This work is based on "Shelf" (https://sketchfab.com/3d-models/shelf-7f9d5022f23e409fa18d641acba9fa4e) by Dmitriy Mitroshin (https://sketchfab.com/LtxxwSibeRia) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
@@ -448,8 +446,6 @@ What is not CC0 is listed first, with the credit its licence asks for.
   Changes made: Set in three rigid pieces (frame with its barrel, slide, magazine), scaled to metres and laid along the barrel; the cartridge that came with it is a model of its own. Textures re-encoded as WebP; geometry compressed.
 - This work is based on "Benelli M3 Tactical" (https://sketchfab.com/3d-models/benelli-m3-tactical-1eaea0239fdf43ad92eb276fbf9c60dd) by Amapsis (https://sketchfab.com/Amapsis) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: Set in rigid pieces (the gun, its fore-end, its sight, the can on its muzzle) and laid along the barrel; its shell is a model of its own. Textures re-encoded as WebP; geometry compressed.
-- This work is based on "Machine Gun Muzzle Flash Test effect" (https://sketchfab.com/3d-models/machine-gun-muzzle-flash-test-effect-b96c7578853a4fa98c7893aa8f777636) by maxi.ariani (https://sketchfab.com/maxi.ariani) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-  Changes made: Only its picture is used: the eighteen frames are cut out of it and set in an even grid; the planes it came on and their animation are not. Re-encoded as WebP.
 - This work is based on "Bomb Crack_Ground_00 (Free)" (https://sketchfab.com/3d-models/bomb-crack-ground-00-free-c5cb1a953d1747b0af697c004d74735d) by paulyang (https://sketchfab.com/PaulYang) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Changes made: Only the pieces of it that fly, and the way they move, are used: the pieces made one shape, their movement written out as a table (`scripts/blast.mjs`). The slab they break out of and the download's own pictures are not used: the pieces are painted with the ground the blast is on.
 
@@ -465,7 +461,7 @@ from two packs by [Quaternius](https://quaternius.com): Universal Base Character
 Animation Library. What is seen of it (the suit, the head, the plate carrier, pouches, pads, cap and
 headset) is the military tactical suit credited above, put onto that skeleton by `scripts/suit.mjs`.
 
-The flash at a muzzle, seen from the side, is out of the Particle Pack by [Kenney](https://kenney.nl) (CC0).
+The puffs the game's smoke is made of are out of the Particle Pack by [Kenney](https://kenney.nl) (CC0).
 The smoke, dust, clods, sparks and rings of a blast are out of the same Particle Pack by Kenney (CC0), set out as one sheet by `scripts/blast.mjs`.
 
 Gunshots, the bolt, magazines and the slide are recordings (cut and converted by `npm run sounds`): from
@@ -564,10 +560,8 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | model | [Propane Tank](https://polyhaven.com/a/propane_tank) | Slinc |
 | model | [Pull Chain Light Socket](https://polyhaven.com/a/pull_chain_light_socket) | Josh Dean |
 | model | [Rock Face 01](https://polyhaven.com/a/rock_face_01) | Dario Barresi |
-| model | [Rock Face 02](https://polyhaven.com/a/rock_face_02) | Dario Barresi, Rico Cilliers |
 | model | [Rock Moss Set 01](https://polyhaven.com/a/rock_moss_set_01) | Kless Gyzen |
 | model | [Rock Moss Set 02](https://polyhaven.com/a/rock_moss_set_02) | Kless Gyzen |
-| model | [Root Cluster 01](https://polyhaven.com/a/root_cluster_01) | Jenelle van Heerden, Rico Cilliers |
 | model | [Rubber Boots](https://polyhaven.com/a/rubber_boots) | L |
 | model | [Russian Food Cans 01](https://polyhaven.com/a/russian_food_cans_01) | Kosan Aziz |
 | model | [Scandinavian Masonry Heater](https://polyhaven.com/a/scandinavian_masonry_heater) | Kuutti Siitonen |
@@ -583,7 +577,6 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | model | [Television 01](https://polyhaven.com/a/Television_01) | Gabriel Radić |
 | model | [Trashbag](https://polyhaven.com/a/trashbag) | Benny Weimer |
 | model | [Tree Stump 01](https://polyhaven.com/a/tree_stump_01) | Rob Tuytel |
-| model | [Tree Stump 02](https://polyhaven.com/a/tree_stump_02) | Rob Tuytel |
 | model | [Utility Box 01](https://polyhaven.com/a/utility_box_01) | James Ray Cock |
 | model | [Vintage Flashlight](https://polyhaven.com/a/vintage_flashlight) | Omar M. El-Safy |
 | model | [Vintage Radio Transceiver](https://polyhaven.com/a/vintage_radio_transceiver) | Mateusz Sadek |
@@ -596,10 +589,8 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | model | [Wooden Table 01](https://polyhaven.com/a/WoodenTable_01) | Ethan Place |
 | texture | [Aerial Beach 01](https://polyhaven.com/a/aerial_beach_01) | Rob Tuytel |
 | texture | [Aerial Rocks 02](https://polyhaven.com/a/aerial_rocks_02) | Rob Tuytel |
-| texture | [Anti Slip Concrete](https://polyhaven.com/a/anti_slip_concrete) | Charlotte Baglioni |
 | texture | [Asphalt 02](https://polyhaven.com/a/asphalt_02) | Rob Tuytel |
 | texture | [Bark Brown 02](https://polyhaven.com/a/bark_brown_02) | Rob Tuytel |
-| texture | [Beige Wall 001](https://polyhaven.com/a/beige_wall_001) | Dimitrios Savva, Rico Cilliers |
 | texture | [Bitumen](https://polyhaven.com/a/bitumen) | Rob Tuytel |
 | texture | [Blue Painted Planks](https://polyhaven.com/a/blue_painted_planks) | Rob Tuytel |
 | texture | [Blue Plaster Weathered](https://polyhaven.com/a/blue_plaster_weathered) | Amal Kumar |
@@ -610,7 +601,6 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | texture | [Coast Sand 01](https://polyhaven.com/a/coast_sand_01) | Rob Tuytel |
 | texture | [Concrete Block Wall 02](https://polyhaven.com/a/concrete_block_wall_02) | Charlotte Baglioni |
 | texture | [Concrete Block Wall](https://polyhaven.com/a/concrete_block_wall) | Charlotte Baglioni |
-| texture | [Concrete Floor Painted](https://polyhaven.com/a/concrete_floor_painted) | Rob Tuytel |
 | texture | [Concrete Floor Worn 001](https://polyhaven.com/a/concrete_floor_worn_001) | Dimitrios Savva, Rico Cilliers |
 | texture | [Concrete Panels](https://polyhaven.com/a/concrete_panels) | Amal Kumar |
 | texture | [Concrete Tiles 02](https://polyhaven.com/a/concrete_tiles_02) | Charlotte Baglioni |
@@ -639,7 +629,6 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | texture | [Green Rough Planks](https://polyhaven.com/a/green_rough_planks) | Rob Tuytel |
 | texture | [Grey Plaster 02](https://polyhaven.com/a/grey_plaster_02) | Rob Tuytel |
 | texture | [Grey Roof Tiles 02](https://polyhaven.com/a/grey_roof_tiles_02) | Rob Tuytel |
-| texture | [Hangar Concrete Floor](https://polyhaven.com/a/hangar_concrete_floor) | Dimitrios Savva |
 | texture | [Leafy Grass](https://polyhaven.com/a/leafy_grass) | Charlotte Baglioni |
 | texture | [Leaves Forest Ground](https://polyhaven.com/a/leaves_forest_ground) | Dario Barresi, Dimitrios Savva |
 | texture | [Long White Tiles](https://polyhaven.com/a/long_white_tiles) | Jenelle van Heerden, Sergej Majboroda |
@@ -649,12 +638,10 @@ Everything else is from [Poly Haven](https://polyhaven.com). Procedural trees ar
 | texture | [Mud Cracked Dry Riverbed 002](https://polyhaven.com/a/mud_cracked_dry_riverbed_002) | Dario Barresi, Dimitrios Savva |
 | texture | [Mud Forest](https://polyhaven.com/a/mud_forest) | eye-candy.xyz |
 | texture | [Old Linoleum Flooring 01](https://polyhaven.com/a/old_linoleum_flooring_01) | Charlotte Baglioni |
-| texture | [Painted Brick](https://polyhaven.com/a/painted_brick) | Amal Kumar |
 | texture | [Painted Concrete 02](https://polyhaven.com/a/painted_concrete_02) | Rob Tuytel |
 | texture | [Painted Plaster Wall](https://polyhaven.com/a/painted_plaster_wall) | Amal Kumar |
 | texture | [Peeling Painted Wall](https://polyhaven.com/a/peeling_painted_wall) | Dimitrios Savva |
 | texture | [Pine Bark](https://polyhaven.com/a/pine_bark) | Dimitrios Savva |
-| texture | [Plaster Brick 01](https://polyhaven.com/a/plaster_brick_01) | Rob Tuytel |
 | texture | [Red Brick 03](https://polyhaven.com/a/red_brick_03) | Rob Tuytel |
 | texture | [Red Brick Plaster Patch 02](https://polyhaven.com/a/red_brick_plaster_patch_02) | Rob Tuytel |
 | texture | [Ribbed Concrete Wall](https://polyhaven.com/a/ribbed_concrete_wall) | Charlotte Baglioni |

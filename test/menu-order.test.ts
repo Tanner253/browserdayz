@@ -148,7 +148,7 @@ ok('a browser that keeps nothing, or refuses to be asked, breaks nothing: every 
 ok('the table of scenes: an id of its own and a day for each, and a phone has the shorter list', () => {
   // (read as it is written: the file itself brings the whole game with it, and is not to be run here)
   const src = readFileSync(new URL('../src/game/menu-scenes.ts', import.meta.url), 'utf8');
-  const table = src.slice(src.indexOf('private static readonly TABLE'));
+  const table = src.slice(src.indexOf('static readonly TABLE'));
   const rows = [...table.matchAll(/\{ id: '([^']*)', added: '([^']*)', phone: (true|false), make: /g)].map((m) => ({ id: m[1], added: m[2], phone: m[3] === 'true' }));
   assert.ok(rows.length >= 17, `only ${rows.length} scenes were read out of the table`);
   // (every row is written the one way: one that is not would be missed here, and is refused)

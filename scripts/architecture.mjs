@@ -36,6 +36,20 @@ function about(text) {
   return s.replace(/\|/g, '/');
 }
 
+/** the tools a change is made and checked with, by what is typed */
+const TOOLS = [
+  ['node scripts/typecheck.mjs', 'the types of the game, the server and the api at once; read its exit code'],
+  ['node scripts/test-changed.mjs [commit]', 'only the tests that read a file changed since that commit (or since the last one); `--list` names them and runs none; test names instead of a commit run those'],
+  ['node scripts/test-all.mjs [jobs] [name ...]', 'every test, several at a time, or those named'],
+  ['node scripts/ship-check.mjs [live commit]', 'what a release of this tree needs: PROTOCOL, WORLD_REV, LOOT_REV, the walls baked, the lean copies, the note, the changelog'],
+  ['npx tsx scripts/dead.ts', 'exports, files and methods nobody uses'],
+  ['node scripts/forget.mjs [id ...] [--write]', 'takes a model or a picture out whole (files, copies, manifest, config, credits), and refuses while anything names it; with no id, what lies there unknown'],
+  ['npx tsx scripts/split/state.ts', "moves fields of `Game` into a class of their own, and every use of them with it"],
+  ['npx tsx scripts/split/cut.ts, methods.ts', 'cut a file or a class into parts without changing a line of what they move'],
+  ['npx tsx scripts/split/imports.ts', 'takes out the imports a move left unused'],
+  ['npx tsx scripts/split/fingerprint.ts <file.json>', 'proof that a move changed nothing: the prints of the whole world, before and after'],
+];
+
 const out = [
   '# ZONA: where the code is',
   '',
@@ -43,6 +57,14 @@ const out = [
   'comment): run it again after adding, moving or splitting a file. Read `CLAUDE.md` first. Five giant files were cut into',
   'folders on 2026-10-14 (`src/game/game/`, `src/world/worldgen/`, `src/sim/castle/`, `src/world/castle-shape/`, and',
   '`server/` beside `index.ts`): the old file is still there and still exports everything it did, so import from it.',
+  '',
+  '## Tools for working on it',
+  '',
+  'Each says at its head how it is used and why it is there.',
+  '',
+  '| command | what it does |',
+  '|---|---|',
+  ...TOOLS.map(([c, what]) => `| \`${c}\` | ${what} |`),
   '',
 ];
 let dir = '';

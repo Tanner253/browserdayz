@@ -24,11 +24,8 @@ export const TEXTURES = {
   dark_paneled_wood: { res: '2k', tex: 1024 },
   white_rough_plaster: { res: '2k', tex: 1024 },
   rusty_painted_metal: { res: '2k', tex: 1024 },
-  hangar_concrete_floor: { res: '2k', tex: 1024 },
-  concrete_floor_painted: { res: '2k', tex: 1024 },
   damaged_concrete_floor: { res: '2k', tex: 1024 },
   concrete_block_wall: { res: '2k', tex: 1024 },
-  anti_slip_concrete: { res: '2k', tex: 1024 },
   // terrain layers
   leafy_grass: { res: '2k', tex: 1024 },
   // (the desert's open sand and its stony crust, 2026-12-27)
@@ -113,11 +110,8 @@ export const TEXTURES = {
   rock_face_03: { res: '2k', tex: 1024 },
   // (the low wooded banks: rock with moss on it, where the bare rock face read as a quarry)
   mossy_rock: { res: '2k', tex: 1024 },
-  painted_brick: { res: '2k', tex: 1024 },
-  plaster_brick_01: { res: '2k', tex: 1024 },
   rough_plaster_brick_02: { res: '2k', tex: 1024, even: 0.65, mid: 0.35 },
   grey_plaster_02: { res: '2k', tex: 1024 },
-  beige_wall_001: { res: '2k', tex: 1024 },
   concrete_block_wall_02: { res: '2k', tex: 1024 },
   concrete_panels: { res: '2k', tex: 1024 },
   // (2026-10-16, the new land's log houses: boards painted the blues and greens of these villages, a shed's pale ones)
@@ -478,24 +472,6 @@ export const LOCAL_MODELS = {
     tags: ['prop'],
     changes: 'Stood on the ground about its own middle; its colour and its relief re-encoded as WebP at no more than 2048 a side, its other maps left out; geometry compressed.',
   },
-  // (inspired by a game's barrack and not taken out of it: the owner of this project says so, 2026-10-10)
-  // (It is a shell, and its windows and its door are boards with pictures of them on. Those boards are taken out:
-  // the game hangs a door there that opens and puts glass in the windows, and lines the inside. See `hut` in
-  // src/world/buildings.ts, where the same openings are written down.)
-  old_barrack: {
-    dir: 'old_barrack',
-    cut: {
-      tall: 4.72,
-      drop: (a, b, c) => {
-        const all = (f) => f(a) && f(b) && f(c);
-        return all((v) => Math.abs(Math.abs(v[2]) - 2.28) < 0.03 && Math.abs(v[0]) < 5.6 && v[1] > 0.9 && v[1] < 2.5) || all((v) => Math.abs(v[0] - 6.56) < 0.03 && v[2] > -1.9 && v[2] < -0.8 && v[1] < 2.3);
-      },
-    },
-    size: 15.07,
-    tex: 2048,
-    tags: ['prop'],
-    changes: 'Stood on the ground about its own middle; the boards its windows and its door were painted on taken out (ten windows and a door: 22 triangles); its texture re-encoded as WebP at 2048; geometry compressed.',
-  },
   // The shovel (2026-10-10): as it came, every triangle and its pictures at their own size. It lies on the ground
   // in its file, 22 degrees off the x axis, its blade toward -x: it is turned along x and then stood on its
   // handle, blade up, the way the bat and the hatchet stand (what is held is held by the foot of it).
@@ -809,7 +785,6 @@ export const LOCAL_MODELS = {
   // over the fibre, 224 on the objective's glass and 255 everywhere else. Cut at a half, the lid is gone and the red
   // fibre shows as it does through a clear lid; the glass is solid and dark. Drawn solid whole, the lid hid the fibre.
   // Its pictures at 1024 as the heaviest guns' are: 71,000 triangles, where the other sights are 2,000 to 30,000.)
-  acog_sight: { dir: 'acog_scope', rot: [0, Math.PI, 0], scale: 1, tex: 1024, solid: 0.5, tags: ['loot', 'attachment'], changes: 'Turned to look along +x and stood on the ground about its own middle, at the size it came; its one material, which came see-through, is cut out where its colour picture is clear (the lid over its fibre) and drawn solid everywhere else; textures re-encoded as WebP at no more than 512 a side (one picture for the whole pack, of which the box is a corner); geometry compressed.' },
   // (The M1: its shell, the band round it and the four cartridges tucked into the band; its chin straps and their
   // buckle hang a hand below the rim and are left off, as nothing holds them to a chin. Its brow is toward +z as it
   // comes: turned round. Its biggest picture is 1024.)
@@ -995,6 +970,12 @@ export const LOCAL_MODELS = {
   // (fishing, 2026-12-27: src/sim/fishing.ts. The found rod is `fishing_rod`, above; the made one a Poly Haven scan of a
   // branch, cut out of its set by scripts/stick-rod.mjs, and gear as that is, for the same reason. Poly Haven has no fish,
   // worm or float.)
+  // (the street lamp, 2026-12-27: a wooden power pole and a factory lamp, put together by scripts/lamp-pole.mjs)
+  lamp_pole: {
+    dir: '../incoming/poles', file: 'lamp_pole.glb', scale: 1, pivot: /^lamp_pole$/, tex: 2048, budget: 5200, tags: ['prop'],
+    changes: 'Parts of the two sets put together on one sheet of pictures (scripts/lamp-pole.mjs), the lamp without its chain; brought down to about 5,000 triangles; textures re-encoded as WebP; geometry compressed.',
+    credit: { name: 'Modular Electricity Poles; Hanging Industrial Lamp', author: 'Poly Haven', url: 'https://polyhaven.com/a/modular_electricity_poles', line: '"Modular Electricity Poles" (https://polyhaven.com/a/modular_electricity_poles) and "Hanging Industrial Lamp" (https://polyhaven.com/a/hanging_industrial_lamp) by Poly Haven: CC0' },
+  },
   stick_rod: {
     dir: '../incoming/higgsfield/fishing', file: 'stick_rod_sized.glb', size: 1.75, tex: 1024, tags: ['gear'],
     changes: 'One branch of the set, stood thick end down and scaled to 1.75 m (scripts/stick-rod.mjs); textures re-encoded as WebP; geometry compressed.',
@@ -2070,9 +2051,7 @@ export const MODELS = {
   // biomes with the textures we get from that website"): a mossy stump, a fallen trunk, a mound of roots for an old wood;
   // and a cliff face ten metres high for the canyon's cave mouths and walls. Budgets as above. (Saplings, bushes and
   // meadow flowers were tried and taken out again, the owner: "i dont think the plants will give us much to work with in game".)
-  tree_stump_02: { res: '2k', tex: 2048, budget: 19000, far: 1500, tags: ['nature'] },
   dead_tree_trunk_02: { res: '2k', tex: 2048, budget: 16000, far: 1200, tags: ['nature'] },
-  root_cluster_01: { res: '2k', tex: 2048, budget: 40000, far: 3000, tags: ['nature'] },
   mountainside: { res: '2k', tex: 2048, budget: 46000, far: 5000, tags: ['nature'] },
 };
 
@@ -2113,7 +2092,6 @@ export const HAVEN_KITS = {
     tags: ['building', 'door'],
   },
   rock_face_01: { src: 'rock_face_01', name: (n) => n, mat: (n) => n, hi: { rock_face_01: [2048, 2048, 2048] }, far: { ratio: 0.125, error: 0.02, open: true, colour: 512, other: 256 }, tags: ['nature'] },
-  rock_face_02: { src: 'rock_face_02', name: (n) => n, mat: (n) => n, hi: { rock_face_02: [2048, 2048, 2048] }, far: { ratio: 0.1, error: 0.02, open: true, colour: 512, other: 256 }, tags: ['nature'] },
   // (2026-10-16, the new land's towns: brick works and plaster flats dressed over the game's own buildings. Their
   // pictures come at 2k, so the world copy is the one drawn close to. Their flat pieces came finely cut up, to the
   // edges: thinned with their edges free, as a straight edge loses none of its line when its middle points go.)

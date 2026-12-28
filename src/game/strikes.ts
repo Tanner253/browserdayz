@@ -46,21 +46,23 @@ interface Kind {
   runs?: boolean;
 }
 
-const SAND: Kind = { dust: 0xd3bd97, puffs: 9, speed: 3.1, wide: 0.7, hang: 1.6, thick: 0.78, bits: 14, of: [0xa98f68, 0xc9b48c, 0x857050], big: 0.015, fling: 3.6, ground: true };
+const SAND: Kind = { dust: 0xccad82, puffs: 9, speed: 3.1, wide: 0.7, hang: 1.6, thick: 0.78, bits: 14, of: [0xa98f68, 0xc9b48c, 0x857050], big: 0.015, fling: 3.6, ground: true };
 const KINDS: Record<string, Kind> = {
   sand: SAND,
   dirt: { ...SAND, dust: 0x8d7759, puffs: 5, speed: 2.4, thick: 0.46, bits: 18, of: [0x4c3a28, 0x6b553c, 0x35291d], big: 0.022, fling: 3.2 },
   gravel: { ...SAND, dust: 0xa99a82, puffs: 5, speed: 2.6, bits: 17, of: [0x8d8576, 0x6e675b, 0xa89f8e], big: 0.016, fling: 4, sparks: 1 },
   grass: { dust: 0x8d7a5c, puffs: 6, speed: 1.9, wide: 0.46, hang: 0.9, thick: 0.46, bits: 17, of: [0x3d2f20, 0x55692e, 0x46361f, 0x6d7f3a], big: 0.022, long: 2.2, fling: 3.1, ground: true },
   foliage: { dust: 0x5e6b3e, puffs: 2, speed: 0.8, wide: 0.3, hang: 0.6, thick: 0.2, bits: 9, of: [0x5d7434, 0x4a5a30, 0x7d8a48], big: 0.02, long: 2, fling: 1.6 },
-  plaster: { dust: 0xd8cfbf, puffs: 6, speed: 2.6, wide: 0.5, hang: 1.3, thick: 0.62, bits: 15, of: [0xcfc6b6, 0xe2dbce, 0x94836e], big: 0.021, fling: 2.8, runs: true },
-  concrete: { dust: 0xbab4a9, puffs: 5, speed: 2.9, wide: 0.44, hang: 1.2, thick: 0.56, bits: 13, of: [0xa29d93, 0x7f7b73, 0xc0bbb0], big: 0.018, fling: 3.6, sparks: 3, runs: true },
+  plaster: { dust: 0xd8cfbf, puffs: 6, speed: 2.6, wide: 0.5, hang: 1.3, thick: 0.74, bits: 15, of: [0xcfc6b6, 0xe2dbce, 0x94836e], big: 0.021, fling: 2.8, runs: true },
+  concrete: { dust: 0xbab4a9, puffs: 5, speed: 2.9, wide: 0.44, hang: 1.2, thick: 0.64, bits: 13, of: [0xa29d93, 0x7f7b73, 0xc0bbb0], big: 0.018, fling: 3.6, sparks: 3, runs: true },
   rock: { dust: 0xa59c8d, puffs: 5, speed: 2.8, wide: 0.4, hang: 1.1, thick: 0.5, bits: 13, of: [0x837b6f, 0x635d54, 0xa39a8b], big: 0.016, fling: 4, sparks: 5 },
   asphalt: { dust: 0x77736d, puffs: 4, speed: 2.2, wide: 0.36, hang: 0.9, thick: 0.42, bits: 14, of: [0x35332f, 0x55524c, 0x6f6b63], big: 0.013, fling: 3.4, sparks: 2, ground: true },
   wood: { dust: 0xc7a97c, puffs: 3, speed: 1.7, wide: 0.28, hang: 0.8, thick: 0.4, bits: 15, of: [0xd9bb88, 0xa97e4e, 0xe5cfa4], big: 0.009, long: 6.8, fling: 4.1 },
   cloth: { dust: 0x9b9382, puffs: 3, speed: 1.1, wide: 0.24, hang: 0.8, thick: 0.3, bits: 5, of: [0x8a8272, 0x5d574b], big: 0.008, long: 4, fling: 1.5 },
   metal: { dust: 0x8c8c8c, puffs: 2, speed: 1.5, wide: 0.2, hang: 0.84, thick: 0.39, bits: 3, of: [0x55565a, 0x8d8f94], big: 0.009, long: 2, fling: 3, sparks: 8 },
   glass: { dust: 0xdfe6e6, puffs: 2, speed: 1.2, wide: 0.2, hang: 0.5, thick: 0.22, bits: 16, of: [0xcfe0e0, 0xf2ffff, 0x9fb5b5], big: 0.013, long: 1.8, fling: 2.6 },
+  // (a round into water throws a short white column of it, and it falls back)
+  water: { dust: 0xdde6ea, puffs: 7, speed: 3.4, wide: 0.3, hang: 0.62, thick: 0.8, bits: 18, of: [0xe6eef0, 0xbccad0, 0xf4f8f8], big: 0.017, fling: 3.4 },
   snow: { dust: 0xeef2f6, puffs: 6, speed: 2.5, wide: 0.5, hang: 1.3, thick: 0.6, bits: 14, of: [0xf4f8fb, 0xd5dee6], big: 0.014, fling: 2.8, ground: true },
 };
 const PLAIN = KINDS.concrete;
@@ -87,13 +89,15 @@ export function strike(spawn: (b: Bit) => void, what: string, at: THREE.Vector3,
   const origin = at.clone().addScaledVector(n, 0.027);
   const colour = (gain: number) => dust.clone().multiplyScalar(gain);
 
-  // The leading thread outruns two shorter, diverging wakes. (From soil they are short, broad and dark: pale and thin they were straws standing in the grass.)
-  for (let i = 0; i < 3; i++) {
-    const speed = k.speed * (4.9 - i * 1.1 + r() * 0.44);
+  // The first rush: a leading one and shorter ones round it, each its own length and lean, soft enough to run together.
+  // (Two of a kind, thin and pale with a grain drawn out along them, were ears of wheat stuck in a wall; in grass, straws;
+  // and four as strong as each other, a flower on it. The cloud behind them is the strike, and they are its edge.)
+  for (let i = 0; i < 4; i++) {
+    const speed = k.speed * (4.4 - i * 0.85 + (r() - 0.5) * 1.3);
     spawn({
-      p: origin, v: spray(i, speed, speed * (0.045 + (k.runs ? 0.27 : 0.16) * i)), max: 0.16 + r() * 0.076,
-      size: (soil ? 0.062 : 0.038 + 0.022 * r()) * big, grow: k.wide * 0.21 * big, color: colour(soil ? 0.5 : i ? 0.76 : 1.16),
-      alpha: Math.min(1, k.thick * (soil ? 1.1 : 1.74)), drag: 10.5, drawn: 'dust', shutter: 0.044, long: 3.1 + r(),
+      p: origin, v: spray(i, speed, speed * (0.05 + (k.runs ? 0.3 : 0.17) * i * (0.6 + r() * 0.7))), max: 0.15 + r() * 0.09,
+      size: (0.058 + 0.034 * r()) * big, grow: k.wide * 0.34 * big, color: colour(soil ? 0.5 : i ? 0.8 : 1.02),
+      alpha: Math.min(1, k.thick * (i ? 0.62 : 0.9)), drag: 11.5, drawn: 'dust', shutter: 0.03, long: 2.55 + r() * 0.6,
     });
   }
   // Faster parcels break out around the lip. The foot holds the darker soil.
@@ -103,9 +107,9 @@ export function strike(spawn: (b: Bit) => void, what: string, at: THREE.Vector3,
     const spread = speed * (0.18 + 0.48 * r()) * (k.runs ? 1.54 : 1);
     spawn({
       p: origin, v: spray(i + 1, speed, spread), max: k.hang * (0.76 + 0.35 * r()),
-      size: 0.052 * big, grow: k.wide * (0.68 + 0.52 * t + 0.22 * r()) * big,
+      size: (0.1 - 0.045 * t) * big, grow: k.wide * (0.62 + 0.52 * t + 0.22 * r()) * big,
       color: colour((soil ? 0.29 : 0.65) + 0.52 * t), alpha: k.thick * (1.13 - 0.43 * t) * (what === 'metal' ? 1.35 : 1),
-      gravity: k.ground ? 0.57 : 0.24, drag: 5.1, soft: 0.038 + 0.068 * t,
+      gravity: what === 'water' ? 7 : k.ground ? 0.57 : 0.24, drag: what === 'water' ? 2.6 : 5.1, soft: 0.012 + 0.06 * t,
       drawn: 'dust', shutter: 0.058, long: 1.18 + 0.57 * r(), wind: 0.82 + r() * 0.18,
     });
   }

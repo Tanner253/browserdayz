@@ -27,8 +27,8 @@ export function tentPlan(): Blueprint {
 
 export function hutPlan(): Blueprint {
   // The long hut: a room of beds, and at the end the door is in, a lobby with a store room off it under the
-  // one small high window. The openings are the model's own, to the millimetre (see `old_barrack` in
-  // scripts/assets.config.mjs): where its picture of a window was there is a window, and a door where its door was.
+  // one small high window. The openings are, to the millimetre, those of the
+  // model it was until 2026-12-27: where its picture of a window was there is a window, and a door where its door was.
   const four = [win(-5.549, -4.371, 0.833, 2.178), win(-3.1, -1.922, 0.833, 2.178), win(-0.651, 0.527, 0.833, 2.178), win(1.798, 2.977, 0.833, 2.178)];
   return {
     w: 13.52, d: 4.96, h: 2.3, ext: 'plaster_ext', int: 'int_plaster', floor: 'floor_wood', roof: 'roof_iron', roofType: 'gable',

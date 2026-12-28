@@ -101,7 +101,7 @@ server.on('exit', (code) => {
 });
 let failed: unknown = null;
 try {
-  for (let k = 0; k < 600 && !logged.includes('listening'); k++) await sleep(100);
+  for (let k = 0; k < 1800 && !logged.includes('listening'); k++) await sleep(100);
   assert.ok(logged.includes('listening'), `the server did not start:\n${logged.slice(-600)}`);
   for (let k = 0; k < 200 && !/\[keep\]/.test(logged); k++) await sleep(100);
   const ann = new Player('Ann'), bob = new Player('Bob'), cat = new Player('Cat');

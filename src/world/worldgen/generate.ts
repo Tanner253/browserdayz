@@ -43,7 +43,7 @@ import { openSquare, type Kept } from './opening';
 export function generateWorld(seed = WORLD_SEED): World {
   // (a run of tests makes the map once, and each test and each server it starts is handed a copy: scripts/kept-world.mjs)
   const kept = (globalThis as { zonaKeptWorld?: () => World }).zonaKeptWorld;
-  if (kept && seed === WORLD_SEED) return kept();
+  if (kept && seed === WORLD_SEED && !leftOut.mountain) return kept();
   const run = worldStages(seed);
   for (;;) {
     const s = run.next();

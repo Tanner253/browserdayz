@@ -201,11 +201,6 @@ export function openness(z: number) {
   return smoothstep(o[0], o[1], z) * (1 - smoothstep(o[2], o[3], z));
 }
 
-/** the starts in the desert (after the square's own, which are as they were) */
-export function westStarts() {
-  return PLAN.starts.z.map((z) => ({ x: PLAN.starts.x, z, yaw: -Math.PI / 2 }));
-}
-
 /**
  * The Zona over the new land, out to the barrier: rounds, as the Zona is made of (see PLAY_AREAS). A column along the
  * barrier, close enough together that its edge is near enough straight (eight metres in and out), and six large

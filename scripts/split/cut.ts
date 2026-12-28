@@ -27,6 +27,8 @@ interface Plan {
   /** names put in a module other than their line says: { name: module } (a let goes where it is assigned) */
   place?: Record<string, string>;
 }
+/** the day of the cut, said at the head of each part */
+const TODAY = new Date().toLocaleDateString('sv');
 const plan = JSON.parse(readFileSync(process.argv[2], 'utf8')) as Plan;
 const write = process.argv.includes('--write');
 const root = process.cwd();
@@ -181,7 +183,8 @@ for (const a of modNames) for (const b of graph.get(a)!) if (graph.get(b)!.has(a
 const rel = (fromMod: string, toMod: string) => {
   const fromDir = fromMod ? path.resolve(root, plan.dir) : path.dirname(fileAbs);
   const to = toMod ? path.resolve(root, plan.dir, toMod) : fileAbs.replace(/\.ts$/, '');
-  let r = path.relative(fromDir, to).split(path.sep).join('/');
+  // (a file whose parts are in a folder of its own name is, from in there, one up)
+  let r = path.relative(fromDir, to).split(path.sep).join('/') || `../${path.basename(to)}`;
   if (!r.startsWith('.')) r = './' + r;
   return r;
 };
@@ -190,7 +193,7 @@ const extSpec = (mod: string, spec: string) => {
   // (a relative import is said again from the module's own folder)
   const abs = path.resolve(path.dirname(fileAbs), spec);
   const fromDir = mod ? path.resolve(root, plan.dir) : path.dirname(fileAbs);
-  let r = path.relative(fromDir, abs).split(path.sep).join('/');
+  let r = path.relative(fromDir, abs).split(path.sep).join('/') || `../${path.basename(abs)}`;
   if (!r.startsWith('.')) r = './' + r;
   return r;
 };
@@ -233,7 +236,7 @@ const body = (mod: string) => pieces.filter((p) => p.mod === mod).map((p) => {
 const outputs = new Map<string, string>();
 const original = path.basename(plan.file);
 for (const m of uniqMods) {
-  const parts = [`// ${m.about ?? m.name}`, `// (One part of ${original}, cut out of it whole on 2026-10-14 so that it can be read and worked on alone: nothing in it was changed.)`, ''];
+  const parts = [`// ${m.about ?? m.name}`, `// (One part of ${original}, cut out of it whole on ${TODAY} so that it can be read and worked on alone: nothing in it was changed.)`, ''];
   const imps = importLines(m.name);
   if (imps.length) parts.push(...imps, '');
   parts.push(body(m.name).join(eol + eol));
