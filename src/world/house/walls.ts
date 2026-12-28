@@ -592,19 +592,25 @@ function sunk(s: Shape, round: number[][], [cx, cy]: [number, number], z: (x: nu
 /** Where the plaster has come off a wall in plates: the brick behind, and the broken edge standing over it. On a bare brick wall, what is left of the plaster it had. */
 /** (`sizes`, `many`, `far`: a town's great public house has lost it by the square metre, and it is seen across the square) */
 export function plates(job: HouseJob, f: Face, brick: boolean, roll: () => number, sizes = [0.34, 0.5, 0.78], many = 1, far = 70) {
-  const n = 1 + Math.floor(roll() * 3.2 * many * Math.min(1.6, f.L / 8)), had: [number, number, number][] = [];
+  const n = 1 + Math.floor(roll() * 3.2 * many * Math.min(1.6, f.L / 8)), had: [number, number, number][] = [], used = new Set<string>();
   for (let k = 0, tries = 0; k < n && tries < 24; tries++) {
     const r = sizes[Math.floor(roll() * 2.99)], low = roll() < 0.55;
     // (at the foot, where the wet stands, and by the corners and the openings, before anywhere else)
     const near = f.cuts.length && roll() < 0.5 ? f.cuts[Math.floor(roll() * f.cuts.length)] : null;
     const x = near ? (roll() < 0.5 ? near.x0 - r * 1.25 - 0.18 : near.x1 + r * 1.25 + 0.18) : (roll() - 0.5) * (f.L - 2 * r - 0.9);
-    const y = low ? 0.32 + r * 0.8 : 0.5 + r + roll() * (job.H - 2 * r - 0.9);
+    const y = low ? 0.24 + r * (0.62 + 0.4 * Math.abs((x * 7.3) % 1)) : 0.5 + r + roll() * (job.H - 2 * r - 0.9);
     if (Math.abs(x) > f.L / 2 - r * 1.3 - 0.42 || y + r > job.H - 0.3) continue;
     if (f.cuts.some((c) => c.x0 - 0.16 < x + r * 1.2 && c.x1 + 0.16 > x - r * 1.2 && c.y0 - 0.12 < y + r * 0.85 && c.y1 + 0.26 > y - r * 0.85)) continue;
     if (had.some(([hx, hy, hr]) => Math.hypot(hx - x, hy - y) < hr + r + 0.1)) continue;
     had.push([x, y, r]);
     k++;
-    const v = Math.floor(roll() * 3), M = f.S.clone().multiply(at(x, y, 0)), key: MatKey = brick ? 'plaster_grey' : job.ext;
+    // (three shapes of each size, and each the other way up too, its courses still level: never the same twice on one wall while
+    // there is another. Two alike side by side at one height were what the eye went to)
+    let v = Math.floor(roll() * 3), over = Math.floor(Math.abs(x) * 100) % 2;
+    for (let q = 0; q < 5 && used.has(`${r}|${v}|${over}`); q++) (over = 1 - over) || (v = (v + 1) % 3);
+    used.add(`${r}|${v}|${over}`);
+    const M = f.S.clone().multiply(at(x, y, 0)), key: MatKey = brick ? 'plaster_grey' : job.ext;
+    if (over) M.multiply(new THREE.Matrix4().makeRotationZ(Math.PI));
     // (each point: where, how thick the plaster is there and how far back from the edge it is loose, and how far in it shades)
     const outline = () => {
       // (plaster breaks in straight runs with sharp corners between them, and small bites out of the runs)
