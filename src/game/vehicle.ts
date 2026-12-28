@@ -190,8 +190,8 @@ export class Jeep {
   onCrash: (hard: number) => void = () => {};
   /** the water over a point, if any, for all of them (src/main.ts); how long the engine has stood in it, drunk of it, and been out of it (s) */
   static water: (x: number, z: number) => WaterHere | null = () => null;
-  private wading = 0;
-  private drying = 0;
+  protected wading = 0;
+  protected drying = 0;
   drowned = false;
   onDrowned: () => void = () => {};
   protected prevPos = new THREE.Vector3();

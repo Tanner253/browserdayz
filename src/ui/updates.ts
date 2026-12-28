@@ -10,6 +10,8 @@
 // "web intents": x.com/intent/like, /retweet, /tweet?in_reply_to, /follow), which opens X
 // with the post and the thing ready to be done; nothing is done for anybody.
 
+import { walletAddress } from './rewards';
+
 interface Media {
   kind: 'photo' | 'video';
   img: string;
@@ -49,10 +51,13 @@ const out = (a: HTMLAnchorElement, href: string) => {
   return a;
 };
 
-/** why a player would: said wherever they are asked */
-export const BACK_WHY = 'Like, reply, repost: it costs nothing, and it is how new players find the game. The reward treasury is topped up from the fees on $ZONA trades, and every dog tag you cash in is paid out of it.';
-/** the same in a line, for the chat and under a button */
-export const BACK_SHORT = 'Fees on $ZONA trades fill the treasury your dog tags are paid from.';
+/**
+ * Why a player would: said wherever they are asked. What the coin has to do with it is said only to somebody who has given
+ * a wallet (the owner, 2026-12-27, wants the coin's part kept, "while also being able to hide it from our non native crypto normies").
+ */
+export const backWhy = () => `Like, reply, repost: it costs nothing, and it is how new players find the game.${walletAddress() ? ' The reward treasury is topped up from the fees on $ZONA trades, and every dog tag you cash in is paid out of it.' : ''}`;
+/** the same in a line, for the chat and under a button: nothing, to somebody with no wallet */
+export const backShort = () => (walletAddress() ? 'Fees on $ZONA trades fill the treasury your dog tags are paid from.' : '');
 /**
  * Where "back us on X" leads: the game's newest post once the news has come, its account until then. Kept here
  * so that everything that asks (the menu, the pause, the death screen) leads to the same place.
@@ -140,7 +145,7 @@ export async function mountUpdates(host: HTMLElement, account: string): Promise<
     const row = acts(newest, false);
     if (row.firstElementChild) row.firstElementChild.textContent = 'Like the newest post';
     row.append(out(el('a', '', 'Follow'), `${INTENT}/follow?screen_name=${encodeURIComponent(d.account)}`));
-    ask.append(el('b', '', 'Back ZONA on X'), el('p', '', BACK_WHY), row);
+    ask.append(el('b', '', 'Back ZONA on X'), el('p', '', backWhy()), row);
     const list = el('div', 'sn-list');
     for (const p of d.posts.slice(0, 5)) list.append(card(p));
     panel.append(head, ask, list);

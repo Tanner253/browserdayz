@@ -12,7 +12,7 @@ import './status';
 import { StatusView, symbol } from './status-view';
 import { KeysView } from './keys-view';
 
-import { BACK_SHORT, mountUpdates } from './updates';
+import { backShort, mountUpdates } from './updates';
 import '../net/protocol';
 import type { ChatChannel } from '../net/protocol';
 import '../sim/langs';
@@ -357,7 +357,7 @@ export class HUD {
       <div class="hud-feed"></div>
       <div class="hud-under"><div class="hud-board"></div><div class="hud-tags"></div></div>
       <div class="hud-fatal"><div class="fatal-title">Disconnected</div><div class="fatal-sub"></div><button class="dead-btn fatal-btn">Reconnect</button></div>
-      <div class="hud-dead"><div class="dead-title">You are dead</div><div class="dead-sub"></div><button class="dead-btn">Respawn <small>Space</small></button>${socialRow()}<a class="dead-back" data-back><b>Back ZONA on X</b><span>Like, reply, repost. ${BACK_SHORT}</span></a><div class="dead-ad" hidden></div></div>
+      <div class="hud-dead"><div class="dead-title">You are dead</div><div class="dead-sub"></div><button class="dead-btn">Respawn <small>Space</small></button>${socialRow()}<a class="dead-back" data-back><b>Back ZONA on X</b><span>${`Like, reply, repost. ${backShort()}`.trim()}</span></a><div class="dead-ad" hidden></div></div>
       <div class="hud-start">
         <div class="sm-cut"></div>
         <header class="sm-top">
@@ -491,7 +491,7 @@ export class HUD {
     // And said again in the chat, to whoever is in the game and not at a menu: ten minutes in, and every twenty after.
     // (A line among the others, not a thing over the view: nobody is shot for reading it.)
     const remind = () => {
-      if (!this.el.start.classList.contains('show')) this.chatLine('system', '', `Enjoying ZONA? Like, reply and repost our newest post on X (@${X_HANDLE}). ${BACK_SHORT} The link is on the menu.`);
+      if (!this.el.start.classList.contains('show')) this.chatLine('system', '', `Enjoying ZONA? Like, reply and repost our newest post on X (@${X_HANDLE}).${backShort() && ` ${backShort()}`} The link is on the menu.`);
     };
     setTimeout(() => {
       remind();

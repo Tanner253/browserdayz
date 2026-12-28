@@ -1,0 +1,3 @@
+# bash mhwear.sh <person, p0> <garment name>...   the named clothes, wherever they are in the packs, put on that person
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."; M=assets-src/incoming/makehuman; export BLENDER_USER_RESOURCES="$(cygpath -w "$PWD/$M/blender")"; P=$1; shift; F=(); for n in "$@"; do F+=("$(find $M/x -name "$n.mhclo" | head -1)"); done
+timeout 110 "${LOCALAPPDATA//\\//}/Programs/Blender Foundation/blender-5.2.6-windows-x64/blender.exe" -b "$M/work/$P.blend" --python scripts/people/mhwear.py -- "$M/work/$P" "${F[@]}" 2>&1 | grep -E "EXPORTED|FAILED|NOTHING|Error|Traceback|line " | cut -c1-260
