@@ -989,16 +989,14 @@ export class Game {
     // (built behind the menu, begun once the world is up and the menu shown (`buildBehind`, from src/main.ts), and
     // what wants them is done when they are: `loaded`)
     const behind = new Promise<void>((go) => (this.buildBehind = go));
-    // (The guns are begun here, at once, on a computer: the world's shaders are made by the card's own workers for the
-    // next twelve seconds and more, with the page's thread free (measured 2026-11-14 on the built site: 12.6 s of
-    // 'preparing graphics' with 0.9 s of work in it), and building the guns is 14 s of that thread's work and nothing
-    // of the card's. Begun after the menu was up, they were 17 s of the loading screen by themselves. A phone starts
-    // as it did: both at once is more held at a time than has been tried there.)
+    // (On a computer begun when the menu is up, and Deploy waits for them as it does for the furniture: the rifle and
+    // the range were seventeen of the last nineteen seconds of a start on a busy machine, for nothing the menu shows.
+    // The owner, 2026-12-27: "the initial load in time is still taking forever". A phone has them before its menu.)
     // (`?quick`: a world to look at, src/core/quick.ts)
     // (And only the rifle of the bot check's range is, 2026-12-27: whoever comes in comes in with bare hands, and the
     // rest are built behind the menu and the game, a little at a time, or at once when one is seen or taken up:
     // Weapons.need.)
-    const guns = QUICK ? (QUICK_GUNS ? this.weapons.needAll() : Promise.resolve()) : (TOUCH ? behind : Promise.resolve()).then(() => (performance.mark('guns begun'), this.weapons.need(['ar15']))).then(() => void performance.mark('guns built'));
+    const guns = QUICK ? (QUICK_GUNS ? this.weapons.needAll() : Promise.resolve()) : behind.then(() => (performance.mark('guns begun'), this.weapons.need(['ar15']))).then(() => void performance.mark('guns built'));
     // (a gun that fails is told of where `loaded` waits for them, below: not as a promise nobody has asked after yet)
     guns.catch(() => {});
     this.weapons.onBuilt = async (id) => {
@@ -1017,8 +1015,7 @@ export class Game {
     RemotePlayer.built = (id) => (this.weapons.unbuilt(id) ? this.weapons.need([id]) : null);
     // (and the bot check's range and figures, beside the guns: much of it is waiting on the card, which the guns' building on
     // the page goes on through)
-    // (on a computer begun at once, as the guns are, above)
-    const ranged = QUICK ? Promise.resolve() : (TOUCH ? behind : Promise.resolve()).then(() => this.range().prepare()).then(() => void performance.mark('range ready'));
+    const ranged = QUICK ? Promise.resolve() : behind.then(() => this.range().prepare()).then(() => void performance.mark('range ready'));
     this.weapons.mainCam = r.camera;
     this.weapons.itemModels = this.loot.models;
     // (a gun on the ground lies there with what is fitted to it: the copy of it that is seen in the hands)
@@ -1116,7 +1113,7 @@ export class Game {
     // What is built behind the menu (see `loaded`): the guns; then, with them, how they look in the hands and in
     // somebody else's (their shaders made off the frame, as a loot model's are), and any picture of a thing that is
     // out of date (a gun's is drawn from the gun). Deploy pressed meanwhile goes in now.
-    this.loaded = guns
+    const kit = guns
       .then(async () => {
         if (QUICK) return;
         this.weapons.setLook(lookFor(playerName()));
@@ -1127,11 +1124,13 @@ export class Game {
         performance.mark('touches done');
       })
       .catch((e) => console.error('what is built behind the menu', e))
-      .then(() => {
-        // (the menu is up from here; the way in is open when everything that stands in the world does: Vegetation.rest)
-        this.readyText = 'Setting out the last of the furniture';
-        return void veg.rest.then(() => this.open());
-      });
+      .then(() => void (this.readyText = 'Setting out the last of the furniture'));
+    // (The menu waits for none of it, but on a phone. The way in is open when everything that stands in the world does
+    // (Vegetation.rest), with the shaders of all of it asked for: whoever goes in may be put down beside any of it.)
+    this.loaded = TOUCH ? kit : Promise.resolve();
+    let asked = () => {};
+    const shades = QUICK || TOUCH ? Promise.resolve() : new Promise<void>((go) => (asked = go));
+    void Promise.all([kit, veg.rest, shades]).then(() => this.open());
     this.open = () => {
         this.isLoaded = true;
         rush(false);
@@ -1152,7 +1151,8 @@ export class Game {
         try {
           // (with the shaders of what is set out behind the menu: whoever goes in may be put down beside it)
           await veg.rest;
-          await r.compileSoftly([], true);
+          // (a dozen at a time while the menu is looked at; all of them once somebody waits to go in)
+          await r.compileSoftly([], true, () => (this.wantIn ? Infinity : 12)).finally(asked);
           if (!TOUCH) await r.drawWorldAhead(4);
           performance.mark('world got ready');
           await r.ready(this.garage.warmers());
@@ -1812,7 +1812,7 @@ export class Game {
   /** everything one could walk into stands: Deploy goes in, or what was pressed before now does */
   private open: () => void = () => {};
   /** how far what is built behind the menu has got, counted, for whoever presses Deploy before it is done */
-  readyText = 'Readying the guns';
+  readyText = 'Readying the rifle';
   /** told of each count while the loading screen is up (src/main.ts) */
   onReadied: ((text: string) => void) | null = null;
   readied(text: string) {

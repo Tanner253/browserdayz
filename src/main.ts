@@ -46,6 +46,8 @@ import { outcropPieces } from './world/outcrops';
 import { passPlan } from './world/worldgen';
 import { loadWorld, loadWorldAndGround, mapFrom } from './world/load-world';
 import { Atmosphere, SHADOW_FRUSTA, castsInto } from './world/atmosphere';
+import { menuEye } from './game/menu-eye';
+import { askSky } from './world/sky';
 import { installTiny, restHidden } from './core/tiny';
 import { layBait } from './net/bait';
 import { OLD_PAINT, Terrain } from './world/terrain';
@@ -218,6 +220,8 @@ async function boot() {
   } catch {
     /* a browser that will not say */
   }
+  // (the light's shaders, ahead of every other: drawn with first)
+  const skyAsked = askSky(r.renderer);
   assets.maxAnisotropy = Math.min(16, r.maxAnisotropy);
   assets.usePacked(r.renderer);
   assets.smallFirst = !QUICK;
@@ -252,7 +256,7 @@ async function boot() {
   restHidden(r.scene);
   // (`?nogas` on a development build leaves it out of the shaders, to measure what it costs)
   atmo.gases = import.meta.env.DEV && new URLSearchParams(location.search).has('nogas') ? [] : gasClouds(world);
-  await atmo.init();
+  await atmo.init(skyAsked);
   if (atmo.gasPass) r.overWorld(atmo.gasPass);
   if (!QUICK) r.askPasses();
   stage('ground');
@@ -265,8 +269,12 @@ async function boot() {
   // menu back 17 s)
   // (and waited for to be asked, not to be made: left to go on by itself, the ground's was asked for when the houses stood,
   // nine seconds on, as the page did not stop for breath before)
-  const asked = async () => {
-    if (!QUICK) await r.compileSoftly([], true, Infinity).catch((e) => console.error('shaders asked for early', e));
+  // (of what the menu's eye sees, five seconds on: the rest are asked for behind it, Game.buildRest)
+  const asked = async (set?: (eye: THREE.PerspectiveCamera) => void) => {
+    if (QUICK) return;
+    menuEye(r.camera, world, performance.now() + 5000);
+    set?.(r.camera);
+    await r.compileSoftly([], true, Infinity, !TOUCH).catch((e) => console.error('shaders asked for early', e));
   };
   await asked();
   stage('buildings');
@@ -367,7 +375,8 @@ async function boot() {
   const wires = makeWires(world);
   if (wires) r.scene.add(wires);
   void strewn.build(r.scene).then(() => r.ready(strewn.group)).catch((e) => console.error('strewn', e));
-  await asked();
+  // (the woods as they are drawn from there: which trees are models and which are cards)
+  await asked((eye) => veg.update(1, eye));
 
   stage('game');
   const game = new Game({ r, world, atmo, terrain, veg, grass, buildings, strewn });
@@ -437,7 +446,8 @@ async function boot() {
     for (const from = r.shaders.frames; r.shaders.frames < from + 2 && !document.hidden; ) await frame();
     game.still = true;
   }
-  game.buildBehind();
+  // (a phone builds the rifle and the range now, as it did; a computer when the menu is up: Game.afterBoot)
+  if (TOUCH) game.buildBehind();
   await game.loaded;
   game.onReadied = null;
   game.still = false;
@@ -465,6 +475,8 @@ async function boot() {
   // headless browser is a first visit: the owner, "when running locally simply disable the how to play modal")
   if (mode === 'zona' && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) game.hud.howTo(false);
   B.done = true;
+  const made = (r.renderer.info.programs ?? []) as unknown as { used?: boolean }[];
+  performance.mark(`shaders at the menu: ${made.length}, drawn with ${made.filter((p) => p.used).length}`);
   came('menu', (Date.now() - B.t0) / 1000);
   screen.done();
   B.stage = 'up';

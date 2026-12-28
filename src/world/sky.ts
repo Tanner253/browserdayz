@@ -78,8 +78,55 @@ export interface Sky {
   clear(x: number, y: number, z: number): number;
 }
 
+/** the sky laid flat, this many points across and up, and what it is drawn on for a lamp of the world */
+const FLAT = [1024, 512] as const;
+
+/** what the sky is drawn with, filled in when its files are here */
+const blank = () => ({
+  tBase: { value: null as THREE.Texture | null }, tDetail: { value: null as THREE.Texture | null }, tRange: { value: null as THREE.Texture | null }, uRange: { value: new THREE.Vector2() },
+  uSun: { value: new THREE.Vector3() }, uAir: { value: new THREE.Color() }, uAirSun: { value: new THREE.Vector3() },
+});
+type Sheet = ReturnType<typeof blank>;
+
+const paint = (shared: Sheet, uniforms: Record<string, THREE.IUniform>, body: string, vertex: string, more: THREE.ShaderMaterialParameters) =>
+  new THREE.ShaderMaterial({ uniforms: { ...shared, ...uniforms }, vertexShader: vertex, fragmentShader: `varying vec3 vWay;\n#include <common>\n${LOOK}\nvoid main() { ${body} }`, blending: THREE.NoBlending, depthWrite: false, fog: false, toneMapped: false, ...more });
+
+/** the sky laid flat, its shader and those that make a light of it asked for: see `askSky` */
+export interface AskedSky { shared: Sheet; flat: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>; light: THREE.WebGLRenderTarget; pmrem: THREE.PMREMGenerator }
+
+/**
+ * The shaders the world's light is made with, asked for as soon as there is a renderer and drawn with a second or two
+ * later, when the sky's files are here. Each was asked for and drawn with in one breath, the page standing still until
+ * the card had made it: 0.6 to 1 s of every start (2026-12-27).
+ */
+export function askSky(renderer: THREE.WebGLRenderer): AskedSky {
+  const shared = blank(), was = renderer.getRenderTarget();
+  const light = new THREE.WebGLRenderTarget(...FLAT, { type: THREE.HalfFloatType, colorSpace: THREE.LinearSRGBColorSpace, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+  const flat = new THREE.Mesh(
+    new THREE.PlaneGeometry(2, 2),
+    paint(shared, { uDisc: { value: 0 }, uGain: { value: 1 } }, 'float a = ( vWay.x - 0.5 ) * PI2, e = ( vWay.y - 0.5 ) * PI; gl_FragColor = vec4( skyAt( vec3( cos( a ) * cos( e ), sin( e ), sin( a ) * cos( e ) ) ), 1.0 );',
+      'varying vec3 vWay;\nvoid main() { vWay = vec3( uv, 0.0 ); gl_Position = vec4( position.xy, 0.0, 1.0 ); }', { depthTest: false }),
+  );
+  flat.frustumCulled = false;
+  renderer.setRenderTarget(light);
+  renderer.compile(flat, new THREE.Camera());
+  // (three's own maker of light keeps the shader it blurs with until it is given a picture, and has no way to ask for it:
+  // given the picture's size here, it makes the room and the shader it would then)
+  const pmrem = new THREE.PMREMGenerator(renderer), own = pmrem as unknown as { _setSize?(n: number): void; _allocateTargets?(): THREE.WebGLRenderTarget; _compileMaterial?(m: THREE.Material): void; _ggxMaterial?: THREE.Material | null };
+  if (own._setSize && own._allocateTargets && own._compileMaterial) {
+    own._setSize(FLAT[0] / 4);
+    const to = own._allocateTargets();
+    renderer.setRenderTarget(to);
+    pmrem.compileEquirectangularShader();
+    if (own._ggxMaterial) own._compileMaterial(own._ggxMaterial);
+    to.dispose();
+  }
+  renderer.setRenderTarget(was);
+  return { shared, flat, light, pmrem };
+}
+
 /** @param air the colour of the air by day over the gain the sky is drawn with, and of the air on the sun's side as a share of it */
-export async function makeSky(renderer: THREE.WebGLRenderer, f: SkyFiles, air: THREE.Color, airSun: THREE.Vector3): Promise<Sky> {
+export async function makeSky(renderer: THREE.WebGLRenderer, f: SkyFiles, air: THREE.Color, airSun: THREE.Vector3, asked = askSky(renderer)): Promise<Sky> {
   const [raw, sheet, range] = await Promise.all([assets.raw(f.base), assets.image(f.detail), assets.image(f.range)]);
   const rgb = new Uint16Array(raw), rgba = new Uint16Array(BASE_W * BASE_H * 4);
   for (let i = 0, one = THREE.DataUtils.toHalfFloat(1); i < BASE_W * BASE_H; i++) {
@@ -99,16 +146,17 @@ export async function makeSky(renderer: THREE.WebGLRenderer, f: SkyFiles, air: T
     t.needsUpdate = true;
   }
   const gain = { value: 1 }, D = Math.PI / 180;
-  const shared = {
-    tBase: { value: base }, tDetail: { value: detail }, tRange: { value: far }, uRange: { value: new THREE.Vector2(f.rangeFrom * D, f.rangeTall * D) },
-    uSun: { value: new THREE.Vector3(...f.sun) }, uAir: { value: air }, uAirSun: { value: airSun },
-  };
-  const material = (uniforms: Record<string, THREE.IUniform>, body: string, vertex: string, more: THREE.ShaderMaterialParameters) =>
-    new THREE.ShaderMaterial({ uniforms: { ...shared, ...uniforms }, vertexShader: vertex, fragmentShader: `varying vec3 vWay;\n#include <common>\n${LOOK}\nvoid main() { ${body} }`, blending: THREE.NoBlending, depthWrite: false, fog: false, toneMapped: false, ...more });
-
+  const { shared, flat, light } = asked;
+  shared.tBase.value = base;
+  shared.tDetail.value = detail;
+  shared.tRange.value = far;
+  shared.uRange.value.set(f.rangeFrom * D, f.rangeTall * D);
+  shared.uSun.value.set(...f.sun);
+  shared.uAir.value.copy(air);
+  shared.uAirSun.value.copy(airSun);
   const dome = new THREE.Mesh(
     new THREE.IcosahedronGeometry(1, 12),
-    material({ uDisc: { value: 1 }, uGain: gain }, 'gl_FragColor = vec4( skyAt( normalize( vWay ) ), 1.0 );',
+    paint(shared, { uDisc: { value: 1 }, uGain: gain }, 'gl_FragColor = vec4( skyAt( normalize( vWay ) ), 1.0 );',
       // It stands where the haze has closed (fog_fragment in atmosphere.ts), a little inside the camera's reach, and what is
       // past it goes behind it: a hill out there is all haze, and was a flat blue piece cut out of the mesas (2026-12-27).
       // (its depth is written nowhere: what asks how far off a thing is still finds the hill)
@@ -126,13 +174,6 @@ void main() {
   dome.raycast = () => {};
 
   const was = renderer.getRenderTarget(), wasFace = renderer.getActiveCubeFace(), wasLevel = renderer.getActiveMipmapLevel();
-  const light = new THREE.WebGLRenderTarget(1024, 512, { type: THREE.HalfFloatType, colorSpace: THREE.LinearSRGBColorSpace, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
-  const flat = new THREE.Mesh(
-    new THREE.PlaneGeometry(2, 2),
-    material({ uDisc: { value: 0 }, uGain: { value: 1 } }, 'float a = ( vWay.x - 0.5 ) * PI2, e = ( vWay.y - 0.5 ) * PI; gl_FragColor = vec4( skyAt( vec3( cos( a ) * cos( e ), sin( e ), sin( a ) * cos( e ) ) ), 1.0 );',
-      'varying vec3 vWay;\nvoid main() { vWay = vec3( uv, 0.0 ); gl_Position = vec4( position.xy, 0.0, 1.0 ); }', { depthTest: false }),
-  );
-  flat.frustumCulled = false;
   renderer.setRenderTarget(light);
   renderer.render(flat as unknown as THREE.Scene, new THREE.Camera());
   renderer.setRenderTarget(was, wasFace, wasLevel);

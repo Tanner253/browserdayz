@@ -10,7 +10,7 @@ import { rush } from '../../core/breathe';
 import { assets } from '../../core/assets';
 import { audio } from '../../core/audio';
 import { heightAt } from '../../world/worldgen';
-import { CUT } from '../../../arena/rules';
+import { menuEye } from '../menu-eye';
 import { newUid, ITEMS, fittedOf, quietOf } from '../../sim/items';
 import { wearOut } from '../../sim/condition';
 import type { WorldLoot } from '../../sim/economy';
@@ -558,27 +558,8 @@ export const dropsMethods = {
     return this.hourHeld ?? phaseOf(this.hourBase.phase * DAY.length + (performance.now() - this.hourBase.at) / 1000);
   },
 
-  /** A slow circuit above the village: what the entrance menu is laid over. */
   menuCamera(this: Game, now: number) {
-    const { r, world } = this.s;
-    const cam = r.camera;
-    // (a page cut down to the arena circles its fort, closer: nothing else of the world is there to see)
-    const fort = CUT.arena ? world.castle : null;
-    const c = fort ?? world.pois[0];
-    const a = now * (fort ? 0.00005 : 0.000028) + 2.2;
-    const x = c.x + Math.cos(a) * (fort ? 80 : 128);
-    const z = c.z + Math.sin(a) * (fort ? 80 : 128);
-    const ground = fort ? fort.y - 8 : heightAt(world.heights, c.x, c.z);
-    cam.position.set(x, Math.max(ground + 44, heightAt(world.heights, x, z) + (fort ? 30 : 20)), z);
-    // the menu covers the left of the screen: keep the village in the right half
-    const fx = c.x - x, fz = c.z - z;
-    const len = Math.hypot(fx, fz) || 1;
-    // (and the fort to the right, clear of the Arena menu's panels)
-    const aside = fort ? 52 : 34;
-    cam.lookAt(c.x + (fz / len) * aside, ground + 7, c.z - (fx / len) * aside);
-    cam.fov = 50;
-    cam.updateProjectionMatrix();
-    cam.updateMatrixWorld();
+    menuEye(this.s.r.camera, this.s.world, now);
   },
 
   /**
@@ -590,6 +571,7 @@ export const dropsMethods = {
   afterBoot(this: Game) {
     // (whatever of the world was put off because nobody starts by it, sent for ahead of the guns)
     assets.up();
+    this.buildBehind();
     void this.buildRest();
     // (the shaders written while the game loaded, for the lamps lit and for the lamps out, are looked over now, behind the menu: see Renderer.lookOver)
     void this.s.r.lookOverAll();
