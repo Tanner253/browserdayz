@@ -2,41 +2,48 @@
 // only when relevant. Plain DOM; updated once per frame with cheap diffs.
 
 import { ARCADE } from '../core/arcade';
-import { offer, type Offer, type Pick, type Role } from '../net/orders';
-import { fullWanted, reloadPage, wantFull } from '../core/leave';
-import type { Vitals } from '../game/player';
-import { BLOOD } from '../sim/blood';
-import { bleedLevel } from './status';
-import { StatusView, figuresWanted, symbol, wantFigures } from './status-view';
+import '../net/orders';
+import type { Offer, Role } from '../net/orders';
+import { reloadPage } from '../core/leave';
+
+import '../sim/blood';
+import './status';
+import { StatusView, symbol } from './status-view';
 import { KeysView } from './keys-view';
-import type { KeyHints } from '../game/key-hints';
+
 import { BACK_SHORT, BACK_WHY, mountUpdates } from './updates';
-import { MAX_STAMINA, type ChatChannel } from '../net/protocol';
-import { LANGS, langOf } from '../sim/langs';
-import { lang, onLang, setLang, tr } from '../i18n';
+import '../net/protocol';
+import type { ChatChannel } from '../net/protocol';
+import '../sim/langs';
+import { onLang, tr } from '../i18n';
 import { PadBinds } from './pad-binds';
-import { ACTIONS, AIM, KEY_GROUPS, PAD_SENS, SENS, bind, bindable, controls, keyName, keyOf, relabel, setControls, shown, type Controls } from '../core/keys';
+import { bind, bindable, controls, setControls, shown, type Controls } from '../core/keys';
 import { GROUPS, audio, type Group, type Mix } from '../core/audio';
 import { TOUCH } from '../core/device';
 import { EMOTE, WHEEL_RING } from '../sim/emotes';
 import { RINGS, onWheelSlots, wheelEntries, wheelSlots } from './wheel-slots';
 import { Radial } from './radial';
-import { TIERS, type Tier } from '../sim/tiers';
+import '../sim/tiers';
+import type { Tier } from '../sim/tiers';
 import { ITEMS, TAG_FRESH, TAG_HOLD_MIN, ZONA_VOID } from '../sim/items';
 import { kindIcon } from './kind-icons';
 import { howtoMore } from './howto-more';
 import { INFECTED } from '../sim/infected';
 import { GAS } from '../sim/gas';
 import { dogTag } from './dogtag';
-import { adBox, adBreak } from './adsense';
+import './adsense';
 import { EmotesMenu } from './emotes-menu';
-import { crownEl, hideCrownTip } from './elite-crown';
+import './elite-crown';
 import { reportPlay } from '../core/conversion';
 import { EMBED } from '../core/embed';
 import { DISCORD, discordBtn } from './discord';
 import { WhoPicker } from './who';
-import { VOICES } from '../sim/survivor';
-import { AO_MODES, DEFAULT_GRAPHICS, DRAWS, FPS_LIMITS, LEVELS, MSAA, PRESETS, SCALES, loadMix, presetOf, saveGraphics, saveMix, type Graphics, type PresetName } from '../core/settings';
+import '../sim/survivor';
+import { DEFAULT_GRAPHICS, loadMix, saveGraphics, saveMix, type Graphics } from '../core/settings';
+import { frontMethods } from './hud/front';
+import { settingsMethods } from './hud/settings';
+import { chatMethods } from './hud/chat';
+import { eachFrameMethods } from './hud/each-frame';
 
 export type Stance = 'stand' | 'crouch' | 'prone';
 /** the corner's three figures: which, its word, and how it is drawn (a round head and lines for the body, in 24 by 24) */
@@ -52,10 +59,10 @@ const STANCES: [Stance, string, string][] = [
  * controls: the mouse's sensitivity is at the head of them, where it was at the head of the settings before they had
  * pages, and is the first thing anybody opening them sees. (Game has one thing on it yet, and is last.)
  */
-const SET_TABS = [['controls', 'Controls'], ['audio', 'Audio'], ['video', 'Video'], ['game', 'Game'], ['account', 'Account']] as const;
-type SetTab = (typeof SET_TABS)[number][0];
+export const SET_TABS = [['controls', 'Controls'], ['audio', 'Audio'], ['video', 'Video'], ['game', 'Game'], ['account', 'Account']] as const;
+export type SetTab = (typeof SET_TABS)[number][0];
 /** the four groups of sound under the one volume (src/core/audio.ts, GROUPS): what each is called, and what it turns */
-const MIX_ROWS: Record<Group, [name: string, turns: string]> = {
+export const MIX_ROWS: Record<Group, [name: string, turns: string]> = {
   fx: ['Effects', 'Guns, blasts, footsteps, doors'],
   voice: ['Voice', 'Other players talking, and the calls said aloud'],
   ambience: ['Ambience', 'Wind, birds, fires, the bunker'],
@@ -65,7 +72,7 @@ const MIX_ROWS: Record<Group, [name: string, turns: string]> = {
 
 // (and the party's, to its members wherever they are: the owner, 2026-10-27, "as well as a team/party chat")
 const CHANNELS: ChatChannel[] = ['global', 'near', 'party'];
-const CHANNEL_LABEL: Record<ChatChannel | 'system' | 'pm', string> = { global: 'Global', near: 'Proximity', staff: 'Staff', party: 'Party', system: '', pm: 'To you' };
+export const CHANNEL_LABEL: Record<ChatChannel | 'system' | 'pm', string> = { global: 'Global', near: 'Proximity', staff: 'Staff', party: 'Party', system: '', pm: 'To you' };
 
 /** A mark on the menu's map: where it is in the world, what it is called, and what is said of it when it is pointed at. */
 export interface MenuSpot {
@@ -96,7 +103,7 @@ export interface HandAct {
 }
 
 /** a mouse, small, with one part of it lit */
-const mouseSvg = (on: HandAct['on']) => `<svg viewBox="26 4 68 108" aria-hidden="true"><rect class="m-body" x="30" y="8" width="60" height="100" rx="30"/><path class="m-part${on === 'l' ? ' on' : ''}" d="M57 11C43 12.5 33 23 33 38v6h24z"/><path class="m-part${on === 'r' ? ' on' : ''}" d="M63 11c14 1.5 24 12 24 27v6H63z"/><path class="m-line" d="M60 8v38M30 46h60"/><rect class="m-wheel${on === 'w' ? ' on' : ''}" x="54" y="18" width="12" height="22" rx="6"/></svg>`;
+export const mouseSvg = (on: HandAct['on']) => `<svg viewBox="26 4 68 108" aria-hidden="true"><rect class="m-body" x="30" y="8" width="60" height="100" rx="30"/><path class="m-part${on === 'l' ? ' on' : ''}" d="M57 11C43 12.5 33 23 33 38v6h24z"/><path class="m-part${on === 'r' ? ' on' : ''}" d="M63 11c14 1.5 24 12 24 27v6H63z"/><path class="m-line" d="M60 8v38M30 46h60"/><rect class="m-wheel${on === 'w' ? ' on' : ''}" x="54" y="18" width="12" height="22" rx="6"/></svg>`;
 
 export interface HotbarEntry {
   key: string;
@@ -108,7 +115,7 @@ export interface HotbarEntry {
   dim: boolean;
 }
 
-const half = (px: number) => Math.round(px * 2) / 2;
+export const half = (px: number) => Math.round(px * 2) / 2;
 
 /** The HUD's own size, in its own pixels (the window over its zoom): kept here, as to ask the page for it is to have it laid out. */
 export const page = { w: 1, h: 1 };
@@ -151,7 +158,7 @@ export const socialRow = () =>
 export const CONTRACT = 'GvfAzdPF466PJsPJMzXQeX3TSqmJm9YxAG8xBJ6ypump';
 
 /** an entry of the game's own changelog, as the menu's Updates panel lists it */
-interface LogEntry {
+export interface LogEntry {
   id: string;
   title: string;
   /** its day, as the page says it */
@@ -160,9 +167,9 @@ interface LogEntry {
   lead: string;
 }
 /** how many of them the panel lists */
-const LOG_SHOWN = 4;
+export const LOG_SHOWN = 4;
 /** kept in the browser: whether the Updates panel was left open, and the newest of each kind that was in it when it last was */
-const NEWS_OPEN = 'zona.updates.open', NEWS_SEEN = 'zona.updates.seen';
+export const NEWS_OPEN = 'zona.updates.open', NEWS_SEEN = 'zona.updates.seen';
 
 /**
  * The entries of the changelog, newest first, read off the page the site serves (public/changelog/index.html: each
@@ -170,7 +177,7 @@ const NEWS_OPEN = 'zona.updates.open', NEWS_SEEN = 'zona.updates.seen';
  * menu lists is whatever was last published with the front end, and nothing is kept in step by hand. None, if the
  * page cannot be had.
  */
-async function changelog(): Promise<LogEntry[]> {
+export async function changelog(): Promise<LogEntry[]> {
   try {
     const r = await fetch('/changelog/index.html', { cache: 'no-cache' });
     if (!r.ok) return [];
@@ -189,7 +196,7 @@ async function changelog(): Promise<LogEntry[]> {
 }
 
 /** everything there is to be given (never a tag: one is only ever taken from somebody) */
-const THINGS = Object.values(ITEMS).filter((d) => d.id !== 'dogtag').map((d) => ({ id: d.id, name: d.name }));
+export const THINGS = Object.values(ITEMS).filter((d) => d.id !== 'dogtag').map((d) => ({ id: d.id, name: d.name }));
 
 /**
  * Blood on the glass: three splashes, each a pool with what flew off it and the run below, drawn as a picture the
@@ -244,19 +251,19 @@ export class HUD {
   onVoice: (n: number) => void = () => {};
   /** the menu's Build & craft button (src/ui/guide.ts) */
   onGuide: () => void = () => {};
-  private el: Record<string, HTMLElement> = {};
-  private notes: HTMLDivElement;
-  private last: Record<string, string> = {};
+  el: Record<string, HTMLElement> = {};
+  notes: HTMLDivElement;
+  last: Record<string, string> = {};
   /** the survivor's state: the symbols in the corner, and the same in words for the inventory (src/ui/status-view.ts) */
-  private status: StatusView;
-  private keys: KeysView;
+  status: StatusView;
+  keys: KeysView;
   /** the stance last drawn in the corner: the corner is written only when it changes */
-  private stanceNow: Stance | null | undefined;
+  stanceNow: Stance | null | undefined;
 
   /** the splashes as plain pictures, once drawn (see bakeSplashes) */
-  private splashes: string[] | null = null;
+  splashes: string[] | null = null;
 
-  constructor(private icons: Record<string, string> = {}) {
+  constructor(public icons: Record<string, string> = {}) {
     void bakeSplashes().then((s) => (this.splashes = s));
     this.root = document.createElement('div');
     this.root.id = 'hud';
@@ -698,10 +705,10 @@ export class HUD {
    * shadows in a strip faded at its ends by a mask, and every turn of the view the page drew the masked strip again:
    * hidden in the owner's flight it gave 6% more frames. The same marks, sizes, colours and fade, four pixels a degree.
    */
-  private compass: { ctx: CanvasRenderingContext2D; k: number; ink: string; font: string; strip: HTMLCanvasElement | null; fade: CanvasGradient | null } | null = null;
+  compass: { ctx: CanvasRenderingContext2D; k: number; ink: string; font: string; strip: HTMLCanvasElement | null; fade: CanvasGradient | null } | null = null;
   /** the bearings, whole degrees, of the others in the player's party (src/game/party.ts marks) */
   compassMates: number[] = [];
-  private buildCompass() {
+  buildCompass() {
     const strip = this.root.querySelector('.hud-compass-strip') as HTMLElement;
     const c = document.createElement('canvas');
     c.className = 'hud-compass-canvas';
@@ -729,7 +736,7 @@ export class HUD {
   }
 
   /** the whole round of it, once, with a half turn's width to spare: each turn of the head is then one picture moved */
-  private compassStrip(k: number, ink: string, font: string) {
+  compassStrip(k: number, ink: string, font: string) {
     const c = document.createElement('canvas'), g = c.getContext('2d')!;
     const names: Record<number, string> = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
     c.width = Math.ceil((360 + 110) * 4 * k);
@@ -758,7 +765,7 @@ export class HUD {
     return c;
   }
 
-  private drawCompass(deg: number) {
+  drawCompass(deg: number) {
     const C = this.compass;
     if (!C) return;
     const { ctx: g, k } = C;
@@ -790,7 +797,7 @@ export class HUD {
     g.globalCompositeOperation = 'source-over';
   }
 
-  private set(key: string, el: HTMLElement, value: string, prop: 'text' | 'html' | 'hurt' = 'text') {
+  set(key: string, el: HTMLElement, value: string, prop: 'text' | 'html' | 'hurt' = 'text') {
     if (this.last[key] === value) return;
     this.last[key] = value;
     if (prop === 'text') el.textContent = value;
@@ -798,9 +805,9 @@ export class HUD {
     else el.style.setProperty('--hurt', value);
   }
   /** when the figures read now and then were last written (see update) */
-  private slowAt = 0;
+  slowAt = 0;
 
-  private toggle(el: HTMLElement, cls: string, on: boolean) {
+  toggle(el: HTMLElement, cls: string, on: boolean) {
     if (el.classList.contains(cls) !== on) el.classList.toggle(cls, on);
   }
 
@@ -830,10 +837,10 @@ export class HUD {
     return this.radial.pickAt(at);
   }
   /** the wheel on T (`wheel`), and the emote it last showed as kept up (undefined: none shown yet) */
-  private radial!: Radial;
-  private wheelHeld: string | null | undefined = undefined;
+  radial!: Radial;
+  wheelHeld: string | null | undefined = undefined;
 
-  private says = new Map<number, HTMLElement>();
+  says = new Map<number, HTMLElement>();
   /**
    * What somebody near called out, over their head.
    * @param at where their head is on screen, as fractions of it; null takes the words away
@@ -861,7 +868,7 @@ export class HUD {
     if (el.dataset.k !== big) el.style.setProperty('--k', (el.dataset.k = big));
   }
 
-  private zoneEl: HTMLDivElement | null = null;
+  zoneEl: HTMLDivElement | null = null;
   /**
    * The warning that tags taken off others are being carried out of the Zona: how many, and the seconds left
    * before they are void (null: no warning).
@@ -906,379 +913,25 @@ export class HUD {
     a.onanimationend = () => a.classList.remove('show');
   }
 
-  /**
-   * The way in (before a game) and the pause (during one).
-   * @param text what the button says while something is going on: connecting, in line
-   */
-  showStart(on: boolean, paused = false, text = '') {
-    this.toggle(this.el.start, 'show', on);
-    this.toggle(this.el.start, 'paused', paused);
-    // (something is going on: the button says what, and is not to be pressed again)
-    this.toggle(this.el.start, 'busy', on && !paused && !!text);
-    this.set('startBtn', this.root.querySelector('.start-btn span') as HTMLElement, text || (paused ? 'Resume' : 'Deploy'));
-    this.set('startKick', this.root.querySelector('.start-kicker span') as HTMLElement, paused ? 'Paused' : 'PvP survival shooter');
-    this.set('startSub', this.root.querySelector('.start-sub') as HTMLElement, paused ? (this.live ? 'The Zone does not stop for you: you can still be killed. Log out to leave safely: close the game without it and your body stays here for five minutes, to be killed and searched.' : 'The Zone does not stop for you: you can still be killed.') : 'Players hunt you. So do the infected.');
-    if (!on) {
-      this.el.start.classList.remove('enter');
-      this.sheet('play');
-    }
-    this.onStartShown(on, paused, text);
-  }
-
   /** told whenever the start screen is shown or put away (the Arena's menu stands in for it there: src/ui/arena-menu.ts) */
   onStartShown: (on: boolean, paused: boolean, text: string) => void = () => {};
 
-  /** Deploy (or Resume) pressed, as by the button: for the Arena's menu, whose own buttons go in the same way */
-  deploy() {
-    this.startClicked();
-  }
+  spots: MenuSpot[] = [];
 
-  /**
-   * The settings lent to another screen (the Arena's menu), and given back (null): the very sheet, moved, so that
-   * what is set there is set here. Shown as the settings tab shows it, on its first page.
-   */
-  settingsInto(host: HTMLElement | null) {
-    const pane = this.root.querySelector('.pane-gfx') as HTMLElement, home = this.root.querySelector('.start-brief') as HTMLElement;
-    if (host) {
-      if (pane.parentElement === host) return;
-      this.setTab(SET_TABS[0][0]);
-      host.appendChild(pane);
-    } else if (pane.parentElement !== home) home.appendChild(pane);
-  }
-
-  /**
-   * How to play, as a card over the screen (the owner: "how to play should be a popup modal shown on first visit,
-   * and maybe an option at the esc menu once youre in the game"): the brief that was a tab, lent to the card.
-   * `asked`: from the button; otherwise only on this browser's first visit.
-   */
-  howTo(asked: boolean) {
-    const SEEN = 'zona-howto-seen';
-    try {
-      if (!asked && localStorage.getItem(SEEN)) return;
-      localStorage.setItem(SEEN, '1');
-    } catch {
-      if (!asked) return;
-    }
-    let card = this.root.querySelector('.hud-howto') as HTMLElement | null;
-    if (!card) {
-      card = document.createElement('div');
-      card.className = 'hud-howto';
-      card.innerHTML = '<div class="howto-card"><div class="howto-head"><h2>How to play</h2><button type="button" class="howto-x" aria-label="Close">&times;</button></div><div class="howto-body"></div><button type="button" class="howto-ok">Got it</button></div>';
-      this.root.appendChild(card);
-      (card.querySelector('.howto-body') as HTMLElement).appendChild(this.root.querySelector('.pane-brief') as HTMLElement);
-      card.addEventListener('click', (e) => {
-        const t = e.target as HTMLElement;
-        if (t === card || t.closest('.howto-x') || t.closest('.howto-ok')) card!.classList.remove('on');
-      });
-    }
-    card.classList.add('on');
-  }
-
-  /** Why the server will not have this player, said under the way in for as long as it is so ('' takes it away). */
-  refused(text: string) {
-    let n = this.root.querySelector('.start-refused') as HTMLElement | null;
-    if (!n) {
-      if (!text) return;
-      n = Object.assign(document.createElement('div'), { className: 'start-refused' });
-      this.root.querySelector('.sm-enter')?.after(n);
-    }
-    n.textContent = text;
-    n.hidden = !text;
-  }
-
-  /** Which sheet is open beside the way in: the map, how to play, the controls, the settings; 'play' is none. */
-  private sheet(tab: string) {
-    // (a thing left waiting for a key is not left waiting behind another sheet)
-    if (this.binding) {
-      this.binding = null;
-      this.renderKeys();
-    }
-    const card = this.root.querySelector('.start-brief') as HTMLElement;
-    if (card.dataset.tab === tab && tab !== 'play') tab = 'play';
-    card.dataset.tab = tab;
-    this.toggle(this.el.start, 'sheet', tab !== 'play');
-    for (const b of this.root.querySelectorAll<HTMLButtonElement>('.start-tabs button')) b.classList.toggle('on', b.dataset.tab === tab);
-    (card.querySelector('h2') as HTMLElement).textContent = { map: 'The map', brief: 'How to play', gfx: 'Settings' }[tab] ?? '';
-    // (the settings open on their first page; the page chosen is kept for as long as they stay open)
-    if (tab === 'gfx') this.setTab(SET_TABS[0][0]);
-    (this.root.querySelector('.mm-tip') as HTMLElement).classList.remove('on');
-  }
-
-  /**
-   * What goes on behind the way in, said in a corner of it, and the cut between one scene and
-   * the next (see src/game/menu-scenes.ts).
-   * @param fade how far the picture is faded out, 0..1
-   */
-  menuScene(caption: string, fade: number) {
-    const live = this.root.querySelector('.sm-live') as HTMLElement;
-    this.toggle(live, 'on', !!caption);
-    if (caption) this.set('scene', live.lastElementChild as HTMLElement, caption);
-    // (a scene that is new to whoever is looking has "New" said before its caption, by menu-scenes.ts: its line and its dot are lit for it)
-    if (caption) this.toggle(live, 'new', caption.startsWith('New · '));
-    const v = fade <= 0.004 ? '0' : fade.toFixed(2);
-    if (this.last.cut !== v) {
-      this.last.cut = v;
-      (this.root.querySelector('.sm-cut') as HTMLElement).style.opacity = v;
-    }
-    // (Nothing else: three films used to be played over the world in turn with its scenes, and the menu has none
-    // now. 2026-10-13: "i want it to all be in game footage high quality".)
-  }
-
-  /**
-   * The Updates panel, bottom right of the way in (2026-10-13: "the main menu updates panel needs to be collapsable
-   * and collapsed by default and updated regularly with the front end"). Shut, which it is until somebody opens it,
-   * it is a pill that says Updates and how many of them are new since it was last open (a dot and no number for
-   * somebody who never opened it). Open, it lists the newest entries of the game's own changelog and, under them,
-   * the asking and the posts from X that src/ui/updates.ts put there. Either may be missing; with neither there is
-   * no panel. Which way it was left is kept in the browser.
-   */
-  private async mountNews() {
-    const start = this.el.start;
-    const kept = (k: string) => {
-      try {
-        return localStorage.getItem(k);
-      } catch {
-        return null;
-      }
-    };
-    const keep = (k: string, v: string) => {
-      try {
-        localStorage.setItem(k, v);
-      } catch {
-        /* not kept: the next time it is shut, and everything in it is new */
-      }
-    };
-    const mk = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') => {
-      const e = document.createElement(tag);
-      if (cls) e.className = cls;
-      if (text) e.textContent = text;
-      return e;
-    };
-    const link = (a: HTMLAnchorElement, href: string) => {
-      a.href = href;
-      a.target = '_blank';
-      a.rel = 'noopener';
-      return a;
-    };
-    /** the newest entry and the newest post that were in the panel when it was last open (null: it never was) */
-    let seen: { log: string; x: number } | null = null;
-    try {
-      const s = JSON.parse(kept(NEWS_SEEN) ?? 'null') as { log?: unknown; x?: unknown } | null;
-      if (s) seen = { log: typeof s.log === 'string' ? s.log : '', x: Number(s.x) || 0 };
-    } catch {
-      /* what was kept cannot be read: as if it never was */
-    }
-    const was = seen;
-    const log: LogEntry[] = [];
-    /** how many entries are newer than the one named (all that are shown, if it is not among them) */
-    const newer = (id: string) => {
-      const k = log.findIndex((e) => e.id === id);
-      return Math.min(k < 0 ? log.length : k, LOG_SHOWN);
-    };
-    /** The panel is given the handle it is opened and shut by, and one body that scrolls, and is put as it was left. */
-    const dress = (panel: HTMLElement) => {
-      const head = panel.querySelector('header') as HTMLElement;
-      const tab = mk('button', 'sm-news-tab');
-      tab.type = 'button';
-      const badge = mk('i');
-      tab.append(mk('b', '', 'Updates'), badge, mk('span'));
-      const word = head.querySelector(':scope > b');
-      if (word) word.replaceWith(tab);
-      else head.prepend(tab);
-      const body = mk('div', 'sm-news-body');
-      body.append(...[...panel.children].filter((c) => c !== head));
-      panel.append(body);
-      if (body.firstElementChild) body.prepend(mk('h3', 'sm-news-h', 'On X'));
-      /** when each post from X was made */
-      const posted = () => [...panel.querySelectorAll<HTMLTimeElement>('.sn-post time')].map((t) => Date.parse(t.dateTime) || 0);
-      const set = (open: boolean, byHand = false) => {
-        panel.classList.toggle('shut', !open);
-        tab.setAttribute('aria-expanded', String(open));
-        tab.title = open ? 'Hide the updates' : 'Show the updates: what changed in the game, and its posts on X';
-        if (byHand) keep(NEWS_OPEN, open ? '1' : '0');
-        if (open) {
-          // (what is in it now has been seen: the next count is of what comes after)
-          seen = { log: log[0]?.id ?? seen?.log ?? '', x: Math.max(seen?.x ?? 0, ...posted()) };
-          keep(NEWS_SEEN, JSON.stringify(seen));
-        }
-        const last = seen;
-        const n = open ? 0 : last ? newer(last.log) + posted().filter((t) => t > last.x).length : -1;
-        badge.textContent = n > 0 ? String(n) : '';
-        badge.classList.toggle('on', n !== 0);
-      };
-      tab.onclick = () => set(panel.classList.contains('shut'), true);
-      set(kept(NEWS_OPEN) === '1');
-      return { body, again: () => set(!panel.classList.contains('shut')) };
-    };
-    // (the panel X's posts came in is shut at once: none of it is seen open while the changelog is sent for)
-    const made = start.querySelector<HTMLElement>('.sm-news');
-    let ui = made ? dress(made) : null;
-    log.push(...(await changelog()));
-    if (!log.length) return;
-    if (!ui) {
-      // (X did not answer: the panel is the changelog's alone)
-      const panel = mk('aside', 'sm-news');
-      const head = mk('header');
-      head.append(mk('b', '', 'Updates'), link(mk('a', '', `@${X_HANDLE}`), `https://x.com/${X_HANDLE}`));
-      panel.append(head);
-      start.append(panel);
-      ui = dress(panel);
-    }
-    const list = mk('section', 'sm-log');
-    const h = mk('h3', 'sm-news-h', 'In the game');
-    h.append(link(mk('a', '', 'All updates'), '/changelog/'));
-    list.append(h);
-    // (an entry that was not there when the panel was last open says so, for as long as this page is up)
-    const unseen = was ? newer(was.log) : 0;
-    log.slice(0, LOG_SHOWN).forEach((e, k) => {
-      const a = link(mk('a', k < unseen ? 'sm-log-item new' : 'sm-log-item'), `/changelog/#${e.id}`);
-      a.append(mk('time', '', e.when), mk('b', '', e.title));
-      if (e.lead) a.append(mk('span', '', e.lead));
-      list.append(a);
-    });
-    ui.body.prepend(list);
-    ui.again();
-  }
-
-  /** The loading screen is lifting: play the entrance (title, panels) once. */
-  entrance() {
-    if (this.el.start.classList.contains('show')) this.el.start.classList.add('enter');
-  }
-
-  /**
-   * The map sheet: the game's own map (the picture the M key shows), with what is where said
-   * when a mark is pointed at or tapped.
-   * @param picture the whole map, drawn once (see Minimap.poster)
-   * @param size how many metres across it is
-   */
-  setMenuMap(picture: HTMLCanvasElement, size: number, spots: MenuSpot[], gases: { x: number; z: number; r: number }[]) {
-    const c = this.root.querySelector('.mm canvas') as HTMLCanvasElement;
-    const g = c.getContext('2d')!, W = c.width, k = W / size;
-    g.imageSmoothingEnabled = true;
-    g.drawImage(picture, 0, 0, picture.width, picture.height, 0, 0, W, W);
-    for (const gas of gases) {
-      g.beginPath();
-      g.arc((gas.x + size / 2) * k, (gas.z + size / 2) * k, gas.r * k, 0, Math.PI * 2);
-      g.fillStyle = 'rgba(178, 198, 52, 0.26)';
-      g.fill();
-      g.setLineDash([7, 5]);
-      g.lineWidth = 2;
-      g.strokeStyle = 'rgba(218, 236, 98, 0.92)';
-      g.stroke();
-    }
-    const at = (v: number) => (((v + size / 2) / size) * 100).toFixed(2);
-    (this.root.querySelector('.mm-spots') as HTMLElement).innerHTML = spots
-      .map((sp, i) => `<button type="button" class="mm-spot k-${sp.kind}" data-i="${i}" style="left:${at(sp.x)}%;top:${at(sp.z)}%" aria-label="${sp.name}">${sp.label ? `<span>${sp.name}</span>` : ''}</button>`)
-      .join('');
-    this.spots = spots;
-    (this.root.querySelector('.mm-hint') as HTMLElement).textContent = TOUCH ? 'Tap a mark to see what is there.' : 'Point at a mark to see what is there.';
-  }
-
-  private spots: MenuSpot[] = [];
-
-  /** the map's marks say what they are: under the mouse, or when tapped */
-  private mapTips() {
-    const map = this.root.querySelector('.mm') as HTMLElement, tip = map.querySelector('.mm-tip') as HTMLElement;
-    // (on a phone the map is small and a finger is on it: there it is said beside the map)
-    const said = this.root.querySelector('.mm-said') as HTMLElement;
-    let stuck: HTMLElement | null = null;
-    const show = (el: HTMLElement | null) => {
-      const sp = el ? this.spots[Number(el.dataset.i)] : null;
-      tip.classList.toggle('on', !!sp);
-      said.classList.toggle('on', !!sp);
-      map.querySelectorAll('.mm-spot.on').forEach((o) => o.classList.remove('on'));
-      if (!sp || !el) return;
-      el.classList.add('on');
-      // (its step of the map in that step's own colour, and what is kept there)
-      const step = sp.tier ? `<i style="color:${TIERS[sp.tier].colour}">${TIERS[sp.tier].name}</i>` : '';
-      tip.innerHTML = said.innerHTML = `<b>${sp.name}</b>${step}<span>${sp.tip}</span>${sp.finds ? `<em><u style="color:${sp.tier ? TIERS[sp.tier].colour : 'inherit'}">Here:</u> ${sp.finds}</em>` : ''}`;
-      // beside the mark, on whichever side of it has the room
-      const x = parseFloat(el.style.left), y = parseFloat(el.style.top);
-      tip.style.left = x < 55 ? `calc(${x}% + 16px)` : 'auto';
-      tip.style.right = x < 55 ? 'auto' : `calc(${100 - x}% + 16px)`;
-      tip.style.top = y < 70 ? `calc(${y}% - 10px)` : 'auto';
-      tip.style.bottom = y < 70 ? 'auto' : `calc(${100 - y}% - 10px)`;
-    };
-    const spotOf = (e: Event) => (e.target as HTMLElement).closest<HTMLElement>('.mm-spot');
-    map.addEventListener('pointerover', (e) => {
-      if ((e as PointerEvent).pointerType !== 'touch' && spotOf(e)) show(spotOf(e));
-    });
-    map.addEventListener('pointerout', (e) => {
-      if ((e as PointerEvent).pointerType !== 'touch' && spotOf(e)) show(stuck);
-    });
-    map.addEventListener('focusin', (e) => show(spotOf(e)));
-    map.addEventListener('click', (e) => {
-      // (a tap, or a click: it stays up until another is picked, or the map itself is pressed)
-      const el = spotOf(e);
-      stuck = el && el !== stuck ? el : null;
-      show(stuck);
-    });
-  }
-
-  setName(name: string) {
-    const input = this.root.querySelector('.start-name') as HTMLInputElement;
-    input.value = name;
-    // (set from outside, not typed: the tag and the count are told)
-    input.dispatchEvent(new Event('input'));
-  }
-
-  /** the name fixed since the first cashed tag (server/pinned.ts): shown, and not to be typed over. null: free to change */
-  pinName(name: string | null) {
-    const input = this.root.querySelector('.start-name') as HTMLInputElement;
-    input.readOnly = name !== null;
-    input.title = name !== null ? 'Fixed since your first cashed tag. An admin can let you change it.' : '';
-    if (name !== null && input.value !== name) this.setName(name);
-  }
-
-  nameValue() {
-    return (this.root.querySelector('.start-name') as HTMLInputElement).value.trim().slice(0, 16);
-  }
-
-  private voiceEl: HTMLElement | null = null;
-  private voiceKey = '';
-  /** Who is talking near: the player themselves (the key is down), and whoever of the others is being heard. */
-  voice(self: boolean, names: string[]) {
-    const key = (self ? '1' : '0') + names.join('|');
-    if (key === this.voiceKey) return;
-    this.voiceKey = key;
-    if (!this.voiceEl) {
-      this.voiceEl = document.createElement('div');
-      this.voiceEl.className = 'hud-voice';
-      this.root.appendChild(this.voiceEl);
-    }
-    this.voiceEl.replaceChildren(...[...(self ? ['You'] : []), ...names.slice(0, 5)].map((n, i) => {
-      const row = document.createElement('div');
-      row.className = self && i === 0 ? 'me' : '';
-      row.textContent = n;
-      return row;
-    }));
-  }
-
-  /**
-   * Playing with no server: said where the number of players is said, for as long as it is so. (Somebody the
-   * server could not be reached for, or who left the line, was told once, in a note that goes after four seconds,
-   * and then had a world with nobody in it and nothing to say why.)
-   */
-  setOffline(on: boolean) {
-    const e = this.el.online;
-    this.toggle(e, 'off', on);
-    if (!on) return;
-    this.toggle(e, 'show', true);
-    (e.querySelector('b') as HTMLElement).textContent = 'OFFLINE';
-    (e.querySelector('span') as HTMLElement).textContent = ' · alone, nothing here is kept · reload to connect';
-  }
+  voiceEl: HTMLElement | null = null;
+  voiceKey = '';
 
   /** the drops there are to put on the glass, which is next, when the next is due, and how fast it was bleeding a frame ago */
-  private drops: HTMLElement[] = [];
-  private dropAt = 0;
-  private dropDue = 0;
-  private bledAt = 0;
+  drops: HTMLElement[] = [];
+  dropAt = 0;
+  dropDue = 0;
+  bledAt = 0;
   /**
    * Blood on the glass while a wound is open: a drop lands somewhere toward the edge of the view, and runs. The
    * faster the bleeding, the oftener; a new wound lands several at once. (As DayZ shows it. They are a dozen
    * elements moved by the browser's own animation: nothing is drawn by the game.)
    */
-  private bloodOnGlass(rate: number) {
+  bloodOnGlass(rate: number) {
     const host = this.el.blooddrops, now = performance.now();
     if (!this.drops.length) {
       for (let k = 0; k < 14; k++) {
@@ -1324,293 +977,36 @@ export class HUD {
     return this.status.panel;
   }
 
-  /** players connected to the server right now (null = playing offline) */
-  setOnline(count: number | null, max = 0) {
-    const e = this.el.online;
-    if (e.classList.contains('off') && count === null) return;
-    this.toggle(e, 'off', false);
-    this.toggle(e, 'show', count !== null);
-    if (count === null) return;
-    (e.querySelector('b') as HTMLElement).textContent = String(count);
-    (e.querySelector('span') as HTMLElement).textContent = `${max ? ` / ${max}` : ''} online`;
-    this.setStartOnline(count);
-  }
-
-  /**
-   * The same number on the start / pause screen.
-   * @param max how many the server holds, when known: a full server says so, and how long the line is
-   * @param waiting how many are in line for it
-   * @param asleep bodies of those who just left, still in the world: in the number shown (as in the game's own count), not
-   *   in whether it is full (the server's cap counts only those playing)
-   */
-  setStartOnline(count: number | null, max = 0, waiting = 0, asleep = 0) {
-    const e = this.root.querySelector('.start-online') as HTMLElement;
-    const full = max > 0 && count !== null && count >= max;
-    const shown = (count ?? 0) + asleep;
-    e.textContent =
-      count === null ? ''
-      : full ? `Full (${count}/${max})${waiting ? ` · ${waiting} waiting` : ''} · you will be put in line`
-      : shown === 0 ? 'Nobody else online yet'
-      : `${shown}${max ? ` / ${max}` : ''} online`;
-    this.toggle(e, 'show', count !== null);
-    this.toggle(e, 'full', full);
-  }
-
-  /**
-   * Waiting in line for a full server: the place in it, and a way out. Null puts it away.
-   * @param leave the player would rather play on their own than wait
-   */
-  setQueue(q: { pos: number; of: number; max: number } | null, leave?: () => void) {
-    const e = this.root.querySelector('.start-queue') as HTMLElement;
-    this.toggle(e, 'show', !!q);
-    this.toggle(this.el.start, 'queued', !!q);
-    if (!q) return;
-    const nth = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
-    (e.querySelector('.sq-pos') as HTMLElement).textContent = q.pos === 1 ? 'You are next in line' : `You are ${nth(q.pos)} in line`;
-    (e.querySelector('.sq-sub') as HTMLElement).textContent = `The server is full (${q.max} playing, ${q.of} waiting). Keep this tab open: you go in the moment a place is free.`;
-    const b = e.querySelector('.sq-leave') as HTMLButtonElement;
-    b.onclick = (ev) => {
-      ev.stopPropagation();
-      leave?.();
-    };
-  }
-
-  private hotbarTapped: (key: string) => void = () => {};
-
-  /** a hotbar slot was tapped or clicked: `key` is the number printed on it */
-  onHotbar(cb: (key: string) => void) {
-    this.hotbarTapped = cb;
-  }
+  hotbarTapped: (key: string) => void = () => {};
 
   // ---------------------------------------------------------------- menu: the controls
 
-  private keysChanged: (c: Controls) => void = () => {};
+  keysChanged: (c: Controls) => void = () => {};
   /** the thing that is waiting for a key to be pressed for it */
-  private binding: string | null = null;
+  binding: string | null = null;
   /** the controller's buttons, each thing's to be put on another (src/ui/pad-binds.ts) */
-  private padBinds = new PadBinds((c) => this.keysChanged(c), () => this.renderGraphics());
-
-  /** what to do when the player puts a thing on another key, or moves the sensitivity */
-  onControls(changed: (c: Controls) => void) {
-    this.keysChanged = changed;
-    this.renderKeys();
-    this.renderGraphics();
-  }
-
-  private setKeys(c: Controls) {
-    setControls(c);
-    this.keysChanged(c);
-    this.renderKeys();
-  }
-
-  private renderKeys() {
-    const c = controls(), pane = this.root.querySelector('.kbs') as HTMLElement;
-    const row = (a: (typeof ACTIONS)[number]) =>
-      `<button type="button" class="kbs-row${this.binding === a.code ? ' on' : ''}${c.keys[a.code] ? ' set' : ''}" data-code="${a.code}"><span>${a.does}</span><kbd${keyName(keyOf(c, a.code)).length > 2 ? ' class="wide"' : ''}>${this.binding === a.code ? '…' : keyName(keyOf(c, a.code))}</kbd></button>`;
-    pane.innerHTML =
-      `<div class="kbs-top">${this.binding ? '<span>Press the key for it. <b>Esc</b> leaves it as it is.</span><div class="kbs-mouse">or press a mouse button here</div>' : '<span>Click a thing to put it on another key. Two things that want one key change places.</span>'}<button type="button" class="kbs-reset"${Object.keys(c.keys).length ? '' : ' disabled'}>Reset all</button></div>` +
-      `<div class="kbs-cols">${KEY_GROUPS.filter((name) => name !== 'Admin' || this.role).map((name) => `<div class="kbs-group"><h4>${name}</h4>${ACTIONS.filter((a) => a.group === name).map(row).join('')}</div>`).join('')}</div>` +
-      `<div class="kbs-fixed"><kbd class="wide">Esc</kbd> this menu <kbd class="wide">F3</kbd> performance <span>The wheel is the next weapon. Hold the left button to use what is in your hands.</span></div>`;
-  }
+  padBinds = new PadBinds((c) => this.keysChanged(c), () => this.renderGraphics());
 
   // ---------------------------------------------------------------- menu: graphics, account
 
-  private gfx: Graphics = { ...DEFAULT_GRAPHICS };
-  private gfxChanged: (g: Graphics) => void = () => {};
-  private gfxInfo: () => string = () => '';
-  private accountShown: () => void = () => {};
-
-  /** the current options, what to do when the player changes one, and a line describing what is rendered */
-  bindGraphics(g: Graphics, changed: (g: Graphics) => void, info: () => string) {
-    this.gfx = { ...g };
-    this.gfxChanged = changed;
-    this.gfxInfo = info;
-    this.renderGraphics();
-  }
-
-  /** Settings' Account page, where the payout wallet is given (its contents are src/ui/rewards.ts's, not drawn here) */
-  accountPane(): HTMLElement {
-    return this.root.querySelector('.set-account') as HTMLElement;
-  }
-
-  /** told each time the Account page is turned to, so what it says is fresh */
-  onAccount(cb: () => void) {
-    this.accountShown = cb;
-  }
-
-  private setGraphic(key: string, value: string) {
-    if (key === 'lang') return void setLang(langOf(value)).then(() => this.renderGraphics());
-    const g = this.gfx;
-    // (the numbers beside the status symbols are no setting of the picture's: kept by themselves, and nothing is drawn afresh for them)
-    // (full screen, likewise: kept by itself, and asked for the next time the game is clicked into)
-    if (key === 'full') {
-      wantFull(value === '1');
-      return this.renderGraphics();
-    }
-    // (the controller: kept with the controls, src/core/keys.ts)
-    if (key === 'pad' || key === 'padInvert') {
-      const c = { ...controls(), [key]: value === '1' };
-      setControls(c);
-      this.keysChanged(c);
-      return this.renderGraphics();
-    }
-    if (key === 'voice') {
-      this.callVoice = Number(value);
-      this.onVoice(this.callVoice);
-      return this.renderGraphics();
-    }
-    if (key === 'figures') {
-      wantFigures(value === '1');
-      this.status.figures = value === '1';
-      return this.renderGraphics();
-    }
-    if (key === 'preset') Object.assign(g, PRESETS[value as PresetName]);
-    else if (key === 'scale' || key === 'msaa' || key === 'fpsLimit' || key === 'volume' || key === 'draw') g[key] = Number(value);
-    else if (key === 'ao') g.ao = value as Graphics['ao'];
-    else if (key === 'grass') g.grass = value === '1';
-    else if (key === 'shadows' || key === 'foliage') g[key] = value as Graphics['shadows'];
-    saveGraphics(g);
-    this.gfxChanged({ ...g });
-    this.renderGraphics();
-  }
+  gfx: Graphics = { ...DEFAULT_GRAPHICS };
+  gfxChanged: (g: Graphics) => void = () => {};
+  gfxInfo: () => string = () => '';
+  accountShown: () => void = () => {};
 
   /** which page of the settings is shown */
-  private tab: SetTab = SET_TABS[0][0];
+  tab: SetTab = SET_TABS[0][0];
   /** the four groups of sound, as they are kept (the one volume over them is `gfx.volume`, where it has always been) */
-  private mix: Mix = loadMix();
-  private soundChanged: (volume: number, mix: Mix) => void = () => {};
-
-  /** what to do when the player moves the volume, or one of the four groups under it: told as it is dragged */
-  onSound(changed: (volume: number, mix: Mix) => void) {
-    this.soundChanged = changed;
-  }
-
-  private setTab(tab: SetTab) {
-    this.padBinds.stop(false);
-    // (a thing left waiting for a key is not left waiting on a page that is not shown)
-    if (this.binding) {
-      this.binding = null;
-      this.renderKeys();
-    }
-    this.tab = tab;
-    this.renderGraphics();
-    (this.root.querySelector('.set-body') as HTMLElement).scrollTop = 0;
-    if (tab === 'account') this.accountShown();
-  }
-
-  /** The settings pages (the keys are their own: see renderKeys; the account page is rewards.ts's), and which is shown. */
-  private renderGraphics() {
-    const g = this.gfx, pane = this.root.querySelector('.start-gfx') as HTMLElement;
-    const named = (label: string, hint = '') => `<span>${label}${hint ? `<small>${hint}</small>` : ''}</span>`;
-    const row = (label: string, key: string, current: string | number | null, options: [string | number, string][], hint = '') =>
-      `<div class="gfx-row">${named(label, hint)}<div class="gfx-opts">${options.map(([v, t]) => `<button data-k="${key}" data-v="${v}"${v === current ? ' class="on"' : ''}>${t}</button>`).join('')}</div></div>`;
-    /** a slider and the number it is at. @param s what it sets (read where it is dragged, in the constructor) */
-    const slide = (label: string, s: string, v: number, [least, most, step]: number[], said: string, hint = '') =>
-      `<div class="gfx-row">${named(label, hint)}<div class="gfx-sens"><input type="range" class="gfx-range" data-s="${s}" min="${least}" max="${most}" step="${step}" value="${v}" aria-label="${label}"><b>${said}</b></div></div>`;
-    const loud = (label: string, s: string, v: number, hint: string) => slide(label, s, Math.round(v * 100), [0, 100, 1], `${Math.round(v * 100)}%`, hint);
-    const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
-    const c = controls();
-    const pages: Record<Exclude<SetTab, 'account'>, string> = {
-      // (health, blood, food and water are symbols: whoever wants the numbers as well asks for them here)
-      game:
-        row('Language', 'lang', lang, LANGS.map(([c, name]) => [c, name]), 'The game, and what other players say in chat') +
-        row('Status: exact figures', 'figures', figuresWanted() ? 1 : 0, [[0, 'Off'], [1, 'On']], 'The numbers beside health, blood, food and water') +
-        (TOUCH ? '' : row('Full screen', 'full', fullWanted() ? 1 : 0, [[0, 'Off'], [1, 'On']], 'Fills the screen when you click in, and keeps Ctrl + W from closing the tab (Chrome and Edge)')),
-      controls:
-        `<h4 class="set-h">${TOUCH ? 'Look' : 'Mouse'}</h4>` +
-        slide(TOUCH ? 'Look sensitivity' : 'Mouse sensitivity', 'sens', c.sens, [SENS.least, SENS.most, SENS.step], `${c.sens.toFixed(2)}×`) +
-        slide('Sensitivity while aiming', 'aim', c.aim, [AIM.least, AIM.most, AIM.step], `${c.aim.toFixed(2)}×`, 'Through sights, a scope or binoculars: a multiple of the first') +
-        `<h4 class="set-h">Controller</h4>` +
-        row('Controller', 'pad', c.pad ? 1 : 0, [[0, 'Off'], [1, 'On']], 'A PlayStation or Xbox controller, its buttons as in Call of Duty') +
-        (c.pad
-          ? slide('Controller look speed', 'padSens', c.padSens, [PAD_SENS.least, PAD_SENS.most, PAD_SENS.step], `${c.padSens.toFixed(2)}×`) +
-            row('Invert look', 'padInvert', c.padInvert ? 1 : 0, [[0, 'Off'], [1, 'On']], 'The right stick pushed up looks down') +
-            this.padBinds.html(c)
-          : ''),
-      audio:
-        loud('Master', 'volume', g.volume, 'Everything') +
-        row('Your voice', 'voice', this.callVoice, VOICES.map((v, n) => [n, v.name]), 'What everybody hears you call out (hold T). Picked, it calls once') +
-        `<h4 class="set-h">Mix</h4>` +
-        GROUPS.map((id) => loud(MIX_ROWS[id][0], id, this.mix[id], MIX_ROWS[id][1])).join(''),
-      video:
-        row('Preset', 'preset', presetOf(g), (Object.keys(PRESETS) as PresetName[]).map((p) => [p, cap(p)])) +
-        row('Resolution', 'scale', g.scale, SCALES.map((s) => [s, `${Math.round(s * 100)}%`])) +
-        row('Anti-aliasing', 'msaa', g.msaa, MSAA.map((m) => [m, m ? `${m}×` : 'Off'])) +
-        row('Ambient occlusion', 'ao', g.ao, AO_MODES.map((a) => [a, a === 'off' ? 'Off' : a === 'half' ? 'Standard' : 'High'])) +
-        row('Shadows', 'shadows', g.shadows, LEVELS.map((l) => [l, cap(l)])) +
-        row('Foliage', 'foliage', g.foliage, LEVELS.map((l) => [l, cap(l)])) +
-        row('Grass', 'grass', g.grass ? 1 : 0, [[0, 'Off'], [1, 'On']]) +
-        row('Draw distance', 'draw', g.draw, DRAWS.map((d) => [d, `${d} m`]), 'Nothing past it is drawn: the world closes in haze. Loot: 55 m') +
-        row('Frame limit', 'fpsLimit', g.fpsLimit, FPS_LIMITS.map((f) => [f, f ? String(f) : 'Off'])) +
-        `<div class="gfx-info">${this.gfxInfo()}</div>`,
-    };
-    for (const page of pane.querySelectorAll<HTMLElement>('.set-page')) {
-      const id = page.dataset.set as SetTab;
-      // (the keys are drawn into the controls' page by renderKeys, under its sliders: only the sliders are drawn here.
-      // The account page is src/ui/rewards.ts's, and is never drawn over)
-      if (id !== 'account') ((id === 'controls' ? page.querySelector('.set-rows') : page) as HTMLElement).innerHTML = pages[id];
-      page.hidden = id !== this.tab;
-    }
-    for (const b of pane.querySelectorAll<HTMLButtonElement>('.set-tabs button')) {
-      const on = b.dataset.set === this.tab;
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-selected', String(on));
-    }
-  }
+  mix: Mix = loadMix();
+  soundChanged: (volume: number, mix: Mix) => void = () => {};
 
   // ---------------------------------------------------------------- chat
 
   /** channel the next message goes to (remembered between messages) */
   channel: ChatChannel = 'global';
   chatOpen = false;
-  private chatSend: (ch: ChatChannel, text: string) => void = () => {};
-  private chatClosed: () => void = () => {};
-
-  onChat(send: (ch: ChatChannel, text: string) => void, closed: () => void) {
-    this.chatSend = send;
-    this.chatClosed = closed;
-  }
-
-  private setChannel(ch: ChatChannel) {
-    this.channel = ch;
-    const tag = this.root.querySelector('.chat-ch') as HTMLElement;
-    tag.textContent = CHANNEL_LABEL[ch];
-    tag.dataset.ch = ch;
-  }
-
-  /** @param begun what is in the box to begin with (`/`, for an order) */
-  openChat(begun = '') {
-    if (this.chatOpen) return;
-    this.chatOpen = true;
-    this.toggle(this.el.chat, 'open', true);
-    this.toggle(this.el.chat, 'staff', !!this.role);
-    const input = this.root.querySelector('.chat-input') as HTMLInputElement;
-    input.value = begun;
-    input.focus();
-    input.setSelectionRange(begun.length, begun.length);
-    this.suggest();
-    const log = this.root.querySelector('.chat-log') as HTMLElement;
-    log.scrollTop = log.scrollHeight;
-  }
-
-  closeChat() {
-    if (!this.chatOpen) return;
-    this.chatOpen = false;
-    this.toggle(this.el.chat, 'open', false);
-    hideCrownTip();
-    const box = this.root.querySelector('.chat-input') as HTMLInputElement;
-    // (a password that was being typed is not left in the box, nor the box left a password's)
-    if (this.passMode) {
-      this.passMode = false;
-      box.value = '';
-      box.type = 'text';
-      box.placeholder = '';
-    }
-    box.blur();
-    this.offered = null;
-    this.showOffer();
-    this.chatClosed();
-  }
+  chatSend: (ch: ChatChannel, text: string) => void = () => {};
+  chatClosed: () => void = () => {};
 
   // ---- orders (src/net/orders.ts): offered under the box as one is typed, to whoever has a role
 
@@ -1625,23 +1021,23 @@ export class HUD {
     if (this.binding === 'Backquote') this.binding = null;
     this.renderKeys();
   }
-  private roleNow: Role | null = null;
+  roleNow: Role | null = null;
   /** who else is online, to be named in an order */
   people: () => { id: number; name: string }[] = () => [];
   /** the names of who left lately, newest last: they can still be banned */
   gone: string[] = [];
-  private offered: Offer | null = null;
+  offered: Offer | null = null;
   /** which of what is offered Tab would take */
-  private lit = 0;
+  lit = 0;
 
   // ---- leaving the proper way (see "a life kept by the server" in server/index.ts)
 
   /** the button on the pause screen was pressed: the wait is asked for, or (true) called off */
   onLogout: (cancel: boolean) => void = () => {};
   /** playing on a server (there is somebody to leave) */
-  private live = false;
-  private outLeft = 0;
-  private outTimer = 0;
+  live = false;
+  outLeft = 0;
+  outTimer = 0;
 
   setLive(on: boolean) {
     this.live = on;
@@ -1695,7 +1091,7 @@ export class HUD {
     window.clearTimeout(this.announceT);
     this.announceT = window.setTimeout(() => n!.classList.remove('show'), 9000);
   }
-  private announceT = 0;
+  announceT = 0;
 
   /**
    * The server is about to be restarted: said across the top of the picture, with why if that was said, and counted
@@ -1719,7 +1115,7 @@ export class HUD {
     window.clearInterval(this.restartT);
     this.restartT = window.setInterval(tick, 250);
   }
-  private restartT = 0;
+  restartT = 0;
 
   /**
    * Names over heads, as an admin's free camera shows them: each where its head is on the screen (in hundredths
@@ -1759,9 +1155,9 @@ export class HUD {
       if (sub.textContent !== q.sub) sub.textContent = q.sub;
     }
   }
-  private espShown = 0;
+  espShown = 0;
   /** how much of the progress ring is left empty, hundredths (see `progress` in the state) */
-  private ringOff = -1;
+  ringOff = -1;
 
   /** which of an admin's powers are on, said at the top of the screen for as long as any is ('' for none) */
   setPowers(text: string) {
@@ -1787,134 +1183,20 @@ export class HUD {
     this.toggle(n, 'show', on);
   }
 
-  private suggest() {
-    const box = this.root.querySelector('.chat-input') as HTMLInputElement;
-    this.offered = this.passMode || !this.chatOpen ? null : offer(box.value, this.role, this.people(), this.gone, THINGS);
-    this.lit = 0;
-    this.showOffer();
-  }
-
-  /** one of what is offered, written into the box */
-  private take(p: Pick) {
-    const box = this.root.querySelector('.chat-input') as HTMLInputElement;
-    box.value = p.fill;
-    box.setSelectionRange(p.fill.length, p.fill.length);
-    this.suggest();
-  }
-
-  private showOffer() {
-    const panel = this.root.querySelector('.chat-orders') as HTMLElement, o = this.offered;
-    panel.replaceChildren();
-    this.toggle(panel, 'show', !!o);
-    if (!o) return;
-    // (every word of this is set as text and never as markup: a player's name is whatever they typed)
-    const el = (tag: string, cls: string, text: string) => {
-      const n = document.createElement(tag);
-      if (cls) n.className = cls;
-      n.textContent = text;
-      return n;
-    };
-    if (o.order) {
-      const head = el('div', 'co-head', `/${o.order.name}`);
-      o.order.args.forEach((a, i) => head.append(' ', el(i === o.at ? 'u' : 'span', '', a)));
-      panel.append(head);
-    }
-    // eight of them at a time, about the one that is lit
-    const from = Math.max(0, Math.min(this.lit - 3, o.picks.length - 8));
-    o.picks.slice(from, from + 8).forEach((p, i) => {
-      const row = el('div', `co-row${from + i === this.lit ? ' on' : ''}`, '');
-      row.append(el('b', '', p.label), el('span', '', p.note));
-      // (pressed, not clicked: the box keeps the keyboard)
-      row.addEventListener('mousedown', (e) => {
-        e.preventDefault();
-        this.take(p);
-      });
-      panel.append(row);
-    });
-    if (o.picks.length) panel.append(el('div', 'co-keys', `Tab takes it · ↑ ↓ choose${o.picks.length > 8 ? ` · ${o.picks.length} in all` : ''}${o.order ? '' : ' · Enter gives it'}`));
-  }
-
   /** the box is asking for the admin password (see the Enter key, above) */
-  private passMode = false;
+  passMode = false;
   /** the admin password, typed: the game sends it to the server */
   onPass: (pw: string) => void = () => {};
   /** whether the death screen may carry an ad (ZONA's only: set by the game) */
   adsHere: () => boolean = () => false;
-  private adTried = false;
-  private deadAd = false;
-
-  /** every channel lands in the one log, tagged and coloured by channel */
-  /** @param role whoever said it is an admin or a mod: it is written before their name */
-  /** @param tint an admin's own colour for their tag (not said: the rainbow) */
-  /** @param perk from the store: [VIP] in purple before the name, a cup after it for a week after a coffee */
-  chatLine(ch: ChatChannel | 'system' | 'pm', from: string, text: string, role?: Role | null, tint?: string, elite?: boolean, perk?: { vip?: boolean; cup?: boolean; over?: boolean; orig?: string; mid?: number; lead?: string }) {
-    const log = this.root.querySelector('.chat-log') as HTMLElement;
-    const n = document.createElement('div');
-    n.className = 'chat-line';
-    // (a party's or a nearby chat an admin overhears, not being in it: dimmer, and said so)
-    if (perk?.over) {
-      n.classList.add('over');
-      n.title = 'Overheard: an admin sees every chat';
-    }
-    n.dataset.ch = ch;
-    if (ch !== 'system') {
-      if (role === 'admin' || role === 'mod') {
-        n.dataset.role = role;
-        const rank = document.createElement('em');
-        rank.textContent = `[${role.toUpperCase()}]`;
-        if (role === 'admin' && tint && /^#[0-9a-f]{6}$/i.test(tint)) {
-          rank.className = 'plain';
-          rank.style.color = tint;
-        }
-        n.append(rank);
-      }
-      if (perk?.vip) {
-        const vip = document.createElement('em');
-        vip.className = 'vip';
-        vip.textContent = '[VIP]';
-        n.append(vip);
-      }
-      const tag = document.createElement('i');
-      tag.textContent = CHANNEL_LABEL[ch];
-      const who = document.createElement('b');
-      who.textContent = from;
-      n.append(tag);
-      if (elite) n.append(crownEl());
-      n.append(who);
-      if (perk?.cup) n.insertAdjacentHTML('beforeend', '<i class="cup" title="Bought the dev a coffee"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h9v4.5a3.5 3.5 0 0 1-3.5 3.5H6a3.5 3.5 0 0 1-3.5-3.5z" fill="currentColor"/><path d="M11.5 7.2h1.2a1.8 1.8 0 0 1 0 3.6h-1.4" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5 1.8c-.6.8.6 1.4 0 2.4M8 1.8c-.6.8.6 1.4 0 2.4" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg></i>');
-    }
-    const body = document.createElement('span');
-    body.textContent = text;
-    // (what a player typed is theirs, or the translator's, and never the catalog's)
-    if (ch !== 'system' || perk?.lead) body.dataset.raw = '';
-    n.appendChild(body);
-    if (perk?.lead) n.dataset.lead = perk.lead;
-    if (perk?.mid !== undefined) n.dataset.mid = String(perk.mid);
-    if (perk?.orig !== undefined) this.translated(n, body, (perk.lead ?? '') + perk.orig);
-    log.appendChild(n);
-    while (log.children.length > 60) log.firstChild?.remove();
-    log.scrollTop = log.scrollHeight;
-  }
-
-  /** A line that came in another language: a mark, and a click on it (the chat open) shows what was typed. */
-  private translated(n: HTMLElement, body: HTMLElement, typed: string) {
-    n.dataset.orig = typed;
-    n.title = 'Translated: click to see what they typed';
-    body.insertAdjacentHTML('beforebegin', '<i class="chat-tr" aria-hidden="true"></i>');
-  }
-  /** the translation of a line that went out as typed rather than wait for it */
-  chatLate(mid: number, text: string) {
-    const n = this.root.querySelector<HTMLElement>(`.chat-log [data-mid="${mid}"]`), body = n?.querySelector<HTMLElement>('span:last-child');
-    if (!n || !body || n.dataset.orig !== undefined) return;
-    this.translated(n, body, body.textContent ?? '');
-    body.textContent = (n.dataset.lead ?? '') + text;
-  }
+  adTried = false;
+  deadAd = false;
 
   /** connection line under the frame counter */
   setNet(text: string) {
     this.netText = text;
   }
-  private netText = '';
+  netText = '';
 
   /** kill feed / server messages, top right */
   feed(text: string, mine = false) {
@@ -1967,7 +1249,7 @@ export class HUD {
     this.toggle(this.el.start, 'show', false);
   }
 
-  private startClicked: () => void = () => {};
+  startClicked: () => void = () => {};
 
   /**
    * The click that starts a game, or goes back into one. Before a game it is the button and
@@ -2000,7 +1282,7 @@ export class HUD {
    * when theyre crouched"; and of three figures with a word, lit yellow: "we can just show the icon, doesnt need to be
    * yellow, can be a bit larger so its visable. bottom left like the mouse helpers").
    */
-  private setStance(st: Stance | null) {
+  setStance(st: Stance | null) {
     if (st === this.stanceNow) return;
     const e = this.el.stance;
     this.stanceNow = st;
@@ -2009,281 +1291,54 @@ export class HUD {
     const [, word, svg] = STANCES.find(([k]) => k === st)!;
     e.innerHTML = `<svg viewBox="0 0 24 24" role="img" aria-label="${word}">${svg}</svg>`;
   }
+}
 
-  update(s: {
-    /** seconds of the game's own time this frame is: what the vitals are changing by is measured against it */
-    dt: number;
-    vitals: Vitals;
-    /** a bag of blood or saline is running in */
-    drip: boolean;
-    /** out of breath: no sprinting until the bar has come back a way */
-    winded: boolean;
-    /** seconds of adrenaline left (0 = none) */
-    boost: number;
-    prompt: string | null;
-    /** what the hands can do with what is in them (null: nothing to say) */
-    acts?: HandAct[] | null;
-    /** the keys that do something now, for the corner (src/game/key-hints.ts) */
-    keys?: KeyHints | null;
-    /** how the player stands, for the corner (null: in a seat, dead, or not yet playing) */
-    stance?: Stance | null;
-    /** a phone: the buttons are named, where a mouse is drawn */
-    touch?: boolean;
-    /** where on screen the thing the prompt is about sits, as fractions of the screen (null = no marker) */
-    mark: [number, number] | null;
-    weapon: { name: string; ammo: { loaded: number; reserve: number; cap: number; mags?: number; bare?: boolean } | null; action: string | null; mode: string | null; /** the range its sights are set for, metres, where that can be changed */ zero?: number | null } | null;
-    /** looking through binoculars */
-    glass: boolean;
-    aiming: boolean;
-    /** how wide the next shot can go, radians (0 = nothing that shoots in the hands) */
-    spread: number;
-    /** where the gun is pointing, off the middle of the screen, in pixels (it trails a fast turn) */
-    lag: [number, number];
-    /** what is left in the arms, 0..1 (see Weapons.armStamina) */
-    arms: number;
-    /** sat in a jeep: how fast it is going, and what it has left in the tank and in itself (0..1) */
-    ride?: { kmh: number; fuel: number; hp: number; driver: boolean; seats?: { name: string; who: string | null; me: boolean }[] | null } | null;
-    scoped: boolean;
-    /** whose mark is in the scope: see `.ret` in the scope's picture */
-    reticle?: string;
-    /** the scope's rangefinder: metres to what is under the cross (null: nothing in its reach; undefined: it has none) */
-    range?: number | null;
-    /** how far a scope that turns is turned, times */
-    zoom?: number | null;
-    /** looked through a scope: the breath left to hold (1 a whole one; null not looked through), and how steady it has made the gun */
-    breath?: number | null;
-    steady?: number;
-    /** aimed with a gun that has no sights: the mark stays on the screen */
-    sightless?: boolean;
-    hitMarker: number;
-    kill: boolean;
-    /** the hit was to the head */
-    head: boolean;
-    hurt: number;
-    /** an open wound: what to do about it (html), or null when not bleeding */
-    /** a wound is open: what it costs (ml a second), about how many seconds are left if nothing is done (Infinity: it will close first), and what to do about it, in words with the key */
-    bleed: { rate: number; left: number; hint: string } | null;
-    /** no wound, and little blood: what puts it back */
-    lowBlood: string | null;
-    /** breathing gas: with nothing over the face, or through a mask (null: clean air) */
-    gas?: 'bare' | 'masked' | null;
-    /** resting by a fire that is alight: mending by it, or only warm */
-    fire?: 'mending' | 'warm' | null;
-    heading: number | null;
-    /** carrying a compass: the heading is also given in degrees */
-    bearing: boolean;
-    /**
-     * `hot`: it is a fuse running down and not a thing getting done (a grenade with its pin out): drawn as a warning,
-     * on a dark plate, to be read at a glance over grass, snow or a wall. `figure`: the seconds left, which are then
-     * the biggest thing in the line, before its words. Every timed thing is this one ring round the crosshair, filling
-     * clockwise from the top, its name under it (the owner, 2026-10-24: "for actions and things that take time like
-     * eating or throwing we should render a circular progress bar rather than a flat horizontal bar, like dayz").
-     */
-    progress: { label: string; t: number; hot?: boolean; figure?: string } | null;
-    hotbar: HotbarEntry[];
-    fps: number;
-    ping: number | null;
-    dead: boolean;
-    deadText: string;
-    hidden: boolean;
-  }) {
-    const e = this.el;
-    this.toggle(this.root, 'hidden', s.hidden);
-    this.toggle(e.cross, 'off', (s.aiming && !s.sightless) || s.scoped || s.glass || s.dead || !!s.ride);
-    // the four ticks stand as far out as the shot can land: half the cone, at this field of view
-    this.toggle(e.cross, 'gun', s.spread > 0);
-    // (to the half pixel: to the tenth, the sway of a gun held still moved it every frame, and every move was the page
-    // drawn again, 0.4 ms a frame standing still, 2026-10-18)
-    const lag = `${(Math.round(s.lag[0] * 2) / 2).toFixed(1)}px,${(Math.round(s.lag[1] * 2) / 2).toFixed(1)}px`;
-    if (this.last.lag !== lag) {
-      this.last.lag = lag;
-      e.cross.style.translate = lag.replace(',', ' ');
-    }
-    const gap = String(Math.round(3 + s.spread * 357));
-    if (s.spread > 0 && this.last.gap !== gap) {
-      this.last.gap = gap;
-      e.cross.style.setProperty('--gap', gap + 'px');
-    }
-    this.toggle(e.scope, 'show', s.scoped || s.glass);
-    if (e.scope.dataset.ret !== (s.reticle ?? 'pu')) e.scope.dataset.ret = s.reticle ?? 'pu';
-    // (under the ring, in the black: the range the scope's own rangefinder reads, and how far a scope that turns is turned)
-    const read = s.range === undefined ? '' : s.range === null ? '- - - m' : `${Math.round(s.range)} m`, zoom = s.zoom ? `${s.zoom}\u00d7` : '';
-    if (this.last.scopeRead !== read + zoom) {
-      this.last.scopeRead = read + zoom;
-      e.scope.querySelector('.sr-range')!.textContent = read;
-      e.scope.querySelector('.sr-zoom')!.textContent = zoom;
-    }
-    this.toggle(e.scope, 'glass', s.glass && !s.scoped);
-    // (under that: the breath to hold, and the key that holds it, a controller's own on a controller)
-    const breath = s.breath == null ? '' : String(Math.round(s.breath * 40) / 40);
-    if (this.last.scopeBreath !== breath) {
-      this.last.scopeBreath = breath;
-      const b = e.scope.querySelector<HTMLElement>('.scope-breath')!;
-      b.style.setProperty('--left', breath || '0');
-      b.querySelector('span')!.textContent = document.body.classList.contains('pad') ? 'hold L3 · steady' : `hold ${shown('ShiftLeft')} · steady`;
-    }
-    this.toggle(e.scope, 'steady', (s.steady ?? 0) > 0.5);
-    this.toggle(e.hit, 'show', s.hitMarker > 0);
-    this.toggle(e.hit, 'kill', s.kill);
-    this.toggle(e.hit, 'head', s.head && !s.kill);
-
-    // hotbar: rebuilt only when what is in it changes; the words under a slot (the rounds in a gun: every shot) are
-    // written alone. (Rebuilt with every shot, it was every slot and its picture made again, in the middle of a fight.)
-    let sig = '', words = '';
-    for (const h of s.hotbar) {
-      // (and a plated gun's own picture, once it has been drawn)
-      sig += `${h.id ?? ''}|${h.active ? 1 : 0}${h.dim ? 1 : 0}${h.look && this.icons[`${h.id}|${h.look}`] ? h.look : ''};`;
-      words += `${h.label}`;
-    }
-    if (sig === this.last.hotbar && words !== this.last.hotbarWords) {
-      this.last.hotbarWords = words;
-      const ems = e.hotbar.querySelectorAll('.hb > em');
-      s.hotbar.forEach((h, i) => {
-        if (ems[i] && ems[i].innerHTML !== h.label) ems[i].innerHTML = h.label;
-      });
-    }
-    if (sig !== this.last.hotbar) {
-      this.last.hotbar = sig;
-      this.last.hotbarWords = words;
-      e.hotbar.innerHTML = hotbarCells(s.hotbar, this.icons);
-    }
-
-    this.set('prompt', e.prompt, s.prompt ? relabel(s.prompt) : '', 'html');
-    this.toggle(e.prompt, 'show', !!s.prompt);
-    const acts = s.acts?.length ? s.acts : null;
-    if (acts) {
-      // (the mouse, drawn with the button that does it; or the key, if the player has put it on one)
-      const put = (a: HandAct) => (a.on === 'l' ? shown('Mouse0') : a.on === 'r' ? shown('Mouse2') : '');
-      const key = (a: HandAct) => (s.touch ? `<span class="act-key">${a.on === 'l' ? 'Fire' : a.on === 'w' ? 'Swap' : 'Aim'}</span>` : put(a) && !/^(LMB|RMB)$/.test(put(a)) ? `<kbd>${put(a)}</kbd>` : mouseSvg(a.on));
-      this.set('acts', e.acts, acts.map((a) => `<div class="hud-act${a.hold ? ' hold' : ''}"><div class="hud-act-text"><b>${a.text}</b>${a.sub ? `<small>${a.sub}</small>` : ''}</div>${key(a)}</div>`).join(''), 'html');
-    }
-    this.toggle(e.acts, 'show', !!acts);
-    this.keys.show(s.keys);
-    this.setStance(s.stance ?? null);
-    this.toggle(e.mark, 'show', !!s.mark);
-    if (s.mark) {
-      const at = `${half(s.mark[0] * page.w)}px ${half(s.mark[1] * page.h)}px`;
-      if (this.last.mark !== at) e.mark.style.translate = this.last.mark = at;
-    }
-
-    // The body's state, as DayZ shows it: a symbol each for health, blood, food and water, in the colour of how it
-    // stands, with arrows while it is changing, and a badge for each thing that is the matter. No bars and no
-    // numbers (2026-10-13: "We dont need to show the players blood unless its dropping, dayz just does icons and
-    // symbols"). What each looks like, and when blood is there at all, is reckoned in src/ui/status.ts.
-    const v = s.vitals;
-    if (this.status.due(s.dt, s.dead)) this.status.show({ health: v.health, blood: v.blood, bleed: v.bleeding ? v.bleed : 0, energy: v.energy, water: v.water, broken: !!v.broken, drip: s.drip, gas: s.gas ?? null, fire: s.fire ?? null, ill: v.ill ?? 0, guard: v.guard ?? 0 });
-    // What to do about it, in words with the key to press, over the hotbar: the one thing a symbol cannot say. It
-    // is there only for what will not wait: an open wound, and blood so low that health no longer mends on it (the
-    // drop is red by then). How bad the wound is and how long there is, which this card also said, the badge says.
-    // And the wound is seen, as blood on the glass (2026-10-13: "we need some sort of blood on the screen when
-    // bleeding like dayz has").
-    const todo = s.bleed ? s.bleed.hint : s.lowBlood !== null && v.blood < BLOOD.grey[1] ? s.lowBlood : null;
-    this.toggle(e.bleed, 'show', todo !== null);
-    this.toggle(e.bleed, 'low', todo !== null && !s.bleed);
-    if (todo !== null) this.set('bleed', e.bleed.lastElementChild as HTMLElement, todo, 'html');
-    this.toggle(e.bleedfx, 'show', s.bleed !== null);
-    const lvl = s.bleed ? String(bleedLevel(s.bleed.rate)) : '';
-    if (lvl && this.last.bleedfx !== lvl) e.bleedfx.dataset.lvl = this.last.bleedfx = lvl;
-    this.bloodOnGlass(s.bleed?.rate ?? 0);
-    const reserve = (v.stamina / MAX_STAMINA) * 100;
-    // (the bars are scaled, and only as they change: their width set every frame of a sprint was the page laid out again)
-    const bar = (key: string, el: Element, k: number) => {
-      const t = Math.max(0, Math.min(1, k)).toFixed(3);
-      if (this.last[key] !== t) (el as HTMLElement).style.transform = `scaleX(${(this.last[key] = t)})`;
-    };
-    bar('stamina', e.stamina.firstElementChild!, s.boost > 0 ? Math.min(100, s.boost * 10) / 100 : reserve / 100);
-    this.toggle(e.stamina, 'show', reserve < 99.5 || s.boost > 0);
-    this.toggle(e.stamina, 'spent', s.winded);
-    // (on adrenaline the bar is full and yellow, and runs down as the ten seconds do)
-    this.toggle(e.stamina, 'boost', s.boost > 0);
-    bar('arms', e.arms.firstElementChild!, s.arms);
-    this.toggle(e.arms, 'show', s.arms < 0.995);
-    this.toggle(e.arms, 'spent', s.arms < 0.15);
-    this.toggle(e.ride, 'show', !!s.ride);
-    // (figures that change all the time but are read now and then are written ten times a second, all on the same
-    // frames: written as they changed, the speed in a helicopter and the fps were the page drawn again most frames)
-    const slow = performance.now() - this.slowAt >= 100;
-    if (slow) this.slowAt = performance.now();
-    if (s.ride && slow) {
-      this.set('kmh', e.ride.firstElementChild as HTMLElement, String(Math.round(s.ride.kmh)));
-      const [fuel, hp] = [...e.ride.querySelectorAll('i')] as HTMLElement[];
-      bar('rfuel', fuel, Math.round(s.ride.fuel * 100) / 100);
-      bar('rhp', hp, Math.round(s.ride.hp * 100) / 100);
-      this.toggle(fuel.parentElement!, 'low', s.ride.fuel < 0.15);
-      this.toggle(hp.parentElement!, 'low', s.ride.hp < 0.4);
-      // the seats, as DayZ shows them: each by what it is and who is in it, this player's own lit, Ctrl and its number to move to it
-      const esc = (t: string) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-      const seats = s.ride.seats ?? [];
-      // (who sits where, and no more: how to move to another seat is in the corner with every other key, src/game/key-hints.ts)
-      this.set('rseats', e.ride.lastElementChild as HTMLElement, seats.map((q) => `<div class="${q.me ? 'me' : q.who === null ? 'free' : ''}"><span>${q.name}</span><em>${q.who === null ? 'empty' : esc(q.who)}</em></div>`).join(''), 'html');
-    }
-
-    if (s.weapon) {
-      this.toggle(e.weapon, 'show', true);
-      this.set('wname', e.weapon.firstElementChild as HTMLElement, s.weapon.name + (s.weapon.mode ? ` · ${s.weapon.mode === 'auto' ? 'AUTO' : 'SEMI'}` : '') + (s.weapon.zero ? ` · ${s.weapon.zero} M` : ''));
-      const a = s.weapon.ammo;
-      // (a gun fed by a magazine: what is in it over what its magazine holds, then the magazines carried for it and the rounds in them)
-      const txt = a ? (a.mags !== undefined ? `<b>${a.loaded}</b><span>/${a.bare ? 'no mag' : a.cap}</span> <em>${a.mags ? `${a.mags} mag${a.mags === 1 ? '' : 's'} · ${a.reserve}` : 'no spare'}</em>` : `<b>${a.loaded}</b><span>/${a.cap}</span> <em>${a.reserve}</em>`) : '';
-      this.set('wammo', e.weapon.lastElementChild as HTMLElement, txt + (s.weapon.action === 'reload' || s.weapon.action === 'magswap' ? ' <i>reloading</i>' : ''), 'html');
-    } else this.toggle(e.weapon, 'show', false);
-
-    if (s.heading !== null) {
-      this.toggle(e.compass, 'show', true);
-      const deg = ((s.heading % 360) + 360) % 360;
-      // (moved only when it has moved a tenth of a pixel: written every frame, a still view restyled the page every frame)
-      const x = `${(-deg * 4).toFixed(1)}|${this.compassMates.join(',')}`;
-      if (this.last.compass !== x) {
-        this.last.compass = x;
-        this.drawCompass(deg);
-      }
-      this.toggle(e.bearing, 'show', s.bearing);
-      if (s.bearing) this.set('bearing', e.bearing, `${String(Math.round(deg) % 360).padStart(3, '0')}°`);
-    } else {
-      this.toggle(e.compass, 'show', false);
-      this.toggle(e.bearing, 'show', false);
-    }
-
-    if (s.progress) {
-      this.toggle(e.progress, 'show', true);
-      // (nothing under way yet: words and no bar)
-      this.toggle(e.progress, 'idle', s.progress.t < 0);
-      this.toggle(e.progress, 'hot', !!s.progress.hot);
-      // (a figure before the words: the seconds of a fuse, large. Both are the game's own words, never a player's.)
-      if (s.progress.figure !== undefined) this.set('plabel', e.progress.firstElementChild as HTMLElement, `<b>${s.progress.figure}<i>s</i></b><span>${s.progress.label}</span>`, 'html');
-      else this.set('plabel', e.progress.firstElementChild as HTMLElement, s.progress.label);
-      // (how much of the ring is filled: written only as it changes, a hundredth at a time)
-      const off = Math.round(100 - Math.min(100, Math.max(0, s.progress.t) * 100));
-      if (off !== this.ringOff) {
-        this.ringOff = off;
-        (e.progress.querySelector('.ring-fill') as SVGElement).style.strokeDashoffset = String(off);
-      }
-    } else {
-      // (put off, or done: gone at once, and the next begins empty)
-      this.toggle(e.progress, 'show', false);
-      if (this.ringOff !== 100) (e.progress.querySelector('.ring-fill') as SVGElement).style.strokeDashoffset = String((this.ringOff = 100));
-    }
-
-    // (the beat of a body near death is the page's own animation, run by the card, and the flash of a hit is written
-    // only as it changes: written every frame, it was a restyle and repaint of the page every frame, 2026-10-18)
-    this.toggle(e.damage, 'low', v.health < 25);
-    this.set('hurt', e.damage, Math.min(1, s.hurt * 0.9).toFixed(2), 'hurt');
-    if (slow) {
-      this.set('fps', e.fps, `${Math.round(s.fps)} fps`);
-      this.set('net', e.net, this.netText + (s.ping !== null ? ` · ${s.ping} ms` : ''));
-    }
-    this.toggle(e.dead, 'show', s.dead);
-    this.toggle(this.root, 'gone', s.dead);
-    if (s.dead) this.set('dead', e.dead.querySelector('.dead-sub') as HTMLElement, s.deadText);
-    // (at each death in ZONA a break, and where none was shown the death screen's own unit, filled once and kept for
-    // every death after; none for VIP: src/ui/adsense.ts)
-    if (s.dead && !this.deadAd && this.adsHere()) {
-      this.deadAd = true;
-      void adBreak('next', 'death').then((st) => {
-        if (st === 'viewed' || st === 'dismissed' || this.adTried) return;
-        this.adTried = true;
-        void adBox(e.dead.querySelector('.dead-ad') as HTMLElement);
-      });
-    }
-    if (!s.dead) this.deadAd = false;
-  }
+// The methods that live in hud/ (see each file there): TypeScript is told of them here, and they are put back on
+// the class as it had them, not enumerable. (Cut out on 2026-12-27 so that hud.ts can be read in pieces.)
+type Methods<T> = { [K in keyof T]: T[K] extends (this: HUD, ...a: infer A) => infer R ? (...a: A) => R : never };
+export interface HUD {
+  showStart: Methods<typeof frontMethods>['showStart'];
+  deploy: Methods<typeof frontMethods>['deploy'];
+  settingsInto: Methods<typeof frontMethods>['settingsInto'];
+  howTo: Methods<typeof frontMethods>['howTo'];
+  refused: Methods<typeof frontMethods>['refused'];
+  sheet: Methods<typeof frontMethods>['sheet'];
+  menuScene: Methods<typeof frontMethods>['menuScene'];
+  mountNews: Methods<typeof frontMethods>['mountNews'];
+  entrance: Methods<typeof frontMethods>['entrance'];
+  setMenuMap: Methods<typeof frontMethods>['setMenuMap'];
+  mapTips: Methods<typeof frontMethods>['mapTips'];
+  setName: Methods<typeof frontMethods>['setName'];
+  pinName: Methods<typeof frontMethods>['pinName'];
+  nameValue: Methods<typeof frontMethods>['nameValue'];
+  voice: Methods<typeof frontMethods>['voice'];
+  setOffline: Methods<typeof frontMethods>['setOffline'];
+  setOnline: Methods<typeof frontMethods>['setOnline'];
+  setStartOnline: Methods<typeof frontMethods>['setStartOnline'];
+  setQueue: Methods<typeof frontMethods>['setQueue'];
+  onHotbar: Methods<typeof settingsMethods>['onHotbar'];
+  onControls: Methods<typeof settingsMethods>['onControls'];
+  setKeys: Methods<typeof settingsMethods>['setKeys'];
+  renderKeys: Methods<typeof settingsMethods>['renderKeys'];
+  bindGraphics: Methods<typeof settingsMethods>['bindGraphics'];
+  accountPane: Methods<typeof settingsMethods>['accountPane'];
+  onAccount: Methods<typeof settingsMethods>['onAccount'];
+  setGraphic: Methods<typeof settingsMethods>['setGraphic'];
+  onSound: Methods<typeof settingsMethods>['onSound'];
+  setTab: Methods<typeof settingsMethods>['setTab'];
+  renderGraphics: Methods<typeof settingsMethods>['renderGraphics'];
+  onChat: Methods<typeof chatMethods>['onChat'];
+  setChannel: Methods<typeof chatMethods>['setChannel'];
+  openChat: Methods<typeof chatMethods>['openChat'];
+  closeChat: Methods<typeof chatMethods>['closeChat'];
+  suggest: Methods<typeof chatMethods>['suggest'];
+  take: Methods<typeof chatMethods>['take'];
+  showOffer: Methods<typeof chatMethods>['showOffer'];
+  chatLine: Methods<typeof chatMethods>['chatLine'];
+  translated: Methods<typeof chatMethods>['translated'];
+  chatLate: Methods<typeof chatMethods>['chatLate'];
+  update: Methods<typeof eachFrameMethods>['update'];
+}
+for (const part of [frontMethods, settingsMethods, chatMethods, eachFrameMethods]) {
+  for (const [name, d] of Object.entries(Object.getOwnPropertyDescriptors(part))) Object.defineProperty(HUD.prototype, name, { ...d, enumerable: false });
 }

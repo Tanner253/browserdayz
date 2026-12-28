@@ -43,6 +43,7 @@ const TOOLS = [
   ['node scripts/test-all.mjs [jobs] [name ...]', 'every test, several at a time, or those named'],
   ['node scripts/ship-check.mjs [live commit]', 'what a release of this tree needs: PROTOCOL, WORLD_REV, LOOT_REV, the walls baked, the lean copies, the note, the changelog'],
   ['npx tsx scripts/dead.ts', 'exports, files and methods nobody uses'],
+  ['node scripts/forget.mjs [id ...] [--write]', 'takes a model or a picture out whole (files, copies, manifest, config, credits), and refuses while anything names it; with no id, what lies there unknown'],
   ['npx tsx scripts/split/state.ts', "moves fields of `Game` into a class of their own, and every use of them with it"],
   ['npx tsx scripts/split/cut.ts, methods.ts', 'cut a file or a class into parts without changing a line of what they move'],
   ['npx tsx scripts/split/imports.ts', 'takes out the imports a move left unused'],

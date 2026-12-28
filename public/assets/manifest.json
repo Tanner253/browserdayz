@@ -127,16 +127,6 @@
    "nor": "assets/tex/white_bricks_nor.webp",
    "arm": "assets/tex/white_bricks_arm.webp"
   },
-  "painted_brick": {
-   "diff": "assets/tex/painted_brick_diff.webp",
-   "nor": "assets/tex/painted_brick_nor.webp",
-   "arm": "assets/tex/painted_brick_arm.webp"
-  },
-  "plaster_brick_01": {
-   "diff": "assets/tex/plaster_brick_01_diff.webp",
-   "nor": "assets/tex/plaster_brick_01_nor.webp",
-   "arm": "assets/tex/plaster_brick_01_arm.webp"
-  },
   "rough_plaster_brick_02": {
    "diff": "assets/tex/rough_plaster_brick_02_diff.webp",
    "nor": "assets/tex/rough_plaster_brick_02_nor.webp",
@@ -146,11 +136,6 @@
    "diff": "assets/tex/grey_plaster_02_diff.webp",
    "nor": "assets/tex/grey_plaster_02_nor.webp",
    "arm": "assets/tex/grey_plaster_02_arm.webp"
-  },
-  "beige_wall_001": {
-   "diff": "assets/tex/beige_wall_001_diff.webp",
-   "nor": "assets/tex/beige_wall_001_nor.webp",
-   "arm": "assets/tex/beige_wall_001_arm.webp"
   },
   "concrete_block_wall_02": {
    "diff": "assets/tex/concrete_block_wall_02_diff.webp",
@@ -402,16 +387,6 @@
    "nor": "assets/tex/rusty_painted_metal_nor.webp",
    "arm": "assets/tex/rusty_painted_metal_arm.webp"
   },
-  "hangar_concrete_floor": {
-   "diff": "assets/tex/hangar_concrete_floor_diff.webp",
-   "nor": "assets/tex/hangar_concrete_floor_nor.webp",
-   "arm": "assets/tex/hangar_concrete_floor_arm.webp"
-  },
-  "concrete_floor_painted": {
-   "diff": "assets/tex/concrete_floor_painted_diff.webp",
-   "nor": "assets/tex/concrete_floor_painted_nor.webp",
-   "arm": "assets/tex/concrete_floor_painted_arm.webp"
-  },
   "damaged_concrete_floor": {
    "diff": "assets/tex/damaged_concrete_floor_diff.webp",
    "nor": "assets/tex/damaged_concrete_floor_nor.webp",
@@ -421,11 +396,6 @@
    "diff": "assets/tex/concrete_block_wall_diff.webp",
    "nor": "assets/tex/concrete_block_wall_nor.webp",
    "arm": "assets/tex/concrete_block_wall_arm.webp"
-  },
-  "anti_slip_concrete": {
-   "diff": "assets/tex/anti_slip_concrete_diff.webp",
-   "nor": "assets/tex/anti_slip_concrete_nor.webp",
-   "arm": "assets/tex/anti_slip_concrete_arm.webp"
   },
   "rock_wall_10": {
    "diff": "assets/tex/rock_wall_10_diff.webp",
@@ -2677,26 +2647,6 @@
    "hiBytes": 1117768,
    "hiCard": 64
   },
-  "old_barrack": {
-   "url": "assets/models/old_barrack.glb",
-   "tags": [
-    "prop"
-   ],
-   "bytes": 299480,
-   "srcTris": 4598,
-   "tris": 4576,
-   "min": [
-    -7.535,
-    0,
-    -3.498
-   ],
-   "max": [
-    7.535,
-    4.7243,
-    3.498
-   ],
-   "lods": []
-  },
   "shovel": {
    "url": "assets/models/shovel.glb",
    "tags": [
@@ -3437,98 +3387,6 @@
    "hi": "assets/models/hi/m9.glb",
    "hiBytes": 2014556,
    "hiCard": 64
-  },
-  "m9_fp": {
-   "url": "assets/models/m9_fp.glb",
-   "tags": [
-    "viewmodel"
-   ],
-   "bytes": 770776,
-   "srcTris": 21947,
-   "tris": 21947,
-   "min": [
-    -0.0299,
-    -0.0644,
-    -0.016
-   ],
-   "max": [
-    0.2189,
-    0.0976,
-    0.0224
-   ],
-   "lods": [],
-   "rig": {
-    "fps": 30,
-    "clips": {
-     "fire": [
-      0,
-      11
-     ],
-     "reload": [
-      12,
-      82
-     ],
-     "fireLast": [
-      83,
-      94
-     ],
-     "reloadEmpty": [
-      95,
-      175
-     ],
-     "holster": [
-      176,
-      187
-     ],
-     "draw": [
-      187,
-      233
-     ],
-     "idle": [
-      234,
-      264
-     ]
-    },
-    "view": [
-     -1,
-     0,
-     0,
-     0,
-     0,
-     1,
-     0,
-     0,
-     0,
-     0,
-     -1,
-     0,
-     0,
-     0,
-     0,
-     1
-    ],
-    "frame": [
-     0,
-     0,
-     -1,
-     0,
-     0,
-     1,
-     0,
-     0,
-     1,
-     0,
-     0,
-     0,
-     -0.1514388,
-     -0.0360554,
-     0.0042332,
-     1
-    ]
-   },
-   "hi": "assets/models/hi/m9_fp.glb",
-   "hiBytes": 3488488,
-   "hiCard": 128
   },
   "ak": {
    "url": "assets/models/ak.glb",
@@ -4631,34 +4489,6 @@
    "hiBytes": 3241588,
    "hiCard": 64
   },
-  "acog_sight": {
-   "url": "assets/models/acog_sight.glb",
-   "tags": [
-    "loot",
-    "attachment"
-   ],
-   "bytes": 882628,
-   "srcTris": 71178,
-   "tris": 71178,
-   "min": [
-    -0.0716,
-    0,
-    -0.0242
-   ],
-   "max": [
-    0.0716,
-    0.0671,
-    0.0242
-   ],
-   "lods": [
-    {
-     "url": "assets/models/acog_sight_lod1.glb",
-     "tris": 1671,
-     "far": 2,
-     "of": "882628:1792401159975"
-    }
-   ]
-  },
   "helmet_m1": {
    "url": "assets/models/helmet_m1.glb",
    "tags": [
@@ -5493,50 +5323,6 @@
     }
    }
   },
-  "rock_face_02": {
-   "url": "assets/models/rock_face_02.glb",
-   "tags": [
-    "nature"
-   ],
-   "bytes": 736096,
-   "srcTris": 29566,
-   "tris": 29566,
-   "min": [
-    -2.2611,
-    -0.1396,
-    -1.1882
-   ],
-   "max": [
-    0.4501,
-    2.3323,
-    0.9385
-   ],
-   "lods": [
-    {
-     "url": "assets/models/rock_face_02_lod1.glb",
-     "tris": 2954
-    }
-   ],
-   "hi": "assets/models/hi/rock_face_02.glb",
-   "hiBytes": 3918716,
-   "hiCard": 64,
-   "pieces": {
-    "rock_face_02": {
-     "min": [
-      -2.261,
-      -0.14,
-      -1.188
-     ],
-     "max": [
-      0.45,
-      2.332,
-      0.939
-     ],
-     "tris": 29566,
-     "far": 2954
-    }
-   }
-  },
   "parachute": {
    "url": "assets/models/parachute.glb",
    "tags": [
@@ -5854,34 +5640,6 @@
    "hiBytes": 2338040,
    "hiCard": 64
   },
-  "tree_stump_02": {
-   "url": "assets/models/tree_stump_02.glb",
-   "tags": [
-    "nature"
-   ],
-   "bytes": 667060,
-   "srcTris": 62345,
-   "tris": 19000,
-   "min": [
-    -0.7179,
-    -0.2335,
-    -0.6743
-   ],
-   "max": [
-    0.8038,
-    0.2886,
-    0.7182
-   ],
-   "lods": [
-    {
-     "url": "assets/models/tree_stump_02_lod1.glb",
-     "tris": 1497
-    }
-   ],
-   "hi": "assets/models/hi/tree_stump_02.glb",
-   "hiBytes": 3822024,
-   "hiCard": 64
-  },
   "dead_tree_trunk_02": {
    "url": "assets/models/dead_tree_trunk_02.glb",
    "tags": [
@@ -5908,34 +5666,6 @@
    ],
    "hi": "assets/models/hi/dead_tree_trunk_02.glb",
    "hiBytes": 3683668,
-   "hiCard": 64
-  },
-  "root_cluster_01": {
-   "url": "assets/models/root_cluster_01.glb",
-   "tags": [
-    "nature"
-   ],
-   "bytes": 764696,
-   "srcTris": 225261,
-   "tris": 39885,
-   "min": [
-    -2.0644,
-    -0.0454,
-    -0.9938
-   ],
-   "max": [
-    2.0583,
-    1.4639,
-    1.689
-   ],
-   "lods": [
-    {
-     "url": "assets/models/root_cluster_01_lod1.glb",
-     "tris": 2992
-    }
-   ],
-   "hi": "assets/models/hi/root_cluster_01.glb",
-   "hiBytes": 4068424,
    "hiCard": 64
   },
   "mountainside": {
