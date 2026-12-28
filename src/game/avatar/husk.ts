@@ -19,7 +19,8 @@ interface Act { name: HuskMove; t: number; from: number; to: number; rate: numbe
 const OVER = { gait: 0.32, stop: 0.4, blow: 0.13, after: 0.3, hit: 0.07, fall: 0.24 };
 /** the falls there are for each way of going down (0 back, 1 forward, 2 aside: `variant`), and those for one that was running, or was struck hard */
 const FALLS = [
-  { still: ['zFallBack'], going: ['zFallSwept'], hard: ['zFallBlown'], head: ['zFallSack', 'zFallBack'] },
+  // (at a run its weight carries it on, whatever hit it: more go headlong than have their legs run out from under them)
+  { still: ['zFallBack'], going: ['zFallRun', 'zFallRun', 'zFallSwept'], hard: ['zFallBlown'], head: ['zFallSack', 'zFallBack'] },
   { still: ['zFallFront'], going: ['zFallRun'], hard: ['zFallRun'], head: ['zFallRun', 'zFallFront'] },
   { still: ['zFallSide'], going: ['zFallRun'], hard: ['zFallSack'], head: ['zFallSack'] },
 ] as const;

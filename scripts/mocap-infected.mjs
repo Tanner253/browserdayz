@@ -14,7 +14,7 @@ import path from 'node:path';
 import { close, heelFirst, leftOf, readClip, reshape, wayOf } from './mocap-pose.mjs';
 import { ROOT, SRC, loadBody, carry } from './mocap-carry.mjs';
 import { writeMoves } from './mocap-write.mjs';
-import { FWD, SIDE, UP, arm, join, lurched, once, wreck } from './mocap-wreck.mjs';
+import { carriage, FWD, SIDE, UP, arm, join, lurched, once, wreck } from './mocap-wreck.mjs';
 
 const ZOMBIES = path.join(SRC, '..', '..', 'zombies', 'anim');
 
@@ -77,7 +77,7 @@ const DEEDS = {
   zFallBlown: { from: 'Shot_and_Blown_Back', dir: ZOMBIES, cut: [0.74, 2.2], dur: 1.3, travel: 0.28 },
   zFallSack: { from: 'falling_down', dir: ZOMBIES, cut: [0.2, 1.75], dur: 1.25 },
   zFallFront: { from: 'Shot_and_Fall_Forward', dir: SRC, cut: [0.75, 2.2], dur: 1.3 },
-  zFallSide: { from: 'Fall_Dead_from_Abdominal_Injury', dir: SRC, cut: [0.45, 2.75], dur: 1.75 },
+  zFallSide: { from: 'Fall_Dead_from_Abdominal_Injury', dir: SRC, cut: [0.45, 2.75], dur: 1.3 },
   // killed at a run from behind, or in the head: headlong, hands out too late, and its face in the ground
   zFallRun: { from: 'sliding_stumble', dir: ZOMBIES, headlong: true, cut: [4.3, 4.98], then: { from: 'Dead', dir: SRC, cut: [2.02, 2.8], over: 0.22 } },
   // struck: in the face, in the belly; shot through a leg at a run: down on its hands, and up off them again
@@ -92,15 +92,15 @@ const DEEDS = {
 };
 
 /** shambling about: every kind has its own few (src/game/infected-moves.ts says whose is whose) */
+// (`droop`: the men captured looked where they were going. One that is after nobody has its head hung and its back slack)
 const WALKS = {
-  zUnsteady: { from: 'Unsteady_Walk', dir: ZOMBIES },
-  zStumble: { reels: true, from: 'Stumble_Walk', dir: ZOMBIES, square: 0.5 },
-  zDrag: { from: 'Slow_Orc_Walk', dir: ZOMBIES },
-  zMummy: { from: 'Mummy_Stagger', dir: ZOMBIES },
-  zMonster: { from: 'Monster_Walk', dir: ZOMBIES },
-  zInjured: { from: 'Injured_Walk', dir: SRC, square: 0.5 },
-  zLimp: { from: 'Limping_Walk', dir: SRC },
-  zLimp2: { from: 'Limping_Walk_2', dir: SRC },
+  zUnsteady: { from: 'Unsteady_Walk', dir: ZOMBIES, droop: { hip: 0.05, pitch: 0.3, neck: -0.3, list: 0.08, loll: 0.28 } },
+  zDrag: { from: 'Slow_Orc_Walk', dir: ZOMBIES, droop: { pitch: 0.12, neck: -0.6, loll: 0.18 } },
+  zMummy: { from: 'Mummy_Stagger', dir: ZOMBIES, droop: { pitch: 0.14, neck: -0.8, loll: -0.35 } },
+  zMonster: { from: 'Monster_Walk', dir: ZOMBIES, droop: { pitch: 0.18, neck: -0.7, loll: 0.25 } },
+  zInjured: { from: 'Injured_Walk', dir: SRC, square: 0.5, droop: { pitch: 0.2, neck: -0.6, loll: 0.3, twist: 0.1 } },
+  zLimp: { from: 'Limping_Walk', dir: SRC, droop: { hip: 0.04, pitch: 0.32, neck: -0.2, list: 0.12, loll: -0.24 } },
+  zLimp2: { from: 'Limping_Walk_2', dir: SRC, droop: { hip: 0.04, pitch: 0.38, neck: 0, list: -0.1, loll: 0.32 } },
 };
 
 /** standing: never at attention. Slack in the back, the head hung, one shoulder down, the weight going from foot to foot */
@@ -140,9 +140,9 @@ for (const [set, gait] of [[WALKS, 'walk'], [RUNS, 'run']]) for (const [name, m]
   // nothing: a sprinter's, by how far the foot goes back under it while it is down)
   let pace = r.hips > 0.3 ? r.hips : r.pace > 0.15 ? r.pace : 6.2;
   if (m.sick) pace *= wreck(doc, sk, name, m.sick);
+  if (m.droop) (({ dur }) => once(doc, sk, name, { from: 0, to: dur, dur, more: (p) => carriage(p, m.droop) }))(readClip(doc, sk, name));
   // (its hips over its feet as they go, and the pace at which those stand still: what was said of the whole clip was out by up to a third once its steps were made its own)
-  // (one that reels, its feet scuffing back and forth, says nothing by them: it goes as it was captured)
-  const evened = m.reels ? { pace, far: 0 } : lurched(doc, sk, name, { clear: gait === 'run' ? m.clear ?? 0.07 : 0 });
+  const evened = lurched(doc, sk, name, { clear: gait === 'run' ? m.clear ?? 0.07 : 0 });
   console.log(`  ${name}: ${pace.toFixed(2)} m/s as it came, ${evened.pace.toFixed(2)} by its feet; the hips ${(evened.far * 100).toFixed(0)} cm before and behind`);
   pace = evened.pace;
   row(name, { way: 'F', gait, pace: +pace.toFixed(3), ...(m.sick ? { strides: m.sick.n, trips: Object.entries(m.sick.trips ?? {}).map(([k, v]) => [+k, v]) } : {}) });

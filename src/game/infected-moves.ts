@@ -22,18 +22,18 @@ export const HUSK = TABLE as Record<HuskMove, Row>;
 
 const S = ['zSwipeL', 'zSwipeR'] as const, C = ['zCuffL', 'zCuffR'] as const;
 const KIND_MOVES: Record<InfectedKind, { walk: HuskMove[]; run: HuskMove[]; idle: HuskMove[]; blow: HuskMove[] }> = {
-  villager: { walk: ['zUnsteady', 'zStumble', 'zLimp', 'zInjured'], run: ['zRage', 'zGrasp', 'zLope', 'zClutch'], idle: ['zSlump', 'zLean', 'zBowed'], blow: [...S, ...C, 'zClub', 'zBite', 'zBite', 'zTackle'] },
+  villager: { walk: ['zUnsteady', 'zMonster', 'zLimp', 'zInjured'], run: ['zRage', 'zGrasp', 'zLope', 'zClutch'], idle: ['zSlump', 'zLean', 'zBowed'], blow: [...S, ...C, 'zClub', 'zBite', 'zBite', 'zTackle'] },
   babushka: { walk: ['zLimp2', 'zUnsteady', 'zInjured'], run: ['zHobble', 'zClutch'], idle: ['zBowed', 'zSlump'], blow: [...C, 'zBite', 'zBite', ...S, 'zTackle'] },
   oldman: { walk: ['zLimp2', 'zInjured', 'zMummy'], run: ['zHobble', 'zLope'], idle: ['zBowed', 'zLean'], blow: [...C, 'zBite', 'zFling', ...S, 'zTackle'] },
-  worker: { walk: ['zStumble', 'zMonster', 'zLimp'], run: ['zLope', 'zStampede', 'zGrasp'], idle: ['zLean', 'zSlump'], blow: ['zClub', 'zClub', ...S, 'zFling', 'zBite', ...C, 'zTackle'] },
+  worker: { walk: ['zLimp2', 'zMonster', 'zLimp'], run: ['zLope', 'zStampede', 'zGrasp'], idle: ['zLean', 'zSlump'], blow: ['zClub', 'zClub', ...S, 'zFling', 'zBite', ...C, 'zTackle'] },
   conscript: { walk: ['zMonster', 'zLimp', 'zUnsteady'], run: ['zRage', 'zStampede', 'zLope'], idle: ['zSlump', 'zLean'], blow: ['zClub', ...S, 'zFling', ...C, 'zBite', 'zTackle', 'zTackle'] },
   militia: { walk: ['zLimp', 'zUnsteady', 'zMonster'], run: ['zGrasp', 'zRage'], idle: ['zLean', 'zSlump'], blow: [...S, 'zClub', ...C, 'zBite', 'zTackle'] },
   patient: { walk: ['zMummy', 'zInjured', 'zLimp2'], run: ['zClutch', 'zScuttle', 'zHobble'], idle: ['zBowed', 'zSlump'], blow: ['zBite', 'zBite', ...C, 'zFling', ...S, 'zTackle'] },
   nurse: { walk: ['zUnsteady', 'zLimp2', 'zMummy'], run: ['zClutch', 'zGrasp', 'zRage'], idle: ['zSlump', 'zLean'], blow: ['zBite', ...C, ...S, 'zFling', 'zTackle'] },
-  hazmat: { walk: ['zStumble', 'zInjured', 'zMonster'], run: ['zLope', 'zStampede', 'zHobble'], idle: ['zBowed', 'zLean', 'zSlump'], blow: ['zClub', ...S, ...C, 'zBite', 'zTackle'] },
+  hazmat: { walk: ['zUnsteady', 'zInjured', 'zMonster'], run: ['zLope', 'zStampede', 'zHobble'], idle: ['zBowed', 'zLean', 'zSlump'], blow: ['zClub', ...S, ...C, 'zBite', 'zTackle'] },
   bloated: { walk: ['zDrag'], run: ['zStampede'], idle: ['zLean'], blow: ['zClub', 'zClub', ...S, 'zBite', ...C] },
   starved: { walk: ['zMonster', 'zMummy'], run: ['zScuttle', 'zRage'], idle: ['zBowed'], blow: ['zBite', 'zFling', 'zTackle', 'zTackle', ...S, ...C] },
-  burned: { walk: ['zMummy', 'zStumble', 'zInjured'], run: ['zClutch', 'zScuttle'], idle: ['zSlump', 'zBowed'], blow: ['zFling', 'zBite', ...S, 'zClub', ...C, 'zTackle'] },
+  burned: { walk: ['zMummy', 'zUnsteady', 'zInjured'], run: ['zClutch', 'zScuttle'], idle: ['zSlump', 'zBowed'], blow: ['zFling', 'zBite', ...S, 'zClub', ...C, 'zTackle'] },
 };
 /** how much each is knocked about by what hits it, a man's share being 1 */
 const GIVES: Partial<Record<InfectedKind, number>> = { bloated: 0.45, worker: 0.9, babushka: 1.15, oldman: 1.1, nurse: 1.1, patient: 1.1, starved: 1.35 };
