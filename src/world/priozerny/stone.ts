@@ -85,7 +85,7 @@ export function flights(st: Stock, H: Height) {
       c.forEach((a, k) => {
         const b = c[(k + 1) % 4], mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, ox = Math.sign(Math.round(mx - (x0 + x1) / 2)), oz = Math.sign(Math.round(mz - (z0 + z1) / 2));
         const px = mx + ox * 0.9, pz = mz + oz * 0.9, on = Math.abs((px - f.head[0]) * uz - (pz - f.head[1]) * ux) < f.w / 2 && (px - f.head[0]) * ux + (pz - f.head[1]) * uz < 0.95;
-        if (!on && y - H(px, pz) > 1.5 && !f.landing!.some((q) => px > q[0] && px < q[2] && pz > q[1] && pz < q[3])) rail(iron, a, b, 0.9);
+        if (!on && y - H(px, pz) > 0.8 && !f.landing!.some((q) => px > q[0] && px < q[2] && pz > q[1] && pz < q[3])) rail(iron, a, b, 0.9);
       });
     }
   }
