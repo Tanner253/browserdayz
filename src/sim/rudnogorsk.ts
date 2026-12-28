@@ -52,7 +52,7 @@ const STANDS: Record<string, Stand[]> = {
     { type: 'office_mine', x: -1979.6, z: -355.8, rot: -0.02, y: 12.35 },
     { type: 'tavern_road', x: -1959.4, z: -354.4, rot: -0.04, y: 12.25 },
     { type: 'house_stone', x: -1945, z: -357.2, rot: 0.08, y: 12.95 },
-    { type: 'izba_two', x: -1931, z: -359.4, rot: -0.1, y: 14.0, under: 2.2 },
+    { type: 'izba_two', x: -1931, z: -359.4, rot: -0.1, y: 14.12, under: 2.2 },
     { type: 'house_small', x: -1917.4, z: -363.6, rot: -0.22, y: 16.1 },
     { type: 'shed', x: -1986.4, z: -368.6, rot: 0.5, y: 12.6 },
     // the upper bench: in at the top floor from the ledge behind, out at the bottom one a storey lower toward the river
@@ -88,8 +88,8 @@ const STANDS: Record<string, Stand[]> = {
     { type: 'izba_two', x: -2014.6, z: -580, rot: 0.25, y: 15.1 },
     // (the ore's way down the cliff: the crusher at its edge, the washing plant and the mill each on its bench, the bins at the foot; each cut into the bank of the one above)
     { type: 'works_crusher', x: -2009, z: -548.5, rot: 0, y: 12.9, under: 6 },
-    { type: 'works_wash', x: -2009, z: -536, rot: 0, y: 9.0, under: 6, inner: 2.2, cut: 6 },
-    { type: 'works_mill', x: -2009, z: -524, rot: 0, y: 3.6, under: 7, inner: 2.2, cut: 6 },
+    { type: 'works_wash', x: -2009, z: -536, rot: 0, y: 9.0, under: 6, inner: 3.1, cut: 7 },
+    { type: 'works_mill', x: -2009, z: -524, rot: 0, y: 3.6, under: 7, inner: 3.1, cut: 7 },
     { type: 'works_bins', x: -2009, z: -512, rot: 0, y: -2.3, under: 1.4, inner: 1.8, cut: 5 },
     { type: 'barracks_mine', x: -1980, z: -547, rot: 0, y: 13.3, under: 1.8 },
     { type: 'cabin', x: -2023.6, z: -496.6, rot: 0.34, y: -2.4, under: 1.6 },
@@ -109,7 +109,7 @@ export interface Footing { x: number; z: number; hx: number; hz: number; rot: nu
 /** a way worn or cut into the ground: its points (x, height, z), how wide, its banks */
 export interface Cutting { line: P3[]; w: number; cut: number; fill: number }
 /** waste rock tipped off the end of a track: the line it was tipped from (x, height, z), how wide its top, how steep it lies */
-export interface Heap { line: P3[]; top: number; lie: number }
+export interface Heap { line: P3[]; top: number; lie: number; /** how far out its foot is, for its paint */ foot?: number }
 /**
  * A bench along the bank, held by a wall of dry stone: its height, and its edge from its one end round to the other,
  * its back left open to the next. The wall stands on that edge (src/world/rudnik/terraces.ts) and the ground is raised
@@ -128,6 +128,8 @@ export const CUTTINGS: Cutting[] = [
   { line: [[-1950.6, 12.4, -362], [-1947, 12.2, -369], [-1945.4, 9.4, -377]], w: 2, cut: 0.9, fill: 0.6 },
   // the ore line's bed across the yard: off the trestle, round, by the headframe and into the crusher house
   { line: [[-2066, 14.1, -497], [-2066, 14.1, -531], [-2064.6, 14.1, -540], [-2060, 14.1, -547], [-2052, 14.0, -550.4], [-2040, 13.6, -551], [-2028, 13.1, -551], [-2016, 12.75, -551]], w: 4, cut: 1.2, fill: 1.0 },
+  // the tailings' track along the back of the yard to the heaps
+  { line: [[-2016, 13.1, -554.5], [-2003, 13.7, -557.5], [-1985, 14.4, -557.5], [-1968, 15.4, -556], [-1950, 16.6, -556], [-1936, 17.8, -555], [-1928, 17.6, -547]], w: 3, cut: 0.9, fill: 0.9 },
   // the incline's notch in the cliff's edge
   { line: [[-1955, 14.3, -545], [-1955, 14.2, -541.5], [-1955, 10.6, -534.5]], w: 3.6, cut: 2.5, fill: 1.2 },
   // the path up the corner of the north bank, from the river strip to the yard
@@ -155,10 +157,12 @@ export const BENCHES: Bench[] = [
   { y: 10.9, edge: [[-1936.8, -376.4], [-1936.8, -379.4], [-1934, -380.7], [-1921, -380.1], [-1908, -380.9], [-1902.6, -379], [-1902, -376.4]] },
 ];
 export const HEAPS: Heap[] = [
-  { line: [[-1932, 18.4, -560], [-1925, 17, -543], [-1921, 16.2, -533]], top: 5, lie: 0.72 },
-  { line: [[-1907, 14.4, -543], [-1900, 13.2, -533]], top: 4, lie: 0.74 },
+  { line: [[-1932, 18.4, -560], [-1925, 17, -543], [-1921, 16.2, -533]], top: 5, lie: 0.72, foot: 24 },
+  // (the spoil tip behind the mine, seen from both rims and from the road: thirty years of what was not ore)
+  { line: [[-1960, 30.5, -596], [-1953, 32.5, -600]], top: 3, lie: 0.66, foot: 25 },
+  { line: [[-1907, 14.4, -543], [-1900, 13.2, -533]], top: 4, lie: 0.74, foot: 22 },
   // (the bank of earth between the powder store and the yard)
-  { line: [[-2074.6, 16.6, -586], [-2074.2, 16.6, -575]], top: 0.7, lie: 0.85 },
+  { line: [[-2074.6, 16.6, -586], [-2074.2, 16.6, -575]], top: 0.7, lie: 0.85, foot: 3 },
 ];
 
 /** every footing: the yards, then each building's own (`sizes`: how big each kind is, the world's own list, which imports this file) */
@@ -179,21 +183,21 @@ const GROUND: Record<string, TownGround> = {
     // (the square, the canteen's and the shop's fronts; the corral)
     yards: [yard(RUDNOGORSK, -1982, -347, -1963, -329), yard(RUDNOGORSK, -1983, -434, -1961, -420)],
     lanes: [
-      lane(RUDNOGORSK, flat(0).slice(5), 5.4), lane(RUDNOGORSK, flat(1), 7), lane(RUDNOGORSK, [[-1970.6, -345], ...flat(2)], 2.8, true), lane(RUDNOGORSK, [[-1951.4, -346], ...flat(3)], 2, true),
+      lane(RUDNOGORSK, flat(0).slice(5), 4.6), lane(RUDNOGORSK, flat(1), 5), lane(RUDNOGORSK, [[-1970.6, -345], ...flat(2)], 2.8, true), lane(RUDNOGORSK, [[-1951.4, -346], ...flat(3)], 2, true),
       lane(RUDNOGORSK, [[-1950, -344], [-1948.6, -330], [-1936, -326]], 2.6, true),
       // (along the foot of the lower bench, and down past the post's east side)
       lane(RUDNOGORSK, [[-2000, -409.4], [-1981, -409.6], [-1955, -409.8], [-1925, -409.6], [-1919, -420], [-1919, -455]], 2.8),
     ],
   },
-  Avtobaza: { yards: [yard(AVTOBAZA, -2015, -229, -1988, -206)], lanes: [lane(AVTOBAZA, flat(0).slice(0, 7), 5.4), lane(AVTOBAZA, [[-1985, -268], [-1972, -270]], 2.4, true)] },
+  Avtobaza: { yards: [yard(AVTOBAZA, -2015, -229, -1988, -206)], lanes: [lane(AVTOBAZA, flat(0).slice(0, 7), 4.6), lane(AVTOBAZA, [[-1985, -268], [-1972, -270]], 2.4, true)] },
   Estakada: { yards: [yard(ESTAKADA, -2071, -411, -2059, -394)], lanes: [] },
   Rudnik: {
     yards: [yard(RUDNIK, -2073, -569, -2046, -535), yard(RUDNIK, -2044, -571, -2028, -538)],
-    lanes: [lane(RUDNIK, flat(4), 5), lane(RUDNIK, [[-2028, -556], [-2010, -558], [-1996, -557]], 3.4), lane(RUDNIK, flat(6), 2.6, true), lane(RUDNIK, [[-2020, -558], [-2016, -573]], 2.4), lane(RUDNIK, [[-2036, -492], [-2036, -511]], 4)],
+    lanes: [lane(RUDNIK, flat(4), 5), lane(RUDNIK, [[-2028, -556], [-2010, -558], [-1996, -557]], 3.4), lane(RUDNIK, flat(7), 2.6, true), lane(RUDNIK, [[-2020, -558], [-2016, -573]], 2.4), lane(RUDNIK, [[-2036, -492], [-2036, -511]], 4)],
   },
   Podnozhye: {
     yards: [yard(PODNOZHYE, -1964, -512, -1946, -503), yard(PODNOZHYE, -2020, -508, -1998, -502)],
-    lanes: [lane(PODNOZHYE, [[-2003, -557], [-1992, -556], [-1972, -554], [-1958, -551]], 3.4), lane(PODNOZHYE, [[-2008, -505], [-1985, -506.5], [-1955, -506], [-1930, -505]], 4.4, true), lane(PODNOZHYE, [[-2036, -492], [-2004, -492.5], [-1980, -490], [-1962, -490], [-1930, -491.5]], 3.2)],
+    lanes: [lane(PODNOZHYE, flat(5).slice(1), 3, true), lane(PODNOZHYE, [[-2003, -553], [-1992, -553.4], [-1972, -553], [-1958, -551]], 2.6), lane(PODNOZHYE, [[-2008, -505], [-1985, -506.5], [-1955, -506], [-1930, -505]], 4.4, true), lane(PODNOZHYE, [[-2036, -492], [-2004, -492.5], [-1980, -490], [-1962, -490], [-1930, -491.5]], 3.2)],
   },
 };
 export const rudnikGround = (t: Town): TownGround => GROUND[t.name] ?? { yards: [], lanes: [] };

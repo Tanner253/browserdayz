@@ -294,7 +294,7 @@ const ridge = (z: number) => RL.ridgeAt(z);
 {
   const towns = world.towns!;
   // (the desert's first, since 2026-10-18: src/sim/desert.ts; and those laid later last, since 2026-10-23: LATER_TOWNS)
-  assert.deepEqual(towns.map((t) => t.town.name), ['Peski', 'Karavan', 'Blokpost', 'Bereg', 'Mys', 'Pokrov', 'Lipki', 'Zavod', 'Ozerki', 'Mokroye', 'Zastava', 'LipkiLane', 'MokroyeReeds', 'Lager', 'Kolodets', 'Aerodrom', "Kar'yer", 'Rybaki', 'Kemping', "Ust'ye", 'Nasosnaya', 'Brod', "Mel'nitsa", 'Khutor', 'Kordon', 'Gorodok', 'Stolovaya', 'Bolotnaya', 'Kupol', 'Kupol Siding', 'Old Mine', 'Old Mine East']);
+  assert.deepEqual(towns.map((t) => t.town.name), ['Peski', 'Karavan', 'Blokpost', 'Bereg', 'Mys', 'Pokrov', 'Lipki', 'Zavod', 'Ozerki', 'Mokroye', 'Zastava', 'LipkiLane', 'MokroyeReeds', 'Lager', 'Kolodets', 'Aerodrom', "Kar'yer", 'Rybaki', 'Kemping', "Ust'ye", 'Nasosnaya', 'Brod', "Mel'nitsa", 'Khutor', 'Kordon', 'Gorodok', 'Stolovaya', 'Bolotnaya', 'Kupol', 'Kupol Siding', 'Old Mine', 'Old Mine East', 'Rudnogorsk', 'Rudnik', 'Avtobaza', 'Estakada', 'Podnozhye']);
   for (const { town, padY } of towns) {
     const ids = world.buildings.filter((b) => b.id.startsWith(`${town.name.toLowerCase()}_`));
     // (the siding and the mine's two gates are stops with no roof: src/sim/outposts.ts)

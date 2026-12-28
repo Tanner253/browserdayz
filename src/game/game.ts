@@ -237,6 +237,8 @@ const WEST_PLACES: Record<string, [string, MenuSpot['kind'], Tier]> = {
   Peski: ['A hamlet by the beach where the main road leaves the coast: plank houses, a shed, and a shop with food and water on its shelves.', 'town', 1],
   Karavan: ['A roadhouse halfway from the coast to the pass: a tavern, a shop and a workshop on the main road.', 'shop', 1],
   Blokpost: ['The army\'s post on the track down to Kalat: a guard post, a barracks, a garage and a watchtower.', 'army', 2],
+  Rudnogorsk: ['A miners\' town on the canyon\'s south rim: a street of shops, a club and a canteen about its square, and houses stepping down the bank to the river on walls of stone. Food in the houses, and a truck stop up on the main road.', 'town', 2],
+  Rudnik: ['The ore mine across the canyon from its town: a headframe seen for miles, the works going down the cliff house by house, a trestle and a rope incline over the drop. Tools and ammunition. A door by the river goes in under all of it, and comes up in the headframe.', 'site', 3],
   Bereg: ['Fishermen\'s houses on the north coast, at the end of the coast track.', 'town', 1],
   Mys: ['A farmstead on the south coast, where the road round Kalat comes down to the beach.', 'town', 1],
 };

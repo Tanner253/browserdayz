@@ -25,6 +25,7 @@ import { catmullRom, heightAt, slopeAt } from './ground';
 import { PLACED, PLAN, bed, inBox, inside, movedPost, onLine, openness, outside } from './west-plan';
 import { layBanks } from './river-banks';
 import { rockHeaps } from './rock-heaps';
+import { paintRudnik } from './rudnik-paint';
 import { passFloor, passLine, ridgeAt, shapeRelief, valleyLine } from './west-relief';
 import { carveRiver, cutLake, cutSwamp, holdShore, lakeLevel, riverMask, riverWater, swampIn, swampShore } from './west-water';
 import { DESERT_EAST, desertTown, fillTown, footOn, hamletClear, reedsOf, kalatSite, layKalat, layPad, offPad, padHeld, padLevel, placed, placedTown, swampPad, townLocal } from './west-towns';
@@ -689,6 +690,8 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
   // ---- THE TOWNS LAID LATER (their parts, src/sim/town-parts.ts; the dig camp, src/sim/desert.ts): last of everything
   // the west lays, so that not one building, thing or door laid before them is renumbered for them
   for (const t of PLACED) if (isLater(t)) layTown(t);
+  // (the mining town's weeds and its waste rock: rudnik-paint.ts)
+  paintRudnik(net, tools.buildings, splat, grass, sands);
   // (and a track trodden to each of the open country's places from the nearest road, to the end of its own lane: the
   // ground as it is, nothing moved; src/sim/outposts.ts)
   for (const [k, t] of PLACED.filter((p) => isOutpost(p)).entries()) {

@@ -128,7 +128,7 @@ export function houseBankCartPlan(): Blueprint {
       ],
     },
     fittings: [{ level: 1, list: gallery(-0.2, HW, -HD, -HD - 1.5, { foot: -5.2, posts: [-0.1, 2.4, 4.9] }) }],
-    usage: ['Village', 'Farm'],
+    usage: ['Village'],
   };
 }
 

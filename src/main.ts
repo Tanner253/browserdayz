@@ -35,6 +35,7 @@ import { caveMouths } from './sim/pass';
 import { STATION_MOUTHS } from './sim/train-line';
 import { boltMouth } from './sim/bunker-wings';
 import { MINE_MOUTHS, onMineLine } from './sim/mine';
+import { RUDNIK_MOUTHS, inAdit } from './sim/rudnik-works';
 import { bunkerPlace } from './world/worldgen';
 import { caveLootPoints, inCave } from './world/caves-carved';
 import { PassCaves } from './world/caves';
@@ -317,7 +318,7 @@ async function boot() {
   // back to a cave, had no floor until the rock models had loaded)
   await caves.build({ carved: world.caves, heightTex: terrain.heightTex });
   const place = bunkerPlace(world);
-  terrain.openWells(world.basements ?? [], [...caveMouths(passPlan), ...STATION_MOUTHS, ...MINE_MOUTHS, ...(place ? [boltMouth(place)] : [])]);
+  terrain.openWells(world.basements ?? [], [...caveMouths(passPlan), ...STATION_MOUTHS, ...MINE_MOUTHS, ...RUDNIK_MOUTHS, ...(place ? [boltMouth(place)] : [])]);
   const opened = physics.holes;
   physics.holes = (x, z) => !!opened?.(x, z) || onMineLine(x, z);
   // (and its walls' rock got ready as the outcrops' is: each of its lists empty until the eye comes near, none was in
@@ -408,6 +409,10 @@ async function boot() {
   game.beside.push((_dt, eye) => zona() && caves.update(eye));
   game.beside.push((_dt, eye) => zona() && outcrops.update(eye));
   game.beside.push((_dt, eye) => zona() && rudnik.update(eye));
+  game.darkBeside.push(rudnik.dark);
+  // (and the ground is no wall in the mine's adit, as it is none in the bunker)
+  const dug = physics.dugOut;
+  physics.dugOut = (x, y, z) => !!dug?.(x, y, z) || inAdit(x, y, z, 0.6);
   game.beside.push((_dt, eye, camera) => zona() && strewn.update(eye, camera));
   game.darkBeside.push((x, y, z) => caves.dark(x, y, z));
   // (what touches the water: its rings, splashes, what floats on it. A phone keeps no picture of the world behind it)

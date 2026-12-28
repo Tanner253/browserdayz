@@ -38,12 +38,12 @@ export function worksWindingPlan(): Blueprint {
 export function worksCrusherPlan(): Blueprint {
   const HW = 7, HD = 5, g = new Floor();
   g.put('rack_wide', 6.45, -3.4, -Q).put('rack_wide', 6.45, -1.4, -Q).put('Barrel_01', -6.3, 4.4).put('Barrel_01', -5.6, 4.5).put('crate_big', -3.2, 4.3, 0.1).shelves(-6.5, 1.6, Q, [1, 2]).put('scrap_pile', -4.4, 3.4, 0.4).put('bb_workbench', 6.4, 1.6, 0)
-    .floor([5.0, 2.4], [-4.6, 1.8], [3.0, 4.0], [5.2, -3.6]);
+    .floor([5.0, 2.4], [-4.6, 1.8], [4.4, -1.0], [5.2, -3.6]);
   const ext = 'boards_red' as const, I = 'planks' as const;
   return {
     w: HW * 2, d: HD * 2, h: 7.4, ext, int: I, floor: 'planks', roof: 'roof_tin', roofType: 'gable', dress: { trim: 'trim_white' },
     walls: round(ext, I, { front: [door(5.2, 6.3, 2.3), win(-5.6, -4.0, 1.2, 2.6), win(-2.6, -1.0, 1.2, 2.6), win(0.8, 2.4, 1.2, 2.6), win(-5.6, -4.0, 4.4, 5.8), win(-2.6, -1.0, 4.4, 5.8), win(0.8, 2.4, 4.4, 5.8), win(4.2, 5.8, 4.4, 5.8)], back: [win(-4.6, -3.0, 4.2, 5.6), win(-0.8, 0.8, 4.2, 5.6), win(3.0, 4.6, 4.2, 5.6)],
-      left: [gap(-4.1, -0.9, 3.1), door(2.6, 3.7, 2.3), win(-0.6, 1.0, 4.4, 5.8)], right: [win(-3.0, -1.4, 1.2, 2.6), win(1.0, 2.6, 4.4, 5.8)] }),
+      left: [gap(-4.1, -0.9, 3.1), door(2.6, 3.7, 2.3), { a: 0.95, b: 3.05, bottom: 4.5, top: 6.75, kind: 'gap' }], right: [win(-3.0, -1.4, 1.2, 2.6), win(1.0, 2.6, 4.4, 5.8)] }),
     furniture: g.furniture, loot: g.loot,
     fittings: [{ level: 0, list: frame(HW, HD, 6.2, [-3.6, 0, 3.6]).filter((f) => f.soft || f.z0 > 0) }],
     usage: ['Industrial'],

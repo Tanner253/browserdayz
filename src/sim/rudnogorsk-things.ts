@@ -24,7 +24,10 @@ const THINGS: Record<string, TownThing[]> = {
   Rudnogorsk: [
     // THE SQUARE: the first cart on its plinth (src/world/rudnik/town-bits.ts), benches about it, its lamp
     put('ore_cart', -1972, -337.4, 0, { y: 13.32 }), put('painted_wooden_bench', -1975.6, -336.8, -Q), put('painted_wooden_bench', -1968.4, -337.8, Q), put('lamp_pole', -1965.6, -340.4, 0), put('Barrel_01', -1963.6, -330.4, 0.2), put('barrel_03', -1962.9, -331.2, 0),
-    put('covered_car', -1980.4, -331.6, 0.12),
+    // (its edges: a wreck and what was tipped by it, drums by the shop, bins, boxes gone soft)
+    put('covered_car', -1981.2, -334.4, 0.12), put('uaz_469', -1964.6, -326.6, 2.5), put('metal_trash_can', -1983.6, -346.8, 0.06), put('trashbag', -1982.2, -347.4, 0.4), put('trashbag', -1982.8, -346.2, 1.9), put('cardboard_box_01', -1984.8, -347.6, 0.7),
+    put('barrel_03', -1964.2, -330.8, 0.8), put('Barrel_01', -1965.4, -329.4, 1.1), put('old_tyre', -1979.4, -331.2, 0.6), put('dead_tree_trunk_02', -1969.8, -326.4, 0.5), put('wooden_crate_01', -1964.8, -331.8, 0.5), put('painted_wooden_bench', -1964.6, -346.6, 0.08),
+    put('trashbag', -1947.4, -351.4, 0.8), put('metal_trash_can', -1954.6, -340.4, 0.02), put('cardboard_box_01', -1956.8, -340.2, 0.9), put('wooden_crate_01', -1959.2, -340.0, 0.2), put('old_tyre', -1941.6, -340.6, 1.4), put('pirozhok_wreck', -1937.2, -347.6, 0.9), put('tree_stump_01', -1999.6, -352.2, 0.4),
     // THE STREET, end to end: its lamps down the south side; carts, stacks and what never drove off, each something to get behind
     put('lamp_pole', -2003.6, -345.6, 0), put('lamp_pole', -1983.2, -340.6, 0), put('lamp_pole', -1947.8, -340.4, 0), put('lamp_pole', -1931.6, -343.2, 0), put('lamp_pole', -1912.6, -348.4, 0),
     put('zil_wreck', -2003.4, -347.4, 1.2), put('pirozhok_wreck', -1965.4, -347.4, 1.72), put('firewood_stack', -1985.4, -349.8, Q + 0.05), put('ore_cart', -1949.2, -341.6, 0.5), put('Barrel_01', -1952.4, -348.9, 0.4), put('barrel_03', -1953.2, -348.7, 0), put('timber_stack', -1936.6, -342.4, 0.24),
@@ -48,11 +51,15 @@ const THINGS: Record<string, TownThing[]> = {
     put('concrete_road_barrier', -2012.6, -205.4, Q), put('concrete_road_barrier', -2012.8, -207.4, Q + 0.05), put('lamp_pole', -2011, -213, Q), put('lamp_pole', -1981, -262, Q), put('lamp_pole', -1969.6, -315, Q),
     ...fence('fence_grey', [[-1957.4, -266], [-1955, -279], [-1967, -284.6]], [3, 8]), put('firewood_stack', -1959.4, -277.6, 0.3), put('log_pile', -1976.6, -271, 0.2),
   ],
+  // (the trestle: a car left on it here and there, the only thing to get behind out there but for the sheets on its rails)
   Estakada: [],
   Rudnik: [
     put('timber_stack', -2072.4, -537.2, 0.1), put('timber_stack', -2084, -549.4, 1.5), put('log_pile', -2084, -546, 0.2), put('ore_cart', -2069.6, -546, 1.4), put('rope_coil_hemp', -2047.4, -573.4, 0.4),
     put('Barrel_01', -2070.6, -551.4, 0), put('Barrel_01', -2071.2, -550.6, 0.4), put('scrap_pile', -2047.6, -583.4, 0.2), put('zil_wreck', -2056.6, -562.6, 0.9), put('crate_big', -2049.4, -541.2, 0.2), put('crate_big', -2048.4, -542.4, 0.7),
-    put('firewood_stack', -2019.6, -573.4, 0.25), put('tractor_wreck', -1998.4, -558.6, 0.4), put('lamp_pole', -2055, -540, 0), put('lamp_pole', -2024, -559, 0), put('lamp_pole', -1990, -559.6, 0),
+    put('firewood_stack', -2019.6, -573.4, 0.25), put('tractor_wreck', -1998.4, -558.6, 0.4), put('lamp_pole', -2059.6, -565.6, 0), put('lamp_pole', -2024.6, -588, 0), put('lamp_pole', -1992, -560.4, 0),
+    // cars on the ore line and on the trestle; two under the bins; what the adit was left with
+    put('ore_cart', -2050.4, -550.95, 0.06, { y: 14.24 }), put('ore_cart', -2067.1, -455.6, Q, { y: 14.28 }), put('ore_cart', -2067.1, -434.4, Q, { y: 14.28 }), put('ore_cart', -2014.6, -506.6, 0.02, { y: -2.62 }), put('ore_cart', -2009.4, -506.6, -0.01, { y: -2.62 }),
+    put('ore_cart', -2047.4, -526, 0, { y: -2.36 }), put('wooden_military_crate', -2051.2, -526.5, 0.12, { y: -2.5 }), put('Barrel_01', -2027.8, -533.8, 0.3, { y: -2.5 }), put('ore_cart', -2012.4, -551, 0, { y: 13.04 }),
   ],
   Podnozhye: [put('timber_stack', -1961, -512.4, Q), put('firewood_stack', -1981.6, -497.4, 0.1), put('Barrel_01', -1999.6, -505.4, 0), put('barrel_03', -1945.4, -502, 0.3)],
 };

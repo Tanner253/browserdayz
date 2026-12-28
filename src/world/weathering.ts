@@ -482,11 +482,12 @@ const rowsOf = (key: MatKey) =>
   key.startsWith('planks_') ? new Vector4(13, 0.508) : key === 'planks' ? new Vector4(9, 0.46, 1) : key === 'boards_blue' ? new Vector4(6, 0.66)
   : key === 'brick_red' || key === 'brick_bared' ? new Vector4(14, 0.1, 0, 1) : undefined;
 
+// (`trodden`: boards walked on, which keep no more dust than my roofs of felt do)
 export function weatherShell(name: string): Wear {
   const roof = /roof|tile|slate/i.test(name), wood = /wood|plank|timber|door/i.test(name);
   const steel = /metal|iron|steel|tin_/i.test(name);
   return weather('wall', new Vector4(steel ? 0.27 : 0.84, 0.5, steel ? 0.64 : 0, 0.72),
-    new Vector4(wood ? 0.38 : 0, +roof, 0, 0.9));
+    new Vector4(wood ? 0.38 : 0, /trodden/i.test(name) ? 0.6 : +roof, 0, 0.9));
 }
 
 // Props use oxidation, chalking, drum profile and shelter.

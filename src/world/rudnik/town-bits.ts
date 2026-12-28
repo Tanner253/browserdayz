@@ -128,7 +128,7 @@ export function townBits(k: Kit, ground: Ground) {
   washing(k, ground, [-1906.4, -357], [-1911, -360.6]);
   // (logs let in across the steep paths, each held by two pegs)
   k.small(() => {
-    for (const no of [2, 3, 6]) {
+    for (const no of [2, 3, 7]) {
       const line = CUTTINGS[no].line, w = CUTTINGS[no].w;
       for (let i = 0; i + 1 < line.length; i++) {
         const [ax, ay, az] = line[i], [bx, by, bz] = line[i + 1], L = Math.hypot(bx - ax, bz - az);

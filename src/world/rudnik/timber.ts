@@ -9,11 +9,11 @@ import { physics } from '../../core/physics';
 import { Shape, dice } from '../house/shape';
 
 export type P3 = [number, number, number];
-export type Stuff = 'timber' | 'plank' | 'red' | 'char' | 'steel' | 'rust' | 'tin' | 'rail' | 'stone' | 'flag' | 'concrete' | 'brick' | 'linen' | 'kerb' | 'earth' | 'sand' | 'sign';
+export type Stuff = 'timber' | 'plank' | 'red' | 'char' | 'steel' | 'rust' | 'tin' | 'rail' | 'stone' | 'flag' | 'concrete' | 'brick' | 'linen' | 'kerb' | 'bark' | 'rock' | 'rut' | 'earth' | 'sand' | 'sign';
 /** how many metres one picture of each covers */
-const TILE: Record<Stuff, number> = { timber: 1.6, plank: 1.7, red: 1.9, char: 1.6, steel: 1.6, rust: 1.8, tin: 2.2, rail: 1, stone: 2.6, flag: 2.2, concrete: 2.4, brick: 1.6, linen: 1.1, kerb: 1.4, earth: 2.6, sand: 3, sign: 1 };
+const TILE: Record<Stuff, number> = { timber: 1.6, plank: 1.7, red: 1.9, char: 1.6, steel: 1.6, rust: 1.8, tin: 2.2, rail: 1, stone: 2.6, flag: 2.2, concrete: 2.4, brick: 1.6, linen: 1.1, kerb: 1.4, bark: 0.9, rock: 3.2, rut: 1, earth: 2.6, sand: 3, sign: 1 };
 type Surface = 'wood' | 'metal' | 'concrete';
-const SOUND: Record<Stuff, Surface> = { timber: 'wood', plank: 'wood', red: 'wood', char: 'wood', steel: 'metal', rust: 'metal', tin: 'metal', rail: 'metal', stone: 'concrete', flag: 'concrete', concrete: 'concrete', brick: 'concrete', linen: 'wood', kerb: 'concrete', earth: 'concrete', sand: 'concrete', sign: 'metal' };
+const SOUND: Record<Stuff, Surface> = { timber: 'wood', plank: 'wood', red: 'wood', char: 'wood', steel: 'metal', rust: 'metal', tin: 'metal', rail: 'metal', stone: 'concrete', flag: 'concrete', concrete: 'concrete', brick: 'concrete', linen: 'wood', kerb: 'concrete', bark: 'wood', rock: 'concrete', rut: 'concrete', earth: 'concrete', sand: 'concrete', sign: 'metal' };
 
 export const sub = (a: P3, b: P3): P3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 export const add = (a: P3, b: P3, k = 1): P3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -203,6 +203,18 @@ export class Kit {
     if (o.rail && o.rail !== 'none') for (const [side, k] of [['left', 1], ['right', -1]] as const) if (o.rail === 'both' || o.rail === side)
       this.rail([add([foot[0], foot[1] + 0.12, foot[2]], s, k * (w / 2)), add([top[0], top[1] + 0.05, top[2]], s, k * (w / 2))], { stuff: frame, h: 0.95 });
     return this;
+  }
+
+  /** a wheel about `c`, its axle along `axis`: a rim, a boss and spokes */
+  wheel(stuff: Stuff, c: P3, axis: P3, r: number, o: { rim?: number; deep?: number; spokes?: number; from?: number; spoke?: Stuff } = {}) {
+    const ax = unit(axis), [, s, t] = this.frame([0, 0, 0], ax), n = Math.max(10, Math.round(r * 11)), rim = o.rim ?? 0.06, deep = o.deep ?? 0.07, spokes = o.spokes ?? 8;
+    const at = (k: number, q: number): P3 => add(add(c, s, Math.cos(k) * q), t, Math.sin(k) * q);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2, b = ((i + 1) / n) * Math.PI * 2, m = (a + b) / 2;
+      this.beam(stuff, at(a, r - rim / 2), at(b, r - rim / 2), deep, rim, { up: sub(at(m, 1), c), open: true });
+    }
+    for (let i = 0; i < spokes; i++) { const a = (o.from ?? 0) + (i / spokes) * Math.PI * 2; this.rod(o.spoke ?? stuff, c, at(a, r - rim), Math.max(0.018, r * 0.022), 5); }
+    return this.rod(stuff, add(c, ax, -deep * 0.9), add(c, ax, deep * 0.9), Math.max(0.05, r * 0.11), 8);
   }
 
   /** two rails on their sleepers along a line of points (the height that of the ground or the deck under them) */
