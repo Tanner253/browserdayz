@@ -678,6 +678,7 @@ export const LOCAL_MODELS = {
     tags: ['loot'],
     changes: 'Only the syringe is used, taken off its skeleton as it is held at rest and scaled to metres: the arms that came with it and its animation are left out. Textures re-encoded as WebP; geometry compressed.',
   },
+  // (brought in again, its canvas is lost: run scripts/jeep-canvas.mjs after, then lean.mjs and lean-ktx.mjs for it)
   uaz_469: {
     kind: 'vehicle',
     file: 'scene.gltf',
@@ -691,7 +692,7 @@ export const LOCAL_MODELS = {
       url: 'https://skfb.ly/6x8RE',
       author: 'Yo.Ri',
       line: '"Uaz-469" (https://skfb.ly/6x8RE) by Yo.Ri is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).',
-      changes: 'Scaled to metres and turned to face the way the game drives; each wheel re-centred on its own middle; textures re-encoded as WebP; geometry compressed.',
+      changes: 'Scaled to metres and turned to face the way the game drives; each wheel re-centred on its own middle; textures re-encoded as WebP; geometry compressed. The two halves of the body brought together at the middle, where they lay through one another; the canvas top painted afresh, its left half on a piece of the picture of its own (scripts/jeep-canvas.mjs).',
     },
   },
   // The police car (2026-10-10): the second car, a road car. It came 6.7 long, nose toward +z, a quarter of a
