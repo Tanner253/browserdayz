@@ -79,6 +79,13 @@ export function fit(h: Herd, x: number, z: number, steep: number, as: 'spot' | '
   return near.town >= K.town.spot && near.camp >= K.camp.spot && near.house >= K.house.spot;
 }
 
+/** whether each half metre of the way from one place to another will do */
+export function clearWay(ax: number, az: number, bx: number, bz: number, can: (x: number, z: number) => boolean): boolean {
+  const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.5));
+  for (let k = 1; k <= n; k++) if (!can(ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n)) return false;
+  return true;
+}
+
 /** room for two, centre to centre (`herd`: of one herd) */
 export function room(a: number, b: number, herd: boolean) {
   return (KINDS[a].len + KINDS[b].len) * (herd ? ANIMALS.room.herd : ANIMALS.room.other);
@@ -106,6 +113,7 @@ export function slotFor(h: Herd, g: Group, k: number, ok?: (x: number, z: number
  * moved in: a herd bolting together at 11 m/s came within 0.41 of their two lengths for a step)
  */
 export function apart(h: Herd, living: Beast[]) {
+  const may = (b: Beast, x: number, z: number) => clearWay(b.x, b.z, x, z, (px, pz) => h.ground.open(px, pz, KINDS[b.k].steep)) && onCountry(KINDS[b.k].lives, h.ground.biome(x, z));
   for (let n = 0; n < 2; n++) {
     for (let i = 0; i < living.length; i++) {
       const a = living[i];
@@ -115,11 +123,11 @@ export function apart(h: Herd, living: Beast[]) {
         const o = living[j], dx = a.x - o.x, dz = a.z - o.z, d = Math.hypot(dx, dz), need = room(a.k, o.k, true);
         if (d >= need || d < 0.01 || o.mode === A_REST) continue;
         const push = (need - d) / 2, ux = dx / d, uz = dz / d;
-        if (h.ground.open(a.x + ux * push, a.z + uz * push, KINDS[a.k].steep) && onCountry(KINDS[a.k].lives, h.ground.biome(a.x + ux * push, a.z + uz * push))) {
+        if (may(a, a.x + ux * push, a.z + uz * push)) {
           a.x += ux * push;
           a.z += uz * push;
         }
-        if (h.ground.open(o.x - ux * push, o.z - uz * push, KINDS[o.k].steep) && onCountry(KINDS[o.k].lives, h.ground.biome(o.x - ux * push, o.z - uz * push))) {
+        if (may(o, o.x - ux * push, o.z - uz * push)) {
           o.x -= ux * push;
           o.z -= uz * push;
         }

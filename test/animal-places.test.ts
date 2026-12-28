@@ -7,7 +7,7 @@
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { generateWorld, heightAt, passData, passPlan } from '../src/world/worldgen';
+import { BUILDING_FOOTPRINT, generateWorld, heightAt, passData, passPlan } from '../src/world/worldgen';
 import { outcropPieces } from '../src/world/outcrops';
 import { rockPieces, ROCKS } from '../src/sim/pass';
 import { animalGround } from '../src/sim/animal-ground';
@@ -86,6 +86,53 @@ ok('ten minutes with somebody by every herd and shots among them: none ever wher
     }
   }
   assert.ok(checks > 100_000, `${checks} checks`);
+  assert.equal(bad.length, 0, bad.join('; '));
+});
+
+ok('every building is solid to them over the whole of its ground', () => {
+  const bad: string[] = [];
+  for (const b of world.buildings) {
+    const [w, d] = BUILDING_FOOTPRINT[b.type] ?? [0, 0], c = Math.cos(b.rot), s = Math.sin(b.rot);
+    for (let x = -w / 2; x <= w / 2; x += 0.5) for (let z = -d / 2; z <= d / 2; z += 0.5) {
+      const wx = b.x + x * c + z * s, wz = b.z - x * s + z * c;
+      if (ground.open(wx, wz, 99) && bad.length < 5) bad.push(`${b.type} at ${wx.toFixed(1)},${wz.toFixed(1)}`);
+    }
+  }
+  assert.equal(bad.length, 0, bad.join('; '));
+});
+
+ok('herds sent to and fro across a village and a farm, walking and bolting: none ever inside a wall, nor through one in a step', () => {
+  const places = [world.pois.find((p) => /Kolkhoz Yard/.test(p.name))!, world.pois.find((p) => /Zelenaya Dolina/.test(p.name))!];
+  const own = new Herd(ground, () => true, () => 0.3, seeded(11)), bad: string[] = [];
+  let steps = 0, far = 0;
+  for (const at of places) {
+    assert.ok(at, 'the place is on the map');
+    const near = world.buildings.filter((b) => Math.hypot(b.x - at.x, b.z - at.z) < at.radius + 60).map((b) => ({ b, c: Math.cos(b.rot), s: Math.sin(b.rot), f: BUILDING_FOOTPRINT[b.type] ?? [0, 0] }));
+    const inside = (x: number, z: number) => near.find(({ b, c, s, f }) => Math.abs((x - b.x) * c - (z - b.z) * s) < f[0] / 2 && Math.abs((x - b.x) * s + (z - b.z) * c) < f[1] / 2)?.b;
+    for (const kind of ['stag', 'cow']) {
+      const start = { x: at.x - at.radius, z: at.z };
+      for (const b of own.place(kind, start.x, start.z, 1, 4)) {
+        // (stood on open ground, not where an admin might have put it)
+        for (let k = 0; k < 200 && !ground.open(b.x, b.z, KINDS[b.k].steep); k++) [b.x, b.z] = [start.x + Math.cos(k * 2.4) * k * 0.4, start.z + Math.sin(k * 2.4) * k * 0.4];
+        assert.ok(ground.open(b.x, b.z, KINDS[b.k].steep), `${kind}: nowhere to stand at ${at.name}`);
+        for (let leg = 0; leg < 8; leg++) {
+          const a = leg * 2.6, tx = at.x + Math.cos(a) * at.radius * 0.8, tz = at.z + Math.sin(a) * at.radius * 0.8, k = KINDS[b.k];
+          for (let t = 0; t < 250; t++) {
+            const [px, pz] = [b.x, b.z];
+            if (own.go(b, k, tx, tz, leg % 2 ? k.run : k.walk, 0.2)) break;
+            const went = Math.hypot(b.x - px, b.z - pz), n = Math.max(1, Math.ceil(went / 0.2));
+            far += went;
+            for (let q = 1; q <= n; q++) {
+              steps++;
+              const hit = inside(px + ((b.x - px) * q) / n, pz + ((b.z - pz) * q) / n);
+              if (hit && bad.length < 5) bad.push(`${k.id} in the ${hit.type} at ${b.x.toFixed(1)},${b.z.toFixed(1)}`);
+            }
+          }
+        }
+      }
+    }
+  }
+  assert.ok(steps > 5000 && far > 1500, `${steps} steps, ${far | 0} m gone`);
   assert.equal(bad.length, 0, bad.join('; '));
 });
 
