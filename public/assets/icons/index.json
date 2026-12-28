@@ -89,7 +89,10 @@
  "fingerless_gloves": "1i2v1tn",
  "firewood": "19zzpvo",
  "firstaid": "14dr7rv",
+ "fish_carp": "14y1zjx",
+ "fish_mackerel": "127obba",
  "fishermans_hat": "1aqqubm",
+ "fishing_rod": "1kxmq07",
  "flannel_shirt": "ngka8q",
  "flare_gun": "gy5dwm",
  "flashlight": "2s0bcb",
@@ -267,6 +270,7 @@
  "spring": "1nr1p5d",
  "stash_kit": "1k27l4q",
  "steel_plate": "1v21fud",
+ "stick_rod": "3ldzpp",
  "stim": "18mpz34",
  "stim_combat": "146dmso",
  "stim_stamina": "6io6xz",
@@ -298,9 +302,5 @@
  "work_gloves": "19eqp9a",
  "work_trousers": "55w5jo",
  "workbench": "1jcvf1y",
- "fish_carp": "16yxlr1",
- "fish_mackerel": "12pgdx7",
- "fishing_rod": "1kxmq07",
- "stick_rod": "3ldzpp",
- "worms": "1syv7o4"
+ "worms": "j8zp4o"
 }

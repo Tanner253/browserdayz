@@ -39,10 +39,16 @@ export class WreckView {
       const near = Math.hypot(d.w.x - me.x, d.w.z - me.z) < SEEN;
       if (near && !d.root) {
         d.root = new THREE.Group();
-        d.root.position.set(d.w.x, d.w.y, d.w.z);
+        // (its tyres a finger deep in the ground: they have stood there for years)
+        d.root.position.set(d.w.x, d.w.y - 0.03, d.w.z);
         d.root.rotation.y = this.turnOf(d.w);
         const root = d.root;
-        void assets.model(WRECK_KINDS[d.w.kind].model).then((m) => root.add(m.clone()));
+        // (in the sun with its shadow under it: without, a tractor on the sand hung in the air, 2026-12-27)
+        void assets.model(WRECK_KINDS[d.w.kind].model).then((m) => {
+          const wreck = m.clone();
+          wreck.traverse((o) => void (o.castShadow = o.receiveShadow = (o as THREE.Mesh).isMesh === true));
+          root.add(wreck);
+        });
         this.scene.add(d.root);
       } else if (!near && d.root) {
         this.scene.remove(d.root);
