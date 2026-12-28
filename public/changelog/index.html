@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>ZONA — Changelog</title>
     <meta name="description" content="Every update to ZONA, newest first, with pictures and film of what changed." />
-    <meta name="theme-color" content="#0d100c" />
+    <meta name="theme-color" content="#07090a" />
     <link rel="icon" type="image/svg+xml" href="/brand/zona-mark.svg" />
     <meta property="og:title" content="ZONA — Changelog" />
     <meta property="og:description" content="Every update to the Zone, newest first, with pictures and film of what changed." />
@@ -24,24 +24,27 @@
       is fetched and played when somebody presses play, and is not opened large by a click.
     -->
     <style>
-      :root { --bg: #0d100c; --ink: #e9e4d8; --dim: rgba(233, 228, 216, 0.66); --faint: rgba(233, 228, 216, 0.34); --line: rgba(233, 228, 216, 0.14); --brand: #ec8a3e; --ok: #8fae6b; --font: 'Barlow Condensed', system-ui, sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace; }
+      :root { --bg: #07090a; --ink: #f0ece2; --dim: rgba(240, 236, 226, 0.76); --faint: rgba(240, 236, 226, 0.54); --line: rgba(240, 236, 226, 0.13); --brand: #ec8a3e; --ok: #8fae6b; --font: 'Barlow Condensed', system-ui, sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace; }
       * { box-sizing: border-box; }
       html { scroll-behavior: smooth; }
-      body { margin: 0; font-family: var(--font); font-size: 19px; line-height: 1.45; color: var(--ink); background: var(--bg) radial-gradient(1200px 600px at 70% -10%, rgba(255, 211, 90, 0.06), transparent 70%) no-repeat; }
+      body { margin: 0; font-family: var(--font); font-size: 19px; line-height: 1.45; color: var(--ink); background: var(--bg); overflow-x: clip; }
       a { color: var(--brand); text-decoration: none; }
       a:hover { text-decoration: underline; }
-      .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 26px; padding: 12px clamp(16px, 4vw, 44px); background: rgba(10, 12, 10, 0.86); border-bottom: 1px solid var(--line); backdrop-filter: blur(8px); }
+      .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 26px; padding: 12px clamp(16px, 4vw, 44px); background: rgba(7, 9, 10, 0.94); }
       .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 24px; font-weight: 700; letter-spacing: 0.22em; }
       .brand img { display: block; width: auto; height: 46px; margin: -4px 0; }
-      .top nav { display: flex; gap: 20px; margin-left: auto; font-family: var(--mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; }
-      .top nav a { color: var(--dim); }
+      .top nav { display: flex; align-items: center; gap: 26px; margin-left: auto; font-size: 19px; font-weight: 600; }
+      .top nav a { color: var(--ink); }
       .top nav a:hover { color: var(--brand); text-decoration: none; }
-      .top nav a.play { padding: 6px 14px 7px; color: #14160f; background: var(--brand); font-weight: 600; }
+      .top nav a.play { padding: 5px 24px 7px; color: #1a0e05; background: var(--brand); border-radius: 3px; font-size: 23px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+      .top nav a.play:hover { color: #1a0e05; background: #faa45c; }
+      a:focus-visible, button:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
       main { max-width: 1120px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 44px) 90px; }
-      .hero { padding: 54px 0 30px; border-bottom: 1px solid var(--line); }
-      .hero small { font-family: var(--mono); font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--brand); }
-      .hero h1 { margin: 6px 0 8px -3px; font-size: clamp(56px, 9vw, 104px); font-weight: 700; line-height: 0.9; letter-spacing: 0.08em; text-transform: uppercase; }
-      .hero p { max-width: 640px; margin: 0; font-size: 22px; color: var(--dim); }
+      /* (the front page's first picture, edge to edge behind the title) */
+      .hero { position: relative; padding: clamp(150px, 24vw, 330px) 0 34px; isolation: isolate; }
+      .hero::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw); background: linear-gradient(rgba(7, 9, 10, 0.1), rgba(7, 9, 10, 0.3) 40%, var(--bg) 82%), url(/front/hero-1600.webp) 50% 30% / cover; }
+      .hero h1 { margin: 0 0 14px -3px; font-size: clamp(60px, 11vw, 148px); font-weight: 700; line-height: 0.88; letter-spacing: -0.005em; text-transform: uppercase; }
+      .hero p { max-width: 640px; margin: 0; font-size: 22px; color: var(--ink); }
       .jump { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
       .jump a { padding: 5px 10px 6px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; color: var(--dim); border: 1px solid var(--line); }
       .jump a:hover { color: var(--brand); border-color: var(--brand); text-decoration: none; }
@@ -49,7 +52,7 @@
       .when { position: sticky; top: 84px; align-self: start; font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); }
       .when time { display: block; color: var(--ink); }
       .tag { display: inline-block; margin-top: 8px; padding: 2px 7px 3px; font-size: 10px; letter-spacing: 0.16em; color: #14160f; background: var(--brand); }
-      .entry h2 { margin: -8px 0 6px; font-size: clamp(36px, 5vw, 56px); font-weight: 700; line-height: 1; letter-spacing: 0.04em; text-transform: uppercase; }
+      .entry h2 { margin: -8px 0 6px; font-size: clamp(38px, 5.4vw, 66px); font-weight: 700; line-height: 0.95; text-transform: uppercase; text-wrap: balance; }
       .lead { max-width: 760px; margin: 0 0 22px; font-size: 23px; color: var(--dim); }
       .media { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 24px; }
       figure { position: relative; margin: 0; overflow: hidden; background: #070907; border: 1px solid var(--line); cursor: zoom-in; }
@@ -75,6 +78,8 @@
       .entry li b { font-weight: 600; color: var(--ink); }
       .entry li.fix::before { background: var(--ok); }
       .entry h3 { margin: 26px 0 10px; font-size: 1.05rem; color: var(--ink); }
+      /* (a long entry told in parts, each with its own pictures) */
+      .entry h3.part { margin: 52px 0 14px; font-size: clamp(28px, 3.4vw, 42px); font-weight: 700; line-height: 1; text-transform: uppercase; }
       .entry .steps { max-width: 860px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
       .entry .steps li { counter-increment: step; padding: 0 0 12px 38px; }
       .entry .steps li::before { content: counter(step); top: 0; width: 26px; height: 26px; line-height: 26px; text-align: center; font-size: 0.8rem; font-weight: 700; color: #111; }
@@ -133,12 +138,11 @@
       <nav>
         <a href="https://x.com/zonaSOL_" target="_blank" rel="noopener noreferrer">X</a>
         <a href="https://discord.com/invite/8ECdSH2vWE" target="_blank" rel="noopener noreferrer">Discord</a>
-        <a class="play" href="/">Play</a>
+        <a class="play" href="/zona">Play</a>
       </nav>
     </header>
     <main>
       <section class="hero">
-        <small>ZONA · PvP survival shooter</small>
         <h1>Changelog</h1>
         <p>Every update to the Zone, newest first, with pictures and film of what changed. The films in the older entries were made at the time and show the game as it was then.</p>
         <div class="jump">
@@ -192,12 +196,12 @@
       </section>
 
       <section class="entry" id="roadmap">
-        <div class="when"><time datetime="2026-10-31">Roadmap</time><span class="tag">Phase 6</span></div>
+        <div class="when"><time datetime="2026-12-28">Roadmap</time><span class="tag">Phase 7</span></div>
         <div>
           <h2>Where the Zone is going</h2>
-          <p class="lead">Six phases are done. The last of them is the way down: Bunker 17 goes three levels deep, and the keys to it are out across the map, in the desert, the swamp and the snow. Weather, crashed aircraft, forests and attics stay on the list for after it.</p>
+          <p class="lead">Seven phases are done. The last of them is this update: the Zone made again, with a city, a mining town, weather, swimming and fishing. Attics, growing food, sickness, and guns that wear stay on the list for after it.</p>
           <div class="media">
-            <figure class="wide"><img src="/changelog/media/roadmap.jpg?v=10313" alt="The roadmap in seven phases. Phases 1 to 6 complete: The Zone opens, Survival, A living world, Wilder ground, Settling in, The way down. Phase 7, later: weather, crashed aircraft, forests of different trees, attics and cellars, fishing and growing food, sickness and medicine, guns that wear and jam, cars that are mended, a military base and the industrial zone, events and new modes, wagers in SOL between players, C4 and satchel charges, and 100 frames a second and more." /><figcaption><b>Six phases.</b> The first two are every entry on this page from the bottom up to the bunker, and the third is done too. The fourth is under way, and it is wilder ground: a bigger map, cellars and attics, wildlife, weather, a harder fight and a smoother game; twelve lines of it are built already. The industrial zone, the military base and base building come after it, in the fifth, with what DayZ does not do. The sixth is the Arena: its matches are in already, battle royale, new game modes, its stakes and more maps to come.</figcaption></figure>
+            <figure class="wide tall"><img src="/changelog/media/roadmap.jpg?v=11228" alt="The roadmap in eight phases. Phases 1 to 7 complete: The Zone opens, Survival, A living world, Wilder ground, Settling in, The way down, Made again. Phase 8, later: cold and shelter, crashed aircraft and their cargo, forests of different trees, attics and a cellar under every house, growing food, sickness and medicine, guns that wear and jam, cars that are mended, a military base and the industrial zone, events and new modes, C4 and satchel charges, and 100 frames a second and more." /><figcaption><b>Seven phases.</b> What is ticked is in the game. What is not is a plan, and plans change.</figcaption></figure>
           </div>
         </div>
       </section>
@@ -206,22 +210,14 @@
         <div class="when"><time datetime="2026-12-28">28 Dec 2026</time><span class="tag">Latest</span></div>
         <div>
           <h2>ZONA, redone from the ground up</h2>
-          <p class="lead">Everything you own is kept. Nearly all of what you see is new: ground, sky, light, water, trees, houses, people, clothes, guns. There is a city, a mining town, a valley and a rebuilt Kamenka to go to. And you can fish.</p>
+          <p class="lead">Everything you own is kept. Nearly all of what you see is new: ground, sky, light, water, trees, houses, people, clothes, guns. There is a city, a mining town, a valley and a rebuilt Kamenka to go to. You can swim, and you can fish.</p>
+          <h3 class="part">New places</h3>
           <div class="media">
             <figure class="wide"><img loading="lazy" src="/changelog/media/rework-priozerny.jpg" alt="A paved square before a yellow palace of culture with columns, two tower blocks behind it; and a lake with an embankment, a jetty and a boat station."><figcaption>Priozerny, the city on the lake: its square and its embankment.</figcaption></figure>
             <figure class="wide"><img loading="lazy" src="/changelog/media/rework-canyon.jpg" alt="From the air: a river through a red canyon with a railway trestle over it, mine buildings on one rim and a town on the other; and the view along the trestle."><figcaption>Rudnogorsk and its mine, on both rims of the canyon.</figcaption></figure>
             <figure class="wide"><img loading="lazy" src="/changelog/media/rework-kamenka.jpg" alt="A cobbled square with a mine cart on a stone block, benches and a yellow town hall, snowy crags behind; and a cobbled street going up between houses to the square."><figcaption>Kamenka: the square, and the street that climbs to it.</figcaption></figure>
-            <figure class="wide"><img loading="lazy" src="/changelog/media/rework-mountains.jpg" alt="Snowy rock mountains above spruce woods and a village, by day and glowing orange at dusk."><figcaption>The mountains round Zelenaya Dolina, by day and at dusk.</figcaption></figure>
-            <figure class="wide"><img loading="lazy" src="/changelog/media/rework-weather.jpg" alt="Four pictures: lightning over a lake at dusk, a wet village street under a grey sky, the same street at night lit by a bolt, and a log house in fog."><figcaption>A storm over Ozerki, rain in Zelenaya Dolina, the same street at night, and fog in Priozerny.</figcaption></figure>
             <figure class="wide"><img loading="lazy" src="/changelog/media/rework-valley.jpg" alt="A wrecked grey biplane on a grassy slope, and the inside of a timber fire tower looking out at snowy mountains."><figcaption>The empty valley has something in it: a crashed crop duster, and a fire tower to climb.</figcaption></figure>
             <figure class="wide"><img loading="lazy" src="/changelog/media/rework-villages.jpg" alt="Zelenaya Dolina from the air, its road winding between houses under rocky mountains; and a dry desert wash with a stranded van and houses on its banks."><figcaption>Zelenaya Dolina under the mountains, and Peski on its dry wash.</figcaption></figure>
-            <figure class="wide"><img loading="lazy" src="/changelog/media/rework-street.jpg" alt="A long village house beside a road: before, flat blue plaster under a grey sky; after, sunlit plaster peeling to the brick, and pine hills behind."><figcaption>The village street, before (left) and after.</figcaption></figure>
-            <figure class="wide"><img loading="lazy" src="/changelog/media/rework-desert.jpg" alt="A red mesa over desert: before, smooth pale sand in haze; after, stones and dry bushes under a clear sky."><figcaption>The desert, before (left) and after.</figcaption></figure>
-            <figure class="wide"><img loading="lazy" src="/changelog/media/rework-woods.jpg" alt="Pine and birch trunks: before, a flat brown floor; after, moss, needles and ferns with sun falling through the trees."><figcaption>In the woods, before (left) and after.</figcaption></figure>
-            <figure class="wide"><img loading="lazy" src="/changelog/media/rework-rooms.jpg" alt="Four rooms by day: a market hall with striped stalls, a hotel lobby with a rug and suitcases, a bus station with its board of departures, and a truck garage with an engine on a stand."><figcaption>The market hall, the hotel, the bus station and the truck garage, each lit by its own windows.</figcaption></figure>
-            <figure class="wide"><img loading="lazy" src="/changelog/media/rework-homes.jpg" alt="Four rooms: a log house with a checked tablecloth, an icon and a tiled stove; the same kind of house with a kettle and a wall calendar; a room with a stove and a photograph; and a flat with blue wallpaper."><figcaption>Somebody lived here.</figcaption></figure>
-            <figure class="wide"><img loading="lazy" src="/changelog/media/rework-water.jpg" alt="Low waves breaking on the beach, and a lake with its bed seen through clear water."><figcaption>The sea at the beach, and a lake.</figcaption></figure>
-            <figure class="wide"><img loading="lazy" src="/changelog/media/rework-guns.jpg" alt="A shot by a house, bark flying off a pine, a shot indoors, and two bullet holes in plaster."><figcaption>What a round does to a wall and to bark.</figcaption></figure>
           </div>
           <ul>
             <li><b>Priozerny:</b> a city on the lake in the middle of the map, where there was nothing: a square with a palace of culture, two tower blocks and the ruin of a third, a market hall, a bus station, a school, a clinic, a machine works with its boiler house, garages, and lanes of wooden houses down to the water.</li>
@@ -230,21 +226,89 @@
             <li><b>The empty valley:</b> the woods between Lipki and the west road hold a waterfall with a ledge behind the spray, a brook and ponds, an old mine you can walk into, a crashed plane, a cabin, a ruined chapel and a fire tower.</li>
             <li><b>Villages off the grid:</b> Zelenaya Dolina, Lipki, Ozerki and the four desert hamlets each have a plan of their own now: lanes that wind, a walled yard round a well, houses along a dry wash, a string of them on the shore.</li>
             <li><b>Camps:</b> the army camp and four more are camps now, of real tents, with trenches, cook fires and trodden ways between.</li>
-            <li><b>People:</b> new bodies and faces, and clothes cut to fit them, seen the same on you and on everybody else. Hands close round each gun where it is held, a rifle sits in the shoulder, and a limp now means a broken leg.</li>
-            <li><b>Deep water:</b> you swim. What you carry tires you, and whoever has no breath left goes under and drowns. A car driven into deep water stalls and a helicopter sinks. The infected stop at the water’s edge.</li>
+          </ul>
+          <h3 class="part">The people</h3>
+          <div class="media">
+            <figure class="wide"><img loading="lazy" src="/changelog/media/rework-people.jpg" alt="A survivor in an olive field jacket, cargo trousers and a cap walks down a street of shops in Kamenka."><figcaption>A survivor in Kamenka.</figcaption></figure>
+          </div>
+          <ul>
+            <li><b>New bodies:</b> every survivor has a new body and a new face, and new clothes made for it. You see the same person on yourself and on everybody else. There is a sock in every shoe.</li>
+            <li><b>The walk:</b> the left leg and the right take the same step. Whoever limps has a broken leg.</li>
+            <li><b>Holding a rifle:</b> its butt sits in the shoulder, the elbows fold the way elbows do, and the head comes down to the sights.</li>
+            <li><b>Vests:</b> worn as the same models you pick up.</li>
+          </ul>
+          <h3 class="part">Ground, sky and weather</h3>
+          <div class="media">
+            <figure class="wide"><img loading="lazy" src="/changelog/media/rework-mountains.jpg" alt="Snowy rock mountains above spruce woods and a village, by day and glowing orange at dusk."><figcaption>The mountains round Zelenaya Dolina, by day and at dusk.</figcaption></figure>
+            <figure class="wide"><img loading="lazy" src="/changelog/media/rework-weather.jpg" alt="Four pictures: lightning over a lake at dusk, a wet village street under a grey sky, the same street at night lit by a bolt, and a log house in fog."><figcaption>A storm over Ozerki, rain in Zelenaya Dolina, the same street at night, and fog in Priozerny.</figcaption></figure>
+            <figure class="wide"><img loading="lazy" src="/changelog/media/rework-street.jpg" alt="A long village house beside a road: before, flat blue plaster under a grey sky; after, sunlit plaster peeling to the brick, and pine hills behind."><figcaption>The village street, before (left) and after.</figcaption></figure>
+            <figure class="wide"><img loading="lazy" src="/changelog/media/rework-desert.jpg" alt="A red mesa over desert: before, smooth pale sand in haze; after, stones and dry bushes under a clear sky."><figcaption>The desert, before (left) and after.</figcaption></figure>
+            <figure class="wide"><img loading="lazy" src="/changelog/media/rework-woods.jpg" alt="Pine and birch trunks: before, a flat brown floor; after, moss, needles and ferns with sun falling through the trees."><figcaption>In the woods, before (left) and after.</figcaption></figure>
+          </div>
+          <ul>
             <li><b>Ground and sky:</b> gravel, stones, dry bushes and wind-blown sand over the desert, moss and needles in the woods, drifts on the snow, spruces that keep their needles far off, snowy rock mountains beyond the map, clouds from real photographs of the sky, and a night sky with stars and a moon.</li>
             <li><b>Weather:</b> grey days, fog, rain and thunderstorms now come and go, about a third of the time, and everybody on the server has the same sky. Rain leaves puddles, rings the lakes and drums on the roof you are under. Up on the mountain it falls as snow, and the desert stays dry. It is only seen and heard: it does not make you cold or ill.</li>
+          </ul>
+          <h3 class="part">Houses</h3>
+          <div class="media">
+            <figure class="wide"><img loading="lazy" src="/changelog/media/rework-rooms.jpg" alt="Four rooms by day: a market hall with striped stalls, a hotel lobby with a rug and suitcases, a bus station with its board of departures, and a truck garage with an engine on a stand."><figcaption>The market hall, the hotel, the bus station and the truck garage, each lit by its own windows.</figcaption></figure>
+            <figure class="wide"><img loading="lazy" src="/changelog/media/rework-homes.jpg" alt="Four rooms: a log house with a checked tablecloth, an icon and a tiled stove; the same kind of house with a kettle and a wall calendar; a room with a stove and a photograph; and a flat with blue wallpaper."><figcaption>Somebody lived here.</figcaption></figure>
+          </div>
+          <ul>
             <li><b>Houses:</b> plaster that peels to the brick, sawn log ends, tiled roofs, painted rooms with furniture that belongs in them. Every floor plan was gone over: missing walls and gaps are closed, and rooms have doors and stairs that go somewhere. The church, the hotel, the market hall, the bus station and the truck garage each have rooms that are plainly theirs. Light falls in from the windows and leaves the corners dark, and there is litter on the floors.</li>
             <li><b>Lived in:</b> 164 homes keep what was left in them: curtains, tablecloths, wall rugs, photographs, clocks, kettles, a calendar with the days struck off. (Not on phones.)</li>
-            <li><b>Water:</b> it lies in its bed, runs downhill, carries rings from what falls in it, and breaks on the beach.</li>
+          </ul>
+          <h3 class="part">Water</h3>
+          <div class="media">
+            <figure class="wide"><img loading="lazy" src="/changelog/media/rework-fishing.jpg" alt="A fishing rod held out over a clear lake, a jetty and a boat house on the far shore and mountains behind."><figcaption>Fishing at Priozerny.</figcaption></figure>
+            <figure class="wide"><img loading="lazy" src="/changelog/media/rework-water.jpg" alt="Low waves breaking on the beach, and a lake with its bed seen through clear water."><figcaption>The sea at the beach, and a lake.</figcaption></figure>
+          </div>
+          <ul>
             <li><b>Fishing:</b> hold a rod with worms in your pockets, cast on a lake, the swamp or the river, watch the float, and strike when it goes under. Worms are dug out of open ground with a shovel or a knife. A found rod casts 17 metres and lands every fish struck in time; one made from a stick and a rope casts 8.5 metres and loses about three in ten. Carp in still water and up the river, mackerel at the river's mouth. Cook them: raw fish can make you sick.</li>
+            <li><b>A bite:</b> a fish tries the worm before it takes it, so the float trembles first. Wait for it to go under.</li>
+            <li><b>Deep water:</b> you swim. What you carry tires you, and whoever has no breath left goes under and drowns. A car driven into deep water stalls and a helicopter sinks. The infected stop at the water’s edge.</li>
+            <li><b>Water:</b> it lies in its bed, runs downhill, carries rings from what falls in it, and breaks on the beach.</li>
+          </ul>
+          <h3 class="part">Guns</h3>
+          <div class="media">
+            <figure class="wide"><img loading="lazy" src="/changelog/media/rework-fight.jpg" alt="Along the barrel of a firing rifle: one man aims from one knee beside a village road, another stands behind him and a third runs."><figcaption>A fight on the village road.</figcaption></figure>
+            <figure class="wide"><img loading="lazy" src="/changelog/media/rework-guns.jpg" alt="A shot by a house, bark flying off a pine, a shot indoors, and two bullet holes in plaster."><figcaption>What a round does to a wall and to bark.</figcaption></figure>
+          </div>
+          <ul>
             <li><b>Guns:</b> new muzzle fire, smoke, bullet marks and dust for each thing hit, sights and magazines that sit where they do on the real ones, and tools the right size in the hand.</li>
-            <li><b>Grass from the start:</b> a new player on a computer now begins with grass on and smoother edges. If you have played before, your settings stay as they are: both are under Settings.</li>
+            <li><b>Hands:</b> fingers close on every gun and tool, each hold worked out on that gun’s own surface, clear of its magazine and with the first finger over its own guard.</li>
+            <li><b>More to fit:</b> the Scorpion and the AKS-74U take attachments.</li>
+          </ul>
+          <h3 class="part">Phones</h3>
+          <div class="media">
+            <figure class="wide tall"><img loading="lazy" src="/changelog/media/rework-phones.jpg" alt="Three pairs of pictures from a phone. A village green, a yard of shipping containers and a street in Kamenka: before, in dull flat colours; after, in clear light with worn plaster, brick and weathered steel."><figcaption>On a phone, before (left) and after: Zelenaya Dolina, the Chemical Works, Kamenka.</figcaption></figure>
+          </div>
+          <ul>
+            <li><b>The same new Zone:</b> phones have the new towns, sky, houses and people too, and their ground is coloured as it is on a computer.</li>
+          </ul>
+          <h3 class="part">The look of it</h3>
+          <div class="media">
+            <figure class="wide"><img loading="lazy" src="/changelog/media/rework-front.jpg" alt="The new front page: the rusted steel sign of ZONA over a village under snowy mountains, and a Play button."><figcaption>The new front page.</figcaption></figure>
+          </div>
+          <ul>
+            <li><b>A new sign:</b> shot-up steel, on a new front page, a new loading screen and a new menu with your survivor in it.</li>
+            <li><b>Feedback:</b> a box in the menu, and in the pause menu, sends us what you think.</li>
+            <li><b>Support the dev:</b> a button beside it takes a tip by card, on Stripe’s own page. It buys nothing that helps in a fight.</li>
+            <li><b>The time:</b> carry a wrist watch and the hour of the Zone’s day is shown under the compass.</li>
+          </ul>
+          <h3 class="part">Faster</h3>
+          <ul>
             <li><b>Smoother:</b> on the settings new players have had until now (no grass), the same 85 seconds of play at 2560×1440 ran at 83 frames a second on our test computer, up from 73, and the longest freeze in it fell from 0.45 seconds to 0.08.</li>
             <li><b>Quicker in:</b> a first visit on a 50 Mbit line reached the menu in 23 seconds on our test computer. It was 43 to 44 (three starts of each version).</li>
-            <li><b>Gone for now:</b> the arena and battle royale are off the menu. They may come back.</li>
-            <li><b>A new face:</b> a new sign, a new menu with your survivor in it and a new loading screen. A box in the pause menu sends us what you think.</li>
+            <li><b>Lighter walls:</b> the walls of all the houses take 155 MB of the graphics card’s memory. The same walls took 214 before their corners were shared.</li>
+            <li><b>Grass from the start:</b> a new player on a computer now begins with grass on and smoother edges. If you have played before, your settings stay as they are: both are under Settings.</li>
+          </ul>
+          <h3 class="part">Kept, moved and paused</h3>
+          <ul>
             <li><b>Kept:</b> your gear, your stash, your bases and your tags. You wake where you stood, unless one of the new places was built there: then you start again at the edge of the map with your gear.</li>
+            <li><b>Bases and stashes:</b> a base or a buried stash that something new now stands on is moved to open ground near by, with everything in it. Whoever owns a moved base is told how far and which way.</li>
+            <li><b>Gone for now:</b> the arena and battle royale are off the menu. They may come back.</li>
+            <li><b>Payouts are paused:</b> from this update on. A dog tag held its full time still counts on the leaderboard. Nothing is paid for it, and what was already owed stays in the book.</li>
           </ul>
         </div>
       </article>

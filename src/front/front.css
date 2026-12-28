@@ -1,0 +1,161 @@
+/* The front page: the game's own pictures, edge to edge, and few words over them (the owner, 2026-12-28: "lets redo the
+   front end of the site"). Its colours, its face and its corners are the game's (tokens.css, put in before this). It is
+   the page's only sheet until PLAY; src/front/front.js takes it out with the page. */
+html.front, html.front body { height: auto; overflow: visible; background: #07090a; }
+html.front { scroll-behavior: smooth; scroll-padding-top: 64px; -webkit-text-size-adjust: 100%; }
+html.front body { margin: 0; overflow-x: clip; }
+/* (what is the game's waits, and the notice to turn a phone is about the game) */
+html.front #game, html.front #ui, html.front #rotate, html.front #loading { display: none !important; }
+html:not(.front) #front { display: none; }
+
+#front { --gut: clamp(20px, 5vw, 96px); position: relative; color: var(--ink); background: #07090a; font: 500 clamp(18px, 1.2vw, 29px)/1.4 var(--font); letter-spacing: 0.01em; transition: opacity 0.26s ease; }
+.fr-going #front { opacity: 0; }
+#front *, #front *::before, #front *::after { box-sizing: border-box; }
+#front h1, #front h2, #front h3, #front p, #front figure { margin: 0; }
+#front img, #front video { display: block; width: 100%; height: 100%; object-fit: cover; }
+#front a { color: inherit; }
+#front h2 { font-weight: 700; font-size: clamp(44px, 6.4vw, 132px); line-height: 0.92; letter-spacing: -0.005em; text-transform: uppercase; text-wrap: balance; }
+#front :focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: var(--radius); }
+#front ::selection { background: var(--accent); color: var(--on-accent); }
+
+/* PLAY: the one thing on the page in the ember */
+.fr-play { appearance: none; border: 0; cursor: pointer; border-radius: var(--radius); background: var(--accent); color: var(--on-accent); font: 700 clamp(30px, 2.5vw, 48px)/1 var(--font); letter-spacing: 0.05em; text-transform: uppercase; padding: 0.44em 1.5em 0.5em; transition: background var(--quick), transform var(--quick); touch-action: manipulation; }
+.fr-play:hover { background: rgb(var(--accent-hi-rgb)); }
+.fr-play:active { transform: translateY(1px); }
+.fr-link { appearance: none; background: none; border: 0; padding: 0.5em 0; cursor: pointer; color: inherit; font: 600 clamp(18px, 1.25vw, 25px)/1 var(--font); letter-spacing: 0.02em; text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--line-2); text-underline-offset: 0.36em; }
+.fr-link:hover { text-decoration-color: var(--accent); }
+
+/* ---------------------------------------------------------------- the bar: nothing but links over the first picture, and
+   the sign and PLAY once those of the first picture have gone by */
+.fr-top { position: fixed; z-index: 5; inset: 0 0 auto; display: flex; align-items: center; gap: clamp(16px, 2vw, 36px); height: 64px; padding: 0 max(var(--gut), env(safe-area-inset-right)) 0 max(var(--gut), env(safe-area-inset-left)); font-size: clamp(18px, 0.95vw, 23px); font-weight: 600; transition: background var(--ease); }
+.fr-top a { text-decoration: none; padding: 10px 0; text-shadow: var(--shade); }
+.fr-top a:hover { color: rgb(var(--accent-hi-rgb)); }
+.fr-top .fr-home { margin-right: auto; padding: 0; opacity: 0; pointer-events: none; transition: opacity var(--ease); }
+#front .fr-home img { width: auto; height: 34px; }
+.fr-top .fr-play { font-size: 22px; display: none; }
+.fr-top.on { background: rgba(var(--dark-rgb), 0.92); }
+.fr-top.on .fr-home { opacity: 1; pointer-events: auto; }
+.fr-top.on .fr-play { display: block; }
+
+/* ---------------------------------------------------------------- the first picture */
+.fr-hero { position: relative; height: 100vh; height: 100svh; min-height: 480px; overflow: hidden; display: flex; align-items: flex-end; }
+.fr-hero .fr-pic, .fr-film, .fr-last .fr-pic { position: absolute; inset: 0; }
+.fr-hero .fr-pic img { animation: fr-push 34s ease-in-out infinite alternate; transform-origin: 62% 40%; }
+@keyframes fr-push { to { transform: scale(1.07); } }
+#front .fr-film { position: absolute; opacity: 0; transition: opacity 1.4s ease; }
+#front .fr-film.on { opacity: 1; }
+.fr-hero::after, .fr-last::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(7, 9, 10, 0.72), rgba(7, 9, 10, 0) 46%), linear-gradient(to right, rgba(7, 9, 10, 0.62), rgba(7, 9, 10, 0.34) 30%, rgba(7, 9, 10, 0) 58%); pointer-events: none; }
+.fr-say { position: relative; z-index: 1; padding: 0 var(--gut) clamp(32px, 6.4vh, 88px); }
+/* (the picture of it has a margin of its own, a 27th of its width: the Z stands over the first letter of the line) */
+#front .fr-sign { --w: min(52vw, 92vh, 1240px); width: var(--w); height: auto; margin-left: calc(var(--w) * -0.037); filter: drop-shadow(0 6px 22px rgba(0, 0, 0, 0.5)); }
+.fr-line { font-weight: 500; font-size: clamp(24px, 2.35vw, 46px); line-height: 1.14; margin-top: 0.5em !important; text-shadow: var(--shade); max-width: 25em; text-wrap: balance; }
+.fr-do { display: flex; flex-wrap: wrap; align-items: center; gap: 14px clamp(22px, 2.2vw, 42px); margin-top: clamp(20px, 3vh, 38px); text-shadow: var(--shade); }
+.fr-do .fr-play { text-shadow: none; }
+.fr-free { color: var(--ink-dim); font-size: clamp(17px, 1.15vw, 27px); }
+.fr-hold { position: absolute; z-index: 2; right: var(--gut); bottom: clamp(24px, 6.4vh, 80px); font-size: 17px; color: var(--ink-dim); text-shadow: var(--shade); }
+.fr-hold[hidden] { display: none; }
+
+/* ---------------------------------------------------------------- the trailer */
+.fr-trailer { position: relative; aspect-ratio: 16 / 9; max-height: 100vh; width: 100%; background: #000; overflow: hidden; }
+#front .fr-trailer video { object-fit: contain; }
+#front .fr-start { appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; cursor: pointer; background: none; color: var(--ink); text-align: left; }
+#front .fr-start:focus-visible { outline-offset: -8px; }
+.fr-start img { position: absolute; inset: 0; transition: transform 1.2s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.fr-start::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(7, 9, 10, 0.8), rgba(7, 9, 10, 0) 55%); }
+.fr-start:hover img { transform: scale(1.02); }
+.fr-start span { position: absolute; z-index: 1; left: var(--gut); bottom: clamp(20px, 4.4vw, 72px); display: flex; align-items: center; gap: 0.32em; font: 700 clamp(38px, 6.4vw, 132px)/0.92 var(--font); text-transform: uppercase; }
+.fr-start i { display: block; width: 0.62em; height: 0.72em; background: var(--accent); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.fr-trailer.on .fr-start { display: none; }
+
+/* ---------------------------------------------------------------- what is new: a wall of pictures, no two rows alike */
+.fr-head { padding: clamp(72px, 11vw, 190px) var(--gut) clamp(28px, 3.6vw, 64px); display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px 40px; }
+.fr-wall { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; }
+.fr-shot { position: relative; overflow: hidden; background: #131617; min-height: 0; }
+.fr-shot img { transition: transform 1.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.fr-shot:hover img { transform: scale(1.025); }
+.fr-shot figcaption { position: absolute; inset: auto 0 0; padding: 5em var(--in, 28px) 22px; background: linear-gradient(to top, rgba(7, 9, 10, 0.86), rgba(7, 9, 10, 0.55) 45%, rgba(7, 9, 10, 0)); }
+.fr-shot h3 { font-weight: 700; font-size: clamp(28px, 2.7vw, 56px); line-height: 1; letter-spacing: 0; }
+.fr-shot p { margin-top: 0.3em !important; max-width: 34em; color: rgba(var(--ink-rgb), 0.9); text-wrap: pretty; }
+.fr-shot.w12 { grid-column: span 12; aspect-ratio: 21 / 9; --in: var(--gut); }
+.fr-shot.w7 { grid-column: span 7; }
+.fr-shot.w5 { grid-column: span 5; }
+.fr-shot.w6 { grid-column: span 6; }
+.fr-shot.w7, .fr-shot.w5, .fr-shot.w6 { height: clamp(320px, 38vw, 980px); }
+
+/* ---------------------------------------------------------------- the world: five places side by side, the one looked at
+   given the room */
+.fr-lands { display: flex; gap: 4px; height: min(80vh, 60vw); min-height: 460px; }
+.fr-land { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; background: #131617; transition: flex-grow 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.fr-land:first-child { flex-grow: 2.6; }
+.fr-lands:hover .fr-land:first-child { flex-grow: 1; }
+.fr-lands .fr-land:hover { flex-grow: 3.4; }
+.fr-land picture, .fr-land > img { position: absolute; inset: 0; }
+/* (as wide as it will ever be asked to stand, so that opening one uncovers its picture and does not stretch it) */
+#front .fr-land img { position: absolute; left: 50%; width: max(100%, 56vw); max-width: none; transform: translateX(-50%); object-position: var(--at, 50%) 50%; }
+.fr-land::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(7, 9, 10, 0.86), rgba(7, 9, 10, 0) 46%); }
+.fr-land figcaption { position: absolute; z-index: 1; left: clamp(16px, 1.7vw, 40px); right: 12px; bottom: clamp(18px, 1.9vw, 40px); }
+.fr-land h3 { font-weight: 700; font-size: clamp(26px, 2.3vw, 50px); line-height: 1; }
+.fr-land p { margin-top: 0.35em !important; width: min(24em, 30vw); color: rgba(var(--ink-rgb), 0.9); opacity: 0; transition: opacity 0.4s ease; }
+.fr-land:first-child p, .fr-land:hover p { opacity: 1; }
+.fr-lands:hover .fr-land:not(:hover) p { opacity: 0; }
+
+/* ---------------------------------------------------------------- how it plays: four pictures, each drawn over the last */
+.fr-play4 > figure { position: sticky; top: 0; height: 100vh; height: 100svh; min-height: 460px; overflow: hidden; background: #07090a; }
+.fr-play4 > figure::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(7, 9, 10, 0.86), rgba(7, 9, 10, 0) 58%); }
+.fr-play4 figcaption { position: absolute; z-index: 1; left: var(--gut); right: var(--gut); bottom: clamp(28px, 6vh, 84px); }
+#front .fr-play4 h3 { font-weight: 700; font-size: clamp(84px, 15.5vw, 340px); line-height: 0.78; letter-spacing: -0.015em; text-transform: uppercase; margin-left: -0.03em; }
+.fr-play4 p { font-size: clamp(22px, 1.9vw, 38px); line-height: 1.2; max-width: 24em; margin-top: 0.8em !important; text-shadow: var(--shade); text-wrap: balance; }
+
+/* (held upright a screen shows a third of the picture: the third with its people in it) */
+#front .fr-play4 img { object-position: var(--at, 50%) 50%; }
+/* (its fire is at the foot of the picture, and the dark wood over it is where words can be read) */
+.fr-play4 > .up::after { background: linear-gradient(to bottom, rgba(7, 9, 10, 0.7), rgba(7, 9, 10, 0) 60%); }
+.fr-play4 .up figcaption { bottom: auto; top: clamp(92px, 13vh, 170px); }
+
+/* ---------------------------------------------------------------- the last word, and the foot */
+.fr-last { position: relative; z-index: 1; min-height: min(86vh, 60vw); padding: clamp(90px, 14vw, 240px) var(--gut) clamp(56px, 7vw, 120px); display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: clamp(22px, 2.6vw, 48px); overflow: hidden; background: #07090a; }
+.fr-last > :not(.fr-pic) { position: relative; z-index: 1; }
+.fr-last .fr-play { font-size: clamp(36px, 3.6vw, 72px); }
+.fr-foot { position: relative; z-index: 1; background: #07090a; padding: clamp(40px, 4vw, 72px) max(var(--gut), env(safe-area-inset-right)) calc(clamp(32px, 3vw, 56px) + env(safe-area-inset-bottom)) max(var(--gut), env(safe-area-inset-left)); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 28px 80px; }
+.fr-foot nav { display: flex; flex-wrap: wrap; gap: 4px 28px; font-weight: 600; font-size: clamp(20px, 1.05vw, 26px); }
+.fr-foot nav + nav { font-weight: 500; font-size: clamp(17px, 0.85vw, 21px); color: var(--ink-dim); }
+.fr-foot a { text-decoration: none; padding: 9px 0; }
+.fr-foot a:hover { color: rgb(var(--accent-hi-rgb)); text-decoration: underline; text-underline-offset: 0.3em; }
+
+/* what comes in as it is reached: only where the page's script runs (without it all of it simply stands there) */
+.fr-js #front .rv { opacity: 0; transform: translateY(26px); transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.fr-js #front .rv.seen { opacity: 1; transform: none; }
+
+@media (max-width: 860px) {
+  .fr-top { height: 56px; gap: 18px; }
+  .fr-top a:not(.fr-home) { font-size: 17px; }
+  .fr-top.on a:not(.fr-home) { display: none; }
+  .fr-wall { gap: 3px; }
+  .fr-shot.w12, .fr-shot.w7, .fr-shot.w5, .fr-shot.w6 { grid-column: span 12; aspect-ratio: 4 / 3.6; height: auto; --in: var(--gut); }
+  /* the places: one at a time, drawn along with a finger */
+  .fr-lands { height: auto; min-height: 0; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .fr-lands::-webkit-scrollbar { display: none; }
+  .fr-land, .fr-land:first-child, .fr-lands:hover .fr-land:first-child, .fr-lands .fr-land:hover { flex: 0 0 84vw; height: 118vw; max-height: 82vh; scroll-snap-align: center; }
+  .fr-land p, .fr-lands:hover .fr-land:not(:hover) p { width: auto; opacity: 1; }
+}
+/* a screen held upright: the sign as wide as the page, and all of it in reach of a thumb */
+@media (max-aspect-ratio: 4/5) {
+  #front .fr-sign { --w: min(107vw - 2 * var(--gut), 620px); max-width: none; }
+  .fr-hero::after { background: linear-gradient(to top, rgba(7, 9, 10, 0.94), rgba(7, 9, 10, 0.66) 34%, rgba(7, 9, 10, 0) 70%); }
+  .fr-hero .fr-play { width: 100%; padding: 0.5em 0 0.56em; }
+  .fr-do { width: 100%; }
+  .fr-say { width: 100%; }
+}
+/* (a phone on its side: little height, and the sign gives way first) */
+@media (max-height: 480px) {
+  .fr-hero, .fr-play4 > figure { min-height: 0; }
+  #front .fr-sign { --w: min(47vw, 100vh); }
+  .fr-line { font-size: 21px; }
+  .fr-free { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.front { scroll-behavior: auto; }
+  .fr-hero .fr-pic img { animation: none; }
+  #front *, #front *::before { transition: none !important; }
+  .fr-js #front .rv { opacity: 1; transform: none; }
+}

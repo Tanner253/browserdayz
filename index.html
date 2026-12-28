@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="front">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <title>ZONA — Free Browser FPS Like DayZ · PvP Survival &amp; Battle Royale</title>
-    <meta name="description" content="A free-to-play FPS in your browser, like DayZ and Rust: loot, fight players and the infected, survive. Battle Royale and Arena too. No download." />
+    <title>ZONA — Free Browser FPS Like DayZ · Open-World PvP Survival</title>
+    <meta name="description" content="A free-to-play FPS in your browser, like DayZ and Rust: loot an open world, fight players and the infected, build a base, survive. No download." />
     <meta name="google-adsense-account" content="ca-pub-6477083454892612" />
     <link rel="canonical" href="https://www.zonapvp.fun/" />
     <meta name="theme-color" content="#0d100c" />
@@ -15,8 +15,8 @@
     <link rel="apple-touch-icon" href="/brand/icon-180.png" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="ZONA" />
-    <meta property="og:title" content="ZONA — free browser FPS like DayZ · PvP survival &amp; battle royale" />
-    <meta property="og:description" content="A free PvP survival shooter in your browser. Loot, fight other players and the infected, and stay alive. Battle Royale and Arena too." />
+    <meta property="og:title" content="ZONA — free browser FPS like DayZ · open-world PvP survival" />
+    <meta property="og:description" content="A free PvP survival shooter in your browser. Loot, fight other players and the infected, build, and stay alive." />
     <meta property="og:url" content="https://www.zonapvp.fun/" />
     <meta property="og:image" content="https://www.zonapvp.fun/brand/og.jpg" />
     <meta property="og:image:width" content="1200" />
@@ -31,8 +31,8 @@
     <script type="application/ld+json">
       {"@context":"https://schema.org","@graph":[
         {"@type":["VideoGame","SoftwareApplication"],"name":"ZONA","url":"https://www.zonapvp.fun/","image":"https://www.zonapvp.fun/brand/og.jpg",
-         "description":"A free-to-play PvP survival FPS in your browser, in the spirit of DayZ: loot an open world, fight players and the infected, survive. Battle Royale and Arena modes.",
-         "genre":["First-person shooter","Survival","Battle royale"],"gamePlatform":["Web browser"],"applicationCategory":"GameApplication","operatingSystem":"Any (web browser)",
+         "description":"A free-to-play PvP survival FPS in your browser, in the spirit of DayZ: loot an open world, fight players and the infected, build a base, survive.",
+         "genre":["First-person shooter","Survival"],"gamePlatform":["Web browser"],"applicationCategory":"GameApplication","operatingSystem":"Any (web browser)",
          "playMode":"MultiPlayer","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},
          "sameAs":["https://x.com/zonaSOL_","https://github.com/Tanner253/browserdayz"]},
         {"@type":"WebSite","name":"ZONA","url":"https://www.zonapvp.fun/"}
@@ -63,13 +63,154 @@
       return false;
     }
     </script>
+    <!--front:css-->
+    <!--front:gate-->
   </head>
   <body>
-    <noscript>
-      <h1>ZONA: a free browser FPS like DayZ</h1>
-      <p>A free-to-play PvP survival shooter that runs in your browser: loot an open world, fight other players and the infected, survive. Battle Royale and Arena too. Turn on JavaScript to play.</p>
-      <p><a href="/games-like-dayz/">Games like DayZ and Rust</a> · <a href="/dayz-alternative/">A free DayZ alternative</a> · <a href="/free-fps-games/">Free FPS in your browser</a> · <a href="/multiplayer-fps-no-download/">Multiplayer FPS, no download</a> · <a href="/browser-battle-royale/">Browser battle royale</a> · <a href="/games-like-pubg/">Games like PUBG</a> · <a href="/zombie-survival-game/">Zombie survival game</a> · <a href="/changelog/">Changelog</a> · <a href="/privacy/">Privacy</a></p>
-    </noscript>
+    <!-- The front page, at the bare address (scripts/front-page.ts; its look and its script in src/front/). The game is
+         not started, nor its code read, before PLAY is pressed. Every picture on it was taken in the game as it is. -->
+    <div id="front">
+      <header class="fr-top">
+        <a class="fr-home" href="#front" aria-label="ZONA, back to the top"><img src="/brand/zona.webp" width="1200" height="477" alt="" /></a>
+        <a href="/changelog/">Changelog</a>
+        <a href="/store">Store</a>
+        <a href="https://discord.com/invite/8ECdSH2vWE" rel="noopener">Discord</a>
+        <button type="button" class="fr-play">Play</button>
+      </header>
+      <main>
+      <section class="fr-hero">
+        <picture class="fr-pic">
+          <source media="(max-aspect-ratio: 4/5)" srcset="/front/hero-tall.webp" />
+          <source media="(max-width: 1700px)" srcset="/front/hero-1600.webp 1600w, /front/hero.webp 2560w" sizes="100vw" />
+          <img src="/front/hero.webp" width="2560" height="1440" alt="Zelenaya Dolina, a village of tin and tile roofs under a wall of dark spruce and snowy mountains" loading="lazy" fetchpriority="high" />
+        </picture>
+        <!--with:hero.mp4--><video class="fr-film" data-src="/front/hero.mp4" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+        <button type="button" class="fr-link fr-hold" hidden>Pause film</button><!--/with-->
+        <div class="fr-say">
+          <h1 aria-label="ZONA"><img class="fr-sign" src="/brand/zona.webp" width="1200" height="477" alt="ZONA" /></h1>
+          <p class="fr-line">An open-world survival shooter that runs in your browser. Loot, fight, build, and stay alive.</p>
+          <div class="fr-do">
+            <button type="button" class="fr-play">Play</button>
+            <!--with:trailer.mp4 trailer.jpg--><a class="fr-link" href="#trailer">Watch the trailer</a><!--/with-->
+            <span class="fr-free">Free. Nothing to download.</span>
+          </div>
+        </div>
+      </section>
+      <noscript><p class="fr-say">Turn on JavaScript to play: ZONA is a free-to-play PvP survival shooter that runs in your browser.</p></noscript>
+
+      <!--with:trailer.mp4 trailer.jpg--><section class="fr-trailer" id="trailer" aria-label="The trailer">
+        <video data-src="/front/trailer.mp4" preload="none" playsinline aria-label="The ZONA trailer"></video>
+        <button type="button" class="fr-start"><img src="/front/trailer.jpg" alt="" loading="lazy" decoding="async" /><span><i></i>Watch the trailer</span></button>
+      </section><!--/with-->
+
+      <section>
+        <div class="fr-head rv"><h2>What is new</h2><a class="fr-link" href="/changelog/">Everything that changed</a></div>
+        <div class="fr-wall">
+        <figure class="fr-shot w12 rv">
+          <img src="/front/storm.webp" width="2100" height="900" alt="Lightning over a wet village street in heavy rain" loading="lazy" decoding="async" />
+          <figcaption><h3>Weather</h3><p>Fog, rain and thunderstorms come and go, and everybody on the server stands under the same sky.</p></figcaption>
+        </figure>
+        <figure class="fr-shot w7 rv">
+          <img src="/front/people.webp" width="1600" height="900" alt="A survivor in an olive field jacket, cargo trousers and a cap walks down a street of shops in Kamenka" loading="lazy" decoding="async" />
+          <figcaption><h3>New people</h3><p>New bodies, new faces and new clothes, the same on you as on everybody else.</p></figcaption>
+        </figure>
+        <figure class="fr-shot w5 rv">
+          <img src="/front/fish.webp" width="1600" height="900" alt="A fishing rod held out over a lake" loading="lazy" decoding="async" />
+          <figcaption><h3>Fishing</h3><p>Dig for worms, cast, watch the float, and strike when it goes under.</p></figcaption>
+        </figure>
+        <figure class="fr-shot w5 rv">
+          <img src="/front/canyon.webp" width="1600" height="900" alt="A timber railway trestle across a red canyon, a watchtower at its end" loading="lazy" decoding="async" />
+          <figcaption><h3>Rudnogorsk</h3><p>A mining town on one rim of the canyon, its mine on the other, and a railway trestle between.</p></figcaption>
+        </figure>
+        <figure class="fr-shot w7 rv">
+          <img src="/front/city.webp" width="1600" height="900" alt="The embankment of Priozerny: tower blocks and a palace of culture above the lake" loading="lazy" decoding="async" />
+          <figcaption><h3>Priozerny</h3><p>A city on the lake, where there was nothing: a square, tower blocks, a market hall, a machine works.</p></figcaption>
+        </figure>
+        <figure class="fr-shot w6 rv">
+          <img src="/front/kamenka.webp" width="1600" height="900" alt="A sloping street of old houses in Kamenka" loading="lazy" decoding="async" />
+          <figcaption><h3>Kamenka</h3><p>The village in the east is a town now, on a slope, with streets that bend.</p></figcaption>
+        </figure>
+        <figure class="fr-shot w6 rv">
+          <img src="/front/room.webp" width="1600" height="900" alt="A furnished room with a rug on the wall, lit from its window" loading="lazy" decoding="async" />
+          <figcaption><h3>Somebody lived here</h3><p>Homes keep what was left in them: curtains, photographs, a calendar with the days struck off.</p></figcaption>
+        </figure>
+        </div>
+      </section>
+
+      <section>
+        <div class="fr-head rv"><h2>One world, no loading between</h2></div>
+        <div class="fr-lands rv" tabindex="0" aria-label="Five places in the world">
+        <figure class="fr-land" style="--at: 45%">
+          <img src="/front/land-snow.webp" width="1600" height="900" alt="A track through deep snow to a ruined mountain fort" loading="lazy" decoding="async" />
+          <figcaption><h3>The mountains</h3><p>Deep snow, dark spruce, and a fort at the top of the road.</p></figcaption>
+        </figure>
+        <figure class="fr-land" style="--at: 58%">
+          <img src="/front/land-canyon.webp" width="1600" height="900" alt="A river winding between banded red canyon walls" loading="lazy" decoding="async" />
+          <figcaption><h3>The canyon</h3><p>A river between red walls, with a mine cut into them.</p></figcaption>
+        </figure>
+        <figure class="fr-land" style="--at: 40%">
+          <img src="/front/land-city.webp" width="1600" height="900" alt="Priozerny seen from above, its palace of culture under wooded hills" loading="lazy" decoding="async" />
+          <figcaption><h3>The city</h3><p>Nine floors of flats to clear, or to be shot at from.</p></figcaption>
+        </figure>
+        <figure class="fr-land" style="--at: 50%">
+          <img src="/front/land-lake.webp" width="1600" height="900" alt="A village of log houses by the water" loading="lazy" decoding="async" />
+          <figcaption><h3>The lakes</h3><p>Log villages, jetties, and fish if you have the patience.</p></figcaption>
+        </figure>
+        <figure class="fr-land" style="--at: 55%">
+          <img src="/front/land-desert.webp" width="1600" height="900" alt="Stone houses and an abandoned van on open sand" loading="lazy" decoding="async" />
+          <figcaption><h3>The desert</h3><p>Four hamlets, a ruined castle, and very little to hide behind.</p></figcaption>
+        </figure>
+        </div>
+      </section>
+
+      <section>
+        <div class="fr-head rv" id="how"><h2>How it plays</h2></div>
+        <div class="fr-play4">
+        <figure>
+          <img src="/front/loot.webp" width="1920" height="1080" alt="A rifle lying on the floor of a house" loading="lazy" decoding="async" />
+          <figcaption><h3>Loot</h3><p>Every house can be searched. Take the rifle, the tin of beans, the dry socks.</p></figcaption>
+        </figure>
+        <figure>
+          <img src="/front/fight.webp" width="1920" height="1080" alt="A rifle firing down a street at other survivors" loading="lazy" decoding="async" />
+          <figcaption><h3>Fight</h3><p>Other players want what you carry. So do the infected.</p></figcaption>
+        </figure>
+        <figure>
+          <img src="/front/build.webp" width="1920" height="1080" alt="A base of stone and planks with a barred door, on a hill among spruces, two survivors outside it" loading="lazy" decoding="async" />
+          <figcaption><h3>Build</h3><p>Fell trees, lay a foundation, hang a door, put a lock on it.</p></figcaption>
+        </figure>
+        <figure class="up" style="--at: 63%">
+          <img src="/front/survive.webp" width="1920" height="1080" alt="A survivor sitting by a campfire at nightfall" loading="lazy" decoding="async" />
+          <figcaption><h3>Survive</h3><p>Eat, drink, bind what bleeds, and find a fire before dark.</p></figcaption>
+        </figure>
+        </div>
+      </section>
+
+      <section class="fr-last">
+        <div class="fr-pic"><img src="/front/last.webp" width="1600" height="900" alt="" loading="lazy" decoding="async" /></div>
+        <h2>You wake with nothing.</h2>
+        <button type="button" class="fr-play">Play</button>
+        <span class="fr-free">On a computer or a phone.</span>
+      </section>
+      </main>
+      <footer class="fr-foot">
+        <nav aria-label="ZONA">
+          <a href="/changelog/">Changelog</a>
+          <a href="#how">How it plays</a>
+          <a href="/store">Store</a>
+          <a href="/privacy/">Privacy</a>
+          <a href="https://x.com/zonaSOL_" rel="noopener">X</a>
+          <a href="https://discord.com/invite/8ECdSH2vWE" rel="noopener">Discord</a>
+        </nav>
+        <nav aria-label="More about the game">
+          <a href="/games-like-dayz/">Games like DayZ and Rust</a>
+          <a href="/dayz-alternative/">A free DayZ alternative</a>
+          <a href="/free-fps-games/">Free FPS in your browser</a>
+          <a href="/multiplayer-fps-no-download/">Multiplayer FPS, no download</a>
+          <a href="/zombie-survival-game/">Zombie survival game</a>
+        </nav>
+      </footer>
+    </div>
+    <!--front:js-->
     <canvas id="game"></canvas>
     <div id="ui"></div>
     <div id="rotate" role="alert">
@@ -101,7 +242,7 @@
       // cannot start in, and say so. (A browser too old for the game shows nothing wrong: it shows this screen,
       // for ever.) What goes wrong while it loads is kept here for the game to report (see src/main.ts).
       (function () {
-        var B = (window.__boot = { t0: Date.now(), stage: 'page', errs: [], done: false });
+        var B = (window.__boot = { t0: Date.now(), stage: 'page', errs: [], done: false }), F = window.__front;
         var box = document.querySelector('.load-help');
         B.say = function (text) {
           if (!box) return;
@@ -113,10 +254,17 @@
         };
         window.addEventListener('error', function (e) { keep(e.message || 'error'); });
         window.addEventListener('unhandledrejection', function (e) { keep((e.reason && e.reason.message) || e.reason || 'rejected'); });
-        setTimeout(function () {
+        // (the clock is the game's: from the front page it starts when PLAY is pressed, src/front/front.js)
+        B.go = function () {
+          B.t0 = Date.now();
+          B.errs.length = 0;
+          setTimeout(late, 20000);
+        };
+        if (!F || !F.on) B.go();
+        function late() {
           // (and what stopped it, where something was caught: what a player sends us of this screen says why)
           if (B.stage === 'page') B.say('This browser could not start the game. Update your phone or browser and reload (an iPhone needs iOS 15 or later), or open zonapvp.fun in Safari or Chrome.' + (B.errs.length ? ' [' + B.errs[0] + ']' : ''));
-        }, 20000);
+        }
       })();
     </script>
     <script type="module" src="/src/main.ts"></script>
