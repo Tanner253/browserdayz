@@ -187,7 +187,5 @@ export const seatedMethods = {
     this.packed = away;
     this.slung.visible = !away;
     for (const p of this.gearPlaced) if (p.g.pack || p.g === GEAR.hip_pack || p.g === GEAR.field_bag) p.holder.visible = !away;
-    // (and a pack's straps, which are drawn on the body itself: straps.ts)
-    for (const s of (this as { straps?: THREE.Object3D[] }).straps ?? []) s.visible = !away;
   },
 };
