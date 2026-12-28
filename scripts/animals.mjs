@@ -19,6 +19,7 @@
 //   tint   – its colour multiplied by this ([r, g, b]): the wolf's neutral grey, with no shading of its own painted in,
 //            read pale and blue under the sky beside the stag's brown: darkened and warmed to a grey wolf's grey-brown
 //   rough  – how rough its fur is when it is made lit (0.9 if not said; 1, no sheen at all)
+//   feet   – its hooves' joints by name, where they are not its lowest (its paces are measured on them)
 //   borrow – movements it has not, lent by another made before it (scripts/borrow.mjs): { from, clips, base, map, hips, bob }
 
 import fs from 'node:fs/promises';

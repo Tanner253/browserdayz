@@ -542,8 +542,16 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
     for (const list of [tools.trees, tools.rocks, tools.props]) for (let i = list.length - 1; i >= 0; i--) if (Math.hypot(list[i].x - ht.x, list[i].z - ht.z) < 6.5) list.splice(i, 1);
     reseat(ht.x, ht.z);
     tools.pois.push({ name: 'Hunting tower', x: ht.x, z: ht.z, radius: 10 });
-    const lx = ht.x + Math.cos(plot.rot) * 4.6, lz = ht.z - Math.sin(plot.rot) * 4.6;
-    tools.props.push({ kind: 'firewood_stack', x: lx, y: heightAt(heights, lx, lz), z: lz, rot: plot.rot, scale: 1, far: 150 });
+    // (on whichever of its three sides without the stair the ground is the most level: some stand on a crest, and wood
+    // stacked down the side of one leaned as no stack stands)
+    const c = Math.cos(plot.rot), s = Math.sin(plot.rot);
+    const sides = [[4.6, 0], [-4.6, 0], [0, -4.6]].map(([a, b]) => {
+      const x = ht.x + a * c + b * s, z = ht.z - a * s + b * c, rot = plot.rot + (b ? Math.PI / 2 : 0), rc = Math.cos(rot), rs = Math.sin(rot), at: number[] = [];
+      for (const w of [-0.55, 0, 0.55]) for (const l of [-1.9, 0, 1.9]) at.push(heightAt(heights, x + w * rc + l * rs, z - w * rs + l * rc));
+      return { x, z, rot, rise: Math.max(...at) - Math.min(...at) };
+    });
+    const { x: lx, z: lz, rot } = sides.reduce((a, b) => (b.rise < a.rise - 0.05 ? b : a));
+    tools.props.push({ kind: 'firewood_stack', x: lx, y: heightAt(heights, lx, lz), z: lz, rot, scale: 1, far: 150 });
   });
   // ---- LAMPS DOWN THE ROADS OFF THE BEACH: the main road up to Peski, the coast track to Bereg, the road's end at Mys. The
   // desert rises from the beach and hides the towns from where everybody starts; at night these show the way inland
