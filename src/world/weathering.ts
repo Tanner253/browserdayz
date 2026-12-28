@@ -105,7 +105,7 @@ const DETAIL = /* glsl */ `
 const WALL = /* glsl */ `
 {
   float porous = uWearKind.x, painted = uWearKind.y, iron = uWearKind.z, relief = uWearKind.w;
-  float wood = uWearFinish.x, roof = uWearFinish.y, floorMat = uWearFinish.z, aoLevel = uWearFinish.w;
+  float wood = max(uWearFinish.x, 0.0), peel = max(-uWearFinish.x, 0.0), roof = uWearFinish.y, floorMat = uWearFinish.z, aoLevel = uWearFinish.w;
   bool house = vHouse.x > 0.0;
   bool outer = house && vHouse.y > 0.5;
   bool inner = house && vHouse.w > 0.5;
@@ -118,6 +118,15 @@ const WALL = /* glsl */ `
     if (roof > 0.5) runUV = vMapUv * 2.0 + seed * 31.0;
   #endif
   ${DETAIL}
+  if (peel > 0.0) {
+    // (one picture of red oil paint is every colour of it, and its colour lay on the bare plaster too: that is known by
+    // its grey, and left grey. And on half of the wall the paint has held, its cracks closed)
+    vec3 asShot = c / max(diffuse, vec3(0.01));
+    float bare = 1.0 - smoothstep(1.35, 1.75, asShot.r / max(asShot.g, 0.002));
+    float held = 1.0 - smoothstep(0.44, 0.56, 0.7 * stain.g + 0.3 * stain.b);
+    c = mix(c, mix(asShot * vec3(0.80, 0.77, 0.71), vec3(0.34, 0.155, 0.118) * diffuse, held), bare);
+    normal = normalize(mix(normal, nonPerturbedNormal, 0.85 * bare * held));
+  }
   vec2 span = wearSpan();
   vec2 margin = min(vWearBox, 1.0 - vWearBox) * span;
   float corner = 0.0;
@@ -153,10 +162,13 @@ const WALL = /* glsl */ `
       c *= mix(vec3(0.58, 0.54, 0.49), vec3(1.0), smoothstep(0.06, 0.58, border));
       c = mix(c, c * 1.12 + 0.012, traffic * (1.0 - pit));
       // (a bare floor of concrete is grey with what was carried in: earth trodden to dust, thick along the walls, thin where people walk)
-      if (porous > 0.9) {
+      if (floorMat > 1.5) {
         // (its shade has the whole sky's blue in it: the earth is warm enough to be seen through that)
-        c = mix(c, vec3(0.205, 0.146, 0.088) * (0.58 + 0.84 * fleck), 0.34 + 0.50 * stain.b * (1.0 - 0.5 * traffic));
-        c *= 1.0 - vec3(0.42, 0.40, 0.36) * smoothstep(0.58, 0.68, stain.g + 0.12 * (fleck - 0.5));
+        c = mix(c, vec3(0.205, 0.146, 0.088) * (0.58 + 0.84 * fleck), 0.16 + 0.42 * stain.b * (1.0 - 0.5 * traffic));
+        // (and oil: old, soaked in, a dull shine on it)
+        float oil = smoothstep(0.60, 0.66, stain.r + 0.14 * (fleck - 0.5));
+        c *= 1.0 - vec3(0.60, 0.62, 0.62) * oil;
+        roughnessFactor = mix(roughnessFactor, 0.36, 0.7 * oil);
       }
       roughnessFactor = mix(roughnessFactor, 0.48, traffic * 0.61);
     } else {
@@ -165,8 +177,8 @@ const WALL = /* glsl */ `
       if (over > 0.7 && porous > 0.9) {
         // (what came through the roof: tea-brown within, a dark tide line where each wetting stopped, and paint let go of there)
         float leak = stain.r + 0.10 * (stain.b - 0.5) + 0.05 * (fleck - 0.5);
-        float pool = smoothstep(0.555, 0.575, leak), tide = pool * (1.0 - smoothstep(0.58, 0.625, leak)), again = smoothstep(0.655, 0.665, leak) * (1.0 - smoothstep(0.67, 0.70, leak));
-        c *= 1.0 - vec3(0.10, 0.19, 0.34) * pool * (0.55 + 0.45 * age) - vec3(0.17, 0.23, 0.27) * max(tide, again);
+        float pool = smoothstep(0.59, 0.63, leak), tide = pool * (1.0 - smoothstep(0.625, 0.685, leak)), again = smoothstep(0.69, 0.71, leak) * (1.0 - smoothstep(0.71, 0.76, leak));
+        c *= 1.0 - vec3(0.08, 0.15, 0.27) * pool * (0.55 + 0.45 * age) - vec3(0.12, 0.16, 0.19) * max(tide, 0.8 * again);
         float flake = pool * smoothstep(0.60, 0.66, fleck + 0.10 * pit);
         c = mix(c, vec3(0.155, 0.135, 0.108), 0.62 * flake);
       }
@@ -247,7 +259,9 @@ const PROP = /* glsl */ `
   c *= 0.89 + 0.18 * vWearOne;
   if (indoor > 0.5) {
     // (old white gloss is yellow and grubby, darkest where hands have been: clean, a chair glowed in a dark room)
-    c *= mix(vec3(1.0), vec3(0.62, 0.55, 0.43), smoothstep(0.22, 0.62, grey));
+    float white = smoothstep(0.20, 0.55, grey);
+    c *= mix(vec3(1.0), vec3(0.50, 0.435, 0.325), white);
+    c = mix(c, vec3(0.115, 0.082, 0.052), 0.85 * white * smoothstep(0.62, 0.67, fleck + 0.20 * pit));
     c *= 1.0 - vec3(0.30, 0.35, 0.41) * smoothstep(0.47, 0.68, fleck + 0.12 * pit);
     float film = ledge * (0.045 + age * 0.12 + 0.07 * stain.b) + pit * 0.14;
     c = mix(c, vec3(0.28, 0.235, 0.18), film);
@@ -349,10 +363,10 @@ export function weatherWall(key: MatKey, surface: Surface): Wear {
   const block = key.includes('brick') || key === 'slab';
   const porosity = metal ? 0.26 : wood ? 0.70 : 0.96;
   const oxide = key === 'roof_iron' ? 1 : metal ? (roof ? 0.72 : 0.39) : 0;
-  const silver = key === 'trim' ? 1 : key === 'planks' ? 0.57 : wood && !floor ? 0.24 : 0;
+  const silver = key.startsWith('paint_') ? -1 : key === 'trim' ? 1 : key === 'planks' ? 0.57 : wood && !floor ? 0.24 : 0;
   const ao = key === 'roof_slate' ? 0.64 : key === 'roof_iron' ? 0.79 : key === 'brick_red' ? 0.85 : 0.93;
   return weather('wall', new Vector4(porosity, painted ? 1 : block ? 0.37 : 0.14, oxide, block || wood ? 1 : metal ? 0.46 : 0.84),
-    new Vector4(silver, +roof, +floor, ao));
+    new Vector4(silver, +roof, key === 'floor_concrete' || key === 'floor_garage' ? 2 : +floor, ao));
 }
 
 export function weatherShell(name: string): Wear {

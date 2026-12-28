@@ -92,7 +92,11 @@ export function insideOf(world: World, name: string): ReturnType<typeof seatAt> 
       if (Math.min(...round) < 0.5) continue;
       for (let i = 0; i < 24; i++) {
         let score = 0;
-        for (let k = -3; k <= 3; k++) score += Math.min(round[(i + k + 24) % 24], 5.5);
+        for (let k = -3; k <= 3; k++) {
+          // (what goes on for ever is out of a window: that is not the room)
+          const seen = round[(i + k + 24) % 24];
+          score += seen >= far ? 2 : Math.min(seen, 5.5);
+        }
         seats.push({ x, z, a: (i * Math.PI) / 12, score });
       }
     }
