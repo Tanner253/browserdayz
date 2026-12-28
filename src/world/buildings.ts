@@ -44,6 +44,7 @@ import { cityDress } from './priozerny/dress';
 import { hang, hungThings } from './house/hung';
 import { insides, roomLook, type RoomFace, type RoomLook } from './house/insides';
 import { CHURCH, greatRooms } from './house/great-rooms';
+import { flues } from './house/flues';
 import { litter } from './house/litter';
 import { Rooms } from './house/rooms';
 import type { LitHouse } from './room-light';
@@ -1700,7 +1701,7 @@ export class Buildings {
     const outside: { F: THREE.Matrix4; a: number; b: number; front: boolean }[] = [];
     const panes: { F: THREE.Matrix4; a: number; b: number; bottom: number; top: number; L: number }[] = [];
     /** @param under how high a wall between two rooms goes, when a floor is laid over it (the outside walls go on up past the floor's edge) */
-    const wooden = /^(planks|boards_)/.test(bp.ext), faces: RoomFace[] = [], floors: { y: number; h: number; rooms: Rooms }[] = [];
+    const wooden = /^(planks|boards_)/.test(bp.ext), faces: RoomFace[] = [], floors: { y: number; h: number; rooms: Rooms }[] = [], storeys: { y: number; h: number; stood: Furn[] }[] = [];
     const dadoOf = bp.dress?.dado;
     /** a big plain building's rooms are done as a public place's are, a church's as they were drawn */
     const roomy = ours && !/^(cathedral|chapel|belfry)/.test(plot.type);
@@ -1709,6 +1710,7 @@ export class Buildings {
       const rooms = ours ? new Rooms(hw, hd, walls) : null, level = floors.length;
       if (rooms) floors.push({ y: y0, h: under, rooms });
       const looks = new Map<number, RoomLook>(), stood = walls === bp.walls ? bp.furniture : ([bp.upper, ...(bp.levels ?? [])].find((q) => q?.walls === walls)?.furniture ?? []);
+      if (ours) storeys.push({ y: y0, h: under, stood });
       const lookOf = (room: number): RoomLook => {
         let look = looks.get(room);
         if (!look) {
@@ -2344,6 +2346,7 @@ export class Buildings {
       const fine = homely || !!bp.dress || (ours && /^(clinic|store|police|guardpost|barracks|works_office|flats|zavod_flats)$/.test(plot.type));
       insides(job, faces, fine ? FR : 'trim', !fine ? null : wooden ? FR : 'ceiling', floors.filter((q) => !bp.deck || q.y < roofY - 0.1), homely && wooden);
       greatRooms(job, faces, floors, (bp.wells ?? []).map((q) => [q.x0, q.x1]));
+      flues(job, storeys);
       litter(job, faces, [...(bp.wells ?? []).map((q) => ({ x0: q.x0, x1: q.x1, z0: Math.min(q.land, q.far), z1: Math.max(q.land, q.far) })), ...(bp.stairs ? [{ x0: bp.stairs.x0, x1: bp.stairs.x1, z0: Math.min(bp.stairs.top, bp.stairs.foot), z1: Math.max(bp.stairs.top, bp.stairs.foot) }] : [])], wooden, !fine);
       const beams = homely && wooden ? Math.max(2, Math.round((w - 0.4) / 1.25)) : 0;
       hang(job, sides, bp.levels ? [] : floors.map((q) => ({ y: q.y, h: q.h, list: q.rooms.list, beams })), (kind, x, y, z, rot, scale, far) => {
@@ -3217,7 +3220,7 @@ export class Buildings {
     if (key === 'glass') {
       m = new THREE.MeshStandardMaterial({ color: 0x1d2622, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.32, depthWrite: false, envMapIntensity: 1.6 });
     } else if (key === 'floor_litter') {
-      m = new THREE.MeshStandardMaterial({ map: assets.texture('assets/tex/litter.webp', { srgb: true, repeat: true, whenDrawn: true }), roughness: 0.95, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      m = new THREE.MeshStandardMaterial({ color: 0xe8dcc6, map: assets.texture('assets/tex/litter.webp', { srgb: true, repeat: true, whenDrawn: true }), roughness: 0.95, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
       const mine = m as THREE.MeshStandardMaterial;
       m.onBeforeRender = () => {
         assets.want(mine.map);
