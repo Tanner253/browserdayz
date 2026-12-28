@@ -18,7 +18,7 @@ import { BUILDING_FOOTPRINT, CELL, TOWN, WORLD_NX, WORLD_NZ, WORLD_X0, WORLD_Z0,
 import { bunkerAt, bunkerPlan, bunkerWings, LEVELS, levelY } from '../sim/bunker';
 import { mineProps, minePlaces } from '../sim/mine';
 import { wreckUnder } from '../sim/bridge';
-import { LATER_TOWNS, TOWNS } from '../sim/towns';
+import { LATER_TOWNS, NEWEST_TOWNS, TOWNS } from '../sim/towns';
 import { castleLoot, castleProps } from '../sim/castle';
 import { CRATE_KINDS, SEARCHED_KINDS, markInside } from '../sim/storage';
 import { aditPlaces, benchAt } from '../sim/rudnik-works';
@@ -85,6 +85,8 @@ export { CRATE_KINDS, SEARCHED_KINDS } from '../sim/storage';
 export const TOWN_PLOT = new RegExp(`^(${TOWNS.map((t) => t.name.toLowerCase()).join('|')})_\\d+$`);
 /** the plots of the towns laid last of all (LATER_TOWNS): the last of the world's buildings */
 const LATER_PLOT = new RegExp(`^(${LATER_TOWNS.map((t) => t.name.toLowerCase()).join('|')})_\\d+$`);
+/** and the plots of the towns laid after those again (NEWEST_TOWNS) */
+const NEWEST_PLOT = new RegExp(`^(${NEWEST_TOWNS.map((t) => t.name.toLowerCase()).join('|')})_\\d+$`);
 /** how far from Kalat's middle the things set down in it lie (its pieces reach some 200 m) */
 const KALAT_REACH = 260;
 
@@ -759,17 +761,18 @@ export class Buildings {
     // that no place for a thing, fire pit or drum before them is renumbered: what the towns' plots make (places,
     // racks' places, furniture) is taken out as it is made, and the things the west set down in the towns and Kalat
     // are taken out now; all of it goes back at the very end. (Their plots are the last of the world's buildings.)
-    const firstTown = this.world.buildings.findIndex((b) => TOWN_PLOT.test(b.id)), firstLater = this.world.buildings.findIndex((b) => LATER_PLOT.test(b.id));
+    const firstTown = this.world.buildings.findIndex((b) => TOWN_PLOT.test(b.id)), firstLater = this.world.buildings.findIndex((b) => LATER_PLOT.test(b.id)), firstNewest = this.world.buildings.findIndex((b) => NEWEST_PLOT.test(b.id));
     const site = this.world.kalat, inPlace = (q: Instance) => (!!site && Math.hypot(q.x - site.x, q.z - site.z) < KALAT_REACH) || (this.world.towns ?? []).some(({ town: t }) => {
       const c = Math.cos(t.rot), s = Math.sin(t.rot), dx = q.x - t.x, dz = q.z - t.z;
       return Math.abs(dx * c - dz * s) < t.pad[0] + 10 && Math.abs(dx * s + dz * c) < t.pad[1] + 10;
     });
     const placed = this.world.props.filter(inPlace);
     if (placed.length) this.world.props = this.world.props.filter((q) => !inPlace(q));
-    let cut = -1, rackCut = -1, propCut = -1, laterCut = -1, laterRack = -1, laterProp = -1, laterDoor = -1;
+    let cut = -1, rackCut = -1, propCut = -1, laterCut = -1, laterRack = -1, laterProp = -1, laterDoor = -1, newest: number[] | null = null;
     for (const [i, plot] of this.world.buildings.entries()) {
       if (i === firstTown) [cut, rackCut, propCut] = [this.lootPoints.length, this.racked.length, this.world.props.length];
       if (i === firstLater) [laterCut, laterRack, laterProp, laterDoor] = [this.lootPoints.length, this.racked.length, this.world.props.length, this.doorSpecs.length];
+      if (i === firstNewest) newest = [this.lootPoints.length, this.racked.length, this.world.props.length, this.doorSpecs.length];
       // (for scripts/overlap-audit.ts: every piece of the first building of each kind, as it is laid)
       if (this.pieces && !this.piecesOf.has(plot.type)) {
         this.piecesOf.add(plot.type);
@@ -781,6 +784,8 @@ export class Buildings {
       this.house = this.face = null;
       this.noting = null;
     }
+    // (the newest towns' taken out before those: see NEWEST_TOWNS)
+    const newestLoot = newest ? [...this.lootPoints.splice(newest[0]), ...this.racked.splice(newest[1])] : [], newestProps = newest ? this.world.props.splice(newest[2]) : [], newestDoors = newest ? this.doorSpecs.splice(newest[3]) : [];
     // (the later towns' places, furniture and doors taken out first: the last made, they go after every other, the
     // places after Kalat's and the caves' too. Their things the west laid are marked `later`.)
     this.laterLoot = laterCut < 0 ? [] : [...this.lootPoints.splice(laterCut), ...this.racked.splice(laterRack)];
@@ -879,7 +884,7 @@ export class Buildings {
     // (and what lies in them, after everything else's places)
     if (this.world.towns) for (const q of minePlaces()) this.deepLoot.push({ x: q.x, y: q.y + 0.02, z: q.z, usage: ['Industrial', 'Military'], building: 'mine', floor: true, tier: 3 });
     // (and in the adit of the mine on the canyon: src/sim/rudnik-works.ts. Of that mine's share, and told as a house of it that is none)
-    if (this.world.towns) for (const [x, y, z] of aditPlaces()) this.deepLoot.push({ x, y: y + 0.02, z, usage: ['Industrial', 'Military'], building: 'rudnik_99', floor: true, tier: 3 });
+    if (this.world.towns) for (const [x, y, z] of aditPlaces()) newestLoot.push({ x, y: y + 0.02, z, usage: ['Industrial', 'Military'], building: 'rudnik_99', floor: true, tier: 3 });
     // And the places on the boards of the racks (RACKS): after every other place on the map, the bunker's too, so
     // that not one of those is renumbered. Each is of the kind its building is, and on the step of the map that
     // building stands on, as that building's other places are.
@@ -944,6 +949,8 @@ export class Buildings {
     this.laterLoot.push(...this.laterCellars);
     // (and the bunker's levels under the first, after all of those: nothing on the live map is renumbered)
     this.laterLoot.push(...this.deepLoot);
+    mark(newestLoot);
+    this.laterLoot.push(...newestLoot, ...this.newestCellars);
     // (and the new places' things, the towns' buildings' furniture first. A crate stacked on another is set a hand's
     // breadth askew, as the fort's are: what is searched is told by where it stands)
     const searched = (q: Instance) => CRATE_KINDS.has(q.kind.split(/[#@]/)[0]) || SEARCHED_KINDS.has(q.kind.split(/[#@]/)[0]);
@@ -963,7 +970,7 @@ export class Buildings {
       }
     }
     // (and the later towns' furniture and things, last of all)
-    for (const q of laterProps) {
+    for (const q of [...laterProps, ...newestProps]) {
       while (searched(q) && taken.has(`${Math.round(q.x * 10)}_${Math.round(q.z * 10)}`)) q.x += 0.11;
       if (searched(q)) taken.add(`${Math.round(q.x * 10)}_${Math.round(q.z * 10)}`);
       this.world.props.push(q);
@@ -979,6 +986,7 @@ export class Buildings {
     // (and the later towns' doors after every other door)
     this.doorSpecs.push(...laterDoors);
     for (const d of this.addedDoors) this.doorSpecs.push({ ...d, id: d.id + this.doorSpecs.length });
+    for (const d of newestDoors) this.doorSpecs.push({ ...d, id: d.id.replace(/\d+$/, String(this.doorSpecs.length)) });
   }
   /** the later towns' places for things (LATER_TOWNS), for whoever plans the map to add after every other (main.ts, server/world.ts) */
   laterLoot: LootPoint[] = [];
@@ -1024,14 +1032,17 @@ export class Buildings {
     points.forEach((p, i) => (p.tier = Math.min(4, (p.tier ?? 1) + better[i]) as Tier));
     // (a cellar under a house of a town laid later (LATER_TOWNS) has its places after every other place, with that
     // town's: here they had renumbered every town's)
-    const later = new Set(list.filter((b) => LATER_PLOT.test(b.plot)).flatMap((b) => b.spots.map((s) => `${b.plot}|${s.x}|${s.z}`))), own: LootPoint[] = [], last: LootPoint[] = [];
+    const own: LootPoint[] = [], last: LootPoint[] = [], newest: LootPoint[] = [];
     let k = 0;
-    for (const b of list) for (const s of b.spots) (later.has(`${b.plot}|${s.x}|${s.z}`) ? last : own).push(points[k++]);
+    for (const b of list) for (const _ of b.spots) (NEWEST_PLOT.test(b.plot) ? newest : LATER_PLOT.test(b.plot) ? last : own).push(points[k++]);
     this.lootPoints.push(...own);
     this.laterCellars = last;
+    this.newestCellars = newest;
   }
   /** the later towns' cellars' places (see planBasements), added to laterLoot */
   private laterCellars: LootPoint[] = [];
+  /** and the newest towns' (NEWEST_TOWNS), after those again */
+  private newestCellars: LootPoint[] = [];
 
   /**
    * What stands in the grounds of the hospital and of the headquarters (2026-10-12: "the new buildings need more,

@@ -232,6 +232,12 @@ export function placedSlabs(t: Town): SlabRun[] {
 export const TOWNS: Town[] = [...DESERT_TOWNS, POKROV, LIPKI, ZAVOD, OZERKI, MOKROYE, ZASTAVA, ...TOWN_PARTS, ...DESERT_LATER, ...OUTPOSTS, ...RUDNIK_TOWNS];
 /** the towns laid after everything else of the map, their places for things after every other place (Buildings.laterLoot) */
 export const LATER_TOWNS: Town[] = [...TOWN_PARTS, ...DESERT_LATER, ...OUTPOSTS, ...RUDNIK_TOWNS];
+/**
+ * And the towns laid after those (2026-12-28, the mining town the first): what a restart gives back it gives back by
+ * number (scripts/numbering.ts), and since the later towns there are the mine's places, the deep bunker's and the
+ * doors put in since. So what these towns' plots make goes after all of that. The next town added goes at this list's end.
+ */
+export const NEWEST_TOWNS: Town[] = [...RUDNIK_TOWNS];
 export const isLater = (t: Town) => LATER_TOWNS.some((l) => l.name === t.name);
 
 /** a town's kit pieces that are not walkways: the stilts under Mokroye's house on stilts (on the pad at y) */
