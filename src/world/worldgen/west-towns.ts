@@ -150,8 +150,8 @@ export function fillTown(t: Town, padY: number, net: Net, out: { buildings: Buil
     stood.add(`${Math.round(x * 10)}_${Math.round(z * 10)}`);
     const y = base.get(at) ?? (th.up && !all ? padY + moundAt(t, th.x, th.z) : under(x, z, th.x, th.z));
     if (!base.has(at)) base.set(at, y);
-    // (what grows in a garden is drawn only from near, a stack of logs from no farther than a street's length)
-    const near = th.kind === 'pumpkin' || th.kind === 'cabbage' ? { far: 40 } : th.kind === 'log_pile' ? { far: 150 } : {};
+    // (what grows in a garden is drawn only from near, a stack of wood from no farther than a street's length)
+    const near = th.kind === 'pumpkin' || th.kind === 'cabbage' ? { far: 40 } : th.kind === 'timber_stack' || th.kind === 'firewood_stack' ? { far: 150 } : {};
     out.props.push({ kind: th.kind, x, y: th.y ?? y + (th.up ?? 0), z, rot: t.rot + th.rot, scale: 1, ...near, ...later });
   }
   for (const [kind, lx, lz, scale] of townTrees(t)) {

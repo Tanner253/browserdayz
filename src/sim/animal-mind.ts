@@ -17,6 +17,7 @@ import type { Ground } from './animal-ground';
 import { heardShare } from './heard';
 import { HUNGRY_MS, fighter, pack } from './animal-fight';
 import { alarm, herdCall } from './animal-calls';
+import { startle, tame } from './animal-farm';
 import { apart, crowd, fit, groundFor, homesFor, onCountry, room, slotFor } from './animal-places';
 
 /** A person as the animals know of them. */
@@ -252,7 +253,8 @@ export class Herd {
     return null;
   }
 
-  private farmOf(g: Group) {
+  /** (and for animal-farm.ts) */
+  farmOf(g: Group) {
     return this.ground.farms.find((f) => Math.hypot(f.x - g.home.x, f.z - g.home.z) < 1) ?? null;
   }
 
@@ -268,7 +270,8 @@ export class Herd {
     if (at) g.at = at;
     g.spot = at && what === 'water' ? 'water' : what === 'water' ? 'feed' : what;
     // (moving on while feeding every few minutes, as a grazing herd does; lying up until the hour changes)
-    g.nextSpot = now + (feeding ? 240_000 + this.rnd() * 240_000 : 600_000);
+    // (a farm's, seen all day by whoever is about the yard, twice as often)
+    g.nextSpot = now + (feeding ? (240_000 + this.rnd() * 240_000) / (h.farm ? 2 : 1) : 600_000);
   }
 
   /** one more of a herd, where nobody living can see it turn up (null: no such spot this time) */
@@ -277,8 +280,8 @@ export class Herd {
     const kind = KINDS[k];
     for (let n = 0; n < 12; n++) {
       const a = this.rnd() * PI2, d = 4 + this.rnd() * (start ? 30 : 60);
-      // (one that never walks is stood at its own place in the herd, which no other has)
-      const farm = !!HERDS[g.herd].farm, at = kind.still ? slotFor(this, g, k, (x, z) => fit(this, x, z, kind.steep, 'walk', farm, kind.lives)) : null;
+      // (a farm's are stood each at its own place, clear of the yard's walls)
+      const farm = !!HERDS[g.herd].farm, at = farm ? slotFor(this, g, k, (x, z) => fit(this, x, z, kind.steep, 'walk', farm, kind.lives)) : null;
       const x = at ? g.at.x + at[0] : g.at.x + Math.cos(a) * d, z = at ? g.at.z + at[1] : g.at.z + Math.sin(a) * d;
       if (!anywhere && !fit(this, x, z, kind.steep, 'walk', farm, kind.lives)) continue;
       if (people.some((p) => Math.hypot(p.x - x, p.z - z) < ANIMALS.clear)) return null;
@@ -405,7 +408,7 @@ export class Herd {
       if (g.flee && now > g.flee.until) {
         const from = { x: g.flee.x, z: g.flee.z };
         g.flee = null;
-        this.plan(g, now, from);
+        this.plan(g, now, HERDS[g.herd].farm ? undefined : from);
       }
       // (only those near enough to be sensed: every animal sensing everybody on the map was most of the cost)
       const close = noticed.filter((q) => Math.hypot(q.x - lead.x, q.z - lead.z) < ANIMALS.wake + 100);
@@ -493,7 +496,7 @@ export class Herd {
     const night = isNight(phase);
     let fear = 0, from: Seen | null = null;
     for (const q of people) {
-      const s = this.sense(b, k, q, night);
+      const s = k.temper === 'tame' ? startle(q, Math.hypot(q.x - b.x, q.z - b.z)) : this.sense(b, k, q, night);
       if (s > fear) {
         fear = s;
         from = q;
@@ -523,6 +526,8 @@ export class Herd {
     b.aware = Math.min(1, fear > 0 ? b.aware + fear * dt * 2.5 : Math.max(0, b.aware - ANIMALS.calm * dt));
     if (fear >= 0.95) b.aware = Math.max(b.aware, ANIMALS.fleeAt);
     switch (k.temper) {
+      case 'tame':
+        return tame(this, b, g, k, now, dt, people);
       case 'bear':
         if (fighter(this, b, k, now, dt, people, turn, from)) return;
         break;
@@ -556,17 +561,6 @@ export class Herd {
 
   /** What anything does that is not fighting: keeps with its herd, feeds, lies up, looks up, bolts. */
   private prey(b: Beast, g: Group, k: Kind, now: number, dt: number, turn: Turn, rideFear = false) {
-    const h = HERDS[g.herd];
-    if (k.still) {
-      // (no gait: it would slide. It grazes and looks up where it stands; a fright only brings its head up)
-      if (now > b.next) {
-        b.act = this.rnd() < 0.6 ? A_GRAZE : A_IDLE;
-        b.next = now + 6000 + this.rnd() * 9000;
-      }
-      b.speed = 0;
-      b.mode = b.aware >= ANIMALS.alert ? A_ALERT : b.act;
-      return;
-    }
     // (a bear or a wolf whole and unhurt does not run from a person: it stands and watches. A car, a helicopter, a
     // shot from somebody it cannot get at, or being hurt past bearing, and it runs like anything else.)
     const stands = !!k.fight && b.hp >= k.hp * k.fight.breakAt && !rideFear && !(b.hurtBy && now - b.hurtAt < 8000);
@@ -584,23 +578,15 @@ export class Herd {
     if (g.flee) {
       // away from it, and on
       const ax = b.x - g.flee.x, az = b.z - g.flee.z, d = Math.hypot(ax, az) || 1;
-      let tx = b.x + (ax / d) * 40, tz = b.z + (az / d) * 40;
-      if (h.farm) {
-        const f = this.farmOf(g);
-        if (f && Math.hypot(tx - f.x, tz - f.z) > f.r * 0.8) {
-          tx = f.x + (b.x - f.x) * 0.5;
-          tz = f.z + (b.z - f.z) * 0.5;
-        }
-      }
       const tired = b.ranFor > k.wind, slow = b.bleeds ? 0.75 : 1;
-      const speed = (h.farm ? k.trot : tired ? (k.spent ?? k.trot * 1.2) : k.run) * slow;
+      const speed = (tired ? (k.spent ?? k.trot * 1.2) : k.run) * slow;
       if (speed >= k.run * 0.8) b.ranFor += dt;
-      this.go(b, k, tx, tz, speed, dt);
+      this.go(b, k, b.x + (ax / d) * 40, b.z + (az / d) * 40, speed, dt);
       return;
     }
     b.ranFor = Math.max(0, b.ranFor - dt * 0.5);
     // (never stopped by a road or in a town: it goes on to its own place, which is neither, and looks round there)
-    const here = this.ground.biome(b.x, b.z), astray = !HERDS[g.herd].farm && (this.ground.road(b.x, b.z) < ANIMALS.keepOff.road.walk || here === 'town' || !onCountry(k.lives, here));
+    const here = this.ground.biome(b.x, b.z), astray = this.ground.road(b.x, b.z) < ANIMALS.keepOff.road.walk || here === 'town' || !onCountry(k.lives, here);
     if (b.aware >= ANIMALS.alert && !astray) {
       // head up, facing it: still for as long as the fright lasts
       b.yaw = turnTo(b.yaw, yawTo(b.fearX - b.x, b.fearZ - b.z), 2.5 * dt);
@@ -693,7 +679,7 @@ export class Herd {
       yaw = b.yaw + Math.PI;
       speed *= 0.3;
     }
-    b.yaw = turnTo(b.yaw, yaw, (speed > 5 ? 3.2 : 2.4) * dt);
+    b.yaw = turnTo(b.yaw, yaw, (speed > 5 ? 3.2 : (k.turn ?? 2.4)) * dt);
     // (the step the way it faces; or, where that is blocked while it is still turning, the way it is turning to; or
     // half of either, to slip between two trunks)
     let moved = false;

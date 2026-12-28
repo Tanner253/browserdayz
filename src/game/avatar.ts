@@ -38,6 +38,8 @@ import { gesturesMethods } from './avatar/gestures';
 import { loadingMethods, type Works } from './avatar/loading';
 import { stowMethods } from './avatar/stow';
 import { dyingMethods, type Lost } from './avatar/dying';
+import { climbingMethods } from './avatar/climbing';
+import type { Climb } from './rungs';
 import type { Gait } from './avatar/gait';
 import type { Feet, Floors, Leg } from './avatar/feet';
 import type { Deeds, Deed, Stay } from './avatar/deeds';
@@ -541,6 +543,8 @@ export class Avatar {
   stay: { name: Stay; t: number; rate: number } | null = null;
   stayT = 0;
   stayWas: Stay | null = null;
+  /** on a ladder's rungs (climbing.ts) */
+  climb: Climb | null = null;
   limpT = 0;
   // how far the weapon is up at the eye, and how far it is in its running carry, 0..1
   aimT = 0;
@@ -709,6 +713,9 @@ export interface Avatar {
   perform: Methods<typeof actsMethods>['perform'];
   pickUp: Methods<typeof actsMethods>['pickUp'];
   setStay: Methods<typeof actsMethods>['setStay'];
+  setRungs: Methods<typeof climbingMethods>['setRungs'];
+  facing: Methods<typeof climbingMethods>['facing'];
+  holdRungs: Methods<typeof climbingMethods>['holdRungs'];
   debugPose: Methods<typeof actsMethods>['debugPose'];
   clipLength: Methods<typeof actsMethods>['clipLength'];
   update: Methods<typeof updateMethods>['update'];
@@ -726,6 +733,6 @@ export interface Avatar {
   setGhost: Methods<typeof makeMethods>['setGhost'];
   dispose: Methods<typeof makeMethods>['dispose'];
 }
-for (const part of [makeMethods, dressMethods, handsMethods, woundsMethods, actsMethods, sickMethods, updateMethods, gesturesMethods, loadingMethods, stowMethods, dyingMethods]) {
+for (const part of [makeMethods, dressMethods, handsMethods, woundsMethods, actsMethods, sickMethods, updateMethods, gesturesMethods, loadingMethods, stowMethods, dyingMethods, climbingMethods]) {
   for (const [name, d] of Object.entries(Object.getOwnPropertyDescriptors(part))) Object.defineProperty(Avatar.prototype, name, { ...d, enumerable: false });
 }

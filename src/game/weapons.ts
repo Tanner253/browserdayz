@@ -41,6 +41,7 @@ import { atEyes, atMouth, glasses, toMouth } from './held-mouth';
 import { drawn as drawnOff, KITS, openKit, shutKit, Strip, workKit, type Kit } from './held-kit';
 import { showLoading } from './load-show';
 import { Carry } from './carry';
+import { handsOnRungs, type Climb } from './rungs';
 import { MOCAP_HANDS } from './mocap-switch';
 import { CHARGES } from '../sim/build/charges';
 export type HitZone = 'head' | 'torso' | 'legs' | 'arms';
@@ -632,9 +633,9 @@ export const TORCH_UP = {
  * Things drawn bigger in the hand than they are, or they are a speck at arm's length (the owner, 2026-10-14: "the
  * bandage item needs to be larger its too small in the hand"): the roll of dressing is a 4.5 cm reel of tape.
  */
-// (firewood: a bundle half a metre long, held in front of the eye, filled the view)
+// (firewood: an armful as long as a forearm, held in front of the eye, filled the view)
 // (and base building's, 2026-10-24: a roll of plan held as a roll is, a log, a bundle of boards, a sheet of steel, at a size a hand can show)
-const IN_HAND: Record<string, number> = { bandage: 1.8, firewood: 0.45 };
+const IN_HAND: Record<string, number> = { bandage: 1.8, firewood: 0.6 };
 
 /**
  * A roll of dressing in the left palm, and the right drawing lengths off it. A bag of blood or salt water being run
@@ -1788,6 +1789,9 @@ export class Weapons {
   private lowerT = 0;
   /** the hands are busy with something that is not a weapon (a wave, a dance): it is let down out of the way */
   stowed = false;
+  /** the ladder we are on (src/game/rungs.ts): both hands go to its rungs, but for whoever aims, fires or loads on it */
+  rungs: Climb | null = null;
+  private rungsT = 0;
   /** an admin's power (src/sim/powers.ts): a shot takes no round out of the gun. The game's to say, on the server's word */
   endless = false;
   /**
@@ -4755,7 +4759,8 @@ export class Weapons {
     // an item in use takes over the hands; whatever was held drops out of view
     // (down for as long as anything is in the hands: let up while the thing was still leaving, the gun was back
     // where it is held before it was shown again, and came into the picture in one frame)
-    this.lowerT += ((this.stowed || this.held ? 1 : 0) - this.lowerT) * (1 - Math.exp(-(this.held ? 24 : 10) * dt));
+    const climbing = !!this.rungs && !this.held && !this.aiming && !this.action && this.sinceShot > 1;
+    this.lowerT += ((this.stowed || this.held || climbing ? 1 : 0) - this.lowerT) * (1 - Math.exp(-(this.held ? 24 : climbing || this.rungs ? 16 : 10) * dt));
     if (this.held) {
       this.lag.set(0, 0);
       this.animateHeld(dt);
@@ -4767,6 +4772,16 @@ export class Weapons {
         return;
       }
       this.held!.root.visible = false;
+    }
+    this.rungsT += ((climbing && (!m || this.lowerT > 0.85) ? 1 : 0) - this.rungsT) * (1 - Math.exp(-13 * dt));
+    if (climbing && this.rungsT > 0.01) {
+      this.lag.set(0, 0);
+      if (m) m.root.visible = false;
+      this.fistAnchor.position.set(0, 0, 0);
+      this.fistAnchor.rotation.set(0, 0, 0);
+      const k = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / Math.tan(THREE.MathUtils.degToRad(this.vmCamera.fov) / 2);
+      this.arms.update(this.fistAnchor, handsOnRungs(this.rungs!, camera.position, camera.quaternion, k, this.rungsT), this.vmCamera.quaternion, true, true);
+      return;
     }
     if (!m) {
       this.lag.set(0, 0);
