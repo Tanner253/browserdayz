@@ -40,6 +40,7 @@ import { RockField } from './world/rock-field';
 import { CANYON_ROCK_TINT } from './world/ground';
 import { came } from './net/came';
 import { Strewn } from './world/strewn';
+import { makeWires } from './world/wires';
 import { outcropPieces } from './world/outcrops';
 import { passPlan } from './world/worldgen';
 import { loadWorld, mapFrom } from './world/load-world';
@@ -344,6 +345,8 @@ async function boot() {
   grass.build(r.scene);
   // (stones, bushes and sticks over the ground: src/world/strewn.ts)
   const strewn = new Strewn(atmo, terrain, world);
+  const wires = makeWires(world);
+  if (wires) r.scene.add(wires);
   void strewn.build(r.scene).then(() => r.ready(strewn.group)).catch((e) => console.error('strewn', e));
 
   stage('game');

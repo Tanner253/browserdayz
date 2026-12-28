@@ -41,6 +41,8 @@ const BED_TOP = 0.6;
 /** what has air under it, and how thick its top is, metres: a round goes through the block and stops at that (nothing searched: what is opened is aimed at by its block) */
 const GAPPY: Record<string, number> = { WoodenTable_01: 0.07, painted_wooden_table: 0.07, steel_table: 0.06, autopsy_table: 0.08, lab_table: 0.08, old_bed_frame: 0.24 };
 /** props that block movement and bullets: surface type + footprint shrink factor */
+/** stood by its post, not by the middle of its box, and no wider to walk into than that is, metres (its arms are over one's head) */
+const POST: Record<string, number> = { lamp_pole: 0.2 };
 const SOLID: Record<string, [Surface, number]> = {
   card_reader: ['metal', 0.9],
   valve_stand: ['metal', 0.7],
@@ -68,6 +70,7 @@ const SOLID: Record<string, [Surface, number]> = {
   weapons_case: ['metal', 0.95],
   stone_fire_pit: ['rock', 0.85],
   street_lamp_01: ['metal', 0.25],
+  lamp_pole: ['wood', 1],
   old_bed_frame: ['metal', 0.95],
   WoodenTable_01: ['wood', 0.95],
   painted_wooden_table: ['wood', 0.95],
@@ -364,17 +367,20 @@ export class Vegetation {
           if (kind === CONTAINER.blue) for (const p of p0) paintBlue(p.geometry);
           // (how far under its own ground line the model goes: what it was made to have in the earth)
           const own = Math.max(0, -boundsOf(p0).min.y);
+          const middle = boundsOf(p0).getCenter(new THREE.Vector3());
           const box = groundParts(p0);
+          if (POST[id]) p0.forEach((p) => p.geometry.translate(middle.x, 0, middle.z));
           const p1 = s1 ? pick(s1, true) : null;
           if (p1) {
             // align LOD1 to the same origin as LOD0
             const b1 = new THREE.Box3();
             p1.forEach((p) => { p.geometry.computeBoundingBox(); b1.union(p.geometry.boundingBox!); });
             const c1 = b1.getCenter(new THREE.Vector3());
-            p1.forEach((p) => p.geometry.translate(-c1.x, -b1.min.y, -c1.z));
+            if (!POST[id]) p1.forEach((p) => p.geometry.translate(-c1.x, -b1.min.y, -c1.z));
           }
           const instances = byKind.get(kind)!;
           const size = box.getSize(new THREE.Vector3());
+          if (POST[id]) size.x = size.z = POST[id];
           // (and the desert's scanned rocks: coast-kit's Namaqualand boulders and cliffs, progress/map3/kit/hookup.md)
           const isRock = id.startsWith('rock') || id.startsWith('boulder') || id.startsWith('namaqualand') || id.startsWith('mountainside');
           const isFern = id.startsWith('fern') || id.startsWith('dry_branches');
