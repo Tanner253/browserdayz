@@ -9,6 +9,7 @@
 //   &act=eat|scream|pain|trip|hit|hithead|hitside|start    torn at, a scream, a head held, down on its hands, a shot taken
 //   &act=blow&blow=zClub                    a blow thrown, by name (none said: the next of its own), carried in as the game carries it
 //   &act=fall0|fall1|fall2 &hard=1 &head=1  shot dead from in front (falls back), from behind (forward), from the side
+//   &slope=10                               the ground it goes over falls away in front of it by so many degrees (-10: it climbs; the floor is drawn flat)
 //   &from=0                                 set off from a stand, gathering pace as they do in the game
 //   &when=0.6                               how far into the strip it does it, seconds
 //   &far=1 (or 0,1,0,1: one each)           their far copies
@@ -40,7 +41,7 @@ export interface StagedInfected {
 }
 
 /** how far a foot that is down slides, centimetres a step, and the most of any: one entry a body (with &travel=1) */
-interface Slide { name: string; steps: number; mean: number; most: number; ground: number; /** the most a step ever stayed off the ground at its lowest, metres */ off: number; where: string }
+interface Slide { name: string; steps: number; mean: number; most: number; ground: number; /** the most a step ever stayed off the ground at its lowest, metres */ off: number; /** standing or walking, the most its lower sole was ever off the ground, metres */ hung: number; where: string }
 
 const _heel = new THREE.Vector3();
 
@@ -50,6 +51,9 @@ export async function stageInfected(q: URLSearchParams): Promise<StagedInfected[
   const speed = +(q.get('speed') ?? 0), roused = +(q.get('roused') ?? 0), act = q.get('act'), fars = list('far'), travel = q.get('travel') === '1', when = +(q.get('when') ?? 0), prey = +(q.get('prey') ?? 2);
   const blows = list('blow'), runs = list('run') as HuskMove[], walks = list('walk') as HuskMove[], idles = list('idle') as HuskMove[], slides: Slide[] = [];
   (window as unknown as { SLIDE: Slide[] }).SLIDE = slides;
+  const fall = Math.tan(THREE.MathUtils.degToRad(+(q.get('slope') ?? 0))), faces = THREE.MathUtils.degToRad(+(q.get('yaw') ?? 180));
+  const ground = (x: number, z: number) => fall * (Math.sin(faces) * x + Math.cos(faces) * z);
+  if (fall) Avatar.ground = ground;
   const out: StagedInfected[] = [];
   for (const [k, kind] of kinds.entries()) {
     const i = nums[k] ?? k + 1, body = new Avatar(), moves = await infectedMoves(kind, i);
@@ -69,7 +73,7 @@ export async function stageInfected(q: URLSearchParams): Promise<StagedInfected[
     const pos = new THREE.Vector3(), at = new THREE.Vector3(), vel = new THREE.Vector3(), ahead = new THREE.Vector3();
     // --- the slide of the feet: how far the sole that bears the weight (the lower of the two, and on the ground) goes over it
     // while it does, centimetres a step; not of a foot swung or dragged past the other
-    const pads = [new THREE.Vector3(), new THREE.Vector3()], was = [new THREE.Vector3(), new THREE.Vector3()], slide: Slide = { name: moves.run, steps: 0, mean: 0, most: 0, ground: 0, off: 0, where: '' }, raised = [true, true], turn = [-Infinity, -Infinity];
+    const pads = [new THREE.Vector3(), new THREE.Vector3()], was = [new THREE.Vector3(), new THREE.Vector3()], slide: Slide = { name: moves.run, steps: 0, mean: 0, most: 0, ground: 0, off: 0, hung: 0, where: '' }, raised = [true, true], turn = [-Infinity, -Infinity];
     let on = -1, far = 0;
     slides.push(slide);
     const slid = () => {
@@ -77,13 +81,15 @@ export async function stageInfected(q: URLSearchParams): Promise<StagedInfected[
         if (!L.pad || !L.heel) return;
         L.foot.updateWorldMatrix(true, false);
         const heel = _heel.copy(L.heel).applyMatrix4(L.foot.matrixWorld), pad = pads[j].copy(L.pad).applyMatrix4(L.foot.matrixWorld);
-        if (heel.y < pad.y) pad.y = heel.y;
+        if (heel.y - ground(heel.x, heel.z) < pad.y - ground(pad.x, pad.z)) pad.copy(heel);
+        pad.y -= ground(pad.x, pad.z);
       }
-      const low = pads[0].y < pads[1].y ? 0 : 1, h = pads[low].y - at.y, bears = h < 0.03 && pads[1 - low].y - pads[low].y > 0.012 ? low : -1;
+      const low = pads[0].y < pads[1].y ? 0 : 1, h = pads[low].y, bears = h < 0.03 && pads[1 - low].y - pads[low].y > 0.012 ? low : -1;
       if (t > 0.8) {
         slide.ground = Math.min(slide.ground, h);
+        if (speed < 1.2) slide.hung = Math.max(slide.hung, h);
         for (const [j, p] of pads.entries()) {
-          const y = p.y - at.y;
+          const y = p.y;
           // (a step: come down 6 cm from the highest it was, and over once it is up as much from the lowest it came)
           if (!raised[j]) y < turn[j] ? (turn[j] = y) : y > turn[j] + 0.06 && ((slide.off = Math.max(slide.off, turn[j])), (raised[j] = true), (turn[j] = y));
           else y > turn[j] ? (turn[j] = y) : y < turn[j] - 0.06 && ((raised[j] = false), (turn[j] = y));
@@ -137,6 +143,7 @@ export async function stageInfected(q: URLSearchParams): Promise<StagedInfected[
       vel.copy(ahead).multiplyScalar(v);
       if (travel) at.addScaledVector(vel, dt);
       else at.copy(pos);
+      at.y = pos.y + ground(at.x, at.z);
       husk.eyes.copy(at).addScaledVector(ahead, Math.max(0.6, prey - went)).setY(at.y + 1.5);
       husk.look = roused ? 1 : 0;
       body.update(dt, at, vel, yaw, false, dead, false, 0, true, false);
@@ -150,7 +157,7 @@ export async function stageInfected(q: URLSearchParams): Promise<StagedInfected[
       at(want: number) {
         if (travel && t === 0) at.copy(pos);
         while (t < want - 1e-6) step(Math.min(1 / 60, want - t));
-        if (slide.steps) slide.name = `${speed > 2 || roused ? moves.run : moves.walk}: ${slide.steps} steps, ${(slide.mean / slide.steps).toFixed(1)} cm mean, ${slide.most.toFixed(1)} most, ${(slide.ground * 100).toFixed(1)} under, ${(slide.off * 100).toFixed(1)} off${slide.where}`;
+        if (slide.steps || speed < 0.1) slide.name = `${speed > 2 || roused ? moves.run : moves.walk}: ${slide.steps} steps, ${(slide.mean / Math.max(1, slide.steps)).toFixed(1)} cm mean, ${slide.most.toFixed(1)} most, ${(slide.ground * 100).toFixed(1)} under, ${(slide.off * 100).toFixed(1)} off, ${(slide.hung * 100).toFixed(1)} hung${slide.where}`;
       },
       face(to: number) {
         yaw = to;

@@ -274,6 +274,8 @@ export class Infected implements Damageable {
     // nobody walks through one; shots are stopped only by the hit zones
     this.blocker = physics.world.createCollider(R.ColliderDesc.capsule(0.5, 0.27).setTranslation(0, 0.8, 0).setCollisionGroups(HORDE_GROUPS), this.body);
     this.ready = true;
+    // (drawn from where it is: from the middle of the map, its first second was a run at 4 km/s)
+    this.at.copy(this.pos);
     this.avatar.update(0, this.pos, this.vel, this.yaw, false, false);
     if (this.mode === I_DEAD || info.hp <= 0) this.die(this.horde.laidAs.get(this.i) ?? 0, true);
   }
