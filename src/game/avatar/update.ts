@@ -691,6 +691,10 @@ export const updateMethods = {
               loads = load;
               obj.position.y += (long ? 0.02 : 0.05) * load.up;
               obj.quaternion.multiply(_q1.setFromAxisAngle(_Z, (long ? 0.3 : 0.55) * load.up)).multiply(_q2.setFromAxisAngle(_X, (long ? 0.32 : -0.25) * load.up));
+              if (load.tip) {
+                obj.position.y -= 0.07 * Math.abs(load.tip);
+                obj.quaternion.multiply(_q1.setFromAxisAngle(_X, -0.6 * load.tip));
+              }
               for (const b of this.neck) this.turn(b, _right, (-0.4 * load.look) / this.neck.length);
             } else if (ges.kind === 'check') {
               // Looked over: brought up in front of the chest with its muzzle lifted, turned over to show one side

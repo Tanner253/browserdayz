@@ -81,6 +81,8 @@ export interface Loading {
   right: HandGrip | null;
   /** the gun brought up in front of the chest to be worked (0..1), and rolled over to the hand */
   up: number;
+  /** a pair tipped over to one side (the left gun low) and the other, -1..1 */
+  tip?: number;
   /** looked down at */
   look: number;
   /** a magazine in the hand: carried by it, from where the hand has it in the gun */
@@ -108,8 +110,8 @@ export const loadingMethods = {
     const L = grips.left, R = grips.right;
     if (!L || !R || !this.armL) return null;
     const begin = ss(t, 0, 0.22) * live;
-    // (a pair: neither hand has the other free for it; both are brought down to the belt, up and down on it again, and back up)
-    if (grips.pair) return { left: L, right: R, up: -1.1 * begin * (1 - ss(t, dur - 0.35, dur)) * (1 - 0.4 * Math.sin((Math.PI * 2 * t) / dur) ** 2), look: begin * (1 - ss(t, dur - 0.4, dur - 0.1)), carried: null };
+    // (a pair: neither hand has the other free for it; both are brought down, one put to the belt and then the other, and back up)
+    if (grips.pair) return { left: L, right: R, tip: Math.sin((Math.PI * 2 * t) / dur) * begin * (1 - ss(t, dur - 0.35, dur)), up: -1.1 * begin * (1 - ss(t, dur - 0.35, dur)), look: begin * (1 - ss(t, dur - 0.4, dur - 0.1)), carried: null };
     // the belt: a pouch at the front of the left hip (lying, the chest, by the shoulder)
     const hips = this.joints.pelvis!.getWorldPosition(new THREE.Vector3()), aim = _q.setFromAxisAngle(UP, this.yaw), low = this.proneT;
     const pouch = new THREE.Vector3(-0.2, 0.05, -0.16).applyQuaternion(aim).add(hips);
