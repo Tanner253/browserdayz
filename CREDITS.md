@@ -385,9 +385,9 @@ What is not CC0 is listed first, with the credit its licence asks for.
 - "Dry Branches Medium 01" (https://polyhaven.com/a/dry_branches_medium_01) by Poly Haven: CC0
   Changes made: One branch of the set, stood thick end down and scaled to 1.75 m (scripts/stick-rod.mjs); textures re-encoded as WebP; geometry compressed.
 - "Carp" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms
-  Changes made: Laid on its side, 46 cm long; textures re-encoded as WebP at 1024; geometry compressed.
+  Changes made: Laid on its side, the fin under it flat and its tail hanging, 46 cm long; textures re-encoded as WebP at 1024; geometry compressed.
 - "Mackerel" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms
-  Changes made: Laid on its side, 34 cm long; textures re-encoded as WebP at 1024; geometry compressed.
+  Changes made: Laid on its side, the fin under it flat and its tail hanging, 34 cm long; textures re-encoded as WebP at 1024; geometry compressed.
 - "Earthworms" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms
   Changes made: Scaled to 10 cm across; textures re-encoded as WebP at 512; geometry compressed.
 - "Fishing float" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms

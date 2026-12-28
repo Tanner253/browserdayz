@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-28T01:07:56.343Z",
+ "generated": "2026-12-28T02:06:14.989Z",
  "hdri": {
   "env": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
   "afternoon": {
@@ -13223,7 +13223,7 @@
     "prop",
     "vehicle"
    ],
-   "bytes": 319048,
+   "bytes": 319092,
    "srcTris": 4851,
    "tris": 4851,
    "min": [
@@ -13238,7 +13238,7 @@
    ],
    "lods": [],
    "hi": "assets/models/hi/pirozhok_wreck.glb",
-   "hiBytes": 1378752,
+   "hiBytes": 1378796,
    "hiCard": 43
   },
   "log": {
@@ -15074,7 +15074,7 @@
    "tags": [
     "loot"
    ],
-   "bytes": 403448,
+   "bytes": 403416,
    "srcTris": 4986,
    "tris": 4986,
    "min": [
@@ -15084,15 +15084,15 @@
    ],
    "max": [
     0.1105,
-    0.1411,
+    0.0943,
     0.23
    ],
    "lods": [
     {
      "url": "assets/models/fish_carp_lod1.glb",
-     "tris": 2256,
+     "tris": 2166,
      "far": 2,
-     "of": "403448:1798414119161"
+     "of": "403416:1798423573426"
     }
    ]
   },
@@ -15101,7 +15101,7 @@
    "tags": [
     "loot"
    ],
-   "bytes": 352056,
+   "bytes": 352032,
    "srcTris": 4914,
    "tris": 4914,
    "min": [
@@ -15111,7 +15111,7 @@
    ],
    "max": [
     0.0497,
-    0.1161,
+    0.072,
     0.17
    ],
    "lods": [
@@ -15119,7 +15119,7 @@
      "url": "assets/models/fish_mackerel_lod1.glb",
      "tris": 1600,
      "far": 2,
-     "of": "352056:1798414120298"
+     "of": "352032:1798423574799"
     }
    ]
   },

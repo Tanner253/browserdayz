@@ -983,13 +983,13 @@ export const LOCAL_MODELS = {
     credit: { name: 'Dry Branches Medium 01', author: 'Poly Haven', url: 'https://polyhaven.com/a/dry_branches_medium_01', line: '"Dry Branches Medium 01" (https://polyhaven.com/a/dry_branches_medium_01) by Poly Haven: CC0' },
   },
   fish_carp: {
-    dir: '../incoming/higgsfield/fishing', file: 'carp.glb', size: 0.46, rot: [0, 0, Math.PI / 2], tex: 1024, tags: ['loot'],
-    changes: 'Laid on its side, 46 cm long; textures re-encoded as WebP at 1024; geometry compressed.',
+    dir: '../incoming/higgsfield/fishing', file: 'carp_lain.glb', size: 0.46, rot: [0, 0, Math.PI / 2], tex: 1024, tags: ['loot'],
+    changes: 'Laid on its side, the fin under it flat and its tail hanging, 46 cm long; textures re-encoded as WebP at 1024; geometry compressed.',
     credit: { name: 'Carp', author: 'ZONA (Higgsfield, Tripo H3.1 image to 3D)', url: 'https://higgsfield.ai', line: '"Carp" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms' },
   },
   fish_mackerel: {
-    dir: '../incoming/higgsfield/fishing', file: 'mackerel.glb', size: 0.34, rot: [0, 0, Math.PI / 2], tex: 1024, tags: ['loot'],
-    changes: 'Laid on its side, 34 cm long; textures re-encoded as WebP at 1024; geometry compressed.',
+    dir: '../incoming/higgsfield/fishing', file: 'mackerel_lain.glb', size: 0.34, rot: [0, 0, Math.PI / 2], tex: 1024, tags: ['loot'],
+    changes: 'Laid on its side, the fin under it flat and its tail hanging, 34 cm long; textures re-encoded as WebP at 1024; geometry compressed.',
     credit: { name: 'Mackerel', author: 'ZONA (Higgsfield, Tripo H3.1 image to 3D)', url: 'https://higgsfield.ai', line: '"Mackerel" made for ZONA with Higgsfield (gpt_image_2_5 and Tripo H3.1), 2026-12-27, on the owner’s account: commercial use under Higgsfield’s terms' },
   },
   worms: {
