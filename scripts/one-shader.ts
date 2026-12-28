@@ -36,6 +36,7 @@ const CHANGES: [string, string][] = [
   // out anew each time, though they are the same for the whole of a drawing: single numbers three compares with what it
   // last sent, lists it does not. Once a drawing now, unless the paint has another list there (`_listTurn` goes on when a
   // drawing begins and when its shadow maps are done; pictures are left alone, as each must take its place in turn).
+  // The village's `uniform4fv` 732 a frame -> 141; its time little: 0.2 ms of 5.0 on the sand, turn about, elsewhere too small to tell.
   ['class PureArrayUniform {\n', 'let _listTurn = 0;\n\nclass PureArrayUniform {\n'],
   ['\t\tthis.setValue = getPureArraySetter( activeInfo.type );\n', '\t\tthis.setValue = getPureArraySetter( activeInfo.type );\n\t\tthis.numbers = activeInfo.type < 0x8b5d;\n\t\tthis.sent = null;\n\t\tthis.sentIn = - 1;\n'],
   [
