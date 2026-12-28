@@ -22,11 +22,12 @@ Taken 2026-12-27, ranked by the time each saves for an hour spent on it. How to 
 
 ## Next, best first
 
-1. **`server/world.ts` `buildWorldData`: still some 6 s at every start of a server**, on top of the map, nearly all of it
-   `plan` in `src/world/buildings.ts`: a third is `planBuilding`, planning every building from nothing though most are of a
-   kind already planned; then the basements, the bunker's walls cut clear of each other (`bunker-unclip.ts`) and the ways
-   out. Keep each kind's plan and lay it at the next one's place. It pays in every test that starts a server and in every
-   restart of the live one. To profile it: `node --cpu-prof --import tsx <script>` (through `npx tsx` only the launcher is seen).
+1. **`server/world.ts` `buildWorldData`: some 6 s at every start of a server** when it was measured, on top of the map,
+   nearly all of it `plan` in `src/world/buildings.ts`. The loader's lane has since made the searches in it ask only of what
+   is near (basements, ways out, `bunker-unclip.ts`): measure again on a quiet PC first. What was left then: `planBuilding`,
+   a third of it, plans every building from nothing though most are of a kind already planned. Keep each kind's plan and lay
+   it at the next one's place. It pays in every test that starts a server and in every restart of the live one. To profile
+   it: `node --cpu-prof --import tsx <script>` (through `npx tsx` only the launcher is seen).
 2. **The slowest tests.** admin 500 s (679 under load), clothes 277, handover 199, bunker-door 160, probation 158,
    keep 125, death 123. Most of it is servers started and waited for. With the PC
    at its limit a server can take over a minute; the tests wait three before they say it did not start.
