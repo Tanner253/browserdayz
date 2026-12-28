@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { LOOK, flameSheet } from './flames';
 
 /** seconds from the shot to nothing: four pictures at sixty a second */
-export const LIFE = 0.07;
+export const LIFE = 0.055;
 const viewport = new THREE.Vector4();
 
 // (the same eddies feed the fire and the smoke; their mips quiet the distant shots)
@@ -212,12 +212,16 @@ export class MuzzleFlash {
     this.root.visible = false;
   }
 
-  /** @param size how long it is, metres (flameOf) @param id the gun, for what its muzzle makes of it */
-  fire(size: number, id = '') {
+  /**
+   * @param size how long it is, metres (flameOf) @param id the gun, for what its muzzle makes of it
+   * @param dark 0 in full sun, 1 at night: by day only the heart of a flame is bright enough to be seen (the owner,
+   * 2026-12-28, of a day's one as large as a night's: "maybe a bit too dramatic")
+   */
+  fire(size: number, id = '', dark = 1) {
     this.age = 0;
-    this.shot.set(size * (0.82 + 0.36 * Math.random()), Math.random(), 0, 1);
+    // (and no two shots alike: now and then nearly all of the powder is burnt before the bullet is out)
+    this.shot.set(size * (0.6 + 0.4 * dark) * (0.62 + 0.55 * Math.random()), Math.random(), 0, 1);
     this.form.fromArray(formOf(id));
-    // (no two alike: now and then the hider eats nearly all of it)
     this.form.z *= 0.8 + 0.4 * Math.random();
     this.root.visible = true;
     this.update(0);
@@ -227,7 +231,7 @@ export class MuzzleFlash {
     if (this.age >= LIFE) return;
     this.age += dt;
     this.shot.z = Math.min(1, this.age / LIFE);
-    this.shot.w = 1 - THREE.MathUtils.smoothstep(this.age, 0.03, LIFE);
+    this.shot.w = 1 - THREE.MathUtils.smoothstep(this.age, 0.022, LIFE);
     // (the light of it goes sooner than the last of the flame)
     this.light.setRGB(12, 7, 3).multiplyScalar(1 - THREE.MathUtils.smoothstep(this.age, 0.012, 0.05));
     this.root.visible = this.age < LIFE;

@@ -485,7 +485,7 @@ export class Effects {
       f.root.lookAt(worldPos.x + dir.x, worldPos.y + dir.y, worldPos.z + dir.z);
       // (lookAt points +z at it; the flame goes down -z)
       f.root.rotateY(Math.PI);
-      f.fire(flame, gun);
+      f.fire(flame, gun, dark);
     }
     if (!suppressed) this.sparks.burst(worldPos, dir, Math.round(1 + burns * (4 + 8 * Math.random())));
     // (the lamp, unless a blast brighter than a shot has it)

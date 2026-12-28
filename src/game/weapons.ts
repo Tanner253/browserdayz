@@ -3724,7 +3724,7 @@ export class Weapons {
     this.kickRot.v.y += (Math.random() - 0.5) * (big ? 6 : 4) * own;
     if (!side) this.climb.fire(item.id, big);
     if (!suppressed) {
-      flash.fire(flameOf(item.id, kind), item.id);
+      flash.fire(flameOf(item.id, kind), item.id, 1 - this.sunVis * Math.min(1, this.atmo.sunNow / 3.4));
     }
     // The smoke of one's own shot: a breath of it, thrown well ahead and gone in under a second. (It was what a
     // shot seen from across a field gives, five puffs that hang two seconds: held open, a rifle stood a bank of
