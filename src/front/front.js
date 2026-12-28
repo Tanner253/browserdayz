@@ -38,7 +38,8 @@
     root.classList.add('fr-going');
     each('video', function (v) { v.pause(); });
     // (the loading screen's own styles first, held back until all are in, and put on as this page is taken away: one cut)
-    var sheets = F.tags.filter(function (t) { return /rel="stylesheet"/.test(t); }).map(tag), left = sheets.length, done = false;
+    // (the dev page's come with its script, too late for that: one is asked for by itself there)
+    var sheets = F.tags.filter(function (t) { return /rel="stylesheet"/.test(t); }).concat('/*SHEETS*/').map(tag), left = sheets.length, done = false;
     var one = function () { if (--left <= 0) go(); };
     function go() {
       if (done) return;

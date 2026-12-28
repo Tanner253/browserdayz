@@ -36,7 +36,7 @@ export function frontPage(): Plugin[] {
           .replace(GAME, '')
           .replace('<!--front:css-->', () => `<style id="front-css">\n${fs.readFileSync(path.resolve('src/ui/tokens.css'), 'utf8')}${read('front.css')}</style>`.replace(/\/\*[\s\S]*?\*\/\n?/g, ''))
           .replace('<!--front:gate-->', () => `<script>\n${bare(read('gate.js')).replace("'/*TAGS*/'", () => said)}</script>`)
-          .replace('<!--front:js-->', () => `<script>\n${bare(read('front.js')).replace("'/*AHEAD*/'", String(built))}</script>`);
+          .replace('<!--front:js-->', () => `<script>\n${bare(read('front.js')).replace("'/*AHEAD*/'", String(built)).replace("'/*SHEETS*/'", () => (built ? '[]' : `['<link rel="stylesheet" href="/src/ui/style.css">']`))}</script>`);
       },
     },
     handleHotUpdate({ file, server }) {
@@ -48,7 +48,8 @@ export function frontPage(): Plugin[] {
       if (!has('assets/versions.json')) return;
       const v = JSON.parse(fs.readFileSync(path.join(out, 'assets/versions.json'), 'utf8')) as Record<string, string>;
       const list: string[] = Object.keys(bundle).filter((f) => /(^|\/)(world\.worker-[\w-]+\.js|[\w.-]+\.wasm)$/.test(f)).map((f) => `/${f}`);
-      for (const f of [...list]) if (/world\.worker/.test(f) && has(f.replace(/\.js$/, '.bin'))) list.push(f.replace(/\.js$/, '.bin'));
+      // (the map beside its worker, first of all: the longest wait of a start. The vite config's worldFile writes it, maybe after this)
+      list.unshift(...list.filter((f) => /world\.worker/.test(f)).map((f) => f.replace(/\.js$/, '.bin')));
       for (const rel of JSON.parse(fs.readFileSync(path.resolve('src/core/first-files.json'), 'utf8')) as string[]) {
         // ('!': as it was made; the rest as `ahead` in src/core/assets.ts chooses them)
         let at = rel.replace(/^!/, '');
