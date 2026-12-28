@@ -405,14 +405,17 @@ const FRAGMENT = /* glsl */ `
       // Where a breaker goes over: a thin white lip, and behind it what it left, drawn out into lace and gone before the
       // next; where it does not, nothing. And the sheet's own front as it runs up, with a little left on it.
       float breaks = smoothstep( ${SURF.breaks.toFixed(1)}, ${(SURF.breaks * 0.55).toFixed(1)}, fromShore ) * shelter * smoothstep( 0.4, 0.8, surf.w ) * smoothstep( 0.02, 0.2, stood );
-      float thin = sqrt( 0.0016 + blur * blur * 0.35 ), lip = exp( -( past + 0.025 ) * ( past + 0.025 ) / ( thin * thin ) ) * 0.04 / thin;
-      float cover = breaks * max( lip, exp( -max( past, 0.0 ) * 4.6 ) * smoothstep( -0.06, 0.04, past ) * 0.62 );
+      // (a net with holes in it, three sizes drifting apart, thicker in some places: a share \`cover\` of it is white)
+      float a1 = texture2D( uWaves, p * 0.31 + vec2( uTime * 0.02, 0.0 ) ).a, a2 = texture2D( uWaves, p * 0.093 - vec2( 0.0, uTime * 0.009 ) ).a, a3 = texture2D( uWaves, p * 1.1 + slope * 0.1 ).a;
+      float net = a1 * 0.36 + a2 * 0.24 + a3 * 0.4 + ( texture2D( uWaves, p * 0.027 ).b - 0.5 ) * 0.5;
+      float thin = sqrt( 0.0007 + blur * blur * 0.35 ), at = past + 0.02 + ( a2 - 0.6 ) * 0.05, lip = exp( -at * at / ( thin * thin ) ) * 0.026 / thin * ( 0.7 + 0.4 * a1 );
+      float left = max( past, 0.0 ), lace = ( 0.3 * exp( -left * 10.0 ) + 0.4 * exp( -left * 2.6 ) ) * smoothstep( -0.05, 0.05, past );
+      float cover = breaks * max( min( lip, 0.95 ), lace );
       float front = ( 1.0 - smoothstep( 0.012, 0.07, depth ) ) * shelter * step( stood, 0.12 );
-      cover = max( cover, front * ( 0.18 + 0.4 * vRun.w ) );
-      cover = max( cover, smoothstep( 0.86, 0.97, big * crest ) * 0.4 * smoothstep( 60.0, 120.0, fromShore ) );
-      // (never a whole sheet of white: a net with holes in it, two sizes drifting apart, thicker in some places)
-      float net = texture2D( uWaves, p * 0.31 + vec2( uTime * 0.02, 0.0 ) ).a * 0.5 + texture2D( uWaves, p * 0.093 - vec2( 0.0, uTime * 0.009 ) ).a * 0.32 + texture2D( uWaves, p * 0.027 ).b * 0.3;
-      foam = smoothstep( 1.0 - cover, 1.4 - cover, net ) * sqrt( cover ) * mix( 0.72, 0.95, min( lip, 1.0 ) * breaks );
+      cover = max( cover, front * ( 0.24 + 0.36 * vRun.w ) );
+      cover = max( cover, smoothstep( 0.86, 0.97, big * crest ) * 0.3 * smoothstep( 60.0, 120.0, fromShore ) );
+      float bare = 1.04 - 0.76 * cover;
+      foam = smoothstep( bare - 0.08, bare + 0.12, net ) * smoothstep( 0.0, 0.08, cover ) * ( 0.62 + 0.3 * a3 );
       foam *= 1.0 - 0.35 * smoothstep( 200.0, 900.0, dist );
     #else
       float net = texture2D( uWaves, p * 0.37 + vec2( uTime * 0.006, 0.0 ) ).a;
