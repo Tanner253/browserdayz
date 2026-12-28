@@ -407,18 +407,25 @@ varying vec4 vAtlas;
 varying vec4 vTint;
 varying vec3 vAspect;
 #include <fog_pars_fragment>
+float vSmall;
 vec4 frameSample(float f) {
   float fi = mod(floor(f), ${FRAMES}.0);
-  vec2 uv = vec2((fi + clamp(vUv.x, 0.004, 0.996)) / ${FRAMES}.0, (uRows - 1.0 - vAtlas.y + vUv.y) / uRows);
+  // (held half a point of the copy it is read from inside its own frame: the foot of the tree above in the sheet hung over
+  // every far crown as a row of dashes)
+  vec2 in2 = min(vec2(0.5 / 256.0, 0.5 / 384.0) * exp2(ceil(vSmall)), vec2(0.12));
+  vec2 at = clamp(vUv, in2, 1.0 - in2);
+  vec2 uv = vec2((fi + at.x) / ${FRAMES}.0, (uRows - 1.0 - vAtlas.y + at.y) / uRows);
   return texture2D(tAtlas, uv);
 }
 void main() {
+  // (which of the picture's lesser copies the card is read from)
+  vSmall = clamp(0.5 * log2(max(dot(dFdx(vUv), dFdx(vUv)) + dot(dFdy(vUv), dFdy(vUv)), 1e-9) * 147456.0), 0.0, 6.0);
   float t = smoothstep(0.25, 0.75, fract(vAtlas.x));
   vec4 c = frameSample(vAtlas.x + step(1.0, t));
   if (t > 0.0 && t < 1.0) c = mix(c, frameSample(vAtlas.x + 1.0), t);
   // (small in the picture's lesser copies a spray of leaves covers half of what it did and a trunk all of it: held to one
   // measure a birchwood far off was its white poles and no leaf. So the measure falls as the card grows small)
-  float small = clamp(0.5 * log2(max(dot(dFdx(vUv), dFdx(vUv)) + dot(dFdy(vUv), dFdy(vUv)), 1e-9) * 147456.0), 0.0, 3.0);
+  float small = min(vSmall, 3.0);
   if (c.a < 0.45 - 0.11 * small) discard;
   if (vAtlas.z < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < 1.0 - vAtlas.z) discard;
 
