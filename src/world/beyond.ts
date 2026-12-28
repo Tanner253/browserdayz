@@ -12,14 +12,15 @@
 // who never goes near an edge never has any of it.
 import * as THREE from 'three';
 import { Simplex, clamp, smoothstep } from '../core/noise';
-import { CRAG, cragHeight, cragged } from './worldgen/crags';
+import { CRAG, cragHeight, cragged, massif } from './worldgen/crags';
 import { SEA_LEVEL, WORLD_X0, WORLD_X1, WORLD_Z0, WORLD_Z1, heightAt, slopeAt, type Instance, type World } from './worldgen';
 
 /**
  * `out`, how far it goes (past the longest draw distance); `carry`, within how many metres of the edge the ground goes on
- * the way it was going; `hills`, metres from the edge its own hills begin and stand whole, how high and how broad.
+ * the way it was going; `hills`, metres from the edge its own hills begin and stand whole, how high and how broad; `range`, the
+ * mountains behind them.
  */
-export const BEYOND = { out: 1536, carry: 170, hills: { from: 60, full: 380, high: 26, broad: 520 } };
+export const BEYOND = { out: 1536, carry: 170, hills: { from: 60, full: 380, high: 26, broad: 520 }, range: { from: 40, full: 900, high: 420 } };
 
 /** a place past the edge folded back onto the map, for the ground's shaders: uv (0..1 on the map) in, uv on the map out */
 export const FOLD_GLSL = 'splatUv = 1.0 - abs(1.0 - abs(splatUv));';
@@ -33,7 +34,8 @@ const slow = new Simplex(6011);
  */
 const crags = (x: number, z: number, h: number, d: number) => {
   const much = cragHeight(h) * smoothstep(0, 60, d) * smoothstep(-2100, -1700, x);
-  return much > 0 ? much * CRAG.high * cragged(x, z, 4) : 0;
+  // (the higher the smooth heap, the deeper it is cut: the last slope carried on stood a hundred metres over the map's own tops)
+  return much > 0 ? much * (0.75 * CRAG.high + 0.5 * clamp(h - 185, 0, 90) * (1 - smoothstep(90, 360, d))) * cragged(x, z, 4) : 0;
 };
 
 /** how far a place is past the map's edge, across and down (0 on it; the west is sea, and no land goes on there) */
@@ -55,8 +57,18 @@ export function landAt(heights: Float32Array, x: number, z: number): number {
     h = over + 2 * (down(WORLD_X1) - over) * (1 - smoothstep(0, BEYOND.carry, dx));
   }
   const H = BEYOND.hills, d = Math.hypot(dx, dz);
+  // (a mountain that runs off the map goes on up behind its edge. Folded over it fell away again a hundred metres out, and
+  // every shoulder of it was a smooth round heap on the skyline)
+  const ex = Math.min(x, WORLD_X1), ez = clamp(z, WORLD_Z0, WORLD_Z1), w = 0.45 * d + 12, ax = dz > dx ? w : 0, az = dz > dx ? 0 : w;
+  let edge = 0;
+  for (const k of [-1, -0.5, 0, 0.5, 1]) edge += heightAt(heights, Math.min(ex + k * ax, WORLD_X1), clamp(ez + k * az, WORLD_Z0, WORLD_Z1)) / 5;
+  const climbs = smoothstep(95, 175, edge) * smoothstep(-2100, -1700, x);
+  if (climbs > 0) { const up = edge + 0.16 * Math.min(d, 700), k = 30, over = (h - up) / k; h += climbs * (up + k * Math.log1p(Math.exp(clamp(over, -20, 20))) - h) * smoothstep(0, 90, d); }
   h += crags(x, z, h, d);
   if (d <= H.from) return h;
+  // (the mountains the valley lies among: what is under them is still the map's likeness, and a range is what is seen)
+  const R = BEYOND.range, far = smoothstep(R.from, R.full, d) * smoothstep(-2300, -1500, x);
+  if (far > 0) h += far * R.high * (massif(x, z) - 0.55) * smoothstep(SEA_LEVEL + 1, SEA_LEVEL + 14, h);
   // (none of it in the sea or on the beach: the coast runs on)
   const dry = smoothstep(SEA_LEVEL + 1, SEA_LEVEL + 14, h);
   return h + dry * smoothstep(H.from, H.full, d) * H.high * slow.fbm(x / H.broad, z / H.broad, 3);

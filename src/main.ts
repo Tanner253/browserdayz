@@ -107,6 +107,7 @@ let card = '';
 
 function stage(name: string) {
   B.stage = name;
+  performance.mark(`stage: ${name}`);
   bootStage(name);
   screen.stage(name);
 }
@@ -392,7 +393,7 @@ async function boot() {
   if (terrain.ground) {
     setLand(terrain.heightTex, terrain.ground.top);
     const tall = (kind: string) => assets.trees[kind]?.height ?? 8;
-    atmo.farCountry({ heights: world.surface, top: terrain.ground.top, means: terrain.means, trees: Float32Array.from(world.trees.flatMap((t) => [t.x, t.z, tall(t.kind) * t.scale])), houses: Float32Array.from(world.buildings.flatMap((b) => [b.x, b.z])), water: world.water });
+    atmo.farCountry({ heights: world.surface, top: terrain.ground.top, means: terrain.means, trees: Float32Array.from(world.trees.flatMap((t) => [t.x, t.z, tall(t.kind) * t.scale])), houses: Float32Array.from(world.buildings.flatMap((b) => [b.x, b.z])), water: world.water }, terrain.photos);
   }
   await frame();
   const veg = new Vegetation(world, atmo, terrain.heightTex);
@@ -509,6 +510,8 @@ async function boot() {
       while (r.shaders.lacking.length && go()) await new Promise((next) => setTimeout(next, 60));
       game.still = false;
     }
+    // (and when nothing was lacking: made already, this asks for nothing)
+    if (!TOUCH) await deviceId().catch(() => '');
   }
   game.buildBehind();
   r.shaders.unhurried = false;

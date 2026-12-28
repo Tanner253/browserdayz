@@ -6,77 +6,77 @@
   "radius": 5.74,
   "trunkRadius": 0.388,
   "center": [
-   0.27,
-   10.53,
-   -0.33
+   0.26,
+   10.36,
+   -0.36
   ],
   "bark": "pine",
   "leaf": "pine",
   "alphaTest": 0.3,
   "tris": {
-   "lod0": 19872,
-   "lod1": 4998,
-   "shade": 1903
+   "lod0": 19876,
+   "lod1": 5089,
+   "shade": 1905
   }
  },
  "pine_b": {
   "url": "assets/trees/pine_b.glb",
   "lod1": "assets/trees/pine_b_lod1.glb",
   "height": 17,
-  "radius": 5.51,
+  "radius": 5.49,
   "trunkRadius": 0.352,
   "center": [
-   -0.67,
-   9.32,
-   0.29
+   -0.59,
+   9.17,
+   0.26
   ],
   "bark": "pine",
   "leaf": "pine",
   "alphaTest": 0.3,
   "tris": {
-   "lod0": 19872,
-   "lod1": 4997,
-   "shade": 1903
+   "lod0": 19876,
+   "lod1": 5011,
+   "shade": 1907
   }
  },
  "pine_c": {
   "url": "assets/trees/pine_c.glb",
   "lod1": "assets/trees/pine_c_lod1.glb",
   "height": 24,
-  "radius": 7.64,
+  "radius": 7.6,
   "trunkRadius": 0.451,
   "center": [
-   0.07,
-   12.08,
-   0.63
+   0.05,
+   11.8,
+   0.59
   ],
   "bark": "pine",
   "leaf": "pine",
   "alphaTest": 0.3,
   "tris": {
-   "lod0": 19392,
-   "lod1": 4527,
-   "shade": 1625
+   "lod0": 19396,
+   "lod1": 4489,
+   "shade": 1620
   }
  },
  "pine_d": {
   "url": "assets/trees/pine_d.glb",
   "lod1": "assets/trees/pine_d_lod1.glb",
   "height": 13,
-  "radius": 2.99,
+  "radius": 2.98,
   "trunkRadius": 2.49,
   "center": [
    0.18,
-   6.28,
-   -0.3
+   6.17,
+   -0.33
   ],
   "bark": "pine",
   "leaf": "pine",
   "alphaTest": 0.3,
   "tris": {
-   "lod0": 18756,
-   "lod1": 4427,
-   "shade": 1630
+   "lod0": 18760,
+   "lod1": 4428,
+   "shade": 1615
   }
  },
  "birch_a": {

@@ -7,6 +7,8 @@
 import * as THREE from 'three';
 import { assets } from '../core/assets';
 import { FAR_GLSL } from './far-land';
+import { KIND_AT } from './ground';
+import { NIGHT_GLSL } from './night-sky';
 
 /** the air's tint away from the sun, over its own colour. Near white, as haze is: at 0.77 0.96 1.13 the far mesas stood on a band of hard blue (2026-12-28) */
 export const HAZE_TINT = 'vec3(0.95, 1.01, 1.07)';
@@ -73,11 +75,11 @@ vec3 skyAt(vec3 d) {
   }
   // the sun: its disc, and the glare of the air about it
   float away = acos(clamp(mu, -1.0, 1.0));
-  c += uDisc * (vec3(60.0, 54.0, 44.0) * (1.0 - smoothstep(0.0052, 0.0068, away)) + vec3(1.5, 1.3, 1.02) * exp(-away * 34.0));
+  c += max(2.0 * uDisc - 1.0, 0.0) * (vec3(60.0, 54.0, 44.0) * (1.0 - smoothstep(0.0052, 0.0068, away)) + vec3(1.5, 1.3, 1.02) * exp(-away * 34.0));
   return c * uGain;
 }`;
 
-export interface FarUniforms { tLand: { value: THREE.Texture | null }; uLandBox: { value: THREE.Vector4 }; uLandTop: { value: number }; uLandSun: { value: THREE.Color }; uLandSky: { value: THREE.Color } }
+export interface FarUniforms { tLand: { value: THREE.Texture | null }; tTops: { value: THREE.Texture | null }; tRock: { value: THREE.Texture | null }; uLandBox: { value: THREE.Vector4 }; uLandTop: { value: number }; uLandSun: { value: THREE.Color }; uLandSky: { value: THREE.Color } }
 
 export interface Sky {
   /** what is looked at (in the scene as it is); how bright it is drawn is `gain` */
@@ -87,8 +89,8 @@ export interface Sky {
   land: FarUniforms;
   /** the same laid flat, to be lit by: its owner lets it go once the light is made of it */
   light: THREE.WebGLRenderTarget;
-  /** how clear of cloud the sky is that way, 0 to 1 */
-  clear(x: number, y: number, z: number): number;
+  /** the night: the sun's disc goes out as the stars and the moon come (night-sky.ts) */
+  night(much: number): void;
 }
 
 /** the sky laid flat, this many points across and up, and what it is drawn on for a lamp of the world */
@@ -171,14 +173,20 @@ export async function makeSky(renderer: THREE.WebGLRenderer, f: SkyFiles, air: T
   shared.uSun.value.set(...f.sun);
   shared.uAir.value.copy(air);
   shared.uAirSun.value.copy(airSun);
-  const land: FarUniforms = { tLand: { value: null }, uLandBox: { value: new THREE.Vector4() }, uLandTop: { value: 0 }, uLandSun: { value: new THREE.Color() }, uLandSky: { value: new THREE.Color() } };
+  const land: FarUniforms = { tLand: { value: null }, tTops: { value: null }, tRock: { value: null }, uLandBox: { value: new THREE.Vector4() }, uLandTop: { value: 0 }, uLandSun: { value: new THREE.Color() }, uLandSky: { value: new THREE.Color() } };
+  const uDisc = { value: 1 }, uStars = { value: 0 };
   const dome = new THREE.Mesh(
     new THREE.IcosahedronGeometry(1, 12),
-    paint(shared, { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uDisc: { value: 1 }, uGain: gain, ...land }, `vec3 d = normalize( vWay ), c;
+    paint(shared, { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uDisc, uStars, uGain: gain, ...land }, `vec3 d = normalize( vWay ), c;
+  float px = length( fwidth( d ) ) * 0.7, land = 0.0;
+  vec3 ground = vec3( 0.0 );
 #ifdef USE_FOG
-  if ( uLandTop > 0.0 && vReach > 10.0 && landSeen( d, c ) ) { gl_FragColor = vec4( c, 1.0 ); return; }
+  if ( uLandTop > 0.0 && vReach > 10.0 ) land = landSeen( d, px, ground );
+  if ( land > 0.99 ) { gl_FragColor = vec4( ground, 1.0 ); return; }
 #endif
-  gl_FragColor = vec4( skyAt( d ), 1.0 );`,
+  c = skyAt( d );
+  if ( uStars > 0.0 ) c = nightAt( d, c, px );
+  gl_FragColor = vec4( mix( c, ground, land ), 1.0 );`,
       // It stands where the haze has closed (fog_fragment in atmosphere.ts), a little inside the camera's reach, and what is
       // past it goes behind it: a hill out there is all haze, and was a flat blue piece cut out of the mesas (2026-12-27).
       // (its depth is written nowhere: what asks how far off a thing is still finds the hill)
@@ -190,7 +198,7 @@ void main() {
   vReach = reach;
   gl_Position = projectionMatrix * vec4( mat3( viewMatrix ) * position * reach, 1.0 );
   if ( projectionMatrix[ 3 ][ 3 ] >= 0.5 ) gl_Position.z = gl_Position.w;
-}`, { side: THREE.BackSide, fog: true }, `#include <fog_pars_fragment>\n#ifdef USE_FOG\n${FAR_GLSL}\n#endif`),
+}`, { side: THREE.BackSide, fog: true }, `${NIGHT_GLSL}\n#include <fog_pars_fragment>\n#ifdef USE_FOG\n#define ROCK_AT ${KIND_AT.crag}.0\n${FAR_GLSL}\n#endif`),
   );
   dome.name = 'sky';
   dome.frustumCulled = dome.matrixAutoUpdate = false;
@@ -204,10 +212,7 @@ void main() {
   light.texture.mapping = THREE.EquirectangularReflectionMapping;
   flat.geometry.dispose();
   flat.material.dispose();
-  const clear = (x: number, y: number, z: number) => {
-    const i = Math.floor((Math.atan2(z, x) / (2 * Math.PI) + 0.5) * BASE_W) % BASE_W, j = Math.min(BASE_H - 1, Math.floor((Math.acos(THREE.MathUtils.clamp(y, -1, 1)) / Math.PI) * BASE_H)), o = (j * BASE_W + i) * 3;
-    const r = THREE.DataUtils.fromHalfFloat(rgb[o]), b = THREE.DataUtils.fromHalfFloat(rgb[o + 2]);
-    return THREE.MathUtils.smoothstep((b - r) / Math.max(b, 1e-4), 0.34, 0.56);
-  };
-  return { dome, gain, land, light, clear };
+  // (over a half it is the sky that is looked at, not the one that lights: `skyAt`)
+  const night = (much: number) => { uStars.value = much; uDisc.value = 1 - 0.499 * Math.min(1, much * 3); };
+  return { dome, gain, land, light, night };
 }
