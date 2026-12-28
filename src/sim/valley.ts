@@ -24,7 +24,7 @@ export const FALL = {
   /**
    * where each of its two leaps leaves the rock, and the strands it comes down in between the noses of rock at its lip:
    * how far off the middle each, how wide, how fast it leaves; and the scramble up the bowl's west side to the ledge */
-  leaps: [{ z: 464.6, y: 60.6, strands: [[-0.35, 2.7, 2.1], [2.55, 1.3, 1.75], [-3, 0.95, 1.6]] }, { z: 458.2, y: 42.85, strands: [[0.6, 3.1, 1.9], [-2.75, 1.8, 1.65], [3.5, 0.9, 1.5]] }] as { z: number; y: number; strands: [number, number, number][] }[], climb: [[-732.5, 440.5], [-732, 446], [-730.4, 451], [-727.4, 457]] as P[],
+  leaps: [{ z: 464.6, y: 60.6, strands: [[-0.35, 2.7, 2.1], [2.55, 1.3, 2.35], [-3, 0.95, 2.3]] }, { z: 458.2, y: 42.85, strands: [[0.6, 3.1, 1.9], [-2.75, 1.8, 1.65], [3.5, 0.9, 1.5]] }] as { z: number; y: number; strands: [number, number, number][] }[], climb: [[-732.5, 440.5], [-732, 446], [-730.4, 451], [-727.4, 457]] as P[],
 };
 export const GULLY: { line: P[]; width: [number, number] } = { line: [[-711.6, 508], [-713, 502], [-710, 492], [-713, 482], [-718, 473], [-720.5, 468.5], [-721, 465.4]], width: [3, 7.4] };
 export const POND = { at: [-770, 377] as P, level: 8, deep: 2.6 };

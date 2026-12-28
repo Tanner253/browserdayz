@@ -27,7 +27,7 @@ function wash(o: { uniforms: Record<string, THREE.IUniform>; pars: string; verte
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWash;\nvarying float vLevel;\nvarying float vStone;\n${o.pars}`).replace(VERTEX[0], VERTEX[1].replace('WATER', o.vertex));
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWash;\nvarying float vLevel;\nvarying float vStone;\nfloat washWet;')
       .replace('#include <map_fragment>', `#include <map_fragment>\n{\n${o.colour}\nfloat ragged = 0.5 * sin( vWash.x * 7.3 + 2.0 * sin( vWash.z * 5.1 ) ) + 0.5 * sin( vWash.z * 8.7 + vWash.y * 4.0 );\nwashWet = ${o.wet};\ndiffuseColor.rgb *= mix( 1.0, ${o.dark.toFixed(2)}, washWet );\n}`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( roughnessFactor, 0.3, washWet );');
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( roughnessFactor, max( 0.42, roughnessFactor * 0.62 ), washWet );');
   };
 }
 

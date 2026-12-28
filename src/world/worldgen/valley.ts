@@ -291,7 +291,7 @@ export function shapeValley(H: Float32Array, net: Net, padY: Map<string, number>
   for (const w of WAYS) benchPath(H, net, w.line, (x, z) => wet.some((s) => { const o = onLine(s, x, z); return o.d < lerp(s[o.k][3], s[o.k + 1][3], o.t) / 2 + 2.4; }));
   return {
     lakes: [{ name: 'the pond', level: POND.level, outline: edgeOf(H, net, POND.at, POND.level, pond, wet), peat: true }, { name: 'the mere', level: MERE.level, outline: edgeOf(H, net, MERE.at, MERE.level, mere, wet), peat: true }, { name: 'the plunge pool', level: F.pool, outline: edgeOf(H, net, [F.x, F.z], F.pool, pool, wet) }],
-    rivers: [{ name: 'the gully', pts: gully, white: 0.8, edge: EDGE }, { name: 'the brook', pts: brook, white: 0.7, edge: EDGE }, { name: 'the outlet', pts: outlet, white: 0.7, edge: EDGE }],
+    rivers: [{ name: 'the gully', pts: gully, white: 0.5, edge: EDGE }, { name: 'the brook', pts: brook, white: 0.42, edge: EDGE }, { name: 'the outlet', pts: outlet, white: 0.42, edge: EDGE }],
   };
 }
 
