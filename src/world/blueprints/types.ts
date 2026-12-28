@@ -214,6 +214,8 @@ export interface Blueprint {
     model: string; lift: number; surface: Surface; floors: number[]; doors: { x: number; y: number; z: number; rot: number; w: number; h: number }[];
     /** rooms that stand off the model's own feet (a house on piles): how high, and each one's plan [x0, x1, z0, z1] (see `seatDrop`) */
     off?: { y: number; rooms: [number, number, number, number][] };
+    /** how high over its floor its uppermost room's ceiling is: under it is indoors (else its ground floor's rooms alone) */
+    top?: number;
     /** the holes in its walls where a window was (scripts/model-holes.mjs finds them): which wall, how far out its face is, from and to along it, foot and top over the floor */
     sashes?: ['front' | 'back' | 'left' | 'right', number, number, number, number, number][];
   };

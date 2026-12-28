@@ -33,13 +33,15 @@ async function get(url, as) {
  * A picture whose broad light and dark patches are taken down by `by` (0 none, 1 all of it), its grain left as it was: across
  * a street a wall of it is one wall, and not a camouflage (2026-12-27).
  */
-async function even(picture, by) {
+async function even(picture, by, mid = 0) {
   const { data, info } = await picture.removeAlpha().raw().toBuffer({ resolveWithObject: true }), { width: w, height: h } = info;
   // (blurred over its edges, as it is laid: three copies either way, the middle one kept)
   const wide = await sharp(data, { raw: info }).extend({ top: h >> 2, bottom: h >> 2, left: w >> 2, right: w >> 2, extendWith: 'repeat' }).toColourspace('srgb').raw().toBuffer({ resolveWithObject: true });
-  const soft = await sharp(wide.data, { raw: wide.info }).blur(w / 28).extract({ left: w >> 2, top: h >> 2, width: w, height: h }).raw().toBuffer(), mean = [0, 0, 0];
+  const blurred = (r) => sharp(wide.data, { raw: wide.info }).blur(r).extract({ left: w >> 2, top: h >> 2, width: w, height: h }).raw().toBuffer();
+  const soft = await blurred(w / 28), less = mid ? await blurred(w / 130) : soft, mean = [0, 0, 0];
   for (let i = 0; i < soft.length; i++) mean[i % 3] += soft[i] / (soft.length / 3);
-  for (let i = 0; i < data.length; i++) data[i] = Math.max(0, Math.min(255, Math.round(data[i] * ((mean[i % 3] + 6) / (soft[i] + 6)) ** by)));
+  // (`mid`: the same for what is a hand across, which at thirty metres is a wall's noise)
+  for (let i = 0; i < data.length; i++) data[i] = Math.max(0, Math.min(255, Math.round(data[i] * ((mean[i % 3] + 6) / (soft[i] + 6)) ** by * (mid ? ((soft[i] + 6) / (less[i] + 6)) ** mid : 1))));
   return sharp(data, { raw: info });
 }
 
@@ -85,7 +87,7 @@ for (const id of ids) {
     const dest = path.join(OUT, 'tex', `${id}_${slot}.webp`);
     if (FORCE || !(await exists(dest))) {
       const sized = sharp(await fs.readFile(raw)).resize(cfg.tex, cfg.tex, { fit: 'inside' }), made = cfg.mend ? await mend(sized, cfg.mend) : sized;
-      await (slot === 'diff' && cfg.even ? await even(made, cfg.even) : made).webp({ quality: slot === 'diff' ? 86 : 92, effort: 5 }).toFile(dest);
+      await (slot === 'diff' && cfg.even ? await even(made, cfg.even, cfg.mid) : made).webp({ quality: slot === 'diff' ? 86 : 92, effort: 5 }).toFile(dest);
     }
     out[slot] = `assets/tex/${id}_${slot}.webp`;
   }

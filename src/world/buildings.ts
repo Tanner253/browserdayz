@@ -170,12 +170,12 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   floor_lino: { tex: 'old_linoleum_flooring_01', tile: 1.6, color: 0xd6e2ee, gain: 0.95, surface: 'wood' },
   floor_concrete: { tex: 'garage_floor', tile: 3, color: 0xe9ecf0, gain: 0.92, surface: 'concrete' },
   // (a barn's: trodden earth with straw in it)
-  floor_earth: { tex: 'forrest_sand_01', tile: 2.4, color: 0xf2dfc0, gain: 0.9, surface: 'dirt' },
+  floor_earth: { tex: 'forrest_sand_01', tile: 2.4, color: 0xf7e2bd, gain: 1.55, surface: 'dirt' },
   roof_iron: { tex: 'rusty_corrugated_iron', tile: 2, color: 0xc9e6ff, gain: 2.9, surface: 'metal' },
   roof_tiles: { tex: 'clay_roof_tiles_02', tile: 2.5, gain: 1.3, surface: 'concrete' },
   concrete: { tex: 'dirty_concrete', tile: 3, gain: 1.15, surface: 'concrete' },
-  // (a wall cast between boards. The one above has mould on it in blots, and on a wall and a ceiling they came round every metre)
-  wall_concrete: { tex: 'wood_textured_concrete', tile: 2.6, color: 0xeef0ee, gain: 1.3, surface: 'concrete' },
+  // (a cast wall. The one above has mould on it in blots, and on a wall and a ceiling they came round every metre)
+  wall_concrete: { tex: 'concrete_floor_worn_001', tile: 3, color: 0xfff1dc, gain: 2.3, surface: 'concrete' },
   trim: { tex: 'weathered_planks', tile: 1.2, color: 0x9a8f7c, gain: 3, surface: 'wood' },
   // (what lies on a bed's springs: old ticking, the colour of it and no more)
   mattress: { tex: 'painted_plaster_wall', tile: 0.9, color: 0xaaa48d, gain: 1.8, surface: 'cloth' },
@@ -230,7 +230,7 @@ const MATS: Record<Exclude<MatKey, 'glass'>, { tex: string; tile: number; color?
   // (the two painted ones, an ochre plaster that has fallen in plates and an old blue limewash: 2026-12-27)
   plaster_yellow: { tex: 'rough_plaster_broken', tile: 2.2, gain: 1.15, surface: 'plaster' },
   // (the bands down a painted house's corners)
-  limewash: { tex: 'white_rough_plaster', tile: 1.7, color: 0xe6dcc6, surface: 'plaster' },
+  limewash: { tex: 'grey_plaster_02', tile: 1.7, color: 0xfffaf0, gain: 1.5, surface: 'plaster' },
   // (limewash the sun has had: a grey that was blue once)
   plaster_green: { tex: 'blue_plaster_weathered', tile: 2.4, color: 0xece0d6, gain: 1.05, surface: 'plaster' },
   // boards: painted, as a village's houses are
@@ -1552,7 +1552,7 @@ export class Buildings {
     };
     /** how high the walls stand in all: one floor, two with the floor between them, or however many there are */
     const H = bp.levels ? bp.levels.reduce((sum, l) => sum + SLAB + l.h, h) : bp.upper ? h + SLAB + bp.upper.h : h;
-    this.interiors.push({ x: plot.x, z: plot.z, hw: hw - T, hd: hd - T, rot: plot.rot, y0: plot.floorY - 0.2, y1: plot.floorY + H });
+    this.interiors.push({ x: plot.x, z: plot.z, hw: hw - T, hd: hd - T, rot: plot.rot, y0: plot.floorY - 0.2, y1: plot.floorY + (bp.whole?.top ?? H) });
     this.house = { inv: B.clone().invert(), hw: hw - T + 0.02, hd: hd - T + 0.02, h: H, tone: ((plot.seed * 0.6180339887) % 1 + 1) % 1 };
 
     // (its outside is ours to dress, src/world/house: not a model's; and only where it is drawn, not on the server)

@@ -40,7 +40,7 @@ export const TEXTURES = {
   // (the mine's walls: real rock faces, at the most a new model is given, the owner, 2026-11-01: 'those textures are too low')
   rock_wall_10: { res: '2k', tex: 2048 },
   // architecture
-  worn_mossy_plasterwall: { res: '2k', tex: 1024 },
+  worn_mossy_plasterwall: { res: '2k', tex: 1024, even: 0.5, mid: 0.4 },
   // (a brick gone from it, and a dark hole in its place)
   red_brick_plaster_patch_02: { res: '2k', tex: 1024, even: 0.45, mend: [{ at: [0.785, 0.618, 0.968, 0.7], from: [0.785, 0.7215] }] },
   // (`even`: its broad light and dark patches taken down so much, its grain kept: scripts/textures.mjs)
@@ -69,7 +69,7 @@ export const TEXTURES = {
   peeling_painted_wall: { res: '2k', tex: 1024 },
   // walls
   red_brick_03: { res: '2k', tex: 1024 },
-  white_bricks: { res: '2k', tex: 1024 },
+  white_bricks: { res: '2k', tex: 1024, even: 0.5, mid: 0.45 },
   // the mountain fort's stone (2026-10-13, fetched on the owner's yes): rough stacked blocks, dressed fortress blocks, an aged defence wall
   castle_wall_slates: { res: '2k', tex: 1024 },
   // (base building's armoured tier, 2026-10-25: dark welded plates of steel, weathered)
@@ -115,7 +115,7 @@ export const TEXTURES = {
   mossy_rock: { res: '2k', tex: 1024 },
   painted_brick: { res: '2k', tex: 1024 },
   plaster_brick_01: { res: '2k', tex: 1024 },
-  rough_plaster_brick_02: { res: '2k', tex: 1024, even: 0.65 },
+  rough_plaster_brick_02: { res: '2k', tex: 1024, even: 0.65, mid: 0.35 },
   grey_plaster_02: { res: '2k', tex: 1024 },
   beige_wall_001: { res: '2k', tex: 1024 },
   concrete_block_wall_02: { res: '2k', tex: 1024 },

@@ -166,7 +166,7 @@ const WALL = /* glsl */ `
         // (its shade has the whole sky's blue in it: the earth is warm enough to be seen through that)
         c = mix(c, vec3(0.205, 0.146, 0.088) * (0.58 + 0.84 * fleck), 0.16 + 0.42 * stain.b * (1.0 - 0.5 * traffic));
         // (and oil: old, soaked in, a dull shine on it)
-        float oil = smoothstep(0.56, 0.62, stain.g + 0.16 * (fleck - 0.5));
+        float oil = smoothstep(0.60, 0.66, stain.r + 0.14 * (fleck - 0.5));
         c *= 1.0 - vec3(0.60, 0.62, 0.62) * oil;
         roughnessFactor = mix(roughnessFactor, 0.36, 0.7 * oil);
       }
@@ -177,7 +177,7 @@ const WALL = /* glsl */ `
       if (over > 0.7 && porous > 0.9) {
         // (what came through the roof: tea-brown within, a dark tide line where each wetting stopped, and paint let go of there)
         float leak = stain.r + 0.10 * (stain.b - 0.5) + 0.05 * (fleck - 0.5);
-        float pool = smoothstep(0.55, 0.59, leak), tide = pool * (1.0 - smoothstep(0.585, 0.645, leak)), again = smoothstep(0.65, 0.672, leak) * (1.0 - smoothstep(0.672, 0.72, leak));
+        float pool = smoothstep(0.59, 0.63, leak), tide = pool * (1.0 - smoothstep(0.625, 0.685, leak)), again = smoothstep(0.69, 0.71, leak) * (1.0 - smoothstep(0.71, 0.76, leak));
         c *= 1.0 - vec3(0.08, 0.15, 0.27) * pool * (0.55 + 0.45 * age) - vec3(0.12, 0.16, 0.19) * max(tide, 0.8 * again);
         float flake = pool * smoothstep(0.60, 0.66, fleck + 0.10 * pit);
         c = mix(c, vec3(0.155, 0.135, 0.108), 0.62 * flake);
