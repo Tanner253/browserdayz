@@ -7,7 +7,15 @@ import { type Grips, type HandGrip, type Curl, bent } from '../arms';
 import type { Held } from '../in-fist';
 import { POSE } from './pose';
 import { palmTurn, worksOf } from './loading';
+import { fitted } from './grasp';
 import { BODY_SCALE, EAGER, GUN_ELBOW, THUMB_BESIDE, UP, _a, _b, _ca, _ch, _cq, _cq2, _k1, _k2, _k3, _k4, _k5, _kq, _m1, _m2, _q1, _q2, _q3, _qa, _qb, buttOf, settle, Avatar, type ArmRig } from '../avatar';
+
+/** how far a bone is to be rolled about its own length for its hinge to lie along `to` */
+function rollTo(bone: THREE.Object3D, hinge: THREE.Vector3, axis: THREE.Vector3, to: THREE.Vector3) {
+  const h = hinge.clone().applyQuaternion(bone.getWorldQuaternion(new THREE.Quaternion()));
+  h.addScaledVector(axis, -h.dot(axis)).normalize();
+  return Math.atan2(h.clone().cross(to).dot(axis), h.dot(to));
+}
 
 export const handsMethods = {
   /** @param now at once, already in the hands: for a scene that is cut to, where nobody sees it taken up */
@@ -52,6 +60,8 @@ export const handsMethods = {
     // (a long gun is held by its butt: one with a way of its own of being stood with has no stock, and is held by where the butt of one would be)
     const b = kind !== 'pistol' ? buttOf(obj) : null;
     const butt = b && grips.stand ? b.at.clone().setX(b.at.x - POSE.hold.stockless / obj.scale.x) : (b?.at ?? null);
+    // (a long gun's hands closed on the gun itself: see grasp.ts)
+    if (kind !== 'pistol' && !grips.pair && this.armR && this.armL) grips = fitted(this.armR, this.armL, obj, grips);
     this.held = { obj, grips, long: kind !== 'pistol', kind, works: worksOf(obj), base: obj.quaternion.clone(), butt, sight: b ? [b.half * obj.scale.y, b.rise * obj.scale.y] : [0.045, 0.095] };
   },
 
@@ -157,6 +167,8 @@ export const handsMethods = {
     const out = this.armR && this.armL ? this.armR.arm.getWorldPosition(_k1).sub(this.armL.arm.getWorldPosition(_k2)) : _k1.set(1, 0, 0).applyQuaternion(aimQ);
     out.addScaledVector(up, -out.dot(up)).normalize();
     const toward = _k3.crossVectors(out, up).normalize().multiplyScalar(e.z).addScaledVector(out, e.x).addScaledVector(up, e.y).applyQuaternion(_kq.copy(aimQ).invert());
+    if (grip.fitted) r.fingers.forEach((c, f) => c.forEach((b, j) => b.quaternion.slerp(r.open[f][j], w)));
+    if (grip.pad && w > 0.9) (r.pad = grip.pad), (r.bow = grip.bow);
     this.reach(r, target, grip.fingers.clone().applyQuaternion(wq), grip.palm.clone().applyQuaternion(wq), grip.curl, aimQ, w, toward);
   },
 
@@ -178,10 +190,19 @@ export const handsMethods = {
     const elbow = A.clone().addScaledVector(dir, la * cosA).addScaledVector(perp, la * sinA);
     const handPos = A.clone().addScaledVector(dir, d);
     this.aim(r.arm, r.fore.getWorldPosition(new THREE.Vector3()), elbow, A);
+    // The arm is rolled so that its elbow folds the way an elbow folds (2026-12-28, the owner's mark on the bent arm: the
+    // bones were laid along the right lines and rolled as the movement had left them, so the crook of the arm bent
+    // sideways and pinched). And half of what the wrist is turned is the forearm's, as a real one's two bones share it.
+    const along = elbow.clone().sub(A).normalize(), on = handPos.clone().sub(elbow).normalize(), fold = along.clone().cross(on), bend = THREE.MathUtils.smoothstep(fold.length(), 0.06, 0.3);
+    fold.normalize();
+    if (bend > 0) this.turn(r.arm, along, bend * rollTo(r.arm, r.hinge[0], along, fold));
     const E = r.fore.getWorldPosition(new THREE.Vector3());
     this.aim(r.fore, r.hand.getWorldPosition(new THREE.Vector3()), handPos, E);
+    if (bend > 0) this.turn(r.fore, on, bend * rollTo(r.fore, r.hinge[1], on, fold));
     // palm / finger orientation: map the hand's local frame onto the grip frame
     const handWorld = palmTurn(r, F, N, new THREE.Quaternion());
+    const less = r.fore.getWorldQuaternion(new THREE.Quaternion()).multiply(r.handRest).invert().premultiply(handWorld), twist = 2 * Math.atan2(less.x * on.x + less.y * on.y + less.z * on.z, less.w);
+    this.turn(r.fore, on, THREE.MathUtils.clamp(twist > Math.PI ? twist - 2 * Math.PI : twist < -Math.PI ? twist + 2 * Math.PI : twist, -1.7, 1.7) * 0.5);
     this.setWorldQuat(r.hand, handWorld);
     if (before) {
       [r.arm, r.fore, r.hand].forEach((b, i) => {
@@ -221,6 +242,9 @@ export const handsMethods = {
     // its pad: beside the first bone of that finger on an open hand, beside the middle one on a closed
     const pad = p1.clone().lerp(p2, 0.7).lerp(p2.clone().lerp(p3, 0.45), closed).addScaledVector(side, THUMB_BESIDE);
     const c = at(t1), l1 = t2.position.length(), l2 = t3.position.length(), l3 = tip.position.length();
+    // (on a gun it goes where the gun leaves it to: see grasp.ts)
+    if (r.pad && r.bow) pad.copy(r.pad), side.copy(r.bow);
+    r.pad = r.bow = null;
     const knuckle = bent(c, pad, l1, (l2 + l3) * 0.92, side);
     const joint = bent(knuckle, pad, l2, l3, side);
     // each joint is turned, in the hand's space, so that the next lies where it should: `Q` is how the bone before it stands there
