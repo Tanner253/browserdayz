@@ -1042,7 +1042,7 @@ const SEAT = {
  * magazine where the body's arms were too short, and its thumb through the far side.)
  */
 const FORE: Record<string, number | { post: [number, number] }> = {
-  ak: 0.28, ar15: 0.32, a91: 0.24, mosin: 0.315, mosin9130: 0.33, benelli: 0.5, mpa: 0.18, aks74u: 0.3, barrett: 0.32, db12: 0.46, sniper50: 0.33, vssk: 0.23, scorpion: 0.28,
+  ak: 0.305, ar15: 0.32, a91: 0.285, mosin: 0.315, mosin9130: 0.33, benelli: 0.5, mpa: 0.18, aks74u: 0.3, barrett: 0.32, db12: 0.46, sniper50: 0.33, vssk: 0.23, scorpion: 0.28,
   // (the double barrel: on its forearm past the breech; 0.215 had the hand under the action, off the gun, the owner,
   // 2026-10-18: "for the db shotgun the left hand is not on the gun")
   // (the owner: "the 40mm gun has a vertical grip for us to use, like the ar15")

@@ -87,17 +87,19 @@ const BOX = new THREE.Box3(new THREE.Vector3(-0.1, -0.08, -0.1), new THREE.Vecto
 const PIECE = 12_000;
 
 /** (The sums are three's own done on bare numbers, every corner turned once: 110 ms of a hand's 200 was these points, 2026-12-28.) */
-function* skinOf(gun: THREE.Object3D, toHand: THREE.Matrix4): Generator<void, Skin> {
-  const skin = new Skin(), inv = gun.matrixWorld.clone().invert(), M = new THREE.Matrix4(), meshes: THREE.Mesh[] = [];
+function* skinOf(gun: THREE.Object3D, toHand: THREE.Matrix4, but?: (m: THREE.Mesh) => boolean): Generator<void, Skin> {
+  // (where every piece is to the hand, all read now: the gun moves on between two breaths, and its later pieces were measured
+  // from where it had been, which laid the AK's forward hand open in the air, 2026-12-28)
+  const skin = new Skin(), toGun = toHand.clone().multiply(gun.matrixWorld.clone().invert()), meshes: { m: THREE.Mesh; e: number[] }[] = [];
   gun.traverseVisible((o) => {
     const m = o as THREE.Mesh;
-    if (m.isMesh && m.geometry?.getAttribute('position') && !(m.material as THREE.Material).transparent) meshes.push(m);
+    if (m.isMesh && m.geometry?.getAttribute('position') && !(m.material as THREE.Material).transparent && !but?.(m)) meshes.push({ m, e: toGun.clone().multiply(m.matrixWorld).elements });
   });
   const { min: lo, max: hi } = BOX;
   let left = PIECE;
-  for (const m of meshes) {
+  for (const { m, e } of meshes) {
     const pos = m.geometry.getAttribute('position'), ix = m.geometry.index, n = ix ? ix.count : pos.count;
-    const e = M.copy(toHand).multiply(inv).multiply(m.matrixWorld).elements, V = new Float64Array(pos.count * 3).fill(NaN);
+    const V = new Float64Array(pos.count * 3).fill(NaN);
     /** where a corner is in `V`, turned to the hand's three ways the first time it is asked for */
     const corner = (i: number) => {
       const at = (ix ? ix.getX(i) : i) * 3;
@@ -137,6 +139,34 @@ const GUN_HAND = { fingers: new THREE.Vector3(0.97, -0.1, -0.16).normalize(), pa
 const BEHIND = new THREE.Vector3(0.095, 0.005, -0.028);
 
 /**
+ * @param foot the trigger's own lower end, where it is a piece of its own
+ * How far below the middle of the trigger the first finger goes: just over the guard, so that the next lies under it.
+ * (Two centimetres for every gun was under the 9A-91's guard, which hangs close: its finger ran along outside, 2026-12-28.)
+ */
+function underTrigger(gun: THREE.Object3D, t: THREE.Vector3, foot: number): number {
+  let guard = Infinity;
+  // (every edge of the gun that crosses the upright plane at the trigger's front: a guard is long strips, with no corner near)
+  const x = t.x + 0.006, M = new THREE.Matrix4(), inv = gun.matrixWorld.clone().invert(), v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  gun.traverseVisible((o) => {
+    const m = o as THREE.Mesh, ix = m.isMesh ? m.geometry.index : null, pos = m.isMesh && !/^(trigger|mag|bullet)/i.test(m.name) && m.geometry.getAttribute('position');
+    if (!pos) return;
+    M.multiplyMatrices(inv, m.matrixWorld);
+    for (let i = 0, n = ix ? ix.count : pos.count; i + 2 < n; i += 3) {
+      for (let j = 0; j < 3; j++) v[j].fromBufferAttribute(pos, ix ? ix.getX(i + j) : i + j).applyMatrix4(M);
+      for (let j = 0; j < 3; j++) {
+        const a = v[j], b = v[(j + 1) % 3], u = (x - a.x) / (b.x - a.x);
+        if (!(u >= 0 && u <= 1)) continue;
+        const y = a.y + (b.y - a.y) * u, z = a.z + (b.z - a.z) * u;
+        if (Math.abs(z - t.z) < 0.012 && y < t.y - 0.008 && y > t.y - 0.045) guard = Math.min(guard, y);
+      }
+    }
+  });
+  // (none there: a guard hangs about 6 mm clear of the trigger's own lower end)
+  if (guard === Infinity) guard = foot - 0.006;
+  return guard === Infinity ? 0.019 : THREE.MathUtils.clamp(t.y - guard - 0.011, 0.004, 0.019);
+}
+
+/**
  * One hand on the gun.
  * (What it needs of the hand is read before it first stops for breath: the body moves on meanwhile.)
  * @param how 'fore' under a fore-end, 'post' round an upright foregrip, 'grip' round a pistol grip (its first finger as it was told: it is for the trigger)
@@ -173,22 +203,33 @@ function* close(r: ArmRig, gun: THREE.Object3D, grip: HandGrip, how: 'fore' | 'p
     return p;
   };
   if (how === 'grip') {
-    // (put by the trigger: the first finger's tip on the lower half of it, so that the next goes under the guard, which hangs
-    // two centimetres below the trigger's middle, and not into it)
+    // (put by the trigger: the first finger's tip on the lower half of it, so that the next goes under the guard and not into it)
     // (the trigger itself, where the gun has it as a piece of its own)
+    let foot = Infinity;
     gun.traverseVisible((o) => {
       if (!(o as THREE.Mesh).isMesh || !/^trigger/i.test(o.name)) return;
       const g = (o as THREE.Mesh).geometry;
       g.computeBoundingBox();
       grip.trigger = gun.worldToLocal(g.boundingBox!.getCenter(new THREE.Vector3()).applyMatrix4(o.matrixWorld));
+      foot = gun.worldToLocal(o.localToWorld(g.boundingBox!.min.clone())).y;
     });
-    const t = (grip.trigger ??= grip.pos.clone().add(BEHIND)).clone(), p = tip(0, GUN_HAND.first).addScaledVector(P.set(1, 0, 0), -0.008 * k);
-    grip.pos = t.addScaledVector(F, -p.x).addScaledVector(N, -p.y).addScaledVector(S, -p.z - 0.019 * k * toIndex);
+    const t = (grip.trigger ??= grip.pos.clone().add(BEHIND)).clone(), p = tip(0, GUN_HAND.first).addScaledVector(P.set(1, 0, 0), -0.008 * k), under = underTrigger(gun, t, foot);
+    grip.pos = t.addScaledVector(F, -p.x).addScaledVector(N, -p.y).addScaledVector(S, -p.z - under * k * toIndex);
   }
-  const toHand = new THREE.Matrix4().makeBasis(F, N, S).setPosition(grip.pos).invert(), skin = yield* skinOf(gun, toHand), pts = skin.at, all = skin.n * 3;
+  const toHand = new THREE.Matrix4().makeBasis(F, N, S).setPosition(grip.pos).invert();
+  // (the gun hand closes as if a magazine ahead of the trigger were not there: its fingers, laid out open first, met it on
+  // the way in and stayed so, flat along the 9A-91's and the Barrett's, 2026-12-28. One in the grip itself is held with it.)
+  const ahead = (m: THREE.Mesh) => {
+    if (how !== 'grip' || !grip.trigger) return false;
+    m.geometry.computeBoundingBox();
+    const b = m.geometry.boundingBox!.clone().applyMatrix4(new THREE.Matrix4().copy(gun.matrixWorld).invert().multiply(m.matrixWorld));
+    // (any piece all ahead of it as well: the drum of the grenade launcher)
+    return b.min.x > grip.trigger.x + 0.012 || (/^(mag|bullet)/i.test(m.name) && (b.min.x + b.max.x) / 2 > grip.trigger.x);
+  };
+  const skin = yield* skinOf(gun, toHand, ahead), pts = skin.at, all = skin.n * 3;
   yield;
   const off = new THREE.Vector3(), trig = (grip.trigger ?? grip.pos).clone().applyMatrix4(toHand);
-  let thick = 0.034;
+  let thick = 0.034, past = Infinity;
   const mid = (open[0][0].z + open[3][0].z) / 2, half = Math.abs(open[0][0].z - open[3][0].z) / 2 + 0.006;
   /** room for one number of every point, used over */
   const rooms: Float64Array[] = [], room = (k: number) => (rooms[k] ??= new Float64Array(skin.n));
@@ -221,6 +262,7 @@ function* close(r: ArmRig, gun: THREE.Object3D, grip: HandGrip, how: 'fore' | 'p
     let front = row[0] ?? 1;
     for (const x of row) if (x - front > 0.022) break; else front = x;
     if (front < trig.x + 0.004) {
+      past = front + 0.012;
       off.x = THREE.MathUtils.clamp(front + FLESH.finger[1] * k + 0.003 - open[2][1].x, -0.045, 0.03);
       for (let i = 0; i < all; i += 3) if (inRow(i) && pts[i] <= front) room(1)[m++] = pts[i + 1];
       thick = nth(room(1).subarray(0, m), Math.floor(m * 0.97)) - low;
@@ -249,7 +291,8 @@ function* close(r: ArmRig, gun: THREE.Object3D, grip: HandGrip, how: 'fore' | 'p
       for (let j = 0; j < 3; j++) {
         turn += a[j];
         const v = bones[j].clone().applyAxisAngle(Z, turn), rad = FLESH.finger[j] * k;
-        for (let q = j ? 0.2 : 0.35; q <= 1; q += 0.2) if (skin.near(P.copy(p).addScaledVector(v, q), rad)) return j;
+        // (what is a gap ahead of the grip stops no finger on its way round it: a launcher's drum)
+        for (let q = j ? 0.2 : 0.35; q <= 1; q += 0.2) if (P.copy(p).addScaledVector(v, q).x - rad < past && skin.near(P, rad)) return j;
         p.add(v);
       }
       return -1;
