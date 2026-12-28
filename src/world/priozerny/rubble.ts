@@ -16,9 +16,10 @@ const W = 5.25, D = 7.5, F = 2.9, CELL = 0.7;
 export function heap(x: number, z: number): number {
   const out = Math.max(0, -W - x), before = Math.max(0, z - D), past = (v: number, a: number, b: number) => Math.max(0, a - v, v - b);
   // the west tongue to the third floor's torn wall, the ridge to the stump's top, the south tongue over the street
-  const west = 2 * F - 0.05 - 0.44 * out - 0.95 * past(z, 1.0, 6.4) - (x > -W ? 9 : 0);
-  const ridge = 3 * F + 0.05 - 0.52 * out - 1.15 * past(z, -5.6, -1.7) - (x > -W ? 9 : 0);
-  const south = 2 * F - 0.05 - 0.54 * before - 1.3 * past(x, -4.7, -1.7) - (z < D ? 9 : 0);
+  // (each level with its floor for the last pace: a lip there stopped a body one time in four)
+  const west = 2 * F - 0.03 - 0.46 * Math.max(0, out - 0.9) - 0.95 * past(z, 1.0, 6.4) - (x > -W ? 9 : 0);
+  const ridge = 3 * F + 0.02 - 0.54 * Math.max(0, out - 0.9) - 1.15 * past(z, -5.6, -1.7) - (x > -W ? 9 : 0);
+  const south = 2 * F - 0.03 - 0.56 * Math.max(0, before - 0.9) - 1.3 * past(x, -4.7, -1.7) - (z < D ? 9 : 0);
   // (the two ways up it are trodden smoother than the rest: walked with a body, the south one stopped it half way)
   const off = Math.min(past(z, 3.0, 4.4) + (x > -W ? 9 : 0), past(x, -3.9, -2.5) + (z < D ? 9 : 0)), near = Math.min(1, (out + before) / 1.4) * (0.35 + 0.65 * Math.min(1, off / 1.5));
   const e = Math.max(west, ridge, south);
