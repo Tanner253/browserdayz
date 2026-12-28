@@ -136,7 +136,7 @@ if (FILM && WALLS.on) {
   const sprung = top(moments.filter((m) => m.kind === 'sprung' && two(m)), (m) => shots(m.ms, m.ms + 30000) + (/party \d+ \([23]\)/.test(m.says) ? 20 : 0));
   sprung.some((m) => cut('ambush', m.ms - 25000, m.ms + 40000, m.x, m.z, m.says));
   const town = (m: Moment) => places.find((o) => o.radius >= 35 && Math.hypot(o.x - m.x, o.z - m.z) < o.radius + 40)?.name;
-  const third = top(moments.filter((m) => m.kind === 'third' && town(m)), (m) => shots(m.ms - 60000, m.ms) + shots(m.ms, m.ms + 40000) * 2);
+  const third = top(moments.filter((m) => m.kind === 'third' && town(m)), (m) => shots(m.ms - 60000, m.ms) + shots(m.ms, m.ms + 40000) * 2 + (places.some((o) => o.radius >= 60 && Math.hypot(o.x - m.x, o.z - m.z) < o.radius) ? 1000 : 0));
   third.some((m) => cut('third', m.ms - 60000, m.ms + 40000, m.x, m.z, `by ${town(m)}: ${m.says}`));
   const over = top(moments.filter((m) => m.kind === 'search' && /watch/.test(m.says) && moments.some((o) => o.kind === 'searched' && /took/.test(o.says) && o.ms > m.ms && o.ms < m.ms + 10000 && Math.hypot(o.x - m.x, o.z - m.z) < 1)), (m) => m.ids.length * 5 - shots(m.ms, m.ms + 12000));
   over.some((m) => cut('search', m.ms - 9000, m.ms + 13000, m.x, m.z, `${m.says}; ${moments.find((o) => o.kind === 'searched' && o.ms > m.ms)!.says}`));
