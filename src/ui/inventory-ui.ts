@@ -3212,6 +3212,8 @@ export class InventoryUI {
   }
 
   private materialize(src: Source): boolean {
+    // (taken out of there by somebody else while it was being dragged)
+    if (src.kind === 'container') return src.c.has(src.item);
     if (src.kind !== 'ground') return true;
     const it = this.actions.take(src.w);
     return !!it;

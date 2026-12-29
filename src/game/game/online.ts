@@ -8,7 +8,7 @@ import { physics, SOLID_GROUPS } from '../../core/physics';
 import { audio } from '../../core/audio';
 import { shown } from '../../core/keys';
 import { heightAt } from '../../world/worldgen';
-import { ITEMS, GEAR_SLOTS, holds, makeItem, type ItemInstance } from '../../sim/items';
+import { ITEMS, GEAR_SLOTS, holds, makeItem, type ItemInstance, type Placed } from '../../sim/items';
 import { TRAPS, type TrapKind } from '../../sim/traps';
 import { BODY_GRID } from '../../sim/inventory';
 import { LAUNCHED, THROWN } from '../../sim/grenades';
@@ -31,7 +31,7 @@ import { cashedTags, setPinned } from '../../ui/rewards';
 import type { WeatherKind } from '../../sim/weather';
 import type { Game } from '../game';
 import { BOUGHT, onBought } from '../../ui/store/account';
-import { diffOps, laidIn, type Laid } from '../../sim/box-ops';
+import { diffOps, laidIn, layAgain, loadAgain, type Laid } from '../../sim/box-ops';
 import { bodyFor, voiceFor } from '../../sim/survivor';
 import { bareWorn, beforeMask, chosen, wornKey, sortWorn } from '../survivors';
 
@@ -500,15 +500,36 @@ export const onlineMethods = {
       // (What the server says is in it: what this game's moves are reckoned from. Its answer to this game's own moves
       // is what this game has already, and nothing is laid out again for it.)
       const same = st.known && JSON.stringify(st.container.serialize().items) === JSON.stringify(m.items);
-      st.sent = JSON.parse(JSON.stringify(m.items));
       st.known = true;
+      if (!same) loadAgain(st.container, m.items as Laid[]);
+      // (as it lies here, not as it was said: a thing there was no room to show is not then told as taken out)
+      st.sent = JSON.parse(JSON.stringify(st.container.serialize().items));
       if (same) return;
-      st.container.load({ items: m.items });
       if (this.openStash === st) this.invUI.setStashState('');
     });
     // Moves of this player's that could not be done (server/searched.ts): what somebody else took first is out of
     // their pockets again, and what found no room in there is back in them (or at their feet).
     net.on('cno', (m) => {
+      const st = m.cid ? this.findBox(m.cid) : undefined, l = m.l ? this.economy.loot.get(m.l) : undefined;
+      // (what did not go in is not in it here either; how it is now follows, if it is open to them)
+      const back = new Set(m.back.map((b) => b.uid)), out = (list: Placed[]) => {
+        for (let i = list.length - 1; i >= 0; i--) {
+          if (back.has(list[i].item.uid)) list.splice(i, 1);
+          else if (list[i].item.cargo) out(list[i].item.cargo!);
+        }
+      };
+      if (st) out(st.container.items);
+      if (l?.item.cargo) out(l.item.cargo);
+      // (not open to them: shut here too, and asked for anew the next time)
+      if (m.shut && st) {
+        st.known = false;
+        st.sent = null;
+        if (this.openStash === st) this.openStash = null;
+      }
+      if (m.shut && m.l) {
+        this.about.lying.delete(m.l);
+        this.about.lyingSent.delete(m.l);
+      }
       for (const t of m.took) {
         const it = this.inv.find((i) => i.uid === t.uid);
         if (it && (t.n === undefined || t.n >= it.qty)) this.inv.remove(it);
@@ -520,14 +541,15 @@ export const onlineMethods = {
         const left = this.inv.add(it);
         if (left) this.dropItem(left);
       }
-      this.hud.note(m.took.length ? 'Somebody else took that first' : 'No room for that in there: it is back with you', 'warn');
+      this.hud.note(m.shut ? 'That is out of reach: nothing was moved' : m.took.length ? 'Somebody else took that first' : 'No room for that in there: it is back with you', 'warn');
       this.inventoryChanged();
+      if (m.shut && this.invUI.isOpen) this.invUI.refresh(this.around(), this.openStash);
     });
     // (what lies within reach that holds things: see openLying)
     const lay = (uid: string, items: StoredItem[]) => {
       const l = this.economy.loot.get(uid);
       if (!l) return null;
-      l.item.cargo = items.map(({ x, y, rot, ...it }) => ({ item: it, x, y, rot }));
+      layAgain((l.item.cargo ??= []), items.map(({ x, y, rot, ...it }) => ({ item: it, x, y, rot })));
       return l;
     };
     net.on('ldata', (m) => {

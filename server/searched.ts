@@ -6,7 +6,7 @@
 // in it after. What could not be done is said back to whoever did it ('cno'), and their game puts it right.
 
 import { RACKS } from '../src/sim/crates';
-import { applyOps, diffOps, laidIn, type BoxOp, type Laid } from '../src/sim/box-ops';
+import { applyOps, diffOps, laidIn, undone, type BoxOp, type Laid } from '../src/sim/box-ops';
 import { UPKEEP } from '../src/sim/build/upkeep';
 export { laidIn };
 import { Container, PlayerInventory, bagGrid } from '../src/sim/inventory';
@@ -187,6 +187,18 @@ export function lyingOps(c: Client, l: WorldLoot, ops: BoxOp[]) {
   const now = { t: 'lcargo', uid: l.uid, items: laidIn(l.item) } as const;
   if (JSON.stringify(r.items) !== was) broadcast(now);
   else if (ops.length) send(c, now);
+}
+
+/**
+ * Moves in a crate or a bag that is not open to this player (a wall between, walked off from it, gone): none is done,
+ * and they are told so. Passed over without a word, as they were until 2026-12-29, what was put in was out of their
+ * pockets and in nothing.
+ */
+export function notOpen(c: Client, at: { cid: string } | { l: string }, ops: BoxOp[]) {
+  const r = undone(ops, clean);
+  if (!r.took.length && !r.back.length) return;
+  refuse(c, r.took.map((t) => t.uid));
+  send(c, { t: 'cno', ...at, ...r, shut: true });
 }
 
 /** What an old game says is in the whole of a lying bag now, made into the moves from what is in it. */

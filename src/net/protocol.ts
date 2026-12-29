@@ -648,8 +648,8 @@ export type S2C =
   /** their own body gone through ('reclaim'): what they carry now, how many things came off it, and how many found no room and lie on it still */
   | { t: 'reclaimed'; cid: string; inv: SerializedInventory; took: number; left: number }
   | { t: 'cbusy'; cid: string }
-  /** what of this player's moves in a crate (`cid`) or a bag lying about (`l`) could not be done: taken by somebody else first (out of their pockets again), or no room (back into them) */
-  | ({ t: 'cno'; cid?: string; l?: string } & Refused)
+  /** what of this player's moves in a crate (`cid`) or a bag lying about (`l`) could not be done: taken by somebody else first (out of their pockets again), or no room (back into them); `shut`: it is not open to them at all, and none of the moves was done */
+  | ({ t: 'cno'; cid?: string; l?: string; shut?: true } & Refused)
   /** a thing lying within reach that holds things, opened ('lopen'): what is in it; or somebody else has it open; or what is in it now, set by whoever had it (to everybody) */
   | { t: 'ldata'; uid: string; items: StoredItem[] }
   | { t: 'lbusy'; uid: string }

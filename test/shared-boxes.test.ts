@@ -14,7 +14,8 @@ import path from 'node:path';
 import WebSocket from 'ws';
 import { PROTOCOL, type S2C, type StoredItem } from '../src/net/protocol';
 import { generateWorld, heightAt } from '../src/world/worldgen';
-import { applyOps, diffOps, type Laid } from '../src/sim/box-ops';
+import { applyOps, diffOps, layAgain, loadAgain, type Laid } from '../src/sim/box-ops';
+import { Container, bagGrid } from '../src/sim/inventory';
 import { makeItem, type ItemInstance } from '../src/sim/items';
 
 let checks = 0;
@@ -46,6 +47,47 @@ const ok = (what: string) => {
   const full = applyOps([lay(makeItem('suitcase'), 0, 0)], 4, 3, [{ o: 'put', item: lay(makeItem('suitcase'), 0, 0) }], () => true, clean);
   assert.equal(full.refused.back.length, 1, 'a thing with no room was not given back');
   ok('a game\'s moves are worked out from what it had and has, and done to the grid as it is now: what is gone is refused, what has no room is given back');
+}
+
+// ---- from one stash case to another in the same box, whichever lies first in it (the owner, 2026-12-29: "when i move a
+// item from a stash case to another stash case, the item dissapear")
+{
+  const clean = (raw: unknown) => (raw && typeof raw === 'object' ? ({ ...(raw as ItemInstance) }) : null);
+  const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+  for (const [from, to] of [[0, 1], [1, 0]]) {
+    const cases = [0, 1].map((k) => ({ ...makeItem('stash_kit'), cargo: [], x: k * 4, y: 0, rot: false }) as Laid), can = makeItem('beans');
+    cases[from].cargo = [{ item: can, x: 0, y: 0, rot: false }];
+    const before = copy(cases);
+    cases[to].cargo = cases[from].cargo;
+    cases[from].cargo = [];
+    const r = applyOps(copy(before), 8, 6, diffOps(before, copy(cases)), () => true, clean, true);
+    const held = r.items.map((c) => (c.cargo ?? []).map((p) => p.item.uid));
+    assert.deepEqual(held[to], [can.uid], `moved from case ${from + 1} to case ${to + 1} the tin is not in it: ${JSON.stringify(held)}`);
+    assert.deepEqual(held[from], [], 'the tin is in both cases');
+    assert.ok(!r.refused.took.length && !r.refused.back.length, 'a move between two cases was refused');
+  }
+  ok('a thing moved from one stash case to another in the same box is in the other, whichever of the two lies first');
+
+  // (rounds put on a pile somebody else has taken by then)
+  const gone = applyOps([], 8, 6, [{ o: 'add', uid: 'a-pile', n: 12, id: 'ammo_9mm' }], () => true, clean);
+  assert.deepEqual(gone.refused.back.map((b) => [b.id, b.qty]), [['ammo_9mm', 12]], 'rounds put on a pile that was gone were not given back');
+  ok('rounds put on a pile that somebody else has taken are given back');
+
+  // The server's word on what is in a case comes while something is being dragged to it: the screen's grid of the case
+  // and the thing in its hand are still the case's own after it ("sometimes when i put someting in a bos from my
+  // invenotry the iteam again, disapear").
+  const box = new Container('box', 'box', 8, 6, [], true), stash = makeItem('stash_kit'), tin = makeItem('beans');
+  stash.cargo = [{ item: tin, x: 0, y: 0, rot: false }];
+  box.place(stash, 0, 0, false);
+  const seen = bagGrid(stash)!;
+  loadAgain(box, copy(box.serialize().items) as Laid[]);
+  assert.ok(box.items[0].item === stash && stash.cargo[0].item === tin, 'the things in the box are not the same things after the server told what is in it');
+  assert.ok(seen.place(makeItem('compass'), 3, 0, false));
+  assert.equal(box.items[0].item.cargo?.length, 2, 'a thing let go in a case after the server told what is in it is in no case');
+  layAgain(stash.cargo, copy(stash.cargo).slice(1));
+  assert.equal(seen.items.length, 1, 'what the server says is gone is shown still');
+  assert.ok(!seen.has(tin), 'a thing taken by somebody else is there still');
+  ok('a thing let go in a case just as the server tells what is in it is in the case');
 }
 
 const PORT = 8323;
@@ -194,6 +236,33 @@ try {
   const lc = bob.got.filter((m): m is Extract<S2C, { t: 'lcargo' }> => m.t === 'lcargo' && m.uid === lyingPack.uid).pop();
   assert.deepEqual((lc?.items ?? [{}] as StoredItem[]).map((it) => it.uid), [], 'the pack still holds something after both took');
   ok('a pack lying on the ground is gone through by two at once: each keeps what they took first, the second told of what was gone');
+
+  // ---- two stash cases put down, a tin moved from one to the other: it is in the other, though that one was never asked for
+  const caseA = { uid: 'sb-case-a', id: 'stash_kit', qty: 1, cargo: [{ item: { uid: 'sb-tin', id: 'beans', qty: 1 }, x: 0, y: 0, rot: false }] }, caseB = { uid: 'sb-case-b', id: 'stash_kit', qty: 1, cargo: [] };
+  ann.carry([caseA]);
+  await sleep(200);
+  for (const [it, x] of [[caseA, 30.4], [caseB, 29.6]] as const) ann.send({ t: 'drop', l: { uid: it.uid, item: it, x, y: ground(x, 0.3), z: 0.3, rot: 0, point: -1, spawnedAt: 0 } });
+  ann.carry([]);
+  await sleep(300);
+  ann.got.length = 0;
+  ann.send({ t: 'lopen', uids: [caseA.uid] });
+  ann.send({ t: 'lops', uid: caseA.uid, ops: [{ o: 'take', uid: 'sb-tin' }] });
+  ann.send({ t: 'lops', uid: caseB.uid, ops: [{ o: 'put', item: { uid: 'sb-tin', id: 'beans', qty: 1, x: 0, y: 0, rot: false } }] });
+  const inB = await ann.heard('lcargo', (m) => m.uid === caseB.uid);
+  assert.deepEqual(inB?.items.map((it) => it.uid), ['sb-tin'], `the tin moved from one case to the other is not in it:\n${logged.slice(-600)}`);
+  assert.deepEqual((await ann.heard('lcargo', (m) => m.uid === caseA.uid))?.items, [], 'the tin is in the first case still');
+  assert.ok(!ann.got.some((m) => m.t === 'cno'), 'the move was refused');
+  ok('a tin moved from one stash case on the ground to another is in the other');
+
+  // ---- a thing put in what is not open to them, or is not there, is said to be theirs still: never passed over in silence
+  ann.got.length = 0;
+  const tin = { uid: 'sb-tin-2', id: 'beans', qty: 1, x: 0, y: 0, rot: false };
+  ann.send({ t: 'cclose', cid });
+  ann.send({ t: 'cops', cid, ops: [{ o: 'put', item: tin }] });
+  ann.send({ t: 'lops', uid: 'sb-no-such-case', ops: [{ o: 'put', item: tin }] });
+  const shutBox = await ann.heard('cno', (m) => m.cid === cid), shutBag = await ann.heard('cno', (m) => m.l === 'sb-no-such-case');
+  for (const [no, what] of [[shutBox, 'a body that is shut'], [shutBag, 'a case that is gone']] as const) assert.ok(no?.shut && no.back.some((b) => b.uid === tin.uid), `a tin put in ${what} was not given back`);
+  ok('a thing put in a box that is not open, or a case that is gone, is given back');
 } catch (e) {
   failed = e;
 } finally {

@@ -35,12 +35,24 @@ import { roleRows } from './roles';
 
 /** how far a thing lying about may be from somebody for them to go through it with their pockets ('lopen'): their game shows what is within 2.3 m of them (Game.around), and the server's place for them is a step behind */
 const LYING_REACH = 4;
+
+/** a thing lying about opened to somebody who reaches it; false if it is not there, holds nothing or is out of their reach */
+function openLying(c: Client, uid: string): boolean {
+  const l = economy.loot.get(uid);
+  if (!l || !holds(l.item.id) || Math.hypot(l.x - c.pose[0], l.z - c.pose[2]) > LYING_REACH) return false;
+  // (nor through a base's wall, floor or shut door: server/solid.ts reaches; 2026-10-29, "i am still able to loot
+  // containers inside of other peoples bases through proximity through walls")
+  if (!reaches(c.pose, [l.x, l.y, l.z])) return false;
+  openIt(c, `l:${uid}`);
+  c.openLying.add(uid);
+  return true;
+}
 import { npcHit, npcsHear, npcBitten } from './npcs';
 import { broadcast, broadcastNear, cleanInventory, cleanItem, cleanStored, clients, isPose, isVec3, num, pickSpawn, records, send, type Client } from './players';
 import { shotHeard } from '../src/sim/heard';
 import { findCarried, hurtJeep, infectedBody, kill, leaveSeat, pidOf, releaseLock, seatOf } from './acts';
 import { cameTo, holdsTag, keepToTheirs, payingTags, wentFrom } from './custody';
-import { boxItems, boxOps, boxSet, goneFrom, hasOpen, laidIn, lyingOps, lyingSet, mayPeek, openIt, reclaimBody, refusedNow, shutIt } from './searched';
+import { boxItems, boxOps, boxSet, goneFrom, hasOpen, laidIn, lyingOps, lyingSet, mayPeek, notOpen, openIt, reclaimBody, refusedNow, shutIt } from './searched';
 import { scores } from './queue';
 import { partyAct, partyCommand, partyMates } from './party';
 import { sayOut } from './chat';
@@ -583,24 +595,19 @@ export function handle(c: Client, m: C2S) {
       // once (searched.ts). Nothing from a seat, or from under the ground.
       if (!Array.isArray(m.uids) || !c.alive || c.seatAt || buried(c)) return;
       for (const uid of m.uids.slice(0, 16)) {
-        if (typeof uid !== 'string' || c.openLying.has(uid)) continue;
-        const l = economy.loot.get(uid);
-        if (!l || !holds(l.item.id) || Math.hypot(l.x - c.pose[0], l.z - c.pose[2]) > LYING_REACH) continue;
-        // (nor through a base's wall, floor or shut door: server/solid.ts reaches; 2026-10-29, "i am still able to loot
-        // containers inside of other peoples bases through proximity through walls")
-        if (!reaches(c.pose, [l.x, l.y, l.z])) continue;
-        openIt(c, `l:${uid}`);
-        c.openLying.add(uid);
-        send(c, { t: 'ldata', uid, items: laidIn(l.item) });
+        if (typeof uid !== 'string' || c.openLying.has(uid) || !openLying(c, uid)) continue;
+        send(c, { t: 'ldata', uid, items: laidIn(economy.loot.get(uid)!.item) });
       }
       return;
     }
     case 'lops':
     case 'lset': {
-      if (typeof m.uid !== 'string' || !hasOpen(c, `l:${m.uid}`) || c.seatAt || !c.alive) return;
-      const l = economy.loot.get(m.uid);
-      if (!l || !holds(l.item.id) || Math.hypot(l.x - c.pose[0], l.z - c.pose[2]) > LYING_REACH + 2) return;
-      if (m.t === 'lops') lyingOps(c, l, Array.isArray(m.ops) ? m.ops : []);
+      if (typeof m.uid !== 'string') return;
+      const l = economy.loot.get(m.uid), ops = m.t === 'lops' && Array.isArray(m.ops) ? m.ops : [];
+      const near = !!l && holds(l.item.id) && Math.hypot(l.x - c.pose[0], l.z - c.pose[2]) <= LYING_REACH + 2;
+      // (one put down a moment ago may have been asked for before it was here: opened now, if it may be)
+      if (!near || c.seatAt || !c.alive || (!hasOpen(c, `l:${m.uid}`) && (m.t === 'lset' || !openLying(c, m.uid)))) return notOpen(c, { l: m.uid }, ops);
+      if (m.t === 'lops') lyingOps(c, l, ops);
       else lyingSet(c, l, m.items);
       return;
     }
@@ -674,9 +681,10 @@ export function handle(c: Client, m: C2S) {
     }
     case 'cops':
     case 'cset': {
-      const b = boxes.get(m.cid);
-      if (!b || !hasOpen(c, m.cid) || c.seatAt) return;
-      if (m.t === 'cops') boxOps(c, b, Array.isArray(m.ops) ? m.ops : []);
+      if (typeof m.cid !== 'string') return;
+      const b = boxes.get(m.cid), ops = m.t === 'cops' && Array.isArray(m.ops) ? m.ops : [];
+      if (!b || !hasOpen(c, m.cid) || c.seatAt) return notOpen(c, { cid: m.cid }, ops);
+      if (m.t === 'cops') boxOps(c, b, ops);
       else boxSet(c, b, m.items);
       return;
     }

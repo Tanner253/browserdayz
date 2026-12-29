@@ -17,7 +17,17 @@ export type BoxOp =
   | { o: 'take'; uid: string; in?: string; n?: number }
   | { o: 'put'; item: Laid; in?: string }
   | { o: 'move'; uid: string; in?: string; x: number; y: number; rot: boolean }
-  | { o: 'add'; uid: string; in?: string; n: number };
+  /** (`id`: what the pile is of, so that rounds put on one that is gone by then can be given back) */
+  | { o: 'add'; uid: string; in?: string; n: number; id?: string };
+
+/**
+ * What is taken out first, what is put in last. A thing moved from one case to another in the same box is a take and a
+ * put of one number, and said in the order the cases lie in it: put first, it was passed over as there already, and
+ * then taken out, and was nowhere (the owner, 2026-12-29: "when i move a item from a stash case to another stash case,
+ * the item dissapear"). And what is put in finds the room that was made for it.
+ */
+const TURN = { take: 0, move: 1, add: 2, put: 3 } as const;
+const inTurn = (ops: BoxOp[]) => [...ops].sort((a, b) => (TURN[a.o] ?? 9) - (TURN[b.o] ?? 9));
 
 /** What could not be done: things the game took that were gone (and how many of a pile), and things it put that found no room or may not go in. */
 export interface Refused {
@@ -30,8 +40,43 @@ const laidOf = (p: Placed): Laid => ({ ...p.item, x: p.x, y: p.y, rot: p.rot });
 /** the things in a bag, where each lies in it */
 export const laidIn = (item: ItemInstance): Laid[] => (item.cargo ?? []).map(laidOf);
 
+/**
+ * What the server says is in a grid now, laid in it: a thing that was in it already is the same thing after, told
+ * anew, and the lists are the same lists. (The screen holds on to both, a thing being dragged and a case's list it is
+ * let go in. With new ones made at each word from the server, a thing let go in a case just then went into a list
+ * nobody looked at again, and was gone: the owner, 2026-12-29, "sometimes when i put someting in a bos from my
+ * invenotry the iteam again, disapear".)
+ */
+export function layAgain(into: Placed[], now: Placed[]): Placed[] {
+  const was = new Map(into.map((p) => [p.item.uid, p.item]));
+  const next = now.map((p) => ({ ...p, item: toldAnew(was.get(p.item.uid), p.item) }));
+  into.splice(0, into.length, ...next);
+  return into;
+}
+
+function toldAnew(old: ItemInstance | undefined, now: ItemInstance): ItemInstance {
+  if (!old || old === now) return now;
+  const cargo = old.cargo;
+  for (const k of Object.keys(old) as (keyof ItemInstance)[]) if (!(k in now)) delete old[k];
+  Object.assign(old, now);
+  // (an empty case is sent with an empty list or with none)
+  if (cargo) old.cargo = layAgain(cargo, now.cargo ?? []);
+  return old;
+}
+
+/** a grid given what the server says is in it, by its own rules (Container.load), its things and lists the same ones */
+export function loadAgain(grid: Container, items: Laid[]) {
+  const was = [...grid.items];
+  grid.load({ items });
+  const now = [...grid.items];
+  grid.items.splice(0, grid.items.length, ...was);
+  layAgain(grid.items, now);
+}
+
 /** what a game did in a grid, from what it said was in it (`before`) to what is in it now: the moves of one thing each */
-export function diffOps(before: Laid[], after: Laid[], inside?: string): BoxOp[] {
+export const diffOps = (before: Laid[], after: Laid[], inside?: string): BoxOp[] => inTurn(moves(before, after, inside));
+
+function moves(before: Laid[], after: Laid[], inside?: string): BoxOp[] {
   const ops: BoxOp[] = [];
   const was = new Map(before.map((it) => [it.uid, it]));
   const now = new Map(after.map((it) => [it.uid, it]));
@@ -43,10 +88,10 @@ export function diffOps(before: Laid[], after: Laid[], inside?: string): BoxOp[]
       ops.push({ o: 'put', item: it, ...at });
       continue;
     }
-    if (it.qty !== old.qty) ops.push(it.qty < old.qty ? { o: 'take', uid, n: old.qty - it.qty, ...at } : { o: 'add', uid, n: it.qty - old.qty, ...at });
+    if (it.qty !== old.qty) ops.push(it.qty < old.qty ? { o: 'take', uid, n: old.qty - it.qty, ...at } : { o: 'add', uid, n: it.qty - old.qty, id: it.id, ...at });
     if (it.x !== old.x || it.y !== old.y || !!it.rot !== !!old.rot) ops.push({ o: 'move', uid, x: it.x, y: it.y, rot: !!it.rot, ...at });
     // (what is in a bag inside it: gone through as a grid of its own)
-    if (it.cargo || old.cargo) ops.push(...diffOps((old.cargo ?? []).map(laidOf), (it.cargo ?? []).map(laidOf), uid));
+    if (it.cargo || old.cargo) ops.push(...moves((old.cargo ?? []).map(laidOf), (it.cargo ?? []).map(laidOf), uid));
   }
   return ops;
 }
@@ -95,7 +140,7 @@ export function applyOps(items: Laid[], w: number, h: number, ops: BoxOp[], mayP
     const bag = bagIn(all(), inside);
     return bag ? bagGrid(bag, 1) : null;
   };
-  for (const op of ops.slice(0, 200)) {
+  for (const op of inTurn(ops.slice(0, 200))) {
     const grid = gridOf(op.in);
     if (op.o === 'put') {
       const it = clean(op.item);
@@ -123,7 +168,12 @@ export function applyOps(items: Laid[], w: number, h: number, ops: BoxOp[], mayP
       }
       continue;
     }
-    if (!p) continue;
+    if (!p) {
+      // (put on a pile that is not there any more: given back as a pile of its own)
+      const lost = op.o === 'add' && op.id ? clean({ uid: `${op.uid}-back-${Date.now().toString(36)}`, id: op.id, qty: op.n }) : null;
+      if (lost && mayPut(lost)) refused.back.push({ ...lost, x: 0, y: 0, rot: false });
+      continue;
+    }
     if (op.o === 'move') {
       const x = Number(op.x), y = Number(op.y), rot = !!op.rot;
       if (grid!.free(p.item, x, y, rot, p.item) && grid!.fits(p.item, x, y, rot, p.item)) Object.assign(p, { x, y, rot });
@@ -139,4 +189,10 @@ export function applyOps(items: Laid[], w: number, h: number, ops: BoxOp[], mayP
     }
   }
   return { items: top.items.map(laidOf), took, put, refused };
+}
+
+/** Moves in a thing that is not open to whoever made them, none of them done: what they took is not theirs, what they put is theirs still. */
+export function undone(ops: BoxOp[], clean: (raw: unknown) => ItemInstance | null): Refused {
+  const none = applyOps([], 0, 0, ops.filter((op) => op.o === 'put' || op.o === 'add'), () => true, clean);
+  return { took: ops.slice(0, 200).flatMap((op) => (op.o === 'take' ? [{ uid: String(op.uid), id: '', ...(op.n !== undefined ? { n: op.n } : {}) }] : [])), back: none.refused.back };
 }
