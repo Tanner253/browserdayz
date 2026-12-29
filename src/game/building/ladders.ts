@@ -11,6 +11,7 @@ import { inBase } from '../../sim/build/doors';
 import { toWorld, worldYaw } from '../../sim/build/snap';
 import type { Bases } from '../../sim/build/bases';
 import { leant, type Rungs as Line } from '../../sim/ladders';
+import { LADDER } from '../rungs';
 
 export interface Climber {
   pos: THREE.Vector3;
@@ -27,8 +28,9 @@ export class LadderView {
   /** ladders that are part of the place and of nobody's base: the bolt-hole's, the chimneys', those up to roofs (src/sim/ladders.ts) */
   fixed: Line[] = [];
   private t = 0;
-  /** till the next creak of the rungs, s */
-  private creakT = 0;
+  /** how many times a foot has come down on a rung by the height one is at, and what the rungs are */
+  private steps = NaN;
+  private rung: 'wood' | 'metal' = 'metal';
 
   constructor(private input: Input, private store: () => Bases, private body: () => Climber) {}
 
@@ -66,15 +68,24 @@ export class LadderView {
     return null;
   }
 
+  private take(me: Climber, l: Line) {
+    me.climb = { ...l };
+    this.steps = NaN;
+    // (those of the map are steel, and hung off their line; a base's are of planks)
+    this.rung = l.proud ? 'metal' : 'wood';
+  }
+
   /** each frame: on a ladder, what the keys do; at one, W into it climbs it, and at its top F climbs down */
   frame(dt: number, ok: boolean): string | null {
     const me = this.body();
     if (me.climb) {
       if (me.dead) me.climb = null;
-      // (its rungs creak under a body going up or down them)
-      if (me.climb && (this.input.held('KeyW') || this.input.held('KeyS')) && (this.creakT -= dt) <= 0) {
-        this.creakT = 0.55 + Math.random() * 0.4;
-        audio.built('creak', { x: me.pos.x, y: me.pos.y + 0.6, z: me.pos.z }, 0.7, 0.92 + Math.random() * 0.16);
+      // (a boot set down on a rung, quietly, as each foot is seen to take one (rungs.ts), and nothing while one hangs still. It was
+      // a creak twice in every second and a half, on steel too: the owner, 2026-12-28, "the ladder climbing sound is annoying and bad")
+      if (me.climb) {
+        const up = (me.pos.y - me.climb.y0) / LADDER.round, n = Math.floor(up - LADDER.foot.at[0]) + Math.floor(up - LADDER.foot.at[1]);
+        if (n !== this.steps && !Number.isNaN(this.steps)) audio.footstep(this.rung, 1.1);
+        this.steps = n;
       }
       return me.climb ? card('On the ladder', 'W up · S down · Space lets go') : null;
     }
@@ -88,14 +99,14 @@ export class LadderView {
       const rx = me.pos.x - l.x, rz = me.pos.z - l.z, d = rx * l.nx + rz * l.nz + leant(l, me.pos.y), lat = Math.abs(rx * l.nz - rz * l.nx), feet = me.pos.y;
       // (in front of it, facing it: W climbs)
       if (lat < 0.45 && d > 0.05 && d < 0.95 && feet > l.y0 - 0.4 && feet < l.y1 - 0.3) {
-        if (fx * -l.nx + fz * -l.nz > 0.4 && this.input.held('KeyW')) me.climb = { ...l };
+        if (fx * -l.nx + fz * -l.nz > 0.4 && this.input.held('KeyW')) this.take(me, l);
         return null;
       }
       // (at its top, over it: F climbs down)
       if (lat < 0.6 && Math.abs(feet - l.y1) < 0.45 && d > -1.1 && d < 0.5) {
         if (this.input.pressed('KeyF')) {
           const out = 0.5 - leant(l, l.y1 - 0.6);
-          me.climb = { ...l };
+          this.take(me, l);
           me.hang(l.x + l.nx * out, l.y1 - 0.6, l.z + l.nz * out);
         }
         return card('Climb down', 'the ladder', 'F');
