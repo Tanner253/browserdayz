@@ -96,6 +96,7 @@ The owner, 09:30 UTC: "we should build everything we discussed you should nto st
 - **Rain and thunder** are recordings to Astra's brief (`src/core/weather-sound.ts`, `scripts/weather-sounds.mjs`, sources in `assets-src/sounds/weather`), quiet indoors, louder by a door or window (`src/game/shelter.ts`).
 - **Standing**: weight on one leg, each body its own way, an idle gun let down (`src/game/avatar/at-ease.ts`).
 - **F9 for everybody**: `src/ui/note.ts`, `server/notes.ts`, read in the admin panel under Reports. Phones have the feedback form only. On the owner's own copy `node scripts/pins.mjs` still lists them.
+- **A page busy building hung up on the server that had just let it in** (4 s here, 12 s live, counted while the page itself stood still: `open` in `src/net/client.ts`): proven here, two drops in a row and then alone; only time awake counts now. Perhaps the rest of "it didnt put me in the world".
 - Bot check that did not let one in (b1a9ebe9: not proven by a run), house lights that came on at 15 m, roofs over stair heads, the ladder's sound, Kamenka's planks. The server's walls baked again for the planks.
 - **One address for the owner**: http://localhost:8080 (`node scripts/local-build.mjs`); 5173 only while a picture is taken.
 - **Logo and banner**: the grave with helmet and rifle by our lake (`progress/up/view/cross6.png`) accepted in tone, not yet put in; three squad banners sent (`progress/brand/v6`), none picked. The helmet's maker is to be credited when it ships (M1 Helmet by Melvin Stubbe, CC-BY-4.0).
