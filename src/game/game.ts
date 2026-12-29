@@ -102,6 +102,7 @@ import { EMBED } from '../core/embed';
 import { Gas } from './gas';
 import { GAS, bunkerUnder } from '../sim/gas';
 import { DAY } from '../sim/daynight';
+import { Shelter } from './shelter';
 import { GameWeather } from './weather';
 import { Hearths } from '../sim/fires';
 import { Fires } from './fires';
@@ -485,6 +486,8 @@ export class Game {
   near!: Near;
   openStash: Stash | null = null;
   indoors = false;
+  /** how near the open air is, from under a roof: what the rain is heard by */
+  readonly shelter = new Shelter();
   inForest = false;
   deathInfo = '';
   /** this life's hits on each player, as the server took them (`hitok`): said on the death screen of what you did to whoever killed you */

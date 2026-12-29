@@ -3,7 +3,7 @@
 // Game.prototype as the file loads. Nothing in them was changed but `this: Game` said as the first parameter.)
 
 import * as THREE from 'three';
-import { physics, SHOT_GROUPS } from '../../core/physics';
+import { physics } from '../../core/physics';
 import { assets } from '../../core/assets';
 import { audio } from '../../core/audio';
 import { NULL_INPUT } from '../../core/input';
@@ -649,7 +649,7 @@ export const frameMethods = {
       if (this.wasNight !== null) this.hud.note(hour.night ? 'Night has fallen' : 'First light');
       this.wasNight = hour.night;
     }
-    this.weather.update(dt, cam, this.started && !this.down.underground.shut, heightAt(this.s.world.heights, cam.position.x, cam.position.z), this.indoors, this.s.r.renderer.domElement.height);
+    this.weather.update(dt, cam, this.started && !this.down.underground.shut, heightAt(this.s.world.heights, cam.position.x, cam.position.z), this.shelter, this.s.r.renderer.domElement.height);
     atmo.update();
     if (this.started) this.down.underground.update(cam.position, dt);
     veg.update(dt, cam);
@@ -662,11 +662,13 @@ export const frameMethods = {
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
     audio.setListener(cam.position, fwd, new THREE.Vector3(0, 1, 0));
     if (Math.random() < 0.1) {
-      this.indoors = physics.raycast(cam.position, { x: 0, y: 1, z: 0 }, 12, SHOT_GROUPS, p.collider) !== null;
+      this.shelter.look(physics, cam.position, { x: cam.matrixWorld.elements[0], z: cam.matrixWorld.elements[2] }, p.collider);
+      this.indoors = this.shelter.roof;
       // forest floor underfoot means trees overhead: leaves instead of open-field insects
-      this.inForest = this.s.terrain.surfaceAt(p.pos.x, p.pos.z) === 'dirt';
+      this.inForest = this.shelter.forest = this.s.terrain.surfaceAt(p.pos.x, p.pos.z) === 'dirt';
     }
     const under = bunkerDark(this.bunker.place, cam.position.x, cam.position.y, cam.position.z);
+    this.shelter.under = under;
     audio.updateAmbience(dt, cam.position, this.indoors, this.inForest, under);
     this.s.r.grade.look(this.indoors && !this.down.underground.shut ? Math.max(0, (this.s.atmo.daylight.value - 0.4) / 0.6) * (1 - under) : 0, dt);
     // (the helicopter and its crate: put where the flight's clock has them, and the rotor heard from where it is)

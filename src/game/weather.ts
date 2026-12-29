@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { audio } from '../core/audio';
 import { clamp, smoothstep } from '../core/noise';
+import type { Ears } from '../core/weather-sound';
 import { boltAt, KINDS, kindOf, WEATHER, weatherAt, type Weather, type WeatherKind } from '../sim/weather';
 import type { Atmosphere } from '../world/atmosphere';
 import { BlownSand } from '../world/blown-sand';
@@ -67,7 +68,7 @@ export class GameWeather {
    * @param out whether there is a sky at all where the eye is: none behind the menu, none in the deep
    * @param ground how high the ground is under the eye
    */
-  update(dt: number, camera: THREE.PerspectiveCamera, out: boolean, ground: number, indoors: boolean, tall: number) {
+  update(dt: number, camera: THREE.PerspectiveCamera, out: boolean, ground: number, at: Ears, tall: number) {
     const t = this.seconds, W = out ? this.held ?? weatherAt(t) : KINDS.clear, eye = camera.position, now = this.now;
     // (what an admin asks for is over the desert too: a storm asked for there that never came looked like a broken button)
     const east = this.bySaid ? 1 : smoothstep(DRY.to, DRY.from, eye.x), cold = east * smoothstep(SNOW.from - 25, SNOW.from + 5, ground + snowLift(this.world, eye.x, eye.z));
@@ -103,7 +104,7 @@ export class GameWeather {
     trees.uWindStrength.value = 1 + 0.25 * now.rain + 0.75 * now.storm;
     const point = (2 * Math.tan(THREE.MathUtils.degToRad(camera.getEffectiveFOV()) / 2)) / Math.max(1, tall);
     this.rain.update(dt, t, now.rain, cold, this.wind, this.atmo.air, point, flash);
-    this.sand.update(dt, t, eye, out ? 1 - smoothstep(DRY.to, DRY.from, eye.x) : 0, now.storm, indoors, this.atmo.sunDir, this.atmo.air);
-    audio.rain(falls, indoors);
+    this.sand.update(dt, t, eye, out ? 1 - smoothstep(DRY.to, DRY.from, eye.x) : 0, now.storm, at.roof, this.atmo.sunDir, this.atmo.air);
+    audio.rain(falls, at);
   }
 }

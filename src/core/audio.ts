@@ -3,7 +3,7 @@
 // Positional sounds use HRTF panners; gunshots get an outdoor slap-back echo.
 
 import type { Surface } from './physics';
-import { WeatherSound } from './weather-sound';
+import { WeatherSound, type Ears } from './weather-sound';
 import { VOICES } from '../sim/survivor';
 import { alarmShare, alarmTop } from '../sim/heard';
 import { ITEMS } from '../sim/items';
@@ -2169,12 +2169,12 @@ export class AudioEngine {
   private sky: WeatherSound | null = null;
   private raining = 0;
   private get skySound() {
-    return (this.sky ??= new WeatherSound({ ctx: this.ctx, hiss: this.noiseBuf, open: this.amb, bare: this.bus.ambience }));
+    return (this.sky ??= new WeatherSound(this.ctx, this.bus.ambience));
   }
   /** how hard it rains here, 0 to 1 */
-  rain(amount: number, indoors: boolean) {
+  rain(amount: number, at: Ears) {
     this.raining = amount;
-    if (this.ready && (amount > 0.01 || this.sky)) this.skySound.rain(amount, indoors);
+    if (this.ready && (amount > 0.01 || this.sky)) this.skySound.rain(amount, at);
   }
   /** a bolt so many metres off is heard now */
   thunder(far: number, side: number) {
