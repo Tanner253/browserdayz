@@ -33,7 +33,7 @@ export class GameWeather {
 
   constructor(private readonly atmo: Atmosphere, scene: THREE.Scene, private readonly world: World) {
     this.sand = new BlownSand((x, z) => heightAt(world.heights, x, z));
-    scene.add(this.rain.group, this.sand.mesh);
+    scene.add(this.rain.group, this.sand.group);
     // (a picture asked for on this machine, and a film's take, are the same picture every time: under a clear sky unless told)
     const here = import.meta.env?.DEV || /^(localhost|127\.)/.test(location.hostname), q = new URLSearchParams(location.search), asked = q.get('weather');
     if (!here) return;
