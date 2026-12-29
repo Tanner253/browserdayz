@@ -237,7 +237,8 @@ ok('the map as it was is still exactly there: its ground, its buildings, its sta
   // (and two at the fort on the mountain, 2026-10-13: one in its keep, one in a ruined house on the way to it)
   // (on today's map: the west's towns and Kalat have fireplaces of their own, plan v5)
   // (and the hearth of the cabin in the empty valley, 2026-12-28: at -736, 331, a cabin's own as every cabin has)
-  assert.equal(data.fires.filter((f: { x: number }) => f.x > -SQUARE_HALF).length, WAS.fires + 4 + 2 + 1);
+  // (and two at Delyanka, the fellers' camp, 2026-12-28: at -657, -296 and -660, -301)
+  assert.equal(data.fires.filter((f: { x: number }) => f.x > -SQUARE_HALF).length, WAS.fires + 4 + 2 + 1 + 2);
 });
 
 ok('it lies outside the ring the map used to end at, inside the ground there is, and the two are one place to play in', () => {
@@ -370,7 +371,7 @@ ok('the infected keep to it too, and nowhere else has fewer for it', () => {
   // (the bunker's, in and over it, are its own wherever it stands: since plan v2, 2026-10-16, in the pines of the west)
   // (and not the west's, beyond the square's west edge: see WEST_HOMES)
   const east = homes.filter((h) => (Math.abs(h.x) > 512 || Math.abs(h.z) > 512) && h.x > -768 && !atFort(h) && !inDale(h) && Math.hypot(h.x - below[0].x, h.z - below[0].z) > 1);
-  assert.equal(east.reduce((a, h) => a + h.n, 0), 15, 'the east country has not its fifteen');
+  assert.equal(east.reduce((a, h) => a + h.n, 0), 15 + 4, 'the east country has not its fifteen, and Delyanka its four');
 });
 
 ok('the long huts stand where they were meant to: beside the trading post, behind the depot, and on the track up to the works', () => {

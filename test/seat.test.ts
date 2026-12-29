@@ -63,6 +63,8 @@ let levelTrees = 0;
 const stacked: Instance[] = [];
 async function count(list: Instance[], footFor: (kind: string) => Promise<{ foot: Foot; how: Seating } | null>, label: (kind: string) => string) {
   for (const it of list) {
+    // (taken off the map for something built there: shrunk out of sight, so that everything after it keeps its number)
+    if (it.scale <= 0.01) continue;
     if (!feet.has(it.kind)) {
       const f = await footFor(it.kind);
       if (!f) continue;

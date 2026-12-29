@@ -212,7 +212,13 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
   }
   // (what the square's own trees, rocks and props stood on before the west's places were made: they are set on the ground as it is after)
   const was = heights.slice();
-  const seen = () => { if (own) for (let iz = 0; iz < NZ; iz++) surface.set(heights.subarray(iz * NX, iz * NX + OX), iz * NX); };
+  // (and round Delyanka, which stands in the square: levelled in `heights` alone, it was walked on at one height and drawn at
+  // another, up to four metres off, its camp hung over the old hillside or sunk in it. Nothing is dug under a roof there.)
+  const seen = () => {
+    if (!own) return;
+    for (let iz = 0; iz < NZ; iz++) surface.set(heights.subarray(iz * NX, iz * NX + OX), iz * NX);
+    for (let iz = 0; iz < NZ; iz++) for (let ix = OX; ix < NX; ix++) if (Math.hypot(WORLD_X0 + ix * CELL - DELYANKA.x, WORLD_Z0 + iz * CELL - DELYANKA.z) < 110) surface[iz * NX + ix] = heights[iz * NX + ix];
+  };
 
   // THE DESERT, THE GREEN RIVER VALLEY, THE RIDGE AND THE PASS (west-relief.ts)
   const walls = shapeRelief(heights, net, W.seam, shores, W.sand, (c) => SEA_LEVEL + W.beach * c);
