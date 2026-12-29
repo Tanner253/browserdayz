@@ -121,6 +121,11 @@ catch (e) { say('MUST', /small copies behind their pictures[^\n]{0,200}/.exec(St
 // ---- what players are told
 const fresh = (f, how, words) => say(changed.includes(f) ? 'ok' : how, `${words}${changed.includes(f) ? '' : ` (${f} is the live one's)`}`);
 if (server.length) fresh('server/restart-note.json', 'MUST', 'the note players read as the server restarts');
+// (cut at 120 letters by the server, and deploy.mjs stops at a longer one: said here, before the owner is asked)
+if (server.length) {
+  const n = String(JSON.parse(fs.readFileSync('server/restart-note.json', 'utf8')).why ?? '').length;
+  say(n <= 120 ? 'ok' : 'MUST', `that note is ${n} letters of the 120 shown`);
+}
 fresh('public/changelog/index.html', 'LOOK', 'a changelog entry, with pictures');
 
 console.log(`\n${musts ? `${musts} to do before a release` : 'nothing more is needed'}. The rest by hand: node scripts/typecheck.mjs, node scripts/test-all.mjs, the owner's own test of the build.`);

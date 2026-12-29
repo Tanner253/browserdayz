@@ -76,7 +76,13 @@ if (!serverOnly) {
   say('\n== the site');
   run('npx vercel --prod --yes');
   if (!dry) {
-    const v = await fetch(`${SITE}/version.json`, { cache: 'no-store' }).then((r) => r.json()).catch(() => null);
+    // (asked for up to a minute: Vercel says it is ready some seconds before the address serves it. 2026-12-28: asked once, the old
+    // number stopped the deploy half way, with the new site out and the server not told)
+    let v = null;
+    for (let i = 0; i < 20 && v?.protocol !== PROTOCOL; i++) {
+      if (i) await new Promise((r) => setTimeout(r, 3000));
+      v = await fetch(`${SITE}/version.json?t=${Date.now()}`, { cache: 'no-store' }).then((r) => r.json()).catch(() => null);
+    }
     if (v?.protocol !== PROTOCOL) throw new Error(`the site says protocol ${v?.protocol}, and this is ${PROTOCOL}: it did not go out`);
     say(`the site is out: protocol ${v.protocol}`);
   }
