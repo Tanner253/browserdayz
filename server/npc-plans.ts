@@ -524,7 +524,7 @@ function overBody(n: Npc, b: Band, t: Trip, now: number, dt: number) {
     n.fails = 0;
     t.stage = 'in';
     t.until = now + rnd(5000, 8500);
-    const watch = those(b).length - 1;
+    const watch = those(b).filter((q) => q !== n && apart(q, n) < 12).length;
     note('search', b, t.at.x, t.at.z, `one of them is down by the body${watch ? `, ${watch === 1 ? 'the other' : 'the others'} on watch` : ''}`);
   }
   n.vx = n.vz = 0;
