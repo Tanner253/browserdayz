@@ -147,6 +147,8 @@ export interface HouseJob {
   deck: number | null;
   /** the wall round it: how high over it, and the stretches of a side left open (a stair's or a ladder's way onto the roof) */
   rim: { h: number; open: { side: Hole['side']; a: number; b: number }[] };
+  /** where its own stairs come up through it, and the rooms over them: nothing is laid there */
+  heads: { x0: number; x1: number; z0: number; z1: number }[];
   holes: Hole[];
   /** the foot of each storey's outside walls, from the ground up, over the floor (their picture is laid anew from each) */
   storeys: number[];

@@ -550,19 +550,36 @@ function flat(j: HouseJob) {
   const t = j.type, walk = j.deck!==null, y = j.deck ?? j.H+0.22;
   const a = j.w/2+(walk ? -0.212 : 0.191), b = j.d/2+(walk ? -0.212 : 0.191);
   const heads = /^(hospital|hospital_wing|police_hq)$/.test(t);
-  // Leave the well and its landing open. The larger plant stands on existing heads and vents.
+  // The larger plant stands on existing heads and vents.
   const back = heads ? -1.19 : -b;
-  part(j,'bitumen','felt/'+[a,b,back].join('/'),at(0,y,0),70,g => {
+  // Every stair up to it is left open, whoever's house it is (the owner, 2026-12-28: "some roofs that cover the upper
+  // stairs access to the roof"): only the hospital's and the police's were, and the felt lay over all the others' wells.
+  const inHead = (x: number, z: number, r = 0) => j.heads.some(q => x>q.x0-r && x<q.x1+r && z>q.z0-r && z<q.z1+r);
+  const cut = j.heads.map(q => [q.x0,q.x1,q.z0,q.z1].map(v => v.toFixed(2)).join(',')).join('/');
+  const hatched = !inHead(-a*0.46,b*0.54,0.45);
+  part(j,'bitumen','felt/'+[a,b,back,cut].join('/'),at(0,y,0),70,g => {
     for (let x=-a; x<a-0.001; x+=0.96) {
-      const X = Math.min(x+0.96,a);
-      const k = g.pt(x,0.006,back,0,1,0);
-      g.pt(x,0.006,b,0,1,0);
-      g.pt(X,0.015,b,0,1,0);
-      g.pt(X,0.015,back,0,1,0);
-      g.quad(k,k+1,k+2,k+3);
-      g.face(X,0.015,back,0,0,b-back,0,-0.01,0);
+      const end = Math.min(x+0.96,a), rise = (v: number) => 0.006+0.009*(v-x)/(end-x);
+      const xs = [x,end,...j.heads.flatMap(q => [q.x0,q.x1]).filter(v => v>x+0.001 && v<end-0.001)].sort((p,q) => p-q);
+      for (let i=0; i+1<xs.length; i++) {
+        const l = xs[i], r = xs[i+1], mid = (l+r)/2;
+        const over = j.heads.filter(q => mid>q.x0 && mid<q.x1).sort((p,q) => p.z0-q.z0);
+        let from = back;
+        for (const [to,on] of [...over.map(q => [q.z0,q.z1]),[b,b]]) {
+          const til = Math.min(to,b);
+          if (til-from>0.01) {
+            const k = g.pt(l,rise(l),from,0,1,0);
+            g.pt(l,rise(l),til,0,1,0);
+            g.pt(r,rise(r),til,0,1,0);
+            g.pt(r,rise(r),from,0,1,0);
+            g.quad(k,k+1,k+2,k+3);
+            if (r===end) g.face(r,0.015,from,0,0,til-from,0,-0.01,0);
+          }
+          from = Math.max(from,on);
+        }
+      }
     }
-    g.block(-a*0.46,0.032,b*0.54,0.824,0.046,0.758);
+    if (hatched) g.block(-a*0.46,0.032,b*0.54,0.824,0.046,0.758);
   });
   // (the iron over the wall round it lies on that wall, however high the plan has it, and stops at a way left open: it
   // was laid at the first towns' height, and over Priozerny's and Kamenka's lower walls it hung half a metre in the air)
@@ -585,17 +602,18 @@ function flat(j: HouseJob) {
     const x = s*(hw+0.22);
     j.solid('cold_steel',x-0.063,x+0.063,y-0.061,y+0.126,-hd-0.28,hd+0.28);
   }
-  part(j,'steel','hatch',at(-a*0.46,y,b*0.54),60,g => {
+  if (hatched) part(j,'steel','hatch',at(-a*0.46,y,b*0.54),60,g => {
     g.block(0,0.06,0,0.755,0.027,0.689);
     for (const s of sides) g.block(s*0.24,0.079,-0.324,0.093,0.025,0.084);
   });
-  part(j,'concrete','ballast/'+[a,b].join('/'),at(0,y,0),30,g => {
+  part(j,'concrete','ballast/'+[a,b,cut].join('/'),at(0,y,0),30,g => {
     for (const s of sides) for (let i=1; i<=18; i++) {
       const x = s*(a-0.061-dice(i)*0.79), z = b-0.064-dice(i+41)*0.396;
+      if (inHead(x,z,0.05)) continue;
       g.pipe(x,0.011,z,x,0.031+dice(i+14)*0.026,z,0.046,4,0.021,true);
     }
   });
-  part(j,'plinth','waterline',at(a*0.33,y+0.024,b*0.44),30,g => {
+  if (!inHead(a*0.33,b*0.44,0.8)) part(j,'plinth','waterline',at(a*0.33,y+0.024,b*0.44),30,g => {
     for (let k=0; k<=18; k++) {
       const t = k*PI/9, v = 1+0.193*Math.sin(3*t)+0.138*Math.sin(7*t);
       const x = Math.sin(t)*0.85*v, z = Math.cos(t)*0.446*v;

@@ -2384,6 +2384,7 @@ export class Buildings {
     const job: HouseJob = {
       type: plot.type, seed: Math.abs(plot.seed), ext: bp.ext, roof: bp.roof, roofType: bp.roofType, w, d, H, rise: pitch, ang: lean,
       slope: bp.roofType === 'gable' ? hd / Math.cos(lean) + 0.45 : d / Math.cos(lean) + 0.35, over, against, deck: bp.levels && bp.deck ? roofY : null, rim: { h: bp.deck?.parapet ?? 0, open: bp.deck?.open ?? [] }, holes,
+      heads: bp.levels ? [...(bp.deck?.roofs ?? []), ...(bp.wells ?? []).filter((q) => (q.upTo ?? 99) > bp.levels!.length).map((q) => ({ x0: q.x0, x1: q.x1, z0: Math.min(q.land, q.far), z1: Math.max(q.land, q.far) }))] : [],
       storeys: bp.levels ? storeyY.slice() : bp.upper ? [0, h + SLAB] : [0], sides: (['front', 'back', 'left', 'right'] as const).filter((q) => !joined.has(q)),
       dressed: !!bp.dress, frames: FR, lived: homely,
       ground: (x, z) => { at.set(x, 0, z).applyMatrix4(B); return Math.max(heightAt(this.world.heights, at.x, at.z), benchAt(at.x, at.z)) - at.y; },
