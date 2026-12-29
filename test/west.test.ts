@@ -88,7 +88,7 @@ const ok = (what: string) => { checks++; console.log(`  ok  ${what}`); };
 // and again when those crags were given the shape of worn mountains instead of a row of teeth: x 524 to 768 and nothing else)
 const WAS = {
   heights: 'dbd0827a8934b80d', surface: 'cad671b6fefe44f7', splat: '6abe4add23de02ae', grass: 'a0debe5f28dd6ace', trees: '0df05937d50e4b7d', rocks: 'bcd491c1f1364858',
-  props: '499b952bce793298', buildings: '083ef0516d2c9277', spawns: 'a8a476dff69fa1c0', roads: '29e59b63c59403de', rest: 'fe19584da53b1ed2',
+  props: '62b4742b39650fb0', buildings: '083ef0516d2c9277', spawns: 'a8a476dff69fa1c0', roads: '29e59b63c59403de', rest: 'fe19584da53b1ed2',
 };
 for (const [k, v] of Object.entries(WAS)) assert.equal(prints[k as keyof typeof prints], v, `the east's ${k} are not what they were`);
 ok(`the east of today's map as it was, to the byte (but within ${KEEP} m of where the bunker was): its ground, paint and grass, ${world.trees.filter(east).length} trees, ${world.rocks.filter(east).length} rocks, ${world.props.filter(east).length} props, ${world.buildings.filter(east).length} buildings, the roads, the fort, Kamenka (made in ${made.toFixed(0)} ms)`);

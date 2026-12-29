@@ -96,8 +96,9 @@ const inRock = (x: number, z: number, r = 0) => {
 };
 const allNew = world.kept.since({ plans: world.kept.written().plans, rocks: 0 });
 const steep = (x: number, z: number) => Math.hypot(world.groundAt(x + 1, z) - world.groundAt(x - 1, z), world.groundAt(x, z + 1) - world.groundAt(x, z - 1)) / 2;
+// (one taken off the map is kept a hundredth of its size, for the numbers of the rest: nothing lies under it)
 // (those with nothing else solid close round them: a cliff's foot is not a boulder's)
-const boulders = world.rocks.filter((r) => r.kind.startsWith('namaqualand') && steep(r.x, r.z) < 0.7 && Array.from({ length: 24 }, (_, k) => k * 0.262).every((a) => [1.9, 2.5, 3.2].every((d) => !inRock(r.x + Math.cos(a) * d * r.scale, r.z + Math.sin(a) * d * r.scale)))).slice(0, 200);
+const boulders = world.rocks.filter((r) => r.kind.startsWith('namaqualand') && (r.scale ?? 1) > 0.1 && steep(r.x, r.z) < 0.7 && Array.from({ length: 24 }, (_, k) => k * 0.262).every((a) => [1.9, 2.5, 3.2].every((d) => !inRock(r.x + Math.cos(a) * d * r.scale, r.z + Math.sin(a) * d * r.scale)))).slice(0, 200);
 ok('whoever stood where a boulder is now is set down beside it; whoever was clear of it stays where they were', () => {
   let inside = 0, missed = 0, clear = 0, needless = 0, furthest = 0, still = 0;
   for (const r of boulders) for (let k = 0; k < 24; k++) {
