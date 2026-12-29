@@ -107,7 +107,8 @@ import type { KeptBase, KeptClaim, KeptPiece } from '../sim/build/bases';
 // (80, 2026-10-31: the way down's stops ('site', 'siteok'; `sites` on 'welcome'))
 // (82, 2026-12-27: fishing: a line thrown and brought in ('cast', 'reel'), and where each lies, its bite and what came on it
 // ('line'). A server of 81 hears no cast, and a page of 81 has no rod to throw and no picture of one.)
-export const PROTOCOL = 82;
+// (83, 2026-12-28: a player's F9 note is read by an admin with its picture ('adm' with `pic`, 'notepic'))
+export const PROTOCOL = 83;
 
 /** a player's day at the trader camp (src/sim/camp.ts) */
 export interface TradeDay {
@@ -351,7 +352,7 @@ export type C2S =
   /** an admin's order to the store's book (api/_lib/shop.ts, AdminAct), passed to the site */
   | { t: 'store'; act: unknown }
   /** somebody with a role has their panel open: the lists it shows are asked for */
-  | { t: 'adm'; /** a search of everybody who has played, the panel's All players (server/roster.ts) */ find?: string }
+  | { t: 'adm'; /** a search of everybody who has played, the panel's All players (server/roster.ts) */ find?: string; /** the picture of a player's note is wanted (server/notes.ts): its number */ pic?: number }
   /** an admin's far sight wants what lies about where their view is, or about them (answered to an admin alone, and no oftener than ESP.every: server/esp.ts) */
   | { t: 'esp'; x?: number; z?: number }
   /** the same far sight wants every animal (`a`) and every one of the infected (`z`) on the map, wherever they are (answered as 'esp' is: server/esp.ts) */
@@ -820,6 +821,8 @@ export type S2C =
    */
   | { t: 'refill'; by?: string }
   /** the lists the panel shows (see AdminLists) */
+  /** the picture of a player's note, a JPEG in base64; null: it is no longer kept */
+  | { t: 'notepic'; n: number; jpg: string | null }
   | ({ t: 'adm' } & AdminLists)
   | { t: 'esp'; l: EspRow[] }
   /** every animal on the map, as 'an' rows are, and every one of the infected, to an admin who asked */
@@ -840,7 +843,7 @@ export interface AdminLists {
   found?: { names: string[]; mins: number; dev: string; on: boolean; banned: boolean; ref: string }[];
   /** the latest reports from the death screen, an admin's (server/reports.ts): `death` is how it went, as the server knew it */
   /** what players have said from the menu's Feedback, an admin's (server/feedback.ts) */
-  feedback?: { n: number; mins: number; from: string; kind: string; text: string; reach?: string; on?: string }[];
+  feedback?: { n: number; mins: number; from: string; kind: string; text: string; reach?: string; on?: string; /** pinned with F9: where, and the facts of it */ pin?: { when: string; view: { x: number; y: number; z: number; yaw: number; pitch: number; fov: number }; also: { hour: number; weather: string }; about: Record<string, string> }; /** with a picture */ pic?: boolean }[];
   reports?: { n: number; mins: number; from: string; about: string | null; reason: string; text: string; death: string }[];
   /**
    * `n` is where it stands in the list now (what `/unban 3` takes straight after `/bans`). `id` is its own, and is

@@ -52,6 +52,8 @@ export interface AdminActions {
   order(line: string): void;
   /** the lists are wanted (again); with `find`, the All players search too */
   ask(find?: string): void;
+  /** the picture of a player's note is wanted (server/notes.ts) */
+  picture(n: number): void;
   /** the free camera, put on or off */
   freecam(on: boolean): void;
   /** the map, opened to be right-clicked on */
@@ -274,6 +276,8 @@ export class AdminUI {
   sub: Sub = 'actions';
   self: AdminSelf = { role: null, id: 0, god: false, hidden: false, clip: false, voidInv: false, voidTag: false, weightless: false, endless: false, night: false, names: false, tint: null, freecam: false, x: 0, z: 0 };
   lists: AdminLists = { players: [], gone: [], bans: [], roles: [], checks: '' };
+  /** the pictures of players' notes looked at, by the note's number (null: no longer kept) */
+  notePics = new Map<number, string | null>();
   /** who everything on the right is about: a player's number (the admin's own, when it is themselves) */
   target = 0;
   /** what is typed in the boxes: kept while the lists are drawn again */
@@ -484,6 +488,12 @@ export class AdminUI {
     return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') && inside.contains(a);
   }
 
+  /** a note's picture has come (base64), or word that it is no longer kept */
+  notePicture(n: number, jpg: string | null) {
+    this.notePics.set(n, jpg);
+    this.draw();
+  }
+
   /** the lists asked for (again) */
   askLists() {
     this.act.ask();
@@ -562,7 +572,7 @@ export class AdminUI {
     if (this.view === 'roles') return `${base}|${JSON.stringify(this.lists.roles)}`;
     if (this.view === 'store') return `${base}|${this.store.n}`;
     if (this.view === 'people') return `${base}|${this.findAll}|${this.searched}|${JSON.stringify(this.found)}`;
-    if (this.view === 'reports') return `${base}|${JSON.stringify([this.lists.reports ?? [], this.lists.feedback ?? []])}`;
+    if (this.view === 'reports') return `${base}|${JSON.stringify([this.lists.reports ?? [], this.lists.feedback ?? []])}|${this.notePics.size}`;
     if (this.sub === 'items') return `${base}|${this.kind}|${this.count}|${this.fed}|${this.giveTo}|${Object.keys(this.pictures).length}`;
     if (this.sub === 'kits') return base;
     if (this.sub === 'pockets') return `${base}|${this.pockets?.id}|${JSON.stringify(this.pockets?.inv ?? null).length}|${Object.keys(this.pictures).length}`;
@@ -863,6 +873,7 @@ export interface AdminUI {
   server: Methods<typeof pagesMethods>['server'];
   people: Methods<typeof pagesMethods>['people'];
   reportsList: Methods<typeof pagesMethods>['reportsList'];
+  noteParts: Methods<typeof pagesMethods>['noteParts'];
   bans: Methods<typeof pagesMethods>['bans'];
   roles: Methods<typeof pagesMethods>['roles'];
 }

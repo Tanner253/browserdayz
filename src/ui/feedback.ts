@@ -36,6 +36,7 @@ const playsOn = () => [document.querySelector('.hud-fps')?.textContent?.trim(), 
 export function openFeedback() {
   const box = open('Feedback', `
     <p>What should be fixed, and what should be in the game? It goes straight to the dev.</p>
+    ${matchMedia('(pointer: coarse)').matches ? '' : '<p>In the game, press F9 to send a picture of what is wrong with your note.</p>'}
     <div class="say-kinds">${FEEDBACK.kinds.map((k, i) => `<button type="button" data-kind="${k}"${i ? '' : ' class="on"'}>${k}</button>`).join('')}</div>
     <textarea maxlength="${FEEDBACK.text}" rows="6" placeholder="What happened, and where?"></textarea>
     <input maxlength="${FEEDBACK.reach}" autocomplete="off" placeholder="Email or Discord, if you want an answer (optional)">

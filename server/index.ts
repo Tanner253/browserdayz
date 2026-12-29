@@ -22,6 +22,8 @@ import { racked, CRATE_SPECS, fillCrate, CRATE_RESTOCK, RACKS, VAULT_KIND, stepN
 import { FURNITURE } from '../src/sim/storage';
 import { hidden } from './storages';
 import { feedback } from './feedback';
+import { FEEDBACK } from '../src/sim/feedback';
+import { notes } from './notes';
 import { News } from '../src/sim/news';
 import { underGas, gasEdge } from '../src/sim/gas';
 import { CIV, CourseJudge, dealCourse } from '../src/sim/course';
@@ -930,6 +932,22 @@ function newsHttp(req: http.IncomingMessage, res: http.ServerResponse, url: URL)
   if (req.method === 'GET' && url.pathname === '/news') return say(200, { ok: true, entries: news.view(url.searchParams.get('by') ?? undefined) });
   if (req.method !== 'POST') return say(405, { ok: false, why: 'Not that way.' });
   const address = addressOf(req);
+  // (the picture of a note pinned with F9, sent after its words: server/notes.ts)
+  if (url.pathname === '/feedback/pic') {
+    const got: Buffer[] = [];
+    let size = 0;
+    req.on('data', (d: Buffer) => {
+      size += d.length;
+      if (size > FEEDBACK.pic) req.destroy();
+      else got.push(d);
+    });
+    req.on('end', () => {
+      const ok = notes.take(url.searchParams.get('id') ?? '', Buffer.concat(got));
+      if (ok) KEPT.dirty = true;
+      say(ok ? 200 : 400, { ok });
+    });
+    return void req.on('error', () => {});
+  }
   let raw = '', over = false;
   req.setEncoding('utf8');
   req.on('data', (d: string) => {
@@ -951,13 +969,13 @@ function newsHttp(req: http.IncomingMessage, res: http.ServerResponse, url: URL)
     }
     const now = Date.now();
     if (url.pathname === '/feedback') {
-      const got = feedback.take(m, address, now);
+      const got = feedback.take(m, address, now, LOCAL_ADMIN ? 1000 : undefined);
       if (!got.ok) return say(200, got);
       const s = got.said, words = `#${s.n} ${s.from}, "${s.kind}": ${s.text}`;
       KEPT.dirty = true;
       log(`[feedback] ${words}`);
       for (const o of clients.values()) if (roleOf(o) === 'admin') sys(o, 'Feedback has come in:', words);
-      return say(200, { ok: true });
+      return say(200, { ok: true, ...(s.pin ? { pic: notes.ticket(s, now) } : {}) });
     }
     const r =
       url.pathname === '/news/heart' ? news.heart(m.entry, m.by, address, now)
@@ -997,7 +1015,7 @@ function serve(req: http.IncomingMessage, res: http.ServerResponse) {
   // whoever is about to deploy says so here first, and everything kept is written (see `deploying`)
   if (url.pathname === '/deploying') return void deploying(url, res);
   // the changelog page asks here for its hearts and comments, and gives them (see `news`)
-  if (url.pathname === '/news' || url.pathname.startsWith('/news/') || url.pathname === '/feedback') return void newsHttp(req, res, url);
+  if (url.pathname === '/news' || url.pathname.startsWith('/news/') || url.pathname === '/feedback' || url.pathname === '/feedback/pic') return void newsHttp(req, res, url);
   // the website's function asks here what it has just been asked to do with the lists of admins and bans (see siteAdmin)
   if (url.pathname.startsWith('/adminop/')) {
     // (once, and only for a number this server made up a moment ago)

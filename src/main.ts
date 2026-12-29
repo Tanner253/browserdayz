@@ -468,8 +468,16 @@ async function boot() {
   if (import.meta.env.DEV) (await import('./dev/harness')).installHarness(game);
   // (F8: a flight recorded for the tests to fly again: src/dev/flight-record.ts)
   if (import.meta.env.DEV) (await import('./dev/flight-record')).installFlightRecorder(game);
-  // (F9: a note pinned to what is seen, src/dev/pins-zona.ts: here and in the owner's test copy, never in the live build)
-  if (import.meta.env.DEV || __PINS__) (await import('./dev/pins-zona')).installPins(game);
+  // (F9: what is wrong, pinned to what is seen and sent to the dev: anybody's, src/ui/note.ts. At the menu there is nothing to
+  // pin, and the form is opened. On the dev page the notes are kept by itself, and it opens their views: src/dev/pins-zona.ts)
+  if (import.meta.env.DEV) (await import('./dev/pins-zona')).installPins(game);
+  else addEventListener('keydown', (e) => {
+    if (e.code !== 'F9' || e.repeat) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (game.started) void import('./ui/note').then((m) => m.openNote(game));
+    else void import('./ui/feedback').then((m) => m.openFeedback());
+  }, true);
   // (The guns, built under the loading screen before the menu's own extras (the sky, the films): one loading screen.
   // The owner, 2026-11-08: "i want one loading screen"; built behind the menu they were a second wait after Play. Kept
   // short by their files asked for at once (Weapons.load) and the item pictures made ahead (npm run icons), and counted

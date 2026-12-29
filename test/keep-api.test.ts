@@ -118,4 +118,16 @@ ok('a server from before the rule is written as it always was');
   ok('the first save of a new map sets aside what was kept of the one before, once, and is made though that fails');
 }
 
+// ---- the picture of a player's F9 note: in a file of its own, read back by its own name alone, and the world's copy left as it was
+const world0 = files.get('zona/world.json')!.text, pid = 'a'.repeat(24), pid2 = 'b'.repeat(24);
+assert.equal((await ask({ op: 'pic', slot: 3, id: pid, z: 'QUJD' }, false)).status, 403);
+assert.equal((await ask({ op: 'pic', slot: 3, id: pid, z: 'QUJD' })).ok, true);
+assert.equal(((await ask({ op: 'pic-get', slot: 3, id: pid })) as { z?: string }).z, 'QUJD');
+assert.equal((await ask({ op: 'pic', slot: 3, id: pid2, z: 'REVG' })).ok, true, 'the oldest is written over');
+assert.equal((await ask({ op: 'pic-get', slot: 3, id: pid })).ok, false, 'another picture was given for one written over');
+assert.equal((await ask({ op: 'pic', slot: 999, id: pid, z: 'QUJD' })).status, 400);
+assert.equal((await ask({ op: 'pic', slot: 1, id: '../world', z: 'QUJD' })).status, 400);
+assert.equal(files.get('zona/world.json')!.text, world0);
+ok("a note's picture is kept apart from the world, and only for the game server");
+
 console.log(`${n} checks passed`);

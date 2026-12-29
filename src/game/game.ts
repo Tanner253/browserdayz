@@ -1570,6 +1570,7 @@ export class Game {
           if (this.online && this.role) this.net.send({ t: 'adm', ...(find ? { find } : {}) });
           this.adminUI.setSelf(this.adminSelf());
         },
+        picture: (n) => this.net.send({ t: 'adm', pic: n }),
         freecam: (on) => this.toggleFreecam(on),
         // (the map first: the mouse stays free from the one to the other)
         map: () => {

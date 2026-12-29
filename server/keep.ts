@@ -23,6 +23,7 @@ import { seen } from './seen';
 import { came, type Came } from './came';
 import { roster, type Known } from './roster';
 import { feedback, type Said } from './feedback';
+import { notes } from './notes';
 import { reports, type Report } from './reports';
 import { proofs, type Proof } from './proofs';
 import { pinned, type Pin } from './pinned';
@@ -317,13 +318,13 @@ function unseal(z: string): unknown {
 }
 
 /** Something asked of the site about what is kept: signed with the secret the two share (see api/keep.ts). */
-async function siteKeep(op: Record<string, unknown>): Promise<{ ok?: boolean; why?: string; save?: KeptFile | null; stale?: boolean; newer?: boolean; mark?: string } | null> {
+async function siteKeep(op: Record<string, unknown>): Promise<{ ok?: boolean; z?: string; why?: string; save?: KeptFile | null; stale?: boolean; newer?: boolean; mark?: string } | null> {
   if (!ADMIN.pepper) return null;
   const body = JSON.stringify(op), at = String(Date.now());
   const sig = createHmac('sha256', `zona keep ${ADMIN.pepper}`).update(`${at}.${createHash('sha256').update(body).digest('hex')}`).digest('hex');
   try {
     const r = await fetch(`${SITE_URL}/api/keep`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-zona-at': at, 'x-zona-auth': sig }, body, signal: AbortSignal.timeout(20_000) });
-    return r.ok ? ((await r.json()) as { ok?: boolean; why?: string; save?: KeptFile | null; stale?: boolean; newer?: boolean; mark?: string }) : null;
+    return r.ok ? ((await r.json()) as { ok?: boolean; z?: string; why?: string; save?: KeptFile | null; stale?: boolean; newer?: boolean; mark?: string }) : null;
   } catch {
     return null;
   }
@@ -937,3 +938,12 @@ export function setPower(c: Client, k: keyof Client['power'], on: boolean) {
   send(c, { t: 'powers', ...c.power });
   log(`[admin] ${c.name} has ${on ? 'put on' : 'put off'} ${k === 'hidden' ? 'vanish' : k === 'clip' ? 'noclip' : 'god mode'}`);
 }
+
+// (the pictures of players' F9 notes last there too, each in a file of its own: server/notes.ts)
+if (KEEP_ON) notes.lastAt({
+  put: (pic, jpg) => void siteKeep({ op: 'pic', ...pic, z: seal(jpg.toString('base64')) }),
+  get: async (pic) => {
+    const z = (await siteKeep({ op: 'pic-get', ...pic }))?.z;
+    return z ? Buffer.from(unseal(z) as string, 'base64') : null;
+  },
+});

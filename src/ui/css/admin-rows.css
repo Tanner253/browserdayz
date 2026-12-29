@@ -5,3 +5,6 @@
 .adm-report { padding: 8px 10px; border-bottom: 1px solid rgba(var(--ink-rgb), 0.08); display: grid; gap: 4px; }
 .adm-report small { color: var(--ink-dim); }
 .adm-report p { margin: 0; font-style: italic; }
+.adm-note { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
+.adm-note .adm-proof { flex: 1 1 100%; margin: 0; white-space: pre-wrap; font: 11px var(--mono); color: var(--ink-dim); }
+.adm-note img { flex: 1 1 100%; width: 100%; border-radius: 3px; }

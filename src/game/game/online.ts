@@ -637,8 +637,6 @@ export const onlineMethods = {
         this.toggleMap(false);
       } : null;
       if (m.role === 'admin' && this.sight.tint) this.net.send({ t: 'tint', color: this.sight.tint });
-      // (F9, a note pinned to what is seen: an admin's on the live site too, src/dev/pins-zona.ts)
-      if (m.role === 'admin') void import('../../dev/pins-zona').then((d) => d.installPins(this), () => {});
       // (and the map is an admin's: everybody's dot on it, the box of settings for them, and what a click on one does)
       this.map.setAdmin(m.role === 'admin');
       this.map.onPerson = m.role === 'admin' ? (id, what) => this.mapPerson(id, what) : null;
@@ -661,6 +659,7 @@ export const onlineMethods = {
       // (what is said in the chat cannot be selected: the answer to /stashes is copied from the admin panel, in one press)
       if (/^\d+ stashes kept/.test(m.text)) this.hud.note('The stash list is ready: open the admin panel (`) and press "Copy the stash list"', 'info');
     });
+    net.on('notepic', (m) => this.adminUI.notePicture(m.n, m.jpg));
     net.on('adm', (m) => {
       this.sight.admPlayers = new Map(m.players.map((q) => [q.id, q]));
       this.adminUI.setLists(m);

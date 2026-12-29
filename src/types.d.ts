@@ -1,7 +1,5 @@
 /** when this build of the site was made (vite.config.ts) */
 declare const __BUILT__: string;
-/** whether the F9 notes are in this build: the owner's test copy (scripts/local-build.mjs) */
-declare const __PINS__: boolean;
 /** where the pictures of things are (scripts/icon-pack.ts) */
 declare const __ICONS__: string;
 

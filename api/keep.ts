@@ -72,11 +72,19 @@ export async function keep(request: Request, store: Store = blobStore, env: Reco
   if (body.length > 4_000_000) return Response.json({ error: 'too much to keep' }, { status: 413 });
   const at = request.headers.get('x-zona-at') ?? '', sig = request.headers.get('x-zona-auth') ?? '';
   if (!/^\d{13}$/.test(at) || Math.abs(Date.now() - Number(at)) > 5 * 60_000 || !same(sig, keepAuth(pepperOf(secret), at, body))) return Response.json({ error: 'not the game server' }, { status: 403 });
-  let op: { op?: string; at?: string; boot?: string; final?: boolean; z?: string; seen?: string; mark?: string; rev?: number };
+  let op: { op?: string; slot?: number; id?: string; at?: string; boot?: string; final?: boolean; z?: string; seen?: string; mark?: string; rev?: number };
   try {
     op = JSON.parse(body);
   } catch {
     return Response.json({ error: 'not understood' }, { status: 400 });
+  }
+  // (a picture of a player's F9 note, sealed as all of it is: server/notes.ts. A file for each of so many, written over in turn)
+  if (op.op === 'pic' || op.op === 'pic-get') {
+    if (!Number.isInteger(op.slot) || op.slot! < 0 || op.slot! >= 200 || !/^[0-9a-f]{24}$/.test(op.id ?? '')) return Response.json({ error: 'no such picture' }, { status: 400 });
+    const path = `zona/notes/${op.slot}.json`, had = await store.read<{ id: string; z: string }>(path);
+    if (op.op === 'pic-get') return Response.json(had?.data.id === op.id ? { ok: true, z: had!.data.z } : { ok: false, why: 'it is no longer kept' }, none);
+    if (typeof op.z !== 'string' || op.z.length > 1_500_000 || !/^[A-Za-z0-9+/=]+$/.test(op.z)) return Response.json({ error: 'nothing to keep' }, { status: 400 });
+    return Response.json({ ok: (await store.swap(path, { id: op.id, z: op.z }, had?.mark ?? null)) !== false }, none);
   }
   const STALE = { ok: false, stale: true, why: 'a newer copy has been written and the store is not serving it yet: ask again' };
   let held: { data: Kept; mark: string } | null = null, unread = false;

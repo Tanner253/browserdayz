@@ -5,6 +5,10 @@
 import { ENTITIES } from '../../net/orders';
 import { shown } from '../../core/keys';
 import { COUNTS, CULL, ENTITY_ICON, el, icon, type AdminUI } from '../admin-ui';
+import { type Spot, viewUrl } from '../../game/spot';
+
+/** a line of the feedback that was pinned with F9 to what its player saw (server/feedback.ts) */
+type NoteRow = { n: number; from: string; text: string; pic?: boolean; pin: Spot & { when: string } };
 
 export const pagesMethods = {
   // ---------------------------------------------------------------- what stands in the world
@@ -259,6 +263,32 @@ export const pagesMethods = {
     return [find, list];
   },
 
+  /** what comes with a note a player pinned with F9: where and what, its picture when asked for, and the way to whoever mends it */
+  noteParts(this: AdminUI, s: NoteRow): HTMLElement {
+    const box = el('div', 'adm-note'), v = s.pin.view, jpg = this.notePics.get(s.n);
+    box.append(el('pre', 'adm-proof', [`at ${v.x.toFixed(1)}, ${v.y.toFixed(1)}, ${v.z.toFixed(1)}`, ...Object.entries(s.pin.about).filter(([, t]) => t).map(([k, t]) => `${k}: ${t}`)].join('\n')));
+    if (jpg) {
+      const img = document.createElement('img');
+      img.src = `data:image/jpeg;base64,${jpg}`;
+      box.append(img);
+    } else if (jpg === null) box.append(el('small', '', 'Its picture is no longer kept.'));
+    else if (s.pic) box.append(this.button('See the picture', () => this.act.picture(s.n), 'small', 'search'));
+    box.append(this.button('Go there', () => this.act.order(`/tp ${v.x.toFixed(0)} ${v.z.toFixed(0)}`), 'small', 'search'));
+    // (into progress/pins on the owner's own computer, where the notes pinned there are: their local copy keeps it, server/index.ts)
+    const copy = this.button('Copy to my computer', async () => {
+      const post = async (to: string, body: BodyInit) => (await (await fetch(`http://localhost:8080/pin${to}`, { method: 'POST', body })).json()) as { n?: number };
+      try {
+        const { n } = await post('', JSON.stringify({ note: `${s.from}: ${s.text}`, ...s.pin, mark: [0.5, 0.5], url: viewUrl(s.pin) }));
+        if (jpg) await post(`?n=${n}`, Uint8Array.from(atob(jpg), (c) => c.charCodeAt(0)));
+        copy.textContent = `Pinned as ${n}`;
+      } catch {
+        copy.textContent = 'The local copy is not running';
+      }
+    }, 'small', 'search');
+    box.append(copy);
+    return box;
+  },
+
   /** the reports from the death screen, newest first, each with how that death went (server/reports.ts) */
   reportsList(this: AdminUI): HTMLElement[] {
     const got = this.lists.reports ?? [], list = el('div', 'adm-table reports'), said = el('div', 'adm-table reports');
@@ -268,6 +298,7 @@ export const pagesMethods = {
       const row = el('div', 'adm-report');
       row.append(el('b', '', `#${s.n} · ${s.from} · ${s.kind}`), el('small', '', ago(s.mins)), el('p', '', s.text));
       if (s.reach || s.on) row.append(el('pre', 'adm-proof', [s.reach && `answer to: ${s.reach}`, s.on].filter(Boolean).join('\n')));
+      if (s.pin) row.append(this.noteParts(s as NoteRow));
       said.append(row);
     }
     const heads = [el('h4', 'adm-h', 'Feedback'), said.childElementCount ? said : el('div', 'adm-none', 'No feedback yet.'), el('h4', 'adm-h', 'Reports from the death screen')];

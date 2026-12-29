@@ -23,3 +23,16 @@
 .say-other:hover { color: var(--ink); }
 .say-done { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 8px 0 2px; }
 @media (max-width: 480px) { .say-in footer { flex-direction: column; align-items: stretch; } }
+
+/* a note pinned to what is seen, F9 (src/ui/note.ts): low on the screen, clear of the middle, where what is wrong is */
+#note { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 92; width: min(620px, calc(100vw - 24px)); box-sizing: border-box; display: flex; align-items: center; gap: 14px; padding: 12px 14px; background: var(--panel-solid); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius); font-family: var(--font); zoom: max(1, var(--ui-zoom, 1)); }
+.note-pic { flex: none; width: 132px; aspect-ratio: 16 / 9; overflow: hidden; background: rgba(0, 0, 0, 0.4); border-radius: var(--radius); }
+.note-pic canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
+.note-in { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.note-in b { font-size: var(--t4); font-weight: 700; }
+.note-in input { box-sizing: border-box; width: 100%; padding: 8px 10px; font: 400 16px/1.3 var(--font); color: var(--ink); background: rgba(0, 0, 0, 0.3); border: 1px solid var(--line-2); border-radius: var(--radius); }
+.note-in input:focus, #note .say-go:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.note-in small { font-size: var(--t2); line-height: 1.35; color: var(--ink-dim); }
+.note-in small.bad { color: var(--danger); }
+#note .say-go { font-family: inherit; cursor: pointer; }
+@media (max-width: 560px) { .note-pic { display: none; } }

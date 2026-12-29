@@ -131,7 +131,7 @@ export default defineConfig({
   // (a second copy of the game shares this one's packages and must not share what is made of them: scripts/lane.mjs)
   ...(process.env.VITE_CACHE ? { cacheDir: process.env.VITE_CACHE } : {}),
   // (when this build of the site was made: the door says how long ago, "last updated 2 h ago", see src/ui/door.ts)
-  define: { __BUILT__: JSON.stringify(new Date().toISOString()), __PINS__: JSON.stringify(process.env.VITE_PINS === '1') },
+  define: { __BUILT__: JSON.stringify(new Date().toISOString()) },
   plugins: [
     oneGame(),
     // (what is seen at the bare address, before PLAY)
@@ -143,7 +143,7 @@ export default defineConfig({
     assetVersions(),
     siteVersion(),
     // (the notes pinned with F9 are kept by the dev page: progress/pins)
-    { name: 'pins', configureServer: (s) => void s.middlewares.use((q, r, next) => void (pinDesk('progress/pins', ['https://www.zonapvp.fun'])(q, r) || next())) },
+    { name: 'pins', configureServer: (s) => void s.middlewares.use((q, r, next) => void (pinDesk('progress/pins')(q, r) || next())) },
     worldFile(),
     {
       // The site's own news (api/updates.ts) is a function of the site, which the dev page has none of: here it

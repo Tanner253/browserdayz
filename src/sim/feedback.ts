@@ -8,4 +8,6 @@ export const FEEDBACK = {
   reach: 80,
   /** as many as one address may send in an hour */
   hourly: 5,
+  /** a note pinned with F9 (src/ui/note.ts) carries a picture: no larger than this, in bytes */
+  pic: 400_000,
 };
