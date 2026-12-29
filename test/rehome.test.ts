@@ -49,8 +49,11 @@ const legal = (k: KeptBase) => {
 const town = world.buildings.filter((_, i) => i % 24 === 0).map((b) => at('bp:house', b.x + 1, b.z - 1));
 const tree = world.trees.filter((t, i) => i % 1500 === 7 && !why(t.x, t.z)).slice(0, 8).map((t) => at('bp:hut', t.x, t.z));
 const rock = world.rocks.filter((t, i) => i % 40 === 3 && t.scale > 1 && !why(t.x, t.z)).slice(0, 8).map((t) => at('bp:tower', t.x, t.z));
+// (and in the fellers' camp, 2026-12-28: its cabin, its shed, its truck, its container)
+const camp = [...world.buildings.filter((b) => Math.hypot(b.x + 654, b.z + 298) < 20), { x: -642.5, z: -297.7 }, { x: -669.4, z: -295.4 }].map((b) => at('bp:hut', b.x, b.z));
 const buried = [at('bp:house', -300, -60, 0.4, -3), at('bp:house', -300, 60, 0.4, 9)];
-const hit = [...town, ...tree, ...rock, ...buried], t0 = Date.now(), r = rehome(hit, g, 1), ms = Date.now() - t0;
+assert.equal(camp.length, 4);
+const hit = [...town, ...tree, ...rock, ...camp, ...buried], t0 = Date.now(), r = rehome(hit, g, 1), ms = Date.now() - t0;
 assert.equal(r.bases.length, hit.length, 'a base was lost');
 assert.equal(r.stuck.length, 0, `no room for ${r.stuck.map((q) => q.by)}`);
 assert.equal(r.moves.length, hit.length, `${hit.length - r.moves.length} with something in them were left: ${r.bases.filter((k) => !r.moves.some((m) => m.id === k[0])).map((k) => `${k[1].toFixed(0)},${k[3].toFixed(0)}`)}`);

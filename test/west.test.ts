@@ -312,7 +312,9 @@ const ridge = (z: number) => RL.ridgeAt(z);
     // (the empty valley's six, 2026-12-28)
     "Shtol'nya", 'Kukuruznik', "Zimov'ye", 'Vyshka', 'Vodopad', 'Chasovnya',
     // (and what is laid about the army's camp: src/sim/camps.ts)
-    'ArmyCampLines', 'DolinaYards']);
+    'ArmyCampLines', 'DolinaYards',
+    // (and the fellers' camp in the wood: src/sim/outposts.ts)
+    'Delyanka']);
   for (const { town, padY } of towns) {
     const ids = world.buildings.filter((b) => b.id.startsWith(`${town.name.toLowerCase()}_`));
     // (the siding and the mine's two gates are stops with no roof: src/sim/outposts.ts)

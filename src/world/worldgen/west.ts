@@ -32,7 +32,7 @@ import { passFloor, passLine, ridgeAt, shapeRelief, valleyLine } from './west-re
 import { carveRiver, cutLake, cutSwamp, holdShore, lakeLevel, riverMask, riverWater, swampIn, swampShore } from './west-water';
 import { DESERT_EAST, desertTown, fillTown, footOn, hamletClear, reedsOf, kalatSite, layKalat, layPad, offPad, padHeld, padLevel, placed, placedTown, swampPad, townLocal } from './west-towns';
 import { NEWEST_TOWNS, POKROV, isLater, moundAt, placedRooms, townGround, townPoint, type Town } from '../../sim/towns';
-import { isOutpost } from '../../sim/outposts';
+import { DELYANKA, isOutpost } from '../../sim/outposts';
 import { inValley, paintValley, shapeValley, takenByValley } from './valley';
 import { inCamps, paintCamps, shapeCamps, takenByCamps } from './camps';
 import { POKROV_LANE } from '../../sim/pokrov';
@@ -517,19 +517,21 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
   tools.pois.push({ name: PLAN.kalat.name, x: kalat.x, z: kalat.z, radius: 240 });
   // ---- THE WATCHTOWERS: Pokrov's bell tower stood alone where the owner dotted the map (src/sim/watchtowers.ts), its
   // door to the nearest road, on ground levelled for it, and nothing growing in it
-  /** a foot trail trodden from (x0, z0) to (x1, z1): earth through the grass, a pace and a half wide, wandering a little and ragged at its edges */
-  const trail = (x0: number, z0: number, x1: number, z1: number, seed: number, desert = false) => {
+  /** a foot trail trodden from (x0, z0) to (x1, z1): earth through the grass, a pace and a half wide (or `wide` times that), wandering a little and ragged at its edges */
+  const trail = (x0: number, z0: number, x1: number, z1: number, seed: number, desert = false, wide = 1) => {
     const L = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / L, uz = (z1 - z0) / L;
     for (let d = 0; d <= L; d += CELL * 0.5) {
       // (it bends about as a walker does: never more than a few metres off the straight)
       const bend = Math.sin(d * 0.045 + seed) * 3.2 * Math.min(1, d / 12, (L - d) / 12) + Math.sin(d * 0.13 + seed * 2) * 0.7;
       const px = x0 + ux * d - uz * bend, pz = z0 + uz * d + ux * bend;
-      for (let iz = Math.floor((pz - 1.6 - WORLD_Z0) / CELL); iz <= Math.ceil((pz + 1.6 - WORLD_Z0) / CELL); iz++) for (let ix = Math.floor((px - 1.6 - WORLD_X0) / CELL); ix <= Math.ceil((px + 1.6 - WORLD_X0) / CELL); ix++) {
+      for (let iz = Math.floor((pz - 1.6 * wide - WORLD_Z0) / CELL); iz <= Math.ceil((pz + 1.6 * wide - WORLD_Z0) / CELL); iz++) for (let ix = Math.floor((px - 1.6 * wide - WORLD_X0) / CELL); ix <= Math.ceil((px + 1.6 * wide - WORLD_X0) / CELL); ix++) {
         if (ix < 0 || iz < 0 || ix >= NX || iz >= NZ) continue;
-        const e = Math.hypot(WORLD_X0 + ix * CELL - px, WORLD_Z0 + iz * CELL - pz), wob = 0.25 * Math.sin(ix * 1.7 + iz * 0.9), bare = 1 - smoothstep(0.55 + wob, 0.95 + wob, e);
+        const e = Math.hypot(WORLD_X0 + ix * CELL - px, WORLD_Z0 + iz * CELL - pz), wob = 0.25 * Math.sin(ix * 1.7 + iz * 0.9), bare = 1 - smoothstep((0.55 + wob) * wide, (0.95 + wob) * wide, e);
         if (bare <= 0) continue;
         const i = iz * NX + ix;
-        for (let ch = 0; ch < 4; ch++) splat[i * 4 + ch] = Math.max(Math.round(splat[i * 4 + ch] * (1 - bare * 0.85)), ch === 1 ? Math.round(255 * bare * 0.85) : 0);
+        // (a driven one in the paint of trodden earth: the forest floor's, out in the open, is drawn as grass, src/world/ground.ts)
+        const to = wide > 1 ? 3 : 1;
+        for (let ch = 0; ch < 4; ch++) splat[i * 4 + ch] = Math.max(Math.round(splat[i * 4 + ch] * (1 - bare * 0.85)), ch === to ? Math.round(255 * bare * 0.85) : 0);
         grass[i] = Math.round(grass[i] * (1 - bare));
         // (in the desert, wheel ruts in its cracked earth: the sand lies over the paint)
         if (desert) sands[i * 4 + 3] = Math.max(sands[i * 4 + 3], Math.round(bare * 170));
@@ -726,7 +728,8 @@ export function toWorld(sq: SquareFields, tools: WestTools): WestFields {
       const d = Math.hypot(r.points[i] - lx, r.points[i + 2] - lz);
       if (d < best) [best, rx, rz] = [d, r.points[i], r.points[i + 2]];
     }
-    if (best > 8 && best < 450) trail(rx, rz, lx, lz, 40 + k, t.x < DESERT_EAST);
+    // (the fellers' was driven by the truck that stands there, and is as wide as it)
+    if (best > 8 && best < 450) trail(rx, rz, lx, lz, 40 + k, t.x < DESERT_EAST, t.name === DELYANKA.name ? 1.8 : 1);
   }
   // (and the city's streets, after every trail that looks for its nearest road: those are where they were)
   tools.roads.push(...cityRoads(ground));

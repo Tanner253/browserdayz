@@ -55,10 +55,16 @@ export const SIDING: Town = { name: 'Kupol Siding', x: 708, z: -474, pad: [20, 8
 export const MINE_W: Town = { name: 'Old Mine', x: -2389, z: 540, pad: [8, 8], rot: 2.53, asIs: true };
 export const MINE_E: Town = { name: 'Old Mine East', x: -2104.5, z: 540, pad: [8, 8], rot: -0.478, asIs: true };
 
+/**
+ * A felling camp on the shelf in the wood north of the main road, west of the square (the owner's note there, 2026-12-28:
+ * "could put some buildings here or some poi"). No part of OUTPOSTS: it is the last of the newest towns (src/sim/towns.ts).
+ */
+export const DELYANKA: Town = { name: 'Delyanka', x: -654, z: -298, pad: [20, 15], rot: 0.08 };
+
 // (new ones at the end: what is laid after them keeps its numbers)
 export const OUTPOSTS: Town[] = [KOLODETS, AERODROM, KARYER, RYBAKI, KEMPING, USTYE, NASOSNAYA, BROD, MELNITSA, KHUTOR, KORDON, GORODOK, STOLOVAYA, BOLOTNAYA, KUPOL, SIDING, MINE_W, MINE_E];
 /** their loot steps: the coast's and the desert's first and second, the valley's second (see westTier) */
-export const OUTPOST_TIERS: Record<string, 1 | 2 | 4> = { ...VALLEY_TIERS, [ARMY.name]: 2, [DOLINA_YARDS.name]: 1, Gorodok: 4, Stolovaya: 2, Bolotnaya: 2, Kupol: 4, 'Kupol Siding': 2, 'Old Mine': 2, 'Old Mine East': 2, Kolodets: 1, Aerodrom: 2, "Kar'yer": 2, Rybaki: 1, Kemping: 1, "Ust'ye": 1, Nasosnaya: 1, Brod: 1, "Mel'nitsa": 2, Khutor: 2, Kordon: 2 };
+export const OUTPOST_TIERS: Record<string, 1 | 2 | 4> = { ...VALLEY_TIERS, [ARMY.name]: 2, [DOLINA_YARDS.name]: 1, Gorodok: 4, Stolovaya: 2, Bolotnaya: 2, Kupol: 4, 'Kupol Siding': 2, 'Old Mine': 2, 'Old Mine East': 2, Kolodets: 1, Aerodrom: 2, "Kar'yer": 2, Rybaki: 1, Kemping: 1, "Ust'ye": 1, Nasosnaya: 1, Brod: 1, "Mel'nitsa": 2, Khutor: 2, Kordon: 2, Delyanka: 2 };
 
 // (a building north of a lane faces south, rot 0; south of it, north, rot PI)
 const N = 0, S = PI;
@@ -170,6 +176,11 @@ const BUILDINGS: Record<string, TownSpot[]> = {
     { type: 'izba', x: -6, z: -6, rot: N },
     { type: 'tower', x: 12, z: 8, rot: -Q - 0.2 },
     { type: 'shed', x: 6, z: -10, rot: N },
+  ],
+  Delyanka: [
+    // (the fellers' cabin, its door to the fire; the saws' shed, set a little askew to it)
+    { type: 'cabin', x: -4.6, z: -8.8, rot: N + 0.07 },
+    { type: 'shed', x: 9.6, z: -8.4, rot: N - 0.34 },
   ],
 };
 
@@ -306,6 +317,16 @@ const THINGS: Record<string, TownThing[]> = {
     { kind: 'Barrel_01', x: 10, z: -4, rot: 0 }, { kind: 'wooden_crate_01', x: 2, z: -4, rot: 0.3 },
     ...fence('fence_white', [-14, -16], [2, -16], [4]),
   ],
+  Delyanka: [
+    // the fire and what is sat on round it, the table they ate at; the stores' container
+    { kind: 'stone_fire_pit', x: -3, z: 1.6, rot: 0 }, { kind: 'dead_tree_trunk', x: -1.2, z: 3.8, rot: 0.7 }, { kind: 'dead_tree_trunk_02', x: -5.8, z: 0.4, rot: 1.8 }, { kind: 'sleeping_bag', x: -5.2, z: 3.8, rot: 0.5 }, { kind: 'field_bag', x: -4.5, z: 4.4, rot: 1.9 },
+    { kind: 'painted_wooden_table', x: -9.8, z: -3.4, rot: 0.16 }, { kind: 'street_bench', x: -9.7, z: -2, rot: PI + 0.2 }, { kind: 'container_shell@0', x: -15.6, z: 1.4, rot: 0.14 },
+    { kind: 'wooden_crate_01', x: -13.2, z: 3.4, rot: 1.3 }, { kind: 'crate_big', x: -13.4, z: -1.8, rot: 0.3 }, { kind: 'wooden_crate_01', x: 6.2, z: -9.6, rot: 0.2 },
+    // the truck that came for the timber and never left; its load beside it, the last trunks not yet cut up
+    { kind: 'zil_wreck', x: 11.4, z: 1.2, rot: Q - 0.08 }, { kind: 'timber_stack', x: 17, z: 1, rot: 0.06 }, { kind: 'timber_stack', x: 17.2, z: -5.6, rot: -0.05 }, { kind: 'log_pile', x: -13, z: 10, rot: 1.1 }, { kind: 'planks', x: 12.8, z: -5.4, rot: 0.4 },
+    { kind: 'Barrel_01', x: 13.2, z: -9.4, rot: 0 }, { kind: 'Barrel_01', x: 14, z: -8.7, rot: 0 }, { kind: 'barrel_03', x: 13, z: -10.3, rot: 0.4 }, { kind: 'metal_jerrycan_green', x: 13.4, z: -7.9, rot: 0.5 }, { kind: 'portable_generator', x: 0.4, z: -9.8, rot: 0.3 },
+    { kind: 'firewood_stack', x: -8.7, z: -9, rot: 0.07 }, { kind: 'tree_stump_01', x: -7.4, z: 11.6, rot: 0.6 }, { kind: 'tree_stump_01', x: 1.6, z: 12.4, rot: 2.1 }, { kind: 'tree_stump_01', x: 16.4, z: 10.6, rot: 4 }, { kind: 'tree_stump_01', x: -18, z: -7, rot: 1.4 },
+  ],
 };
 
 const GROUND: Record<string, TownGround> = {
@@ -332,6 +353,11 @@ const GROUND: Record<string, TownGround> = {
   "Mel'nitsa": { yards: [[10, -16, 26, 6]], lanes: [{ line: [[-34, 4], [-14, 4], [12, 4]], w: 4 }], beds: [[-12, 19.5, 4, 26]] },
   Khutor: { yards: [[-6, -8, 6, 6]], lanes: [{ line: [[-2, -40], [-2, -20]], w: 4 }], beds: [[-22, 4, -6, 18]] },
   Kordon: { yards: [[-14, -2, 6, 12]], lanes: [{ line: [[-28, 4], [-6, 4]], w: 4 }], beds: [[-14, -22, 2, -16.5]] },
+  // (trodden up from the road to the cabin's door, about the fire, and to what they worked at: no yard was laid out, and no lamp stands here)
+  Delyanka: {
+    yards: [], lanes: [{ line: [[12.5, 14], [8.8, 9.2], [5.2, 3.6], [1, -1.6], [-3.4, -5]], w: 2.8, dark: true }, { line: [[-3, 1.6], [-4, 2.2]], w: 6.2, dark: true }, { line: [[-5, 1], [-9.6, 1.4], [-13.4, 0.8]], w: 1.6, dark: true },
+      { line: [[2, -1], [5.6, -4], [9, -5.8]], w: 1.8, dark: true }, { line: [[5, 5], [8.4, 5.6], [14.2, 4.6], [14.2, -3]], w: 2.2, dark: true }, { line: [[-5, 4], [-9.4, 8.4]], w: 1.7, dark: true }],
+  },
 };
 
 /** where each place's well stands, in its frame, and its turn (the game's own wells: src/sim/wells.ts) */

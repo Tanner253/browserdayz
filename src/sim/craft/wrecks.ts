@@ -49,7 +49,8 @@ export function wreckLayer(world: LayerWorld): Wreck[] {
   const rng = new RNG(SEED), room = roomOn(world);
   const out: Wreck[] = [];
   // (the buildings in an order of the layer's own, so that which get one is spread over the map: the works before the farms)
-  const yards = world.buildings.filter((b) => BESIDE[b.type]).map((b) => ({ b, k: rng.next() + (WORKS.has(b.type) ? 0 : 1) })).sort((a, c) => a.k - c.k).map((q) => q.b);
+  // (but the fellers' shed at Delyanka, 2026-12-28: a truck stands by it already, and out of the dice it moves no other wreck)
+  const yards = world.buildings.filter((b) => BESIDE[b.type] && !b.id.startsWith('delyanka_')).map((b) => ({ b, k: rng.next() + (WORKS.has(b.type) ? 0 : 1) })).sort((a, c) => a.k - c.k).map((q) => q.b);
   for (const b of yards) {
     if (out.length >= MOST) break;
     if (out.some((w) => Math.hypot(w.x - b.x, w.z - b.z) < APART)) continue;
