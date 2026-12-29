@@ -85,20 +85,20 @@ Each says at its head how it is used and why it is there.
 | `gather.ts` | 143 | The server: gathering (2026-10-24, base building's first step; the rules are src/sim/gather.ts). |
 | `handle.ts` | 1196 | The server: handle, every message a player sends, checked and acted on. |
 | `index.ts` | 1468 | ZONA game server. One process: serves the built client and runs the shared world over a WebSocket at /ws. |
-| `keep.ts` | 938 | The server: what is kept between restarts (the save, the last word before a restart, a life put back). |
+| `keep.ts` | 940 | The server: what is kept between restarts (the save, the last word before a restart, a life put back). |
 | `learn.ts` | 101 | The server: blueprints (progression v3; the rules are src/sim/craft/learn.ts). |
 | `locks.ts` | 148 | Locks on a base as the server keeps them (2026-10-24, base building's fourth step; the rules are src/sim/build/locks.ts). |
 | `npc-about.ts` | 191 | One of the server's survivors about a place with nobody to fight: where it comes to the map, what it picks up, a road it lies by, a window it looks out of. |
 | `npc-doors.ts` | 86 | The map's doors, to the server's own survivors (2026-11-15). |
 | `npc-fight.ts` | 502 | One of the server's survivors in a fight: cover, its sights, its rounds, running, the infected, and its end. |
-| `npc-legs.ts` | 100 | How one of the server's survivors gets about: a step, the way round what is in it, and its turning. |
+| `npc-legs.ts` | 119 | How one of the server's survivors gets about: a step, the way round what is in it, and its turning. |
 | `npc-mind.ts` | 61 | What kind of fighter each of the server's survivors is (2026-11-15). |
-| `npc-plans.ts` | 748 | What a party of the server's survivors is about (2026-12-28). |
+| `npc-plans.ts` | 752 | What a party of the server's survivors is about (2026-12-28). |
 | `npc-roads.ts` | 137 | The way over the map from one place to another, for a party of the server's survivors (2026-12-28): hundreds of metres of it, round ridges, water and houses, along the road or the wood's edge, whichever they go by. |
-| `npc-self.ts` | 249 | What one of the server's survivors is, how many there are and where, and the small questions every part of its mind asks (server/npcs.ts is their coming, their ten ticks a second and their end; npc-fight.ts the... |
+| `npc-self.ts` | 251 | What one of the server's survivors is, how many there are and where, and the small questions every part of its mind asks (server/npcs.ts is their coming, their ten ticks a second and their end; npc-fight.ts the... |
 | `npc-sight.ts` | 66 | What one of the server's survivors can see, and how soon (2026-11-15). |
-| `npc-walk.ts` | 196 | Where one of the server's survivors can stand and walk, by the map's own walls and floors (2026-11-15). |
-| `npcs.ts` | 291 | The server: armed survivors of its own (2026-11-14). |
+| `npc-walk.ts` | 208 | Where one of the server's survivors can stand and walk, by the map's own walls and floors (2026-11-15). |
+| `npcs.ts` | 313 | The server: armed survivors of its own (2026-11-14). |
 | `party.ts` | 151 | Parties (2026-10-19), the lite first one: the owner, "players want to be able to team up with eachother, can we do a simple party system, with a very LITE indicator on friendlies ... |
 | `perks.ts` | 97 | What players have bought at the store (2026-10-22), as the site's who-has-what list says it (api/store.ts): |
 | `pinned.ts` | 52 | A player's name and payout wallet are fixed at their first cashed tag (the owner, 2026-10-22: |
@@ -236,7 +236,7 @@ Each says at its head how it is used and why it is there.
 | `animal-look.ts` | 107 | How an animal's coat takes the light. |
 | `animals.ts` | 601 | The animals as the game draws them (2026-10-23). |
 | `arms.ts` | 553 | First-person arms, for everything that is held and has no hands of its own: a hatchet, a tin of beans, bare fists. |
-| `avatar.ts` | 769 | The survivor's body. Used for the local player (the shadow, the flight in from the menu, and the body you see when you look down) and for every other character in the world. |
+| `avatar.ts` | 772 | The survivor's body. Used for the local player (the shadow, the flight in from the menu, and the body you see when you look down) and for every other character in the world. |
 
 ## src/game/avatar/
 
@@ -247,7 +247,7 @@ Each says at its head how it is used and why it is there.
 | `climbing.ts` | 61 | A body on a ladder: the captured climb, played by how high it has got, its hands and feet then put on the rungs themselves (src/game/rungs.ts). |
 | `close-loop.ts` | 35 |  |
 | `deeds.ts` | 79 | What a survivor's body does besides stepping, on the same motion capture as its steps (src/game/avatar/gait.ts): how it goes down and how it takes a shot (in the body's own blend, in place of the old clips), and the... |
-| `dress.ts` | 217 | What the body wears and carries: slung guns, worn gear, the dog tag, and what is on the face that a stock goes round. |
+| `dress.ts` | 218 | What the body wears and carries: slung guns, worn gear, the dog tag, and what is on the face that a stock goes round. |
 | `dying.ts` | 151 | What was in the hands of somebody going down (the owner, 2026-12-27: |
 | `eyes-ahead.ts` | 30 | The head held to the way the body looks, whatever the movement under it does with it. |
 | `feet.ts` | 477 | Feet held to the ground (the owner, 2026-12-27: |
@@ -259,13 +259,14 @@ Each says at its head how it is used and why it is there.
 | `hands.ts` | 292 | The hands: what is held (taken up, put away), the two-bone arms reaching for grips, fingers curled and thumbs laid. |
 | `husk.ts` | 549 | What one of the infected's bodies does, frame by frame (the owner, 2026-12-27: |
 | `loading.ts` | 221 | A gun being loaded, as everybody else sees it (the owner, 2026-12-27: |
-| `make.ts` | 440 | The body: making it from its file (the skeleton the clips play on, the one drawn, the first-person copy), its look, and putting it away. |
+| `make.ts` | 443 | The body: making it from its file (the skeleton the clips play on, the one drawn, the first-person copy), its look, and putting it away. |
+| `pack-lean.ts` | 43 | A pack hangs from the shoulders and lies on the small of the back. |
 | `pose.ts` | 222 | The body's clips and the numbers they are played by: which clips there are, lying, sitting, the live-tunable POSE table and the stances a gun is held in. |
 | `seated.ts` | 192 | A body sat in a vehicle: put on the cushion by its hips, laid back against the seat, its head kept under the roof with whatever it wears on it, its feet on the floor and its hands at the wheel, whoever it is and... |
 | `sick.ts` | 56 | The infected's feet kept on the ground, and a joint of theirs turned: what src/game/avatar/husk.ts works them with. |
 | `stow.ts` | 86 | Something put away and something else taken out, as everybody else sees it (the owner, 2026-12-27: |
 | `swimming.ts` | 45 | A body afloat: the captured strokes (deeds.ts: |
-| `update.ts` | 961 | Each frame: the clips blended by what the body is doing, and everything posed on top of them. |
+| `update.ts` | 962 | Each frame: the clips blended by what the body is doing, and everything posed on top of them. |
 | `weight.ts` | 114 | A body has weight (the owner, 2026-12-27: |
 | `wounds.ts` | 74 | Wounds on the body, and the infected's shared paints while they are unhurt. |
 
@@ -627,7 +628,7 @@ Each says at its head how it is used and why it is there.
 | `recipes.ts` | 154 | Every recipe, as data (2026-10-24, plan-crafting; progression v3, the owner's yes 2026-10-25). |
 | `recyclers.ts` | 241 | Recyclers (progression v3, the owner's yes 2026-10-25: |
 | `salvage.ts` | 102 | Salvage (2026-10-25, plan-crafting: |
-| `wrecks.ts` | 80 | Salvage's wrecks (2026-10-25, plan-crafting: |
+| `wrecks.ts` | 81 | Salvage's wrecks (2026-10-25, plan-crafting: |
 
 ## src/sim/
 
@@ -651,7 +652,7 @@ Each says at its head how it is used and why it is there.
 | `heli.ts` | 185 | The helicopter a player flies (2026-10-14), its rules shared by the game and the server: what it is, how it flies (src/game/heli.ts flies it by these numbers), and where it stands when the world is new. |
 | `hitclock.ts` | 24 | How often a shooter's hits on one body are believed (server/tags.ts, mayHit): no oftener than the gun fires, over a run of them, with one allowed a gap early when the one before came late. |
 | `infected-blows.ts` | 68 | How the infected strike (the owner, 2026-12-27: |
-| `infected.ts` | 713 | The infected: the people who lived here, and did not leave. |
+| `infected.ts` | 715 | The infected: the people who lived here, and did not leave. |
 | `injury.ts` | 34 | A broken leg. A hard enough landing breaks one, and so, as often as not, does a bullet in the legs. On a broken leg nobody runs or jumps: it is a limp until it is set (a splint, or a first aid kit), or until it has... |
 | `inventory.ts` | 810 | Grid inventory (DayZ / Tarkov style). |
 
@@ -702,7 +703,7 @@ Each says at its head how it is used and why it is there.
 | `mine.ts` | 115 | The Old Mine: the way through the canyon wall at z 540, the one crossing of it but for the Pass. |
 | `mokroye.ts` | 190 | Mokroye, the flooded hamlet in the swamp (2026-10-16, new): where its houses, boardwalks and what the water left stand. |
 | `news.ts` | 202 | Hearts and comments on the entries of the changelog (2026-10-12: |
-| `outposts.ts` | 345 | The small places of the open country (2026-10-23, the owner: |
+| `outposts.ts` | 371 | The small places of the open country (2026-10-23, the owner: |
 | `ozerki.ts` | 91 | Ozerki, the fishing village on a lake in the north woods (2026-10-16, new): where its houses, piers and what lies about them stand. |
 | `pass.ts` | 647 | THE PASS through the ridge, and its caves, as a plan (plan v5, the owner, 2026-10-16: |
 | `placement.ts` | 28 | Whether an item can physically lie at a loot point. |
@@ -968,7 +969,7 @@ Each says at its head how it is used and why it is there.
 | `beds.ts` | 69 | WHICH BED STANDS WHERE, and what lies on it (2026-12-27, the owner: |
 | `beyond.ts` | 207 | THE LAND PAST THE MAP'S EDGE (the owner, 2026-12-27, flying at the south edge of the desert: |
 | `big-buildings.ts` | 1009 | The two buildings of several floors (2026-10-11): the district hospital in Kamenka and the police headquarters at the edge of the village. |
-| `blown-sand.ts` | 129 | SAND ON THE WIND (2026-12-28, the owner of a film of somebody else's desert: |
+| `blown-sand.ts` | 215 | SAND ON THE WIND (2026-12-28, the owner of a film of somebody else's desert: |
 
 ## src/world/blueprints/
 
@@ -1276,7 +1277,7 @@ Each says at its head how it is used and why it is there.
 | `west-relief.ts` | 433 | THE WEST'S RELIEF (plan v5 as the owner's client chose it, the desert made twice as big: |
 | `west-towns.ts` | 415 | THE WEST'S TOWNS (2026-10-16): the new towns set down where plan v5 has them, each on level ground of its own, as their own data says (src/sim/towns.ts: the reference is lay() in src/dev/towns.ts, at the town's real... |
 | `west-water.ts` | 307 | THE WEST'S WATER (2026-10-16): the owner, "i want lakes and rivers as well in natural spots in the map since we now have water". |
-| `west.ts` | 954 | THE WEST (2026-10-16): the square laid into the world's rectangle, and the ground of the two squares west of it. |
+| `west.ts` | 957 | THE WEST (2026-10-16): the square laid into the world's rectangle, and the ground of the two squares west of it. |
 
 ## src/world/
 
