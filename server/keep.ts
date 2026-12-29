@@ -364,7 +364,7 @@ export async function keepNow(final: boolean, why: string): Promise<boolean> {
   try {
     let snap = snapshot();
     for (let tries = 0; tries < 3; tries++) {
-      const r = await siteKeep({ op: 'save', at: new Date().toISOString(), boot: BOOT, final, z: seal(snap), seen: KEPT.seen, ...(KEPT.mark ? { mark: KEPT.mark } : {}) });
+      const r = await siteKeep({ op: 'save', at: new Date().toISOString(), boot: BOOT, final, z: seal(snap), rev: WORLD_REV, seen: KEPT.seen, ...(KEPT.mark ? { mark: KEPT.mark } : {}) });
       // (What is kept is newer than anything this server has read: the server before it said its last word after
       // this one had stopped waiting for it. It is taken in, for everybody who has not come back yet, and then
       // this server's writing is of both.)

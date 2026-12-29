@@ -98,4 +98,24 @@ assert.equal((await ask({ op: 'save', at: '2026-10-13T02:10:00.000Z', boot: 'ddd
 assert.equal(held().z, 'TU5P');
 ok('a server from before the rule is written as it always was');
 
+// ---- the first save of a new map sets aside what was kept of the one before, once
+{
+  const was = held(), aside = () => files.get('zona/world-before-33.json');
+  assert.equal(aside(), undefined);
+  assert.equal((await ask({ op: 'save', at: '2026-12-28T00:00:01.000Z', boot: 'eeee', final: false, z: 'TkVX', rev: 33, seen: was.at })).ok, true);
+  assert.deepEqual([held().z, held().rev, JSON.parse(aside()!.text)], ['TkVX', 33, was]);
+  assert.equal((await ask({ op: 'save', at: '2026-12-28T00:00:02.000Z', boot: 'eeee', final: false, z: 'TkVY', rev: 33, seen: held().at })).ok, true);
+  // (a last word of the old server come in between, and the new one again: what was set aside first stays)
+  assert.equal((await ask({ op: 'save', at: '2026-12-28T00:00:03.000Z', boot: 'dddd', final: true, z: 'T0xE' })).ok, true);
+  assert.equal((await ask({ op: 'save', at: '2026-12-28T00:00:04.000Z', boot: 'eeee', final: false, z: 'TkVZ', rev: 33, seen: held().at })).ok, true);
+  assert.deepEqual([held().z, JSON.parse(aside()!.text)], ['TkVZ', was]);
+  // (a store that will not take the copy does not stop the save)
+  const swap = store.swap;
+  store.swap = async (p, d, m) => { if (p.includes('before')) throw new Error('the store is down'); return swap(p, d, m); };
+  assert.equal((await ask({ op: 'save', at: '2026-12-28T00:00:05.000Z', boot: 'ffff', final: false, z: 'TkVa', rev: 34, seen: held().at })).ok, true);
+  store.swap = swap;
+  assert.equal(held().z, 'TkVa');
+  ok('the first save of a new map sets aside what was kept of the one before, once, and is made though that fails');
+}
+
 console.log(`${n} checks passed`);

@@ -36,6 +36,12 @@ import { pepperOf } from './admin.js';
 import { blobStore, type Store } from './_lib/store.js';
 
 const FILE = 'zona/world.json';
+/**
+ * What was kept of the map before, set aside once as the first save of a new one comes (the owner, 2026-12-28: "player
+ * inventories bases and stashes will be preserved across updates right"). There is one file of what is kept, and a
+ * server on a new map writes it anew as it understood it: should it have understood it wrongly, this is how it was.
+ */
+export const ASIDE = (rev: number) => `zona/world-before-${rev}.json`;
 
 export interface Kept {
   /** when it was written, and by which run of the game server */
@@ -45,6 +51,8 @@ export interface Kept {
   final: boolean;
   /** what is kept, sealed */
   z: string;
+  /** the map it is of (WORLD_REV, server/index.ts); none: written before 2026-12-28 */
+  rev?: number;
 }
 
 /** the signature a call carries: over the moment it was made and what it says */
@@ -64,7 +72,7 @@ export async function keep(request: Request, store: Store = blobStore, env: Reco
   if (body.length > 4_000_000) return Response.json({ error: 'too much to keep' }, { status: 413 });
   const at = request.headers.get('x-zona-at') ?? '', sig = request.headers.get('x-zona-auth') ?? '';
   if (!/^\d{13}$/.test(at) || Math.abs(Date.now() - Number(at)) > 5 * 60_000 || !same(sig, keepAuth(pepperOf(secret), at, body))) return Response.json({ error: 'not the game server' }, { status: 403 });
-  let op: { op?: string; at?: string; boot?: string; final?: boolean; z?: string; seen?: string; mark?: string };
+  let op: { op?: string; at?: string; boot?: string; final?: boolean; z?: string; seen?: string; mark?: string; rev?: number };
   try {
     op = JSON.parse(body);
   } catch {
@@ -82,7 +90,7 @@ export async function keep(request: Request, store: Store = blobStore, env: Reco
   if (op.op === 'load') return Response.json(unread ? STALE : { ok: true, save: held?.data ?? null }, none);
   if (op.op === 'save') {
     if (typeof op.z !== 'string' || !op.z || !/^[A-Za-z0-9+/=]+$/.test(op.z)) return Response.json({ error: 'nothing to keep' }, { status: 400 });
-    const next: Kept = { at: text(op.at, 30), boot: text(op.boot, 32), final: !!op.final, z: op.z };
+    const next: Kept = { at: text(op.at, 30), boot: text(op.boot, 32), final: !!op.final, z: op.z, ...(Number.isInteger(op.rev) ? { rev: op.rev } : {}) };
     if (unread) {
       // (It cannot be read: but if it is still the very file this server last wrote, the server knows what is
       // there. The store checks the mark as it writes: somebody else's writing since, and this is refused.)
@@ -92,6 +100,8 @@ export async function keep(request: Request, store: Store = blobStore, env: Reco
     // (never over a copy its writer has not seen. A server from before this rule says nothing of what it has
     // seen, and is written as it always was.)
     if (typeof op.seen === 'string' && held && held.data.boot !== next.boot && held.data.at > op.seen) return Response.json({ ok: false, newer: true, save: held.data, why: 'what is kept is newer than anything this server has read: take it in first' }, none);
+    // (made once and never written over; a store that will not take it does not stop the save itself)
+    if (held && next.rev !== undefined && held.data.rev !== next.rev) await store.swap(ASIDE(next.rev), held.data, null).catch(() => false);
     const mark = await store.swap(FILE, next, held?.mark ?? null);
     if (mark === false) return Response.json({ ok: false, why: 'it was being written by something else: try again' }, none);
     return Response.json({ ok: true, mark }, none);
