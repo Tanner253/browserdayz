@@ -155,7 +155,8 @@
 .hud-start.busy .start-btn::after { content: ''; position: absolute; left: 0; bottom: 0; width: 34%; height: 2px; background: var(--brand); animation: sm-busy 1.1s ease-in-out infinite; }
 @keyframes sm-busy { 0% { transform: translateX(-100%); } 100% { transform: translateX(295%); } }
 .hud-start.busy .start-btn span::after { display: none; }
-.hud-start.busy .start-btn { overflow: hidden; font-size: var(--t4); letter-spacing: var(--ls2); text-indent: 0; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--accent); }
+/* (a wait is told in a sentence, not in a word: it goes on to a second line, never past the button's edge, the owner on the live site 2026-12-28) */
+.hud-start.busy .start-btn { overflow: hidden; white-space: normal; line-height: 1.3; padding-top: 10px; padding-bottom: 12px; font-size: var(--t4); letter-spacing: var(--ls2); text-indent: 0; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--accent); }
 .hud-start.busy .sm-name, .hud-start.busy .sm-tag { opacity: 0.5; pointer-events: none; }
 /* the rest of the menu, a list: what is pointed at steps out and is marked */
 .sm-nav { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; margin: 16px 0 0 -14px; }
