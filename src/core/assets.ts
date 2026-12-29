@@ -659,6 +659,8 @@ export class Assets {
       );
       p = this.track(file, url.split('/').pop()!);
       this.models.set(url, p);
+      // (one that would not come, or could not be unpacked, is asked for again by whoever next wants it: it was failed for good)
+      p.catch((e) => (console.error('a model that did not come', url, e), this.models.delete(url)));
     }
     return p;
   }

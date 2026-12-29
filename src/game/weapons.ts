@@ -1583,6 +1583,9 @@ function hangKnife(rig: WeaponRig, thing: THREE.Object3D) {
   return held;
 }
 
+/** a gun in the hands that could not be built is tried this many times more by itself */
+const BUILD_AGAIN = 4;
+
 export class Weapons {
   private vmRoot = new THREE.Group();
   private models = new Map<string, VmModel>();
@@ -1913,11 +1916,25 @@ export class Weapons {
       }
     })();
     this.making.set(id, made);
+    // (One that failed is forgotten, and is built when it is next asked for; and one in the hands is asked for again by itself. It
+    // was kept as failed for good, and nearly every gun wants the submachine gun's hands built first: one file that would not
+    // come, and there were no hands on anything until the page was loaded again. 2026-12-28, "my hands arent loading in")
+    made.catch((e) => {
+      console.error('a gun that could not be built', id, e);
+      this.making.delete(id);
+      const go = (this.failed.get(id) ?? 0) + 1;
+      this.failed.set(id, go);
+      if (go <= BUILD_AGAIN) setTimeout(() => this.currentItem?.id === id && !this.current && void pressing(this.need([id])).catch(() => {}), 1500 * go);
+    });
     return made;
   }
+  private failed = new Map<string, number>();
 
   private begin() {
-    return (this.begun ??= this.lay());
+    return (this.begun ??= this.lay().catch((e) => {
+      this.begun = null;
+      throw e;
+    }));
   }
 
   /** The arms, and what builds each gun set down (nothing of a gun is fetched or built here). */
@@ -2996,7 +3013,7 @@ export class Weapons {
     const out: THREE.Object3D[] = [];
     for (const [id, fitted] of list) {
       const m = this.models.get(id);
-      if (this.unbuilt(id)) void this.need([id]);
+      if (this.unbuilt(id)) void this.need([id]).catch(() => {});
       if (m?.kind === 'melee') {
         // A thing to hit with is drawn standing on its handle, and a gun lying along its barrel: laid along the
         // same line as a gun, about its own middle, it is slung as a gun is (left as it stands, it stuck straight
@@ -3235,7 +3252,7 @@ export class Weapons {
       this.currentItem = next;
       this.going = undefined;
       this.current = next ? this.models.get(next.id) ?? null : null;
-      if (next && this.unbuilt(next.id)) void pressing(this.need([next.id]));
+      if (next && this.unbuilt(next.id)) void pressing(this.need([next.id])).catch(() => {});
       if (this.current) {
         wearFinish(this.current.worn ?? this.current.root, next!.id, finishOn(next));
         this.vmRoot.add(this.current.root);
@@ -3266,7 +3283,7 @@ export class Weapons {
     if (item !== this.currentItem && !(this.action && (item === this.going || item === this.wanted))) {
       if (this.current) this.vmRoot.remove(this.current.root);
       this.current = item ? this.models.get(item.id) ?? null : null;
-      if (item && this.unbuilt(item.id)) void pressing(this.need([item.id]));
+      if (item && this.unbuilt(item.id)) void pressing(this.need([item.id])).catch(() => {});
       this.currentItem = item;
       if (this.current) this.vmRoot.add(this.current.root);
       this.action = null;

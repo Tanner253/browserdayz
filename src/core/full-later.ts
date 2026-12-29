@@ -24,6 +24,12 @@ export function become(t: THREE.Texture, other: THREE.Texture) {
   // (`thin` in assets.ts waits on it to close its picture, which is now the other's)
   t.onUpdate = null as never;
   t.source = other.source;
+  // (a packed picture is its smaller copies, kept beside its source and not in it: without them it could not go back on the card once
+  // it had been taken off, and whatever was painted with it was black from then on, its first owner too. 2026-12-28)
+  if (from.isCompressedTexture || to.isCompressedTexture) {
+    to.isCompressedTexture = !!from.isCompressedTexture;
+    t.mipmaps = other.mipmaps;
+  }
   for (const k of KEYED) to[k] = from[k];
   t.version++;
 }
