@@ -8,6 +8,7 @@ name or a hash; do not read it through (166 KB). Split off the handoff on 2026-1
 ## Index
 
 - [Moved off the handoff, 2026-12-28](#moved-off-the-handoff-2026-12-28)
+  - [2026-12-28 Live cd0458ca: guns first, recorded rain, F9 for everybody (PROTOCOL 83)](#2026-12-28-live-cd0458ca-guns-first-recorded-rain-f9-for-everybody-protocol-83)
 - [What section 2 of the handoff held, 2026-10-24 to 2026-12-15](#what-section-2-of-the-handoff-held-2026-10-24-to-2026-12-15)
   - [2026-12-15 Creator rewards from every coin the treasury made (site e987f62e)](#2026-12-15-creator-rewards-from-every-coin-the-treasury-made-site-e987f62e)
   - [2026-11-15 Packed pictures (KTX2) on a computer](#2026-11-15-packed-pictures-ktx2-on-a-computer)
@@ -95,6 +96,18 @@ name or a hash; do not read it through (166 KB). Split off the handoff on 2026-1
   - [Tools outside the repo (on this machine only)](#tools-outside-the-repo-on-this-machine-only)
 
 ## Moved off the handoff, 2026-12-28
+
+### 2026-12-28 Live cd0458ca: guns first, recorded rain, F9 for everybody (PROTOCOL 83)
+- **Guns first**: a carried gun is up before its player is let in (`src/game/carried.ts`, `game/enter.ts`), its files are fetched together and ahead of the rest, and its building goes before all other shared-out work (`breathe(…, gun)` in `src/core/breathe.ts`). Proven on the built page: AK in hand under 4 s after /give on a cold visit (about 7 before), and in the first picture on coming back. The tool: `progress/up/f9/cold.mjs`.
+- **Rain and thunder** are recordings to Astra's brief (`src/core/weather-sound.ts`, `scripts/weather-sounds.mjs`, sources in `assets-src/sounds/weather`), quiet indoors, louder by a door or window (`src/game/shelter.ts`).
+- **Standing**: weight on one leg, each body its own way, an idle gun let down (`src/game/avatar/at-ease.ts`).
+- **F9 for everybody**: `src/ui/note.ts`, `server/notes.ts`, read in the admin panel under Reports. Phones have the feedback form only. On the owner's own copy `node scripts/pins.mjs` still lists them.
+- **A page busy building hung up on the server that had just let it in** (4 s here, 12 s live, counted while the page itself stood still: `open` in `src/net/client.ts`): proven here, two drops in a row and then alone; only time awake counts now. Perhaps the rest of "it didnt put me in the world".
+- **Delyanka was drawn at one height and walked on at another** (levelled in `heights`, not `surface`; live since the release): mended in `west.ts` `seen` (309f2806), the walls' print and the loot places unchanged. The whole suite ran 28 Dec evening: what failed was stale counts and this; mended, the rest passes.
+- Bot check that did not let one in (b1a9ebe9: not proven by a run), house lights that came on at 15 m, roofs over stair heads, the ladder's sound, Kamenka's planks. The server's walls baked again for the planks.
+- **One address for the owner**: http://localhost:8080 (`node scripts/local-build.mjs`); 5173 only while a picture is taken.
+- **Logo and banner**: the grave with helmet and rifle by our lake (`progress/up/view/cross6.png`) accepted in tone, not yet put in; three squad banners sent (`progress/brand/v6`), none picked. The helmet's maker is to be credited when it ships (M1 Helmet by Melvin Stubbe, CC-BY-4.0).
+- **Trailer**: in `lane/film`, 129 s, built and not filmed whole.
 
 - Doors by the kind of house, with real handles; ceilings of limewash; the cathedral and the works hall have insides of their own (`src/world/door-look.ts`, `house/great-rooms.ts`).
 - Shadows start at the foot of a thing (`atmosphere.ts` register: DoubleSide; each map's own normalBias).

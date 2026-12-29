@@ -50,7 +50,7 @@ The owner, 09:30 UTC: "we should build everything we discussed you should nto st
 - **Water**: swimming, drowning, hauling out (`src/game/swim.ts`), cars and helicopters drown (`FORD` in `src/sim/water.ts`, `HELI.dunk`), fish that nibble first.
 - **The far country** past the map's edge is painted by the sky and loads nothing (`src/world/far-land*.ts`).
 - **New places** (plan: `marketing/zona-plan-new-places.png`, approved), all merged: **Priozerny** on the lake (`src/sim/priozerny*.ts`), **Rudnogorsk** and its mine on both rims (`src/sim/rudnik*.ts`, `src/world/rudnik/`), **Kamenka** built again (`src/world/worldgen/kamenka.ts`), the **empty valley** (`src/sim/valley.ts`), five **camps of tents** (`src/sim/camps.ts`), and the villages off the grid: **Zelenaya Dolina** (`src/sim/dolina.ts`), Peski, Karavan, Bereg, Mys, Lipki, Ozerki. The church, hotel, market hall, bus station, truck garage and ore bins have rooms of their own (`src/world/public-rooms/`).
-- At the release only whoever stands on the ground of a new place is set down afresh (REMADE and NEW_PLACES in `server/keep.ts`); WORLD_REV 33, LOOT_REV 30 and PROTOCOL 82 are already up: do not raise them again.
+- At the release only whoever stands on the ground of a new place is set down afresh (REMADE and NEW_PLACES in `server/keep.ts`); WORLD_REV 33, LOOT_REV 30 and PROTOCOL 83 are already up: do not raise the first two again.
 - The building trader moved to `-1022,-420`, on the rise north of Priozerny: the city's round had put it inside the Zona. The Zona's west line (x about -1950) runs through Rudnogorsk: the owner's to decide.
 - **Rooms**: light falls from their own windows and darkens in the corners (`src/world/room-light.ts`), litter on every floor (`scripts/litter.mjs`, `src/world/house/litter.ts`), a pipe from every stove (`flues.ts`). A house's shapes are kept by name ACROSS houses: a name must hold `job.type` when the shape depends on the plan.
 - **The far mountains** are rock: `src/world/worldgen/crags.ts` breaks the bare tops into ridges, keeping off all that stands there; `beyond.ts` goes on with them past the edge, `far-land.ts` paints cracks and ledges on the cliffs.
@@ -91,20 +91,13 @@ The owner, 09:30 UTC: "we should build everything we discussed you should nto st
 3. **Stashes and bases** settle themselves when the server starts: one that something new stands on is moved to open ground near by with everything in it (`server/rehome.ts`; the owner: "make sure player bases are not ruined or deleted"). `/healthz` says how many (`stashGuard`, `bases`).
 4. `node scripts/ship-check.mjs` (it says what of the rest is owed: lean copies, changelog entry, map of the files).
 
-### SINCE THE RELEASE (evening of 2026-12-28): on `battle-royale`, NOT live, wants a full deploy (PROTOCOL 83)
-- **Guns first**: a carried gun is up before its player is let in (`src/game/carried.ts`, `game/enter.ts`), its files are fetched together and ahead of the rest, and its building goes before all other shared-out work (`breathe(…, gun)` in `src/core/breathe.ts`). Proven on the built page: AK in hand under 4 s after /give on a cold visit (about 7 before), and in the first picture on coming back. The tool: `progress/up/f9/cold.mjs`.
-- **Rain and thunder** are recordings to Astra's brief (`src/core/weather-sound.ts`, `scripts/weather-sounds.mjs`, sources in `assets-src/sounds/weather`), quiet indoors, louder by a door or window (`src/game/shelter.ts`).
-- **Standing**: weight on one leg, each body its own way, an idle gun let down (`src/game/avatar/at-ease.ts`).
-- **F9 for everybody**: `src/ui/note.ts`, `server/notes.ts`, read in the admin panel under Reports. Phones have the feedback form only. On the owner's own copy `node scripts/pins.mjs` still lists them.
-- **A page busy building hung up on the server that had just let it in** (4 s here, 12 s live, counted while the page itself stood still: `open` in `src/net/client.ts`): proven here, two drops in a row and then alone; only time awake counts now. Perhaps the rest of "it didnt put me in the world".
-- **Delyanka was drawn at one height and walked on at another** (levelled in `heights`, not `surface`; live since the release): mended in `west.ts` `seen` (309f2806), the walls' print and the loot places unchanged. The whole suite ran 28 Dec evening: what failed was stale counts and this; mended, the rest passes.
-- Bot check that did not let one in (b1a9ebe9: not proven by a run), house lights that came on at 15 m, roofs over stair heads, the ladder's sound, Kamenka's planks. The server's walls baked again for the planks.
+### SINCE THE RELEASE: on `battle-royale`, NOT live (a site deploy is enough)
+- **The new mark** (b6d658cc; the owner: "swap logos now and favicon", "banner C"): a helmet on a grave by our lake, on every page, in the menu, the tab and the share card; the loading screen has it in the dark with the day coming up behind (`src/ui/loading-sign.worker.ts`). Made by `scripts/brand/grave.py` (Blender), `grave.mjs`, `banner.mjs` out of `logo.jpg` and `squad.jpg`; the model: `progress/brand/v5/grave-cross-b.glb`.
+- **Trailer**: in `lane/film`, about 2 minutes, every shot staged; a rough cut first, then the owner's notes, then the full picture. Its last card wants the new mark.
 - **One address for the owner**: http://localhost:8080 (`node scripts/local-build.mjs`); 5173 only while a picture is taken.
-- **Logo and banner**: the grave with helmet and rifle by our lake (`progress/up/view/cross6.png`) accepted in tone, not yet put in; three squad banners sent (`progress/brand/v6`), none picked. The helmet's maker is to be credited when it ships (M1 Helmet by Melvin Stubbe, CC-BY-4.0).
-- **Trailer**: in `lane/film`, 129 s, built and not filmed whole.
 
 ### What is live, and what is in it
-- **Live since 2026-12-29 00:28 UTC:** site, server and `main` at `e5234898`, PROTOCOL 82. Mended since and NOT live: the bot check after an update, a failed gun asked for again, rooms lit from afar, F9 for admins, the menu's long message.
+- **Live since 2026-12-29 02:30 UTC:** site, server and `main` at `cd0458ca`, PROTOCOL 83, WORLD_REV 33, LOOT_REV 30; 1,096 characters and 38 stashes came through. Payouts are paused. Not proven by a run: the way in after the bot check, F9 notes on the live server (Reports in the admin panel), the rain by ear.
 - **WORLD_REV and LOOT_REV are not raised, ever, for a change in one place.** What is kept in a house redrawn inside, or where a boulder has come up, is set clear of it by itself (`server/replan.ts`).
 - **The server's walls** (`server/solids.bin.gz`) must be of the map as it is: `node scripts/solid-bake.mjs`, dev page up, after anything solid moved. Otherwise the server starts without walls and its log says `[walls] none`.
 - **The way down** is whole and live: Bunker 17's Levels 1 to 3, the Old Mine, Bolotnaya, the Kupol, the train, the vault, and the chain of cards that opens them (`src/sim/sites.ts`, `server/sites.ts`).
@@ -119,7 +112,6 @@ The owner, 09:30 UTC: "we should build everything we discussed you should nto st
 The owner's rules for all of it: visual quality first; once up to standard, move on; build cheap by design; develop
 single things in the sandbox first; never change the ground round buried stashes.
 
-0. **From the owner's first play of the release**: hands and gun late (mended, see SINCE THE RELEASE); a gun black on the ground: look at it on a built page.
 0. **The hands, first after the release** (the owner, 2026-12-28): "when bandaging the right hand wrist is super bent ... we need to do all of the animations again. the hand and wrist positioning on some of the animations look SOO bad and goofy". Every use of an item in first person, bandaging first: a sheet of stills of each, no wrist past what a real one can do, and a test that says so.
 1. **The cleanup** (`docs/CLEANUP-PLAN.md`): what is in the way of fast work, ranked, with figures.
 2. **Seen in the characters and not mended** (2026-11-11): a few flecks at body 0's nape under the field jacket; a dark
