@@ -895,9 +895,16 @@ const COMPRESS = new Set(['.html', '.js', '.css', '.json', '.svg']);
 
 const gz = new Map<string, { at: number; body: Buffer }>();
 
+// The owner's own copy keeps the notes they pin with F9 itself, so that one page is up while they play and not the dev page
+// as well ("just maintain 1", 2026-12-28). By LOCAL_ADMIN alone, which no server that players reach can have.
+const desk: string = '../scripts/pin-desk.mjs';
+let pinned: ((q: http.IncomingMessage, s: http.ServerResponse) => boolean) | null = null;
+if (LOCAL_ADMIN) void import(desk).then((m) => (pinned = m.pinDesk('progress/pins', ['https://www.zonapvp.fun'])));
+
 const server = http.createServer((req, res) => {
   // (an address that cannot be read is a bad request, not the end of the server)
   try {
+    if (pinned?.(req, res)) return;
     serve(req, res);
   } catch {
     if (!res.headersSent) res.writeHead(400, { 'content-type': 'text/plain' });

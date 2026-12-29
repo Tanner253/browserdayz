@@ -18,7 +18,8 @@ export function installPins(game: Game) {
   const clock = (p: number) => `${String(Math.floor(p * 24)).padStart(2, '0')}:${String(Math.floor((p * 1440) % 60)).padStart(2, '0')}`;
   pins({
     canvas: g.s.r.renderer.domElement,
-    save: import.meta.env.DEV ? '/pin' : `${DEV_PAGE}/pin`,
+    // (kept by the page it is pinned on, on this computer; from the live site by the owner's local copy, when that is up)
+    save: /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? '/pin' : 'http://localhost:8080/pin',
     // (played alone there: a world of one's own, where flying to a spot is nobody else's business)
     page: `${DEV_PAGE}/zona?server=http://127.0.0.1:9`,
     view: () => {
