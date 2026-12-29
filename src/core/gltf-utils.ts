@@ -34,8 +34,8 @@ export function extractParts(root: THREE.Object3D, only?: (name: string) => bool
   return parts;
 }
 
-/** The same, a mesh at a time and no more of them in a frame than the frame can spare (see ./breathe.ts). */
-export async function extractPartsSlowly(root: THREE.Object3D, only?: (name: string) => boolean): Promise<MeshPart[]> {
+/** The same, a mesh at a time and no more of them in a frame than the frame can spare (see ./breathe.ts; `gun` as there). */
+export async function extractPartsSlowly(root: THREE.Object3D, only?: (name: string) => boolean, gun = false): Promise<MeshPart[]> {
   root.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
   const meshes: THREE.Mesh[] = [];
@@ -47,9 +47,9 @@ export async function extractPartsSlowly(root: THREE.Object3D, only?: (name: str
     const name = m.name || m.parent?.name || '';
     const owner = m.parent && m.parent !== root ? m.parent.name : m.name;
     if (only && !only(name) && !only(owner)) continue;
-    await breathe();
+    await breathe(false, gun);
     const g = dequantize(m.geometry.clone());
-    await breathe();
+    await breathe(false, gun);
     g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
     parts.push({ name, owner, geometry: g, material: m.material as THREE.Material });
   }

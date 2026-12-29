@@ -26,7 +26,8 @@ let share = SHARE_MS;
 let frame = 16;
 let began = 0;
 let armed = false;
-const waiting: (() => void)[] = [];
+/** (`gun`: the building of one, which goes before all the rest while one is asked for in the hands and is not there: `breathe(false, true)`) */
+const waiting: { go: () => void; gun: boolean }[] = [];
 
 /**
  * Somebody has pressed Deploy and waits to be let in: until they are, the work gets all of a frame this long that the rest
@@ -39,6 +40,9 @@ let hasty = false, spent = 0, letIn = false, bare = 0;
 const rests = [30, 30];
 /** what they do not wait for (`breathe(true)`: the fort, the corner map): a little of a frame nothing else is asked of, and as the rest is once they are in */
 const last: (() => void)[] = [];
+/** when a piece of one was last begun: while it is at it, nothing else is let go on in between (one held up by a download is not at it) */
+let gunAt = -1e9;
+const GUN_AT_IT = 50;
 export function haste(on: boolean) {
   letIn = on;
   hurried();
@@ -63,7 +67,7 @@ function hurried() {
   if (on === hasty) return;
   hasty = on;
   share = on ? HASTE_LEAST : SHARE_MS;
-  if (!on) waiting.push(...last.splice(0));
+  if (!on) waiting.push(...last.splice(0).map((go) => ({ go, gun: false })));
   if (waiting.length) arm();
 }
 
@@ -78,7 +82,10 @@ function pass() {
   spent = performance.now() - began;
   if (!waiting.length && !last.length) return;
   if (spent >= (hasty && !waiting.length ? LAST_MS : share)) return arm();
-  (waiting.shift() ?? last.shift()!)();
+  const gun = bare ? waiting.findIndex((w) => w.gun) : -1;
+  if (bare && gun < 0 && performance.now() - gunAt < GUN_AT_IT) return arm();
+  if (gun >= 0) gunAt = performance.now();
+  (waiting.splice(Math.max(0, gun), 1)[0]?.go ?? last.shift()!)();
   queueMicrotask(pass);
 }
 
@@ -129,8 +136,12 @@ export function rush(on: boolean) {
   rushed = on;
 }
 
-/** @param behind nobody waiting to go in waits for this: whatever else is waiting goes before it until they are in */
-export function breathe(behind = false): Promise<void> | void {
+/**
+ * @param behind nobody waiting to go in waits for this: whatever else is waiting goes before it until they are in
+ * @param gun it is a gun being built: while one is wanted in the hands and is not there, that goes before everything (it took its
+ * turn among the bodies, the crates and the map, and somebody stood in the open with empty hands for seven seconds, 2026-12-28)
+ */
+export function breathe(behind = false, gun = false): Promise<void> | void {
   // (a page nobody is looking at has no frame to keep: the work is done as fast as it can be, as it was. The game
   // loads so in a tab left in the background.)
   if (typeof document !== 'undefined' && document.hidden) return;
@@ -143,31 +154,36 @@ export function breathe(behind = false): Promise<void> | void {
       c.port2.postMessage(0);
     });
   }
+  const now = gun && bare > 0;
+  if (now) gunAt = performance.now();
+  if (now && performance.now() - began < share) return;
   if (!waiting.length && (!last.length || !behind) && performance.now() - began < (behind && hasty ? LAST_MS : share)) return;
   const from = (globalThis as { __breatheWatch?: boolean }).__breatheWatch ? (new Error().stack ?? '') : '';
   return new Promise<void>((go) => {
-    (behind && hasty ? last : waiting).push(from ? () => ((resumed = true), (resumedAt = performance.now()), (resumedFrom = from), go()) : go);
+    const on = from ? () => ((resumed = true), (resumedAt = performance.now()), (resumedFrom = from), go()) : go;
+    if (behind && hasty) last.push(on);
+    else waiting.push({ go: on, gun });
     arm();
   });
 }
 
-/** One piece of such work at a time: what is marked `first` (it is near, or somebody has just done something) before what is not. */
+/**
+ * One piece of such work at a time: what is marked `first` (it is near, or somebody has just done something) before what is not.
+ * (`first` as a question is asked when the next is picked, the highest answer going: what has come to matter more since it
+ * joined the line is let forward.)
+ */
 export class Line {
   private busy = false;
-  private waiting: { first: boolean; go: () => void }[] = [];
+  private waiting: { first: boolean | (() => number); go: () => void }[] = [];
 
-  async take<T>(first: boolean, work: () => Promise<T>): Promise<T> {
-    if (this.busy) {
-      await new Promise<void>((go) => {
-        const at = first ? this.waiting.findIndex((w) => !w.first) : -1;
-        this.waiting.splice(at < 0 ? this.waiting.length : at, 0, { first, go });
-      });
-    }
+  async take<T>(first: boolean | (() => number), work: () => Promise<T>): Promise<T> {
+    if (this.busy) await new Promise<void>((go) => void this.waiting.push({ first, go }));
     this.busy = true;
     try {
       return await work();
     } finally {
-      const next = this.waiting.shift();
+      const rank = this.waiting.map((w) => (typeof w.first === 'function' ? w.first() : +w.first));
+      const [next] = this.waiting.splice(rank.indexOf(Math.max(...rank)), 1);
       // (handed straight on: nobody who comes between the two finds the line free)
       if (next) next.go();
       else this.busy = false;

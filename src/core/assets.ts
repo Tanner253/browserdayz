@@ -569,7 +569,7 @@ export class Assets {
   }
 
   /** A file's bytes. Asked for again if the line drops, or if it goes quiet for a long while without saying so. */
-  private async bytes(rel: string): Promise<ArrayBuffer> {
+  private async bytes(rel: string, first = false): Promise<ArrayBuffer> {
     const had = await this.taken(rel);
     if (had) return had;
     return this.again(async () => {
@@ -581,7 +581,7 @@ export class Assets {
       };
       try {
         alive();
-        const res = await fetch(this.url(rel), { signal: stop.signal });
+        const res = await fetch(this.url(rel), { signal: stop.signal, ...(first && { priority: 'high' as const }) });
         if (!res.ok) throw new Error(`${res.status} for ${rel}`);
         if (!res.body) {
           const all = await res.arrayBuffer();
@@ -633,10 +633,11 @@ export class Assets {
 
   /** told of every model as it is read, before anything draws it (its address and its scene) */
   loaded: ((url: string, scene: THREE.Group) => void)[] = [];
-  loadGLTF(url: string): Promise<GLTF> {
+  /** @param first ahead of whatever else is on its way (a gun: src/game/weapons.ts) */
+  loadGLTF(url: string, first = false): Promise<GLTF> {
     let p = this.models.get(url);
     if (!p) {
-      const file = this.bytes(this.leanOf(url)).then((data) =>
+      const file = this.bytes(this.leanOf(url), first).then((data) =>
         this.turn(async () => {
           const g = await this.gltf.parseAsync(data, '');
           plainNumbers(g.scene);
@@ -1070,10 +1071,10 @@ export class Assets {
   }
 
   /** A model file whole: its scene graph and whatever animation came with it. */
-  async gltfOf(id: string): Promise<GLTF> {
+  async gltfOf(id: string, first = false): Promise<GLTF> {
     const entry = this.manifest.models[id];
     if (!entry) throw new Error(`unknown model ${id}`);
-    return this.mark(id, await this.loadGLTF(this.allSharp && entry.hi ? entry.hi : entry.url));
+    return this.mark(id, await this.loadGLTF(this.allSharp && entry.hi ? entry.hi : entry.url, first));
   }
 
   /** Loads a Poly Haven model by id and returns its (shared) scene graph. */

@@ -4,6 +4,7 @@
 
 import { ARCADE, brPage } from '../../core/arcade';
 import { audio } from '../../core/audio';
+import { pressing } from '../../core/breathe';
 import { wagerQuery, watching } from '../../net/client';
 import { reloadPage } from '../../core/leave';
 import { heightAt, inPlay } from '../../world/worldgen';
@@ -20,6 +21,7 @@ import { economyCargo, heirs } from '../../sim/storage';
 import { loadSave, type SaveData, writeSave } from '../../sim/save';
 import { playerName, setPlayerName, personKey, remoteServer, publicId, serverNamed, UNREACHED } from '../../net/client';
 import { PROTOCOL, type RangeLayout, type S2C } from '../../net/protocol';
+import { gunsIn } from '../carried';
 import { freshVitals } from '../player';
 import { lookFor } from '../look';
 import type { Stash } from '../loot';
@@ -185,6 +187,19 @@ export const enterMethods = {
     this.hud.setQueue(null);
     document.title = this.title;
     if (welcome) {
+      // (Nobody is stood in the world before what they carry is built: they came in with empty hands, and were shot at. Behind the
+      // menu it was built already for whoever last played on this computer; this is for everybody else. Not off the range, whose
+      // floor has just gone from under them: see `enterOnline`. And ten seconds at the most, on a line that brings nothing.)
+      const guns = gunsIn(welcome.me?.inv.slots as never).filter((id) => this.weapons.unbuilt(id));
+      if (guns.length) {
+        const built = pressing(this.weapons.need(guns, true)).catch((e) => console.error('the guns they came with', e));
+        if (!ranged) {
+          this.hud.showStart(true, false, 'Loading your gun');
+          await Promise.race([built, new Promise((r) => setTimeout(r, 10_000))]);
+          if (gone()) return;
+        }
+      }
+      performance.mark('stood in the world');
       await this.enterOnline(welcome);
       // (stood in the world now: as anybody is. An admin's own is said again by the server as it comes in.)
       if (ranged) this.player.god = false;
@@ -234,7 +249,9 @@ export const enterMethods = {
     this.hud.menuScene('', 0);
     // out of the aerial shot and down into the character's eyes (in a wager, straight in: a round starts in the eyes;
     // and back after a dropped line, where the eyes already were)
-    this.director.flyIn(wagerQuery() || again ? 0.001 : undefined);
+    // (Whoever comes in with a gun is down behind it in a second: they stand there already for whoever is near, and could not
+    // see their hands for the three and a half the long way down takes. The owner, 2026-12-28: "as soon as they load in".)
+    this.director.flyIn(wagerQuery() || again ? 0.001 : gunsIn(this.inv.slots).length ? 1.1 : undefined);
     // (what was in the hands is in them again; empty, they take up the first gun on the back or in the holster)
     const first = this.inv.held() ? null : this.inv.ring()[0];
     if (first) this.takeUp(first);

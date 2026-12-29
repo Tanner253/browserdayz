@@ -87,6 +87,7 @@ import '../ui/person';
 import { BotCheck } from './botcheck';
 import { Near } from './near';
 import { haste, rush } from '../core/breathe';
+import { lastCarried } from './carried';
 import { Perf } from '../core/perf';
 import { loadGraphics, loadMix, type Graphics } from '../core/settings';
 import { Horde, Infected } from './infected';
@@ -1027,6 +1028,10 @@ export class Game {
       const m = this.weapons.worldModel(id);
       if (m) await r.ready([m], false, false);
     };
+    this.weapons.near = () => {
+      const at = this.player.pos, far = (l: { x: number; z: number }) => Math.hypot(l.x - at.x, l.z - at.z);
+      return [...this.economy.loot.values()].filter((l) => (ITEMS[l.item.id]?.weapon || ITEMS[l.item.id]?.melee) && far(l) < 120).sort((a, b) => far(a) - far(b)).map((l) => l.item.id);
+    };
     RemotePlayer.built = (id) => (this.weapons.unbuilt(id) ? this.weapons.need([id]) : null);
     // (and the bot check's range and figures, beside the guns: much of it is waiting on the card, which the guns' building on
     // the page goes on through)
@@ -1135,7 +1140,9 @@ export class Game {
         performance.mark('touches begun');
         // (the bot check's range and figures, so that Play goes straight on to it)
         this.readied('Last touches');
-        await ranged;
+        // (and whatever they carried when they were last here: in their hands the moment they are in, src/game/carried.ts)
+        await Promise.all([ranged, this.weapons.need(lastCarried(), true).catch((e) => console.error('the guns last carried', e))]);
+        performance.mark('guns last carried built');
         performance.mark('touches done');
       })
       .catch((e) => console.error('what is built behind the menu', e))

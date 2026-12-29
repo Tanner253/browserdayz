@@ -19,6 +19,8 @@ import { drinkable, type Drink } from '../../sim/water';
 import { type Category, type ItemInstance, ITEMS, isBag } from '../../sim/items';
 import { ESP_AT } from '../../net/protocol';
 import { A_DEAD, KINDS, ROW_BLEEDS } from '../../sim/animals';
+import { gunsIn, keepCarried } from '../carried';
+import { wagerQuery } from '../../net/client';
 import { RemotePlayer } from '../remote';
 import type { UseKind } from '../weapons';
 import { WorldItem, Stash } from '../loot';
@@ -105,6 +107,7 @@ export const handsMethods = {
     this.syncOpenBox();
     this.syncLying();
     this.saveSoon();
+    if (this.started && this.online && !this.botCheck && !wagerQuery()) keepCarried(gunsIn(this.inv.slots));
     // (drawn as it is now on the next frame; and what lies near is taken as seen, or the crate this changed is drawn twice)
     if (this.invUI.isOpen) this.about.vicinitySig = nearSig(this.around(), this.openStash);
     this.invUI.soon();

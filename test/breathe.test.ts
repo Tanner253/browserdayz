@@ -67,6 +67,37 @@ const busy = (ms: number) => {
   console.log(`ok   41 bodies and 12 things: ${work.toFixed(0)} ms of work over ${frameCount - f0} frames (${took.toFixed(0)} ms), the most in one frame ${worstFrame.toFixed(1)} ms`);
 }
 
+// --- a gun wanted in the hands, behind a crowd of other work: built first, and what matters most now is let forward in its line
+{
+  const { pressing } = await import('../src/core/breathe');
+  let crowd = 0;
+  const others = Array.from({ length: 40 }, async () => {
+    for (let part = 0; part < 8; part++) {
+      await breathe();
+      busy(2);
+      crowd++;
+    }
+  });
+  const t0 = performance.now();
+  await pressing((async () => {
+    for (let part = 0; part < 50; part++) {
+      await breathe(false, true);
+      busy(4);
+    }
+  })());
+  const took = performance.now() - t0, before = crowd;
+  assert.ok(crowd < 40, `the gun waited for ${crowd} pieces of other work`);
+  assert.ok(took < 900, `200 ms of a gun took ${took.toFixed(0)} ms`);
+  await Promise.all(others);
+  const line = new Line(), order: string[] = [], urgent = new Set<string>();
+  const gun = (id: string) => line.take(() => (urgent.has(id) ? 2 : 1), async () => void order.push(id));
+  const all = ['a', 'b', 'c', 'd'].map(gun);
+  urgent.add('d');
+  await Promise.all(all);
+  assert.deepEqual(order, ['a', 'd', 'b', 'c']);
+  console.log(`ok   a gun first: 200 ms of it in ${took.toFixed(0)} ms, with ${before} pieces of the crowd's done before it`);
+}
+
 // --- a page nobody is looking at: done at once, no frames waited for
 {
   (globalThis as unknown as { document: { hidden: boolean } }).document.hidden = true;

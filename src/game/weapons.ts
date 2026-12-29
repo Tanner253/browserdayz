@@ -1528,6 +1528,9 @@ function plainMaterial(m: THREE.Material): THREE.Material {
   return c;
 }
 
+/** a model's pieces for a gun: its share of the frame first, while one is wanted in the hands (src/core/breathe.ts) */
+const gunParts = (root: THREE.Object3D, only?: (name: string) => boolean) => extractPartsSlowly(root, only, true);
+
 /** a weapon pack's material for the hands' own scene, drawn as what it is made of (gunStuff) */
 const packMaterial = (m: THREE.Material) => gunStuff(plainMaterial(m));
 
@@ -1539,8 +1542,8 @@ const packMaterial = (m: THREE.Material) => gunStuff(plainMaterial(m));
  * picture comes with the other model, which is read for that and nothing else.
  */
 async function holoParts(): Promise<MeshPart[]> {
-  const own = await extractPartsSlowly(await assets.model('benelli_m3'), (n) => n === 'sight');
-  const mark = (await extractPartsSlowly(await assets.model('holo_sight'))).find((p) => /crosshair/i.test((p.material as THREE.Material).name));
+  const own = await gunParts(await assets.model('benelli_m3'), (n) => n === 'sight');
+  const mark = (await gunParts(await assets.model('holo_sight'))).find((p) => /crosshair/i.test((p.material as THREE.Material).name));
   const box = new THREE.Box3();
   for (const p of own) {
     p.geometry.computeBoundingBox();
@@ -1854,6 +1857,8 @@ export class Weapons {
   private making = new Map<string, Promise<void>>();
   /** (one at a time, whichever is wanted now before the rest) */
   private bench = new Line();
+  /** asked for in the hands, or by somebody about to be let in with it: before any other gun that is wanted, one lying about or on somebody's back */
+  private urgent = new Set<string>();
   private begun: Promise<void> | null = null;
   /** a gun has been built: how it looks in the hands and in somebody else's is got ready (the game's to do), and over when it is */
   onBuilt: ((id: string) => Promise<void>) | null = null;
@@ -1872,26 +1877,55 @@ export class Weapons {
   /**
    * These built now, ahead of all the rest, and over when they are (2026-12-27: every gun of the forty-four was built
    * under the loading screen, 25 MB and eight seconds and more of it, for a player who comes in with bare hands).
+   * @param now for the hands: see `urgent`
    */
-  async need(ids: string[]): Promise<void> {
+  async need(ids: string[], now = false): Promise<void> {
+    if (now) ids.forEach((id) => this.urgent.add(id));
     await this.begin();
     const files = new Set<string>(), look = (id: string) => {
       const j = this.making.has(id) ? undefined : this.jobs.get(id);
       j?.needs.forEach(look);
-      j?.files.forEach((f) => files.add(f));
+      if (j) this.filesOf(id).forEach((f) => files.add(f));
+      if (now) j?.needs.forEach((n) => this.urgent.add(n));
     };
     ids.forEach(look);
-    for (const f of files) assets.gltfOf(f).catch(() => {});
+    for (const f of files) assets.gltfOf(f, true).catch(() => {});
     await Promise.all(ids.map((id) => this.build(id, true)));
   }
+
+  /**
+   * Everything a gun is made of: its own files, and the models that whatever can be fitted to it is taken from (`fitted`, in
+   * packGun). Each of those was sent for when its turn came to be fitted, one after another and up to ten of them, and the gun
+   * was not in the hands until the last was: "my gun and hands are not loading in" (the owner, 2026-12-28).
+   */
+  private filesOf(id: string): string[] {
+    const fit = FIT[id], out = [...this.jobs.get(id)!.files];
+    if (FLIP_AT[id]) out.push('flip_sights');
+    if (fit?.rail) out.push('top_rail');
+    if (fit?.dot) out.push('benelli_m3', 'holo_sight');
+    if (fit?.elcan) out.push('elcan');
+    if (PSO_AT[id]) out.push('vssk');
+    if (fit?.pad) out.push('sniper');
+    if (ITEMS[ACOG]?.attach?.fits.includes(id)) out.push('acog_sight');
+    if (ITEMS[RED_DOT]?.attach?.fits.includes(id)) out.push(RED_DOT);
+    if (fit?.light) out.push('gun_light');
+    if (fit?.grip) out.push('m32');
+    for (const m of Object.values(fit?.mags ?? {})) out.push(m.model);
+    if (fit?.can) out.push(fit.can.model);
+    return out;
+  }
+
+  /** guns lying near, the nearest first: whoever comes in with nothing is about to pick one of these up (set by the game) */
+  near: () => string[] = () => [];
 
   /** All that are left, one after another and each a little at a time, the files of the next few on their way meanwhile. */
   async needAll(counted?: (done: number, total: number) => void): Promise<void> {
     await this.begin();
-    const ids = this.all;
-    for (const [i, id] of ids.entries()) {
-      counted?.(i, ids.length);
-      for (const n of ids.slice(i + 1, i + 4)) if (!this.making.has(n)) for (const f of this.jobs.get(n)!.files) assets.gltfOf(f).catch(() => {});
+    const ids = this.all, total = ids.length;
+    while (ids.length) {
+      const near = this.near().find((n) => ids.includes(n)), id = ids.splice(near ? ids.indexOf(near) : 0, 1)[0];
+      counted?.(total - ids.length - 1, total);
+      for (const n of ids.slice(0, 3)) if (!this.making.has(n)) for (const f of this.filesOf(n)) assets.gltfOf(f).catch(() => {});
       await this.build(id, false).catch((e) => console.error('a gun that could not be built', id, e));
       await this.shown.get(id);
     }
@@ -1902,7 +1936,10 @@ export class Weapons {
     if (had || !job) return had ?? Promise.resolve();
     const made = (async () => {
       for (const n of job.needs) await this.build(n, first);
-      await this.bench.take(first, job.make);
+      // (its files here before it is at the bench, which nobody holds waiting for a download)
+      await Promise.all(this.filesOf(id).map((f) => assets.gltfOf(f, first).catch(() => {})));
+      await this.bench.take(() => (this.urgent.has(id) ? 2 : +first), job.make);
+      this.urgent.delete(id);
       this.shown.set(id, this.onBuilt?.(id));
       // (asked for in the hands, or on the back, before it was there: put up now)
       const it = this.currentItem;
@@ -1924,7 +1961,7 @@ export class Weapons {
       this.making.delete(id);
       const go = (this.failed.get(id) ?? 0) + 1;
       this.failed.set(id, go);
-      if (go <= BUILD_AGAIN) setTimeout(() => this.currentItem?.id === id && !this.current && void pressing(this.need([id])).catch(() => {}), 1500 * go);
+      if (go <= BUILD_AGAIN) setTimeout(() => this.currentItem?.id === id && !this.current && void pressing(this.need([id], true)).catch(() => {}), 1500 * go);
     });
     return made;
   }
@@ -2023,8 +2060,8 @@ export class Weapons {
       this.models.set('scorpion', scorpion);
     });
     const inSmg = async (item: string, gun: string, flashSize: number, more: Record<string, string> = {}) => {
-      const smgMark = magMark(await extractPartsSlowly(await assets.model('smg')));
-      const mark = magMark(await extractPartsSlowly(await assets.model(gun)));
+      const smgMark = magMark(await gunParts(await assets.model('smg')));
+      const mark = magMark(await gunParts(await assets.model(gun)));
       const set = IN_SMG[item];
       const euler = (t?: [number, number, number]) => new THREE.Euler(...(t ?? [0, 0, 0]));
       const m = await this.packGun({
@@ -2051,7 +2088,7 @@ export class Weapons {
       strip: ['base', 'scope', 'glass', 'boltrear', 'bolt', 'cheekrest', 'trigger', 'clip', 'bullet', 'silencer'],
       ride: { base: 'base', sight: 'base', silencer: 'base', forend: 'base' },
       });
-      const shell = (await extractPartsSlowly(await assets.model('shell_12')))[0], on = gun.pieces?.get('base');
+      const shell = (await gunParts(await assets.model('shell_12')))[0], on = gun.pieces?.get('base');
       if (shell && on && gun.rig?.ours) gun.shells = new ShellLoad(gun.rig.ours, on, new THREE.Mesh(shell.geometry, plainMaterial(shell.material)));
       this.models.set('benelli', gun);
     });
@@ -2115,7 +2152,7 @@ export class Weapons {
       const sc = await assets.model(def.model);
       const root = new THREE.Group();
       const body = new THREE.Group();
-      const parts = await extractPartsSlowly(sc);
+      const parts = await gunParts(sc);
       const box = new THREE.Box3();
       for (const p of parts) {
         p.geometry.computeBoundingBox();
@@ -2340,7 +2377,7 @@ export class Weapons {
     const aloneId = o.gun ?? o.pack;
     const holds = assets.manifest.models[aloneId].holds!;
     // the gun alone (x along the barrel, y up): what is seen of it in everybody else's hands
-    const alone = await extractPartsSlowly(await assets.model(aloneId));
+    const alone = await gunParts(await assets.model(aloneId));
     const world = new THREE.Group();
     world.rotation.y = Math.PI / 2;
     const span = new THREE.Box3();
@@ -2398,7 +2435,7 @@ export class Weapons {
     // (with the scope off there was nothing to aim along but a cross drawn on the screen)
     let flip: { notch: THREE.Vector3; post: THREE.Vector3; on: THREE.Object3D } | null = null;
     if (FLIP_AT[o.item]) {
-      const pair = flipSights(await extractPartsSlowly(await assets.model('flip_sights')), FLIP_AT[o.item], packMaterial);
+      const pair = flipSights(await gunParts(await assets.model('flip_sights')), FLIP_AT[o.item], packMaterial);
       world.add(pair.irons());
       const mine = pair.irons();
       mine.position.copy(nudge);
@@ -2517,10 +2554,14 @@ export class Weapons {
     let lamp: THREE.Vector3 | null = null;
     /** @param only the pieces of that model wanted, by name (all of it, where not said) */
     const fitted = async (name: string, modelId: string, at: [number, number, number], size: number, on: string, place: (obj: THREE.Object3D, box: THREE.Box3) => void, twin?: [string, string], only?: RegExp) => {
-      const make = async () => {
+      // (One of these that will not come is left off, and the gun is there without it: any one of ten failing took the gun and
+      // the hands with it. And its shapes are the same ones for all that are made of it here.)
+      const parts = await (modelId === 'holo' ? holoParts() : assets.model(modelId).then((m) => gunParts(m, only ? (n) => only.test(n) : undefined))).catch((e): MeshPart[] => (console.error('left off the gun', o.item, name, e), []));
+      const make = () => {
         const obj = new THREE.Group();
         obj.name = name;
-        for (const p of modelId === 'holo' ? await holoParts() : await extractPartsSlowly(await assets.model(modelId), only ? (n) => only.test(n) : undefined)) {
+        if (!parts.length) return obj;
+        for (const p of parts) {
           const reticle = /crosshair/i.test((p.material as THREE.Material).name);
           const mesh = new THREE.Mesh(p.geometry, reticle ? reticleMaterial(p.material) : modelId === RED_DOT && (p.material as THREE.Material).transparent ? dotGlass() : packMaterial(p.material));
           mesh.name = reticle ? 'reticle' : name;
@@ -2543,10 +2584,11 @@ export class Weapons {
         return obj;
       };
       // (the lit mark is for the eye behind the glass: on the gun as others see it, or lying on a shelf, there is none)
-      const theirs = await make();
+      const theirs = make();
       theirs.getObjectByName('reticle')?.removeFromParent();
       world.add(theirs);
-      const mine = await make();
+      const mine = make();
+      if (!parts.length) return shown.push([mine, name]), mine;
       // (on a pack whose gun leans on its own pieces, the lean undone as it is aimed (AIM_ROLL): the sight turned back the
       // same on the rail, or it stood upright while the gun leaned, and leaned once the gun was upright: "the holographic is
       // sideways 5 degrees")
@@ -2561,7 +2603,7 @@ export class Weapons {
       shown.push([mine, name]);
       // (and once more where the pack has a second of it: the fresh magazine of a reload)
       if (twin) {
-        const again = await make();
+        const again = make();
         again.userData.fresh = true;
         rig.hang(again, twin[0], twin[1]);
         shown.push([again, name]);
@@ -2612,9 +2654,10 @@ export class Weapons {
         eye.position.set(...ACOG_EYE);
         // (its jaws hang 4 mm below the flat it stands on: let down either side of an open rail; where a scope of the gun's own
         // stood, its foot is as low as that one's already)
-        (await fitted(ACOG, 'acog_sight', at, 1, onBody, (obj) => void (obj.position.y -= fit?.dot || fit?.elcan ? 0.004 : 0))).add(eye);
+        const sight = await fitted(ACOG, 'acog_sight', at, 1, onBody, (obj) => void (obj.position.y -= fit?.dot || fit?.elcan ? 0.004 : 0));
+        sight.add(eye);
         rig.root.updateMatrixWorld(true);
-        acogAt = new THREE.Vector3().setFromMatrixPosition(eye.matrixWorld);
+        if (sight.parent) acogAt = new THREE.Vector3().setFromMatrixPosition(eye.matrixWorld);
       }
     }
     if (ITEMS[RED_DOT]?.attach?.fits.includes(o.item)) {
@@ -2628,7 +2671,7 @@ export class Weapons {
         rd.add(dot);
         marks.push(dot);
         rig.root.updateMatrixWorld(true);
-        rdAt = new THREE.Vector3().setFromMatrixPosition(dot.matrixWorld);
+        if (rd.parent) rdAt = new THREE.Vector3().setFromMatrixPosition(dot.matrixWorld);
       }
     }
     if (fit?.light) {
@@ -2655,7 +2698,7 @@ export class Weapons {
       });
       rig.root.updateMatrixWorld(true);
       const lb = new THREE.Box3().setFromObject(light);
-      lamp = new THREE.Vector3((lb.min.x + lb.max.x) / 2, (lb.min.y + lb.max.y) / 2, lb.min.z);
+      if (!lb.isEmpty()) lamp = new THREE.Vector3((lb.min.x + lb.max.x) / 2, (lb.min.y + lb.max.y) / 2, lb.min.z);
     }
     // (A gun whose light is a piece of its own, the AR-15: the beam starts at the front of that piece. It was never
     // looked for, so that rifle's light could be fitted and seen and never switched on.)
@@ -3252,7 +3295,7 @@ export class Weapons {
       this.currentItem = next;
       this.going = undefined;
       this.current = next ? this.models.get(next.id) ?? null : null;
-      if (next && this.unbuilt(next.id)) void pressing(this.need([next.id])).catch(() => {});
+      if (next && this.unbuilt(next.id)) void pressing(this.need([next.id], true)).catch(() => {});
       if (this.current) {
         wearFinish(this.current.worn ?? this.current.root, next!.id, finishOn(next));
         this.vmRoot.add(this.current.root);
@@ -3283,7 +3326,7 @@ export class Weapons {
     if (item !== this.currentItem && !(this.action && (item === this.going || item === this.wanted))) {
       if (this.current) this.vmRoot.remove(this.current.root);
       this.current = item ? this.models.get(item.id) ?? null : null;
-      if (item && this.unbuilt(item.id)) void pressing(this.need([item.id])).catch(() => {});
+      if (item && this.unbuilt(item.id)) void pressing(this.need([item.id], true)).catch(() => {});
       this.currentItem = item;
       if (this.current) this.vmRoot.add(this.current.root);
       this.action = null;
