@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ZONA: press F9 when something is wrong</title>
+<!-- How a player pins a note, and what reaches us: node scripts/card.mjs f9-notes 1600 900
+     The four pictures are the game's own (progress/up/f9/n5): the note being typed, the word that it is sent, and the picture as it arrives. -->
+<style>
+  :root { --ember: #f0913a; --ink: #f1efea; --dim: #b9b6ae; --dark: #0b0d0d; --line: rgba(241, 239, 234, 0.18); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1600px; height: 900px; overflow: hidden; background: var(--dark); }
+  body { position: relative; font-family: 'Bahnschrift', 'Arial Narrow', 'Segoe UI', sans-serif; font-stretch: condensed; color: var(--ink); padding: 44px 56px; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 26px; }
+  h1 { font-size: 66px; font-weight: 700; line-height: 1; text-transform: uppercase; letter-spacing: 0.01em; }
+  h1 kbd { font: inherit; display: inline-block; padding: 2px 20px 4px; margin-right: 8px; border: 3px solid var(--ember); border-bottom-width: 7px; border-radius: 10px; color: var(--ember); }
+  .site { font-size: 24px; font-weight: 600; letter-spacing: 0.08em; color: var(--dim); padding-bottom: 8px; }
+  .cols { display: grid; grid-template-columns: 560px 1fr; gap: 40px; }
+  .step { position: relative; margin-bottom: 26px; }
+  .step img { display: block; width: 560px; height: 236px; object-fit: cover; border: 1px solid var(--line); }
+  h2 { font-size: 30px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 14px; }
+  h2 i { flex: none; width: 40px; height: 40px; display: grid; place-items: center; font-style: normal; font-size: 24px; color: #14110c; background: var(--ember); }
+  .big img { display: block; width: 100%; height: 484px; object-fit: cover; object-position: top; border: 2px solid var(--ember); }
+  .big p { margin-top: 18px; font-size: 26px; line-height: 1.32; color: var(--dim); }
+  .big p b { color: var(--ink); }
+</style>
+</head>
+<body>
+  <header><h1><kbd>F9</kbd> See something wrong? Pin it.</h1><div class="site">zonapvp.fun</div></header>
+  <div class="cols">
+    <div>
+      <div class="step"><h2><i>1</i>Look at it and press F9</h2><img src="../progress/up/f9/card-1.png"></div>
+      <div class="step"><h2><i>2</i>Type what is wrong, press Enter</h2><img src="../progress/up/f9/card-2.png"></div>
+    </div>
+    <div class="big"><h2><i>3</i>This is what we get</h2><img src="../progress/up/f9/card-3.jpg">
+      <p>Your words, a picture of <b>exactly what you were looking at</b>, the spot on the map and your graphics settings, so we can stand where you stood and fix it. No chat and no names are in the picture.</p>
+    </div>
+  </div>
+</body>
+</html>

@@ -30,3 +30,6 @@ Each line becomes dead once its replacement is judged better and merged. The pat
 
 ## The phone's ground (2026-12-28)
 - [x] the four tints and the desert's tint of the old paint (`uTint` in `src/world/terrain-paint.ts`) | replaced by the computer's ground colours baked: `public/assets/ground/colour.webp`, `node scripts/ground-colour.mjs` (again after the ground's kinds, their tints or the map change) | removed | -
+
+## 2026-12-28, evening
+- The rain and thunder made in code (`drops()`, the wash, the drum, the made-up thunder in `src/core/weather-sound.ts`): gone in the same change; recordings in their place.

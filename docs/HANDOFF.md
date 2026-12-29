@@ -91,6 +91,16 @@ The owner, 09:30 UTC: "we should build everything we discussed you should nto st
 3. **Stashes and bases** settle themselves when the server starts: one that something new stands on is moved to open ground near by with everything in it (`server/rehome.ts`; the owner: "make sure player bases are not ruined or deleted"). `/healthz` says how many (`stashGuard`, `bases`).
 4. `node scripts/ship-check.mjs` (it says what of the rest is owed: lean copies, changelog entry, map of the files).
 
+### SINCE THE RELEASE (evening of 2026-12-28): on `battle-royale`, NOT live, wants a full deploy (PROTOCOL 83)
+- **Guns first**: a carried gun is up before its player is let in (`src/game/carried.ts`, `game/enter.ts`), its files are fetched together and ahead of the rest, and its building goes before all other shared-out work (`breathe(…, gun)` in `src/core/breathe.ts`). Proven on the built page: AK in hand under 4 s after /give on a cold visit (about 7 before), and in the first picture on coming back. The tool: `progress/up/f9/cold.mjs`.
+- **Rain and thunder** are recordings to Astra's brief (`src/core/weather-sound.ts`, `scripts/weather-sounds.mjs`, sources in `assets-src/sounds/weather`), quiet indoors, louder by a door or window (`src/game/shelter.ts`).
+- **Standing**: weight on one leg, each body its own way, an idle gun let down (`src/game/avatar/at-ease.ts`).
+- **F9 for everybody**: `src/ui/note.ts`, `server/notes.ts`, read in the admin panel under Reports. Phones have the feedback form only. On the owner's own copy `node scripts/pins.mjs` still lists them.
+- Bot check that did not let one in (b1a9ebe9: not proven by a run), house lights that came on at 15 m, roofs over stair heads, the ladder's sound, Kamenka's planks. The server's walls baked again for the planks.
+- **One address for the owner**: http://localhost:8080 (`node scripts/local-build.mjs`); 5173 only while a picture is taken.
+- **Logo and banner**: the grave with helmet and rifle by our lake (`progress/up/view/cross6.png`) accepted in tone, not yet put in; three squad banners sent (`progress/brand/v6`), none picked. The helmet's maker is to be credited when it ships (M1 Helmet by Melvin Stubbe, CC-BY-4.0).
+- **Trailer**: in `lane/film`, 129 s, built and not filmed whole.
+
 ### What is live, and what is in it
 - **Live since 2026-12-29 00:28 UTC:** site, server and `main` at `e5234898`, PROTOCOL 82. Mended since and NOT live: the bot check after an update, a failed gun asked for again, rooms lit from afar, F9 for admins, the menu's long message.
 - **WORLD_REV and LOOT_REV are not raised, ever, for a change in one place.** What is kept in a house redrawn inside, or where a boulder has come up, is set clear of it by itself (`server/replan.ts`).
@@ -107,7 +117,7 @@ The owner, 09:30 UTC: "we should build everything we discussed you should nto st
 The owner's rules for all of it: visual quality first; once up to standard, move on; build cheap by design; develop
 single things in the sandbox first; never change the ground round buried stashes.
 
-0. **From the owner's first play of the release**: no hands in first person and a gun black on the ground. Cause not proven; likely ones mended (31cba48a). Play a built page, first visit, on the bot check's way in, and look.
+0. **From the owner's first play of the release**: hands and gun late (mended, see SINCE THE RELEASE); a gun black on the ground: look at it on a built page.
 0. **The hands, first after the release** (the owner, 2026-12-28): "when bandaging the right hand wrist is super bent ... we need to do all of the animations again. the hand and wrist positioning on some of the animations look SOO bad and goofy". Every use of an item in first person, bandaging first: a sheet of stills of each, no wrist past what a real one can do, and a test that says so.
 1. **The cleanup** (`docs/CLEANUP-PLAN.md`): what is in the way of fast work, ranked, with figures.
 2. **Seen in the characters and not mended** (2026-11-11): a few flecks at body 0's nape under the field jacket; a dark
