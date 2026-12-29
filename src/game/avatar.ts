@@ -46,6 +46,7 @@ import type { Gait } from './avatar/gait';
 import type { Feet, Floors, Leg } from './avatar/feet';
 import type { Deeds, Deed, Stay } from './avatar/deeds';
 import type { Weight } from './avatar/weight';
+import type { AtEase } from './avatar/at-ease';
 
 export { DEATHS, DEATH_REST, PRONE, SIT, POSE } from './avatar/pose';
 export type { Gesture, Move, Hold } from './avatar/pose';
@@ -557,6 +558,8 @@ export class Avatar {
   feet?: Feet;
   /** what a start, a stop, a turn and a landing do to it (weight.ts) */
   weight?: Weight;
+  /** how it stands when it is only standing there (at-ease.ts) */
+  atEase?: AtEase;
   floors?: Floors;
   /** the rest of a survivor's motion capture (src/game/avatar/deeds.ts); a performance done once (seconds into it), and one kept up */
   deeds?: Deeds;

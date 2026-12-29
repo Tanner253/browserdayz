@@ -465,6 +465,15 @@ export const updateMethods = {
     // (its feet held to the ground, and its steps stretched to the pace it goes at, Gait's warp: see feet.ts. Not past
     // 60 m: a foot that slides is not seen there)
     if (this.weight && this.joints.pelvis) this.weigh(dt, velocity, firstPerson || down > 0.99 || pos.distanceToSquared(Avatar.eye) > 45 * 45 ? 0 : (1 - down) * (1 - lying) * (1 - st) * (1 - this.danceT) * (1 - this.stayT) * (1 - 0.45 * this.crouchT));
+    // (and only stood there, it stands as people do, each its own way: at-ease.ts)
+    if (this.atEase && this.joints.pelvis) {
+      const far = pos.distanceToSquared(Avatar.eye) > 45 * 45, stood = !firstPerson && w.idle > 0.98 && speed < 0.1 && down === 0 && lying === 0 && st === 0 && !this.emo && !this.dive && this.stayT === 0 && !mv;
+      this.atEase.step(dt, stood, aiming || !!ges);
+      if (!firstPerson && !far) {
+        settle(this.root);
+        this.atEase.lay(this.joints.pelvis, this.spine, this.neck, this.yaw, 1 - down, (b, axis, by) => this.turn(b, axis, by));
+      }
+    }
     this.stand(dt, pos, velocity, firstPerson, w);
     // (in a vehicle: on its seat, under its roof, and nothing on the back: seated.ts)
     const inSeat = this.seatHow ? this.seatT * (1 - down) : 0;
@@ -479,7 +488,8 @@ export const updateMethods = {
     this.heldPivot.rotation.set(pitch, -this.twist, 0);
     this.toward('aimT', aiming && !dead ? 1 : 0, 12, dt);
     this.carryT += (THREE.MathUtils.smoothstep(speed, 2.6, 3.6) * (1 - this.aimT) - this.carryT) * ease(7);
-    const carry = this.carryT * (1 - this.aimT);
+    // (stood there with nothing to aim at, a gun comes down out of the shoulder: at-ease.ts)
+    const carry = Math.max(this.carryT, firstPerson ? 0 : THREE.MathUtils.smootherstep(this.atEase?.low ?? 0, 0, 1)) * (1 - this.aimT);
 
     // Dying, what is laid over the clips goes as the clips go: the turn of the waist, the lean, the look up or
     // down and the arms on a gun are let go over the tenth of a second the fall takes to come in. (They were all
