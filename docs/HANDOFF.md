@@ -92,22 +92,22 @@ The owner, 09:30 UTC: "we should build everything we discussed you should nto st
 4. `node scripts/ship-check.mjs` (it says what of the rest is owed: lean copies, changelog entry, map of the files).
 
 ### What is live, and what is in it
-- **Live:** the server and `main` are `a10fbe27` (2026-11-15, PROTOCOL 81); the site is `e987f62e` (2026-12-15). `battle-royale` is PROTOCOL 82 and not live.
+- **Live since 2026-12-29 00:28 UTC:** site, server and `main` at `e5234898`, PROTOCOL 82. Mended since and NOT live: the bot check after an update, a failed gun asked for again, rooms lit from afar, F9 for admins, the menu's long message.
 - **WORLD_REV and LOOT_REV are not raised, ever, for a change in one place.** What is kept in a house redrawn inside, or where a boulder has come up, is set clear of it by itself (`server/replan.ts`).
 - **The server's walls** (`server/solids.bin.gz`) must be of the map as it is: `node scripts/solid-bake.mjs`, dev page up, after anything solid moved. Otherwise the server starts without walls and its log says `[walls] none`.
 - **The way down** is whole and live: Bunker 17's Levels 1 to 3, the Old Mine, Bolotnaya, the Kupol, the train, the vault, and the chain of cards that opens them (`src/sim/sites.ts`, `server/sites.ts`).
-- **Bandits**: the server's own armed survivors (`server/npcs.ts` and its `npc-*.ts`); not live yet: they go about by plans, up to three together (`npc-plans.ts`, `npc-roads.ts`; `scripts/npc-record.ts` runs them alone on the real map). They wear no tag, and a death by one leaves none.
+- **Bandits**: the server's own armed survivors (`server/npcs.ts` and its `npc-*.ts`); live, seen by nobody in play yet: they go about by plans, up to three together (`npc-plans.ts`, `npc-roads.ts`; `scripts/npc-record.ts` runs them alone on the real map). They wear no tag, and a death by one leaves none.
 - **Base building, gathering, crafting, raiding, traps** are live. C4 and satchel charges are held back ("coming soon").
 - **Payouts**: rules in `api/_lib/payouts.ts`, the state at `/api/cashins?format=status`. The claim sweeps every coin the treasury made. Between players on one connection a tag still does not pay.
 - **One address, many players**: `PER_ADDRESS` and `DEVICE_LIVE` are 0, any number, for a gaming café; set in Render's settings they win over that.
 - **Pictures on a computer** are packed (KTX2, `public/assets/lean/512-256k/`): after a model changes, `node scripts/lean.mjs` and then `node scripts/lean-ktx.mjs`; nothing says when the second was forgotten.
 - **Languages**: eight, from Settings > Game; players' chat is translated for whoever wants it.
-- **Not live, and new for players**: fishing (rods, worms, carp, mackerel).
 
 ## 3. Open tasks, in order
 The owner's rules for all of it: visual quality first; once up to standard, move on; build cheap by design; develop
 single things in the sandbox first; never change the ground round buried stashes.
 
+0. **From the owner's first play of the release**: no hands in first person and a gun black on the ground. Cause not proven; likely ones mended (31cba48a). Play a built page, first visit, on the bot check's way in, and look.
 0. **The hands, first after the release** (the owner, 2026-12-28): "when bandaging the right hand wrist is super bent ... we need to do all of the animations again. the hand and wrist positioning on some of the animations look SOO bad and goofy". Every use of an item in first person, bandaging first: a sheet of stills of each, no wrist past what a real one can do, and a test that says so.
 1. **The cleanup** (`docs/CLEANUP-PLAN.md`): what is in the way of fast work, ranked, with figures.
 2. **Seen in the characters and not mended** (2026-11-11): a few flecks at body 0's nape under the field jacket; a dark
