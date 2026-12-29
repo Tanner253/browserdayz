@@ -46,8 +46,7 @@ html:not(.front) #front { display: none; }
 #front .fr-film.on { opacity: 1; }
 .fr-hero::after, .fr-last::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(7, 9, 10, 0.72), rgba(7, 9, 10, 0) 46%), linear-gradient(to right, rgba(7, 9, 10, 0.62), rgba(7, 9, 10, 0.34) 30%, rgba(7, 9, 10, 0) 58%); pointer-events: none; }
 .fr-say { position: relative; z-index: 1; padding: 0 var(--gut) clamp(32px, 6.4vh, 88px); }
-/* (the picture of it has a margin of its own, a 27th of its width: the Z stands over the first letter of the line) */
-#front .fr-sign { --w: min(52vw, 92vh, 1240px); width: var(--w); height: auto; margin-left: calc(var(--w) * -0.037); filter: drop-shadow(0 6px 22px rgba(0, 0, 0, 0.5)); }
+#front .fr-sign { --w: min(44vw, 80vh, 1000px); width: var(--w); height: auto; filter: drop-shadow(0 6px 22px rgba(0, 0, 0, 0.5)); }
 .fr-line { font-weight: 500; font-size: clamp(24px, 2.35vw, 46px); line-height: 1.14; margin-top: 0.5em !important; text-shadow: var(--shade); max-width: 25em; text-wrap: balance; }
 .fr-do { display: flex; flex-wrap: wrap; align-items: center; gap: 14px clamp(22px, 2.2vw, 42px); margin-top: clamp(20px, 3vh, 38px); text-shadow: var(--shade); }
 .fr-do .fr-play { text-shadow: none; }

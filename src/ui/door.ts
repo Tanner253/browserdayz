@@ -28,7 +28,7 @@ export function openDoor(): Promise<Mode> {
   el.innerHTML = `
     <div class="door-in">
       <header class="door-top">
-        <img src="/brand/zona.webp" alt="ZONA" width="125" height="46">
+        <img src="/brand/board.webp" alt="ZONA" width="150" height="40">
       </header>
       <div class="door-pvp">Player <i>vs</i> Player</div>
       <div class="door-stats"><span data-s="matches" hidden></span></div>

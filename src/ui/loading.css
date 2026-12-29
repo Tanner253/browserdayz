@@ -1,5 +1,5 @@
-/* The loading screen: the word in shot steel, and at the foot of the page what is being got ready (src/ui/loading-
-   sign.ts, loading-screen.ts; the mark: scripts/brand/plate.mjs). */
+/* The loading screen: the helmet on its grave, and at the foot of the page what is being got ready (src/ui/loading-
+   sign.ts, loading-screen.ts; the mark: scripts/brand/grave.mjs). */
 #loading {
   position: fixed;
   inset: 0;
@@ -22,8 +22,8 @@
   -webkit-user-drag: none;
   position: absolute;
   left: 50%;
-  top: 42%;
-  width: calc(min(50vw, 1180px, 115vh) * 1.0814);
+  top: 41%;
+  width: min(86vw, 76vh, 900px);
   height: auto;
   transform: translate(-50%, -50%);
   filter: brightness(0.5);
@@ -61,6 +61,5 @@
 .load-help[hidden], .load-mode[hidden] { display: none; }
 .load-help span { display: block; }
 .load-help button { margin-top: 12px; padding: 10px 26px; font: 600 calc(16 * var(--u)) var(--font); letter-spacing: var(--ls2); text-transform: uppercase; color: var(--on-accent); background: var(--accent); border: 0; border-radius: var(--radius); cursor: pointer; }
-@media (max-width: 900px) { .load-word { width: 86.5vw; } }
-@media (max-height: 460px) { .load-word { top: 34%; width: min(60vw, 100vh); } .load-tip { margin-bottom: 12px; } }
+@media (max-height: 460px) { .load-word { top: 36%; width: min(60vw, 68vh); } .load-tip { margin-bottom: 12px; } }
 @media (prefers-reduced-motion: reduce) { .load-word { animation: none; -webkit-mask: none; mask: none; } }

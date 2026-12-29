@@ -374,7 +374,7 @@ export class HUD {
         </header>
         <div class="sm-main">
           <section class="sm-hero start-id">
-            <h1 class="start-title"><img src="/brand/zona.webp" width="392" height="144" alt="ZONA"></h1>
+            <h1 class="start-title"><img src="/brand/board.webp" width="392" height="105" alt="ZONA"></h1>
             <div class="start-kicker">Paused</div>
             <p class="start-sub">Players hunt you. So do the infected.</p>
             <div class="sm-enter">

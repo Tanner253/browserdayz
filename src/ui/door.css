@@ -16,7 +16,7 @@
 .door-card .door-bg { position: absolute; inset: 0; background-repeat: no-repeat; transition: transform 0.6s; z-index: 0; }
 .door-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0.05) 30%, rgba(0, 0, 0, 0.88)); z-index: 0; }
 .door-card > :not(.door-bg) { position: relative; z-index: 1; }
-.door-card.zona .door-bg { background-image: url('/brand/og.jpg'); background-size: auto 150%; background-position: 0 50%; }
+.door-card.zona .door-bg { background-image: url('/brand/og.jpg'); background-size: cover; background-position: 50% 40%; }
 .door-card.arena .door-bg { background-image: url('/changelog/media/fort-jeep-night.jpg'); background-size: cover; background-position: 50% 40%; }
 .door-card:hover, .door-card:focus-visible { transform: translateY(-3px); outline: none; }
 .door-card:hover .door-bg { transform: scale(1.04); }

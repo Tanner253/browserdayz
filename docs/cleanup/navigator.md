@@ -33,3 +33,8 @@ Each line becomes dead once its replacement is judged better and merged. The pat
 
 ## 2026-12-28, evening
 - The rain and thunder made in code (`drops()`, the wash, the drum, the made-up thunder in `src/core/weather-sound.ts`): gone in the same change; recordings in their place.
+
+## The new mark (2026-12-28, the owner: "swap logos now and favicon", "banner C")
+- [x] `public/brand/zona.webp`, `sign.webp`, `sign-relief.webp`, `scripts/brand/plate.mjs`, `key.jpg` (the shot steel sign) | replaced by `grave.webp`, `grave-relief.webp`, `board.webp`, `scripts/brand/grave.py`, `grave.mjs`, `logo.jpg`, `squad.jpg` | gone; kept in `progress/brand/old/`
+- [ ] `public/brand/zona-mark.svg`, `zona-mark-plain.svg`, `zona.svg` (the gas mask) | no page uses them; the old films' cards and `src/dev/poster.ts` still do | go with those films
+- [ ] `assets-src/models/nato_cartridges` may NOT be sold with (CC-BY-NC-ND): never use it | the logo had it for an afternoon, never live

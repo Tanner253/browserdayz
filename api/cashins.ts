@@ -270,9 +270,9 @@ function page(book: Book, s: Snapshot, now: number): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>ZONA · payouts</title>
-<link rel="icon" type="image/svg+xml" href="/brand/zona-mark.svg">
-<link rel="icon" type="image/png" sizes="32x32" href="/brand/icon-32.png">
-<link rel="apple-touch-icon" href="/brand/icon-180.png">
+<link rel="icon" type="image/png" sizes="48x48" href="/brand/icon-48.png?v=2">
+<link rel="icon" type="image/png" sizes="32x32" href="/brand/icon-32.png?v=2">
+<link rel="apple-touch-icon" href="/brand/icon-180.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -434,7 +434,7 @@ function page(book: Book, s: Snapshot, now: number): string {
 </head>
 <body>
 <header class="bar">
-  <a class="logo" href="/" title="Back to the game"><img src="/brand/zona.webp" width="125" height="46" alt="ZONA"></a>
+  <a class="logo" href="/" title="Back to the game"><img src="/brand/board.webp" width="150" height="40" alt="ZONA"></a>
   <nav><a href="/">The game</a><a href="${SITE.changelog}">Changelog</a><a class="on" href="/payouts">Payouts</a><a href="${SITE.x}" target="_blank" rel="noopener noreferrer">X</a></nav>
   <a class="cta" href="/">Play free</a>
 </header>
