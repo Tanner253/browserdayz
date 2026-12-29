@@ -376,17 +376,26 @@ export class Net {
       const done = (v: Welcome | null) => {
         if (settled) return;
         settled = true;
-        clearTimeout(timer);
+        clearInterval(timer);
         resolve(v);
       };
-      const timer = setTimeout(() => {
+      // How long it is waited for, in time the page was awake: it is still building behind the menu when Deploy is pressed, and a
+      // page held up for seconds had its welcome lying there unread when the time was up. It hung up on a server that had
+      // let it in, twice, and was then alone or back at the menu (2026-12-28: "it didnt put me in the world"). And a server
+      // that has answered at all is given longer: it is there.
+      let awake = 0, seen = performance.now(), opened = false;
+      const timer = setInterval(() => {
+        const now = performance.now();
+        awake += Math.min(now - seen, 400);
+        seen = now;
+        if (awake < (opened ? Math.max(timeout, 25_000) : timeout)) return;
         try {
           this.ws?.close();
         } catch {
           /* already closed */
         }
         done(null);
-      }, timeout);
+      }, 200);
       came('play');
       let ws: WebSocket;
       try {
@@ -397,6 +406,7 @@ export class Net {
       }
       this.ws = ws;
       ws.onopen = () => {
+        opened = true;
         const lp = this.lootPrint();
         this.send({ t: 'hello', v: PROTOCOL, key: playerKey(), name, lang, ...(proof ? { proof } : {}), ...(fp ? { fp } : {}), gl: glName(), ...(lp ? { lp } : {}), ...(this.who() ?? {}) });
       };
@@ -443,12 +453,12 @@ export class Net {
         }
         if (m.t === 'queue') {
           // in line: there is no giving up on a slow answer now, the welcome comes when it comes
-          clearTimeout(timer);
+          clearInterval(timer);
           this.onQueue(m.pos, m.of, m.max);
           return;
         }
         // (on the bot check's range: the welcome comes when it is passed, however long that takes)
-        if (m.t === 'range') clearTimeout(timer);
+        if (m.t === 'range') clearInterval(timer);
         if (m.t === 'kick') {
           // (out of a wager, whatever the reason: the next Deploy is into the open world)
           if (wagerQuery()) leaveWager();
