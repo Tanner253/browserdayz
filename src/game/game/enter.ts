@@ -124,24 +124,6 @@ export const enterMethods = {
     }
     let welcome = await this.net.connect(name, (text) => this.hud.showStart(true, false, text), slip);
     if (gone()) return;
-    // (the bot check's range, if the server put this game on it, is over one way or the other: see `onRange`)
-    const ranged = !!this.botCheck?.dealt;
-    this.botCheck?.end();
-    this.botCheck = null;
-    // (Whoever was on the range and is welcomed cannot be hurt until they have been stood in the world: the range's
-    // floor has just gone from under them. See the stashes in `enterOnline`.)
-    if (!(ranged && welcome)) this.player.god = false;
-    if (ranged && !welcome) {
-      // not passed, or the line dropped: back at the way in, and not into the game alone
-      this.joining = false;
-      this.started = false;
-      this.weapons.take(null);
-      this.inv.clear();
-      this.input.unlock();
-      this.hud.showStart(true);
-      this.hud.note(this.net.refused || 'The bot check was not finished: press Deploy to try again', 'warn');
-      return;
-    }
     // Turned away for being of another version than the server. Which of the two is behind is told by the site as
     // it is served this moment (version.json, made with the build). If that is not this page, this page is the old
     // one and is loaded again. If it is, the server is the one behind: a new site goes out before its server does
@@ -176,6 +158,27 @@ export const enterMethods = {
     }
     // (asked twice and still turned away for it: not into the game)
     if (!welcome && this.net.wantsProof) return void notAPerson();
+    // (the bot check's range, if the server put this game on it, is over one way or the other: see `onRange`. Asked here,
+    // once every way of being let in has been gone through: it was asked after the first alone, and whoever waited at the menu while
+    // the server was updated was put on the range by a later one, passed it, and was left standing on it: the owner, 2026-12-28,
+    // "i completed the botcheck but it didnt put me in the world")
+    const ranged = !!this.botCheck?.dealt;
+    this.botCheck?.end();
+    this.botCheck = null;
+    // (Whoever was on the range and is welcomed cannot be hurt until they have been stood in the world: the range's
+    // floor has just gone from under them. See the stashes in `enterOnline`.)
+    if (!(ranged && welcome)) this.player.god = false;
+    if (ranged && !welcome) {
+      // not passed, or the line dropped: back at the way in, and not into the game alone
+      this.joining = false;
+      this.started = false;
+      this.weapons.take(null);
+      this.inv.clear();
+      this.input.unlock();
+      this.hud.showStart(true);
+      this.hud.note(this.net.refused || 'The bot check was not finished: press Deploy to try again', 'warn');
+      return;
+    }
     // (a wager not got into: given up while waiting, turned away, or the arena not reached. Back at the Arena's
     // menu as it was, never into the world alone)
     if (!welcome && wagerQuery()) return void this.toArena(this.net.leftQueue ? '' : this.net.refused || 'The arena could not be reached: try again in a minute.', brPage() ? `/battleroyale?kills=${this.modes.brMap}` : '/arena');
