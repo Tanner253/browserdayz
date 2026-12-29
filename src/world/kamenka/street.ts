@@ -188,8 +188,11 @@ export function planks(st: Stock) {
     const du = p.b[0] - p.a[0], dy = p.b[2] - p.a[2], dv = p.b[1] - p.a[1], flat = Math.hypot(du, dv), L = Math.hypot(flat, dy), n = Math.max(3, Math.round(p.w / 0.27)), wide = p.w / n;
     const m = frame((p.a[0] + p.b[0]) / 2, (p.a[2] + p.b[2]) / 2, (p.a[1] + p.b[1]) / 2, Math.atan2(du, dv), -Math.atan2(dy, flat));
     for (let k = 0; k < n; k++) {
-      const x = -p.w / 2 + wide * (k + 0.5), slip = (die(i, k, 1) - 0.5) * 0.5, off = (die(i, k, 2) - 0.5) * 0.02, q = m.clone().multiply(frame(x, off, slip * 0.6, (die(i, k, 4) - 0.5) * 0.025));
-      l.slab(q, -wide / 2 + 0.012, wide / 2 - 0.012, 0, 0.045, -L / 2, L / 2, '', 0.75 + 0.45 * die(i, k, 5));
+      const x = -p.w / 2 + wide * (k + 0.5), off = (die(i, k, 2) - 0.5) * 0.02, q = m.clone().multiply(frame(x, off, 0, (die(i, k, 4) - 0.5) * 0.025));
+      // (none longer than the line it lies on: slid along it, one went down into the lower roof. The upper ends are uneven, the lower
+      // hardly, or they would be seen to hang)
+      const short = [0.2, 0.05], [s0, s1] = dy > 0 ? [short[1], short[0]] : short;
+      l.slab(q, -wide / 2 + 0.012, wide / 2 - 0.012, 0, 0.045, -L / 2 + s0 * die(i, k, 1), L / 2 - s1 * die(i, k, 3), '', 0.75 + 0.45 * die(i, k, 5));
     }
     for (const z of [-L / 2 + 0.55, L / 2 - 0.55]) l.slab(m, -p.w / 2 - 0.06, p.w / 2 + 0.06, -0.06, 0.002, z - 0.05, z + 0.05, '', 0.8);
     solid(m, -p.w / 2, p.w / 2, -0.05, 0.05, -L / 2, L / 2, 'wood');

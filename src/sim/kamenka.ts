@@ -97,15 +97,18 @@ export const kamPlot = (type: string) => plots.find((p) => p.type === type)!;
  * Boards laid from one house to the next over what is between them, each from (u, v, height) to (u, v, height), so wide: from
  * the upper street through a house, over the roofs and the gate to the canteen and the police; and over the yard to the
  * roofs of the grocer's. `of`: whose roofs, for the gap in the wall round each (src/world/kamenka/plans.ts).
+ * A straight board cannot lie flat on the higher of two roofs: its low end lies on the one, and it rests on the other's outer
+ * edge and reaches a foot past it, a little up in the air. They ran down through the higher roof and out of the wall under it
+ * (the owner's note 43, 2026-12-28: "planks clip through floors").
  */
 export interface Plank { a: [number, number, number]; b: [number, number, number]; w: number; of: KamType[] }
 export const PLANKS: Plank[] = [
-  { a: [-20.75, 22.6, 5.87], b: [-18.6, 22.6, 6.29], w: 0.85, of: ['kam_flat'] },
-  { a: [-11.95, 26.3, 6.29], b: [-8.7, 29.4, 7.4], w: 0.8, of: ['kam_flat', 'kam_gate'] },
-  { a: [0.5, 28.5, 7.4], b: [1.7, 25.5, 6.24], w: 0.8, of: ['kam_gate', 'kam_canteen'] },
-  { a: [1.7, 34.5, 7.4], b: [2.9, 38.5, 6.25], w: 0.8, of: ['kam_gate', 'kam_police'] },
-  { a: [-20.75, 0.32, 5.87], b: [-14.6, 0.1, 6.39], w: 0.95, of: ['kam_arch'] },
-  { a: [-7.6, -6.6, 6.14], b: [-7.9, -4.4, 6.39], w: 1, of: ['kam_grocer', 'kam_arch'] },
+  { a: [-20.75, 22.6, 5.885], b: [-18.89, 22.6, 6.378], w: 0.85, of: ['kam_flat'] },
+  { a: [-11.95, 26.3, 6.285], b: [-9.127, 28.993, 7.504], w: 0.8, of: ['kam_flat', 'kam_gate'] },
+  { a: [0.678, 28.054, 7.522], b: [1.997, 24.757, 6.235], w: 0.8, of: ['kam_gate', 'kam_canteen'] },
+  { a: [1.826, 34.921, 7.514], b: [2.9, 38.5, 6.245], w: 0.8, of: ['kam_gate', 'kam_police'] },
+  { a: [-20.75, 0.32, 5.885], b: [-14.86, 0.109, 6.417], w: 0.95, of: ['kam_arch'] },
+  { a: [-7.6, -6.6, 6.135], b: [-7.801, -5.123, 6.462], w: 1, of: ['kam_grocer', 'kam_arch'] },
 ];
 /** where the wall round a house's roof is open for them: which side, from and to along it */
 export function openings(type: KamType) {
