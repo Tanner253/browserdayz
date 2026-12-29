@@ -1,6 +1,7 @@
 // F9 pins a note to what is seen, with its place and its picture, for whoever mends it (the owner, 2026-12-27, sharing
 // x.com/kurotori4423's: "this is something that should be in our configuration/workflow files ... to speed debugging").
-// On the dev page and in the test copy on 8080 (scripts/local-build.mjs), never in a player's build. Kept in progress/pins
+// On the dev page, in the test copy on 8080 (scripts/local-build.mjs), and on the live site for an admin once the server has said they
+// are one ("the f9 isnt working deployed?", 2026-12-28): nobody else's page fetches this. Kept in progress/pins
 // (`node scripts/pins.mjs` lists them), and `?view=` on the dev page stands exactly there again, flying, at that hour.
 // ./pins.js and scripts/pin-desk.mjs are copies of HQ/toolbox/webgpu-kit's: a change goes there first.
 import type { WeatherKind } from '../sim/weather';
@@ -11,6 +12,7 @@ import { pins, type PinView } from './pins.js';
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 export function installPins(game: Game) {
+  if ((globalThis as { pinned?: boolean }).pinned) return;
   const g = game as Any, DEV_PAGE = 'http://localhost:5173';
   const e = new THREE.Euler();
   const clock = (p: number) => `${String(Math.floor(p * 24)).padStart(2, '0')}:${String(Math.floor((p * 1440) % 60)).padStart(2, '0')}`;

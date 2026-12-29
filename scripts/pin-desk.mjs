@@ -1,14 +1,16 @@
 // Where pinned notes are kept (page/pins.js makes them): <dir>/7.json, what is wrong and exactly where, and <dir>/7.jpg, the picture.
-//   pinDesk(dir)            for a dev server: (request, response) => true when it was a pin. Never in a server that players reach.
+//   pinDesk(dir, also)      for a dev server: (request, response) => true when it was a pin. Never in a server that players reach.
+//                           `also`: your own live site's address, where its admins may pin too (it asks the browser's leave to reach this computer)
 //   pinCommand(dir, words)  the command: the open ones listed, `done 7 what was done`. Answers false for a word it does not know.
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
-const ours = (origin) => /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin ?? ''), MOST = 12e6;
+const here = (origin) => /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin ?? ''), MOST = 12e6;
 const commit = () => { try { return execFileSync('git', ['rev-parse', '--short', 'HEAD'], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }).toString().trim(); } catch { return 'not in git'; } };
 
-export const pinDesk = (dir) => (q, s) => {
+export const pinDesk = (dir, also = []) => (q, s) => {
+  const ours = (origin) => here(origin) || also.includes(origin);
   const u = new URL(q.url, 'http://x'); if (u.pathname !== '/pin') return false;
   const say = (code, what) => { s.writeHead(code, { 'content-type': 'application/json', ...(ours(q.headers.origin) ? { 'access-control-allow-origin': q.headers.origin, 'access-control-allow-methods': 'POST' } : {}) }); s.end(JSON.stringify(what)); };
-  // (only a page of this computer's own: any other site open in the browser could post here too)
+  // (only a page of this computer's own, or a site named above: any other site open in the browser could post here too)
   if (!ours(q.headers.origin)) { say(403, { no: 'not from this computer' }); return true; }
   if (q.method !== 'POST') { say(q.method === 'OPTIONS' ? 200 : 405, {}); return true; }
   const got = []; let size = 0; q.on('data', (d) => { size += d.length; if (size > MOST) q.destroy(); else got.push(d); });

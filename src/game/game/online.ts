@@ -637,6 +637,8 @@ export const onlineMethods = {
         this.toggleMap(false);
       } : null;
       if (m.role === 'admin' && this.sight.tint) this.net.send({ t: 'tint', color: this.sight.tint });
+      // (F9, a note pinned to what is seen: an admin's on the live site too, src/dev/pins-zona.ts)
+      if (m.role === 'admin') void import('../../dev/pins-zona').then((d) => d.installPins(this), () => {});
       // (and the map is an admin's: everybody's dot on it, the box of settings for them, and what a click on one does)
       this.map.setAdmin(m.role === 'admin');
       this.map.onPerson = m.role === 'admin' ? (id, what) => this.mapPerson(id, what) : null;

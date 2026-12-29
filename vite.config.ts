@@ -143,7 +143,7 @@ export default defineConfig({
     assetVersions(),
     siteVersion(),
     // (the notes pinned with F9 are kept by the dev page: progress/pins)
-    { name: 'pins', configureServer: (s) => void s.middlewares.use((q, r, next) => void (pinDesk('progress/pins')(q, r) || next())) },
+    { name: 'pins', configureServer: (s) => void s.middlewares.use((q, r, next) => void (pinDesk('progress/pins', ['https://www.zonapvp.fun'])(q, r) || next())) },
     worldFile(),
     {
       // The site's own news (api/updates.ts) is a function of the site, which the dev page has none of: here it
